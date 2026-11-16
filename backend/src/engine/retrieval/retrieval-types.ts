@@ -83,12 +83,29 @@ export function classifyPath(relativePath: string): RetrievalCategory | null {
   return null;
 }
 
-/** Cosine similarity over float32-packed BLOBs (exact scan on SQLite). */
+/**
+ * Copy into a 4-byte-aligned Float32Array. `new Float32Array(buf.buffer, buf.byteOffset, n)`
+ * throws RangeError for pooled Buffers whose byteOffset % 4 != 0, so we copy bytes first.
+ */
+export function toFloat32(buf: Buffer): Float32Array {
+  const aligned = new Uint8Array(buf.byteLength);
+  aligned.set(buf);
+  return new Float32Array(aligned.buffer);
+}
+
+/**
+ * Exact cosine similarity over float32-packed BLOBs (SQLite MVP, ADR-001).
+ * Vectors of different size are a data error, never truncated:
+ * @throws Error EMBEDDING_DIMENSION_MISMATCH when sizes differ or are not float32-packed.
+ */
 export function cosineSimilarity(a: Buffer, b: Buffer): number {
-  const n = Math.min(a.byteLength, b.byteLength) / 4;
+  if (a.byteLength !== b.byteLength || a.byteLength % 4 !== 0) {
+    throw new Error(`EMBEDDING_DIMENSION_MISMATCH: ${a.byteLength} bytes vs ${b.byteLength} bytes`);
+  }
+  const n = a.byteLength / 4;
   if (n === 0) return 0;
-  const fa = new Float32Array(a.buffer, a.byteOffset, n);
-  const fb = new Float32Array(b.buffer, b.byteOffset, n);
+  const fa = toFloat32(a);
+  const fb = toFloat32(b);
   let dot = 0;
   let na = 0;
   let nb = 0;
@@ -100,7 +117,6 @@ export function cosineSimilarity(a: Buffer, b: Buffer): number {
   if (na === 0 || nb === 0) return 0;
   return dot / (Math.sqrt(na) * Math.sqrt(nb));
 }
-
 /**
  * Reciprocal Rank Fusion — stable, parameter-light hybrid merge.
  * fused = Σ 1 / (RRF_K + rank) across contributing lists (rank starts at 1).

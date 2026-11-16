@@ -115,18 +115,30 @@ export class SnapshotRetrievalService {
     limit = 10,
   ): Promise<VectorHit[]> {
     await this.pinOrThrow(snapshotId);
-    const rows = await this.db.allAsync<{ chunk_id: string; content_ref: string | null; embedding: Buffer }>(
-      `SELECT c.id AS chunk_id, c.content_ref, e.embedding
+    const rows = await this.db.allAsync<{ chunk_id: string; content_ref: string | null; embedding: Buffer; dimensions: number }>(
+      `SELECT c.id AS chunk_id, c.content_ref, e.embedding, es.dimensions
        FROM code_embedding e
        JOIN embedding_set es ON es.id = e.embedding_set_id
        JOIN code_chunk c ON c.id = e.chunk_id
        WHERE es.code_index_snapshot_id = ? AND es.model_key = ? AND es.model_version = ?`,
       [snapshotId, modelKey, modelVersion],
     );
+    const expectedBytes = (rows[0]?.dimensions ?? queryEmbedding.byteLength / 4) * 4;
+    if (queryEmbedding.byteLength !== expectedBytes) {
+      throw new Error(`EMBEDDING_DIMENSION_MISMATCH: query has ${queryEmbedding.byteLength} bytes, embedding_set expects ${expectedBytes}`);
+    }
     return rows
+      .filter((r) => this.hasExpectedSize(r.chunk_id, r.embedding, expectedBytes))
       .map((r) => ({ chunkId: r.chunk_id, contentRef: r.content_ref, similarity: cosineSimilarity(queryEmbedding, r.embedding) }))
       .sort((a, b) => b.similarity - a.similarity)
       .slice(0, limit);
+  }
+
+  /** A corrupt stored vector is skipped with a warning — never truncated into a wrong score. */
+  private hasExpectedSize(chunkId: string, embedding: Buffer, expectedBytes: number): boolean {
+    if (embedding.byteLength === expectedBytes) return true;
+    logger.warn({ chunkId, bytes: embedding.byteLength, expectedBytes }, '[retrieval] skipping embedding with unexpected size');
+    return false;
   }
 
   /** Direct (PROVEN evidence) vs inferred (heuristic/unproven) — kept separate. */
