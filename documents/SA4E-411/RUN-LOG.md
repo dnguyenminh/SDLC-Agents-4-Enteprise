@@ -739,3 +739,32 @@ Các occurrence tại **:273, :450, :451, :461, :496, :506** là **audit fact v�
 - **Không** commit/push, **không** export DOCX, **không** đụng Jira, **không** kill/restart backend dùng chung `:48721` (PID 53812) hoặc Kiro dùng chung (PID 27984).
 
 
+
+| - | 2026-11-16 18:00 | dev-agent | 5.5 | UG v3 finalize attempt: reuse isolated SA4E-411 build (:48731/PID 40064, Kiro PID 29420) | ⚠️ blocked — build đã tắt; ảnh 02/03 không khớp mô tả UG; chưa ingest KB | ~40k | - |
+| - | 2026-11-16 18:00 | SM | 5.5 | Dừng luồng: không có build SA4E-411 cô lập; BA review + QA verify CHƯA chạy; chờ user | ⛔ HALT | ~5k | - |
+| - | 2026-11-16 | dev-agent | 5.5 | Dựng backend cô lập :48731 (PID 53956, 
+pm run dev từ backend/package.json) + Kiro profile sa411-kiro (PID 45972); freshness: /health OK, 99 tools, 4 core agent tools có trong tools/list, 30/30 bảng V6 + 36 index idx_16k_%; sửa sdlcAgents.backend.url trong sa411.code-workspace từ :48721 -> :48731 (chưa reload Kiro). Chụp ảnh 01/02/03 KHÔNG thực hiện được: orca computer bị antivirus chặn (runtime.ps1, ScriptContainedMaliciousContent) | ⛔ blocked | ~40k | - |
+| - | 2026-11-16 | SM | 5.5 | Dừng luồng: chưa có ảnh fresh, UG chưa sửa; BA review + QA verify CHƯA chạy (không invoke ba-agent/qa-agent); chờ user allowlist runtime.ps1 hoặc tự chụp ảnh 02/03 | ⛔ HALT | ~3k | - |
+| - | 2026-11-16 | ta-agent | 5c | Reviewed implementation 413-419 (TA-REVIEW-A.md) | ✅ 7/7 CHANGES REQUESTED | ~60k | - |
+| - | 2026-11-16 | ta-agent | 5c | Reviewed implementation 420-429 (TA-REVIEW-B.md) | ✅ 420-425,427,428 CHANGES REQUESTED; 426,429 APPROVED | ~60k | - |
+| - | 2026-11-16 | SM | 5c | Verified 2 TA reports tồn tại; chuyển security-agent trước dev fix để gộp 1 vòng sửa | ✅ | ~5k | - |
+| - | 2026-11-17 | security-agent | 5.7 | Xác nhận SEC-09..15 trên main (09,10 FIXED; 11 PARTIAL; 12-15 OPEN) + danh sách fix | ✅ | ~40k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified báo cáo security; chuyển dev-agent nhóm A (SEC-12/13/14) | ✅ | ~5k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Fix SEC-12/13/14 (tools.ts, database.ts, config-llm.ts, url-validator.ts + 3 test) tsc OK, vitest 562 pass | ✅ | ~80k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified báo cáo dev nhóm A; chuyển dev-agent nhóm B (SEC-15 + SEC-11) | ✅ | ~5k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Fix SEC-15 (docker-compose) + SEC-11 (entra verifier, redirectUri) tsc OK, vitest 124 pass | ✅ | ~70k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified báo cáo nhóm B; chuyển security-agent re-review vòng 1 | ✅ | ~5k | - |
+| - | 2026-11-17 | security-agent | 5.7 | Re-review vòng 1: SEC-11/12/14/15 CLOSED-residual, SEC-13 REOPEN | ✅ | ~40k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Fix vòng 2: SEC-13 route thật, IPv6 validator, SEC-12 residual; tsc OK, vitest 563 pass | ✅ | ~60k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified; chuyển security-agent re-review vòng 2 | ✅ | ~5k | - |
+| - | 2026-11-17 | security-agent | 5.7 | Re-review vòng 2: SEC-09/10 CLOSED; SEC-11..15 CLOSED-with-residual; không còn Critical/High mở | ✅ | ~40k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified; cập nhật STATUS.json security (SEC-12..15 là finding thuộc epic, chưa có ticket) | ✅ | ~5k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Fix SEC-13 (MigrationService không lộ stack qua SSE) + SSRF DNS-resolve validator (A/AAAA, nip.io, NAT64/6to4/mapped) + yaml devDep; tsc OK, vitest vùng liên quan 770 pass | ✅ | ~80k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified báo cáo bước a; chuyển security-agent re-review | ✅ | ~5k | - |
+| - | 2026-11-17 | security-agent | 5.7 | Re-review vòng 1: SEC-13/14 CLOSED-with-residual; SEC-16 mới (High: config-llm GET models không qua validator) + redirect Medium + TOCTOU Medium | ✅ | ~40k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified; chuyển dev-agent fix SEC-16 + redirect (vòng 2) | ✅ | ~5k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Fix SEC-16 (config-llm GET models qua validator) + redirect:'manual'; tsc OK, 73 test pass | ✅ | ~40k | - |
+| - | 2026-11-17 | security-agent | 5.7 | Re-review vòng 2: SEC-13/14/16 CLOSED-with-residual; mới SEC-17 (Medium pega-routes-tools) + SEC-18 (Low artifact-source); không còn Critical/High | ✅ | ~30k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified; đủ 2 vòng security; SEC-17/18 báo user; chuyển qa-agent TEST-REPORT | ✅ | ~5k | - |
+| - | 2026-11-17 | qa-agent | 6 | Authored TEST-REPORT.md theo ticket con: 7823 test, 7790 pass, 10 fail (8 pre-existing mcp-tools 401, 2 regression design-gate-resolve.ts), 23 skip; review test quality Step 6d | ⚠️ | ~60k | - |
+| - | 2026-11-17 | SM | 6 | Verified TEST-REPORT tồn tại; chuyển dev-agent commit | ✅ | ~5k | - |

@@ -13,7 +13,7 @@
     "verification_log": "QA-VERIFICATION-SA4E-411.md",
     "revision": "v3 — EMERGENCY REWRITE. v2 rejected by user review on 2026-11-16: (a) 4 Kiro screenshots came from repo main + stale backend 127.0.0.1:48721, not SA4E-411 build; (b) UG still leaked internal content (error codes, HTTP 400, internal states OPEN/PENDING/APPLIED/DISCARDED, Last-Event-ID, nextStepId, AC/ES/RTM matrix, transcript appendix); (c) documents/SA4E-411/evidence/ is UNTRACKED in git so branch/committed reviewers see broken links; (d) screenshot 03 self-contradictory, screenshot 05 cropped 45px. All prior PASS verdicts revoked.",
     "updatedAt": "2026-11-16T13:10:00+07:00",
-    "gate": "FAIL — prior BA PASS and QA PASS invalidated by user review (2026-11-16). New gate sequence: DEV rewrite -> BA independent hard-gate review -> QA execution on fresh SA4E-411 build -> DOCX -> Jira.",
+    "gate": "FAIL (BLOCKED): isolated build rebuilt (:48731) nhưng orca computer bị antivirus chặn -> chưa có ảnh 01/02/03 fresh; UG v3 chưa sửa; BA/QA chưa chạy",
     "prior_ba_review": {
       "verdict": "INVALIDATED — superseded by emergency rewrite",
       "prior_session": "ses_e1e0feec9ffe3TI8BEm7Vx3SkS",
@@ -65,32 +65,251 @@
     "last_transition": "In Review -> In Progress (id 21) at 2026-11-16 — EMERGENCY REWRITE: user rejected UG v2 (stale/main screenshots, technical content leak, untracked evidence). Prior PASS verdicts revoked.",
     "ug_v2_attachments": {
       "state": "SUPERSEDED — do not treat as final deliverable",
-      "docx": ["UG-v2-SA4E-411.docx (id 11893)", "UG-evidence-appendix-v2-SA4E-411.docx (id 11894)"],
-      "screenshots": ["screenshot-sa411-01-command-palette-entry.png (11895)", "screenshot-sa411-02-show-status.png (11896)", "screenshot-sa411-03-enrichment-dashboard.png (11897)", "screenshot-sa411-05-sdlc-chat-panel.png (11898)"],
+      "docx": [
+        "UG-v2-SA4E-411.docx (id 11893)",
+        "UG-evidence-appendix-v2-SA4E-411.docx (id 11894)"
+      ],
+      "screenshots": [
+        "screenshot-sa411-01-command-palette-entry.png (11895)",
+        "screenshot-sa411-02-show-status.png (11896)",
+        "screenshot-sa411-03-enrichment-dashboard.png (11897)",
+        "screenshot-sa411-05-sdlc-chat-panel.png (11898)"
+      ],
       "drawio": "16 canonical epic diagram sources (11899-11914)",
       "comment_id": 12326
     }
   },
-  "epic_status": "all_18_child_stories_implemented + epic_docs_complete",
+  "epic_status": "all_18_child_stories_implemented + epic_docs_complete; UG v3 BLOCKED (screenshot capture blocked by antivirus on orca runtime.ps1; BA/QA pending)",
   "child_stories": [
-    { "key": "SA4E-412", "title": "[Phase 0] Scope Decision: SQLite vs PostgreSQL, Language MVP", "phase": "phase-0", "status": "done", "commit": "f599de04", "evidence": "documents/SA4E-411/ADR-001-engine-storage-and-language-mvp.md" },
-    { "key": "SA4E-413", "title": "[Phase 1] CR-01..06: Snapshot/Revision Data Model Redesign", "phase": "phase-1", "status": "in-review", "commit": "edb96c66", "evidence": "documents/SA4E-413/STATUS.json, backend/src/engine/db/migration-v6.ts" },
-    { "key": "SA4E-414", "title": "[Phase 1] CR-01..06: Dependency-Before-Semantic Indexing Order", "phase": "phase-1", "status": "in-review", "commit": "0285134e", "evidence": "documents/SA4E-414/STATUS.json, backend/src/engine/pipeline/index-pipeline.ts" },
-    { "key": "SA4E-415", "title": "[Phase 1] CR-01..06: Snapshot-Scoped Retrieval Implementation", "phase": "phase-1", "status": "in-review", "commit": "6733271f", "evidence": "documents/SA4E-415/STATUS.json, backend/src/engine/retrieval/snapshot-retrieval.ts" },
-    { "key": "SA4E-416", "title": "[Phase 1] CR-01..06: Agent Plan/Step/Approval Persistence", "phase": "phase-1", "status": "in-review", "commit": "5c11b4f8", "evidence": "documents/SA4E-416/STATUS.json, backend/src/engine/agent/agent-persistence.ts" },
-    { "key": "SA4E-417", "title": "[Phase 1] CR-01..06: Patch Protocol & Isolation Hardening", "phase": "phase-1", "status": "in-review", "commit": "b94cb915", "evidence": "documents/SA4E-417/STATUS.json, backend/src/engine/security/patch-protocol.ts" },
-    { "key": "SA4E-418", "title": "[Phase 2] Dynamic Repository Map (PageRank + AST Graph)", "phase": "phase-2", "status": "in-review", "commit": "cc2ecf06", "evidence": "documents/SA4E-418/STATUS.json, backend/src/engine/repo-map/" },
-    { "key": "SA4E-419", "title": "[Phase 2] AST Skeleton/Body Chunking & Embedding Strategy", "phase": "phase-2", "status": "in-review", "commit": "7b95a52f", "evidence": "documents/SA4E-419/STATUS.json, backend/src/engine/chunking/" },
-    { "key": "SA4E-420", "title": "[Phase 2] 4 Core Agent Tools", "phase": "phase-2", "status": "in-review", "commit": "34b7c8dd", "evidence": "documents/SA4E-420/STATUS.json, backend/src/engine/agent-tools/core-tools.ts" },
-    { "key": "SA4E-421", "title": "[Phase 2] Scratchpad Format & Context Eviction Algorithm", "phase": "phase-2", "status": "in-review", "commit": "cd7d6dc4", "evidence": "documents/SA4E-421/STATUS.json, backend/src/engine/scratchpad/" },
-    { "key": "SA4E-422", "title": "[Phase 2] Token Budget Runtime Calculator (Real Tokenizer)", "phase": "phase-2", "status": "in-review", "commit": "2bd396fb", "evidence": "documents/SA4E-422/STATUS.json, backend/src/engine/token-budget/" },
-    { "key": "SA4E-423", "title": "[Phase 3] Agent State Persistence Hardening", "phase": "phase-3", "status": "in-review", "commit": "f5a2aa55", "evidence": "documents/SA4E-423/STATUS.json, backend/src/engine/agent/agent-state-recovery.ts" },
-    { "key": "SA4E-424", "title": "[Phase 3] Security Sandbox & Patch Validation", "phase": "phase-3", "status": "in-review", "commit": "6514c9fc", "evidence": "documents/SA4E-424/STATUS.json, backend/src/engine/security/staged-patch.ts" },
-    { "key": "SA4E-425", "title": "[Phase 3] SSE Durable Event Log & Replay", "phase": "phase-3", "status": "in-review", "commit": "ae5aa60e", "evidence": "documents/SA4E-425/STATUS.json, backend/src/engine/events/sse-stream.ts" },
-    { "key": "SA4E-426", "title": "[Phase 3] API Pinned index_snapshot_id Enforcement", "phase": "phase-3", "status": "in-review", "commit": "17a819f3", "evidence": "documents/SA4E-426/STATUS.json, backend/src/engine/api/pinned-snapshot-guard.ts" },
-    { "key": "SA4E-427", "title": "[Phase 4] 17 Acceptance Criteria Test Suite", "phase": "phase-4", "status": "in-review", "commit": "4a74a11f", "evidence": "documents/SA4E-427/STATUS.json, documents/SA4E-427/ACCEPTANCE-MATRIX.md" },
-    { "key": "SA4E-428", "title": "[Phase 4] Token/Eviction Integration Tests", "phase": "phase-4", "status": "in-review", "commit": "7976e7af", "evidence": "documents/SA4E-428/STATUS.json" },
-    { "key": "SA4E-429", "title": "[Phase 4] SA4E Regression Test Suite", "phase": "phase-4", "status": "in-review", "commit": "04f1f077", "evidence": "documents/SA4E-429/STATUS.json" }
+    {
+      "key": "SA4E-412",
+      "title": "[Phase 0] Scope Decision: SQLite vs PostgreSQL, Language MVP",
+      "phase": "phase-0",
+      "status": "done",
+      "commit": "f599de04",
+      "evidence": "documents/SA4E-411/ADR-001-engine-storage-and-language-mvp.md"
+    },
+    {
+      "key": "SA4E-413",
+      "title": "[Phase 1] CR-01..06: Snapshot/Revision Data Model Redesign",
+      "phase": "phase-1",
+      "status": "in-review",
+      "commit": "edb96c66",
+      "evidence": "documents/SA4E-413/STATUS.json, backend/src/engine/db/migration-v6.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-414",
+      "title": "[Phase 1] CR-01..06: Dependency-Before-Semantic Indexing Order",
+      "phase": "phase-1",
+      "status": "in-review",
+      "commit": "0285134e",
+      "evidence": "documents/SA4E-414/STATUS.json, backend/src/engine/pipeline/index-pipeline.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-415",
+      "title": "[Phase 1] CR-01..06: Snapshot-Scoped Retrieval Implementation",
+      "phase": "phase-1",
+      "status": "in-review",
+      "commit": "6733271f",
+      "evidence": "documents/SA4E-415/STATUS.json, backend/src/engine/retrieval/snapshot-retrieval.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-416",
+      "title": "[Phase 1] CR-01..06: Agent Plan/Step/Approval Persistence",
+      "phase": "phase-1",
+      "status": "in-review",
+      "commit": "5c11b4f8",
+      "evidence": "documents/SA4E-416/STATUS.json, backend/src/engine/agent/agent-persistence.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-417",
+      "title": "[Phase 1] CR-01..06: Patch Protocol & Isolation Hardening",
+      "phase": "phase-1",
+      "status": "in-review",
+      "commit": "b94cb915",
+      "evidence": "documents/SA4E-417/STATUS.json, backend/src/engine/security/patch-protocol.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-418",
+      "title": "[Phase 2] Dynamic Repository Map (PageRank + AST Graph)",
+      "phase": "phase-2",
+      "status": "in-review",
+      "commit": "cc2ecf06",
+      "evidence": "documents/SA4E-418/STATUS.json, backend/src/engine/repo-map/",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-419",
+      "title": "[Phase 2] AST Skeleton/Body Chunking & Embedding Strategy",
+      "phase": "phase-2",
+      "status": "in-review",
+      "commit": "7b95a52f",
+      "evidence": "documents/SA4E-419/STATUS.json, backend/src/engine/chunking/",
+      "ta_review": {
+        "report": "TA-REVIEW-A.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-420",
+      "title": "[Phase 2] 4 Core Agent Tools",
+      "phase": "phase-2",
+      "status": "in-review",
+      "commit": "34b7c8dd",
+      "evidence": "documents/SA4E-420/STATUS.json, backend/src/engine/agent-tools/core-tools.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-421",
+      "title": "[Phase 2] Scratchpad Format & Context Eviction Algorithm",
+      "phase": "phase-2",
+      "status": "in-review",
+      "commit": "cd7d6dc4",
+      "evidence": "documents/SA4E-421/STATUS.json, backend/src/engine/scratchpad/",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-422",
+      "title": "[Phase 2] Token Budget Runtime Calculator (Real Tokenizer)",
+      "phase": "phase-2",
+      "status": "in-review",
+      "commit": "2bd396fb",
+      "evidence": "documents/SA4E-422/STATUS.json, backend/src/engine/token-budget/",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-423",
+      "title": "[Phase 3] Agent State Persistence Hardening",
+      "phase": "phase-3",
+      "status": "in-review",
+      "commit": "f5a2aa55",
+      "evidence": "documents/SA4E-423/STATUS.json, backend/src/engine/agent/agent-state-recovery.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-424",
+      "title": "[Phase 3] Security Sandbox & Patch Validation",
+      "phase": "phase-3",
+      "status": "in-review",
+      "commit": "6514c9fc",
+      "evidence": "documents/SA4E-424/STATUS.json, backend/src/engine/security/staged-patch.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-425",
+      "title": "[Phase 3] SSE Durable Event Log & Replay",
+      "phase": "phase-3",
+      "status": "in-review",
+      "commit": "ae5aa60e",
+      "evidence": "documents/SA4E-425/STATUS.json, backend/src/engine/events/sse-stream.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-426",
+      "title": "[Phase 3] API Pinned index_snapshot_id Enforcement",
+      "phase": "phase-3",
+      "status": "in-review",
+      "commit": "17a819f3",
+      "evidence": "documents/SA4E-426/STATUS.json, backend/src/engine/api/pinned-snapshot-guard.ts",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "APPROVED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-427",
+      "title": "[Phase 4] 17 Acceptance Criteria Test Suite",
+      "phase": "phase-4",
+      "status": "in-review",
+      "commit": "4a74a11f",
+      "evidence": "documents/SA4E-427/STATUS.json, documents/SA4E-427/ACCEPTANCE-MATRIX.md",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-428",
+      "title": "[Phase 4] Token/Eviction Integration Tests",
+      "phase": "phase-4",
+      "status": "in-review",
+      "commit": "7976e7af",
+      "evidence": "documents/SA4E-428/STATUS.json",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "CHANGES REQUESTED",
+        "round": 1
+      }
+    },
+    {
+      "key": "SA4E-429",
+      "title": "[Phase 4] SA4E Regression Test Suite",
+      "phase": "phase-4",
+      "status": "in-review",
+      "commit": "04f1f077",
+      "evidence": "documents/SA4E-429/STATUS.json",
+      "ta_review": {
+        "report": "TA-REVIEW-B.md",
+        "verdict": "APPROVED",
+        "round": 1
+      }
+    }
   ],
   "acceptance_criteria": {
     "ac_01_reindex_same_commit": "pass - SA4E-427 AC-01",
@@ -157,5 +376,27 @@
   ],
   "root_cause_fixes": [
     "EntraConfig: optional authority/issuer/jwksUri used .default('') → Zod returned unvalidated empty string; applyDerivedDefaults' ?? never derived; http:// passed validation. Fixed: httpsUrl.optional() + blank optional env normalized to undefined. Entra tests 11/11."
-  ]
+  ],
+  "tokenBudget": {
+    "mode": "normal",
+    "dailyCap": 500000,
+    "usedToday": 125000
+  },
+  "autonomyLevel": "L2",
+  "security": {
+    "status": "done_with_residual",
+    "reviewRounds": 2,
+    "updatedAt": "2026-11-17T05:12:20",
+    "note": "SEC-12..15 là finding thuộc epic SA4E-411, chưa có ticket riêng; không tạo/transition Jira",
+    "findings": {
+      "SEC-09": "CLOSED",
+      "SEC-10": "CLOSED",
+      "SEC-11": "CLOSED-with-residual",
+      "SEC-12": "CLOSED-with-residual",
+      "SEC-13": "CLOSED-with-residual",
+      "SEC-14": "CLOSED-with-residual",
+      "SEC-15": "CLOSED-with-residual"
+    },
+    "report": "SECURITY-FINDINGS-OPEN.md"
+  }
 }
