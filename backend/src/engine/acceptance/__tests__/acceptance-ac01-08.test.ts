@@ -9,6 +9,7 @@ import { SnapshotIndexPipeline } from '../../pipeline/index-pipeline.js';
 import { SnapshotRetrievalService } from '../../retrieval/snapshot-retrieval.js';
 import { AgentPersistenceService } from '../../agent/agent-persistence.js';
 import { resolvePinnedContext } from '../../api/pinned-snapshot-guard.js';
+import { CoreAgentTools } from '../../agent-tools/core-tools.js';
 import { vec, makeAcceptanceDb, P } from './ac-fixtures.js';
 
 describe('SA4E-427 acceptance criteria 01–08', () => {
@@ -51,6 +52,15 @@ describe('SA4E-427 acceptance criteria 01–08', () => {
     expect(counts('S1')).toEqual(before); // old snapshot untouched
     expect(adapter.get<any>(`SELECT status FROM code_index_snapshot WHERE id = 'S1'`)?.status).toBe('READY');
     expect(counts('S6')).toEqual({ symbols: 1, chunks: 1 }); // new adapter output
+    // Through the REAL tool: S1 and S6 share commit c1 + file f1. The skeleton of S1 must not
+    // contain S6's symbol (TA-REVIEW-B D420-1), and vice versa.
+    const tools = new CoreAgentTools(adapter as any, retrieval, () => Buffer.alloc(16), async () => '');
+    const pin = (snap: string) => ({ repository_id: 'r1', commit_id: 'c1', index_snapshot_id: snap });
+    const s1 = await tools.getFileSkeleton(pin('S1'), 'src/old/auth.ts');
+    expect(s1.evidenceIds).toEqual(['s-auth1']);
+    expect(s1.evidenceIds).not.toContain('s-adapter2');
+    const s6 = await tools.getFileSkeleton(pin('S6'), 'src/old/auth.ts');
+    expect(s6.evidenceIds).toEqual(['s-adapter2']);
   });
 
   it('AC-02 two embedding models on the same snapshot → no vector mixing', async () => {
@@ -70,13 +80,28 @@ describe('SA4E-427 acceptance criteria 01–08', () => {
     expect(hits.map((h) => h.id)).toEqual(['s-auth1']);
   });
 
-  it('AC-04 rename: old path correct at old commit, new path at new commit', async () => {
-    const pathOf = (snapshotId: string) => adapter.get<{ p: string }>(
-      `SELECT sfr.relative_path AS p FROM code_symbol s JOIN source_file_revision sfr ON sfr.id = s.sfr_id
-       WHERE s.snapshot_id = ? AND s.name = 'AuthService'`, [snapshotId])?.p;
-    expect(pathOf('S1')).toBe('src/old/auth.ts');
-    expect(pathOf('S2')).toBe('src/new/auth.ts');
-    expect(pathOf('S3')).toBe('src/new/auth.ts'); // merge result keeps the new path
+  /** Real CoreAgentTools over the multi-snapshot fixture (snapshot-pinned reads). */
+  function tools() {
+    return new CoreAgentTools(adapter as any, retrieval, () => Buffer.alloc(16), async () => '');
+  }
+  const PINS = {
+    S1: { repository_id: 'r1', commit_id: 'c1', index_snapshot_id: 'S1' },
+    S2: { repository_id: 'r1', commit_id: 'c2', index_snapshot_id: 'S2' },
+    S3: { repository_id: 'r1', commit_id: 'c3', index_snapshot_id: 'S3' },
+  };
+  const OLD = 'src/old/auth.ts';
+  const NEW = 'src/new/auth.ts';
+  const skeletonIds = async (pin: keyof typeof PINS, file: string) => (await tools().getFileSkeleton(PINS[pin], file)).evidenceIds;
+  it('AC-04 rename: the product resolves the OLD path at the old commit and the NEW path at the new commit', async () => {
+    // Exercised through the real snapshot-pinned tool, not by re-reading fixture rows.
+    // Scope: read-side path-at-commit behaviour. Rename DETECTION at index time (FR-SNAP-06) belongs
+    // to the indexer and is not part of this epic's engine (see ACCEPTANCE-MATRIX §5).
+    expect(await skeletonIds('S1', OLD)).toEqual(['s-auth1']);
+    expect(await skeletonIds('S1', NEW)).toEqual([]);
+    expect(await skeletonIds('S2', NEW)).toEqual(['s-auth2']);
+    expect(await skeletonIds('S2', OLD)).toEqual([]);
+    expect(await skeletonIds('S3', NEW)).toEqual(['s-auth3']); // merge result keeps the new path
+    expect(await skeletonIds('S3', OLD)).toEqual([]);
   });
 
   it('AC-05 delete: queryable at the old commit, absent at the delete commit', async () => {
@@ -89,14 +114,22 @@ describe('SA4E-427 acceptance criteria 01–08', () => {
     expect(delPaths.map((r) => r.p)).not.toContain('src/new/auth.ts');
   });
 
-  it('AC-06 merge commit with two parents is indexed correctly', async () => {
+  it('AC-06 merge commit with two parents: its snapshot can be pinned and queried like any other', async () => {
+    // Scope: read-side. Indexing a merge commit (parent selection) is the indexer's job (see matrix §5);
+    // here we assert the merge commit's recorded parents and that the product serves it consistently.
     const parents = adapter.all<{ parent_commit_id: string }>(
       `SELECT parent_commit_id FROM git_commit_parent WHERE commit_id = 'c3' ORDER BY parent_order`,
     );
     expect(parents.map((p) => p.parent_commit_id)).toEqual(['c1', 'c2']);
-    const snap = adapter.get<any>(`SELECT commit_id, status FROM code_index_snapshot WHERE id = 'S3'`);
-    expect(snap).toMatchObject({ commit_id: 'c3', status: 'READY' });
+    const sessionId = await new AgentPersistenceService(adapter as any).createSession(P, 'r1', 'c3', 'S3');
+    const pin = await resolvePinnedContext(adapter as any, retrieval, { session_id: sessionId, index_snapshot_id: 'S3' });
+    expect(pin).toMatchObject({ indexSnapshotId: 'S3', commitId: 'c3' });
     expect((await retrieval.symbolByName('S3', 'AuthService')).map((h) => h.id)).toEqual(['s-auth3']);
+    expect((await retrieval.lexicalSearch('S3', 'authorization', 10)).map((h) => h.chunkId)).toEqual(['ch3']);
+    const found = await tools().searchSymbols(PINS.S3, { query: 'authorization', limit: 5 });
+    expect(found.data.map((e) => e.symbolId)).toEqual(['s-auth3']);
+    // a pin that disagrees with the merge commit is refused
+    await expect(tools().getFileSkeleton({ ...PINS.S3, commit_id: 'c1' }, NEW)).rejects.toThrow(/PIN_COMMIT_MISMATCH/);
   });
 
   it('AC-07 every artifact belongs to its required snapshot (DB-enforced)', async () => {

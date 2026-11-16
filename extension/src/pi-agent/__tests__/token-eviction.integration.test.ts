@@ -82,7 +82,7 @@ describe('SA4E-428 budget gate escalation (real session gate)', () => {
     expect(result.minLoadout).toBe(true);
     expect(result.steeringBudget.staticBudget).toBe(Math.floor(budget8k.staticBudget / 2));
     expect(result.outcome.staticTokens).toBeLessThanOrEqual(budget8k.staticBudget);
-    expect(['ALLOW', 'WARN']).toContain(result.outcome.decision); // never REJECT here
+    expect(result.outcome.decision).toBe('ALLOW'); // exact: ladder succeeded, landed under budget
   });
 
   it('exhausted ladder → actionable PI_CONTEXT_BUDGET_EXCEEDED (no provider call)', () => {

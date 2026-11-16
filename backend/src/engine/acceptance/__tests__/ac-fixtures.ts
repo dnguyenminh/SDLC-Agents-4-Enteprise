@@ -7,6 +7,7 @@
 
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { applyMigrationV6 } from '../../db/migration-v6.js';
+import { applyMigrationV8 } from '../../db/migration-v8.js';
 
 export const P = 'proj1';
 
@@ -22,6 +23,7 @@ export async function makeAcceptanceDb(): Promise<SqliteAdapter> {
      INSERT INTO schema_version (version) VALUES (5);`,
   );
   await applyMigrationV6(a as any);
+  await applyMigrationV8(a as any);
   a.exec(`
     INSERT INTO repository (id, project_id, origin_url, display_name) VALUES
       ('r1', '${P}', 'https://x.git', 'repo-1'),
