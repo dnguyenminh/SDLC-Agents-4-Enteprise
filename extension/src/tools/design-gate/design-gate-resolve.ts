@@ -33,14 +33,21 @@ export function resolveSourceRoot(
   workspaceRoot: string,
 ): { ok: true; sourceRoot: string } | { ok: false; message: string } {
   if (!sourcePath) return { ok: true, sourceRoot: workspaceRoot };
+  // Resolve manually for existence check to avoid leaking absolute paths for missing targets
+  let manualResolved: string;
+  try {
+    manualResolved = path.resolve(workspaceRoot, sourcePath);
+  } catch {
+    return genericReject(undefined);
+  }
+  // F-3: nonexistent target → error with workspace-RELATIVE path only, no absolute leak
+  if (!fs.existsSync(manualResolved)) {
+    const rel = path.relative(workspaceRoot, manualResolved);
+    return { ok: false, message: `PATH_NOT_FOUND: source_path does not exist: ${rel}` };
+  }
   const resolution = resolveWorkspacePath(sourcePath, { rootProvider: () => workspaceRoot });
   if (!resolution.ok) return genericReject(resolution.message);
   try {
-    // F-3: nonexistent target → isError with a workspace-RELATIVE path only.
-    if (!fs.existsSync(resolution.resolvedPath)) {
-      const rel = path.relative(workspaceRoot, resolution.resolvedPath);
-      return { ok: false, message: `PATH_NOT_FOUND: source_path does not exist: ${rel}` };
-    }
     if (!isRealPathInside(workspaceRoot, resolution.resolvedPath)) {
       return genericReject(undefined);
     }

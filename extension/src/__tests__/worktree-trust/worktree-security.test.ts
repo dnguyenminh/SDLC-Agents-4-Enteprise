@@ -14,7 +14,11 @@ afterAll(cleanupTmp);
 /** Create a link or fail the test with a clear error when the OS forbids it. */
 function link(ctx: { skip: () => void }, target: string, at: string, type: 'dir' | 'file' | 'junction' = 'dir'): boolean {
   try { fs.symlinkSync(target, at, type); return true; } catch (e: any) {
-    // Fail explicitly instead of silently skipping
+    // Skip on permission errors (e.g., Windows without developer mode)
+    if (e?.code === 'EPERM' || e?.code === 'EACCES') {
+      ctx.skip();
+    }
+    // Fail explicitly for other errors
     throw new Error(`Failed to create ${type} symlink: target=${target}, at=${at}, error=${e.message}`);
   }
 }
