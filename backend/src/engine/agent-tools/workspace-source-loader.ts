@@ -1,18 +1,20 @@
 /**
  * SA4E-420 — Source loader for read_code_block: reads a workspace-relative
  * file, refusing anything that resolves outside the workspace root.
+ * SEC-06: containment is decided on the canonical REAL path (symlinks are
+ * dereferenced first) via the shared sandbox guard, not on a lexical prefix.
  */
-
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { resolveWorkspacePath, SandboxViolationError } from '../security/sandbox.js';
 
 export function createWorkspaceSourceLoader(workspace: string): (relativePath: string) => Promise<string> {
-  const root = path.resolve(workspace);
   return async (relativePath) => {
-    const abs = path.resolve(root, relativePath);
-    // Defence in depth: arg schema already rejects '..' and absolute paths.
-    if (abs !== root && !abs.startsWith(root + path.sep)) {
-      throw new Error(`PATH_OUTSIDE_WORKSPACE: ${relativePath}`);
+    let abs: string;
+    try {
+      abs = resolveWorkspacePath(workspace, relativePath);
+    } catch (err) {
+      if (err instanceof SandboxViolationError) throw new Error(`PATH_OUTSIDE_WORKSPACE: ${relativePath} (${err.rule})`);
+      throw err;
     }
     return readFile(abs, 'utf8');
   };
