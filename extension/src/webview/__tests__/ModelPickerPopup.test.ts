@@ -73,7 +73,9 @@ describe("ModelPickerRecent", () => {
 
   beforeEach(() => {
     // Clear any persisted recent models BEFORE creating manager
-    localStorage.clear();
+    if (typeof localStorage !== 'undefined') {
+      localStorage.clear();
+    }
     recentManager = createRecentModelsManager();
   });
 
