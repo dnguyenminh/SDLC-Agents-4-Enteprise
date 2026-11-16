@@ -1,0 +1,66 @@
+npm notice run sdlc-agents-4-enterprise-monorepo@1.55.21 npx
+npm notice run ^"vitest^" run
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+(node:51544) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/__tests__/design-gate-size-guard.test.ts (3 tests | 1 failed) 204ms
+     × no function body exceeds 20 lines 112ms (retry x2)
+ ❯ src/__tests__/design-gate-run.test.ts (12 tests | 1 failed) 12ms
+     × 2. source_path outside workspace → isError, PathResolver message, runDetection NOT called 5ms (retry x2)
+(node:52788) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/__tests__/design-gate-run.test.ts > design_gate_run handler > 2. source_path outside workspace → isError, PathResolver message, runDetection NOT called
+ FAIL  src/__tests__/design-gate-run.test.ts > design_gate_run handler > 2. source_path outside workspace → isError, PathResolver message, runDetection NOT called
+ FAIL  src/__tests__/design-gate-run.test.ts > design_gate_run handler > 2. source_path outside workspace → isError, PathResolver message, runDetection NOT called
+AssertionError: expected 'PATH_NOT_FOUND: source_path does not …' to contain 'PATH_REJECTED_OUTSIDE_WORKSPACE'
+
+Expected: "PATH_REJECTED_OUTSIDE_WORKSPACE"
+Received: "PATH_NOT_FOUND: source_path does not exist: ..\..\outside\file.html"
+
+ ❯ src/__tests__/design-gate-run.test.ts:66:28
+     64|     const result = await run({ source_path: "C:\\outside\\file.html" }…
+     65|     expect(result.isError).toBe(true);
+     66|     expect(textOf(result)).toContain("PATH_REJECTED_OUTSIDE_WORKSPACE"…
+       |                            ^
+     67|     expect(detect).not.toHaveBeenCalled();
+     68|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  src/__tests__/design-gate-size-guard.test.ts > design-gate size guard (file <= 200 lines, function <= 20 lines) > no function body exceeds 20 lines
+ FAIL  src/__tests__/design-gate-size-guard.test.ts > design-gate size guard (file <= 200 lines, function <= 20 lines) > no function body exceeds 20 lines
+ FAIL  src/__tests__/design-gate-size-guard.test.ts > design-gate size guard (file <= 200 lines, function <= 20 lines) > no function body exceeds 20 lines
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tools\\design-gate\\design-gate-resolve.ts:31 resolveSourceRoot (23 lines)",
++ ]
+
+ ❯ src/__tests__/design-gate-size-guard.test.ts:42:18
+     40|     const over = GUARDED.flatMap((f) => measureFile(f).longFunctions
+     41|       .map((fn) => `${path.relative(SRC, f)}:${fn.line} ${fn.name} (${…
+     42|     expect(over).toEqual([]);
+       |                  ^
+     43|   });
+     44| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+
+ Test Files  2 failed | 464 passed (466)
+      Tests  2 failed | 3651 passed | 2 skipped (3655)
+   Start at  05:31:06
+   Duration  307.84s (transform 12.62s, setup 0ms, import 109.34s, tests 124.02s, environment 10.01s)
+
