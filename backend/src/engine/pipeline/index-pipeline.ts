@@ -167,34 +167,53 @@ export class SnapshotIndexPipeline {
     return rows;
   }
 
+  /**
+   * Stage J. The orchestrator is the ONLY writer of the final status:
+   * custom J handlers are a publication hook (verify/copy/notify); a FAILED or
+   * thrown outcome fails the snapshot, an OK outcome lets us flip READY.
+   */
   private async publish(result: PipelineRunResult, coverage: LanguageCoverage[]): Promise<void> {
     const jBinding = this.handlers.J_ATOMIC_PUBLISH;
-    if (jBinding?.kind === 'single') {
-      const outcome = await this.runSingle('J_ATOMIC_PUBLISH', jBinding.handler);
-      this.stageOutcomes.J_ATOMIC_PUBLISH = outcome;
-      if (outcome.status === 'FAILED') logger.error('[pipeline] custom publication failed');
-      return;
+    let outcome: StageOutcome = { status: 'OK' };
+    if (!this.hardFailure && jBinding?.kind === 'single') {
+      outcome = await this.runSingle('J_ATOMIC_PUBLISH', jBinding.handler);
+      if (outcome.status === 'FAILED') {
+        logger.error('[pipeline] custom publication failed');
+        this.hardFailure = outcome;
+        result.snapshotStatus = 'FAILED';
+      }
     }
-    this.stageOutcomes.J_ATOMIC_PUBLISH = { status: 'OK' };
+    this.stageOutcomes.J_ATOMIC_PUBLISH = outcome;
     const diagnostics = JSON.stringify({ stages: this.stageOutcomes, coverage });
-    if (result.snapshotStatus === 'READY') {
-      const manifest = JSON.stringify({ coverage });
-      await this.db.runAsync(
-        `UPDATE code_index_snapshot SET status = 'READY', toolchain_manifest = ?, diagnostics = ? WHERE id = ?`,
-        [manifest, diagnostics, this.target.snapshotId],
-      );
-    } else {
-      await this.db.runAsync(
-        `UPDATE code_index_snapshot SET status = 'FAILED', diagnostics = ? WHERE id = ?`,
-        [diagnostics, this.target.snapshotId],
-      );
+    const manifest = JSON.stringify({ coverage });
+    await this.finalize(result.snapshotStatus, manifest, diagnostics);
+  }
+
+  /** Single guarded flip BUILDING → READY|FAILED; conflict = someone else touched it. */
+  private async finalize(status: 'READY' | 'FAILED', manifest: string, diagnostics: string): Promise<void> {
+    const res = await this.db.runAsync(
+      `UPDATE code_index_snapshot
+         SET status = ?, toolchain_manifest = CASE WHEN ? = 'READY' THEN ? ELSE toolchain_manifest END, diagnostics = ?
+       WHERE id = ? AND status = 'BUILDING'`,
+      [status, status, manifest, diagnostics, this.target.snapshotId],
+    );
+    if (res.changes > 0) return;
+    const row = await this.db.getAsync<{ status: string }>(
+      `SELECT status FROM code_index_snapshot WHERE id = ?`, [this.target.snapshotId]);
+    if (row?.status !== status) {
+      throw new Error(`SNAPSHOT_PUBLISH_CONFLICT: ${this.target.snapshotId} is ${row?.status ?? 'missing'}, expected BUILDING`);
     }
   }
 
+  /** PENDING|FAILED → BUILDING only; READY/SUPERSEDED snapshots are immutable (SEC-09). */
   private async markSnapshot(status: 'BUILDING'): Promise<void> {
-    await this.db.runAsync(
-      `UPDATE code_index_snapshot SET status = ? WHERE id = ?`,
+    const res = await this.db.runAsync(
+      `UPDATE code_index_snapshot SET status = ? WHERE id = ? AND status IN ('PENDING','FAILED')`,
       [status, this.target.snapshotId],
     );
+    if (res.changes > 0) return;
+    const row = await this.db.getAsync<{ status: string }>(
+      `SELECT status FROM code_index_snapshot WHERE id = ?`, [this.target.snapshotId]);
+    throw new Error(`SNAPSHOT_NOT_RUNNABLE: ${this.target.snapshotId} is ${row?.status ?? 'missing'} (needs PENDING or FAILED)`);
   }
 }

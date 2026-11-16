@@ -72,6 +72,50 @@ export interface ToolArgValidation {
   sanitized: Record<string, unknown>;
 }
 
+/** Free-text (queries) is never shell-interpolated: only command-chaining chars are blocked. */
+const FREE_TEXT_META = /[;&|`$<>\n\r]/;
+/** Paths: backslashes are normalised to '/', shell-chaining chars still blocked. */
+const PATH_META = /[;&|`$<>{}!\n\r]/;
+const IDENTIFIER = /^[A-Za-z0-9_.:\-/@]+$/;
+
+function validatePath(name: string, s: string, errors: string[]): string | undefined {
+  const p = s.replaceAll('\\', '/');
+  if (/^[a-zA-Z]:\//.test(p) || p.startsWith('/')) errors.push(`${name}: absolute paths forbidden`);
+  else if (p.split('/').includes('..')) errors.push(`${name}: '..' segments forbidden`);
+  else if (PATH_META.test(p)) errors.push(`${name}: shell metacharacters forbidden (no shell concat rule)`);
+  else return p; // SEC-05: the normalised path MUST reach sanitized
+  return undefined;
+}
+
+/** Validate one string arg; returns the sanitized value or undefined (errors pushed). */
+function validateStringField(field: ArgFieldSpec, s: string, errors: string[]): string | undefined {
+  const { name, maxLength, semantic } = field;
+  if (maxLength !== undefined && s.length > maxLength) {
+    errors.push(`${name}: length ${s.length} > max ${maxLength}`);
+    return undefined;
+  }
+  if (s.includes('\0')) {
+    errors.push(`${name}: NUL byte forbidden`);
+    return undefined;
+  }
+  if (semantic === 'workspace-relative-path') return validatePath(name, s, errors);
+  if (semantic === 'identifier' && !IDENTIFIER.test(s)) {
+    errors.push(`${name}: identifier characters only`);
+    return undefined;
+  }
+  const meta = semantic === 'free-text' ? FREE_TEXT_META : SHELL_METACHARS;
+  if (meta.test(s)) {
+    errors.push(`${name}: shell metacharacters forbidden (no shell concat rule)`);
+    return undefined;
+  }
+  return s;
+}
+/** SA4E-417 B2: an inverted range (start_line > end_line) is invalid. */
+function checkLineRange(sanitized: Record<string, unknown>, errors: string[]): void {
+  const { start_line: s, end_line: e } = sanitized;
+  if (typeof s === 'number' && typeof e === 'number' && s > e) errors.push('start_line: must be <= end_line');
+}
+
 /** Validate raw tool args against the tool schema. Never throws — returns errors. */
 export function validateToolArgs(tool: string, args: Record<string, unknown>): ToolArgValidation {
   const schema = CORE_TOOL_SCHEMAS[tool];
@@ -103,28 +147,9 @@ export function validateToolArgs(tool: string, args: Record<string, unknown>): T
       sanitized[field.name] = Boolean(raw);
       continue;
     }
-    const s = String(raw);
-    if (field.maxLength !== undefined && s.length > field.maxLength) {
-      errors.push(`${field.name}: length ${s.length} > max ${field.maxLength}`);
-      continue;
-    }
-    if (SHELL_METACHARS.test(s)) {
-      errors.push(`${field.name}: shell metacharacters forbidden (no shell concat rule)`);
-      continue;
-    }
-    if (field.semantic === 'workspace-relative-path') {
-      const p = s.replaceAll('\\', '/');
-      if (/^[a-zA-Z]:[\\/]/.test(p) || p.startsWith('/')) errors.push(`${field.name}: absolute paths forbidden`);
-      if (p.split('/').includes('..')) errors.push(`${field.name}: '..' segments forbidden`);
-      continue;
-    }
-    if (field.semantic === 'line-number' || field.semantic === 'identifier') {
-      if (field.semantic === 'identifier' && !/^[A-Za-z0-9_.:\-/@]+$/.test(s)) {
-        errors.push(`${field.name}: identifier characters only`);
-        continue;
-      }
-    }
-    sanitized[field.name] = s;
+    const s = validateStringField(field, String(raw), errors);
+    if (s !== undefined) sanitized[field.name] = s;
   }
+  checkLineRange(sanitized, errors);
   return { valid: errors.length === 0, errors, sanitized };
 }

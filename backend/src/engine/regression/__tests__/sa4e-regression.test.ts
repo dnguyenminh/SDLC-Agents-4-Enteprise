@@ -61,7 +61,7 @@ async function seedSnapshot(db: SqliteAdapter): Promise<void> {
     VALUES ('sfr1', '${PROJECT}', 'r1', 'c1', 'src/new-auth.ts', 'hash-new', 'typescript');
 
     INSERT INTO code_index_snapshot (id, project_id, repository_id, commit_id, config_fingerprint, code_model_version, status)
-    VALUES ('S1', '${PROJECT}', 'r1', 'c1', 'fp1', 'v1', 'READY');
+    VALUES ('S1', '${PROJECT}', 'r1', 'c1', 'fp1', 'v1', 'BUILDING');
 
     INSERT INTO code_symbol (id, project_id, snapshot_id, sfr_id, name, kind, start_line, end_line)
     VALUES ('sym1', '${PROJECT}', 'S1', 'sfr1', 'AuthService', 'class', 1, 20);
@@ -70,6 +70,9 @@ async function seedSnapshot(db: SqliteAdapter): Promise<void> {
     VALUES ('ch1', '${PROJECT}', 'S1', 'sym1', 'sfr1', 0, 1, 20, 'blob://sfr1#0', 40);
 
     INSERT INTO code_chunk_fts (chunk_id, content) VALUES ('ch1', 'authorization handler login');
+
+    -- SEC-09: artifacts are written while BUILDING, then the snapshot is published (immutable).
+    UPDATE code_index_snapshot SET status = 'READY' WHERE id = 'S1';
   `);
 }
 
@@ -92,7 +95,7 @@ afterEach(async () => {
 describe('SA4E-429 F2 indexer regression on the V6 schema', () => {
   it('migration V6 is additive: legacy tables, FTS5, graph and pragmas stay intact', async () => {
     const version = await adapter.getAsync<{ v: number }>('SELECT MAX(version) AS v FROM schema_version');
-    expect(version?.v).toBe(6);
+    expect(version?.v).toBe(8); // V6 additive model + V7 hardening + V8 run_seq/staged_patch
 
     // The adapter runs on an in-memory engine and exports the host file on
     // disconnect (sqlite-persistence durability); FK enforcement is the pragma

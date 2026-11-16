@@ -33,29 +33,35 @@ interface EdgeRow {
   evidence: EvidenceKind;
 }
 
-/** Direct = at least one PROVEN relationship_evidence; otherwise inferred. */
-async function edgesFrom(
+/**
+ * Edges touching `symbolId` in EITHER direction (outgoing callees + incoming callers).
+ * `kinds` is bound as parameters (no string interpolation).
+ * Direct = at least one PROVEN relationship_evidence; otherwise inferred.
+ */
+async function edgesOf(
   db: QueryDatabaseAdapter,
   snapshotId: string,
   symbolId: string,
   kinds?: string[],
 ): Promise<EdgeRow[]> {
-  const kindFilter = kinds && kinds.length > 0
-    ? `AND r.kind IN (${kinds.map((k) => `'${k.replace(/'/g, "''")}'`).join(',')})`
-    : '';
-  const rows = await db.allAsync<EdgeRow>(
-    `SELECT r.id, r.from_symbol_id, r.to_symbol_id, r.kind,
+  const kindFilter = kinds && kinds.length > 0 ? `AND r.kind IN (${kinds.map(() => '?').join(',')})` : '';
+  return db.allAsync<EdgeRow>(
+    `SELECT DISTINCT r.id, r.from_symbol_id, r.to_symbol_id, r.kind,
             CASE WHEN ev.id IS NOT NULL THEN 'direct' ELSE 'inferred' END AS evidence
      FROM symbol_relationship r
      LEFT JOIN relationship_evidence ev
        ON ev.relationship_id = r.id AND ev.evidence_kind = 'PROVEN'
-     WHERE r.snapshot_id = ? AND r.from_symbol_id = ? ${kindFilter}
+     WHERE r.snapshot_id = ? AND (r.from_symbol_id = ? OR r.to_symbol_id = ?) ${kindFilter}
      ORDER BY r.kind, r.id`,
-    [snapshotId, symbolId],
+    [snapshotId, symbolId, symbolId, ...(kinds ?? [])],
   );
-  return rows;
 }
 
+/** The symbol on the other end of `edge` relative to `current`; null for dangling edges. */
+function oppositeEnd(edge: EdgeRow, current: string): string | null {
+  if (edge.from_symbol_id === current) return edge.to_symbol_id;
+  return edge.from_symbol_id;
+}
 /**
  * BFS over symbol_relationship, both directions, with:
  *  - cycle guard: visited set — a node is expanded at most once
@@ -70,6 +76,7 @@ export async function bfsGraph(
 ): Promise<GraphNode[]> {
   const maxDepth = opts.maxDepth ?? 2;
   const nodeCap = opts.nodeCap ?? 50;
+  if (maxDepth <= 0) return [];
   const visited = new Set<string>([rootSymbolId]);
   const out: GraphNode[] = [];
 
@@ -78,9 +85,9 @@ export async function bfsGraph(
   while (frontier.length > 0 && out.length < nodeCap) {
     const next: Array<{ id: string; depth: number; name: string; kind: string; evidence: EvidenceKind }> = [];
     for (const { id, depth } of frontier) {
-      const edges = await edgesFrom(db, snapshotId, id, opts.kinds);
+      const edges = await edgesOf(db, snapshotId, id, opts.kinds);
       for (const edge of edges) {
-        const neighborId = edge.to_symbol_id ?? edge.from_symbol_id;
+        const neighborId = oppositeEnd(edge, id);
         if (!neighborId || visited.has(neighborId)) continue; // cycle guard
         const meta = await db.getAsync<{ name: string; kind: string }>(
           `SELECT name, kind FROM code_symbol WHERE id = ? AND snapshot_id = ?`,

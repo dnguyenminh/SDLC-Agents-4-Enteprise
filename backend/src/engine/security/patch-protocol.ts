@@ -67,6 +67,28 @@ export function sha256Hex(content: string): string {
   return createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
+/** True when ANY directory entry exists at the path, including dangling symlinks. */
+function entryExists(abs: string): boolean {
+  try {
+    fs.lstatSync(abs);
+    return true;
+  } catch (err) {
+    // Only a definite "no such entry" counts as absent; anything else fails closed.
+    return (err as NodeJS.ErrnoException).code !== 'ENOENT';
+  }
+}
+
+/**
+ * SEC-01: existing entries (symlinks incl. dangling ones, via lstat — NOT
+ * existsSync, which follows links and reports false for dangling symlinks) go
+ * through the full realpath guard. Only a truly absent entry is a CREATION
+ * target, whose parent directory must be contained.
+ */
+function resolveTarget(workspaceRoot: string, rel: string): string {
+  if (entryExists(path.join(workspaceRoot, rel))) return resolveWorkspacePath(workspaceRoot, rel);
+  const parentReal = resolveWorkspacePath(workspaceRoot, path.posix.dirname(rel));
+  return path.join(parentReal, path.basename(rel));
+}
 export class PatchProtocol {
   constructor(private readonly io: PatchIo) {}
 
@@ -80,23 +102,12 @@ export class PatchProtocol {
     if (/^[a-zA-Z]:[\\/]/.test(rel) || rel.startsWith('/') || rel.split('/').includes('..') || rel.trim() === '') {
       return { applied: false, rejected: 'PATH_INVALID', detail: rel };
     }
-    // 3. target resolution: existing files go through the full symlink guard;
-    //    missing files are CREATION patches — the parent dir must be contained.
+    // 3. target resolution (lstat-based, see resolveTarget)
     let absolute: string;
-    const directAbs = path.join(this.io.workspaceRoot, rel);
-    if (fs.existsSync(directAbs)) {
-      try {
-        absolute = resolveWorkspacePath(this.io.workspaceRoot, rel);
-      } catch (err) {
-        return { applied: false, rejected: 'SYMLINK_ESCAPE_FORBIDDEN', detail: String((err as Error)?.message ?? err) };
-      }
-    } else {
-      try {
-        const parentReal = resolveWorkspacePath(this.io.workspaceRoot, path.posix.dirname(rel));
-        absolute = path.join(parentReal, path.basename(rel));
-      } catch (err) {
-        return { applied: false, rejected: 'SYMLINK_ESCAPE_FORBIDDEN', detail: String((err as Error)?.message ?? err) };
-      }
+    try {
+      absolute = resolveTarget(this.io.workspaceRoot, rel);
+    } catch (err) {
+      return { applied: false, rejected: 'SYMLINK_ESCAPE_FORBIDDEN', detail: String((err as Error)?.message ?? err) };
     }
     // 4. workspace ownership
     if (this.io.workspaceId !== patch.workspaceId) {

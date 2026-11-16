@@ -11,6 +11,8 @@ import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapt
 import { SCHEMA_V1 } from './schema.js';
 import { applyMigrationV5 } from './migration-v5.js';
 import { applyMigrationV6 } from './migration-v6.js';
+import { applyMigrationV7 } from './migration-v7.js';
+import { applyMigrationV8 } from './migration-v8.js';
 import {
   applyGraphMigrationsSync,
   applyMemorySchema,
@@ -59,7 +61,7 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   const current = await getCurrentVersion(db);
   const pending = MIGRATIONS.filter(m => m.version > current);
 
-  if (pending.length === 0 && current >= 6) {
+  if (pending.length === 0 && current >= 8) {
     logger.error('[migrations] Schema up to date');
     return;
   }
@@ -96,6 +98,15 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   // Run V6 16K data model (SA4E-413) — additive snapshot/revision tables
   if (current < 6) {
     await applyMigrationV6(db);
+  }
+
+  // Run V7 (SA4E-411 DEV-FIX-1) — agent_event / nullable sfr_id for DBs already at v6 + trigger hardening
+  if (current < 7) {
+    await applyMigrationV7(db);
+  }
+  // SA4E-411 DEV-FIX-2: per-run SSE event sequence (agent_event.run_seq)
+  if (current < 8) {
+    await applyMigrationV8(db);
   }
 
   // SA4E-336: fresh DBs create body_embeddings in the V3 block above (and V5
