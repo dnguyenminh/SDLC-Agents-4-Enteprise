@@ -30,7 +30,10 @@ export function assertReferenceOnly(payload: unknown): string {
 }
 
 export interface AgentEventRow {
+  /** Global AUTOINCREMENT row id (storage detail — NOT the SSE cursor). */
   id: number;
+  /** Per-run sequence (1,2,3…): the SSE event id / Last-Event-ID cursor (V8). */
+  run_seq: number;
   agent_run_id: string;
   type: string;
   payload_json: string | null;
@@ -40,28 +43,39 @@ export interface AgentEventRow {
 export class AgentEventLog {
   constructor(private readonly db: QueryDatabaseAdapter) {}
 
-  /** Durable append — call BEFORE publishing the event over SSE. */
+  /**
+   * Durable append — call BEFORE publishing the event over SSE.
+   * Returns the per-run sequence (`run_seq`), assigned inside the INSERT by a
+   * V8 trigger; the row is located by THIS statement's lastInsertRowid, never
+   * by MAX(): a concurrent writer could otherwise hand us someone else's value.
+   */
   async append(runId: string, projectId: string, type: string, payload?: unknown): Promise<number> {
     const json = payload === undefined ? null : assertReferenceOnly(payload);
-    await this.db.runAsync(
+    const res = await this.db.runAsync(
       `INSERT INTO agent_event (project_id, agent_run_id, type, payload_json) VALUES (?, ?, ?, ?)`,
       [projectId, runId, type, json],
     );
-    const row = await this.db.getAsync<{ id: number }>(
-      `SELECT MAX(id) AS id FROM agent_event WHERE agent_run_id = ?`,
-      [runId],
+    const row = await this.db.getAsync<{ run_seq: number }>(
+      `SELECT run_seq FROM agent_event WHERE id = ?`,
+      [Number(res.lastInsertRowid)],
     );
-    const id = row?.id ?? 0;
-    logger.debug({ runId, eventId: id, type }, '[agent-event] appended (durable before publish)');
-    return id;
+    if (!row) throw new Error(`AGENT_EVENT_NOT_READABLE: ${runId}/${type}`);
+    logger.debug({ runId, runSeq: row.run_seq, type }, '[agent-event] appended (durable before publish)');
+    return row.run_seq;
   }
 
-  /** Replay for SSE Last-Event-ID: all events strictly after the given id. */
-  async replay(runId: string, afterEventId = 0): Promise<AgentEventRow[]> {
+  /**
+   * Replay for SSE Last-Event-ID: events of this run strictly after `afterSeq`.
+   * SEC-10: when `projectId` is given the read is tenant-scoped (the SSE
+   * transport always passes it).
+   */
+  async replay(runId: string, afterSeq = 0, projectId?: string): Promise<AgentEventRow[]> {
+    const scope = projectId === undefined ? '' : ' AND project_id = ?';
+    const params = projectId === undefined ? [runId, afterSeq] : [runId, afterSeq, projectId];
     return this.db.allAsync<AgentEventRow>(
-      `SELECT id, agent_run_id, type, payload_json, created_at
-       FROM agent_event WHERE agent_run_id = ? AND id > ? ORDER BY id ASC`,
-      [runId, afterEventId],
+      `SELECT id, run_seq, agent_run_id, type, payload_json, created_at
+       FROM agent_event WHERE agent_run_id = ? AND run_seq > ?${scope} ORDER BY run_seq ASC`,
+      params,
     );
   }
 }
