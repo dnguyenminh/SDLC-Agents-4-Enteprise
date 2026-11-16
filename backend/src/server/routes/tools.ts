@@ -8,20 +8,16 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import type { ToolRouter } from '../../tool-router/ToolRouter.js';
 import type { Logger } from 'pino';
-import { isApiKeyAuthEnabled } from '../middleware/api-key-auth.js';
-import { verifyJwtToken, allowedProjectsFromClaims } from '../middleware/jwt-auth.js';
+import { isApiKeyAuthEnabled, safeCompare } from '../middleware/api-key-auth.js';
+import { verifyJwtToken } from '../middleware/jwt-auth.js';
+import { allowUnauthenticatedTools, stripReservedKeys, stampUserId, verifyProjectBinding, stampProjectScope, type Args } from './tools-scope.js';
 import { validateSession } from '../../admin/db/sessions.js';
 import { getUserPermissions } from '../../admin/admin-db.js';
-
-/** SA4E-41 SEC-02: server-controlled scope keys clients must NEVER supply. */
-const RESERVED_SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot'] as const;
 
 const ToolCallSchema = z.object({
   tool_name: z.string().min(1, 'Missing required field: tool_name'),
   arguments: z.record(z.string(), z.unknown()).default({}),
 });
-
-type Args = Record<string, unknown>;
 
 /** Resolve caller identity: { userId, apiKey: true } for API keys, { userId, apiKey:false } for valid admin sessions or JWTs, null otherwise (unauthenticated). */
 async function resolveCallerIdentity(c: Context): Promise<{ userId: string; apiKey: boolean } | null> {
@@ -33,7 +29,7 @@ async function resolveCallerIdentity(c: Context): Promise<{ userId: string; apiK
   if (isApiKeyAuthEnabled()) {
     const envKey = process.env.CODE_INTEL_API_KEY || '';
     const provided = token || apiKeyHeader;
-    if (!provided || provided !== envKey) return null;
+    if (!provided || !safeCompare(provided, envKey)) return null; // SEC-12: constant-time compare
     return { userId: 'api-key-user', apiKey: true };
   }
 
@@ -48,62 +44,6 @@ async function resolveCallerIdentity(c: Context): Promise<{ userId: string; apiK
   }
 
   return null;
-}
-
-/** SEC-02: drop any client-supplied reserved scope keys before we stamp trusted ones. */
-function stripReservedKeys(args: Args): void {
-  for (const key of RESERVED_SCOPE_KEYS) delete args[key];
-}
-
-/** Stamp the trusted user identity (never from client args). */
-async function stampUserId(c: Context, args: Args, logger: Logger): Promise<void> {
-  const caller = await resolveCallerIdentity(c);
-  if (caller) {
-    args.__userId = caller.userId;
-  } else if (!isApiKeyAuthEnabled()) {
-    // Fallback: try unverified X-User-Id only in dev/no-auth mode (logged as warning)
-    const userId = c.req.header('X-User-Id') || c.req.header('x-user-id');
-    if (userId) {
-      logger.warn({ userId }, 'X-User-Id header used without verified auth — identity unverified');
-      args.__userId = userId;
-    }
-  }
-}
-
-/**
- * SEC-03: bind X-Project-Id to the authenticated principal. A valid JWT with a
- * project grant must contain the requested project, else reject (403). JWTs
- * (or admin sessions) without a grant keep the prior shared-key behavior.
- */
-async function verifyProjectBinding(c: Context, projectId: string | undefined, logger: Logger): Promise<string | null> {
-  const authHeader = c.req.header('Authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  if (!token) return null; // no JWT principal → shared-key path (see below)
-
-  const { valid, payload } = await verifyJwtToken(token);
-  if (!valid || !payload) return null; // opaque/admin-session token → no per-tenant grant
-
-  const granted = allowedProjectsFromClaims(payload);
-  if (granted.length === 0) return null; // JWT without project claim → no grant to enforce
-  if (projectId && !granted.includes(projectId)) {
-    logger.warn({ projectId, granted, sub: payload.sub }, 'SEC-03: X-Project-Id outside principal grant — rejected');
-    return `X-Project-Id '${projectId}' is not permitted for this principal`;
-  }
-  return null;
-}
-
-/** Stamp the trusted project + workspace scope from headers (after strip + bind). */
-function stampProjectScope(c: Context, args: Args, logger: Logger): void {
-  const projectId = c.req.header('X-Project-Id') || c.req.header('x-project-id');
-  if (projectId) {
-    args.__projectId = projectId;
-  } else if (!isApiKeyAuthEnabled()) {
-    // TODO(SA4E-41 SEC-03): issue per-tenant API keys / JWT grants so a missing
-    // header can be resolved from the principal instead of relying on the caller.
-    logger.warn('No X-Project-Id header — code-intel reads will be fail-closed (empty)');
-  }
-  const workspaceRoot = c.req.header('X-Workspace-Root') || c.req.header('x-workspace-root');
-  if (workspaceRoot) args.__workspaceRoot = workspaceRoot;
 }
 
 export function createToolsRoute(router: ToolRouter, logger: Logger): Hono {
@@ -156,6 +96,11 @@ export function createToolsRoute(router: ToolRouter, logger: Logger): Hono {
 
   // POST /mcp/tools/call — execute an MCP tool
   app.post('/mcp/tools/call', async (c) => {
+    // SEC-12: require an authenticated principal (unless the explicit dev flag is set).
+    const caller = await resolveCallerIdentity(c);
+    if (!caller && !allowUnauthenticatedTools(logger)) {
+      return c.json({ error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }, 401);
+    }
     let body: unknown;
     try {
       body = await c.req.json();
@@ -173,7 +118,7 @@ export function createToolsRoute(router: ToolRouter, logger: Logger): Hono {
 
     // SEC-02: strip client-supplied reserved keys UNCONDITIONALLY, then stamp trusted values.
     stripReservedKeys(args as Args);
-    await stampUserId(c, args as Args, logger);
+    stampUserId(c, caller, args as Args, logger);
 
     // SEC-03: bind requested tenant to the authenticated principal's grant.
     const requestedProject = c.req.header('X-Project-Id') || c.req.header('x-project-id');
@@ -181,7 +126,8 @@ export function createToolsRoute(router: ToolRouter, logger: Logger): Hono {
     if (bindingError) {
       return c.json({ error: { code: 'FORBIDDEN', message: bindingError } }, 403);
     }
-    stampProjectScope(c, args as Args, logger);
+    const scopeError = stampProjectScope(c, args as Args, logger);
+    if (scopeError) return c.json({ error: { code: 'FORBIDDEN', message: scopeError } }, 403);
 
     // Check if tool exists
     const tools = router.listTools();
@@ -201,3 +147,4 @@ export function createToolsRoute(router: ToolRouter, logger: Logger): Hono {
 
   return app;
 }
+

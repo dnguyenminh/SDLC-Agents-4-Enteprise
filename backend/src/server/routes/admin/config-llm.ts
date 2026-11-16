@@ -1,6 +1,6 @@
 /** LLM route registration — models listing + connectivity test (BR-18). */
 import type { Hono } from 'hono';
-import { validateExternalUrl } from '../../middleware/url-validator.js';
+import { validateExternalUrlResolved, isLoopbackUrl } from '../../middleware/url-validator.js';
 import type { AdminContext } from './context.js';
 import { getEffectiveConfig } from './config-effective.js';
 
@@ -21,7 +21,7 @@ const ZEN_FREE_MODELS = ['deepseek-v4-flash-free', 'big-pickle', 'mimo-v2.5-free
 async function doFetch(url: string, body: object, headers: Record<string, string>, signal: AbortSignal): Promise<{ ok: boolean; status: number; ms: number; text: string }> {
   const t0 = Date.now();
   try {
-    const r = await fetch(url, { method: 'POST', headers, signal, body: JSON.stringify(body) });
+    const r = await fetch(url, { method: 'POST', headers, signal, redirect: 'manual', body: JSON.stringify(body) });
     return { ok: r.ok, status: r.status, ms: Date.now() - t0, text: await r.text() };
   } catch (e: any) {
     return { ok: false, status: 0, ms: Date.now() - t0, text: e.message || 'Request failed' };
@@ -39,6 +39,11 @@ export function registerConfigLlmRoutes(app: Hono, ctx: AdminContext): void {
     const llm = config.llm || {};
     const prov = c.req.query('provider') || llm.provider || 'ollama';
     const base = c.req.query('baseUrl') || llm.baseUrl || 'http://localhost:11434';
+    // SEC-16: same SSRF guard as POST /llm/test (loopback exempt, others DNS-resolved check)
+    if (!isLoopbackUrl(base)) {
+      const urlCheck = await validateExternalUrlResolved(base);
+      if (!urlCheck.valid) return c.json({ error: 'baseUrl rejected by SSRF policy', models: [] }, 400);
+    }
     try {
       const url = prov === 'ollama' ? base + '/api/tags' : base + '/models';
       const headers: Record<string, string> = {};
@@ -46,15 +51,15 @@ export function registerConfigLlmRoutes(app: Hono, ctx: AdminContext): void {
       if (apiKey && apiKey !== '***') { headers['Authorization'] = 'Bearer ' + apiKey; headers['x-api-key'] = apiKey; }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
-      const r = await fetch(url, { headers, signal: controller.signal });
+      const r = await fetch(url, { headers, signal: controller.signal, redirect: 'manual' });
       clearTimeout(timeout);
-      if (!r.ok) return c.json({ error: 'HTTP ' + r.status, models: [] });
+      if (!r.ok) return c.json({ error: r.status >= 300 && r.status < 400 ? 'Redirect not allowed' : 'HTTP ' + r.status, models: [] });
       const d = await r.json() as Record<string, unknown>;
       let models: { id: string; name: string }[];
       if (prov === 'ollama') models = ((d.models as { name?: string; model?: string }[] || [])).map((m: any) => ({ id: m.name || m.model || '', name: m.name || m.model || '' }));
       else models = ((d.data as { id?: string }[] || [])).map((m: any) => ({ id: m.id || '', name: m.id || '' }));
       return c.json({ models, provider: prov });
-    } catch (e: any) { return c.json({ error: e.message || 'Connection failed', models: [] }); }
+    } catch (err) { ctx.logger.debug({ err, context: 'llm-models' }, 'Model listing failed'); return c.json({ error: 'Connection failed', models: [] }); }
   });
 
   app.post('/api/admin/llm/test', async (c) => {
@@ -71,9 +76,9 @@ async function handleLlmTest(c: any, ctx: AdminContext): Promise<Response> {
   const llm = config.llm || {};
   const prov = llm.provider || 'ollama';
   let base = llm.baseUrl || 'http://localhost:11434';
-  const isLocalUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(base);
+  const isLocalUrl = isLoopbackUrl(base); // SEC-14: exact hostname match
   if (llm.baseUrl && llm.baseUrl !== 'http://localhost:11434' && !isLocalUrl) {
-    const urlCheck = validateExternalUrl(base);
+    const urlCheck = await validateExternalUrlResolved(base);
     if (!urlCheck.valid) return c.json({ success: false, errorType: 'blocked', message: `SSRF blocked: ${urlCheck.error}` }, 400);
   }
   base = base.replace(/\/+$/, '');
@@ -98,7 +103,7 @@ async function handleLlmTest(c: any, ctx: AdminContext): Promise<Response> {
       const probe = await doFetch(chatUrl, { model: 'deepseek-v4-flash-free', max_tokens: 5, messages: [{ role: 'user', content: 'hi' }] }, { 'Content-Type': 'application/json' }, controller.signal);
       checks.push(probe.ok ? `✓ Reachable (${probe.ms}ms)` : `⚠ Endpoint: ${probe.status === 401 ? 'auth-gated' : 'HTTP ' + probe.status}`);
     } else {
-      try { await fetch(chatUrl.replace('/chat/completions', '/models'), { headers: { 'Content-Type': 'application/json' }, signal: controller.signal }); checks.push(`✓ Reachable`); } catch (err) { ctx.logger.debug({ err, context: 'llm-test' }, 'Models endpoint unreachable'); checks.push(`⚠ Endpoint unreachable`); }
+      try { await fetch(chatUrl.replace('/chat/completions', '/models'), { headers: { 'Content-Type': 'application/json' }, signal: controller.signal, redirect: 'manual' }); checks.push(`✓ Reachable`); } catch (err) { ctx.logger.debug({ err, context: 'llm-test' }, 'Models endpoint unreachable'); checks.push(`⚠ Endpoint unreachable`); }
     }
 
     // Step 2: test user's model

@@ -12,7 +12,7 @@ import type { AdminContext } from './context.js';
 import { DatabaseConfigService } from '../../../database/config/DatabaseConfigService.js';
 import { DatabaseAdapterFactory } from '../../../database/factory/DatabaseAdapterFactory.js';
 import { loadConfig } from '../../../config/index.js';
-import { connectionSchema, resolveActiveEngineName } from './database/shared.js';
+import { connectionSchema, resolveActiveEngineName, isAllowedDbHost, GENERIC_HOST_ERROR, GENERIC_CONN_ERROR } from './database/shared.js';
 import { registerMigrationRoutes, registerSwitchRoutes } from './database/engine-routes.js';
 
 export function createDatabaseRoutes(ctx: AdminContext): Hono {
@@ -32,8 +32,8 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
     return null;
   }
 
-  registerMigrationRoutes(app, { authGuard, configService, registry, dataDir, sqliteDbPath: cfg.sqliteDbPath });
-  registerSwitchRoutes(app, { authGuard, configService, registry, dataDir, sqliteDbPath: cfg.sqliteDbPath });
+  registerMigrationRoutes(app, { authGuard, configService, registry, dataDir, sqliteDbPath: cfg.sqliteDbPath, logger: ctx.logger });
+  registerSwitchRoutes(app, { authGuard, configService, registry, dataDir, sqliteDbPath: cfg.sqliteDbPath, logger: ctx.logger });
 
   app.get('/api/admin/database/status', async (c) => {
     const deny = await authGuard(c); if (deny) return deny;
@@ -58,6 +58,7 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
     const parsed = connectionSchema.safeParse(body);
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: parsed.error.message } }, 400);
     const { engine, host, port, username, password, database, ssl } = parsed.data;
+    if (!(await isAllowedDbHost(host))) return c.json(GENERIC_HOST_ERROR, 400);
     const adapter = DatabaseAdapterFactory.create({ engine, host, port, username, password, database, ssl });
     try {
       const start = Date.now();
@@ -67,12 +68,8 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
       await adapter.disconnect();
       return c.json({ success: true, data: { connected: true, serverVersion: version, existingTables: tables.length, latencyMs: Date.now() - start } });
     } catch (err) {
-      const msg = (err as Error).message;
-      let code = 'CONN_ERROR';
-      if (msg.includes('auth') || msg.includes('password')) code = 'AUTH_FAILED';
-      else if (msg.includes('timeout') || msg.includes('ECONNREFUSED')) code = 'CONN_TIMEOUT';
-      else if (msg.includes('not exist') || msg.includes('Unknown database')) code = 'DB_NOT_FOUND';
-      return c.json({ success: false, error: { code, message: msg } }, 400);
+      ctx.logger.error({ err }, 'SEC-13: test-connection failed');
+      return c.json(GENERIC_CONN_ERROR, 400);
     }
   });
 
@@ -86,6 +83,7 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
     const parsed = connectionSchema.safeParse(body);
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: parsed.error.message } }, 400);
     const { engine, host, port, username, password, database, ssl } = parsed.data;
+    if (!(await isAllowedDbHost(host))) return c.json(GENERIC_HOST_ERROR, 400);
     const adapter = DatabaseAdapterFactory.create({ engine, host, port, username, password, database, ssl });
     try {
       await adapter.connect();
@@ -119,9 +117,12 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
         },
       });
     } catch (err) {
-      return c.json({ success: false, error: { code: 'CONN_ERROR', message: (err as Error).message } }, 400);
+      ctx.logger.error({ err }, 'SEC-13: validate-schema failed');
+      return c.json(GENERIC_CONN_ERROR, 400);
     }
   });
 
   return app;
 }
+
+

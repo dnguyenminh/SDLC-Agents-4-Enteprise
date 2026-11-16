@@ -94,7 +94,8 @@
     "typescript": "^5.5.0",
     "typescript-eslint": "^8.36.0",
     "vitest": "^4.1.9",
-    "vitest-mock-extended": "^5.1.1"
+    "vitest-mock-extended": "^5.1.1",
+    "yaml": "^2.8.3"
   },
   "directories": {
     "test": "tests"

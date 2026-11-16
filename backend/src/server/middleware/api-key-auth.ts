@@ -33,7 +33,7 @@ function extractKey(c: Context): string | null {
 }
 
 /** Timing-safe comparison to prevent timing attacks. */
-function safeCompare(a: string, b: string): boolean {
+export function safeCompare(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   try {
     return timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -69,3 +69,4 @@ export const apiKeyAuth: MiddlewareHandler = async (c, next) => {
 
   await next();
 };
+

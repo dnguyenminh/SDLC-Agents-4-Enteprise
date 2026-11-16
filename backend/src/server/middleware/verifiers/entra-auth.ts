@@ -11,6 +11,7 @@ import { createProjectContext } from '../../../modules/memory/ProjectContext.js'
 import { EntraRS256Verifier } from './EntraRS256Verifier.js';
 import { parseJwtHeader, type TokenVerifier } from './TokenVerifier.js';
 import { loadEntraConfigAsync } from '../../../config/EntraConfig.js';
+import { idpEndpointViolations } from '../../../config/EntraConfig/schema.js';
 
 const SSO_ENABLED = process.env.SSO_ENABLED === 'true' || process.env.SSO_ENABLED === '1';
 const ENTRA_AUTHORITY = (process.env.ENTRA_AUTHORITY || '').trim();
@@ -29,6 +30,26 @@ export function validateEntraAuthConfig(): void {
   if (!ENTRA_AUTHORITY) throw new Error('ENTRA_AUTHORITY must be set when SSO_ENABLED=true');
   if (!ENTRA_ISSUER) throw new Error('ENTRA_ISSUER must be set when SSO_ENABLED=true');
   if (!ENTRA_CLIENT_ID) throw new Error('ENTRA_CLIENT_ID must be set when SSO_ENABLED=true');
+  assertEntraEndpointsAllowed();
+}
+
+const ENV_NAME = { authority: 'ENTRA_AUTHORITY', issuer: 'ENTRA_ISSUER', jwksUri: 'ENTRA_JWKS_URI' } as const;
+
+/**
+ * SEC-11: the env-based path bypasses EntraConfigSchema, so re-apply the same
+ * IdP host allowlist (and tenant binding when ENTRA_TENANT_ID is set) here.
+ * @throws Error naming the offending variable; no verifier is built from it.
+ */
+function assertEntraEndpointsAllowed(): void {
+  const violations = idpEndpointViolations({
+    tenantId: (process.env.ENTRA_TENANT_ID || '').trim(),
+    authority: ENTRA_AUTHORITY,
+    issuer: ENTRA_ISSUER,
+    jwksUri: (process.env.ENTRA_JWKS_URI || '').trim() || undefined,
+  });
+  if (violations.length) {
+    throw new Error(violations.map(v => `${ENV_NAME[v.field]}: ${v.message}`).join('; '));
+  }
 }
 
 /**
@@ -38,6 +59,7 @@ export function validateEntraAuthConfig(): void {
  */
 export function getEntraVerifier(): TokenVerifier | null {
   if (!SSO_ENABLED || !ENTRA_AUTHORITY || !ENTRA_ISSUER || !ENTRA_CLIENT_ID) return null;
+  assertEntraEndpointsAllowed(); // SEC-11: reject non-allowlisted ENTRA_JWKS_URI/authority/issuer
   if (!entraVerifier || verifierKey !== `env:${ENTRA_ISSUER}`) {
     entraVerifier = new EntraRS256Verifier({
       authority: ENTRA_AUTHORITY,

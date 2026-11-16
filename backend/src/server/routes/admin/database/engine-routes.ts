@@ -10,7 +10,8 @@ import { DatabaseAdapterFactory } from '../../../../database/factory/DatabaseAda
 import { MigrationService, type MigrationProgress } from '../../../../database/migration/MigrationService.js';
 import { resetAdminDb, initAdapters } from '../../../../admin/db/core.js';
 import type { DatabaseConfigService } from '../../../../database/config/DatabaseConfigService.js';
-import { connectionSchema } from './shared.js';
+import type { Logger } from 'pino';
+import { connectionSchema, switchSchema, isAllowedDbHost, GENERIC_HOST_ERROR } from './shared.js';
 
 /** Shared route dependencies supplied by the facade. */
 export interface DatabaseRouteDeps {
@@ -19,6 +20,7 @@ export interface DatabaseRouteDeps {
   registry?: { reinitializeEngineModules(): Promise<void> } | null;
   dataDir: string;
   sqliteDbPath: string;
+  logger: Pick<Logger, 'error'>;
 }
 
 /** SA4E-45: single in-flight migration guard (module-level state). */
@@ -33,6 +35,7 @@ export function registerMigrationRoutes(app: Hono, deps: DatabaseRouteDeps): voi
     const body = await c.req.json();
     const parsed = connectionSchema.safeParse(body);
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: parsed.error.message } }, 400);
+    if (!(await isAllowedDbHost(parsed.data.host))) return c.json(GENERIC_HOST_ERROR, 400);
     if (activeMigration) return c.json({ success: false, error: { code: 'MIGRATION_ACTIVE', message: 'Already migrating' } }, 409);
     const { engine, host, port, username, database, ssl } = parsed.data;
     let { password } = parsed.data;
@@ -78,7 +81,7 @@ export function registerMigrationRoutes(app: Hono, deps: DatabaseRouteDeps): voi
 
 /** Register POST /switch-to-sqlite and POST /switch (SA4E-45 hot-swap). */
 export function registerSwitchRoutes(app: Hono, deps: DatabaseRouteDeps): void {
-  const { authGuard, configService, registry } = deps;
+  const { authGuard, configService, registry, logger } = deps;
 
   app.post('/api/admin/database/switch-to-sqlite', async (c) => {
     const deny = await authGuard(c); if (deny) return deny;
@@ -88,8 +91,9 @@ export function registerSwitchRoutes(app: Hono, deps: DatabaseRouteDeps): void {
 
   app.post('/api/admin/database/switch', async (c) => {
     const deny = await authGuard(c); if (deny) return deny;
-    const body = await c.req.json();
-    const { engine, host, port, username, password, database, ssl } = body;
+    const parsed = switchSchema.safeParse(await c.req.json());
+    if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: 'Invalid connection settings' } }, 400);
+    const { engine, host, port, username, password, database, ssl } = parsed.data as Record<string, any>;
     if (!engine || engine === 'sqlite') {
       configService.setActiveEngine('sqlite');
       resetAdminDb();
@@ -99,6 +103,7 @@ export function registerSwitchRoutes(app: Hono, deps: DatabaseRouteDeps): void {
       if (registry) await registry.reinitializeEngineModules();
       return c.json({ success: true, data: { message: 'Switched to SQLite. Engine modules reinitialized.' } });
     }
+    if (!(await isAllowedDbHost(host))) return c.json(GENERIC_HOST_ERROR, 400);
     try {
       configService.setActiveEngine(engine, { host, port, username, password, database, ssl, pool: { min: 2, max: 10 } });
       resetAdminDb();
@@ -114,7 +119,10 @@ export function registerSwitchRoutes(app: Hono, deps: DatabaseRouteDeps): void {
       if (registry) await registry.reinitializeEngineModules();
       return c.json({ success: true, data: { message: `Switched to ${engine}. Engine modules reinitialized.` } });
     } catch (err) {
-      return c.json({ success: false, error: { code: 'SWITCH_FAIL', message: (err as Error).message } }, 500);
+      logger.error({ err }, 'SEC-13: engine switch failed');
+      return c.json({ success: false, error: { code: 'SWITCH_FAIL', message: 'Switch failed' } }, 500);
     }
   });
 }
+
+

@@ -103,7 +103,7 @@ export class MigrationService {
           phase: 'verify', table, rowsCopied: tgt, totalRows: src,
         });
         if (src !== tgt) {
-          throw new Error(`Mismatch ${table}: ${src} vs ${tgt}`);
+          throw new SafeMigrationError(`Mismatch ${table}: ${src} vs ${tgt}`);
         }
       }
 
@@ -115,17 +115,16 @@ export class MigrationService {
       return { success: true, tablesProcessed: processed, totalTime };
     } catch (err) {
       const error = err as Error;
-      const msg = error.message;
-      const stack = error.stack || '';
       const phase = err instanceof CancelledError ? 'cancelled' : 'error';
-      // Log full stack to server console for debugging
-      logger.error({ err: error, stack }, `[migration] Failed: ${msg}`);
-      // Send error + stack to frontend via SSE
-      this.onProgress({ phase, message: `${msg}\n${stack}` });
+      // SEC-13: full detail (message, stack, host) stays in the server log only
+      logger.error({ err: error }, `[migration] Failed: ${error.message}`);
+      // Client (SSE + result) only gets our own safe messages, or a generic one
+      const msg = err instanceof SafeMigrationError ? error.message : GENERIC_MIGRATION_ERROR;
+      this.onProgress({ phase, message: msg });
       await this.rollback(target, tablesCreatedInSession);
       return {
         success: false, tablesProcessed: 0,
-        totalTime: Date.now() - this.startTime, error: `${msg}\n${stack}`,
+        totalTime: Date.now() - this.startTime, error: msg,
       };
     } finally {
       await target.disconnect();
@@ -212,5 +211,9 @@ export class MigrationService {
   }
 }
 
-class CancelledError extends Error { constructor() { super('Cancelled'); } }
+/** Errors whose message is authored here and safe to show to the client. */
+class SafeMigrationError extends Error {}
+class CancelledError extends SafeMigrationError { constructor() { super('Cancelled'); } }
+/** SEC-13: generic client-facing message; details are only in server logs. */
+const GENERIC_MIGRATION_ERROR = 'Migration failed. See server logs for details.';
 

@@ -140,3 +140,19 @@ describe('MigrationService', () => {
     expect(result.tablesProcessed).toBe(2);
   });
 });
+
+describe('SEC-13: /migrate must not leak raw error/stack to client', () => {
+  const SECRET = 'connect ECONNREFUSED 10.0.0.5:5432 password authentication failed for user "admin"';
+  it('connect failure: SSE progress event and result carry only a generic message', async () => {
+    vi.spyOn(target, 'connect').mockRejectedValueOnce(new Error(SECRET));
+    svc = makeService();
+    const result = await svc!.migrate();
+    const wire = JSON.stringify({ events, result });
+    expect(result.success).toBe(false);
+    expect(wire).not.toContain('ECONNREFUSED');
+    expect(wire).not.toContain('10.0.0.5');
+    expect(wire).not.toMatch(/\n\s+at /);
+    expect(wire).not.toContain('MigrationService.ts');
+    expect(events.some((e) => e.phase === 'error' && !!e.message)).toBe(true);
+  });
+});

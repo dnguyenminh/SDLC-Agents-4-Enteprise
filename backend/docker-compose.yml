@@ -1,6 +1,8 @@
 # docker-compose.yml for SA4E-387 / SA4E-394
 # Production deployment configuration
-
+# SEC-15: resource limits, dropped capabilities, internal DB network, file-based DB secrets.
+# Required (compose aborts if unset): POSTGRES_USER, POSTGRES_DB, POSTGRES_PASSWORD_SECRET_FILE,
+# DATABASE_URL_SECRET_FILE, MCP_WORKSPACE_ROOTS, PRIMARY_WORKSPACE, ORCA_WORKSPACE_1.
 version: '3.8'
 
 services:
@@ -12,22 +14,34 @@ services:
     environment:
       - NODE_ENV=production
       - LLM_CONTEXT_WINDOW=24000
-      # SDR-03: Use environment variables for DB credentials (no hardcoded defaults in production)
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
+      # SDR-03: no hardcoded DB credentials. The URL (with password) is mounted as a
+      # Docker secret and read by the app through DATABASE_URL_FILE.
+      - DATABASE_URL_FILE=/run/secrets/database_url
       # Multi-worktree allowlist (SDR-03 fix: env-driven, no hardcoded paths)
-      - MCP_WORKSPACE_ROOTS=${MCP_WORKSPACE_ROOTS}
+      - MCP_WORKSPACE_ROOTS=${MCP_WORKSPACE_ROOTS:?MCP_WORKSPACE_ROOTS is required}
+    secrets:
+      - database_url
+    networks:
+      - default
+      - db_net
     volumes:
       # Workspace mounts (read-write as needed for MCP operations)
       # These must be configured per deployment host
-      - ${PRIMARY_WORKSPACE}:/workspaces/main:rw
-      - ${ORCA_WORKSPACE_1}:/workspaces/wt-1:rw
+      - ${PRIMARY_WORKSPACE:?PRIMARY_WORKSPACE is required}:/workspaces/main:rw
+      - ${ORCA_WORKSPACE_1:?ORCA_WORKSPACE_1 is required}:/workspaces/wt-1:rw
     # SDR-02: Read-only root filesystem with tmpfs for writable directories
     read_only: true
     tmpfs:
       - /tmp
       - /usr/src/app/.code-intel
+    # SEC-15: resource limits + privilege hardening
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   # Database service - production uses external managed PostgreSQL
@@ -36,17 +50,47 @@ services:
     image: postgres:15-alpine
     container_name: postgres-sa4e
     environment:
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
-    ports:
-      - "5432:5432"
+      - POSTGRES_USER=${POSTGRES_USER:?POSTGRES_USER is required}
+      - POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password
+      - POSTGRES_DB=${POSTGRES_DB:?POSTGRES_DB is required}
+    secrets:
+      - postgres_password
+    # SEC-15: no `ports` -> 5432 is reachable only from the internal db_net network.
+    networks:
+      - db_net
     volumes:
       - postgres_data:/var/lib/postgresql/data
     read_only: true
     tmpfs:
       - /tmp
       - /var/run/postgresql
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    # The postgres entrypoint chowns the data dir and drops to the postgres user,
+    # so it needs these capabilities back after cap_drop: ALL.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - FOWNER
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  # SEC-15: internal => no outbound/inbound routing outside the compose project.
+  db_net:
+    internal: true
+
+secrets:
+  postgres_password:
+    file: ${POSTGRES_PASSWORD_SECRET_FILE:?POSTGRES_PASSWORD_SECRET_FILE is required}
+  database_url:
+    file: ${DATABASE_URL_SECRET_FILE:?DATABASE_URL_SECRET_FILE is required}
 
 volumes:
   postgres_data:
+
