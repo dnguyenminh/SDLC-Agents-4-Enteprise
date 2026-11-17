@@ -1,7 +1,7 @@
 # RUN-LOG — SA4E-411 Epic
 
 **Epic:** SA4E-411 [EPIC] Code Agent 16K — Deterministic Code Intelligence + Agent UX
-**Branch:** `dnguyenminh/SA4E-411` (worktree) · gần nhất: commit `3539085f` (2026-11-17 08:15)
+**Branch:** `dnguyenminh/SA4E-411` (worktree) · gần nhất: commit `a9fe7489` (2026-11-17 08:23)
 **Cấu trúc (2026-11-17):** RUN-LOG được tái cấu trúc thành MỘT bảng thời gian duy nhất. Bản gốc 782 dòng (narrative, CORRECTION, crash ledger, MCP allowlist, bảng rời) được giữ nguyên tại [archive/RUN-LOG-legacy-2026-11-17.md](archive/RUN-LOG-legacy-2026-11-17.md) (có trong git history). Dòng bảng dưới đây chỉ tóm tắt và dẫn link.
 
 ## Phase Summary (trạng thái 2026-11-17)
@@ -28,7 +28,8 @@ Agent chỉ gồm: SM, ba-agent, ta-agent, sa-agent, qa-agent, dev-agent, devops
 ## Chronological Log
 
 | # | Timestamp | Agent | Phase | Action | Result | Tokens | Duration |
-|---|-----------|-------|-------|--------|--------|--------|----------|| 1 | 2026-11-08 07:02 | ba-agent | 0 | SA4E-412 ADR-001: SQLite embedded per-workspace, PG platform giữ nguyên, MVP 17 Tier A + 7 Tier B grammars (commit f599de04; legacy ghi "BA + Dev"); Jira Done (41). [ADR-001](ADR-001-engine-storage-and-language-mvp.md) | ✅ | - | - |
+|---|-----------|-------|-------|--------|--------|--------|----------|
+| 1 | 2026-11-08 07:02 | ba-agent | 0 | SA4E-412 ADR-001: SQLite embedded per-workspace, PG platform giữ nguyên, MVP 17 Tier A + 7 Tier B grammars (commit f599de04; legacy ghi "BA + Dev"); Jira Done (41). [ADR-001](ADR-001-engine-storage-and-language-mvp.md) | ✅ | - | - |
 | 2 | 2026-11-08 07:15 | ba-agent | 1 | Authored TDD-01 data model CR-01..06 (commit df2f14fc). [TDD-01](TDD-01-data-model.md) | ✅ | - | - |
 | 3 | 2026-11-08 | dev-agent | 1 | SA4E-413 V6 additive migration (28→29 bảng), composite FK triggers (edb96c66); test migration-v6 (8). Jira In Review (31) | ✅ | - | - |
 | 4 | 2026-11-08 | dev-agent | 1 | SA4E-414 pipeline 10 stage A–J dependency-before-semantic (0285134e). Jira In Review (31) | ✅ | - | - |
@@ -111,3 +112,5 @@ Agent chỉ gồm: SM, ba-agent, ta-agent, sa-agent, qa-agent, dev-agent, devops
 | 81 | 2026-11-17 | ta-agent | 5c | Re-review 420-425 → [TA-REVIEW-B2](TA-REVIEW-B2.md): 6/6 APPROVED (499 test pass; nợ R-4xx ghi trong báo cáo). Dòng bổ sung từ file báo cáo | ✅ | - | - |
 | 82 | 2026-11-17 | ta-agent | 5c | Re-review 427-428 → [TA-REREVIEW-3](TA-REREVIEW-3.md): APPROVED sau vòng sửa (N427-1 test:ac resolved). Cùng TA-REVIEW-B (426, 429) → 413-429 đều APPROVED. Dòng bổ sung từ file báo cáo | ✅ | - | - |
 | 83 | 2026-11-17 | SM | 5.5 | Tái cấu trúc RUN-LOG thành 1 bảng thời gian; bản gốc 782 dòng lưu tại archive/RUN-LOG-legacy-2026-11-17.md. Trạng thái hiện tại: UG v3 BLOCKED, chờ user | ✅ | - | - |
+| 84 | 2026-11-17 | SM | 6a | Transition 'Verify' (In Review → QA Test) cho SA4E-413..429: KHÔNG thực hiện. Cả 17 ticket đang In Review, transition khả dụng chỉ có 11 To Do/21 In Progress/31 In Review/41 Done (workflow SA4E không có Verify/QA Test). Không dùng transition thay thế; 412 và epic 411 không đụng tới. Đã kiểm tra lại trên Jira: vẫn In Review | ⚠️ blocked | - | - |
+| 85 | 2026-11-17 | SM | 6 | Xuất STC chi tiết theo TC-ID cho 18 ticket con: 104 khối TC trích nguyên văn từ STC epic v1.0 thành `documents/SA4E-4XX/STC.md` (412..429); section chung 4.5 tách 416/7 TC + 423/1 TC (UT-024), 4.6 tách 417/6 TC + 424/4 TC; PBT map về ticket module. Commit fb117ec8 | ✅ | - | - |
