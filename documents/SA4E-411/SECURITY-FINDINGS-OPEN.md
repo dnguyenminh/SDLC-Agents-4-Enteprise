@@ -275,6 +275,7 @@ Các caller còn lại dùng `baseUrl` từ config/biến môi trường do admi
 | SEC-13 | CLOSED-with-residual: R2 TOCTOU -> SA4E-438; R4/R5 Low. |
 | SEC-14 | CLOSED-with-residual: R1 redirect đã đóng; còn R2 TOCTOU -> SA4E-438, R3 Low (loopback mọi cổng). |
 | SEC-16 | CLOSED. |
-| SEC-17 | OPEN, Medium (mới). |
-| SEC-18 | OPEN, Low (mới). |
+| SEC-17 | CLOSED (re-review vòng 1): route chỉ nhận pegaEndpoint cùng origin với PEGA_ENDPOINT (default-deny, so sánh `URL.origin` nên chặn host-suffix, port khác, scheme khác, IPv6 khác); mọi fetch trong PegaRuleFetcherService `redirect:'manual'` nên Authorization/Cookie không replay; lỗi 500 trả message chung. Residual Low: (a) userinfo cùng origin lọt allowlist nhưng Node fetch từ chối URL có credential -> 500 chung, không rò; (b) không DNS-resolve vì host do admin cấu hình (tin cậy), DNS rebinding của host admin nằm ngoài scope -> SA4E-438. |
+| SEC-18 | CLOSED-with-residual (re-review vòng 1): fetchHttp gọi `validateExternalUrlResolved` (DNS-resolve, chặn nội bộ/IPv6/mapped) cho từng hop, `redirect:'manual'`, tối đa 3 hop, lỗi trả null (không lộ). Residual: R1 TOCTOU/DNS-rebinding giữa validate và fetch (fetch resolve lại) -> SA4E-438; R2 Low: cosmetic thiếu xuống dòng trước `function decodeDataUri`. |
 Verdict: không còn Critical/High. SEC-16 và redirect Medium đã đóng. Chưa thể nói "không còn caller bỏ sót": SEC-17 (Pega) bỏ sót validator và redirect.
+

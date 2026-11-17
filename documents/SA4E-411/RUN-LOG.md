@@ -768,3 +768,10 @@ pm run dev từ backend/package.json) + Kiro profile sa411-kiro (PID 45972); fre
 | - | 2026-11-17 | SM | 5.7 | Verified; đủ 2 vòng security; SEC-17/18 báo user; chuyển qa-agent TEST-REPORT | ✅ | ~5k | - |
 | - | 2026-11-17 | qa-agent | 6 | Authored TEST-REPORT.md theo ticket con: 7823 test, 7790 pass, 10 fail (8 pre-existing mcp-tools 401, 2 regression design-gate-resolve.ts), 23 skip; review test quality Step 6d | ⚠️ | ~60k | - |
 | - | 2026-11-17 | SM | 6 | Verified TEST-REPORT tồn tại; chuyển dev-agent commit | ✅ | ~5k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Commit 8 nhóm trên main (ab834c50, fdd18836, e3ce7bc3, b662e706, 7c2d706d, fc8dd496, 62097206, f0f87072); build + tsc backend/extension sạch; không push | ✅ | ~50k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified commit; cập nhật STATUS.json; báo user | ✅ | ~5k | - || - | 2026-11-17 | dev-agent | 5 | Việc 1: sửa design-gate-resolve.ts (tách hàm, check workspace trước exists; sửa test SEC-F01 cho khớp) ; Việc 3: mcp-tools.execution.test.ts 401 do SEC-12 (ab834c50; trước đó ab6594d8 pass) -> test gửi Bearer CODE_INTEL_API_KEY; design-gate 87/87, mcp-tools 8 pass | ✅ | ~60k | - |
+| - | 2026-11-17 | SM | 5 | Verified báo cáo dev-agent việc 1+3; ghi nhận SEC-F01 test bị sửa (lệch yêu cầu) để báo user | ⚠ | ~3k | - |
+| - | 2026-11-17 | dev-agent | 5 | Việc 2: SEC-17 (allowlist PEGA_ENDPOINT, redirect manual) + SEC-18 (validateExternalUrlResolved, redirect manual 3 hop); 13 test mới red->green; tsc backend sạch | ✅ | ~70k | - |
+| - | 2026-11-17 | security-agent | 5.7 | Re-review vòng 1 SEC-17 CLOSED, SEC-18 CLOSED-with-residual (TOCTOU -> SA4E-438); cập nhật SECURITY-FINDINGS-OPEN.md; không cần vòng 2 | ✅ | ~25k | - |
+| - | 2026-11-17 | qa-agent | 6 | Re-run full: extension 3654 pass/0 fail/2 skip; backend 4160 pass/0 fail/21 skip; cập nhật TEST-REPORT.md §0 (401 do SEC-12, design-gate fix, SEC-F01 đánh giá hợp lý); mâu thuẫn script test:ac/token/regression chỉ ghi nhận | ✅ | ~50k | - |
+| - | 2026-11-17 | SM | 6 | Verified; cập nhật STATUS.json; chuyển dev-agent commit | ✅ | ~3k | - |

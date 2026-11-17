@@ -1,9 +1,39 @@
 # TEST-REPORT — Epic SA4E-411 (child tickets SA4E-413..429)
 
-> Author: qa-agent · Run date: 2026-11-17 05:31–05:36 (local) · Tree: `c:\projects\kiro\SDLC-Agents-4-Enterprise` (main worktree, **uncommitted working tree**, includes SEC-13/14/16 fixes) · Runner: vitest v4.1.12 · OS: Windows
+> Author: qa-agent · Run date: 2026-11-17 05:31–05:36 (local); **re-run v2 2026-11-17 06:18–06:23 after dev fixes (see §0)** · Tree: `c:\projects\kiro\SDLC-Agents-4-Enterprise` (main worktree, **uncommitted working tree**, includes SEC-13/14/16 fixes; v2 also includes SEC-17/18, design-gate-resolve fix, mcp-tools Bearer auth) · Runner: vitest v4.1.12 · OS: Windows
 > Production code and tests were **not modified**. Raw logs: `documents/SA4E-411/evidence/test-run/` (`backend-*.log`, `ext-*.log`, `backend-sa411-engine.json`).
 
-## 1. Commands run and results
+## 0. Re-run v2 (after dev fixes, 2026-11-17 06:18–06:23) — supersedes §1 totals and §2 failures
+Dev changes (uncommitted) since v1: `design-gate-resolve.ts` + `design-gate-security-fix.test.ts`; `backend/tests/integration/mcp-tools.execution.test.ts` (Bearer auth); SEC-17/18 (`pega-routes-tools.ts`, `PegaRuleFetcherService.ts`, `pega-endpoint-allowlist.ts`, `artifact-source.ts` + `pega-fetch-rule.sec17.test.ts`, `artifact-source.sec18.test.ts`). Production code and tests were not modified by QA.
+
+| Package | Command | Files | Tests pass / fail / skip | Duration | Log |
+|---------|---------|-------|--------------------------|----------|-----|
+| extension | `npx vitest run src/__tests__/design-gate-security-fix.test.ts` | 1/1 | 7 / 0 / 0 | 0.7s | `ext-related-v2.log` |
+| backend | `vitest run tests/integration/mcp-tools.execution.test.ts` + `pega-fetch-rule.sec17.test.ts` + `artifact-source.sec18.test.ts` | 3/3 | 21 / 0 / 1 | 6.3s | `backend-related-v2.log` |
+| extension | `npx vitest run` (full) | 466/466 pass | **3654 / 0 / 2** (3656) | 270.7s | `ext-full-v2.log` |
+| backend | `npx vitest run` (full) | 530 pass, 1 skipped (531) | **4160 / 0 / 21** (4181) | see log | `backend-full.log` (untracked on purpose: ~670 KB, contains hostnames) |
+
+Full-suite total: 7814 pass / **0 fail** / 23 skip of 7837. Versus v1 (7790 / 10 / 23 of 7823): the 10 failures are gone; +24 pass = backend +21 (8 formerly failing + 13 new, mainly SEC-17/18) and extension +3 (2 formerly failing + 1 new SEC-F01 case). Not re-run in v2: the targeted `test:ac`/`test:token`/`test:regression` scripts and run #8 (v1 results stand; the full runs include those files). Still not run: `test:integration` as a script, `test:contract`, `test:e2e-api`, `test:e2e-ui`.
+
+### 0.1 The 8 `mcp-tools.execution.test.ts` 401 failures: origin corrected
+v1 §2.1 called them "pre-existing, test-code defect". That is wrong. Correct origin: commit `ab834c50` (SEC-11..16, 2026-11-17 05:44; touches `routes/tools.ts` + new `tools-scope.ts`, `tools-auth.sec12.test.ts`) put `/mcp/tools/call` behind authentication (SEC-12). At merge `ab6594d8` (03:04) these tests passed (per dev/user; I did not re-check out `ab6594d8`). The test file itself was last changed in v1.55.3 (`7709f749`), so it was an unchanged test broken by a production security change, i.e. a regression caused by `ab834c50`, fixed on the test side. The v1 statement "unmodified file ⇒ not caused by working-tree fixes" only excluded the uncommitted tree, not `ab834c50`. Fix applied by dev: all calls send `Authorization: Bearer ${CODE_INTEL_API_KEY}` (key set in `tests/vitest.setup.ts`). Result: 0 failures. Assessment: reasonable. Production auth stays strict and the test authenticates like a real client. Note the file's own helper `MCP_AUTH_HEADERS` (`X-API-Key`) was not used. Either header works, but reusing the shared helper would be more consistent (minor, optional).
+
+### 0.2 Two design-gate regressions: fixed
+- `design-gate-run.test.ts` "source_path outside workspace" now passes: `resolveSourceRoot` runs `resolveWorkspacePath` (containment) before the existence check, so out-of-workspace paths give `PATH_REJECTED_OUTSIDE_WORKSPACE` again and the existence-oracle concern in v1 §2.2 is closed.
+- `design-gate-size-guard.test.ts` now passes: the function was split into `notFoundIfMissing` and `escapesWorkspace` helpers (≤20 lines each).
+- Correction to v1: the v1 text says the regression came from an "uncommitted working tree" change. The exists-first order was already in HEAD (`62097206`, commit message notes the 2 failures were unfixed). The uncommitted diff is the fix, not the cause.
+
+### 0.3 SEC-F01 test change (dev altered the expectation) — assessment
+`design-gate-security-fix.test.ts` case "does not leak absolute path…" changed its input from `..\..\escape` to `src\missing` (an in-workspace non-existent path), still expecting `PATH_NOT_FOUND: source_path does not exist` with no `ws`/`tmp` leak. A new case keeps `..\..\escape` and expects `PATH_REJECTED_OUTSIDE_WORKSPACE` without leaking `ws`/`tmp`. Assessment: **reasonable, not weakened.** The old input only reached "does not exist" because of the buggy exists-first order; under the intended order (containment first) it is an outside-workspace case. The SEC-F01 intent (no absolute path leak for a missing target) is preserved by `src\missing`, and the escape case is now asserted explicitly with the leak checks retained. Caveat: the new "does not exist" check does not assert an exact relative path (`src\missing`) in the message. Adding that would be stricter (optional).
+
+### 0.4 Remaining failures
+None in either package. No pre-existing failure remains. Skips: backend 21, extension 2 (the 2 symlink `EPERM` skips in `security-fix2.test.ts` are unchanged, so SEC-01 symlink coverage is still not exercised on this machine); the backend related-run skip is the pre-existing `it.skip('execute_dynamic_tool routes to actual tool')`.
+
+### 0.5 Script contradictions in this report
+- Fixed: nothing needed in §1 table beyond the v1/v2 labelling above (v1 numbers are historical). The "Script gaps" statements were checked: root `package.json` has only `test`/`test:e2e*`, and `extension/package.json` has `test:ac`/`test:token` but no `test:regression`. Both remain true.
+- Not fixed (needs owner decision, not a report edit): SA4E-427/428/429 STATUS.json still claim root `test:ac`/`test:token`/`test:regression` scripts and a regression gate of "backend 11 files/63 tests + extension 20 files/155 tests", while the real backend `test:regression` runs 2 files/30 tests and there is no extension/root regression script.
+- Not fixed: §4/§5 per-ticket verdicts for 426 and 429 and the §5 "Recommended before commit" bullets still describe the v1 state (8 + 2 failures). The v2 outcome is in §0; the test-evidence part of those blockers is cleared, the SEC-12/SEC-11 open-finding reasons are unchanged.
+## 1. Commands run and results (v1, historical)
 
 | # | Directory | Command | Files | Tests pass / fail / skip | Duration |
 |---|-----------|---------|-------|--------------------------|----------|
@@ -22,9 +52,9 @@ Script gaps found:
 - Root `package.json` has **no** `test:ac`, `test:token` or `test:regression` (only `test`, `test:e2e*`). SA4E-427/428/429 STATUS.json list root scripts as delivered. Scripts exist only in `backend/package.json` and `extension/package.json`.
 - `extension/package.json` has **no** `test:regression`. SA4E-429 STATUS says the gate is "backend 11 files/63 tests (2 skipped) + extension 20 files/155 tests". The actual `backend test:regression` runs 2 files / 30 tests. The regression gate is narrower than documented.
 
-## 2. Failing tests (10) and classification
+## 2. Failing tests in v1 (10) and classification (all resolved in v2, see §0)
 
-### 2.1 Backend: `tests/integration/mcp-tools.execution.test.ts` (8 fail) — **pre-existing, test-code defect (not regression)**
+### 2.1 Backend: `tests/integration/mcp-tools.execution.test.ts` (8 fail) — v1 classification "pre-existing" is WRONG; see §0.1 (regression from `ab834c50`/SEC-12, test fixed in v2)
 Failing: find_tools returns matching tools; orchestration_status returns server status; agent_log accepts log message; stream_write_file accepts file content; unknown tool name returns 404; missing tool_name returns 400; invalid JSON body returns 400; empty tool_name returns 400.
 - Symptom: `expected 401 to be 200/404/400`.
 - Cause: the test calls `/mcp/tools/call` without any auth header. `tests/integration/helpers.ts` exports `MCP_AUTH_HEADERS` (`X-API-Key`, comment "SA4E-41: /mcp/tools/list requires auth"), but this file does not send it.
@@ -97,3 +127,5 @@ Counts overlap where a file serves two tickets (e.g. security-fix2, migration-v7
 - Not Done-ready (No): 413, 414, 416, 417, 420, 423, 424, 425, 426, 429. Mostly open High/Critical security findings, plus the skipped symlink coverage.
 - Conditional (tests green, no known blocker, but epic gates and documented gaps remain): 415, 418, 419, 421, 422, 427, 428.
 - Recommended before commit: fix or revert `design-gate-resolve.ts` (restore reject-before-exists order, split `resolveSourceRoot` under 20 lines). Add `MCP_AUTH_HEADERS` to `mcp-tools.execution.test.ts`. Add root/extension scripts or correct STATUS 427–429. Re-run the symlink tests with Developer Mode or elevation to prove SEC-01.
+
+

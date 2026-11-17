@@ -1,0 +1,11 @@
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+(node:33280) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  3 passed (3)
+      Tests  21 passed | 1 skipped (22)
+   Start at  06:18:09
+   Duration  6.27s (transform 1.90s, setup 34ms, import 5.28s, tests 475ms, environment 0ms)
+
