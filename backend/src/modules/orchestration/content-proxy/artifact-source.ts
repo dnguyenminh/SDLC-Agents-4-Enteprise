@@ -15,6 +15,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { validateExternalUrlResolved } from '../../../server/middleware/url-validator.js';
 import { MAX_ARTIFACT_BYTES } from '../../../config/ContentProxy.js';
 import { isWithinArtifactRoots } from '../artifact-cleanup/artifact-roots.js';
 import { nameFromLocation, nameFromMime, safeName } from './artifact-name.js';
@@ -189,20 +190,44 @@ function toFileUri(location: string): string | null {
   }
 }
 
+/** SEC-18: max redirect hops; each hop is re-validated, so the chain stays bounded. */
+const MAX_REDIRECTS = 3;
+
+/**
+ * Fetch an artifact URL that came from an MCP tool result (untrusted).
+ * Every hop is checked with the shared SSRF validator (DNS-resolved) and
+ * redirects are followed manually so no hop reaches an unchecked host.
+ */
 async function fetchHttp(url: string): Promise<Buffer | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(30_000), redirect: 'follow' });
-    if (!res.ok) return null;
-    const declared = Number(res.headers.get('content-length') ?? '0');
-    if (declared > MAX_ARTIFACT_BYTES) return null;
-    const buffer = Buffer.from(await res.arrayBuffer());
-    return buffer.length > 0 && buffer.length <= MAX_ARTIFACT_BYTES ? buffer : null;
+    let current = url;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!(await validateExternalUrlResolved(current)).valid) return null;
+      const res = await fetch(current, { signal: AbortSignal.timeout(30_000), redirect: 'manual' });
+      const next = redirectTarget(res, current);
+      if (next) { current = next; continue; }
+      return res.ok ? await readBounded(res) : null;
+    }
+    return null;
   } catch {
+    // Network failure => "not readable"; the caller reports a generic tool error.
     return null;
   }
 }
 
-function decodeDataUri(uri: string): Buffer | null {
+/** Absolute Location of a 3xx response, or null when not a redirect. */
+function redirectTarget(res: Response, base: string): string | null {
+  if (res.status < 300 || res.status >= 400) return null;
+  const loc = res.headers.get('location');
+  return loc ? new URL(loc, base).href : null;
+}
+
+async function readBounded(res: Response): Promise<Buffer | null> {
+  const declared = Number(res.headers.get('content-length') ?? '0');
+  if (declared > MAX_ARTIFACT_BYTES) return null;
+  const buffer = Buffer.from(await res.arrayBuffer());
+  return buffer.length > 0 && buffer.length <= MAX_ARTIFACT_BYTES ? buffer : null;
+}function decodeDataUri(uri: string): Buffer | null {
   const match = /^data:([^;,]*)(;base64)?,(.*)$/is.exec(uri);
   if (!match) return null;
   try {
