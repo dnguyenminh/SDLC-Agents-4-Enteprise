@@ -290,7 +290,7 @@ The system operates in three architectural layers:
 | ID | Requirement | Priority | 16K Doc | Child Story | Test |
 |----|-------------|----------|---------|-------------|------|
 | FR-AC-01 | 17 AC tests covering all §19 criteria + SA4E integration checks | MUST | §19 | SA4E-427 | ACCEPTANCE-MATRIX.md |
-| FR-AC-02 | Backend: 3 files, 16 tests (`acceptance-ac01-08`, `ac09-12`, `ac13-16`); Extension: 1 file, 1 test (AC-17) | MUST | §19 | SA4E-427 | `npm run test:ac` |
+| FR-AC-02 | Backend: 3 files, 17 tests (`acceptance-ac01-08` 8, `ac09-12` 4, `ac13-16` 5); Extension: 1 file, 2 tests (AC-17) | MUST | §19 | SA4E-427 | `npm run test:ac` |
 | FR-AC-03 | Shared fixture: 2 repos, 5 commits (merge + delete), 8 snapshots (6 READY, 2 PENDING), 2 embedding models on 1 snapshot | MUST | §19 | SA4E-427 | ac-fixtures.ts |
 | FR-AC-04 | Gate command: `npm run test:ac` (root = backend && extension); CI threshold < 10s | MUST | §19 | SA4E-427 | PERF-BASELINES.md |
 
@@ -313,8 +313,8 @@ The system operates in three architectural layers:
 |----|-------------|----------|---------|-------------|------|
 | FR-REG-01 | Backend regression: migration V6 additive proof (legacy files/symbols/FTS5/triggers/relationships intact, FK pragma=1, host-file export on disconnect); F4 AIContextService assembly on V6 DB; legacy symbol vs snapshot retrieval isolation | MUST | §19 tail | SA4E-429 | sa4e-regression.test.ts (backend) |
 | FR-REG-02 | Extension regression: 7-phase canonical order + PhaseRouter transitions + abort HALTED; 9-agent role matrix, prompt existence, SM coordinator guard, no create/forbid overlap, critical cross-agent guards, role-scope 8 roles + fail-open | MUST | §19 tail | SA4E-429 | sa4e-regression.test.ts (extension) |
-| FR-REG-03 | Gate `npm run test:regression` composes: SM E2E, F12 connection, SA4E-155 enrichment, context budget, F2 indexer, F4 context, role boundaries — backend 11 files/63 tests, extension 20 files/155 tests | MUST | §19 tail | SA4E-429 | STATUS.json |
-| FR-REG-04 | Root `npm run build` exit 0; root `npm test` exit 0 (backend 500 files/3825 passed/19 skipped; extension 443 files/3469 passed/6 skipped) | MUST | §19 tail | SA4E-429 | STATUS.json |
+| FR-REG-03 | Gate `npm run test:regression` composes: SM E2E, F12 connection, SA4E-155 enrichment, context budget, F2 indexer, F4 context, role boundaries — backend 13 files/98 tests (96 passed + 2 skipped), extension 20 files/155 tests (re-verified 2026-11-17; the set is a test area, not a fixed count) | MUST | §19 tail | SA4E-429 | STATUS.json |
+| FR-REG-04 | Root `npm run build` exit 0; root `npm test` exit 0 (backend 531 files/4160 passed/21 skipped; extension 466 files/3654 passed/2 skipped, re-verified 2026-11-17) | MUST | §19 tail | SA4E-429 | STATUS.json |
 
 ---
 
@@ -648,7 +648,7 @@ Budget Check → available_input_tokens < required
 | **Performance** | AC suite runtime | < 10s | Measured 1.6–1.7s backend + ~0.5s extension |
 | **Performance** | Single AC test | < 2s | Max measured 71ms (AC-01 pipeline) |
 | **Performance** | Build | `npm run build` exit 0 | All 18 stories verify |
-| **Performance** | Full test suite | `npm test` exit 0 | Backend 500f/3825p/19s; Ext 443f/3469p/6s |
+| **Performance** | Full test suite | `npm test` exit 0 | Backend 531f/4160p/21s; Ext 466f/3654p/2s (2026-11-17) |
 | **Security** | Patch validation | Base hash + path traversal + symlink + shell + network | SA4E-424 sandbox + patch validation |
 | **Security** | Tool args | Schema validation; no shell concat | SA4E-424 |
 | **Reliability** | SSE replay | 0 duplicates, 0 gaps | SA4E-425/427 AC-16 verified with disconnect/replay |
@@ -705,10 +705,10 @@ Budget Check → available_input_tokens < required
 | Gate | Command | Scope | Threshold |
 |------|---------|-------|-----------|
 | Build | `npm run build` | root (backend + extension) | exit 0 |
-| Unit Test | `npm test` | root | exit 0 (backend 500f/3825p/19s; ext 443f/3469p/6s) |
-| AC Suite | `npm run test:ac` | backend (16) + extension (1) | < 10s |
-| Token/Eviction | `npm run test:token` | backend (1) + extension (1) | pass |
-| Regression | `npm run test:regression` | backend 11f/63t + ext 20f/155t | pass |
+| Unit Test | `npm test` | root | exit 0 (backend 531f/4160p/21s; ext 466f/3654p/2s, 2026-11-17) |
+| AC Suite | `npm run test:ac` | backend (17) + extension (2) | < 10s (vitest 2.2s total; wall clock 3.4s warm) |
+| Token/Eviction | `npm run test:token` | backend (5) + extension (9) | pass |
+| Regression | `npm run test:regression` | backend 13f/98t (96p+2s) + ext 20f/155t | pass |
 
 ### 10.2 Acceptance Criteria Coverage (17 ACs)
 

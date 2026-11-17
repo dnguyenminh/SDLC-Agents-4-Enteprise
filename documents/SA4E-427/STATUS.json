@@ -14,7 +14,7 @@
       "backend/src/engine/acceptance/__tests__/acceptance-ac09-12.test.ts (new)",
       "backend/src/engine/acceptance/__tests__/acceptance-ac13-16.test.ts (new)",
       "extension/src/pi-agent/__tests__/acceptance-ac17.test.ts (new)",
-      "package.json (test:ac script)",
+      "package.json (test:ac script; restored by dev-agent, uncommitted at 2026-11-17)",
       "backend/package.json (test:ac script)",
       "extension/package.json (test:ac script)",
       "documents/SA4E-427/ACCEPTANCE-MATRIX.md (new)",
@@ -35,8 +35,8 @@
     },
     "gates": {
       "root": "npm run test:ac = backend && extension",
-      "backend": "vitest run src/engine/acceptance/ (16 tests / 3 files)",
-      "extension": "vitest run src/pi-agent/__tests__/acceptance-ac17.test.ts (1 test)"
+      "backend": "vitest run src/engine/acceptance/ (17 tests / 3 files)",
+      "extension": "vitest run src/pi-agent/__tests__/acceptance-ac17.test.ts (2 tests)"
     }
   },
   "acceptance_criteria": {
@@ -59,7 +59,7 @@
     "AC-17_runtime_tokenizer": "pass - real 4200-token count drives budget decision (staticTokens = real + base + tool schema)"
   },
   "integration_checks": {
-    "no_sm_pipeline_regression": "pass - backend 466 files / 3676 tests, extension 441 files / 3451 tests",
+    "no_sm_pipeline_regression": "pass - re-verified 2026-11-17: backend 531 files / 4160 passed / 21 skipped, extension 466 files / 3654 passed / 2 skipped (historical at ticket time: backend 466 files / 3676 tests, extension 441 files / 3451 tests)",
     "tsc_vitest_green": "pass - extension tsc --noEmit exit 0; backend tests excluded from build tsc (tests run via vitest)",
     "no_unauthorized_config_change": "pass - only test:ac scripts + test files + docs"
   },
@@ -69,7 +69,7 @@
     "extension_ac_suite": "~0.4-0.5s (test 5-6ms)",
     "baseline_doc": "documents/SA4E-427/PERF-BASELINES.md"
   },
-  "regression": "backend 466 files / 3676 passed (+2 skipped); extension 441 passed (+1 skipped file) / 3451 passed (+6 skipped); lint clean; tsc clean",
+  "regression": "2026-11-17 re-verified: backend 531 files / 4160 passed / 0 failed / 21 skipped; extension 466 files / 3654 passed / 0 failed / 2 skipped. Historical at ticket time: backend 466 files / 3676 passed (+2 skipped); extension 441 passed (+1 skipped file) / 3451 passed (+6 skipped); lint clean; tsc clean",
   "evidence": [
     "documents/SA4E-427/ACCEPTANCE-MATRIX.md",
     "documents/SA4E-427/PERF-BASELINES.md",

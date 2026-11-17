@@ -11,11 +11,11 @@
     "files": [
       "backend/src/engine/regression/__tests__/sa4e-regression.test.ts (new, 3 tests)",
       "extension/src/__tests__/sa4e-regression.test.ts (new, 9 tests)",
-      "package.json (root test:regression gate)",
+      "package.json (root test:regression gate; restored by dev-agent, uncommitted at 2026-11-17)",
       "backend/package.json (test:regression gate)",
       "extension/package.json (test:regression gate)"
     ],
-    "gate": "npm run test:regression — backend 11 files / 63 tests (2 skipped) + extension 20 files / 155 tests; composes the targeted SA4E suites below",
+    "gate": "npm run test:regression (root = backend && extension) — re-verified 2026-11-17: backend 13 files / 98 tests (96 passed + 2 skipped) + extension 20 files / 155 tests (155 passed); the spec set is a test area, not a fixed count (11 files/63 tests was a snapshot at commit 04f1f077); composes the targeted SA4E suites below",
     "targeted_suites": {
       "sm_pipeline": "extension/src/pi-workflow/__tests__/pi-workflow-e2e.integration.test.ts + phase-router.test.ts",
       "f12_connection": "extension/src/connection/__tests__ (connection-manager, health-checker) + src/__tests__/remote-backend-health.test.ts + src/__tests__/mcp-handshake.regression.test.ts",
@@ -34,13 +34,13 @@
     "f2_indexer_unaffected": "pass — regression test proves migration V6 is additive (files/symbols/symbols_fts triggers/relationships intact, foreign_keys pragma on, host-file export on disconnect); indexer suites green",
     "f4_context_with_new_retrieval": "pass — regression test assembles legacy symbol context (source + doc_comment) through AIContextService on a V6 DB, and proves legacy symbol vs snapshot retrieval isolation; ai-context-service suite green",
     "role_boundaries": "pass — regression test parses the 9-agent responsibility matrix, verifies every agent prompt exists, SM coordinator-only guard, no create/forbid overlap, critical cross-agent guards, and role-scope coverage for 8 operating roles + fail-open",
-    "build_and_test_green": "pass — root `npm run build` exit 0; root `npm test` exit 0: backend 500 files / 3825 passed / 19 skipped; extension 443 files / 3469 passed / 6 skipped"
+    "build_and_test_green": "pass — `npm test` re-verified 2026-11-17: backend 531 files / 4160 passed / 0 failed / 21 skipped; extension 466 files / 3654 passed / 0 failed / 2 skipped (`npm run build` exit 0 recorded at ticket time, not re-run on 2026-11-17). Ticket-time snapshot (obsolete): backend 500 files/3825 passed/19 skipped; extension 443 files/3469 passed/6 skipped"
   },
   "verification": {
     "new_backend_test": "backend/src/engine/regression/__tests__/sa4e-regression.test.ts — 3/3 pass",
     "new_extension_test": "extension/src/__tests__/sa4e-regression.test.ts — 9/9 pass",
     "entra_related_suites": "src/config + tests/unit/EntraConfig.test.ts + auth strategies + verifiers + entra-oauth integration — 16 files / 89 tests pass",
-    "regression_gate": "npm run test:regression exit 0 (backend 63 tests, extension 155 tests)",
+    "regression_gate": "npm run test:regression exit 0 (2026-11-17: backend 98 tests = 96 passed + 2 skipped in 13 files; extension 155 tests in 20 files)",
     "build": "npm run build exit 0 (backend tsc + extension bundle)",
     "full_test": "npm test exit 0"
   },

@@ -2406,10 +2406,10 @@ test("AC-17: real prompt + tool tokens drive the runtime budget decision", async
 |------|--------|-----------------|
 | 1 | Run `npm run build` at repository root | Exit 0 |
 | 2 | Run `npm test` at repository root | Exit 0 |
-| 3 | Verify backend: 500 files / 3825 passed / 19 skipped | Counts match |
-| 4 | Verify extension: 443 files / 3469 passed / 6 skipped | Counts match |
+| 3 | Verify backend: 531 files / 4160 passed / 21 skipped (2026-11-17) | Counts match |
+| 4 | Verify extension: 466 files / 3654 passed / 2 skipped (2026-11-17) | Counts match |
 | 5 | Run `npm run test:regression` | Exit 0 |
-| 6 | Verify backend regression: 11 files / 63 tests | SM pipeline, F12, enrichment, budget, F2, F4, role boundaries |
+| 6 | Verify backend regression: 13 files / 98 tests (96 passed + 2 skipped) | SM pipeline, F12, enrichment, budget, F2, F4, role boundaries |
 | 7 | Verify extension regression: 20 files / 155 tests | 7-phase order, PhaseRouter, 9-agent matrix, SM guard, cross-agent guards |
 | 8 | Verify no role boundary violations detected | Matrix enforced |
 
@@ -2703,10 +2703,10 @@ test("AC-17: real prompt + tool tokens drive the runtime budget decision", async
 | Gate | Command | Scope | Threshold | Status |
 |------|---------|-------|-----------|--------|
 | Build | `npm run build` | Root (backend + extension) | Exit 0 | ✅ |
-| Unit Test | `npm test` | Root | Exit 0 (Backend 500f/3825p/19s; Ext 443f/3469p/6s) | ✅ |
-| AC Suite | `npm run test:ac` | Backend (16) + Extension (1) | < 10s | ✅ |
-| Token/Eviction | `npm run test:token` | Backend (13) + Extension (9) | Pass | ✅ |
-| Regression | `npm run test:regression` | Backend 11f/63t + Ext 20f/155t | Pass | ✅ |
+| Unit Test | `npm test` | Root | Exit 0 (Backend 531f/4160p/21s; Ext 466f/3654p/2s; 2026-11-17) | ✅ |
+| AC Suite | `npm run test:ac` | Backend (17) + Extension (2) | < 10s | ✅ |
+| Token/Eviction | `npm run test:token` | Backend (5) + Extension (9); STC IT-01 specifies 13 backend tests, file has 5 | Pass | ⚠ degraded (count) |
+| Regression | `npm run test:regression` | Backend 13f/98t (96p+2s) + Ext 20f/155t | Pass | ✅ |
 
 ---
 
@@ -2714,10 +2714,10 @@ test("AC-17: real prompt + tool tokens drive the runtime budget decision", async
 
 | Metric | Target | Measured | Status |
 |--------|--------|----------|--------|
-| Full AC suite (`npm run test:ac`) | < 10s | 1.6–1.7s (backend) + ~0.5s (extension) | ✅ |
+| Full AC suite (`npm run test:ac`) | < 10s | 1.7–1.8s (backend) + ~0.4s (extension) vitest; wall clock 3.4s warm (11.3s on one cold first run) | ✅ |
 | Single AC test | < 2s | Max 71ms (AC-01) | ✅ |
-| Backend full regression | Informational | 500 files / 3825 passed / 19 skipped | ✅ |
-| Extension full regression | Informational | 443 files / 3469 passed / 6 skipped | ✅ |
+| Backend full regression | Informational | 531 files / 4160 passed / 21 skipped (2026-11-17) | ✅ |
+| Extension full regression | Informational | 466 files / 3654 passed / 2 skipped (2026-11-17) | ✅ |
 
 *Source: `documents/SA4E-427/PERF-BASELINES.md`*
 

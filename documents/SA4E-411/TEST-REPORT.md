@@ -1,6 +1,6 @@
 # TEST-REPORT — Epic SA4E-411 (child tickets SA4E-413..429)
 
-> Author: qa-agent · Run date: 2026-11-17 05:31–05:36 (local); **re-run v2 2026-11-17 06:18–06:23 after dev fixes (see §0)** · Tree: `c:\projects\kiro\SDLC-Agents-4-Enterprise` (main worktree, **uncommitted working tree**, includes SEC-13/14/16 fixes; v2 also includes SEC-17/18, design-gate-resolve fix, mcp-tools Bearer auth) · Runner: vitest v4.1.12 · OS: Windows
+> Author: qa-agent · Run date: 2026-11-17 05:31–05:36 (local); **re-run v2 2026-11-17 06:18–06:23 after dev fixes (§0); **re-verification v3 2026-11-17 07:00–07:35 (§0.6, current state)** · Tree: `c:\projects\kiro\SDLC-Agents-4-Enterprise` (main worktree, **uncommitted working tree**, includes SEC-13/14/16 fixes; v2 also includes SEC-17/18, design-gate-resolve fix, mcp-tools Bearer auth) · Runner: vitest v4.1.12 · OS: Windows
 > Production code and tests were **not modified**. Raw logs: `documents/SA4E-411/evidence/test-run/` (`backend-*.log`, `ext-*.log`, `backend-sa411-engine.json`).
 
 ## 0. Re-run v2 (after dev fixes, 2026-11-17 06:18–06:23) — supersedes §1 totals and §2 failures
@@ -13,10 +13,10 @@ Dev changes (uncommitted) since v1: `design-gate-resolve.ts` + `design-gate-secu
 | extension | `npx vitest run` (full) | 466/466 pass | **3654 / 0 / 2** (3656) | 270.7s | `ext-full-v2.log` |
 | backend | `npx vitest run` (full) | 530 pass, 1 skipped (531) | **4160 / 0 / 21** (4181) | see log | `backend-full.log` (untracked on purpose: ~670 KB, contains hostnames) |
 
-Full-suite total: 7814 pass / **0 fail** / 23 skip of 7837. Versus v1 (7790 / 10 / 23 of 7823): the 10 failures are gone; +24 pass = backend +21 (8 formerly failing + 13 new, mainly SEC-17/18) and extension +3 (2 formerly failing + 1 new SEC-F01 case). Not re-run in v2: the targeted `test:ac`/`test:token`/`test:regression` scripts and run #8 (v1 results stand; the full runs include those files). Still not run: `test:integration` as a script, `test:contract`, `test:e2e-api`, `test:e2e-ui`.
+Full-suite total: 7814 pass / **0 fail** / 23 skip of 7837. Versus v1 (7790 / 10 / 23 of 7823): the 10 failures are gone; +24 pass = backend +21 (8 formerly failing + 13 new, mainly SEC-17/18) and extension +3 (2 formerly failing + 1 new SEC-F01 case). The targeted scripts were not re-run in v2; they were re-run in v3 (§0.6). Still not run: `test:integration` as a script, `test:contract`, `test:e2e-api`, `test:e2e-ui`.
 
 ### 0.1 The 8 `mcp-tools.execution.test.ts` 401 failures: origin corrected
-v1 §2.1 called them "pre-existing, test-code defect". That is wrong. Correct origin: commit `ab834c50` (SEC-11..16, 2026-11-17 05:44; touches `routes/tools.ts` + new `tools-scope.ts`, `tools-auth.sec12.test.ts`) put `/mcp/tools/call` behind authentication (SEC-12). At merge `ab6594d8` (03:04) these tests passed (per dev/user; I did not re-check out `ab6594d8`). The test file itself was last changed in v1.55.3 (`7709f749`), so it was an unchanged test broken by a production security change, i.e. a regression caused by `ab834c50`, fixed on the test side. The v1 statement "unmodified file ⇒ not caused by working-tree fixes" only excluded the uncommitted tree, not `ab834c50`. Fix applied by dev: all calls send `Authorization: Bearer ${CODE_INTEL_API_KEY}` (key set in `tests/vitest.setup.ts`). Result: 0 failures. Assessment: reasonable. Production auth stays strict and the test authenticates like a real client. Note the file's own helper `MCP_AUTH_HEADERS` (`X-API-Key`) was not used. Either header works, but reusing the shared helper would be more consistent (minor, optional).
+v1 §2.1 called them "pre-existing, test-code defect". That is wrong. Correct origin (root cause: SEC-12): commit `ab834c50` (SEC-11..16, 2026-11-17 05:44; touches `routes/tools.ts` + new `tools-scope.ts`, `tools-auth.sec12.test.ts`) put `/mcp/tools/call` behind authentication (SEC-12). At merge `ab6594d8` (03:04) these tests passed (per dev/user; I did not re-check out `ab6594d8`). The test file itself was last changed in v1.55.3 (`7709f749`), so it was an unchanged test broken by a production security change, i.e. a regression caused by `ab834c50`, fixed on the test side. The v1 statement "unmodified file ⇒ not caused by working-tree fixes" only excluded the uncommitted tree, not `ab834c50`. Fix applied by dev (commit `0db5574b`, "mcp-tools.execution tests send Bearer auth (401 caused by SEC-12 ab834c50)"): all calls send `Authorization: Bearer ${CODE_INTEL_API_KEY}` (key set in `tests/vitest.setup.ts`). Result: 0 failures. Assessment: reasonable. Production auth stays strict and the test authenticates like a real client. Note the file's own helper `MCP_AUTH_HEADERS` (`X-API-Key`) was not used. Either header works, but reusing the shared helper would be more consistent (minor, optional).
 
 ### 0.2 Two design-gate regressions: fixed
 - `design-gate-run.test.ts` "source_path outside workspace" now passes: `resolveSourceRoot` runs `resolveWorkspacePath` (containment) before the existence check, so out-of-workspace paths give `PATH_REJECTED_OUTSIDE_WORKSPACE` again and the existence-oracle concern in v1 §2.2 is closed.
@@ -29,10 +29,21 @@ v1 §2.1 called them "pre-existing, test-code defect". That is wrong. Correct or
 ### 0.4 Remaining failures
 None in either package. No pre-existing failure remains. Skips: backend 21, extension 2 (the 2 symlink `EPERM` skips in `security-fix2.test.ts` are unchanged, so SEC-01 symlink coverage is still not exercised on this machine); the backend related-run skip is the pre-existing `it.skip('execute_dynamic_tool routes to actual tool')`.
 
-### 0.5 Script contradictions in this report
-- Fixed: nothing needed in §1 table beyond the v1/v2 labelling above (v1 numbers are historical). The "Script gaps" statements were checked: root `package.json` has only `test`/`test:e2e*`, and `extension/package.json` has `test:ac`/`test:token` but no `test:regression`. Both remain true.
-- Not fixed (needs owner decision, not a report edit): SA4E-427/428/429 STATUS.json still claim root `test:ac`/`test:token`/`test:regression` scripts and a regression gate of "backend 11 files/63 tests + extension 20 files/155 tests", while the real backend `test:regression` runs 2 files/30 tests and there is no extension/root regression script.
-- Not fixed: §4/§5 per-ticket verdicts for 426 and 429 and the §5 "Recommended before commit" bullets still describe the v1 state (8 + 2 failures). The v2 outcome is in §0; the test-evidence part of those blockers is cleared, the SEC-12/SEC-11 open-finding reasons are unchanged.
+### 0.5 Script contradictions in this report: resolved in v3
+- Resolved: dev-agent restored root `test:ac`, `test:token`, `test:regression` (each delegates `--workspace=backend && --workspace=extension`), added `test:regression` to `extension/package.json` and widened `backend test:regression`. The v1/v2 statements "root has only `test`/`test:e2e*`" and "extension has no `test:regression`" describe the v1 tree and no longer hold. The three package.json changes are still **uncommitted** in the working tree (`git status`: `package.json`, `backend/package.json`, `extension/package.json` modified).
+- Resolved: SA4E-427/428/429 STATUS.json now state the measured gate (backend 13 files/98 tests, extension 20 files/155 tests). The earlier "11 files/63 tests" was a snapshot at commit `04f1f077`; the gate is a set of specs, not a fixed count.
+- §4/§5 were rewritten in v3 to the current state.
+
+### 0.6 Re-verification v3 (2026-11-17, qa-agent, root `npm run ...`; HEAD `2aaf83b4` + uncommitted package.json changes)
+| Command (root) | Backend: files / tests (pass / fail / skip) | Extension: files / tests (pass / fail / skip) |
+|---|---|---|
+| `npm run test:ac` | 3 / 17 (17 / 0 / 0), 1.8s | 1 / 2 (2 / 0 / 0), 0.4s |
+| `npm run test:token` | 1 / 5 (5 / 0 / 0), 0.3s | 1 / 9 (9 / 0 / 0), 0.5s |
+| `npm run test:regression` | 13 / 98 (96 / 0 / 2), 5.6s | 20 / 155 (155 / 0 / 0), 16.2s |
+| full `npm test --workspace=<pkg>` | 531 files (530 pass, 1 skipped); **4160 / 0 / 21** of 4181, 227.6s | 466 files, all pass; **3654 / 0 / 2** of 3656, 521.9s |
+
+Full-suite total: 7814 pass / 0 fail / 23 skip of 7837, identical to v2. All three root scripts exit 0. Error-level pino lines in the regression run (`no JDK toolchain`, `LSP unavailable`, `invariant check failed`, `db down`, `custom publication failed`) come from tests that inject failures deliberately; no test failed. Extension `test:token` is now 1 file / 9 tests (`token-eviction.integration`) instead of the v1 2 files / 11 tests, because the script no longer includes `acceptance-ac17` (covered by `test:ac`). Not re-run in v3: `test:integration`, `test:contract`, `test:e2e-api`, `test:e2e-ui`.
+
 ## 1. Commands run and results (v1, historical)
 
 | # | Directory | Command | Files | Tests pass / fail / skip | Duration |
@@ -48,9 +59,7 @@ None in either package. No pre-existing failure remains. Skips: backend 21, exte
 
 Full-suite total (rows 4+7): 7823 tests, **7790 pass, 10 fail, 23 skip**. No command exceeded the 20-minute limit. Everything requested was run; nothing was left unrun. Not run (out of scope of the request): `test:integration`, `test:contract`, `test:e2e-api`, `test:e2e-ui` (Playwright), live-app/UI checks. So STC E2E-API-xx / E2E-UI-xx cases are **not verified by this report**.
 
-Script gaps found:
-- Root `package.json` has **no** `test:ac`, `test:token` or `test:regression` (only `test`, `test:e2e*`). SA4E-427/428/429 STATUS.json list root scripts as delivered. Scripts exist only in `backend/package.json` and `extension/package.json`.
-- `extension/package.json` has **no** `test:regression`. SA4E-429 STATUS says the gate is "backend 11 files/63 tests (2 skipped) + extension 20 files/155 tests". The actual `backend test:regression` runs 2 files / 30 tests. The regression gate is narrower than documented.
+Script gaps found in v1 (historical, **resolved**, see §0.5): root `package.json` had no `test:ac`/`test:token`/`test:regression`, `extension/package.json` had no `test:regression`, and the v1 `backend test:regression` ran only 2 files / 30 tests. v3 numbers for all scripts are in §0.6.
 
 ## 2. Failing tests in v1 (10) and classification (all resolved in v2, see §0)
 
@@ -94,38 +103,36 @@ No red-flag "all-mock" IT in the SA4E-411 backend set. No test uses Testcontaine
 
 Degraded list for the Done decision: AC suite (no HTTP), MCP registration, SSE reconnect, backend token/eviction (5 vs 13), PG migration.
 
-## 4. Per-ticket results and verdicts
+## 4. Per-ticket results and verdicts (v3, current state)
 
-Test counts come from run #8 (per file). "Done-ready" means test evidence is green AND no known open blocker in the epic docs. Security status is taken from `SECURITY-FINDINGS-OPEN.md` as written (I did not re-verify code state). Epic-level gates still open for all tickets: UG v3 BLOCKED (STATUS.json), pentest/UAT not re-run, STC E2E-API/E2E-UI not executed, all tickets still `in-review` in Jira STATUS.
+Test counts come from run #8 (v1, per file; all those files are inside the v2/v3 full runs, which have 0 failures). "Done-ready" means test evidence is green AND no known open blocker in the epic docs. Security status is taken from `SECURITY-FINDINGS-OPEN.md` §5-§9 as written (I did not re-verify code state). Verdicts changed from v1 where the only blocker was a security finding that document now marks FIXED/CLOSED. Epic-level gates still open for all tickets: UG v3 BLOCKED (STATUS.json), pentest/UAT not re-run, STC E2E-API/E2E-UI not executed, all tickets still `in-review` in Jira STATUS.
 
-| Ticket | Tests (pass/fail/skip) | Test files | Done-ready? | Reason |
+| Ticket | Tests (pass/fail/skip) | Test files | Done-ready? (v3) | Reason |
 |--------|-----------------------|-----------|------------|--------|
-| 413 Data model | 8+27+4+5+7+1 = 52 / 0 / 0 | migration-v5/v6/v7, files-provenance, body-embeddings-upsert, schema.it | **No** | SEC-09 (High) open: the 18 `trg_16k_*` triggers do not block the snapshot UPDATE case; PG migration untested |
-| 414 Indexing order | 15 / 0 / 0 | pipeline order/isolation/publish | **No** | SEC-09 (High) open (`index-pipeline.ts:52,65`) |
+| 413 Data model | 8+27+4+5+7+1 = 52 / 0 / 0 | migration-v5/v6/v7, files-provenance, body-embeddings-upsert, schema.it | **Conditional** (v1: No) | SEC-09 CLOSED (§5.1); PG migration untested (no PG run) |
+| 414 Indexing order | 15 / 0 / 0 | pipeline order/isolation/publish | **Conditional** (v1: No) | SEC-09 CLOSED |
 | 415 Snapshot retrieval | 26 / 0 / 0 | snapshot-retrieval, graph-traversal, retrieval-fix | **Conditional** | Tests green, TA APPROVED, no open SEC finding. Needs epic gates |
-| 416 Agent persistence | 19 / 0 / 0 | agent-persistence(+fix), agent-fix2/2b | **No** | SEC-07 (High): `decideApproval` can flip APPROVED→REJECTED |
-| 417 Patch & isolation | 39 / 0 / 2 | patch-protocol, sandbox, security-fix2, tool-schemas-range | **No** | SEC-01 (Critical, symlink), SEC-04, SEC-05 open. The symlink tests are skipped here (EPERM), so SEC-01 coverage is unproven |
+| 416 Agent persistence | 19 / 0 / 0 | agent-persistence(+fix), agent-fix2/2b | **Conditional** (v1: No) | SEC-07 FIXED (§5.1) |
+| 417 Patch & isolation | 39 / 0 / 2 | patch-protocol, sandbox, security-fix2, tool-schemas-range | **Conditional** (v1: No) | SEC-01, SEC-04, SEC-05 FIXED (SEC-04 with residual). The 2 symlink tests are still skipped here (EPERM, v3 skip count unchanged), so SEC-01 symlink coverage is unproven on this machine |
 | 418 Repo map | 15 / 0 / 0 | repo-map-rank/service/target-term | **Conditional** | Green, TA APPROVED, no SEC finding |
 | 419 AST chunking | 22 / 0 / 0 | ast-chunker, chunking-fix, embedding-pipeline | **Conditional** | Green, TA APPROVED, no SEC finding |
-| 420 Core tools | 24 / 0 / 0 | core-tools(+fix2/2a), mcp-registration.it | **No** | SEC-05 (High), SEC-06 (High, symlink read); MCP registration IT does not call live `tools/list` (degraded) |
-| 421 Scratchpad/eviction | 21 / 0 / 0 | scratchpad, eviction(+fix2), token-eviction.integration (backend) | **Conditional** | Green, TA APPROVED; backend IT-01 has 5 tests vs 13 in STC (doc/test mismatch) |
-| 422 Token budget | ext 11 / 0 / 0 (`test:token`) | extension token-eviction.integration, acceptance-ac17 | **Conditional** | Green; real llama.cpp `/tokenize` never exercised (mocked); tiktoken for other providers is a known deferred gap |
-| 423 State recovery | 4 / 0 / 0 | agent-state-recovery | **No** | SEC-08 (High): `summarizeForResume` picks the wrong plan; only 4 tests |
-| 424 Sandbox / staged patch | 14 / 0 / 0 (+ sandbox 10 counted in 417) | staged-patch, staged-patch-fix2 | **No** | SEC-02 (High, apply after approving a different patch), SEC-03 (High, non-transactional) |
-| 425 SSE log/replay | 7 / 0 / 0 | sse-stream | **No** | SEC-10 (High): cross-project replay. No real SSE socket test |
-| 426 Pinned snapshot API | 5+3 = 8 / 0 / 0 | pinned-snapshot-guard, agent-session-pin | **No** | SEC-12 (High): `/mcp/tools/call` accepts unauthenticated `X-User-Id`; the related MCP integration test fails (8 fail, §2.1) |
-| 427 17-AC suite | backend 17 / 0 / 0; ext 2 / 0 / 0 | acceptance-ac01-16, ac17 | **Conditional** | All pass; AC are service-level (degraded vs E2E-API in STC); root `test:ac` script missing |
-| 428 Token/eviction IT | backend 5 + ext 11 = 16 / 0 / 0 | token-eviction.integration ×2 | **Conditional** | Green; backend count 5 ≠ STC IT-01 13; root `test:token` missing |
-| 429 Regression suite | backend 30 / 0 / 0 | sa4e-regression (3), migration-v7 (27); ext `sa4e-regression.test.ts` runs only in full run (pass) | **No** | SEC-11 (High, EntraConfig auth change has no security review); `test:regression` is narrower than STATUS claims (2 files/30 tests vs 11/63); no extension/root regression script; full-suite has 10 fails (§2) |
+| 420 Core tools | 24 / 0 / 0 | core-tools(+fix2/2a), mcp-registration.it | **Conditional** (v1: No) | SEC-05, SEC-06 FIXED; MCP registration IT does not call live `tools/list` (degraded) |
+| 421 Scratchpad/eviction | 21 / 0 / 0 | scratchpad, eviction(+fix2), token-eviction.integration (backend) | **Conditional** | Green, TA APPROVED; backend IT-01 has 5 tests vs 13 in STC (doc/test mismatch, v3 re-confirmed: 5) |
+| 422 Token budget | ext 9 / 0 / 0 (`test:token` v3; v1 had 11 incl. ac17) | extension token-eviction.integration (+ acceptance-ac17 via `test:ac`) | **Conditional** | Green; real llama.cpp `/tokenize` never exercised (mocked); tiktoken for other providers is a known deferred gap |
+| 423 State recovery | 4 / 0 / 0 | agent-state-recovery | **Conditional** (v1: No) | SEC-08 FIXED; only 4 tests in the original file (agent-fix2 adds cases) |
+| 424 Sandbox / staged patch | 14 / 0 / 0 (+ sandbox 10 counted in 417) | staged-patch, staged-patch-fix2 | **Conditional** (v1: No) | SEC-02, SEC-03 FIXED |
+| 425 SSE log/replay | 7 / 0 / 0 | sse-stream | **Conditional** (v1: No) | SEC-10 CLOSED; no real SSE socket test (degraded) |
+| 426 Pinned snapshot API | 5+3 = 8 / 0 / 0 | pinned-snapshot-guard, agent-session-pin | **Conditional** (v1: No) | SEC-12 CLOSED-with-residual (`/mcp/tools/call` now returns 401 without a principal). The 8 mcp-tools.execution 401 failures were caused by that fix, not a test-code defect (§0.1), and pass since commit `0db5574b` |
+| 427 17-AC suite | backend 17 / 0 / 0; ext 2 / 0 / 0 | acceptance-ac01-16, ac17 | **Conditional** | All pass via root `npm run test:ac`; AC are service-level (degraded vs E2E-API in STC) |
+| 428 Token/eviction IT | backend 5 + ext 9 = 14 / 0 / 0 (v1: 5 + 11) | token-eviction.integration ×2 | **Conditional** | Green via root `npm run test:token`; backend count 5 ≠ STC IT-01 13 |
+| 429 Regression suite | backend 98 (96 / 0 / 2) in 13 files; ext 155 / 0 / 0 in 20 files | `test:regression` spec set (SM E2E, F12, enrichment, context budget, F2 indexer, F4 context, role boundaries, pipeline, migration-v7) | **Conditional** (v1: No) | SEC-11 CLOSED-with-residual (§6); gate now exists at root, backend and extension; full suite 0 fail. Residuals in SECURITY-FINDINGS-OPEN stay open |
 
 Counts overlap where a file serves two tickets (e.g. security-fix2, migration-v7); do not sum the column.
 
-## 5. Summary
+## 5. Summary (v3, current state)
 
-- Totals: **7790 pass / 10 fail / 23 skip of 7823.** Targeted scripts (`test:ac`, `test:token`, `test:regression`) all green: backend 17/5/30, extension 2/11.
-- Failures: 8 backend (`mcp-tools.execution.test.ts`, missing auth header, pre-existing test defect); 2 extension (`design-gate-run` outside-workspace case, `design-gate-size-guard` 23-line function), both **regressions from the uncommitted `design-gate-resolve.ts` change**.
-- Not Done-ready (No): 413, 414, 416, 417, 420, 423, 424, 425, 426, 429. Mostly open High/Critical security findings, plus the skipped symlink coverage.
-- Conditional (tests green, no known blocker, but epic gates and documented gaps remain): 415, 418, 419, 421, 422, 427, 428.
-- Recommended before commit: fix or revert `design-gate-resolve.ts` (restore reject-before-exists order, split `resolveSourceRoot` under 20 lines). Add `MCP_AUTH_HEADERS` to `mcp-tools.execution.test.ts`. Add root/extension scripts or correct STATUS 427–429. Re-run the symlink tests with Developer Mode or elevation to prove SEC-01.
-
-
+- Totals (v3, `npm test` per workspace): **7814 pass / 0 fail / 23 skip of 7837** (backend 4160 / 0 / 21, extension 3654 / 0 / 2). Targeted scripts via root, all exit 0: `test:ac` backend 17 + extension 2; `test:token` backend 5 + extension 9; `test:regression` backend 96 pass + 2 skip (13 files) + extension 155 (20 files).
+- Failures in v1 (10) are all resolved: 8 backend `mcp-tools.execution.test.ts` 401s were caused by SEC-12 (`ab834c50`) and fixed on the test side (`0db5574b`, Bearer auth); 2 extension failures were the `design-gate-resolve.ts` regressions, fixed.
+- Security: SEC-17 and SEC-18 are closed (SEC-18 residual TOCTOU/DNS-rebinding is tracked in SA4E-438). Other SEC states per `SECURITY-FINDINGS-OPEN.md`; residuals listed there remain open.
+- Not Done-ready (No): none on test evidence. Conditional for all tickets 413-429 because epic gates remain: UG v3 BLOCKED, E2E-API/E2E-UI (STC) not executed, pentest/UAT not re-run, and documented test degradations (AC service-level, MCP registration, SSE, backend token IT 5 vs 13, PG migration untested, symlink tests skipped on this machine).
+- Open before commit: the three package.json script changes are uncommitted; optional: reuse `MCP_AUTH_HEADERS` helper in `mcp-tools.execution.test.ts`; re-run the symlink tests with Developer Mode to prove SEC-01.

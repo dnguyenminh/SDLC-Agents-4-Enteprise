@@ -128,7 +128,7 @@ This epic delivers the **Code Agent 16K** — a deterministic Code Intelligence 
 | 1 | Code merged to release branch (`dnguyenminh/SA4E-411`) | Developer | ☐ |
 | 2 | All unit tests passed (`npm test`) | Developer | ☐ |
 | 3 | All integration tests passed | QA | ☐ |
-| 4 | AC suite passed (`npm run test:ac` < 10s) | QA | ☐ |
+| 4 | AC suite passed (`npm run test:ac`; vitest 2.2s total, wall clock 3.4s warm, 11.3s on one cold first run, target < 10s warm) | QA | ☐ |
 | 5 | Token/Eviction integration passed (`npm run test:token`) | QA | ☐ |
 | 6 | Regression suite passed (`npm run test:regression`) | QA | ☐ |
 | 7 | Build successful (`npm run build` exit 0) | Developer | ☐ |

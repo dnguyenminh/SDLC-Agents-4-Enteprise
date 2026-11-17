@@ -8,7 +8,7 @@
   "sm_update_2026_11_17b": {
     "security": "SEC-17 CLOSED, SEC-18 CLOSED-with-residual (TOCTOU -> SA4E-438); no Critical/High/Medium open",
     "testing": "Re-run: extension 3654 pass/0 fail/2 skip; backend 4160 pass/0 fail/21 skip. 8 mcp-tools 401 do SEC-12 (ab834c50), da sua test; 2 design-gate da fix",
-    "blockers": "UG v3 BLOCKED; E2E not run; script drift test:ac/token/regression chua xu ly"
+    "blockers": "UG v3 BLOCKED; E2E not run; script drift test:ac/token/regression DA XU LY (dev-agent khoi phuc root scripts; QA re-verify 2026-11-17: test:ac be 17/ext 2, test:token be 5/ext 9, test:regression be 13 files/98 tests (96 pass+2 skip)/ext 20 files/155 tests; thay doi package.json chua commit)"
   },
   "sm_update_2026_11_17": {
     "security": "SEC-13/14/16 CLOSED-with-residual (TOCTOU -> SA4E-438); open: SEC-17 Medium (pega-routes-tools), SEC-18 Low (artifact-source); no Critical/High",
@@ -340,12 +340,12 @@
     "ac_15_sandbox_no_escape_no_network": "pass - SA4E-427 AC-15",
     "ac_16_sse_reconnect_replay": "pass - SA4E-427 AC-16",
     "ac_17_real_tokenizer_budget": "pass - SA4E-427 AC-17 (extension)",
-    "ac_18_sa4e_regression_build_test_green": "pass - SA4E-429: npm run build exit 0; npm test exit 0 (backend 500 files/3825 passed/19 skipped; extension 443 files/3469 passed/6 skipped)"
+    "ac_18_sa4e_regression_build_test_green": "pass - SA4E-429: npm test re-verified 2026-11-17 exit 0 (backend 531 files/4160 passed/21 skipped; extension 466 files/3654 passed/2 skipped); npm run build exit 0 at ticket time, not re-run. Ticket-time snapshot (obsolete): backend 500f/3825p/19s; ext 443f/3469p/6s"
   },
   "verification": {
     "build": "npm run build exit 0 (root workspace script -> backend + extension)",
-    "full_test": "npm test exit 0 (backend 500f/3825p/19s; ext 443f/3469p/6s)",
-    "acceptance_scripts_correction": "⚠️ CORRECTION 2026-11-16 (SM, verified against package.json): the npm scripts 'test:ac' / 'test:token' / 'test:regression' DO NOT EXIST in this repo — root, backend and extension package.json only define 'build' and 'test'. Acceptance suites must be invoked directly via vitest.",
+    "full_test": "npm test exit 0, re-verified 2026-11-17 (backend 531f/4160p/0 fail/21s; ext 466f/3654p/0 fail/2s)",
+    "acceptance_scripts_correction": "SUPERSEDED 2026-11-17: the 2026-11-16 correction (scripts did not exist) described the older tree. dev-agent restored root test:ac / test:token / test:regression (delegate --workspace=backend && --workspace=extension), added extension test:regression and widened backend test:regression; QA ran all three at root with exit 0 (see TEST-REPORT.md section 0.6). The package.json changes are uncommitted.",
     "acceptance_commands": "20 direct vitest/driver commands listed in documents/SA4E-411/evidence/exit-codes.json (18 vitest + 2 tsx drivers); see also evidence/README.md",
     "evidence_rerun_2026_11_16": "20/20 commands exit 0 (265 tests passed / 0 failed; 39 test files passed / 0 failed) — QA re-execution, report documents/SA4E-411/QA-VERIFICATION-SA4E-411.md"
   },

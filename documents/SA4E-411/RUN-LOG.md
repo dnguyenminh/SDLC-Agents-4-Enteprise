@@ -775,3 +775,8 @@ pm run dev từ backend/package.json) + Kiro profile sa411-kiro (PID 45972); fre
 | - | 2026-11-17 | security-agent | 5.7 | Re-review vòng 1 SEC-17 CLOSED, SEC-18 CLOSED-with-residual (TOCTOU -> SA4E-438); cập nhật SECURITY-FINDINGS-OPEN.md; không cần vòng 2 | ✅ | ~25k | - |
 | - | 2026-11-17 | qa-agent | 6 | Re-run full: extension 3654 pass/0 fail/2 skip; backend 4160 pass/0 fail/21 skip; cập nhật TEST-REPORT.md §0 (401 do SEC-12, design-gate fix, SEC-F01 đánh giá hợp lý); mâu thuẫn script test:ac/token/regression chỉ ghi nhận | ✅ | ~50k | - |
 | - | 2026-11-17 | SM | 6 | Verified; cập nhật STATUS.json; chuyển dev-agent commit | ✅ | ~3k | - |
+| - | 2026-11-17 | dev-agent | 5.7 | Commit 4 nhóm: 8cee3890 (design-gate), 0db5574b (mcp-tools auth test), 75d48dba (SEC-17/18), 2aaf83b4 (docs); tsc + build backend/extension sạch; không push | ✅ | ~25k | - |
+| - | 2026-11-17 | SM | 5.7 | Verified commit; hoàn tất, báo user | ✅ | ~2k | - |
+| - | 2026-11-17 | dev-agent | 5 | Khôi phục script root test:ac/token/regression (delegate workspace), khôi phục ext test:regression, mở rộng backend test:regression theo spec; chạy thật: ac BE17/EXT2, token BE5/EXT9, regression BE 13f/98t (96+2 skip) EXT 20f/155; liệt kê lệch tài liệu | ✅ | ~60k | - |
+| - | 2026-11-17 | qa-agent | 6 | Chạy lại script root + cập nhật TEST-REPORT §4/§5 (v3) và số liệu STATUS/BRD/FSD/STC/STP/TDD/RLN/DPG/ACCEPTANCE-MATRIX SA4E-411/427/428/429 theo số đo thật (full BE 4160/0/21, EXT 3654/0/2); bỏ số RLN không có nguồn (218, 7,294) | ✅ | ~70k | - |
+| - | 2026-11-17 | SM | 6 | Verified báo cáo dev/qa; chuyển dev-agent commit (không push) | ✅ | ~3k | - |

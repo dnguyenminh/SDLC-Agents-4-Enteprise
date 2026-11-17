@@ -11,7 +11,7 @@
 | Backend AC tests | 17 / 17 passing (16 criteria + 1 multi-run AC-16 case) |
 | Extension AC tests | 2 / 2 passing (AC-17 + over-budget escalation case) |
 | Backend AC suite runtime | 1.6–1.7 s |
-| AC gate command | `npm run test:ac` in `backend` (3 files, 17 tests) and in `extension` (AC-17 file, 2 tests); there is no root-level script |
+| AC gate command | `npm run test:ac` in `backend` (3 files, 17 tests) and in `extension` (AC-17 file, 2 tests); root `npm run test:ac` delegates to both (re-verified 2026-11-17: exit 0, backend 17 pass, extension 2 pass; the root script change is uncommitted) |
 
 Every AC runs against a real migrated database (migrations V6 + V8, in-memory SQLite) or the
 real extension budget-gate modules. What is faked, per AC (DEV-FIX-2 correction of the earlier
@@ -56,7 +56,7 @@ eight snapshots (six READY, two PENDING) and two embedding models on one snapsho
 |---|---|
 | No SM full-pipeline regression | `npm run test:unit` (backend) and full extension suite green — see `PERF-BASELINES.md` |
 | `tsc` / vitest green | `tsc --noEmit` clean (backend, extension); all suites green |
-| No unauthorized production config changes | Only test-scoped additions (`test:ac` / `test:token` / `test:regression` scripts in `backend/package.json` and `extension/package.json`) + `documents/SA4E-427/`; no runtime/config files modified |
+| No unauthorized production config changes | Only test-scoped additions (`test:ac` / `test:token` / `test:regression` scripts in root `package.json`, `backend/package.json` and `extension/package.json`) + `documents/SA4E-427/`; no runtime/config files modified |
 
 ## 4. Regression & Gates
 

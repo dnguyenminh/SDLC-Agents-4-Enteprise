@@ -222,11 +222,12 @@ Diagrams are available in the Diagram Index (Section 12) and embedded in the Dep
 
 | Test Level | Total | Passed | Failed | Blocked | Pass Rate |
 |-----------|-------|--------|--------|---------|-----------|
-| Unit Tests | 7,294 | 7,294 | 0 | 25 | 100% |
-| Integration Tests | 22 | 22 | 0 | 0 | 100% |
-| AC Suite | 17 | 17 | 0 | 0 | 100% |
-| Token/Eviction Integration | 22 | 22 | 0 | 0 | 100% |
-| Regression Suite | 218 | 218 | 0 | 0 | 100% |
+| Full suite (backend 4,181 + extension 3,656; `npm test`, 2026-11-17) | 7,837 | 7,814 | 0 | 23 (skipped) | 100% of executed |
+| AC Suite (`test:ac`: backend 17 + extension 2) | 19 | 19 | 0 | 0 | 100% |
+| Token/Eviction Integration (`test:token`: backend 5 + extension 9) | 14 | 14 | 0 | 0 | 100% |
+| Regression Suite (`test:regression`: backend 98 + extension 155) | 253 | 251 | 0 | 2 (skipped) | 100% of executed |
+
+> Rows AC, Token and Regression are subsets of the full suite, not additional tests. The earlier rows "Unit 7,294 / Integration 22 / Token 22 / Regression 218" could not be reproduced: 218 was 63 (old backend regression snapshot) + 155 (extension), and the 7,294/22 figures have no source in the current runs, so they were removed. Source for all numbers: TEST-REPORT.md §0.6.
 
 ### Defect Summary
 
@@ -238,10 +239,10 @@ Diagrams are available in the Diagram Index (Section 12) and embedded in the Dep
 
 **Test Gates Verified:**
 - `npm run build` — exit 0 ✅
-- `npm test` — exit 0 (backend 500 files/3,825 passed/19 skipped; extension 443 files/3,469 passed/6 skipped) ✅
-- `npm run test:ac` — exit 0 (backend 16 tests + extension 1 test, < 10s) ✅
-- `npm run test:token` — exit 0 (backend 13 + extension 9 integration tests) ✅
-- `npm run test:regression` — exit 0 (backend 11 files/63 tests + extension 20 files/155 tests) ✅
+- `npm test` — exit 0 (backend 531 files/4,160 passed/21 skipped; extension 466 files/3,654 passed/2 skipped; 2026-11-17) ✅
+- `npm run test:ac` — exit 0 (backend 17 tests + extension 2 tests; vitest 2.2s total, wall clock 3.4s warm) ✅
+- `npm run test:token` — exit 0 (backend 5 + extension 9 integration tests) ✅
+- `npm run test:regression` — exit 0 (backend 13 files/98 tests (96 passed + 2 skipped) + extension 20 files/155 tests) ✅
 
 ---
 

@@ -11,7 +11,7 @@
     "files": [
       "backend/src/engine/scratchpad/__tests__/token-eviction.integration.test.ts (new)",
       "extension/src/pi-agent/__tests__/token-eviction.integration.test.ts (new)",
-      "package.json (test:token script)",
+      "package.json (test:token script; restored by dev-agent, uncommitted at 2026-11-17)",
       "backend/package.json (test:token script)",
       "extension/package.json (test:token script)"
     ],
@@ -39,10 +39,10 @@
     "no_context_overflow": "pass - every non-reject scenario staticTokens <= staticBudget and usage < 100%; reject path throws actionable error before provider"
   },
   "performance": {
-    "backend_suite": "~0.35-0.45s (4 tests, max 3ms each)",
-    "extension_suite": "~0.55-0.58s (9 tests, max 2ms each)"
+    "backend_suite": "~0.35-0.45s (5 tests, re-verified 2026-11-17: 5 passed in 0.3s)",
+    "extension_suite": "~0.55-0.58s (9 tests, re-verified 2026-11-17: 9 passed in 0.5s)"
   },
-  "regression": "backend 467 files / 3680 passed (+2 skipped); extension 442 passed (+1 skipped file) / 3460 passed (+6 skipped); lint clean; tsc --noEmit clean",
+  "regression": "2026-11-17 re-verified: backend 531 files / 4160 passed / 0 failed / 21 skipped; extension 466 files / 3654 passed / 0 failed / 2 skipped. Historical at ticket time: backend 467 files / 3680 passed (+2 skipped); extension 442 passed (+1 skipped file) / 3460 passed (+6 skipped); lint clean; tsc --noEmit clean",
   "evidence": [
     "backend/src/engine/scratchpad/__tests__/token-eviction.integration.test.ts",
     "extension/src/pi-agent/__tests__/token-eviction.integration.test.ts"

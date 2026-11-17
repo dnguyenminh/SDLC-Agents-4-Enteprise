@@ -304,17 +304,17 @@ interface ResumeSummary {
 | Gate | Command | Scope | Threshold |
 |------|---------|-------|-----------|
 | Build | `npm run build` | root (backend + extension) | exit 0 |
-| Unit Test | `npm test` | root | exit 0 (backend 500f/3825p/19s; ext 443f/3469p/6s) |
-| AC Suite | `npm run test:ac` | backend (16) + extension (1) | < 10s |
-| Token/Eviction | `npm run test:token` | backend (1) + extension (1) | pass |
-| Regression | `npm run test:regression` | backend 11f/63t + ext 20f/155t | pass |
+| Unit Test | `npm test` | root | exit 0 (backend 531f/4160p/21s; ext 466f/3654p/2s, 2026-11-17) |
+| AC Suite | `npm run test:ac` | backend (17) + extension (2) | < 10s |
+| Token/Eviction | `npm run test:token` | backend (5) + extension (9) | pass |
+| Regression | `npm run test:regression` | backend 13f/98t (96p+2s) + ext 20f/155t | pass |
 
 **Verified Status (from STATUS.json):**
 - Build: `npm run build` exit 0 ✅
-- Full test: `npm test` exit 0 (backend 500 files/3825 passed/19 skipped; extension 443 files/3469 passed/6 skipped) ✅
-- AC suite: `npm run test:ac` exit 0 (backend 16 tests + extension 1 test) ✅
-- Token/Eviction: `npm run test:token` exit 0 (backend 13 + extension 9 integration tests) ✅
-- Regression: `npm run test:regression` exit 0 (backend 11 files/63 tests + extension 20 files/155 tests) ✅
+- Full test: `npm test` exit 0 (backend 531 files/4160 passed/21 skipped; extension 466 files/3654 passed/2 skipped; 2026-11-17) ✅
+- AC suite: `npm run test:ac` exit 0 (backend 17 tests + extension 2 tests) ✅
+- Token/Eviction: `npm run test:token` exit 0 (backend 5 + extension 9 integration tests) ✅
+- Regression: `npm run test:regression` exit 0 (backend 13 files/98 tests (96 passed + 2 skipped) + extension 20 files/155 tests) ✅
 
 ---
 
