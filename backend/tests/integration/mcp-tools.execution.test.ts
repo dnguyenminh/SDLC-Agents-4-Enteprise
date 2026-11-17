@@ -6,6 +6,15 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { createMcpToolsHarness, type McpToolsHarness } from './helpers.js';
 
+/**
+ * SEC-12: POST /mcp/tools/call requires an authenticated principal. tests/vitest.setup.ts enables API-key
+ * mode (CODE_INTEL_API_KEY), so tests authenticate with that key; production auth is left strict.
+ */
+const AUTH_JSON_HEADERS = {
+  'Content-Type': 'application/json',
+  Authorization: `Bearer ${process.env.CODE_INTEL_API_KEY ?? ''}`,
+};
+
 let app: McpToolsHarness['app'];
 
 beforeAll(async () => {
@@ -21,7 +30,7 @@ describe('MCP Integration — Orchestration Tools', () => {
   it('find_tools returns matching tools', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({
         tool_name: 'find_tools',
         arguments: { query: 'memory search', threshold: 0.3, top_k: 5 },
@@ -36,7 +45,7 @@ describe('MCP Integration — Orchestration Tools', () => {
   it('orchestration_status returns server status', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({
         tool_name: 'orchestration_status',
         arguments: {},
@@ -50,7 +59,7 @@ describe('MCP Integration — Orchestration Tools', () => {
   it.skip('execute_dynamic_tool routes to actual tool', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({
         tool_name: 'execute_dynamic_tool',
         arguments: { tool_name: 'mem_search', arguments: { query: 'test' } },
@@ -70,7 +79,7 @@ describe('MCP Integration — Utility Tools', () => {
   it('agent_log accepts log message', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({
         tool_name: 'agent_log',
         arguments: { level: 'info', message: 'Test log message', agent: 'test-agent' },
@@ -84,7 +93,7 @@ describe('MCP Integration — Utility Tools', () => {
   it('stream_write_file accepts file content', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({
         tool_name: 'stream_write_file',
         arguments: { path: 'test-output.txt', content: 'Test content' },
@@ -104,7 +113,7 @@ describe('MCP Integration — Error Handling', () => {
   it('unknown tool name returns 404', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({
         tool_name: 'nonexistent_tool_xyz',
         arguments: {},
@@ -119,7 +128,7 @@ describe('MCP Integration — Error Handling', () => {
   it('missing tool_name returns 400', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({ arguments: {} }),
     });
     expect(res.status).toBe(400);
@@ -130,7 +139,7 @@ describe('MCP Integration — Error Handling', () => {
   it('invalid JSON body returns 400', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: 'not-valid-json{{{',
     });
     expect(res.status).toBe(400);
@@ -141,7 +150,7 @@ describe('MCP Integration — Error Handling', () => {
   it('empty tool_name returns 400', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: AUTH_JSON_HEADERS,
       body: JSON.stringify({ tool_name: '', arguments: {} }),
     });
     expect(res.status).toBe(400);
