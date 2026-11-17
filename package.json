@@ -9,6 +9,9 @@
   "scripts": {
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces",
+    "test:ac": "npm run test:ac --workspace=backend && npm run test:ac --workspace=extension",
+    "test:token": "npm run test:token --workspace=backend && npm run test:token --workspace=extension",
+    "test:regression": "npm run test:regression --workspace=backend && npm run test:regression --workspace=extension",
     "lint": "npm run lint --workspaces",
     "dev": "npm run dev --workspace=backend",
     "clean": "npm run clean --workspaces",
