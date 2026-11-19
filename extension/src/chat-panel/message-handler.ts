@@ -12,6 +12,7 @@ import { exportConversationToFile, copyMessageEntryToClipboard } from "./convers
 import {
   autoResolveSkillContext,
   isPlainChat,
+  resolveAutoSkillContextWindow,
   resolveSkillContext,
   type SkillContextItem,
 } from "./message-handler/skill-context";
@@ -53,7 +54,7 @@ export class MessageHandler {
         await this.handleReady();
         break;
       case "chat:userMessage":
-        await this.handleUserMessage((msg as any).text, (msg as any).context);
+        await this.handleUserMessage((msg as any).text, (msg as any).context, (msg as any).tabId);
         break;
       case "chat:approvalAction":
         await this.handleApproval(msg.decision, msg.feedback);
@@ -67,6 +68,7 @@ export class MessageHandler {
         this.sendToWebview({ type: "chat:workingStatus", working: true, label: "Resuming..." });
         try {
           await this.getEngine().resume(msg.threadId);
+          await this.getEngine().resumeEngineRunForThread(msg.threadId, msg.runId);
         } finally {
           this.sendToWebview({ type: "chat:workingStatus", working: false });
         }
@@ -165,9 +167,11 @@ export class MessageHandler {
     this.sendToWebview({ type: "chat:graphUpdate", nodes });
   }
 
-  private async handleUserMessage(text: string, context?: Array<{ type: string; label: string; path?: string; content?: string }>): Promise<void> {
+  private async handleUserMessage(text: string, context?: Array<{ type: string; label: string; path?: string; content?: string }>, tabId?: string): Promise<void> {
+    const engine = this.getEngine();
     const skillCtx: SkillContextItem[] = resolveSkillContext(this.workspaceRoot, text);
-    const autoCtx = isPlainChat(text) ? autoResolveSkillContext(this.workspaceRoot, text) : [];
+    const contextWindow = isPlainChat(text) ? await resolveAutoSkillContextWindow(engine) : undefined;
+    const autoCtx = isPlainChat(text) ? autoResolveSkillContext(this.workspaceRoot, text, { contextWindow }) : [];
     const mergedSkills = [...skillCtx];
     for (const a of autoCtx) {
       if (!mergedSkills.some(e => e.label === a.label)) mergedSkills.push(a);
@@ -192,7 +196,7 @@ export class MessageHandler {
       // Hooks must never break main execution, but failures must be visible.
       debugLog(`[MessageHandler] promptSubmit hook error (non-fatal): ${(hookErr as Error).message}`);
     }
-    await routeUserMessage(finalText, enrichedText, this.getEngine, this.sendToWebview, this.onTurnComplete);
+    await routeUserMessage(finalText, enrichedText, this.getEngine, this.sendToWebview, this.onTurnComplete, undefined, undefined, tabId);
   }
 
   private async handleApproval(decision: string, feedback?: string): Promise<void> {

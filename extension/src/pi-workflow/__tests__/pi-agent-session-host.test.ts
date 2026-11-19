@@ -2,10 +2,14 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const { mocks } = vi.hoisted(() => {
   const promptCalls: string[] = [];
+  const callOrder: string[] = [];
   const setRuntimeApiKey = vi.fn(async (_p: string, _k: string) => undefined);
+  const loaderReload = vi.fn(async () => { callOrder.push('reload'); });
   let subscribed = 0;
   const mocks = {
     promptCalls,
+    callOrder,
+    loaderReload,
     setRuntimeApiKey,
     sessionOpts: undefined as unknown,
     // SA4E-370: promptTurn subscribes per-turn (async FIFO chain), so live
@@ -54,11 +58,11 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
     create: () => ({ getSessionFile: () => '/tmp/pi-agent-test/sessions/s1.jsonl' }),
   },
   DefaultResourceLoader: class {
-    constructor(_opts: unknown) {
-      void _opts;
-    }
+    constructor(_opts: unknown) { void _opts; }
+    reload = mocks.loaderReload;
   },
   createAgentSession: async (opts: unknown) => {
+    mocks.callOrder.push('createAgentSession');
     mocks.sessionOpts = opts;
     return { session: mocks.session };
   },
@@ -67,11 +71,7 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
 
 vi.mock('../pi-extension-runtime.js', () => ({
   getPiExtensionEntries: vi.fn(() => []),
-  getPiExtensionAgentTools: vi.fn(async () => ({
-    tools: [{ name: 'compress' }, { name: 'read' }],
-    loaded: ['x'],
-    skipped: [],
-  })),
+  getPiExtensionAgentTools: vi.fn(async () => ({ tools: [{ name: 'compress' }, { name: 'read' }], loaded: ['x'], skipped: [] })),
 }));
 
 import { ensureSessionHost, clearSessionHostCache } from '../pi-agent-session-host.js';
@@ -81,6 +81,8 @@ describe('PiAgentSessionHost (SA4E-334 Option A)', () => {
   beforeEach(() => {
     clearSessionHostCache();
     mocks.promptCalls.length = 0;
+    mocks.callOrder.length = 0;
+    mocks.loaderReload.mockClear();
     mocks.scriptedEvents.length = 0;
     mocks.setRuntimeApiKey.mockClear();
     mocks.session.dispose.mockClear();
@@ -88,13 +90,8 @@ describe('PiAgentSessionHost (SA4E-334 Option A)', () => {
   });
 
   it('promptTurn streams tokens and reports the session transcript file', async () => {
-    const host = await ensureSessionHost({
-      tabId: 'tab-1',
-      workspaceRoot: 'C:/ws/test',
-      providerId: 'anthropic',
-      apiKey: 'k',
-      configuredModelId: 'm',
-    });
+    const host = await ensureSessionHost({ tabId: 'tab-1', workspaceRoot: 'C:/ws/test', providerId: 'anthropic', apiKey: 'k', configuredModelId: 'm' });
+    expect(mocks.callOrder).toEqual(['reload', 'createAgentSession']);
     const tokens: string[] = [];
     const res = await host.promptTurn('hello', (t) => tokens.push(t));
     expect(mocks.promptCalls).toEqual(['hello']);

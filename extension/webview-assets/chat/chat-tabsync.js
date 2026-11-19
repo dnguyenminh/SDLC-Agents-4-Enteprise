@@ -25,6 +25,7 @@
           unread: t.unread || 0,
           peerUnread: t.peerUnread || 0,
           breakdown: t.breakdown,
+          engineRunId: t.engineRunId || t.runId,
         };
       });
     }
@@ -79,7 +80,7 @@
     // Always update icon for active tab when data arrives
     S.updateContextIcon(payload.tokenCount, payload.maxTokens, payload.breakdown);
     // SA4E-391: mirror into the OpenCode sidebar Context section.
-    if (S.updateSidebarContext) S.updateSidebarContext(payload.tokenCount, payload.maxTokens);
+    if (S.updateSidebarContext) S.updateSidebarContext(payload.tokenCount, payload.maxTokens, payload.breakdown);
   };
 
   // === State Persistence (KSA-240) ===
@@ -123,6 +124,7 @@
         tokenCount: t.tokenCount, maxTokens: t.maxTokens,
         model: t.model, scrollPosition: t.scrollPosition,
         peerUnread: t.peerUnread, breakdown: t.breakdown,
+        engineRunId: t.engineRunId,
       };
     });
   }

@@ -27,8 +27,8 @@ const OVERFETCH = 4;
 export interface SearchDeps {
   db: QueryDatabaseAdapter;
   retrieval: SnapshotRetrievalService;
-  embedFn: (text: string) => Buffer;
-  model: EmbedModel;
+  embedFn: (text: string) => Buffer | Promise<Buffer>;
+  model: EmbedModel | (() => EmbedModel);
 }
 
 async function resolveEntries(deps: SearchDeps, snapshotId: string, chunkIds: string[]): Promise<SymbolEntry[]> {
@@ -56,8 +56,9 @@ async function resolveEntries(deps: SearchDeps, snapshotId: string, chunkIds: st
 /** Vector leg is optional: failure degrades to lexical-only but is always reported. */
 async function vectorIds(deps: SearchDeps, snapshotId: string, query: string, n: number): Promise<string[] | null> {
   try {
-    const q = deps.embedFn(query);
-    const hits = await deps.retrieval.vectorSearch(snapshotId, deps.model.key, deps.model.version, q, n);
+    const q = await deps.embedFn(query);
+    const model = typeof deps.model === 'function' ? deps.model() : deps.model;
+    const hits = await deps.retrieval.vectorSearch(snapshotId, model.key, model.version, q, n);
     return hits.map((h) => h.chunkId);
   } catch (err) {
     const reason = (err as Error).message;

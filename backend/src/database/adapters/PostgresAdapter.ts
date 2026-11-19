@@ -23,6 +23,8 @@ export interface PostgresConfig {
   database: string;
   ssl: boolean;
   pool?: { min?: number; max?: number };
+  /** Optional PostgreSQL search_path applied to every pooled connection. */
+  searchPath?: string;
 }
 
 /** AsyncLocalStorage to scope queries to a dedicated client during transactions. */
@@ -39,7 +41,7 @@ export class PostgresAdapter implements DatabaseAdapter {
 
   async connect(): Promise<void> {
     const { Pool } = await import('pg');
-    this.pool = new Pool({
+    const poolOpts: Record<string, unknown> = {
       host: this.config.host,
       port: this.config.port,
       user: this.config.username,
@@ -48,7 +50,14 @@ export class PostgresAdapter implements DatabaseAdapter {
       ssl: this.config.ssl ? { rejectUnauthorized: false } : false,
       min: this.config.pool?.min ?? 2,
       max: this.config.pool?.max ?? 10,
-    });
+    };
+    if (this.config.searchPath) {
+      if (!/^[A-Za-z_][A-Za-z0-9_,\s"]*$/.test(this.config.searchPath)) {
+        throw new Error(`Unsafe searchPath: ${this.config.searchPath}`);
+      }
+      poolOpts.options = `-c search_path=${this.config.searchPath}`;
+    }
+    this.pool = new Pool(poolOpts);
     // Evict idle clients that encounter errors — prevents poisoned connections in pool
     if (this.pool.on) {
       this.pool.on('error', (err: Error) => {
@@ -79,41 +88,26 @@ export class PostgresAdapter implements DatabaseAdapter {
   transaction<T>(_fn: () => T): T { throw new Error('Use transactionAsync'); }
   prepare(_sql: string): PreparedStatement { throw new Error('Use async methods'); }
 
-  /**
-   * Get the active query function — either the transaction client (from AsyncLocalStorage)
-   * or the pool itself. This ensures queries inside transactionAsync() go through
-   * the dedicated client without monkey-patching pool.query.
-   */
+  /** Get active query fn: tx client from AsyncLocalStorage or pool.query. */
   private getQueryFn(): (sql: string, params?: unknown[]) => Promise<any> {
     const txClient = txClientStorage.getStore();
     return txClient ? txClient.query : this.pool.query.bind(this.pool);
   }
 
-  // Async methods
   async runAsync(sql: string, params?: unknown[]): Promise<RunResult> {
     const translated = translatePlaceholders(sql);
     const queryFn = this.getQueryFn();
     const isInsert = /^\s*INSERT/i.test(sql);
     const hasReturning = /RETURNING/i.test(sql);
-    // SA4E-104: append RETURNING id to get lastInsertRowid — but ONLY when the
-    // table actually has an `id` column. A failed RETURNING inside a transaction
-    // aborts it (25P02), so we never gamble: the memoized check decides upfront.
     if (isInsert && !hasReturning && (await this.tableHasIdColumn(sql, queryFn))) {
       const r = await queryFn(`${translated} RETURNING id`, params);
       return { changes: r.rowCount ?? 0, lastInsertRowid: r.rows?.[0]?.id ?? 0 };
     }
-    // Id-less table / unparsable target / check failed → plain INSERT, which can
-    // never poison a transaction or a pooled connection.
     const r = await queryFn(translated, params);
     return { changes: r.rowCount ?? 0, lastInsertRowid: 0 };
   }
 
-  /**
-   * Memoized per-table check: does the target of this INSERT have an `id` column?
-   * Runs on the active query fn (tx client inside transactions) so tables created
-   * in the same transaction are visible. Check failure → false (plain INSERT is
-   * always safe); the cache costs one metadata query per table per lifetime.
-   */
+  /** Memoized per-table check for `id` column (uses current_schema() when unqualified). */
   private async tableHasIdColumn(
     sql: string,
     queryFn: (sql: string, params?: unknown[]) => Promise<any>,
@@ -123,9 +117,12 @@ export class PostgresAdapter implements DatabaseAdapter {
     const cached = this.idColumnCache.get(target.key);
     if (cached !== undefined) return cached;
     try {
+      const explicitSchema = target.key.includes('.');
       const r = await queryFn(
-        `SELECT 1 FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND column_name = 'id' LIMIT 1`,
-        [target.schema, target.table],
+        explicitSchema
+          ? `SELECT 1 FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND column_name = 'id' LIMIT 1`
+          : `SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = 'id' LIMIT 1`,
+        explicitSchema ? [target.schema, target.table] : [target.table],
       );
       const exists = (r.rows?.length ?? 0) > 0;
       this.idColumnCache.set(target.key, exists);

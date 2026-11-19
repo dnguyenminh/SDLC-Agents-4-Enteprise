@@ -5,6 +5,8 @@
  * The per-workspace host cache lives ONLY in ./session-host/registry.ts.
  */
 export type {
+  EngineSessionClientConfig,
+  EngineSessionPin,
   SessionHostOptions,
   SessionTurnResult,
   SessionTier,
@@ -19,4 +21,5 @@ export {
   ensureSessionHost,
   clearSessionHostCache,
   abortSessionHost,
+  getSessionHostEnginePin,
 } from './session-host/registry.js';

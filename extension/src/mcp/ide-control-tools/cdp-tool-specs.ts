@@ -8,9 +8,16 @@ export const CDP_TOOL_SPECS: IdeToolSpec[] = [
   {
     name: "ide_launch",
     description:
-      "Launch a VSCode-like IDE (code | kiro | antigravity | kilo) with remote debugging enabled. Returns sessionId + cdpEndpoint. Pass ideBinaryPath to override the resolved binary. Supports remoteDebuggingPort and timeoutSeconds for deterministic launch.",
+      "Launch a VSCode-like IDE (code | kiro | antigravity | kilo) with remote debugging enabled. Returns sessionId + cdpEndpoint. Pass ideBinaryPath to override the resolved binary. Supports remoteDebuggingPort, timeoutSeconds, and workspacePath for deterministic launch.",
     handler: (m, a) =>
-      m.launch(String(a.ide ?? "code"), a.ideBinaryPath as string | undefined, a.userDataDir as string | undefined, a.remoteDebuggingPort as number | undefined, a.timeoutSeconds as number | undefined),
+      m.launch(
+        String(a.ide ?? "code"),
+        a.ideBinaryPath as string | undefined,
+        a.userDataDir as string | undefined,
+        a.remoteDebuggingPort as number | undefined,
+        a.timeoutSeconds as number | undefined,
+        a.workspacePath as string | undefined,
+      ),
     inputSchema: {
       type: "object",
       properties: {
@@ -19,6 +26,7 @@ export const CDP_TOOL_SPECS: IdeToolSpec[] = [
         userDataDir: { type: "string", description: "Optional: user-data-dir for an isolated profile" },
         remoteDebuggingPort: { type: "integer", minimum: 1024, maximum: 65535, description: "Optional: explicit remote debugging port to use for deterministic launch" },
         timeoutSeconds: { type: "integer", minimum: 1, maximum: 300, description: "Optional: timeout in seconds for DevTools port detection (default 60, max 300)" },
+        workspacePath: { type: "string", description: "Optional: workspace folder path to open directly in the launched IDE" },
       },
       required: [],
     },
@@ -59,14 +67,19 @@ export const CDP_TOOL_SPECS: IdeToolSpec[] = [
   {
     name: "ide_evaluate",
     description:
-      "Evaluate a JavaScript expression inside the IDE workbench renderer context (CDP). Requires ide_attach first.",
+      "Evaluate a JavaScript expression inside the IDE workbench renderer context or a matched iframe (CDP). Requires ide_attach first.",
     handler: (m, a) =>
-      m.evaluate(String(a.sessionId ?? ""), String(a.script ?? "")).then((result) => ({ sessionId: a.sessionId, result })),
+      m.evaluate(
+        String(a.sessionId ?? ""),
+        String(a.script ?? ""),
+        a.frameUrlPattern as string | undefined,
+      ).then((result) => ({ sessionId: a.sessionId, result })),
     inputSchema: {
       type: "object",
       properties: {
         sessionId: { type: "string", description: "Session from ide_launch" },
         script: { type: "string", description: "JavaScript expression to evaluate in the workbench renderer" },
+        frameUrlPattern: { type: "string", description: "Optional: substring or regex matching a frame URL in page.frames() (e.g. vscode-webview://) to evaluate inside that frame" },
       },
       required: ["sessionId", "script"],
     },

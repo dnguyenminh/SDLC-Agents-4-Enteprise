@@ -1,17 +1,17 @@
 /**
- * Tool schema token estimation — SA4E-355 OI-4 (TDD §3.5).
+ * Tool schema token counting — SA4E-355 OI-4 (TDD §3.5) + SA4E-422 Wave 7B.
  *
- * Estimates the prompt-token cost of a tool definition (name + description +
- * serialized JSON schema) with the shared chars/4 heuristic from
- * prompt-compressor — wire-only, no new estimation algorithm (BR-11).
- * The estimate is deducted from the session staticBudget before the budget
- * gate measures the assembled context (FSD §3.4.4 accounting).
+ * Counts the prompt-token cost of a tool definition (name + description +
+ * serialized JSON schema) using the real local subword tokenizer
+ * (`countWithTiktoken`) when available, falling back to `estimateTokenCount`
+ * (`chars/4`) only when no local tokenizer is ready or serialization throws.
  */
 import { estimateTokenCount } from './prompt-compressor';
+import { countWithTiktoken, isTiktokenAvailable } from './tiktoken-counter';
 
 /**
  * A loadout tool entry as exposed by the extension runtime / MCP bridge.
- * `schemaTokens` wins over estimation when present (exact test fixtures and
+ * `schemaTokens` wins over counting when present (exact test fixtures and
  * precomputed pools).
  */
 export interface LoadoutTool {
@@ -30,11 +30,21 @@ function serializeTool(tool: LoadoutTool): string {
   return `${tool.name}\n${tool.description ?? ''}\n${JSON.stringify(tool.schema ?? {})}`;
 }
 
+function countSerialized(text: string): number {
+  if (isTiktokenAvailable()) {
+    try {
+      return countWithTiktoken(text);
+    } catch {
+      /* fall through to heuristic */
+    }
+  }
+  return estimateTokenCount(text);
+}
+
 /**
- * Estimated prompt tokens contributed by one tool schema (OI-4): chars/4 on
- * the serialized name + description + schema. Never throws — a malformed
- * (e.g. circular) schema falls back to a name-only estimate so the loadout
- * accounting can never break a session creation.
+ * Prompt tokens contributed by one tool schema: precomputed `schemaTokens` if
+ * provided, otherwise real local tokenizer (`countWithTiktoken`) on serialized
+ * name + description + schema, with safe fallback to name-only on circular JSON.
  */
 export function estimateToolSchemaTokens(tool: LoadoutTool): number {
   const precomputed = tool.schemaTokens;
@@ -42,8 +52,8 @@ export function estimateToolSchemaTokens(tool: LoadoutTool): number {
     return Math.ceil(precomputed);
   }
   try {
-    return estimateTokenCount(serializeTool(tool));
+    return countSerialized(serializeTool(tool));
   } catch {
-    return estimateTokenCount(String(tool?.name ?? ''));
+    return countSerialized(String(tool?.name ?? ''));
   }
 }

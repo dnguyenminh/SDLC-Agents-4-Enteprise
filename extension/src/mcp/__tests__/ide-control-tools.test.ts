@@ -3,7 +3,8 @@
 // Registry-level verification only: registration count, hidden:true
 // definitions, and error paths of IdeSessionManager — no real IDE is
 // launched (postcondition: no spawned process).
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import * as vscode from "vscode";
 import {
   registerLocalTool,
   isLocalTool,
@@ -109,5 +110,46 @@ describe("IdeSessionManager — error paths (no real IDE launched)", () => {
       throw new Error("not used in this test");
     };
     expect(mgr.listSessions()).toEqual([]);
+  });
+});
+
+describe("ide_current_executeCommand — return value passthrough", () => {
+  beforeEach(() => {
+    registerIdeControlTools();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("includes result when the VSCode command returns a defined value", async () => {
+    const payload = { ok: true, tabId: "tab-1", response: "hi" };
+    vi.spyOn(vscode.commands, "executeCommand").mockResolvedValueOnce(payload as any);
+
+    const res: any = await executeLocalTool("ide_current_executeCommand", {
+      commandId: "sdlcAgents.sendChatPrompt",
+      args: ["hello"],
+    });
+    expect(res.isError).toBe(false);
+    expect(JSON.parse(res.content[0].text)).toEqual({
+      executed: true,
+      commandId: "sdlcAgents.sendChatPrompt",
+      result: payload,
+    });
+  });
+
+  it("omits result when the VSCode command returns undefined (backward compatible)", async () => {
+    vi.spyOn(vscode.commands, "executeCommand").mockResolvedValueOnce(undefined as any);
+
+    const res: any = await executeLocalTool("ide_current_executeCommand", {
+      commandId: "sdlcChatPanel.focus",
+    });
+    expect(res.isError).toBe(false);
+    const parsed = JSON.parse(res.content[0].text);
+    expect(parsed).toEqual({
+      executed: true,
+      commandId: "sdlcChatPanel.focus",
+    });
+    expect("result" in parsed).toBe(false);
   });
 });

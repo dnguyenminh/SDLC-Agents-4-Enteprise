@@ -23,6 +23,23 @@ body {
   min-width: 250px;
 }
 
+#chat-body {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#chat-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
 /* === Working Status Bar === */
 #working-bar {
   display: none;
@@ -1756,3 +1773,400 @@ body {
   font-style: italic;
   line-height: 1.5;
 }
+
+/* === Sidebar (OpenCode style) === */
+#oc-sidebar {
+  width: 200px;
+  min-width: 170px;
+  max-width: 260px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--vscode-panel-border, var(--vscode-editorWidget-border, #333));
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.oc-sb-title {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--vscode-foreground);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.2));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-sb-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oc-sb-head {
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--vscode-descriptionForeground, #888);
+  margin-bottom: 2px;
+}
+
+.oc-sb-row {
+  font-size: 12px;
+  color: var(--vscode-foreground);
+}
+
+#oc-ctx-tokens {
+  font-weight: 500;
+}
+
+#oc-ctx-pct {
+  color: var(--vscode-descriptionForeground, #aaa);
+  font-size: 11px;
+}
+
+#oc-sb-context {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px;
+  margin: -4px;
+  transition: background 0.15s;
+}
+
+#oc-sb-context:hover {
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+}
+
+.oc-mcp-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 12px;
+  border-radius: 3px;
+}
+
+.oc-mcp-item:hover {
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+}
+
+.oc-mcp-dot {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--vscode-descriptionForeground, #888);
+}
+
+.oc-mcp-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-mcp-status {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  text-transform: capitalize;
+}
+
+.oc-mcp-status.connected {
+  color: #4CAF50;
+  background: rgba(76, 175, 80, 0.15);
+}
+
+.oc-mcp-status.disconnected,
+.oc-mcp-status.failed {
+  color: #F44336;
+  background: rgba(244, 67, 54, 0.15);
+}
+
+.oc-mcp-status.unknown {
+  color: #9E9E9E;
+  background: rgba(158, 158, 158, 0.15);
+}
+
+/* Sidebar Detail Popup & Backdrop */
+#oc-sidebar-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 24rem);
+  background: #18181b;
+  border: 1px solid #333333;
+  border-radius: 6px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--vscode-foreground, #ffffff);
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+
+#oc-sidebar-popup.hidden {
+  display: none;
+}
+
+#oc-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
+
+#oc-popup-backdrop.hidden {
+  display: none;
+}
+
+.oc-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #27272a;
+  background: #18181b;
+  font-weight: 700;
+  font-size: 12px;
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+
+.oc-popup-title {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.oc-popup-close {
+  border: none;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 12px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  line-height: 1.4;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.oc-popup-close:hover {
+  color: #ffffff;
+  background: #27272a;
+}
+
+.oc-popup-content {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* === Context Details Popover (Image 4 format) === */
+#oc-sidebar-popup.context-mode {
+  width: min(260px, 88vw);
+  border-radius: 6px;
+  background: #18181b;
+  border: 1px solid #333333;
+  padding: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+
+#oc-sidebar-popup.context-mode .oc-popup-header {
+  display: none;
+}
+
+#oc-sidebar-popup.context-mode .oc-popup-content {
+  padding: 0;
+  gap: 8px;
+}
+
+.oc-ctx-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+
+.oc-ctx-row.oc-ctx-head {
+  font-weight: 700;
+  color: #ffffff;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #27272a;
+  margin-bottom: 4px;
+}
+
+.oc-ctx-row.oc-ctx-head .oc-ctx-label,
+.oc-ctx-row.oc-ctx-head .oc-ctx-val {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.oc-ctx-label {
+  color: #a1a1aa;
+  font-weight: 400;
+}
+
+.oc-ctx-val {
+  color: #f4f4f5;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* === MCP Server Dialog (Image 3 format - OpenCode TUI) === */
+#oc-sidebar-popup.mcp-mode {
+  width: min(92vw, 25rem);
+  border-radius: 6px;
+  background: #18181b;
+  border: 1px solid #333333;
+}
+
+.oc-mcp-search-wrap {
+  width: 100%;
+}
+
+.oc-mcp-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #121212;
+  border: 1px solid #333333;
+  border-radius: 4px;
+  color: #ffffff;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  padding: 8px 12px;
+  outline: none;
+  line-height: 1.4;
+}
+
+.oc-mcp-search-input:focus {
+  border-color: #52525b;
+}
+
+.oc-mcp-search-input::placeholder {
+  color: #71717a;
+}
+
+.oc-mcp-dialog-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+.oc-mcp-dialog-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #ffffff;
+  background: transparent;
+  transition: background 0.1s;
+}
+
+.oc-mcp-dialog-row:hover:not(.selected) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.oc-mcp-dialog-row.selected {
+  background: #f59e0b;
+  color: #000000;
+  font-weight: 700;
+}
+
+.oc-mcp-dialog-row.selected .oc-mcp-dialog-name,
+.oc-mcp-dialog-row.selected .oc-mcp-dialog-status {
+  color: #000000;
+  font-weight: 700;
+}
+
+.oc-mcp-dialog-name {
+  color: #f4f4f5;
+  font-weight: 500;
+}
+
+.oc-mcp-dialog-status {
+  color: #22c55e;
+  font-weight: 500;
+}
+
+.oc-mcp-dialog-footer {
+  display: flex;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid #27272a;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  color: #71717a;
+  line-height: 1.4;
+}
+
+/* Fallback / General popup styling */
+.oc-popup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+  font-size: 12px;
+}
+
+.oc-popup-label {
+  color: var(--vscode-descriptionForeground, #a1a1aa);
+  font-size: 12px;
+}
+
+.oc-popup-value {
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.oc-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.oc-progress-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.oc-progress-fill.safe {
+  background: #4CAF50;
+}
+
+.oc-progress-fill.warning {
+  background: #FFC107;
+}
+
+.oc-progress-fill.critical {
+  background: #F44336;
+}
+
+@media (max-width: 500px) {
+  #oc-sidebar {
+    display: none;
+  }
+}
+

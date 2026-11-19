@@ -1,173 +1,184 @@
-# User Guide — Lấy ngữ cảnh code chính xác cho agent (Code Agent 16K)
+# Hướng Dẫn Sử Dụng — Code Agent 16K
 
-> **Dành cho:** Lập trình viên dùng extension **SDLC Agents 4 Enterprise** trong Kiro
-> **Ticket:** SA4E-411 · **Phiên bản tài liệu:** 3.0 (viết lại) · **Phiên bản extension:** 1.55.21
-> **Build đã verify:** extension 1.55.21 build từ branch `dnguyenminh/SA4E-411` · **Ngày chụp ảnh:** 2026-11-16
-> **Trạng thái UAT:** **Chờ PO review**
+> **Dành cho:** Lập trình viên và thành viên dự án sử dụng extension **SDLC Agents 4 Enterprise** trong Kiro  
+> **Ticket:** SA4E-411 · **Phiên bản tài liệu:** 3.0 · **Phiên bản extension:** 1.55.21  
+> **Ngày chụp ảnh:** 2026-11-18 · **Trạng thái UAT:** Đã hoàn tất UAT — Chờ PO xác nhận
 
-## 1. Tính năng này là gì?
+---
 
-Khi bạn hỏi agent về một đoạn code, câu trả lời phải bám đúng phiên bản code bạn đang mở, và chỉ cần
-đúng phần code liên quan chứ không phải cả repository. Extension **SDLC Agents 4 Enterprise** lập chỉ mục
-workspace của bạn, ghim một mốc code cho mỗi phiên làm việc, và cho phép bạn lấy ngữ cảnh của một tên
-symbol (hàm, lớp, phương thức) để dán vào cuộc trò chuyện với agent.
+## 1. Code Agent 16K là gì?
 
-Trong tài liệu này bạn dùng một lệnh duy nhất: **SDLC Agents: Get AI Context for Symbol**.
+**Code Agent 16K** là bộ tính năng hỗ trợ lập trình bằng AI trong extension **SDLC Agents 4 Enterprise** trên Kiro, được tối ưu để làm việc ổn định ngay cả với các mô hình AI có bộ nhớ ngữ cảnh nhỏ (~16K token) như mô hình chạy cục bộ trên máy bạn. Thay vì nạp cả tệp mã nguồn dài gây chậm hoặc tràn ngữ cảnh, công cụ tự động chọn đúng phần mã và tài liệu liên quan nhất cho câu hỏi của bạn. Bạn có thể trò chuyện với trợ lý dự án, theo dõi tiến độ kế hoạch trực quan, và sao chép nhanh ngữ cảnh của bất kỳ lớp hay hàm nào chỉ bằng một lệnh.
 
-> **Phạm vi:** tài liệu này chỉ hướng dẫn thao tác trên Kiro. Thiết kế bên trong, cấu hình hệ thống và danh
-> sách trường dữ liệu nằm ở TDD.
+---
 
-## 2. Chuẩn bị
+## 2. Chuẩn bị & kiểm tra kết nối
+
+Trước khi bắt đầu, hãy đảm bảo extension **SDLC Agents 4 Enterprise** phiên bản **1.55.21** đã được cài đặt trong Kiro và dịch vụ hỗ trợ đang hoạt động bình thường.
+
+**User Actions:**
 
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
-| 1 | Mở Kiro và mở thư mục project bạn muốn làm việc | Thanh bên trái có biểu tượng **SDLC Agents 4 Enterprise** |
-| 2 | Chỉ lần đầu với project mới: chạy `SDLC Agents: Index Source Code` | Chỉ mục code của workspace được tạo |
+| 1 | Mở thư mục dự án của bạn trong Kiro | Cửa sổ Kiro tải xong dự án; thanh trạng thái dưới cùng hiển thị `✓ SDLC Agents` |
+| 2 | Nhấn vào biểu tượng **SDLC Agents** (màu tím) ở thanh dọc bên trái | Panel **SDLC AGENTS 4 ENTERPRISE: SDLC AGENTS** mở ra ở cột trái |
+| 3 | Kiểm tra dòng `Backend Target` và mục `MCP Wrapper Server` | `Backend Target` trỏ tới `http://127.0.0.1:48721` và `MCP Wrapper Server` hiển thị `Status: Running` |
+| 4 | Nhấn **Dashboard** trong mục **Knowledge Base** (tùy chọn) | Màn hình **KB Dashboard** mở ra với số liệu thực tế về tài liệu và ký hiệu mã đã được lập chỉ mục |
 
-## 3. Luồng chính
-
-### Bước 1 — Mở panel SDLC Agents và xác nhận extension đang kết nối
-
-Bấm biểu tượng **SDLC Agents 4 Enterprise** trên thanh bên trái. Panel hiện ra với dòng **Backend Target**
-ở trên cùng và mục **MCP Wrapper Server** ở dưới.
-
-![Panel SDLC Agents 4 Enterprise trong Kiro](diagrams/ug-sa411-01-sdlc-agents-panel.png)
+![Màn hình kiểm tra kết nối trên panel SDLC Agents 4 Enterprise trong Kiro](diagrams/ug-sa411-01-sdlc-agents-panel.png)
 
 **Key Elements (ảnh trên):**
 
 | Thành phần | Vị trí trên ảnh | Ý nghĩa |
-|-----------|------------------|---------|
-| Tiêu đề **SDLC AGENTS 4 ENTERPRISE: SDLC AGENTS** | Đầu panel bên trái | Bạn đang ở đúng panel của extension |
-| Nút **SDLC Agents: Show Status** | Góc trên bên phải của panel | Xem nhanh extension đã sẵn sàng chưa |
-| Dòng **Backend Target** + địa chỉ | Dòng đầu tiên của cây panel | Máy chủ extension đang dùng (ảnh: `http://127.0.0.1:48731`) |
-| Mục **MCP Wrapper Server** → **Status: Running Port …** | Nhóm cuối trong panel | Cầu nối giữa Kiro và máy chủ đã chạy |
-| Dòng **Logged in as admin** hoặc **Login Required** | Ngay dưới **Backend Target** | Bạn đã đăng nhập hay chưa |
+|-----------|-----------------|---------|
+| `Backend Target http://127.0.0.1:48721` | Cột trái, dòng đầu tiên | Xác nhận extension đang kết nối đúng tới máy chủ hỗ trợ cục bộ |
+| `Logged in as admin` | Ngay dưới `Backend Target` | Trạng thái tài khoản đang đăng nhập vào kho tri thức |
+| `Knowledge Base` (`Dashboard`, `Graph`, `Tags`, `Quality`, `Analytics`) | Cột trái, nhóm giữa | Lối tắt mở các bảng theo dõi tri thức và mã nguồn của dự án |
+| `MCP Wrapper Server` — `Status: Running Port 9183` | Cột trái, nhóm dưới | Xác nhận cầu nối công cụ AI đang chạy và sẵn sàng nhận lệnh |
+| `KB Dashboard` (`KB Entries: 4,418`, `Code Symbols: 41,310`) | Giữa trái | Cho biết dự án đã lập chỉ mục sẵn mã nguồn và tài liệu để trợ lý tra cứu |
+| `✓ SDLC Agents` | Thanh trạng thái dưới cùng | Đèn báo nhanh extension đang hoạt động ổn định |
+
+---
+
+## 3. Hỏi đáp & theo dõi kế hoạch với Agentic Chat
+
+Bạn dùng khung trò chuyện **SDLC CHAT** để đặt câu hỏi về mã nguồn, giao tác vụ cho trợ lý, hoặc khôi phục lại phiên làm việc đang tạm dừng; đồng thời theo dõi tiến độ từng giai đoạn ngay trên **Plan Canvas**.
+
+### 3.1. Trò chuyện và cấu hình mô hình AI
 
 **User Actions:**
 
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
-| 1 | Bấm biểu tượng **SDLC Agents 4 Enterprise** trên thanh bên trái | Panel mở ra bên trái |
-| 2 | Nhìn dòng **Backend Target** | Thấy địa chỉ backend — ghi lại địa chỉ này |
-| 3 | Nhìn mục **MCP Wrapper Server** | Thấy `Running` |
-| 4 | Nhìn dòng ngay dưới **Backend Target** | `Logged in as admin` hoặc `Login Required` |
+| 1 | Mở tab **SDLC CHAT** ở panel phía dưới (hoặc nhấn `Ctrl+Shift+P` → chọn `SDLC Agents: Settings` để kiểm tra mô hình AI) | Khung **SDLC PIPELINE** hiển thị nhãn màu xanh `connected` ở góc phải trên |
+| 2 | Kiểm tra mô hình đang chọn ở góc dưới bên phải khung chat (ví dụ `qwen-text`) và chế độ `Autopilot` | Mô hình sẵn sàng; nếu cần đổi nhà cung cấp hoặc kiểm tra kết nối, cuộn xuống cuối tab **SDLC Pipeline Settings** và nhấn nút **Test LLM** |
+| 3 | Nhập yêu cầu vào ô `Ask a question or describe a task...` hoặc chọn một nút tác vụ nhanh (như `Show pipeline status`, `Resume paused pipeline`), rồi nhấn nút gửi `↑` | Trợ lý tiếp nhận yêu cầu, tự chọn ngữ cảnh gọn nhẹ và phản hồi ngay trong phiên chat |
+| 4 | Khi cần tạo cuộc trò chuyện mới, nhấn dấu `+` cạnh tab hội thoại hiện tại (ví dụ `Chat 8`) | Một tab hội thoại mới được tạo, tách biệt ngữ cảnh với phiên trước |
 
-> **Nếu thấy `Login Required`:** bấm vào chính dòng đó, đăng nhập, rồi làm tiếp. Các chức năng cần tài
-> khoản sẽ không lấy được dữ liệu cho tới khi bạn đăng nhập.
-
-### Bước 2 — Đưa con trỏ vào đúng tên symbol
-
-Mở file chứa symbol bạn cần. Nhanh nhất là dùng hộp **Go to File** và lọc theo tên symbol: nhấn `Ctrl+P`,
-gõ `@` rồi tên symbol (ví dụ `@CoreAgentTools`), chọn đúng kết quả. Kiro mở file và đặt con trỏ ngay tại
-tên symbol đó; thanh breadcrumb trên editor hiện tên symbol và số dòng/cột, ví dụ
-`Line 25, column 14: export class CoreAgentTools {`.
-
-**User Actions:**
-
-| Bước | Thao tác | Kết quả mong đợi |
-|------|----------|------------------|
-| 1 | Nhấn `Ctrl+P` | Hộp **Go to File** mở ra ở giữa màn hình |
-| 2 | Gõ `@CoreAgentTools` (thay bằng symbol của bạn) | Danh sách lọc ra các symbol khớp |
-| 3 | Chọn một kết quả | File mở trong editor, con trỏ nằm ngay trên tên symbol |
-| 4 | Kiểm tra breadcrumb phía trên editor | Hiện đúng tên symbol kèm số dòng/cột |
-
-> **Sai symbol là lỗi phổ biến nhất.** Lệnh lấy ngữ cảnh theo **tên đang được con trỏ chọn**, không theo
-> file bạn đang mở. Nếu breadcrumb không hiện tên symbol mong muốn, hãy đặt lại con trỏ.
-
-### Bước 3 — Chạy lệnh và lấy ngữ cảnh
-
-Mở hộp lệnh bằng `Ctrl+Shift+P`, gõ `Get AI Context for Symbol`, chọn lệnh **SDLC Agents: Get AI Context
-for Symbol**. Kiro tìm symbol theo con trỏ hiện tại, dựng ngữ cảnh và chép sẵn vào clipboard; một thông báo
-xanh xác nhận hiện ở góc dưới bên phải.
-
-![Thông báo lấy ngữ cảnh thành công](diagrams/ug-sa411-02-ai-context-symbol.png)
+![Màn hình SDLC CHAT và SDLC Pipeline Settings trong Kiro](diagrams/ug-sa411-02-agentic-chat.png)
 
 **Key Elements (ảnh trên):**
 
 | Thành phần | Vị trí trên ảnh | Ý nghĩa |
-|-----------|------------------|---------|
-| Breadcrumb **… › agent-tools › core-tools.ts › CoreAgentTools** | Dải đường dẫn trên editor | Xác nhận symbol đang chọn là gì |
-| Dòng **Line 25, column 14: export class CoreAgentTools {** | Ngay dưới breadcrumb | Con trỏ đang đứng đúng trên tên symbol |
-| Thông báo xanh **Info: Context for "CoreAgentTools" copied to clipboard.** | Góc dưới bên phải | Lệnh thành công, ngữ cảnh đã nằm trong clipboard |
-| Dòng **Backend Target http://127.0.0.1:48731** | Panel bên trái | Máy chủ đã trả lời là máy chủ bạn đang dùng |
+|-----------|-----------------|---------|
+| Tab `SDLC CHAT` & tiêu đề `SDLC PIPELINE` | Thanh tiêu đề panel dưới | Không gian trò chuyện chính với trợ lý dự án |
+| Nhãn `connected` màu xanh lá | Góc trên bên phải `SDLC CHAT` | Báo hiệu khung chat đã kết nối thông suốt với máy chủ |
+| Các nút tác vụ nhanh (`Create BRD from ticket`, `Create FSD from ticket`, `Full pipeline`, `Show pipeline status`, `Resume paused pipeline`) | Giữa panel `SDLC CHAT` | Gọi nhanh các quy trình thường dùng hoặc tiếp tục luồng việc bị gián đoạn sau khi tải lại Kiro |
+| Ô nhập `Ask a question or describe a task...` & nút `↑` | Đáy panel `SDLC CHAT` | Nơi nhập câu hỏi, yêu cầu giải thích mã hoặc mã ticket dự án |
+| Bộ chọn `qwen-text ▾` và công tắc `Autopilot` | Góc dưới bên phải `SDLC CHAT` | Chọn mô hình AI đang dùng và bật/tắt chế độ tự động thực thi các bước |
+| Bảng `SDLC Pipeline Settings` (`LLM Provider: LMStudio`, `http://localhost:1234/v1`, `Model: qwen-text`) | Nửa trên giữa màn hình | Nơi xem và chỉnh nhà cung cấp AI, địa chỉ máy chủ mô hình và tên mô hình |
+
+### 3.2. Theo dõi tiến độ kế hoạch trên Plan Canvas
 
 **User Actions:**
 
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
-| 1 | Nhấn `Ctrl+Shift+P` | Hộp lệnh mở ra, tiền tố `>` đã có sẵn |
-| 2 | Gõ `Get AI Context for Symbol` | Danh sách lọc còn lệnh **SDLC Agents: Get AI Context for Symbol** |
-| 3 | Chọn lệnh đó | Hộp lệnh đóng, lệnh bắt đầu chạy |
-| 4 | Chờ thông báo ở góc dưới bên phải | Thấy `Context for "CoreAgentTools" copied to clipboard.` |
-| 5 | Dán vào cuộc trò chuyện với agent (`Ctrl+V`) | Agent nhận được phần ngữ cảnh của symbol đó |
+| 1 | Nhấn `Ctrl+Shift+P` để mở Command Palette | Hộp tìm lệnh hiện ra ở đầu cửa sổ Kiro |
+| 2 | Gõ `Plan Canvas` và chọn `SDLC Agents: Open Plan Canvas` | Tab **Plan Canvas** mở ra, hiển thị thẻ tiến độ và bảng chi tiết các giai đoạn |
+| 3 | Xem màu trạng thái từng giai đoạn hoặc nhấn nút **Refresh** ở góc trên bên phải | Dữ liệu mới nhất của các giai đoạn (`Requirements`, `Specification`, `Design`, `Test Planning`, `Implementation`, `Testing`, `Deployment`) được cập nhật tức thì |
 
-> **Ngữ cảnh gồm những gì?** Phần định nghĩa, chú thích, chữ ký hàm, nơi symbol được dùng và các symbol
-> liên quan — đúng những phần liên quan tới con trỏ, không phải cả file. Muốn lấy cho symbol khác thì
-> đặt lại con trỏ (Bước 2) rồi chạy lại lệnh; mỗi lần chạy sẽ chép ngữ cảnh mới vào clipboard.
-
-## 4. Luồng phụ — Gọi lệnh khi chưa mở file nào
-
-Nếu bạn gọi lệnh mà không có file nào đang mở trong editor, Kiro báo bạn biết bằng một thông báo cảnh báo
-thay vì im lặng. Đây là trạng thái bình thường — không phải lỗi hệ thống.
-
-![Cảnh báo khi không có file đang mở](diagrams/ug-sa411-03-no-active-editor.png)
+![Màn hình Plan Canvas hiển thị tiến độ các giai đoạn trong Kiro](diagrams/ug-sa411-03-plan-canvas.png)
 
 **Key Elements (ảnh trên):**
 
 | Thành phần | Vị trí trên ảnh | Ý nghĩa |
-|-----------|------------------|---------|
-| Thông báo vàng **Warning: No active editor. Open a file first.** | Góc dưới bên phải | Lệnh cần một file đang mở để biết bạn trỏ vào symbol nào |
-| Nhãn **source: SDLC Agents 4 Enterprise** | Trong thông báo | Thông báo đến từ extension này, không phải từ Kiro |
-| Vùng editor trống | Giữa màn hình | Không còn tab file nào đang mở |
-| Dòng **Backend Target http://127.0.0.1:48731** | Panel bên trái | Extension vẫn kết nối bình thường |
+|-----------|-----------------|---------|
+| Tiêu đề hạng mục (ví dụ `F1-MEMORY-KB — Pipeline Status`) | Trên mỗi khối tiến độ | Tên tính năng hoặc gói công việc đang được theo dõi |
+| Nút `Refresh` màu tím | Góc trên bên phải `Plan Canvas` | Tải lại trạng thái mới nhất của toàn bộ bảng tiến độ |
+| Hàng thẻ giai đoạn (`Requirements`, `Specification`, `Design`... đến `Deployment`) | Dưới tiêu đề mỗi hạng mục | Thanh tiến độ trực quan; thẻ viền xanh lá báo hiệu giai đoạn đã hoàn tất |
+| Bảng `Phase \| Status \| File \| Updated` | Dưới hàng thẻ giai đoạn | Liệt kê trạng thái (`done` / `not_started`), tên tài liệu đầu ra và thời điểm cập nhật gần nhất |
+
+---
+
+## 4. Lấy ngữ cảnh nhanh cho một symbol
+
+Khi muốn dán nhanh định nghĩa và các phần mã liên quan của một lớp hoặc hàm vào câu hỏi cho AI mà không phải tự tìm thủ công nhiều tệp, hãy dùng lệnh **Get AI Context for Symbol**.
 
 **User Actions:**
 
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
-| 1 | Đóng tab file đang mở (hoặc bấm vào một mục khác trong panel bên trái) | Vùng editor trống, không còn file active |
-| 2 | Nhấn `Ctrl+Shift+P` → gõ `Get AI Context for Symbol` → chọn lệnh | Lệnh chạy |
-| 3 | Đọc thông báo ở góc dưới bên phải | Thấy `No active editor. Open a file first.` |
-| 4 | Mở lại một file, đặt con trỏ lên symbol, chạy lại lệnh | Thông báo thành công thay cho cảnh báo |
+| 1 | Mở một tệp mã nguồn trong Kiro (ví dụ `backend/src/engine/agent-tools/core-tools.ts`) | Tệp mở ra trong vùng soạn thảo ở giữa |
+| 2 | Đặt con trỏ vào đúng tên lớp, hàm hoặc biến cần tra cứu (ví dụ `CoreAgentTools` tại dòng 29) | Thanh breadcrumb phía trên hiển thị đường dẫn tới `CoreAgentTools` và thanh trạng thái hiện `Ln 29, Col 17` |
+| 3 | Nhấn `Ctrl+Shift+P` → gõ `Get AI Context` → chọn `SDLC Agents: Get AI Context for Symbol` | Khung **NOTIFICATIONS** ở góc dưới bên phải hiện thông báo `Context for "CoreAgentTools" copied to clipboard.` |
+| 4 | Nhấn `Ctrl+V` vào khung chat AI bất kỳ | Đoạn ngữ cảnh gọn nhẹ của `CoreAgentTools` đã sẵn sàng trong clipboard để dán ngay |
 
-## 5. Xử lý sự cố
+![Thông báo sao chép ngữ cảnh thành công cho symbol CoreAgentTools trong Kiro](diagrams/ug-sa411-04-ai-context-symbol.png)
+
+**Key Elements (ảnh trên):**
+
+| Thành phần | Vị trí trên ảnh | Ý nghĩa |
+|-----------|-----------------|---------|
+| Đường dẫn breadcrumb `... > core-tools.ts > CoreAgentTools` | Ngay dưới thanh tab tệp đang mở | Xác nhận con trỏ đang đứng đúng bên trong ký hiệu `CoreAgentTools` |
+| Dòng mã được chọn (`export class CoreAgentTools {`, dòng 29) | Giữa vùng soạn thảo | Vị trí con trỏ dùng để xác định đối tượng cần gom ngữ cảnh |
+| Khung `NOTIFICATIONS` — biểu tượng `(i)` & chữ `Context for "CoreAgentTools" copied to clipboard.` | Góc dưới bên phải | Xác nhận đã lấy xong ngữ cảnh và sao chép thành công vào bộ nhớ tạm |
+| Chỉ báo vị trí `Ln 29, Col 17` | Thanh trạng thái dưới cùng | Giúp đối chiếu nhanh dòng và cột hiện tại của con trỏ |
+
+---
+
+## 5. Luồng ngoại lệ — Gọi lệnh khi chưa mở file nào
+
+Nếu bạn chạy lệnh lấy ngữ cảnh khi chưa mở bất kỳ tệp mã nguồn nào trong Kiro, extension sẽ không gây lỗi mà nhắc rõ việc cần làm tiếp theo.
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Đóng toàn bộ các tab đang mở trong vùng soạn thảo (màn hình chỉ hiện biểu tượng **KIRO** ở giữa) | Không có tệp mã nào đang hoạt động |
+| 2 | Nhấn `Ctrl+Shift+P` → chọn `SDLC Agents: Get AI Context for Symbol` | Khung **NOTIFICATIONS** hiện cảnh báo màu vàng `No active editor. Open a file first.` |
+| 3 | Mở lại tệp mã cần xem, đặt con trỏ lên tên lớp/hàm rồi chạy lại lệnh | Lệnh hoạt động bình thường và sao chép ngữ cảnh vào clipboard |
+
+![Cảnh báo màu vàng khi gọi lệnh Get AI Context lúc chưa mở tệp mã nào](diagrams/ug-sa411-05-no-active-editor.png)
+
+**Key Elements (ảnh trên):**
+
+| Thành phần | Vị trí trên ảnh | Ý nghĩa |
+|-----------|-----------------|---------|
+| Vùng soạn thảo trống với biểu tượng `KIRO` | Trung tâm màn hình | Cho thấy hiện không có tệp mã nào đang mở |
+| Khung `NOTIFICATIONS` — tam giác vàng `⚠` & dòng `No active editor. Open a file first.` | Góc dưới bên phải | Thông báo hướng dẫn người dùng mở một tệp mã trước khi chạy lại lệnh |
+
+---
+
+## 6. Xử lý sự cố
 
 | Hiện tượng bạn thấy | Nguyên nhân | Cách xử lý |
 |---------------------|-------------|------------|
-| `No active editor. Open a file first.` | Chưa có file nào đang mở | Mở một file, đặt con trỏ lên tên symbol, chạy lại lệnh |
-| Thông báo báo không tìm thấy symbol | Symbol chưa có trong chỉ mục workspace | Chạy `SDLC Agents: Index Source Code`, đợi xong rồi thử lại |
-| Ngữ cảnh trả về không đúng ý | Con trỏ đang ở tên khác (ví dụ tên biến) | Kiểm tra breadcrumb, đặt lại con trỏ đúng tên symbol rồi chạy lại |
-| Panel báo `Login Required` | Chưa đăng nhập vào backend | Bấm vào dòng `Login Required`, đăng nhập, rồi thử lại |
-| `Backend Target` hiển thị địa chỉ khác với bạn cần | Extension đang dùng cấu hình backend khác | Mở `Settings` → `SDLC Agents` → sửa ô **Backend URL**, rồi reload window |
-| `MCP Wrapper Server` không ở trạng thái `Running` | Cầu nối chưa lên | Đợi vài giây rồi reload window; nếu vẫn lỗi, dùng `Change Config…` trong panel |
+| Nhấn `Get AI Context for Symbol` nhưng hiện `No active editor. Open a file first.` | Bạn chưa mở tệp mã nào hoặc đang chọn vào một tab bảng điều khiển thay vì tệp mã | Mở một tệp mã nguồn, nhấp chuột vào vùng code rồi chạy lại lệnh |
+| Hiện cảnh báo `No symbol found at cursor position.` | Con trỏ đang nằm ở dòng ghi chú hoặc dòng trống | Di chuyển con trỏ vào đúng tên lớp, hàm hoặc biến rồi gọi lại lệnh |
+| Panel **SDLC CHAT** không hiện chữ `connected` màu xanh | Dịch vụ hỗ trợ cục bộ chưa khởi động hoặc chưa kết nối xong | Kiểm tra mục `MCP Wrapper Server` ở cột trái; đợi vài giây rồi tải lại cửa sổ Kiro (`Developer: Reload Window`) |
+| Không thấy phản hồi từ mô hình AI khi gửi câu hỏi | Mô hình AI cục bộ chưa bật hoặc địa chỉ trong cài đặt chưa đúng | Mở `SDLC Agents: Settings` → kiểm tra mục `LLM Provider` → cuộn xuống nhấn **Test LLM** để xác nhận kết nối |
+| Command Palette không tìm thấy lệnh `SDLC Agents: Open Plan Canvas` | Bạn đang dùng phiên bản extension cũ hơn **1.55.21** | Cập nhật lên bản **1.55.21** và tải lại cửa sổ Kiro |
+| Đang chạy dở một phiên làm việc nhưng Kiro bị đóng hoặc tải lại | Kết nối tạm gián đoạn trong lúc làm việc | Mở lại tab **SDLC CHAT** và nhấn nút **Resume paused pipeline** để tiếp tục từ bước gần nhất |
 
-## 6. FAQ
+---
 
-**Hỏi: Tính năng này có gửi code của tôi đi đâu không?**
-Đáp: Không. Toàn bộ việc lập chỉ mục và tìm ngữ cảnh diễn ra trên máy của bạn; ngữ cảnh được chép vào
-clipboard và bạn tự quyết định dán vào đâu.
+## 7. Câu hỏi thường gặp (FAQ)
 
-**Hỏi: Tôi có phải chạy lệnh lập chỉ mục mỗi lần sửa code không?**
-Đáp: Không. Chỉ cần chạy `SDLC Agents: Index Source Code` cho project lần đầu, hoặc khi bạn vừa thêm
-một nhóm file mới. Những thay đổi nhỏ sau đó không cần chạy lại thủ công.
+**Hỏi: Tôi chỉ chạy mô hình AI cục bộ cấu hình vừa phải (ngữ cảnh khoảng 16K) thì có dùng được không?**  
+Đáp: Có. Code Agent 16K được thiết kế riêng cho các mô hình ngữ cảnh gọn nhẹ — hệ thống tự động chọn lọc đúng đoạn mã cần thiết và giữ kích thước hội thoại trong giới hạn an toàn để không bị ngắt giữa chừng.
 
-**Hỏi: Lệnh dùng file nào?**
-Đáp: File đang mở và tên symbol con trỏ đang chọn. Muốn lấy ngữ cảnh của symbol khác thì đặt lại con trỏ.
+**Hỏi: Trợ lý có tự ý ghi đè tệp mã trên máy tôi không?**  
+Đáp: Không. Khi có đề xuất chỉnh sửa mã, hệ thống chuẩn bị trước thay đổi để bạn xem và xác nhận trước khi áp dụng vào tệp thật; nếu bạn từ chối, tệp gốc trên đĩa được giữ nguyên hoàn toàn.
 
-**Hỏi: Tại sao phải bật `Running` cho `MCP Wrapper Server`?**
-Đáp: Đó là cầu nối để lệnh trong Kiro gọi được máy chủ. Nếu mục này không `Running` thì mọi lệnh cần
-máy chủ đều không chạy được.
+**Hỏi: Sau khi dùng lệnh `Get AI Context for Symbol`, kết quả nằm ở đâu?**  
+Đáp: Kết quả được sao chép thẳng vào bộ nhớ tạm (clipboard) của máy bạn. Ngay khi thấy thông báo xác nhận, bạn chỉ cần nhấn `Ctrl+V` vào khung chat AI hoặc tài liệu đang soạn.
 
-**Hỏi: Tôi có phải cài lại extension không?**
-Đáp: Không, trừ khi bạn đổi phiên bản extension. Kiểm tra phiên bản hiện tại ở `Settings` → `Extensions`
-→ `SDLC Agents 4 Enterprise`.
+**Hỏi: Nếu tôi tắt Kiro giữa chừng khi đang theo dõi một kế hoạch, tôi có bị mất tiến độ không?**  
+Đáp: Không. Tiến độ các bước được lưu lại; khi mở lại Kiro, bạn vào **Plan Canvas** (nhấn **Refresh**) để xem trạng thái mới nhất hoặc nhấn **Resume paused pipeline** trong **SDLC CHAT** để tiếp tục.
 
-## 7. Tài liệu liên quan
+**Hỏi: Làm sao biết dự án của tôi đã được lập chỉ mục mã nguồn hay chưa?**  
+Đáp: Mở panel **SDLC Agents** ở cột trái → chọn **Dashboard** trong mục **Knowledge Base**. Nếu thấy số liệu `KB Entries` và `Code Symbols` lớn hơn 0, dự án đã sẵn sàng để tra cứu.
 
-| Tài liệu | Nội dung |
-|----------|----------|
-| [`BRD.md`](BRD.md) | Yêu cầu nghiệp vụ của ticket SA4E-411 |
-| [`FSD.md`](FSD.md) | Đặc tả chức năng và quy tắc nghiệp vụ |
-| [`TDD.md`](TDD.md) | Thiết kế kỹ thuật (sơ đồ kiến trúc nằm ở đây) |
-| [`STC.md`](STC.md) | Bộ test case dùng để kiểm chứng hành vi |
-| [`QA-VERIFICATION-SA4E-411.md`](QA-VERIFICATION-SA4E-411.md) | Báo cáo kiểm chứng chất lượng của QA |
+---
+
+## 8. Tài liệu liên quan
+
+> 💡 **Lưu ý:** Các sơ đồ kiến trúc, luồng xử lý nội bộ, cấu hình kỹ thuật và mô tả giao diện lập trình nằm trong tài liệu thiết kế kỹ thuật (TDD), không lặp lại trong hướng dẫn người dùng này.
+
+| Tài liệu | Nội dung chính |
+|----------|----------------|
+| `documents/SA4E-411/BRD.md` | Yêu cầu nghiệp vụ và mục tiêu sản phẩm của Epic Code Agent 16K |
+| `documents/SA4E-411/FSD.md` | Đặc tả chi tiết tính năng và quy tắc xử lý |
+| `documents/SA4E-411/TDD.md` | Thiết kế kỹ thuật, sơ đồ kiến trúc và tài liệu tham chiếu cấu hình |
+| `documents/SA4E-411/STC.md` | Bộ kịch bản kiểm thử hệ thống và tiêu chí nghiệm thu |

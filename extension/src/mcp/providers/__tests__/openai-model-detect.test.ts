@@ -1,100 +1,64 @@
 /**
- * SA4E-370 — detectLocalContextWindow fallback chain tests.
- * Precedence: context_length → meta.n_ctx → status.args --ctx-size.
- * All failures are non-fatal (return undefined).
+ * DEFECT-CHAT16K-02 — Unit tests for detectLocalContextWindow priority
+ * (preferredModelId -> loaded -> first valid model) and OpenAIProvider wiring.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { detectLocalContextWindow } from "../openai-model-detect";
 
-function stubFetch(impl: (url: string, init: any) => any): ReturnType<typeof vi.fn> {
-  const mock = vi.fn(impl);
-  vi.stubGlobal("fetch", mock);
-  return mock;
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { detectLocalContextWindow } from "../openai-model-detect";
+import { OpenAIProvider } from "../openai-provider";
+
+function mockModelsResponse(models: unknown[]): typeof fetch {
+  return vi.fn(async () => new Response(JSON.stringify({ data: models }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  })) as unknown as typeof fetch;
 }
 
-beforeEach(() => {
-  vi.spyOn(AbortSignal, "timeout").mockReturnValue(undefined as unknown as AbortSignal);
-});
+describe("DEFECT-CHAT16K-02 — detectLocalContextWindow & OpenAIProvider", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = originalFetch; });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+  it("skips unloaded data[0] without n_ctx and selects loaded data[1] via meta.n_ctx or --ctx-size", async () => {
+    globalThis.fetch = mockModelsResponse([
+      { id: "prism-ml/Bonsai-8B-gguf:Q1_0", status: { value: "unloaded" } },
+      { id: "qwen-text", status: { value: "loaded", args: ["--model", "qwen.gguf", "--ctx-size", "16384"] }, meta: { n_ctx: 16384 } },
+    ]);
+    expect(await detectLocalContextWindow("http://127.0.0.1:1234/v1")).toBe(16384);
 
-describe("detectLocalContextWindow", () => {
-  // (a) meta.n_ctx parsed
-  it("parses meta.n_ctx from the first model entry", async () => {
-    stubFetch(async () => ({
-      ok: true,
-      json: async () => ({ data: [{ id: "qwen-7b", meta: { n_ctx: 131072 } }] }),
-    }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBe(131072);
+    // Without meta.n_ctx, parses --ctx-size from status.args
+    globalThis.fetch = mockModelsResponse([
+      { id: "prism-ml/Bonsai-8B-gguf:Q1_0", status: { value: "unloaded" } },
+      { id: "qwen-text", status: { value: "loaded", args: ["--ctx-size", "16384"] } },
+    ]);
+    expect(await detectLocalContextWindow("http://127.0.0.1:1234/v1")).toBe(16384);
   });
 
-  // (b) context_length takes precedence over meta.n_ctx and --ctx-size
-  it("prefers context_length over meta.n_ctx and status.args", async () => {
-    stubFetch(async () => ({
-      ok: true,
-      json: async () => ({
-        data: [{
-          id: "qwen-7b",
-          context_length: 32768,
-          meta: { n_ctx: 131072 },
-          status: { args: ["--ctx-size", "4096"] },
-        }],
-      }),
-    }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBe(32768);
+  it("prefers preferredModelId when it exposes a valid context window", async () => {
+    globalThis.fetch = mockModelsResponse([
+      { id: "loaded-default", status: { value: "loaded" }, context_length: 8192 },
+      { id: "target-model", status: { value: "unloaded" }, max_model_len: 32768 },
+    ]);
+    expect(await detectLocalContextWindow("http://127.0.0.1:1234/v1", "target-model")).toBe(32768);
   });
 
-  // (c) --ctx-size args fallback parsed when meta/context_length missing
-  it("falls back to the --ctx-size launcher arg (LM Studio gateway shape)", async () => {
-    stubFetch(async () => ({
-      ok: true,
-      json: async () => ({
-        data: [{
-          id: "qwen-7b",
-          status: { args: ["--jinja", "--ctx-size", "131072", "--port", "1234"] },
-        }],
-      }),
-    }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBe(131072);
+  it("falls back to loaded model then first model with valid context window (including --ctx-size=N)", async () => {
+    globalThis.fetch = mockModelsResponse([
+      { id: "preferred-no-ctx", status: { value: "unloaded" } },
+      { id: "loaded-no-ctx", status: { value: "loaded" } },
+      { id: "third-valid", status: { value: "unloaded", args: ["--ctx-size=24576"] } },
+    ]);
+    expect(await detectLocalContextWindow("http://127.0.0.1:1234/v1", "preferred-no-ctx")).toBe(24576);
   });
 
-  // (c-edges) malformed args shapes must not yield a window
-  it("ignores a --ctx-size flag without a following value or a non-positive value", async () => {
-    stubFetch(async () => ({
-      ok: true,
-      json: async () => ({ data: [{ id: "m", status: { args: ["--ctx-size"] } }] }),
-    }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBeUndefined();
+  it("OpenAIProvider.detectContextWindow passes defaultModel to detectLocalContextWindow", async () => {
+    globalThis.fetch = mockModelsResponse([
+      { id: "bonsai-unloaded", status: { value: "unloaded" } },
+      { id: "qwen-loaded", status: { value: "loaded" }, context_length: 8192 },
+      { id: "qwen-16k", status: { value: "loaded" }, meta: { n_ctx: 16384 } },
+    ]);
 
-    stubFetch(async () => ({
-      ok: true,
-      json: async () => ({ data: [{ id: "m", status: { args: ["--ctx-size", "0"] } }] }),
-    }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBeUndefined();
-  });
-
-  // (d) returns undefined when nothing usable
-  it("returns undefined when the payload has no usable context fields", async () => {
-    stubFetch(async () => ({
-      ok: true,
-      json: async () => ({ data: [{ id: "qwen-7b" }] }),
-    }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBeUndefined();
-  });
-
-  // (e) fetch rejection → undefined (non-fatal)
-  it("returns undefined when fetch rejects (non-fatal)", async () => {
-    stubFetch(async () => {
-      throw new Error("connection refused");
-    });
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBeUndefined();
-  });
-
-  it("returns undefined for a non-ok response", async () => {
-    stubFetch(async () => ({ ok: false, status: 500 }));
-    await expect(detectLocalContextWindow("http://localhost:1234/v1")).resolves.toBeUndefined();
+    const provider = new OpenAIProvider(async () => "", "http://127.0.0.1:1234/v1", "qwen-16k");
+    await provider.detectContextWindow();
+    expect(provider.contextWindowTokens).toBe(16384);
   });
 });

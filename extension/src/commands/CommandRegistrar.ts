@@ -18,11 +18,12 @@ import { KiroTreeViewProvider } from "../sidebar/tree-view-provider";
 import { registerConfigCommands } from "./ConfigCommands";
 import {
   getWorkspaceRoot,
-  handleInjectAll, handleInjectSelective, handleUpdate, handleStatus,
+  handleInjectAll, handleInjectSelective, handleUpdate,
   handleLogin, handleLoginEntra, handleLogout,
   handleRestartServer, handleStopServer, handleOpenKbBrowser,
   handleEditConfig, handleChangeConfig,
 } from "./command-handlers";
+import { handleStatus } from "./status-handler";
 
 interface CommandDeps {
   mcpManager?: IServerManager;
@@ -53,6 +54,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     vscode.commands.registerCommand("sdlcAgents.openKbTags", () => panelManager?.openPanel("tags")),
     vscode.commands.registerCommand("sdlcAgents.openKbQuality", () => panelManager?.openPanel("quality")),
     vscode.commands.registerCommand("sdlcAgents.openKbAnalytics", () => panelManager?.openPanel("analytics")),
+    vscode.commands.registerCommand("sdlcAgents.openPlanCanvas", () => panelManager?.openPanel("planCanvas")),
     vscode.commands.registerCommand("sdlcAgents.restartMcpServer", () => handleRestartServer(mcpManager)),
     vscode.commands.registerCommand("sdlcAgents.stopMcpServer", () => handleStopServer(mcpManager, workspaceRoot)),
     vscode.commands.registerCommand("sdlcAgents.openKbBrowser", () => handleOpenKbBrowser(mcpManager)),

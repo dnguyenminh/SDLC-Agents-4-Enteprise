@@ -3,6 +3,8 @@
  * Defines schemas and metadata for tools exposed to Pi agent
  */
 
+import { CORE_ENGINE_TOOLS } from '../tool-loadout';
+
 export interface ToolDefinition {
   name: string;
   label: string;
@@ -138,13 +140,21 @@ export function isDiscoveryTool(toolName: string): boolean {
   return toolName === FIND_TOOL_NAME || toolName === DYNAMIC_TOOL_NAME;
 }
 
-/** Concrete tools allowed on the Pi→MCP bridge path. */
+/** Concrete tools allowed on the Pi→MCP bridge path (includes SA4E-420 core engine tools). */
 export const TOOL_ALLOWLIST: ReadonlySet<string> = new Set([
   "jira_get_issue",
   "mem_search",
   "mem_ingest",
   "code_search",
+  ...CORE_ENGINE_TOOLS,
 ]);
+
+const CORE_ENGINE_TOOL_SET: ReadonlySet<string> = new Set(CORE_ENGINE_TOOLS);
+
+/** True when the tool is one of the 5 pinned-snapshot core engine tools (SA4E-420). */
+export function isCoreEngineTool(toolName: string): boolean {
+  return CORE_ENGINE_TOOL_SET.has(toolName);
+}
 
 /** Per-string-field cap enforced by validateParams (prompt-injection hygiene). */
 export const MAX_STRING_PARAM_LENGTH = 4000;
@@ -152,4 +162,26 @@ export const MAX_STRING_PARAM_LENGTH = 4000;
 /** True when the tool may be bridged without the dynamic-chaining opt-in. */
 export function isAllowedBridgeTool(toolName: string): boolean {
   return TOOL_ALLOWLIST.has(toolName);
+}
+
+const AUTO_PINNED_SCHEMA_FIELDS = new Set(['session_id', 'index_snapshot_id']);
+
+/**
+ * DEFECT-LIVE-05 (SA4E-420): clone a core engine tool's JSON Schema without
+ * auto-injected `session_id` / `index_snapshot_id` so the LLM calls the tool
+ * without tripping over missing required pin parameters. Non-mutating.
+ */
+export function stripAutoPinnedSchemaFields(schema: Record<string, unknown>): Record<string, unknown> {
+  const cloned: Record<string, unknown> = { ...schema };
+  if (Array.isArray(schema.required)) {
+    cloned.required = schema.required.filter((f) => typeof f !== 'string' || !AUTO_PINNED_SCHEMA_FIELDS.has(f));
+  }
+  if (schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties)) {
+    const props: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(schema.properties as Record<string, unknown>)) {
+      if (!AUTO_PINNED_SCHEMA_FIELDS.has(k)) props[k] = v;
+    }
+    cloned.properties = props;
+  }
+  return cloned;
 }

@@ -19,6 +19,7 @@ import { DatabaseAdapterFactory } from '../../database/factory/DatabaseAdapterFa
 import { DatabaseConfigService } from '../../database/config/DatabaseConfigService.js';
 import { seedEngineFromEnv } from '../../database/config/seedEngineFromEnv.js';
 import { ensurePostgresSchema } from '../../database/schema-registry/ensure-postgres-schema.js';
+import { ensureEngineIndexSchema } from '../../database/schema-registry/ensure-engine-schema.js';
 
 export { hashPassword, verifyPassword, generateToken };
 
@@ -86,19 +87,14 @@ function getUnifiedSqliteAdapter(): SqliteWasmAdapter {
   return sqliteAdapter;
 }
 
-/**
- * Connect the wasm SQLite adapter and initialize the admin schema.
- * Idempotent: the underlying connect + schema work runs exactly once via the
- * shared sqliteReady promise. MUST be awaited at startup (via initAdapters()).
- * The connect rejection is chained into sqliteReady so a failure surfaces to the
- * awaiting caller instead of becoming an unhandled rejection (SA4E-262).
- */
+/** Connect wasm SQLite, init admin + 16K engine schemas (idempotent, awaited by initAdapters). */
 function ensureUnifiedSqliteReady(): Promise<void> {
   const adapter = getUnifiedSqliteAdapter();
   if (!sqliteReady) {
     sqliteReady = adapter.connect()
       .then(() => initSchema(adapter))
       .then(() => seedDefaults(adapter))
+      .then(() => ensureEngineIndexSchema(adapter))
       .catch((err) => { logger.error({ err }, '[admin] SQLite (wasm) schema init failed'); throw err; });
   }
   return sqliteReady;

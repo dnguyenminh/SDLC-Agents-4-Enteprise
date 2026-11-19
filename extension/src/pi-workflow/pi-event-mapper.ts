@@ -153,13 +153,16 @@ export function mapAgentEvent(event: AgentEvent, collector: EventCollector): voi
   // failed the whole turn (PI_EXECUTION_ERROR + spurious model-fallback
   // check). Genuine turn-fatal errors surface via agent.state.errorMessage.
   if (event.type === 'message_end') {
-    // CHAT-LOOP-CONT: the terminal assistant message carries stopReason —
-    // "length" = OUTPUT token limit (silent cut); "stop" = normal completion.
-    // This is the ONLY event carrying the final assistant message with stopReason.
-    // (The `done` stream event from the LLM is NOT forwarded via message_update.)
-    const msg = event.message as import('@earendil-works/pi-ai').AssistantMessage;
-    if (msg && msg.stopReason) {
+    // CHAT-LOOP-CONT + DEFECT-CHAT16K-06: capture terminal stopReason & errorMessage
+    // so provider errors (e.g. HTTP 400 exceed_context_size_error) are never swallowed.
+    const msg = event.message as { role?: string; stopReason?: string; errorMessage?: unknown } | undefined;
+    if (msg?.stopReason) {
       collector.stopReason = msg.stopReason;
+    }
+    if (msg && (!msg.role || msg.role === 'assistant')) {
+      collector.errorMessage = typeof msg.errorMessage === 'string' && msg.errorMessage.trim()
+        ? msg.errorMessage.trim()
+        : undefined;
     }
     return;
   }

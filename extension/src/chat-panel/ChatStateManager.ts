@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ChatStateManager — handles chat state persistence, restoration,
  * and steering info loading.
  *
@@ -21,8 +21,7 @@ import {
 import { collectSteeringRules, readAgentInfos, readSkillInfos } from "./ChatStateManager/fs-helpers";
 import { syncPeerTabNames } from "../pi-workflow/peer/lifecycle";
 import { StateManager } from "./StateManager";
-
-const STATE_KEY = "chatPanel.state";
+import { EngineRunTabStore, extractEngineRunFromMessage } from "./ChatStateManager/engine-run-state";
 
 export class ChatStateManager implements vscode.Disposable {
   private agentWatcher: WorkspaceDirWatcher;
@@ -31,6 +30,7 @@ export class ChatStateManager implements vscode.Disposable {
   private skillsWatcher: WorkspaceDirWatcher;
   /** SA4E-370 S4: per-tab active agent for badge display (tabId -> agentId). */
   private readonly activeAgentByTab = new Map<string, string>();
+  private readonly engineRunStore = new EngineRunTabStore();
   private readonly stateManager: StateManager;
 
   constructor(
@@ -58,18 +58,21 @@ export class ChatStateManager implements vscode.Disposable {
     }
   }
 
-  /** SA4E-370 S4: set the active agent for a tab (badge + switch indicator). */
+  /** SA4E-370 S4: set/get the active agent id for a tab (badge display). */
   setActiveAgentForTab(tabId: string, agentId: string | null): void {
-    if (agentId) {
-      this.activeAgentByTab.set(tabId, agentId);
-    } else {
-      this.activeAgentByTab.delete(tabId);
-    }
+    if (agentId) this.activeAgentByTab.set(tabId, agentId);
+    else this.activeAgentByTab.delete(tabId);
   }
+  getActiveAgentForTab(tabId: string): string | null { return this.activeAgentByTab.get(tabId) ?? null; }
 
-  /** SA4E-370 S4: get the active agent id for a tab (badge lookup). */
-  getActiveAgentForTab(tabId: string): string | null {
-    return this.activeAgentByTab.get(tabId) ?? null;
+  /** SA4E-423/425: persist engineRunId into tab state for reload resume. */
+  setEngineRunIdForTab(tabId: string, runId: string): Promise<void> {
+    return this.engineRunStore.setAndPersist(tabId, runId, this.stateManager);
+  }
+  getEngineRunIdForTab(tabId: string): string | undefined { return this.engineRunStore.get(tabId); }
+  recordEngineRunFromMessage(msg: ChatExtToWebviewMessage): void {
+    const found = extractEngineRunFromMessage(msg);
+    if (found) void this.setEngineRunIdForTab(found.tabId, found.runId);
   }
 
   public broadcastInitialState(): void {
@@ -86,45 +89,25 @@ export class ChatStateManager implements vscode.Disposable {
   }
 
   /** Save current chat state (called from webview via message) */
-  saveChatState(state: { tabs: unknown[]; activeTabId: string; messageHistory?: string[] }): void {
+  saveChatState(state: { tabs: unknown[]; activeTabId: string; messageHistory?: string[] }): Promise<void> {
     debugLog(` saveChatState: ${(state.tabs as any[])?.length || 0} tabs, activeTab=${state.activeTabId}`);
-    void this.stateManager.save({
-      tabs: state.tabs as any,
-      activeTabId: state.activeTabId,
-      messageHistory: state.messageHistory,
-    });
+    const tabs = this.engineRunStore.mergeIntoTabs(state.tabs || []);
+    return this.stateManager.save({ tabs: tabs as any, activeTabId: state.activeTabId, messageHistory: state.messageHistory });
   }
 
   /** Restore chat state on webview ready */
-  restoreChatState(): void {
-    this.stateManager.load().then(state => {
+  restoreChatState(): Promise<void> {
+    return this.stateManager.load().then(state => {
       debugLog(` restoreChatState: state=${state ? "found" : "null"}`);
-
       if (!state || !state.tabs || state.tabs.length === 0) { return; }
-
-      // SA4E-369: tabs restored on first open bypass tab:create / tab:switch, so
-      // NONE of them were registered as peers — peer_list then saw only the tab
-      // that happened to run a turn (self). Register EVERY restored tab here (the
-      // one place all tabs are known at startup) so a freshly opened panel shows
-      // all tabs to peer_list without the user having to switch into each one.
-      try {
-        syncPeerTabNames(
-          state.tabs as ReadonlyArray<{ id?: unknown; name?: unknown }>,
-          this.workspaceRoot,
-        );
-      } catch (e) {
-        debugError("[ChatPanel] restore peer registration failed (non-fatal)", e as Error);
-      }
-
+      this.engineRunStore.seedFromTabs(state.tabs);
+      // SA4E-369: register every restored tab as a peer on startup.
+      try { syncPeerTabNames(state.tabs as ReadonlyArray<{ id?: unknown; name?: unknown }>, this.workspaceRoot); }
+      catch (e) { debugError("[ChatPanel] restore peer registration failed (non-fatal)", e as Error); }
       this.sendToWebview({
         type: "tab:updated",
-        payload: {
-          tabs: state.tabs as any,
-          activeTabId: state.activeTabId,
-          messageHistory: state.messageHistory,
-        } as any,
+        payload: { tabs: state.tabs as any, activeTabId: state.activeTabId, messageHistory: state.messageHistory } as any,
       });
-
       this.restoreEngineHistory(state);
     });
   }
@@ -174,6 +157,10 @@ export class ChatStateManager implements vscode.Disposable {
 
   private restoreEngineHistory(state: { tabs: unknown[]; activeTabId: string }): void {
     const activeTab = (state.tabs as any[]).find((t: any) => t.id === state.activeTabId);
+    const savedRunId = activeTab?.engineRunId ?? activeTab?.runId;
+    if (typeof savedRunId === "string" && savedRunId.trim()) {
+      void this.getEngine().resumeEngineRunForThread(state.activeTabId, savedRunId).catch(() => {});
+    }
     if (!activeTab?.messages?.length) { return; }
     try {
       const engine = this.getEngine();

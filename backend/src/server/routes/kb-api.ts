@@ -4,15 +4,35 @@
  * All routes require JWT auth via jwtAuth middleware.
  */
 
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { Logger } from 'pino';
 import type { ModuleRegistry } from '../../modules/ModuleRegistry.js';
 import { jwtAuth } from '../middleware/jwt-auth.js';
 import { resolveCoreToolNames } from '../../config/CoreTools.js';
+import { resolveLegacyPinDeps, tryPinnedLegacySearch, type LegacyPinDeps } from '../../engine/api/legacy-pin-guard.js';
 
 type KBEnv = { Variables: { projectContext: any } };
 
-export function createKbApiRoutes(registry: ModuleRegistry, logger: Logger): Hono<KBEnv> {
+async function handleLegacyOrPinnedSearch(
+  c: Context<KBEnv>, registry: ModuleRegistry, logger: Logger,
+  toolName: 'code_search' | 'get_curated_context', label: string, engineDeps?: LegacyPinDeps,
+): Promise<Response> {
+  const ctx = c.get('projectContext');
+  const body = await c.req.json() as Record<string, unknown>;
+  try {
+    const { db, workspaceRoot } = resolveLegacyPinDeps(registry, engineDeps);
+    const pinned = await tryPinnedLegacySearch(c, db, body, workspaceRoot);
+    if (pinned.mode === 'handled') return pinned.response;
+    const handler = registry.getToolHandlers().get(toolName);
+    if (!handler) return c.json({ data: null, error: { code: 'NOT_FOUND', message: 'Not available' } }, 404);
+    return c.json({ data: await handler(stampScope(body, ctx)), error: null });
+  } catch (e: any) {
+    logger.error({ err: e }, `${label} failed`);
+    return c.json({ data: null, error: { code: 'INTERNAL_ERROR', message: e.message } }, 500);
+  }
+}
+
+export function createKbApiRoutes(registry: ModuleRegistry, logger: Logger, engineDeps?: LegacyPinDeps): Hono<KBEnv> {
   const api = new Hono<KBEnv>();
   api.use('*', jwtAuth);
 
@@ -58,33 +78,11 @@ export function createKbApiRoutes(registry: ModuleRegistry, logger: Logger): Hon
     }
   });
 
-  api.post('/code/search', async (c) => {
-    const ctx = c.get('projectContext');
-    const body = await c.req.json();
-    const handler = registry.getToolHandlers().get('code_search');
-    if (!handler) return c.json({ data: null, error: { code: 'NOT_FOUND', message: 'Not available' } }, 404);
-    try {
-      const result = await handler(stampScope(body, ctx));
-      return c.json({ data: result, error: null });
-    } catch (e: any) {
-      logger.error({ err: e }, 'code/search failed');
-      return c.json({ data: null, error: { code: 'INTERNAL_ERROR', message: e.message } }, 500);
-    }
-  });
+  api.post('/code/search', (c) =>
+    handleLegacyOrPinnedSearch(c, registry, logger, 'code_search', 'code/search', engineDeps));
 
-  api.post('/context/curated', async (c) => {
-    const ctx = c.get('projectContext');
-    const body = await c.req.json();
-    const handler = registry.getToolHandlers().get('get_curated_context');
-    if (!handler) return c.json({ data: null, error: { code: 'NOT_FOUND', message: 'Not available' } }, 404);
-    try {
-      const result = await handler(stampScope(body, ctx));
-      return c.json({ data: result, error: null });
-    } catch (e: any) {
-      logger.error({ err: e }, 'context/curated failed');
-      return c.json({ data: null, error: { code: 'INTERNAL_ERROR', message: e.message } }, 500);
-    }
-  });
+  api.post('/context/curated', (c) =>
+    handleLegacyOrPinnedSearch(c, registry, logger, 'get_curated_context', 'context/curated', engineDeps));
 
   api.get('/admin/status', async (c) => {
     const handler = registry.getToolHandlers().get('orchestration_status');

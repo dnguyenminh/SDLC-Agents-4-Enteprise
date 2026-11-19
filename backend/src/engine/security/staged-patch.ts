@@ -76,7 +76,7 @@ export class StagedPatchWorkflow {
       if (record.valid) await this.insertStagedPatchAndApproval(record, runId, projectId, patch);
       await this.db.runAsync(
         `INSERT INTO execution_run (id, project_id, agent_run_id, change_set_id, command, exit_code, log_ref, started_at, finished_at)
-         VALUES (?, ?, ?, ?, 'validate_patch', ?, ?, datetime('now'), datetime('now'))`,
+         VALUES (?, ?, ?, ?, 'validate_patch', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [record.executionRunId, projectId, runId, record.changeSetId, record.valid ? 0 : 1, probe.rejected ?? null],
       );
     });
@@ -168,7 +168,7 @@ export class StagedPatchWorkflow {
   private async recordExecution(runId: string, projectId: string, changeSetId: string, outcome: string): Promise<void> {
     await this.db.runAsync(
       `INSERT INTO execution_run (id, project_id, agent_run_id, change_set_id, command, exit_code, log_ref, started_at, finished_at)
-       VALUES (?, ?, ?, ?, 'apply_patch', ?, ?, datetime('now'), datetime('now'))`,
+       VALUES (?, ?, ?, ?, 'apply_patch', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       [randomUUID(), projectId, runId, changeSetId, outcome === 'APPLIED' ? 0 : 1, outcome],
     );
   }

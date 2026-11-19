@@ -30,9 +30,9 @@ export class CoreAgentTools {
   constructor(
     private readonly db: QueryDatabaseAdapter,
     private readonly retrieval: SnapshotRetrievalService,
-    private readonly embedFn: (text: string) => Buffer,
+    private readonly embedFn: (text: string) => Buffer | Promise<Buffer>,
     private readonly sourceLoader: (relativePath: string) => Promise<string>,
-    private readonly embedModel: EmbedModel = DEFAULT_EMBED_MODEL,
+    private readonly embedModel: EmbedModel | (() => EmbedModel) = DEFAULT_EMBED_MODEL,
   ) {}
 
   /** Hybrid BM25 + vector search, RRF-fused, snapshot-pinned, DSL output. */

@@ -80,7 +80,7 @@
       S.updateContextIcon(tab.tokenCount, tab.maxTokens, tab.breakdown);
       S.lastThreshold = "safe"; // Reset to avoid false pulse
       if (S.updateSidebarTitle) S.updateSidebarTitle(tab.name);
-      if (S.updateSidebarContext) S.updateSidebarContext(tab.tokenCount || 0, tab.maxTokens || 0);
+      if (S.updateSidebarContext) S.updateSidebarContext(tab.tokenCount || 0, tab.maxTokens || 0, tab.breakdown);
       // SA4E-391 per-tab model: restore THIS tab's model in the UI and drive
       // the single host engine config so the viewed tab's model is used.
       if (S.applyTabModel) S.applyTabModel(tab);

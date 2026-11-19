@@ -35,7 +35,7 @@ export async function queryNeighbours(
      LEFT JOIN relationship_evidence ev ON ev.relationship_id = r.id AND ev.evidence_kind = 'PROVEN'
      LEFT JOIN code_symbol sym ON sym.id = ${s.neighbour}
      WHERE r.snapshot_id = ? AND ${s.anchor} = ? AND r.kind = ? AND ${s.neighbour} IS NOT NULL
-     GROUP BY ${s.neighbour} ORDER BY ${s.neighbour} LIMIT ?`,
+     GROUP BY ${s.neighbour}, sym.name, sym.kind ORDER BY ${s.neighbour} LIMIT ?`,
     [snapshotId, symbolId, s.edgeKind, MAX_GRAPH_NODES + 1],
   );
   const nodes = rows.slice(0, MAX_GRAPH_NODES).map((r) => ({

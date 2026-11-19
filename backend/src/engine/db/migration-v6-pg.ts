@@ -206,6 +206,13 @@ export const V6_PG_DDL: string[] = [
      FOREIGN KEY (symbol_id, snapshot_id) REFERENCES code_symbol(id, snapshot_id)
    )`,
 
+  `CREATE TABLE IF NOT EXISTS code_chunk_fts (
+     chunk_id TEXT PRIMARY KEY REFERENCES code_chunk(id) ON DELETE CASCADE,
+     content TEXT NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_code_chunk_fts_tsv
+     ON code_chunk_fts USING GIN (to_tsvector('simple', content))`,
+
   `CREATE TABLE IF NOT EXISTS dependency_resolution_snapshot (
      id TEXT PRIMARY KEY,
      project_id TEXT NOT NULL,

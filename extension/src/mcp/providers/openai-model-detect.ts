@@ -26,44 +26,73 @@ export async function fetchFirstModelId(
   return undefined;
 }
 
-/** Detect context window from /v1/models (LM Studio / local servers). */
-export async function detectLocalContextWindow(apiBase: string): Promise<number | undefined> {
+interface LocalModelEntry {
+  id: string;
+  context_length?: number;
+  max_model_len?: number;
+  meta?: { n_ctx?: number };
+  status?: { value?: string; args?: string[] };
+}
+
+function parseCtxSizeArg(args?: string[]): number | undefined {
+  if (!Array.isArray(args)) return undefined;
+  for (let i = 0; i < args.length; i++) {
+    const raw = args[i] === "--ctx-size"
+      ? args[i + 1]
+      : args[i]?.startsWith("--ctx-size=")
+        ? args[i].slice("--ctx-size=".length)
+        : undefined;
+    if (raw === undefined) continue;
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return undefined;
+}
+
+function extractModelContextWindow(model?: LocalModelEntry): number | undefined {
+  if (!model) return undefined;
+  if (typeof model.context_length === "number" && model.context_length > 0) return model.context_length;
+  if (typeof model.max_model_len === "number" && model.max_model_len > 0) return model.max_model_len;
+  if (typeof model.meta?.n_ctx === "number" && model.meta.n_ctx > 0) return model.meta.n_ctx;
+  return parseCtxSizeArg(model.status?.args);
+}
+
+function selectLocalContextWindow(
+  models: LocalModelEntry[],
+  preferredModelId?: string,
+): number | undefined {
+  const preferred = preferredModelId?.trim();
+  if (preferred) {
+    const exactCtx = extractModelContextWindow(models.find((m) => m.id === preferred));
+    if (exactCtx !== undefined) return exactCtx;
+  }
+  for (const model of models) {
+    if (model.status?.value === "loaded") {
+      const ctx = extractModelContextWindow(model);
+      if (ctx !== undefined) return ctx;
+    }
+  }
+  for (const model of models) {
+    const ctx = extractModelContextWindow(model);
+    if (ctx !== undefined) return ctx;
+  }
+  return undefined;
+}
+
+/** Detect context window from /v1/models (LM Studio / llama-server / local servers). */
+export async function detectLocalContextWindow(
+  apiBase: string,
+  preferredModelId?: string,
+): Promise<number | undefined> {
   try {
     const response = await fetch(`${apiBase}/models`, {
       method: "GET",
       signal: AbortSignal.timeout(5000),
     });
     if (response.ok) {
-      const data = await response.json() as {
-        data?: Array<{
-          id: string;
-          context_length?: number;
-          meta?: { n_ctx?: number };
-          status?: { args?: string[] };
-        }>;
-      };
-      const model = data.data?.[0];
-      // Standard OpenAI field
-      if (model?.context_length && model.context_length > 0) {
-        return model.context_length;
-      }
-      // llama-server uses meta.n_ctx instead
-      else if (model?.meta?.n_ctx && model.meta.n_ctx > 0) {
-        return model.meta.n_ctx;
-      }
-      // SA4E-370: LM Studio gateway exposes launcher args instead of meta
-      // (e.g. [..., '--ctx-size', '131072', ...]) — parse the flag's value.
-      else {
-        const args = model?.status?.args;
-        if (Array.isArray(args)) {
-          const flagIndex = args.indexOf("--ctx-size");
-          if (flagIndex >= 0 && flagIndex + 1 < args.length) {
-            const parsed = Number.parseInt(args[flagIndex + 1], 10);
-            if (Number.isFinite(parsed) && parsed > 0) {
-              return parsed;
-            }
-          }
-        }
+      const data = await response.json() as { data?: LocalModelEntry[] };
+      if (Array.isArray(data.data) && data.data.length > 0) {
+        return selectLocalContextWindow(data.data, preferredModelId);
       }
     }
   } catch (err) {

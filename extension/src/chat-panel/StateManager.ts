@@ -13,6 +13,7 @@ export interface ChatState {
     messages: unknown[];
     tokenCount: number;
     maxTokens: number;
+    engineRunId?: string;
   }>;
   activeTabId: string;
   messageHistory?: string[];

@@ -1,40 +1,20 @@
 /**
  * SA4E-414 — SnapshotIndexPipeline: ordered, gated, language-isolated
  * indexing pipeline over an immutable code_index_snapshot (16K Doc §9).
- *
- * Failure semantics:
- *  - A REGISTERED single stage throwing (or returning FAILED) is a HARD
- *    failure → remaining stages aborted, snapshot = FAILED (all-or-nothing).
- *  - A stage without a registered handler is SKIPPED (capability not wired in
- *    this deployment) — recorded, never blocks the rest (graceful degradation).
- *  - Language-scoped failure in E/F is soft: recorded in coverage, other
- *    languages continue; snapshot publishes READY with capability metadata.
- *
- * Stage J is owned by this orchestrator: it flips snapshot status exactly once
- * (BUILDING → READY|FAILED) — the atomic publication boundary.
+ * Stage J is owned by this orchestrator: flips BUILDING → READY|FAILED once.
  */
 
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import pino from 'pino';
 import {
-  capabilityFor,
-  PER_LANGUAGE_STAGES,
-  PIPELINE_STAGES,
-  type LanguageCoverage,
-  type PipelineHandlers,
-  type PipelineRunResult,
-  type PipelineStage,
-  type PipelineStageContext,
-  type StageHandler,
-  type StageOutcome,
+  capabilityFor, PER_LANGUAGE_STAGES, PIPELINE_STAGES,
+  type LanguageCoverage, type PipelineHandlers, type PipelineRunResult,
+  type PipelineStage, type PipelineStageContext, type StageHandler, type StageOutcome,
 } from './pipeline-types.js';
 
 const logger = pino({ name: 'index-pipeline' });
 
-interface LangState {
-  E?: StageOutcome;
-  F?: StageOutcome;
-}
+interface LangState { E?: StageOutcome; F?: StageOutcome; }
 
 export class SnapshotIndexPipeline {
   private readonly langState = new Map<string, LangState>();
@@ -191,12 +171,13 @@ export class SnapshotIndexPipeline {
 
   /** Single guarded flip BUILDING → READY|FAILED; conflict = someone else touched it. */
   private async finalize(status: 'READY' | 'FAILED', manifest: string, diagnostics: string): Promise<void> {
-    const res = await this.db.runAsync(
-      `UPDATE code_index_snapshot
-         SET status = ?, toolchain_manifest = CASE WHEN ? = 'READY' THEN ? ELSE toolchain_manifest END, diagnostics = ?
-       WHERE id = ? AND status = 'BUILDING'`,
-      [status, status, manifest, diagnostics, this.target.snapshotId],
-    );
+    const sql = status === 'READY'
+      ? `UPDATE code_index_snapshot SET status = ?, toolchain_manifest = ?, diagnostics = ? WHERE id = ? AND status = 'BUILDING'`
+      : `UPDATE code_index_snapshot SET status = ?, diagnostics = ? WHERE id = ? AND status = 'BUILDING'`;
+    const params = status === 'READY'
+      ? [status, manifest, diagnostics, this.target.snapshotId]
+      : [status, diagnostics, this.target.snapshotId];
+    const res = await this.db.runAsync(sql, params);
     if (res.changes > 0) return;
     const row = await this.db.getAsync<{ status: string }>(
       `SELECT status FROM code_index_snapshot WHERE id = ?`, [this.target.snapshotId]);

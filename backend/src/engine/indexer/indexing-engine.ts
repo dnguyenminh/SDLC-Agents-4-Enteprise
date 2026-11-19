@@ -110,9 +110,9 @@ export class IndexingEngine {
     return this.config.projectId;
   }
 
-  async indexSingleFile(filePath: string, projectId?: string): Promise<IndexResult | null> {
+  async indexSingleFile(filePath: string, projectId?: string, workspace?: string): Promise<IndexResult | null> {
     const pid = projectId || this.bootProjectId();
-    const file = scanSingleFile(filePath, this.config.workspace);
+    const file = scanSingleFile(filePath, workspace || this.config.workspace);
     if (!file) return null;
     return upsertFile(this.upsertCtx(), file, pid);
   }

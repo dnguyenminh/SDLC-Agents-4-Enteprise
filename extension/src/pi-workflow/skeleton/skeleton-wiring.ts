@@ -54,6 +54,16 @@ export function createSkeletonRuntime(mcpBridge?: unknown): SkeletonRuntime {
   return { locator, checker, provider, injector: new SkeletonInjector(), mapProvider };
 }
 
+/** Empty zero-token skeleton artifact used when engine RepoMap supersedes legacy skeleton or on error. */
+export function emptySkeletonSections(): SkeletonSections {
+  return {
+    skeleton: {
+      skeletonContent: '', skeletonTokens: 0, truncationApplied: false,
+      fallbackFiles: 0, skippedFiles: 0, gateDecision: 'DEGRADED_NO_SKELETON',
+    },
+  };
+}
+
 /**
  * Deltas ②+③ helper — build the sections between budget resolution and gate #2.
  * The functional map rides the SHARED sections function (C-360-M2 AF-3: one
@@ -75,12 +85,7 @@ export async function buildSkeletonSections(
     return sections;
   } catch (err) {
     logger.warn('PI_SKELETON_SECTIONS_FAILED', { error: (err as Error).message });
-    return {
-      skeleton: {
-        skeletonContent: '', skeletonTokens: 0, truncationApplied: false,
-        fallbackFiles: 0, skippedFiles: 0, gateDecision: 'DEGRADED_NO_SKELETON',
-      },
-    };
+    return emptySkeletonSections();
   }
 }
 

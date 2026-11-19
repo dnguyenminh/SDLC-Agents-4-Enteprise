@@ -81,8 +81,9 @@ export function createAdminRoute(logger: Logger, registry?: any): Hono {
   const ctx = createAdminContext(logger, registry);
   const app = new Hono();
 
-  // Middleware: ensure project is registered for all admin routes
-  app.use('*', async (c, next) => {
+  // Middleware: ensure project is registered for all /api/admin/* routes only
+  // (never intercept /api/v1/*, /api/engine/*, /api/tools/*, /health, etc.)
+  app.use('/api/admin/*', async (c, next) => {
     const path = c.req.path;
     const method = c.req.method;
     // Skip auth routes, static routes, GET projects list, and POST register
@@ -94,6 +95,7 @@ export function createAdminRoute(logger: Logger, registry?: any): Hono {
     if (path.startsWith('/api/admin/database')) { return next(); }
     if (path.startsWith('/api/admin/sso-providers')) { return next(); }
     if (path.startsWith('/api/sa4e-215')) { return next(); }
+    if (path.startsWith('/api/engine')) { return next(); }
     if (path.startsWith('/admin') || path.startsWith('/static')) { return next(); }
     if (path === '/api/admin/projects' && method === 'GET') { return next(); }
     if (path === '/api/admin/projects/register' && method === 'POST') { return next(); }

@@ -68,7 +68,7 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:graphNodeClick"; nodeId: string }
   | { type: "chat:cancelStream"; streamId?: string }
   | { type: "chat:clearHistory" }
-  | { type: "chat:resumePipeline"; threadId: string }
+  | { type: "chat:resumePipeline"; threadId: string; runId?: string }
   | { type: "chat:startFresh" }
   | { type: "chat:pickContext"; contextType: "file" | "folder" | "problems" | "gitDiff" | "terminal" | "spec" | "currentFile" | "steering" | "mcp" }
   | { type: "chat:pickAttachment" }
@@ -126,4 +126,6 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:contextUsage"; payload: ContextUsagePayload }
   | { type: "chat:agentSwitched"; agentId: string | null; agentName: string; success: boolean; tabId?: string; sessionRole?: string; sessionPhase?: string; error?: string }
   | { type: "serverStatus"; status: "connected" | "disconnected" | "failed" }
-  | { type: "chat:mcpServers"; servers: Array<{ name: string; status: string }> };
+  | { type: "chat:mcpServers"; servers: Array<{ name: string; status: string }> }
+  | { type: "chat:engineEvent"; id: number; event: string; data: unknown; runId?: string; originTabId?: string }
+  | { type: "chat:engineResync"; runId?: string; summary: Record<string, unknown>; state?: Record<string, unknown>; originTabId?: string };

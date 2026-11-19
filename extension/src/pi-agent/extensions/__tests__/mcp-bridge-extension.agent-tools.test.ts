@@ -59,13 +59,14 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     expect(tools.find((t) => t.name === 'find_tools')?.label).toBe('Find Tools');
   });
 
-  it('isDiscoveryTool covers exactly the pair; TOOL_ALLOWLIST stays at 4 (SEC condition 1)', () => {
+  it('isDiscoveryTool covers exactly the pair; TOOL_ALLOWLIST has 4 legacy + 5 core engine tools (SEC condition 1)', () => {
     expect(isDiscoveryTool('find_tools')).toBe(true);
     expect(isDiscoveryTool('execute_dynamic_tool')).toBe(true);
     expect(isDiscoveryTool('code_search')).toBe(false);
     expect(FIND_TOOL_NAME).toBe('find_tools');
-    expect(TOOL_ALLOWLIST.size).toBe(4);
+    expect(TOOL_ALLOWLIST.size).toBe(9);
     expect(TOOL_ALLOWLIST.has('find_tools')).toBe(false);
+    expect(TOOL_ALLOWLIST.has('execute_dynamic_tool')).toBe(false);
   });
 
   it('find_tools approval is false (read-only discovery); execute_dynamic_tool keeps approval', () => {

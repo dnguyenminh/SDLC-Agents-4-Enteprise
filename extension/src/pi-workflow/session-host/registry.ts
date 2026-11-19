@@ -5,7 +5,7 @@
  * independent history, token accounting, and compaction (BR-05, F01).
  */
 import { createHost } from './create-host.js';
-import type { SessionHost, SessionHostOptions } from './types.js';
+import type { EngineSessionPin, SessionHost, SessionHostOptions } from './types.js';
 
 const hosts = new Map<string, Promise<SessionHost>>();
 
@@ -62,6 +62,18 @@ export async function abortSessionHost(workspaceRoot: string, tabId: string): Pr
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Inspect a cached host's pinned engine session without creating a new host. */
+export async function getSessionHostEnginePin(workspaceRoot: string, tabId: string): Promise<EngineSessionPin | undefined> {
+  if (!tabId || tabId === 'default') return undefined;
+  const hit = hosts.get(sessionKey(workspaceRoot || '(default)', tabId));
+  if (!hit) return undefined;
+  try {
+    return (await hit).getEnginePin?.();
+  } catch {
+    return undefined;
   }
 }
 

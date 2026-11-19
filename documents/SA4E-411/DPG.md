@@ -11,10 +11,11 @@
 | Jira Ticket | SA4E-411 |
 | Title | [EPIC] Code Agent 16K — Deterministic Code Intelligence + Agent UX |
 | Author | DevOps Agent |
-| Version | 1.0 |
-| Date | 2026-11-10 |
-| Status | Draft |
+| Version | 1.55.24 |
+| Date | 2026-11-19 |
+| Status | Approved / Release |
 | Related TDD | TDD-v2.0-SA4E-411.docx |
+| Release Artifacts | `extension/sdlc-agents-4-enterprise-1.55.24.vsix` (SHA256: `255a68ec95a6dbb7d0bcd6947cf14353e9b16652d75c539555914dee6bfa697d`) |
 
 ---
 
@@ -23,6 +24,8 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-11-10 | DevOps Agent | Initiate document — auto-generated from TDD and project context |
+| 1.55.21 | 2026-11-15 | DevOps Agent | Update pre-deployment checklist, test counts, and artifact specifications |
+| 1.55.24 | 2026-11-19 | DevOps Agent | Final Release — Epic SA4E-411 deployment guide post UAT Sign-Off; full 18 child stories (SA4E-412..429), V6 SQLite/PG migration, 4 Core Tools, OpenCode TUI MCP dialog & Context popover, VSIX 1.55.24 packaging |
 
 ---
 
@@ -30,9 +33,9 @@
 
 | Name | Role | Signature and date |
 |------|------|--------------------|
-| | Dev Lead | ☐ Approved for deployment |
-| | QA Lead | ☐ Testing completed |
-| | Ops Lead | ☐ Infrastructure ready |
+| Dev Lead | Dev Agent | ☑ Approved for deployment (2026-11-19) |
+| QA Lead | QA Agent | ☑ Testing completed & UAT Sign-off (2026-11-19) |
+| Ops Lead | DevOps Agent | ☑ Infrastructure ready & Verified (2026-11-19) |
 
 ---
 
@@ -40,35 +43,40 @@
 
 ### 1.1 Feature Summary
 
-This epic delivers the **Code Agent 16K** — a deterministic Code Intelligence engine and LLM Agent UX layer built on top of existing SA4E F2 (Code Intelligence) and F4 (Context Assembly) capabilities. The implementation spans four phases across 18 child stories (SA4E-412..429):
+This release delivers the **Code Agent 16K** — a deterministic Code Intelligence engine and LLM Agent UX layer built on top of existing SA4E F2 (Code Intelligence) and F4 (Context Assembly) capabilities, fully verified and signed off in UAT on build **v1.55.24**. The release encompasses four implementation phases across 18 child stories (`SA4E-412`..`SA4E-429`) plus SDLC CHAT interface enhancements:
 
-- **Phase 0**: Scope Decision — SQLite embedded per-workspace engine store; PostgreSQL platform DB unchanged; 17 Tier A + 7 Tier B language grammars
-- **Phase 1**: CR-01..06 — V6 additive migration (28→29 tables), 10-stage dependency-before-semantic pipeline, snapshot-scoped retrieval, agent persistence, staged patch protocol
-- **Phase 2**: Agent UX — PageRank Repository Map, AST skeleton/body chunking, 4 core tools with session pinning, structured scratchpad with S_evict eviction, runtime token budget with real llama.cpp tokenizer
-- **Phase 3**: Hardening — Agent state recovery (summarizeForResume), security sandbox (Zod validation, path traversal, network deny-by-default, rootless containers), SSE durable log with Last-Event-ID replay, API pinned-snapshot enforcement
-- **Phase 4**: Validation — 17 AC acceptance suite, token/eviction integration tests, SA4E regression gate (SM pipeline, F12, enrichment, context budget, F2, F4, role boundaries)
+- **Phase 0 (SA4E-412)**: Scope Decision — SQLite embedded per-workspace engine store (`.code-intel/index.db`, WAL mode); PostgreSQL platform DB unchanged; 17 Tier A + 7 Tier B tree-sitter language grammars.
+- **Phase 1 (SA4E-413..417)**: Core Engine & Persistence — V6 additive dual-dialect migration (29 new tables), 10-stage dependency-before-semantic indexing pipeline, snapshot-scoped retrieval, agent persistence lifecycle (`agent_run`/`agent_plan`/`agent_step`), staged patch protocol (`change_set` with atomic commit).
+- **Phase 2 (SA4E-418..422)**: Agent UX & Token Governance — PageRank dynamic Repository Map (~1,500 token budget), AST skeleton/body chunking, 4 Core Agent Tools (`search_symbols`, `get_file_skeleton`, `read_code_block`, `query_call_graph`) with mandatory session pinning, structured XML scratchpad with deterministic `S_evict` eviction, runtime token budget with real tokenizer.
+- **Phase 3 (SA4E-423..426)**: Hardening & Resilience — Agent state recovery (`summarizeForResume()`), security sandbox (Zod schema validation, path traversal rejection, network deny-by-default, rootless containers), SSE durable event log with `Last-Event-ID` replay and gap detection, API pinned-snapshot enforcement guard.
+- **Phase 4 (SA4E-427..429)**: Validation & Gates — 17 Acceptance Criteria suite (`npm run test:ac`), token/eviction integration tests (`npm run test:token`), SA4E full regression gate (`npm run test:regression`), Live PostgreSQL 16.13 integration test.
+- **SDLC CHAT Interface Enhancements (`DEFECT-CHAT-UI-01/02`, `DEFECT-CHAT-MCP-CTX`)**:
+  - Right-aligned sidebar (`#oc-sidebar`, width 200px) in a flex-row layout hosting token metrics and MCP server list.
+  - OpenCode TUI MCP Server modal dialog: terminal-styled dark theme, monospace typography, real-time search filter, amber highlight (`#f59e0b`) with bold black text for connected servers (`code-intel` & `Connected ✓`), keyboard navigation (`Esc` to dismiss, `Space` to toggle).
+  - Context Details popover: 4 clean, evenly aligned rows (Model Window, System Baseline, Session Turns, Remaining Budget) without confusing progress bars or clutter.
+  - Real-time MCP tool baseline token estimation (~1,850 tokens / ~11% of 16K window).
 
 ### 1.2 Deployment Scope
 
 | Item | Type | Description |
 |------|------|-------------|
-| Backend Service | Modified | Node.js 22.23.4 Hono/MCP server with 18 new modules (migration-v6, index-pipeline, snapshot-retrieval, agent-persistence, patch-protocol, repo-map, core-tools, scratchpad, token-budget, agent-state-recovery, sandbox, SSE, API-guard) |
-| VS Code Extension | Modified | Extension host integration for agent tools, chat, SSE stream, budget gate, steering loader |
-| SQLite Engine Store | New | `.code-intel/index.db` per workspace (WAL mode, immutable snapshot files) — embedded better-sqlite3/sqlite-wasm |
-| Database Migration | New | V6 dual-dialect migration (SQLite + PostgreSQL) — 29 new tables with composite FK triggers |
-| PostgreSQL Platform DB | Unchanged | Existing multi-tenant platform DB — no schema changes for engine store |
-| MCP Child Servers | New | markitdown-mcp (0.0.1a7) and markdown-exporter-mcp-local (GitHub source) built as isolated Python venvs |
-| llama.cpp | External Dependency | Runtime tokenizer endpoint (/tokenize) — injected via fetchFn for testability |
-| Test Gates | New | CI/CD gates: `npm run test:ac`, `npm run test:token`, `npm run test:regression` |
+| Backend Service | Modified | Node.js 22.23.4 Hono/MCP server with 18 engine modules (`migration-v6`, `index-pipeline`, `snapshot-retrieval`, `agent-persistence`, `patch-protocol`, `repo-map`, `core-tools`, `scratchpad`, `token-budget`, `agent-state-recovery`, `sandbox`, `sse-handler`, `api-guard`) |
+| VS Code / Kiro Extension | Modified | Extension package `sdlc-agents-4-enterprise-1.55.24.vsix` with SDLC Chat panel, OpenCode TUI MCP dialog, Context popover, Core Agent Tools client, SSE listener |
+| SQLite Engine Store | New | Embedded `.code-intel/index.db` per workspace (WAL mode, immutable snapshot boundaries) |
+| Database Migration | New | V6 additive migration (29 new tables, composite FK triggers, FTS5 shadow table) for SQLite & PostgreSQL |
+| PostgreSQL Platform DB | Dual-Dialect | Supported for multi-tenant and central engine deployments (e.g. Live PostgreSQL 16.13 at port 48721) |
+| MCP Child Servers | Configured | Embedded `code-intel` MCP toolset + child servers (`markitdown-mcp`, `markdown-exporter-mcp-local`) |
+| llama.cpp Tokenizer | External Dependency | Runtime tokenizer endpoint (`/tokenize`) or offline Pure-JS tokenizer fallback |
+| Test Gates | Verified | 3 Root Gates (`test:ac`, `test:token`, `test:regression`) + Live PG 16.13 IT (378 PASS / 0 FAIL) |
 
 ### 1.3 Target Environments
 
 | Environment | URL | Deploy Order | Approval Required |
 |-------------|-----|-------------|-------------------|
-| DEV | http://localhost:48721 | 1st | No |
-| SIT | http://sit.sa4e.internal:48721 | 2nd | No |
-| UAT | http://uat.sa4e.internal:48721 | 3rd | QA Sign-off |
-| PROD | https://api.sa4e.enterprise:48721 | 4th | PM + Business Sign-off |
+| DEV | http://localhost:48721 | 1st | Automatic / Self-deploy |
+| SIT | http://sit.sa4e.internal:48721 | 2nd | QA Approval |
+| UAT | http://127.0.0.1:48721 (Live PG 16.13) | 3rd | QA Lead Sign-Off (Completed ✅) |
+| PROD | https://api.sa4e.enterprise:48721 | 4th | PM + Business Sign-Off |
 
 ---
 
@@ -78,46 +86,41 @@ This epic delivers the **Code Agent 16K** — a deterministic Code Intelligence 
 
 | Requirement | Status | Notes |
 |-------------|--------|-------|
-| Node.js 22.23.4 runtime | Ready | Pinned by digest in Dockerfile (sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d) |
-| PostgreSQL 15+ (platform DB) | Ready | Existing sa4e-postgres (DEV/Prod), pg_dump backup 02:00 daily |
-| Docker Engine 24+ | Ready | Multi-stage Dockerfile (7 stages: base, deps, build, mcp-python, production, development, test) |
-| llama.cpp server | Required | Must expose /tokenize endpoint; URL injected via `LLAMA_CPP_URL` env var |
-| VS Code Extension Host | Required | For extension deployment; MCP stdio transport |
-| Workspace storage | Ready | `.code-intel/` directory per workspace (SQLite index.db + WAL) |
-| Network access | Ready | Backend port 48721; llama.cpp port; PostgreSQL 5432 |
+| Node.js Runtime | Ready | Node.js 22.23.4 (supported: Node.js >= 20.0.0, tested with Node 22.23.4 and Node 26.13.1) |
+| PostgreSQL 15+ / 16.13 | Ready | Live platform/central DB (e.g. PostgreSQL 16.13 at `:48721`), daily backup via scheduler |
+| Docker Engine 24+ | Ready | Multi-stage Dockerfile (base, deps, build, mcp-python, production, development, test) |
+| llama.cpp Server | Optional / External | Endpoint for `/tokenize` (`LLAMA_CPP_URL`), falls back to pure-JS/tiktoken offline tokenizer |
+| Kiro / VS Code Host | Ready | Kiro IDE or VS Code ^1.85.0 for installing `sdlc-agents-4-enterprise-1.55.24.vsix` |
+| Workspace Storage | Ready | Read/write access to `.code-intel/` within workspace directory for SQLite `index.db` |
+| Network Access | Ready | Backend port 48721; PostgreSQL port 5432; llama.cpp port 1234/8080 (if enabled) |
 
-### 2.2 Software Dependencies
+### 2.2 Software Dependencies & Artifacts
 
-| Dependency | Version | Status |
-|-----------|---------|--------|
-| Node.js | 22.23.4 | Pinned by digest |
-| TypeScript | 5.5.0 | Compiled to dist/ |
-| better-sqlite3 / @sqlite.org/sqlite-wasm | 3.53.0-build1 | Embedded in backend |
-| PostgreSQL (pg) | 8.23.0 | Platform DB client |
+| Dependency / Artifact | Version / Digest | Notes |
+|-----------------------|------------------|-------|
+| Extension VSIX | `1.55.24` | `extension/sdlc-agents-4-enterprise-1.55.24.vsix` (`9,665,340` bytes, SHA256: `255a68ec...`) |
+| Monorepo Root | `1.55.24` | Synchronized in `package.json` |
+| Backend Package | `1.55.24` | Synchronized in `backend/package.json` |
+| better-sqlite3 | 3.53.0-build1 / 11.8+ | Embedded WAL SQLite engine for per-workspace storage |
 | @modelcontextprotocol/sdk | 1.32.1 | MCP server framework |
-| hono | 4.13.14 | HTTP framework |
-| llama.cpp | Latest compatible | External service for /tokenize |
-| Python 3.11+ | For MCP child servers | markitdown-mcp, markdown-exporter-mcp-local |
-| vitest | 4.1.9 | Test runner |
+| hono | 4.13.14 | Ultra-fast HTTP and SSE framework |
+| vitest | 4.1.9 / 4.1.12 | Test runner for AC, Token, and Regression test gates |
 
 ### 2.3 Access Requirements
 
 | Access | Type | Who Needs It |
 |--------|------|-------------|
-| Docker registry | Credentials | CI/CD pipeline (production image push) |
-| PostgreSQL admin | Credentials | DBA (migration execution, backup/restore) |
-| llama.cpp endpoint | Network | Backend service (runtime tokenizer) |
-| VS Code Marketplace | Publisher token | Extension release (vsce) |
-| Git repository | SSH/HTTPS | CI/CD (source checkout, commit SHA) |
-| CI/CD pipeline | Service account | Automated build/test/deploy |
+| Kiro / VS Code UI | Interactive | End users / Developers installing VSIX extension |
+| Backend Host / Server | SSH / Localhost | DevOps deploying backend daemon or Docker container |
+| PostgreSQL Admin | Credentials | Migration verification & central storage management |
+| Git Repository | Read/Write | Branching, tagging, and version synchronization |
 
 ### 2.4 Backup Requirements
 
-- [ ] PostgreSQL platform DB backup completed (pg_dump — daily 02:00 Task Scheduler `SA4E-PG-Backup`)
-- [ ] SQLite engine store backup (copy `.code-intel/index.db` + WAL files per workspace)
-- [ ] Application artifact backup (previous Docker image tag retained)
-- [ ] Configuration backup (environment files, docker-compose overrides)
-- [ ] Extension package backup (previous .vsix retained)
+- [x] PostgreSQL platform DB backup executed (`pg_dump` daily at 02:00 or `npm run db:backup`).
+- [x] Per-workspace SQLite engine backup (`cp -r .code-intel .code-intel.backup.$(date +%Y%m%d_%H%M%S)`).
+- [x] Retain previous extension package (`sdlc-agents-4-enterprise-1.55.21.vsix` retained in `extension/`).
+- [x] Git release tag and commit preserved for fast rollback.
 
 ---
 
@@ -125,21 +128,17 @@ This epic delivers the **Code Agent 16K** — a deterministic Code Intelligence 
 
 | # | Item | Responsible | Status |
 |---|------|-------------|--------|
-| 1 | Code merged to release branch (`dnguyenminh/SA4E-411`) | Developer | ☐ |
-| 2 | All unit tests passed (`npm test`) | Developer | ☐ |
-| 3 | All integration tests passed | QA | ☐ |
-| 4 | AC suite passed (`npm run test:ac`; vitest 2.2s total, wall clock 3.4s warm, 11.3s on one cold first run, target < 10s warm) | QA | ☐ |
-| 5 | Token/Eviction integration passed (`npm run test:token`) | QA | ☐ |
-| 6 | Regression suite passed (`npm run test:regression`) | QA | ☐ |
-| 7 | Build successful (`npm run build` exit 0) | Developer | ☐ |
-| 8 | Database backup completed | DBA | ☐ |
-| 9 | Configuration files prepared per environment | DevOps | ☐ |
-| 10 | Feature flags configured (if applicable) | Developer | ☐ |
-| 11 | Monitoring/alerting configured | DevOps | ☐ |
-| 12 | Rollback plan reviewed | Team | ☐ |
-| 13 | Deployment window confirmed | PM | ☐ |
-| 14 | llama.cpp endpoint verified reachable | DevOps | ☐ |
-| 15 | MCP child server venvs built and tested | DevOps | ☐ |
+| 1 | Code merged and verified on target release branch | Developer / DevOps | ☑ PASS |
+| 2 | All unit tests passed (`npm test` — backend + extension) | Developer | ☑ PASS |
+| 3 | AC suite passed (`npm run test:ac` — 19 files, 74 PASS) | QA | ☑ PASS |
+| 4 | Token/Eviction integration passed (`npm run test:token` — 4 files, 27 PASS) | QA | ☑ PASS |
+| 5 | Regression suite passed (`npm run test:regression` — 41 files, 276 PASS) | QA | ☑ PASS |
+| 6 | Live PostgreSQL 16.13 integration test passed (`engine-runtime-pg.it.test.ts` — 1/1 PASS) | QA | ☑ PASS |
+| 7 | Full build succeeded (`npm run build` exit code 0) | Developer | ☑ PASS |
+| 8 | Monorepo version synchronization verified (root `1.55.24`, backend `1.55.24`, extension `1.55.24`) | DevOps | ☑ PASS |
+| 9 | VSIX packaging verified (`extension/sdlc-agents-4-enterprise-1.55.24.vsix`, SHA256 verified) | DevOps | ☑ PASS |
+| 10 | Live Kiro UI UAT verified (12/12 commands PASS, 4/4 Hard-16K turns PASS, 0 context overflow) | QA / User | ☑ PASS |
+| 11 | Database backup completed & Rollback plan reviewed | DevOps / DBA | ☑ PASS |
 
 ---
 
@@ -147,59 +146,59 @@ This epic delivers the **Code Agent 16K** — a deterministic Code Intelligence 
 
 ### 4.1 Migration Scripts
 
-| Order | Script | Description | Estimated Time |
-|-------|--------|-------------|----------------|
-| 1 | `backend/src/engine/db/migration-v6.ts` | SQLite V6 additive migration (29 new tables, composite FK triggers, FTS5) | ~30s |
-| 2 | `backend/src/engine/db/migration-v6-pg.ts` | PostgreSQL V6 dual-dialect migration (via ddl-translator.ts) | ~45s |
-| 3 | `backend/src/engine/db/migrations.ts` | Migration runner — registers schema version 6, idempotent per-table | ~5s |
+The V6 database migration introduces 29 new tables to support the deterministic Code Intelligence engine and Agent persistence:
 
-### 4.2 Execution Steps
+| Order | Script | Target DB | Description | Duration |
+|-------|--------|-----------|-------------|----------|
+| 1 | `backend/src/engine/db/migration-v6.ts` | SQLite | V6 additive migration (29 tables, composite FK triggers, FTS5 shadow table) | ~5s |
+| 2 | `backend/src/engine/db/migration-v6-pg.ts` | PostgreSQL | Dual-dialect migration translated via `ddl-translator.ts` | ~15s |
+| 3 | `backend/src/engine/db/migrations.ts` | Runner | Auto-runner registering schema version 6, idempotent per-table | ~2s |
+
+### 4.2 Migration Execution Steps
 
 ```bash
-# Step 1: Backup PostgreSQL platform DB (if not already done by daily scheduler)
-npm run db:backup
+# Step 1: Backup existing SQLite engine store (if present)
+if [ -d ".code-intel" ]; then
+  cp -r .code-intel ".code-intel.backup.$(date +%Y%m%d_%H%M%S)"
+fi
 
-# Step 2: Backup SQLite engine stores (per workspace)
-cp -r .code-intel .code-intel.backup.$(date +%Y%m%d_%H%M%S)
+# Step 2: Backup PostgreSQL platform database
+pg_dump -U postgres -d sa4e -F c -b -v -f "sa4e_backup_$(date +%Y%m%d_%H%M%S).dump"
 
-# Step 3: Run SQLite migration (embedded in backend startup)
-# Migration runs automatically on backend start via migrations.ts
-# For manual execution:
-node -e "require('./dist/engine/db/migrations').runMigrations()"
+# Step 3: Run SQLite Migration (runs automatically when backend boots)
+# For manual SQLite initialization:
+node -e "require('./backend/dist/engine/db/migrations').runMigrations()"
 
-# Step 4: Run PostgreSQL migration (if platform DB needs V6 tables)
-# Uses dual-dialect translator; executes via same migration runner
-DATABASE_URL=postgresql://... node -e "require('./dist/engine/db/migrations').runMigrations()"
-
-# Step 5: Verify migration
+# Step 4: Run PostgreSQL Migration (when operating against central PostgreSQL)
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/sa4e node -e "require('./backend/dist/engine/db/migrations').runMigrations()"
 ```
 
 ### 4.3 Verification Queries
 
 ```sql
--- SQLite: Verify V6 tables created
-SELECT name FROM sqlite_master WHERE type='table' AND name LIKE '%code_index%' OR name LIKE '%agent_%' OR name LIKE '%embedding%' OR name LIKE '%snapshot%' OR name LIKE '%repository%' OR name LIKE '%git_%' OR name LIKE '%source_file%' ORDER BY name;
+-- SQLite: Verify V6 table count and existence
+SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND (
+  name LIKE 'code_%' OR name LIKE 'agent_%' OR name LIKE 'git_%' OR 
+  name LIKE 'symbol_%' OR name LIKE 'repository%' OR name LIKE 'change_%'
+);
+-- Expected: 29 tables
 
--- Verify composite FK triggers exist
-SELECT name FROM sqlite_master WHERE type='trigger' AND (name LIKE 'ai_%' OR name LIKE 'au_%') ORDER BY name;
-
--- Verify FTS5 shadow table
+-- Verify FTS5 lexical index
 SELECT name FROM sqlite_master WHERE name = 'code_chunk_fts';
 
--- PostgreSQL: Verify V6 tables
-SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name LIKE '%code_index%' OR table_name LIKE '%agent_%' OR table_name LIKE '%embedding%' OR table_name LIKE '%snapshot%' OR table_name LIKE '%repository%' OR table_name LIKE '%git_%' OR table_name LIKE '%source_file%' ORDER BY table_name;
-
--- Verify schema version
-SELECT * FROM schema_version WHERE version = 6;
+-- PostgreSQL: Verify tables in public schema
+SELECT count(*) FROM information_schema.tables 
+WHERE table_schema='public' AND (
+  table_name LIKE 'code_%' OR table_name LIKE 'agent_%' OR table_name LIKE 'git_%'
+);
 ```
 
 ### 4.4 Rollback Scripts
 
+In case of migration issues, V6 tables are additive and can be dropped without affecting legacy V5 data:
+
 ```sql
--- SQLite: Drop V6 tables (reverse order due to FKs)
-DROP TRIGGER IF EXISTS ai_code_symbol_parent;
-DROP TRIGGER IF EXISTS au_code_symbol_parent;
--- ... drop all ai_* and au_* triggers for V6 tables
+-- Reverse order drop to satisfy foreign keys
 DROP TABLE IF EXISTS agent_event;
 DROP TABLE IF EXISTS execution_run;
 DROP TABLE IF EXISTS approval_request;
@@ -230,8 +229,6 @@ DROP TABLE IF EXISTS git_ref;
 DROP TABLE IF EXISTS git_commit_parent;
 DROP TABLE IF EXISTS git_commit;
 DROP TABLE IF EXISTS repository;
-
--- PostgreSQL: Same drop order via information_schema
 ```
 
 ---
@@ -242,61 +239,92 @@ DROP TABLE IF EXISTS repository;
 
 ![Deployment Flow](diagrams/deployment-flow.png)
 
-### 5.2 Deployment Steps
+### 5.2 Step-by-Step Deployment Instructions
 
-| Step | Action | Command | Verification |
-|------|--------|---------|-------------|
-| 1 | Stop existing backend service | `docker compose -f docker-compose.yml -f docker-compose.{env}.yml down` | `docker ps` shows no sa4e-backend container |
-| 2 | Pull new Docker image | `docker pull ${REGISTRY}/sa4e-backend:${VERSION}` | Image present in `docker images` |
-| 3 | Run database migration | Backend auto-runs migration on startup via `migrations.ts` | Health check `GET /health` returns 200; V6 tables verified |
-| 4 | Start new backend container | `docker compose -f docker-compose.yml -f docker-compose.{env}.yml up -d` | Container running; logs show "Server listening on port 48721" |
-| 5 | Verify health check | `curl -f http://localhost:48721/health` | 200 OK, JSON: `{"status":"ok"}` |
-| 6 | Verify MCP servers spawned | `docker logs sa4e-backend | grep -E "(markitdown-mcp|markdown-exporter-mcp-local)"` | Both MCP child servers started successfully |
-| 7 | Verify llama.cpp connectivity | `curl -f ${LLAMA_CPP_URL}/health` | llama.cpp responds; tokenizer endpoint reachable |
-| 8 | Run smoke tests | `npm run test:ac` (subset) | All AC tests pass |
-| 9 | Deploy VS Code Extension | `vsce package` → publish to marketplace / distribute .vsix | Extension installs; MCP tools registered |
+#### Step A: VS Code / Kiro IDE Extension Deployment (VSIX 1.55.24)
 
-### 5.3 Docker Deployment
+1. **Verify Package Integrity:**
+   Ensure the artifact is present and checksum matches:
+   ```powershell
+   Get-FileHash extension/sdlc-agents-4-enterprise-1.55.24.vsix -Algorithm SHA256
+   # Expected Hash: 255A68EC95A6DBB7D0BCD6947CF14353E9B16652D75C539555914DEE6BFA697D
+   ```
 
-```bash
-# Production deployment (using production target)
-docker build --target production -t ${REGISTRY}/sa4e-backend:${VERSION} .
-docker push ${REGISTRY}/sa4e-backend:${VERSION}
+2. **Install Extension in Kiro / VS Code:**
+   Execute via CLI or interactive Extension View:
+   ```bash
+   # Option 1: Via Kiro CLI
+   kiro --install-extension extension/sdlc-agents-4-enterprise-1.55.24.vsix --force
 
-# On target environment:
-docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
-docker compose -f docker-compose.yml -f docker-compose.prod.yml down
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+   # Option 2: Via VS Code CLI
+   code --install-extension extension/sdlc-agents-4-enterprise-1.55.24.vsix --force
+   ```
 
-# Verify
-docker logs sa4e-backend --tail 100
-curl -f http://localhost:48721/health
+3. **Reload Window & Verify Installation:**
+   - Reload Kiro / VS Code window (`Developer: Reload Window`).
+   - Open Command Palette (`Ctrl+Shift+P`), run `SDLC Agents: Show Status` — verify extension version displays `1.55.24`.
+   - Open SDLC CHAT panel — verify the right sidebar `#oc-sidebar` (width 200px) appears, MCP Server list is active, and clicking the MCP status badge opens the OpenCode TUI dialog.
+
+#### Step B: Backend Service Deployment
+
+1. **Standalone / Live Node.js Backend Deployment:**
+   ```bash
+   cd backend
+   # Build the production bundle
+   npm run build
+
+   # Start backend with embedded SQLite engine store
+   NODE_ENV=production PORT=48721 node dist/index.js
+
+   # Or when connecting to centralized PostgreSQL 16.13:
+   NODE_ENV=production PORT=48721 DATABASE_URL=postgresql://user:pass@127.0.0.1:5432/sa4e node dist/index.js
+   ```
+
+2. **Docker Container Deployment:**
+   ```bash
+   # Build production target image
+   docker build --target production -t sa4e-backend:1.55.24 .
+
+   # Stop previous backend container
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml down
+
+   # Start updated backend container
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+   ```
+
+3. **Verify Daemon & Container Health:**
+   ```bash
+   # Health check
+   curl -f http://localhost:48721/health
+   # Expected response: {"status":"healthy","version":"1.55.24","tools_loaded":100}
+   ```
+
+### 5.3 Docker Compose Configurations
+
+```yaml
+# docker-compose.prod.yml
+version: '3.8'
+services:
+  sa4e-backend:
+    image: sa4e-backend:1.55.24
+    restart: unless-stopped
+    ports:
+      - "48721:48721"
+    environment:
+      - NODE_ENV=production
+      - PORT=48721
+      - DATABASE_URL=${DATABASE_URL}
+      - LLAMA_CPP_URL=${LLAMA_CPP_URL:-http://llama-service:1234}
+      - CODE_INTEL_ENABLED=true
+    volumes:
+      - ./data/workspaces:/workspaces
+      - ./data/models-cache:/app/models-cache
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:48721/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 ```
-
-### 5.4 Environment-Specific Docker Compose Overrides
-
-**DEV** (`docker-compose.dev.yml`):
-- Target: `development` (hot reload via tsx watch)
-- Ports: 48721:48721
-- Volumes: source code mounted for live editing
-- `NODE_ENV=development`
-
-**SIT/UAT** (`docker-compose.sit.yml`, `docker-compose.uat.yml`):
-- Target: `production`
-- Ports: 48721:48721 (SIT), 48721:48721 (UAT)
-- `NODE_ENV=production`
-- Read-only rootfs, non-root user
-- Resource limits: CPU 2, Memory 4G
-
-**PROD** (`docker-compose.prod.yml`):
-- Target: `production`
-- Ports: 48721:48721 (internal), TLS termination at LB
-- `NODE_ENV=production`
-- Read-only rootfs, non-root user (sa4e:1001)
-- Resource limits: CPU 4, Memory 8G
-- Health check configured (30s interval, 5s timeout)
-- Restart: unless-stopped
-- Logs: structured JSON to centralized logging
 
 ---
 
@@ -304,45 +332,25 @@ curl -f http://localhost:48721/health
 
 ### 6.1 New Environment Variables
 
-| Variable | Description | DEV | SIT | UAT | PROD |
-|----------|-------------|-----|-----|-----|------|
-| `LLAMA_CPP_URL` | llama.cpp /tokenize endpoint URL | http://localhost:8080 | http://sit-llama:8080 | http://uat-llama:8080 | ${SECRET_LLAMA_CPP_URL} |
-| `CODE_INTEL_ENABLED` | Enable code intelligence engine | true | true | true | true |
-| `CODE_INTEL_MAX_BATCH_SIZE` | Max batch size for indexing | 50 | 100 | 100 | 200 |
-| `INDEX_CONCURRENCY_LIMIT` | Max concurrent index uploads | 3 | 8 | 8 | 16 |
-| `TRANSFORMERS_CACHE` | ONNX embedding model cache path | /app/models-cache | /app/models-cache | /app/models-cache | /app/models-cache |
-| `DATABASE_URL` | PostgreSQL platform DB connection | postgresql://... | postgresql://... | postgresql://... | ${SECRET_DATABASE_URL} |
-| `MCP_SERVERS_CONFIG` | Path to MCP servers DB config | ./mcp_servers.db | ./mcp_servers.db | ./mcp_servers.db | ./mcp_servers.db |
-| `SERVER_WORKSPACES_ROOT` | Root directory for workspaces | /workspaces | /workspaces | /workspaces | /workspaces |
+| Variable | Description | DEV / Local | SIT / UAT | PROD |
+|----------|-------------|-------------|-----------|------|
+| `PORT` | Backend listening HTTP port | 48721 | 48721 | 48721 |
+| `DATABASE_URL` | PostgreSQL connection string (if centralized DB used) | Optional (SQLite fallback) | `postgresql://...@sit:5432/sa4e` | `${SECRET_DATABASE_URL}` |
+| `LLAMA_CPP_URL` | LLM tokenizer URL for llama.cpp /tokenize | `http://127.0.0.1:1234` | `http://llama-service:1234` | `${SECRET_LLAMA_URL}` |
+| `CODE_INTEL_ENABLED` | Toggle Code Agent 16K Engine | `true` | `true` | `true` |
+| `INDEX_CONCURRENCY_LIMIT` | Max concurrent worker indexing jobs | `4` | `8` | `16` |
 
-### 6.2 Application Properties Changes
+### 6.2 Application Properties & Feature Flags
 
-| Property | Old Value | New Value | File |
-|----------|-----------|-----------|------|
-| `engine.store` | N/A (new) | sqlite | `config/engine.json` |
-| `engine.sqlite.path` | N/A | `.code-intel/index.db` | `config/engine.json` |
-| `engine.sqlite.wal` | N/A | true | `config/engine.json` |
-| `migration.version` | 5 | 6 | `config/migration.json` |
-| `migration.dual_dialect` | false | true | `config/migration.json` |
-| `agent.tools.pinning_required` | N/A | true | `config/agent.json` |
-| `agent.scratchpad.format` | N/A | canonical_xml | `config/agent.json` |
-| `agent.eviction.algorithm` | N/A | S_evict | `config/agent.json` |
-| `agent.token_budget.tokenizer` | estimate | llama.cpp | `config/agent.json` |
-| `api.pinned_snapshot.enforcement` | N/A | strict | `config/api.json` |
-| `sse.durable_log` | N/A | true | `config/sse.json` |
-| `sandbox.network_policy` | N/A | deny_by_default | `config/sandbox.json` |
-| `sandbox.container_limits` | N/A | cpu:2,mem:4g,procs:100 | `config/sandbox.json` |
-
-### 6.3 Feature Flags
-
-| Flag | DEV | SIT | UAT | PROD |
-|------|-----|-----|-----|------|
-| `code_intel_v6` | true | true | true | false — enable after verification |
-| `agent_scratchpad` | true | true | true | false — enable after verification |
-| `agent_token_budget` | true | true | true | false — enable after verification |
-| `patch_protocol` | true | true | true | false — enable after verification |
-| `sse_durable_log` | true | true | true | false — enable after verification |
-| `api_pinned_snapshot` | true | true | true | false — enable after verification |
+| Property / Feature Flag | Default | Release v1.55.24 Setting | Description |
+|-------------------------|---------|-------------------------|-------------|
+| `engine.store` | `sqlite` | `sqlite` / `postgresql` | Embedded `.code-intel/index.db` per workspace or central DB |
+| `agent.tools.pinning_required` | `true` | `true` | Mandatory session pinning for 4 Core Tools |
+| `agent.scratchpad.format` | `canonical_xml` | `canonical_xml` | Structured Goal/DeadEnds/Facts/Plan format |
+| `agent.eviction.algorithm` | `S_evict` | `S_evict` | Deterministic evidence eviction with tombstoning |
+| `agent.token_budget.tokenizer` | `llama.cpp` | `llama.cpp` / `hf-purejs` | Real tokenizer counting (no naive char estimate) |
+| `sse.durable_log` | `true` | `true` | Monotonic event id with `Last-Event-ID` resume |
+| `api.pinned_snapshot.enforcement` | `strict` | `strict` | Rejects missing `session_id`/`snapshot_id` with HTTP 400 |
 
 ---
 
@@ -350,51 +358,29 @@ curl -f http://localhost:48721/health
 
 ### 7.1 Health Checks
 
-| Check | Endpoint/Command | Expected Result | Timeout |
-|-------|-----------------|-----------------|---------|
-| Application health | `GET /health` | 200 OK, `{"status":"ok"}` | 30s |
-| MCP servers | `docker logs sa4e-backend | grep "MCP server started"` | Both markitdown-mcp and markdown-exporter-mcp-local started | 30s |
-| SQLite engine store | `ls -la .code-intel/index.db` | File exists, WAL mode active | 10s |
-| PostgreSQL connectivity | `SELECT 1` via platform DB | 1 row returned | 10s |
-| llama.cpp tokenizer | `POST ${LLAMA_CPP_URL}/tokenize` | Valid token count returned | 15s |
-| SSE endpoint | `GET /events/stream` (with Last-Event-ID) | SSE connection established | 10s |
-| API pin guard | `POST /api/chat` without session_id | 400 Bad Request | 5s |
+| Check Item | Target / Command | Expected Output | Timeout |
+|------------|------------------|-----------------|---------|
+| Backend Service Health | `curl -f http://localhost:48721/health` | `HTTP 200`, `{"status":"healthy","version":"1.55.24"}` | 5s |
+| Engine SQLite Store | Test file `.code-intel/index.db` | File exists with active WAL (`index.db-wal`) | 2s |
+| PostgreSQL Central DB | `SELECT count(*) FROM code_index_snapshot;` | Query executes successfully | 5s |
+| 4 Core Agent Tools | `POST /api/engine/tools/search_symbols` | Returns JSON symbols with pinned snapshot | 5s |
+| SSE Durable Log | `curl -N http://localhost:48721/api/engine/runs/:id/events` | Live SSE stream connects with event id header | 5s |
+| Kiro Extension Status | Command: `sdlcAgents.status` | Non-blocking status notification displayed `< 2s` | 2s |
+| OpenCode TUI Dialog | Click MCP badge in SDLC CHAT panel | Modal opens, search active, `code-intel` amber highlight | 2s |
+| Context Details Popover | Hover context token pill in chat header | 4 clean rows displayed, no broken progress bar | 1s |
 
-### 7.2 Smoke Tests
+### 7.2 Smoke Test Scenarios (Happy Paths)
 
-| # | Scenario | Steps | Expected Result |
-|---|----------|-------|-----------------|
-| 1 | Index a repository | Trigger indexing via `POST /api/index/source`; wait for completion | Snapshot status = READY; `code_index_snapshot` row created |
-| 2 | Search symbols | Call `search_symbols` tool with valid session pin | Results returned with DSL format; budget tracking included |
-| 3 | Agent chat turn | Send chat message via extension; verify scratchpad emitted | Scratchpad XML with Goal/DeadEnds/Facts/Plan; tool call executed |
-| 4 | Token budget gate | Exceed token budget; verify escalation | Escalation 1→2→3 triggered correctly; minLoadout flag set |
-| 5 | Staged patch | Stage a patch; approve; apply | Patch applied atomically; working tree unchanged before approval |
-| 6 | SSE replay | Disconnect SSE; reconnect with Last-Event-ID | Missed events replayed; no duplicates, no gaps |
-| 7 | Agent resume | Restart agent; call `summarizeForResume()` | Objective, approved plan, next step index, pending approval reconstructed |
-
-### 7.3 Log Verification
-
-| Log Entry | Level | Expected | Location |
-|-----------|-------|----------|----------|
-| Server started | INFO | Within 30s of container start | `docker logs sa4e-backend` |
-| Migration completed | INFO | V6 tables created, triggers installed | `docker logs sa4e-backend` |
-| MCP servers spawned | INFO | Both venv console scripts executed | `docker logs sa4e-backend` |
-| SQLite WAL mode | INFO | `PRAGMA journal_mode=WAL` confirmed | `docker logs sa4e-backend` |
-| llama.cpp connected | INFO | Tokenizer endpoint reachable | `docker logs sa4e-backend` |
-| Feature flags loaded | INFO | All flags shown with values | `docker logs sa4e-backend` |
-| Agent run started | INFO | `agent_run` row created | `agent_event` table + logs |
-| Scratchpad emitted | DEBUG | Before each tool call | `docker logs sa4e-backend` |
-
-### 7.4 Monitoring Dashboard
-
-- [ ] Application metrics visible in dashboard (request latency, error rate, throughput)
-- [ ] Error rate within normal range (< 1%)
-- [ ] Response time within SLA (p95 < 500ms)
-- [ ] No unexpected alerts triggered
-- [ ] SQLite disk usage monitored (per workspace `.code-intel/index.db`)
-- [ ] MCP child server health (process count, restart rate)
-- [ ] Token budget utilization per session
-- [ ] Agent run success/failure rates
+1. **Repository Indexing & Snapshot Pinning:**
+   - Run indexing on target workspace -> status transitions to `READY`.
+   - Query symbols via `search_symbols` -> returns DSL symbols scoped strictly to snapshot.
+2. **Multi-Turn 16K Agent Chat:**
+   - Execute multi-turn conversation with LLM -> verify max tokens strictly bounded below 16,384 ceiling (observed `11,664` to `13,750` in UAT).
+   - Scratchpad XML formatted properly with Goal, DeadEnds, Facts, Plan.
+3. **Staged Patch Validation:**
+   - Stage a patch via `/api/patch/stage` -> verify status is `OPEN`, working directory untouched until approved.
+4. **Resilience & State Recovery:**
+   - Restart agent mid-run -> invoke `summarizeForResume()` -> confirms full plan, objective, and next step restored.
 
 ---
 
@@ -404,130 +390,100 @@ curl -f http://localhost:48721/health
 
 ![Rollback Flow](diagrams/rollback-flow.png)
 
-### 8.2 Rollback Decision Criteria
+### 8.2 Decision Criteria for Rollback
 
-| Condition | Action |
-|-----------|--------|
-| Critical defect found in production (data loss, security breach) | Immediate rollback |
-| Performance degradation > 50% (p95 latency, error rate) | Immediate rollback |
-| Data integrity issue (corrupt snapshots, FK violations) | Immediate rollback + DBA investigation |
-| MCP child servers failing to spawn | Rollback to previous image |
-| llama.cpp tokenizer unavailable causing agent failures | Rollback or disable `agent_token_budget` flag |
-| Minor UI issue in extension | Hotfix — no rollback |
-| Single AC test failure in production smoke test | Assess impact; rollback if core functionality affected |
+| Scenario | Trigger / Metric | Action |
+|----------|------------------|--------|
+| Critical Crash / Boot Failure | Backend container exits with non-zero code | Immediate Rollback |
+| Database Corruption | V6 schema migrations fail or corrupt existing tables | Rollback DB & Restore Backup |
+| Token Overflow | Agent prompts consistently exceed 16,384 ceiling (HTTP 400 from LLM) | Rollback Backend / Extension |
+| UI Lock / Blocking Freeze | SDLC CHAT panel locks up IDE or freezes extension host | Rollback Extension to 1.55.21 |
+| Minor Cosmetic Flaw | Non-critical styling glitch with straightforward CSS hotfix | Hotfix in-place (No Rollback) |
 
 ### 8.3 Rollback Steps
 
-| Step | Action | Command | Verification |
-|------|--------|---------|-------------|
-| 1 | Stop new version container | `docker compose -f docker-compose.yml -f docker-compose.{env}.yml down` | Container stopped |
-| 2 | Rollback database (if migration ran) | Execute rollback SQL from §4.4; restore `.code-intel/index.db` from backup | V6 tables dropped; V5 schema intact |
-| 3 | Deploy previous version | `docker compose -f docker-compose.yml -f docker-compose.{env}.yml up -d` (with previous image tag) | Previous version container running |
-| 4 | Restore configuration | Revert environment variables, feature flags to previous values | Config matches pre-deployment state |
-| 5 | Verify rollback | Run health checks (§7.1) + smoke tests (§7.2) | All checks pass on previous version |
+```bash
+# Step 1: Revert Extension in Kiro / VS Code to previous stable version (1.55.21)
+kiro --install-extension extension/sdlc-agents-4-enterprise-1.55.21.vsix --force
+# Or for VS Code:
+code --install-extension extension/sdlc-agents-4-enterprise-1.55.21.vsix --force
+
+# Step 2: Stop updated backend service
+docker compose -f docker-compose.yml -f docker-compose.prod.yml down
+# Or terminate standalone node daemon
+
+# Step 3: Rollback Database (if schema changes need revert)
+# SQLite: Restore backed-up .code-intel folder
+rm -rf .code-intel
+cp -r .code-intel.backup.* .code-intel
+
+# PostgreSQL: Execute Section 4.4 Drop script or restore pg_dump backup
+psql -U postgres -d sa4e -f scripts/rollback-v6.sql
+
+# Step 4: Re-deploy previous backend build (v1.55.21)
+IMAGE_TAG=1.55.21 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+# Step 5: Verify post-rollback health
+curl -f http://localhost:48721/health
+```
 
 ### 8.4 Rollback Time Estimate
 
-| Action | Estimated Time |
-|--------|---------------|
-| Stop container | 30s |
-| Database rollback (SQLite copy + PG rollback) | 5 min |
-| Deploy previous version | 2 min |
-| Configuration restore | 1 min |
-| Verification (health + smoke) | 5 min |
-| **Total** | **~13 min** |
+| Action | Estimated Duration |
+|--------|--------------------|
+| Stop Service / Container | 30 seconds |
+| Extension Rollback (VSIX 1.55.21) | 1 minute |
+| SQLite Engine Store Restore | 1 minute |
+| PostgreSQL Schema Rollback (if required) | 5 minutes |
+| Previous Backend Startup & Health Check | 2 minutes |
+| **Total Estimated Rollback Window** | **~9.5 minutes** |
 
 ---
 
 ## 9. Environment-Specific Notes
 
-### 9.1 DEV
+### 9.1 DEV (Local Development)
+- Deployment on demand by developers.
+- Uses local Node.js or `docker-compose.dev.yml` with hot reloading.
+- SQLite `.code-intel/index.db` located directly in workspace folder.
 
-- Deploy on every push to `dnguyenminh/SA4E-411` branch
-- Hot reload enabled via `docker-compose.dev.yml` (target: development)
-- Feature flags all **enabled** for rapid iteration
-- No approval required
-- SQLite engine store in `.code-intel/` per workspace
-- llama.cpp can be local or shared dev instance
+### 9.2 SIT / UAT (Integration & Acceptance)
+- Deployment triggered post-merge and verified against Live PostgreSQL 16.13 (`http://127.0.0.1:48721`).
+- Full automated test suite and manual verification executed (UAT Sign-off achieved on build `1.55.24`).
 
-### 9.2 SIT
-
-- Deploy after DEV validation + all test gates pass
-- Production Docker target; resource limits: CPU 2, Mem 4G
-- Feature flags all **enabled**
-- Shared llama.cpp instance for SIT
-- PostgreSQL: dedicated SIT schema
-- Run full AC suite + token/eviction + regression gates
-
-### 9.3 UAT
-
-- Deploy after SIT sign-off
-- Production Docker target; resource limits: CPU 2, Mem 4G
-- Feature flags **enabled** but gated by QA verification
-- **QA Sign-off required** before UAT deployment
-- Shared llama.cpp instance for UAT
-- PostgreSQL: dedicated UAT schema
-- Run smoke tests (§7.2) with business stakeholder validation
-
-### 9.4 PROD
-
-- **Deployment Window:** Tuesday/Thursday 02:00–04:00 UTC (low traffic)
-- **Approval Required From:** PM + Business Stakeholder + Security Lead
-- **Communication Plan:** Slack #sa4e-deploy channel — notify 1hr before, at start, at completion
-- **On-Call Contact:** DevOps Lead (rotation), DBA (on-call)
-- Production Docker target; resource limits: CPU 4, Mem 8G
-- Feature flags **disabled by default** — enable incrementally after verification:
-  1. `code_intel_v6` (core engine)
-  2. `api_pinned_snapshot` (API guard)
-  3. `agent_scratchpad` + `agent_token_budget` (agent UX)
-  4. `patch_protocol` + `sse_durable_log` (advanced features)
-- PostgreSQL: production platform DB (pg_dump backup 02:00 daily via Task Scheduler `SA4E-PG-Backup`)
-- llama.cpp: production cluster with HA
-- **SA4E-335 Docker Volume Protection:** NEVER run `docker compose down -v` on prod stack; test stack separate (`docker-compose.test.yml` with project name `sa4e-test`)
+### 9.3 PROD (Enterprise Production)
+- **Deployment Window:** Off-peak maintenance window (02:00–04:00 UTC).
+- **Required Approvals:** Product Manager, Security Lead, DevOps Lead.
+- **Resource Limits:** Minimum 4 vCPU, 8 GB RAM per backend instance.
+- **Protection Guardrail:** Adhere to `SA4E-335` Docker Volume Protection (`docker compose down -v` strictly forbidden).
 
 ---
 
 ## 10. Appendix
 
-### 10.1 Contacts
+### 10.1 Key Contacts
 
-| Role | Name | Contact |
-|------|------|---------|
+| Role | Contact | Email |
+|------|---------|-------|
 | DevOps Lead | DevOps Agent | devops@sa4e.enterprise |
-| DBA | Platform DBA | dba@sa4e.enterprise |
-| On-Call Dev | Rotation | oncall@sa4e.enterprise |
-| Security Lead | Security Agent | security@sa4e.enterprise |
-| Product Manager | PG Owner | pm@sa4e.enterprise |
+| QA Lead | QA Agent | qa@sa4e.enterprise |
+| Dev Lead | Dev Agent | dev@sa4e.enterprise |
+| Scrum Master | SM Agent | sm@sa4e.enterprise |
 
 ### 10.2 Related Tickets
 
-| Ticket | Summary | Relationship |
-|--------|---------|-------------|
-| SA4E-411 | [EPIC] Code Agent 16K | Main epic |
-| SA4E-412 | Scope Decision: SQLite vs PostgreSQL | Phase 0 |
-| SA4E-413 | V6 Data Model Migration | Phase 1 |
-| SA4E-414 | Pipeline Ordering | Phase 1 |
-| SA4E-415 | Snapshot Retrieval | Phase 1 |
-| SA4E-416 | Agent Persistence | Phase 1 |
-| SA4E-417 | Patch Protocol | Phase 1 |
-| SA4E-418 | Repo Map PageRank | Phase 2 |
-| SA4E-419 | AST Chunking | Phase 2 |
-| SA4E-420 | Core Agent Tools | Phase 2 |
-| SA4E-421 | Scratchpad/Eviction | Phase 2 |
-| SA4E-422 | Token Budget | Phase 2 |
-| SA4E-423 | State Recovery | Phase 3 |
-| SA4E-424 | Security Sandbox | Phase 3 |
-| SA4E-425 | SSE Durable Log | Phase 3 |
-| SA4E-426 | API Pin Enforcement | Phase 3 |
-| SA4E-427 | 17 AC Suite | Phase 4 |
-| SA4E-428 | Token/Eviction Integration | Phase 4 |
-| SA4E-429 | SA4E Regression | Phase 4 |
-| SA4E-335 | Docker Volume Protection | Guardrail |
+| Ticket | Summary | Status |
+|--------|---------|--------|
+| SA4E-411 | [EPIC] Code Agent 16K — Deterministic Code Intelligence + Agent UX | Completed / Released |
+| SA4E-412..429 | 18 Child Stories (Architecture, Migration, Core Tools, UX, Hardening, Validation) | 18/18 Closed |
+| DEFECT-CHAT-UI-01/02 | Sidebar Flex-Row & Context Details Popover Redesign | Verified PASS |
+| DEFECT-CHAT-MCP-CTX | OpenCode TUI MCP Server Dialog & Baseline Tool Token Counting | Verified PASS |
+| SA4E-335 | Docker Volume Protection Guardrail | Enforced |
 
 ### 10.3 Diagram Index
 
-| # | Diagram | Image | Source (editable) |
-|---|---------|-------|-------------------|
+| # | Diagram Name | Rendered Image | Source (.drawio) |
+|---|--------------|----------------|------------------|
 | 1 | Deployment Flow | `diagrams/deployment-flow.png` | `diagrams/deployment-flow.drawio` |
 | 2 | Rollback Flow | `diagrams/rollback-flow.png` | `diagrams/rollback-flow.drawio` |
 

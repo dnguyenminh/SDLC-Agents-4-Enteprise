@@ -8,6 +8,7 @@ import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol'
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import { providerRequiresApiKey, getExtensionVersion, buildCredentialResolver, readProviderTurnConfig } from '../pi-provider-config-bridge.js';
 import { isBudgetExceededError } from '../../pi-agent/budget-gate.js';
+import { isSessionPromptError } from '../session-host/prompt-error.js';
 import { debugLog } from '../../debug-logger';
 import { AdapterCore } from './adapter-core.js';
 import { forwardToolLiveEvent } from './tool-live-events.js';
@@ -187,6 +188,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   ): Promise<boolean> {
     // One stable stream identity per turn (streaming-identity fix).
     const turnStart = Date.now();
+    let engineStep: import('./engine-lifecycle.js').TurnStepHandle | undefined;
     // SA4E-391 Bug 1: the origin tab is PINNED by the caller at SUBMIT time.
     // It must NOT be re-derived from `store.activeTab` here — that field is
     // shared and mutable, so a tab switch between submit and turn-start
@@ -225,7 +227,10 @@ export abstract class AdapterSessionTurns extends AdapterCore {
         // the host cache is first-winner; without it a user-path creation would
         // strand the host and instantly block peer tool calls (never bypass).
         peerApprovalGate: peerApprovalGateOrUndefined(),
+        engineSessionConfig: this.engineSessionConfig,
+        ...this.engineLifecycle.buildHostCallbacks(tabId),
       });
+      engineStep = await this.engineLifecycle.beginTurn(tabId, host.getEnginePin?.()?.runId, chatInput);
       // One stable stream identity per turn (streaming-identity fix):
       // every token/complete/error of this turn shares turnStreamId so the
       // webview opens exactly ONE bubble and always closes it. Late
@@ -271,6 +276,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
         },
       });
       if (outcome.kind === 'timeout') {
+        await this.engineLifecycle.endTurn(engineStep, 'FAILED', 'PI_SESSION_TIMEOUT');
         // Timeout claimed the turn — ABORT the session too, otherwise the
         // run keeps streaming in the background (zombie turn) and the
         // single-flight chain blocks the tab's next message forever.
@@ -287,6 +293,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       }
       const { res, sawToken, finalStreamId, continuationPrompts } = outcome;
       const finalText = res && typeof res.text === 'string' ? res.text : '';
+      await this.engineLifecycle.endTurn(engineStep, 'DONE', finalText.slice(0, 200));
       // Non-streaming fallback: if the model returned text but NO token delta
       // ever fired in the FINAL attempt (onToken never called — common for
       // local llama-server/qwen via the session host), emit the whole reply as
@@ -314,6 +321,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       }
       return true;
     } catch (err) {
+      await this.engineLifecycle.endTurn(engineStep, 'FAILED', (err as Error)?.message);
       // SA4E-355 Task 5 (BR-09/STC-307): a gate REJECT claims the turn — the
       // actionable chat:error is the ONLY output and the legacy engine (hence
       // the provider) is NEVER invoked with the oversized prompt.
@@ -329,6 +337,18 @@ export abstract class AdapterSessionTurns extends AdapterCore {
           retryable: false,
           originTabId,
         } as ChatExtToWebviewMessage);
+        return true;
+      }
+      if (isSessionPromptError(err)) {
+        this.streamHandler.setOriginTabId(originTabId);
+        this.onEvent({
+          type: 'chat:error',
+          code: err.code,
+          message: err.message,
+          retryable: true,
+          originTabId,
+        } as ChatExtToWebviewMessage);
+        this.streamHandler.emitComplete('pi', Date.now() - turnStart, turnStreamId);
         return true;
       }
       debugLog(`[PiWorkflowAdapter] session turn fallback: ${(err as Error).message.slice(0, 160)}`);

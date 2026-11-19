@@ -9,6 +9,34 @@ import { debugLog } from "../../debug-logger";
 
 export type SkillContextItem = { type: string; label: string; content: string };
 
+/** DEFECT-CHAT16K-05: skip heavy auto-injected skill bodies (>400 chars) on <=32K contexts. */
+export const SMALL_CONTEXT_AUTO_SKILL_THRESHOLD = 32768;
+export const SMALL_CONTEXT_MAX_AUTO_SKILL_CHARS = 400;
+
+export interface AutoSkillResolveOptions {
+  contextWindow?: number;
+}
+
+function pickValidWindow(first: unknown, second: unknown): number | undefined {
+  if (typeof first === "number" && Number.isFinite(first) && first > 0) return Math.floor(first);
+  if (typeof second === "number" && Number.isFinite(second) && second > 0) return Math.floor(second);
+  return undefined;
+}
+
+/** Resolve current engine context window (probing early on Turn 1 if not yet known). */
+export async function resolveAutoSkillContextWindow(engine: {
+  getDetectedContextWindow?: () => number | undefined;
+  getModelContextWindow?: () => number | undefined;
+  detectContextWindowEarly?: () => Promise<void>;
+}): Promise<number | undefined> {
+  const known = pickValidWindow(engine.getDetectedContextWindow?.(), engine.getModelContextWindow?.());
+  if (known) return known;
+  try {
+    await engine.detectContextWindowEarly?.();
+  } catch { /* fail-open */ }
+  return pickValidWindow(engine.getDetectedContextWindow?.(), engine.getModelContextWindow?.());
+}
+
 /** Resolve explicitly mentioned /skill:<id> or /<id> contexts from the text. */
 export function resolveSkillContext(workspaceRoot: string, text: string): SkillContextItem[] {
   const fs = require("fs");
@@ -45,7 +73,11 @@ export function isPlainChat(text: string): boolean {
 }
 
 /** Auto-resolve the best-matching skill by scoring descriptions against the text. */
-export function autoResolveSkillContext(workspaceRoot: string, text: string): SkillContextItem[] {
+export function autoResolveSkillContext(
+  workspaceRoot: string,
+  text: string,
+  opts?: AutoSkillResolveOptions,
+): SkillContextItem[] {
   const fs = require("fs");
   const path = require("path");
   const skillDir = path.join(workspaceRoot, ".code-intel", "skills");
@@ -73,6 +105,17 @@ export function autoResolveSkillContext(workspaceRoot: string, text: string): Sk
   }
   if (scored.length === 0) return [];
   scored.sort((a, b) => b.score - a.score);
-  debugLog(` autoResolveSkillContext: best="${scored[0].item.label}" score=${scored[0].score}`);
-  return [scored[0].item];
+  const best = scored[0].item;
+  const ctxWin = opts?.contextWindow;
+  if (
+    typeof ctxWin === "number" &&
+    ctxWin > 0 &&
+    ctxWin <= SMALL_CONTEXT_AUTO_SKILL_THRESHOLD &&
+    best.content.length > SMALL_CONTEXT_MAX_AUTO_SKILL_CHARS
+  ) {
+    debugLog(` autoResolveSkillContext: skipped "${best.label}" (${best.content.length}ch) on small context (${ctxWin})`);
+    return [];
+  }
+  debugLog(` autoResolveSkillContext: best="${best.label}" score=${scored[0].score}`);
+  return [best];
 }

@@ -57,7 +57,7 @@ export class OpenAIProvider extends BaseLlmProvider {
   /** Detect context window from /v1/models endpoint (LM Studio / local servers) */
   async detectContextWindow(): Promise<void> {
     if (!this.isLocalServer()) return; // Cloud providers have known limits
-    const ctx = await detectLocalContextWindow(this.apiBase);
+    const ctx = await detectLocalContextWindow(this.apiBase, this.defaultModel);
     if (ctx !== undefined) { this.contextWindowTokens = ctx; }
   }
 

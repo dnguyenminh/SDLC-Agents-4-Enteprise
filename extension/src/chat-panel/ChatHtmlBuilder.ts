@@ -43,42 +43,67 @@ export class ChatHtmlBuilder {
 
   static build(webview: vscode.Webview, extensionUri: vscode.Uri): string {
     const nonce = getNonce();
-    const cspSource = webview.cspSource;
-    const cssUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", "chat.css"));
-    const blocksCssUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", "chat-blocks.css"));
-    const exportCssUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", "export.css"));
-    const scriptUris = ChatHtmlBuilder.SCRIPTS.map((f) =>
-      webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", f))
-    );
-    const scriptTags = scriptUris
-      .map((uri) => `<script nonce="${nonce}" src="${uri}"></script>`)
-      .join("\n    ");
+    const csp = webview.cspSource;
+    const toUri = (f: string) =>
+      webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", f));
+    const scripts = ChatHtmlBuilder.scriptsHtml(webview, extensionUri, nonce);
 
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${cspSource} 'unsafe-inline'; img-src ${cspSource} data:; font-src ${cspSource}; connect-src 'none';">
-    <link rel="stylesheet" href="${cssUri}">
-    <link rel="stylesheet" href="${blocksCssUri}">
-    <link rel="stylesheet" href="${exportCssUri}">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${csp} 'unsafe-inline'; img-src ${csp} data:; font-src ${csp}; connect-src 'none';">
+    <link rel="stylesheet" href="${toUri("chat.css")}">
+    <link rel="stylesheet" href="${toUri("chat-blocks.css")}">
+    <link rel="stylesheet" href="${toUri("export.css")}">
     <title>Chat Panel</title>
 </head>
 <body>
-    <div id="chat-root">
+    ${ChatHtmlBuilder.bodyHtml()}
+    ${scripts}
+</body>
+</html>`;
+  }
+
+  private static scriptsHtml(webview: vscode.Webview, extensionUri: vscode.Uri, nonce: string): string {
+    return ChatHtmlBuilder.SCRIPTS
+      .map((f) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", f)))
+      .map((uri) => `<script nonce="${nonce}" src="${uri}"></script>`)
+      .join("\n    ");
+  }
+
+  private static bodyHtml(): string {
+    return `<div id="chat-root">
         ${ChatHtmlBuilder.headerHtml()}
         ${ChatHtmlBuilder.tabBarHtml()}
+        <div id="chat-body">
+            ${ChatHtmlBuilder.mainContentHtml()}
+            ${ChatHtmlBuilder.sidebarHtml()}
+        </div>
+    </div>
+    ${ChatHtmlBuilder.sidebarPopupHtml()}`;
+  }
+
+  private static sidebarPopupHtml(): string {
+    return `<div id="oc-sidebar-popup" class="oc-popup hidden" role="dialog" aria-modal="true">
+      <div class="oc-popup-header">
+        <span class="oc-popup-title" id="oc-popup-title">Details</span>
+        <button class="oc-popup-close" id="oc-popup-close" title="Close (Esc)">&times;</button>
+      </div>
+      <div class="oc-popup-content" id="oc-popup-content"></div>
+    </div>
+    <div id="oc-popup-backdrop" class="oc-popup-backdrop hidden"></div>`;
+  }
+
+  private static mainContentHtml(): string {
+    return `<div id="chat-main">
         ${ChatHtmlBuilder.steeringHtml()}
         ${ChatHtmlBuilder.warningsHtml()}
         ${ChatHtmlBuilder.welcomeHtml()}
         <div id="chat-messages" class="hidden"></div>
         ${ChatHtmlBuilder.inputAreaHtml()}
-        ${ChatHtmlBuilder.sidebarHtml()}
-    </div>
-    ${scriptTags}
-</body>
-</html>`;
+    </div>`;
   }
 
   /** SA4E-391: right sidebar — Context tokens + MCP server list (OpenCode). */

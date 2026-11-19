@@ -1,10 +1,27 @@
 {
   "ticket": "SA4E-411",
   "title": "[EPIC] Code Agent 16K — Deterministic Code Intelligence + Agent UX",
-  "version": 2,
-  "updated": "2026-11-16",
-  "status": "in-progress",
-  "phase": "phase-5.5",
+  "version": 3,
+  "updated": "2026-11-19",
+  "status": "uat-accepted",
+  "phase": "phase-7",
+  "sm_update_2026_11_19": {
+    "live_kiro_sdlc_chat_16k_uat": "PASS 4/4 TURNS — qa-agent đã hoàn tất kiểm thử trực tiếp trên Kiro 'SDLC CHAT' qua MCP tool ide_current_executeCommand (sdlcAgents.sendChatPrompt) trên Kiro (VSIX 1.55.21 reload) + live backend :48721 (PG 16.13, READY snapshot 4cb7b1a6) + qwen-text :1234 (--ctx-size 16384). 49 LLM calls, max prompt tokens = 11,664 < 16,384 (dư +4,720 tok), 0 lỗi context overflow HTTP 400, 0 lỗi max_tokens=1, 0 loop compaction, snapshot auto-pinned chính xác. Đã cập nhật UAT-REPORT.md v6.0 FINAL Section 10.",
+    "defect_chat_ui_01": "VERIFIED PASS ON KIRO — Giao diện 2 cột sidebar #oc-sidebar (width 200px) nằm cố định mép phải, responsive hide <500px.",
+    "defect_chat_ui_02": "VERIFIED PASS v1.55.24 — Tái cấu trúc 2 popups theo đúng ảnh mẫu User: Context Details popover tối giản 4 dòng (Mẫu Ảnh 4), MCP Server dialog chuẩn OpenCode TUI (Mẫu Ảnh 3: header 'MCP servers'+'esc', Search input, active amber row '#f59e0b' 'code-intel Connected ✓', footer 'disconnect space'). Hỗ trợ đóng qua Esc key, esc button, backdrop click.",
+    "defect_chat_mcp_ctx": "VERIFIED PASS v1.55.24 — Khắc phục lỗi MCP tools 0%: nạp dung lượng token cố định của toàn bộ Tool Definitions (~1,850 tokens, ~11% trên context 16K) trong context-usage.ts, bảo toàn qua tab switch và state save. Unit tests 9/9 chat-html-builder + 33/33 context-usage PASS 100%.",
+    "vsix_final": "extension/sdlc-agents-4-enterprise-1.55.24.vsix (9,665,340 bytes, build 2026-11-19 07:48:29, SHA256 255a68ec...)",
+    "uat_signoff": "ACCEPTED — User xác nhận nghiệm thu UAT Sign-Off thành công cho Epic SA4E-411 và panel SDLC CHAT trên bản 1.55.24.",
+    "human_gate": "UAT Sign-off CONFIRMED by User. Ready for Phase 7 Deployment & Git Release (DPG/RLN, git commit, merge master, tag v1.55.24, Jira transition)."
+  },
+  "sm_update_2026_11_18": {
+    "wiring_audit": "TA Final Wiring Re-Audit (Waves 1-7): APPROVED — 18/18 WIRED END-TO-END, 0 PARTIAL, 0 DEAD",
+    "testing_wave7": "Final Re-Test Post DEFECT-LIVE-01..08: 3 Root Gates + Live PG 16.13 E2E IT PASS (65 files / 378 PASS / 0 FAIL / 5 skip); Live Kiro 12/12 PASS; Live PG :48721 E2E 6/6 groups PASS (18/18 child tickets SA4E-412..429 PASS; 1 minor Windows CRLF observation OBS-CRLF-01 in fs-patch-io.ts:28). Reports: UAT-REPORT.md v5.0 & UAT-EXTENSION-REPORT.md v2.0.",
+    "live_16k_stress_uat": "PASS 5/5 (Round 4 FINAL) on real workspace SDLC-Agents-4-Enterprise (5,064 files / 11,136,151 real qwen-text tokens = 679.7x 16K) + live PostgreSQL 16.13 :48721 (V6 READY snapshot 4cb7b1a6, 0 SQL seed) + live qwen-text :1234 (nCtxDetected=16384, natural prompts 100%): RepoMap 1,500<=1,500 truncated=true, 17/17 auto-pinned Core Tools calls across 4/4 investigation tools, 18/18 LLM requests < 16,384 (first=10,185, max=13,829, margin >= +2,555), 15 live evictions with 0% active trailing batch evicted. 8 real runtime defects (DEFECT-LIVE-01..08) caught & fixed at root cause + live PG 16.13 E2E IT PASS.",
+    "vsix": "extension/sdlc-agents-4-enterprise-1.55.21.vsix (9,656,504 B / 9.21 MB, repackaged 2026-11-18 21:11:16 +07:00 with DEFECT-LIVE-01..08 fixes, 0 UI/design files changed)",
+    "user_guide": "DONE (Phase 5.5 PASS 12/12) — UG.md v3.0 (184 lines, 5 fresh 2026-11-18 Kiro screenshots, 0 internal jargon), BA APPROVED_WITH_EDITS (6/6), QA live verify PASS (8/8), exported UG-v3-SA4E-411.docx (3.82 MB), attached Jira SA4E-411 (attachment id 11915, comment id 12328), ingested KB (entry id 621017).",
+    "human_gate": "Awaiting user UAT Sign-Off + VSIX repackage / UG DOCX export-attach confirmation. No git commit/push, no merge, no Jira status transition."
+  },
   "sm_update_2026_11_17b": {
     "security": "SEC-17 CLOSED, SEC-18 CLOSED-with-residual (TOCTOU -> SA4E-438); no Critical/High/Medium open",
     "testing": "Re-run: extension 3654 pass/0 fail/2 skip; backend 4160 pass/0 fail/21 skip. 8 mcp-tools 401 do SEC-12 (ab834c50), da sua test; 2 design-gate da fix",
@@ -17,23 +34,36 @@
     "blockers": "UG v3 BLOCKED; E2E not run; 2 design-gate tests failing"
   },
   "user_guide": {
-    "status": "in_progress",
+    "status": "done",
     "file": "UG.md",
     "version": 3,
+    "docx": "documents/SA4E-411/UG-v3-SA4E-411.docx",
+    "jira_attachment_id": "11915",
+    "jira_comment_id": "12328",
+    "kb_entry_id": 621017,
     "appendix": null,
     "verification_log": "QA-VERIFICATION-SA4E-411.md",
-    "revision": "v3 — EMERGENCY REWRITE. v2 rejected by user review on 2026-11-16: (a) 4 Kiro screenshots came from repo main + stale backend 127.0.0.1:48721, not SA4E-411 build; (b) UG still leaked internal content (error codes, HTTP 400, internal states OPEN/PENDING/APPLIED/DISCARDED, Last-Event-ID, nextStepId, AC/ES/RTM matrix, transcript appendix); (c) documents/SA4E-411/evidence/ is UNTRACKED in git so branch/committed reviewers see broken links; (d) screenshot 03 self-contradictory, screenshot 05 cropped 45px. All prior PASS verdicts revoked.",
-    "updatedAt": "2026-11-16T13:10:00+07:00",
-    "gate": "FAIL (BLOCKED): isolated build rebuilt (:48731) nhưng orca computer bị antivirus chặn -> chưa có ảnh 01/02/03 fresh; UG v3 chưa sửa; BA/QA chưa chạy",
-    "prior_ba_review": {
-      "verdict": "INVALIDATED — superseded by emergency rewrite",
-      "prior_session": "ses_e1e0feec9ffe3TI8BEm7Vx3SkS",
-      "reason": "reviewed a UG whose screenshots were main-repo/stale and whose body still contained internal technical content"
+    "revision": "v3.0 FINAL (2026-11-18) — Rewritten from scratch per ug-writing-standard.md on Wave 7 / VSIX 1.55.21 + live backend http://127.0.0.1:48721. 184 lines, 0 internal jargon, 5 fresh visually verified Kiro screenshots (ug-sa411-01..05, 2026-11-18 14:40-14:51); stale 2026-11-16 screenshots deleted. Exported DOCX (4,010,095 B), attached Jira SA4E-411 (id 11915), ingested KB (id 621017).",
+    "updatedAt": "2026-11-18T21:11:10+07:00",
+    "gate": "PASS (12/12 checks: DEV fresh build + BA APPROVED_WITH_EDITS 6/6 + QA live verify 8/8 + DOCX exported + Jira attached id 11915 + KB ingested id 621017)",
+    "screenshots": [
+      "documents/SA4E-411/diagrams/ug-sa411-01-sdlc-agents-panel.png",
+      "documents/SA4E-411/diagrams/ug-sa411-02-agentic-chat.png",
+      "documents/SA4E-411/diagrams/ug-sa411-03-plan-canvas.png",
+      "documents/SA4E-411/diagrams/ug-sa411-04-ai-context-symbol.png",
+      "documents/SA4E-411/diagrams/ug-sa411-05-no-active-editor.png"
+    ],
+    "ba_review": {
+      "verdict": "APPROVED_WITH_EDITS",
+      "session": "4068069d-b1ee-4906-8f2d-14f177084cfa",
+      "reviewedAt": "2026-11-18T15:00:05+07:00",
+      "summary": "6/6 criteria PASS, 5/5 screenshots visually verified via read_file, 0 forbidden internal terms, 4 precision edits applied to UG.md"
     },
-    "prior_qa_verification": {
-      "verdict": "INVALIDATED — superseded by emergency rewrite",
-      "prior_session": "ses_e1da91b28ffeyiDJkQfwlWqxOk",
-      "reason": "validated transcripts + main-repo screenshots, not ticket-specific UI evidence; link check could not detect untracked-in-git evidence"
+    "qa_verification": {
+      "verdict": "PASS",
+      "session": "363a7460-5a71-4be5-bc62-e0f4a527c1ee",
+      "verifiedAt": "2026-11-18T15:03:13+07:00",
+      "summary": "8/8 live steps PASS on Kiro 1.55.21 + live backend :48721 (100 tools, get_repo_map) + live LLM :1234 (qwen-text); 5/5 screenshots independently verified via read_file"
     },
     "evidence_portability": {
       "status": "BROKEN — documents/SA4E-411/evidence/ and the 4 PNG screenshots are untracked (git status ??); DOCX files are gitignored (.gitignore documents/**/*.docx)",
@@ -111,7 +141,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-414",
@@ -124,7 +155,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-415",
@@ -137,7 +169,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-416",
@@ -150,7 +183,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-417",
@@ -163,7 +197,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-418",
@@ -176,7 +211,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-419",
@@ -189,7 +225,8 @@
         "report": "TA-REVIEW-A.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-420",
@@ -202,7 +239,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-421",
@@ -215,7 +253,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-422",
@@ -228,7 +267,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-423",
@@ -241,7 +281,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-424",
@@ -254,7 +295,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-425",
@@ -267,7 +309,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-426",
@@ -280,7 +323,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "APPROVED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-427",
@@ -293,7 +337,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-428",
@@ -306,7 +351,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "CHANGES REQUESTED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     },
     {
       "key": "SA4E-429",
@@ -319,7 +365,8 @@
         "report": "TA-REVIEW-B.md",
         "verdict": "APPROVED",
         "round": 1
-      }
+      },
+      "jira_status": "In Review (Verify unavailable 2026-11-17)"
     }
   ],
   "acceptance_criteria": {
@@ -409,6 +456,13 @@
       "SEC-15": "CLOSED-with-residual"
     },
     "report": "SECURITY-FINDINGS-OPEN.md"
+  },
+  "sm_jira_verify_2026_11_17": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "scope": "SA4E-413..SA4E-429 (17 tickets)",
+    "result": "0/17 transitioned - 'Verify' not in available transitions for all 17; all remain In Review (re-checked on Jira)",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "excluded": "SA4E-412 (Done), SA4E-411 epic - not touched",
+    "next": "User decides: add 'Verify'/QA Test to SA4E workflow in Jira, or accept another mapping"
   }
 }
-

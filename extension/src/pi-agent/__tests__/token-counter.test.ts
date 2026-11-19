@@ -4,11 +4,14 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import {
+  DEFAULT_PROFILE,
   HeuristicTokenCounter,
   RuntimeEndpointTokenCounter,
+  TiktokenTokenCounter,
   measureStaticTokensForProvider,
   selectTokenCounter,
 } from '../token-counter';
+import { countWithTiktoken, isTiktokenAvailable } from '../tiktoken-counter';
 import { estimateWireTokens } from '../prompt-compressor';
 
 const okFetch = () =>
@@ -23,23 +26,24 @@ describe('SA4E-422 selectTokenCounter', () => {
     }
   });
 
-  it('hosted providers → heuristic counter even when a baseUrl is set', () => {
+  it('hosted providers → real local tokenizer when available, else heuristic (never runtime endpoint)', () => {
     for (const id of ['openai', 'anthropic', 'google', 'some-new-provider']) {
       const c = selectTokenCounter({ providerId: id, baseUrl: 'https://api.example.com/v1' });
-      expect(c).toBeInstanceOf(HeuristicTokenCounter);
-      expect(c.exact).toBe(false);
-      expect(c.relativeError).toBeGreaterThan(0);
+      if (isTiktokenAvailable()) {
+        expect(c).toBeInstanceOf(TiktokenTokenCounter);
+        expect(c.exact).toBe(true);
+      } else {
+        expect(c).toBeInstanceOf(HeuristicTokenCounter);
+        expect(c.exact).toBe(false);
+        expect(c.relativeError).toBeGreaterThan(0);
+      }
     }
   });
 
-  it('uses per-provider profile ids; unknown falls back to default', () => {
-    expect(selectTokenCounter({ providerId: 'OpenAI' }).id).toBe('heuristic-openai');
-    expect(selectTokenCounter({ providerId: 'anthropic' }).id).toBe('heuristic-anthropic');
-    expect(selectTokenCounter({ providerId: 'mystery' }).id).toBe('heuristic-default');
-  });
-
-  it('local provider without baseUrl degrades to heuristic (no network target)', () => {
-    expect(selectTokenCounter({ providerId: 'lmstudio' }).exact).toBe(false);
+  it('local provider without baseUrl uses real local tokenizer when available (no network target)', () => {
+    const c = selectTokenCounter({ providerId: 'lmstudio' });
+    expect(c).not.toBeInstanceOf(RuntimeEndpointTokenCounter);
+    expect(c.exact).toBe(isTiktokenAvailable());
   });
 });
 
@@ -61,7 +65,7 @@ describe('SA4E-422 HeuristicTokenCounter bounds', () => {
   });
 
   it('default profile is no less conservative than SA4E-369 estimateWireTokens per char', () => {
-    const def = selectTokenCounter({ providerId: 'mystery' }) as HeuristicTokenCounter;
+    const def = new HeuristicTokenCounter(DEFAULT_PROFILE);
     const text = 'function foo(a, b) { return a + b; }\n'.repeat(50);
     expect(def.estimate(text)).toBeGreaterThanOrEqual(estimateWireTokens(text));
   });
@@ -81,14 +85,14 @@ describe('SA4E-422 measureStaticTokensForProvider', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
-  it('hosted provider → undefined and NO network call (no prompt leakage)', async () => {
+  it('hosted provider → real local tokenizer count (or undefined) with NO network call (no prompt leakage)', async () => {
     const fetchFn = okFetch();
     const n = await measureStaticTokensForProvider(
       { providerId: 'openai', baseUrl: 'https://api.openai.com/v1', fetchFn: fetchFn as unknown as typeof fetch },
       files,
       'prompt',
     );
-    expect(n).toBeUndefined();
+    expect(n).toBe(isTiktokenAvailable() ? countWithTiktoken('alpha\nprompt') : undefined);
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

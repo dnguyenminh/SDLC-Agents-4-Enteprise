@@ -20,14 +20,17 @@ import { ChatModelManager } from "./ChatModelManager";
 import { ChatStateManager } from "./ChatStateManager";
 import { syncPeerTabNames } from "../pi-workflow/peer/lifecycle";
 import { CountedFlags } from "./chat-panel-provider/counted-flags";
-import { sendInitialContextUsage as runInitialContextUsage, updateContextUsageFromSavedState as runSavedStateContextUsage } from "./chat-panel-provider/context-usage";
+import { sendInitialContextUsage as runInitialContextUsage, syncDetectedContextWindow, syncResolvedWindowIfAny, updateContextUsageFromSavedState as runSavedStateContextUsage } from "./chat-panel-provider/context-usage";
 import type { ContextUsageDeps } from "./chat-panel-provider/context-usage";
 import { updateContextUsageAfterTurn as runContextUsageAfterTurn } from "./chat-panel-provider/context-compaction";
 import { createChatEngine } from "./chat-panel-provider/engine-factory";
+import type { EngineSessionClientConfig } from "../pi-agent/engine-session-client";
 import { applyChatConfigChange } from "./chat-panel-provider/config-change";
 import { handleBuiltinChatMessage } from "./chat-panel-provider/message-dispatch";
 import { applyCodeToEditor, insertCodeToEditor, pickAttachmentFiles, pickChatContext } from "./chat-panel-provider/code-actions";
 import { setLlmModelConfig } from "./chat-panel-provider/model-config";
+import { runProgrammaticChatPrompt, type ProgrammaticChatOptions, type ProgrammaticChatResult } from "./chat-panel-provider/programmatic-chat";
+import { collectChatDiagnostics, type ChatDiagnosticsSnapshot } from "./chat-panel-provider/chat-diagnostics";
 
 export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   public static readonly viewType = "sdlcChatPanel";
@@ -51,6 +54,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
   private readonly streamTurnTabId = new Map<string, string>();
   private readonly toolCallTabId = new Map<string, string>();
   private turnTabId: string | undefined;
+  private lastActiveTabId: string | undefined;
   private diffTracker: import('../chat/diff/IDiffTracker').IDiffTracker | null = null;
 
   constructor(
@@ -58,8 +62,10 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     private readonly mcpManager: IServerManager,
     private readonly workspaceRoot: string,
     private readonly secrets?: vscode.SecretStorage,
-    private readonly workspaceState?: vscode.Memento,
-    private readonly extensionContext?: vscode.ExtensionContext
+    private readonly workspaceState?: vscode.Memento
+,
+    private readonly extensionContext?: vscode.ExtensionContext,
+    private readonly engineSessionConfig?: EngineSessionClientConfig,
   ) {
     this.extensionContext = extensionContext;
     this.stateManager = new ChatStateManager(workspaceRoot, workspaceState, this.extensionContext, (msg) => this.sendToWebview(msg), () => this.getEngine());
@@ -99,6 +105,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
   }
 
   saveChatState(state: { tabs: unknown[]; activeTabId: string; messageHistory?: string[] }): void {
+    if (state.activeTabId) this.lastActiveTabId = state.activeTabId;
     this.stateManager.saveChatState(state);
     // SA4E-369 round-6: the webview's full tab list (id + name) arrives with
     // every save — the production path that finally carries DISPLAY NAMES into
@@ -130,6 +137,51 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     return { dispose: () => { this.engineListeners.delete(listener); } };
   }
 
+  /** SA4E-423/425 (Wave 6A): resume durable engine run and emit ResumeSummary to UI. */
+  resumeEngineRun(threadId: string, runId?: string) {
+    return this.getEngine().resumeEngineRunForThread(threadId, runId);
+  }
+
+  /** Programmatically send a user prompt through the real SDLC Chat routeMessage path. */
+  submitProgrammaticPrompt(text: string, opts?: ProgrammaticChatOptions): Promise<ProgrammaticChatResult> {
+    return runProgrammaticChatPrompt(text, {
+      focusView: () => vscode.commands.executeCommand("sdlcChatPanel.focus"),
+      onEngineMessage: (listener) => this.onEngineMessage(listener),
+      routeMessage: (msg) => this.routeMessage(msg),
+      resolveTabId: (requested) => this.resolveProgrammaticTabId(requested),
+      getEnginePin: (tabId) => this.getEngine().getEnginePin(tabId),
+      getContextUsage: (tabId) => {
+        syncResolvedWindowIfAny(this.contextUsageDeps);
+        return this.contextUsageTracker.getUsagePayload(tabId);
+      },
+      cancelTurn: () => {
+        try { this.getEngine().cancel(); } catch { /* best-effort cancel on timeout */ }
+      },
+    }, opts);
+  }
+
+  /** Read-only diagnostics for verifying live backend/LLM config and engine pin (no secret values). */
+  getChatDiagnostics(): Promise<ChatDiagnosticsSnapshot> {
+    const tabId = this.resolveProgrammaticTabId();
+    return collectChatDiagnostics({
+      mcpManager: this.mcpManager,
+      workspaceRoot: this.workspaceRoot,
+      tabId,
+      engineSessionConfig: this.engineSessionConfig,
+      getEnginePin: this.engine ? (id) => this.engine!.getEnginePin(id) : undefined,
+    });
+  }
+
+  private resolveProgrammaticTabId(requested?: string): string {
+    const clean = requested?.trim();
+    if (clean && clean !== "default") return clean;
+    const engineTab = this.engine?.getActiveTabId()?.trim();
+    if (engineTab && engineTab !== "default") return engineTab;
+    if (this.turnTabId && this.turnTabId !== "default") return this.turnTabId;
+    if (this.lastActiveTabId && this.lastActiveTabId !== "default") return this.lastActiveTabId;
+    return "CHAT";
+  }
+
   dispose(): void {
     this.engine?.dispose();
     this.disposables.forEach(d => d.dispose());
@@ -149,6 +201,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
 
     if (handleBuiltinChatMessage(msg, {
       saveChatState: (payload) => {
+        if (payload.activeTabId) this.lastActiveTabId = payload.activeTabId;
         this.stateManager.saveChatState(payload);
         // SA4E-369 round-6b: the REAL hot path — the webview's full tab list
         // (id + name) arrives with every save. The provider's saveChatState
@@ -191,12 +244,8 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     // SA4E-381 Issue 1: stamp originTabId on peer-capable protocol messages
     // so the receiving tab can attribute messages to the correct source tab.
     const protocolTypes = [
-      "chat:streamChunk",
-      "chat:streamComplete",
-      "chat:toolCall",
-      "chat:toolCallUpdate",
-      "chat:toolApprovalPending",
-      "chat:error"
+      "chat:streamChunk", "chat:streamComplete", "chat:toolCall", "chat:toolCallUpdate",
+      "chat:toolApprovalPending", "chat:error", "chat:engineEvent", "chat:engineResync",
     ];
     // SA4E-391 Bug 1 (cross-tab thinking leak): the ADAPTER stamps originTabId
     // at the source of every turn event (StreamHandler for stream events,
@@ -229,6 +278,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
       if (msg.type === "chat:streamComplete" && streamId) this.streamTurnTabId.delete(streamId);
       if (msg.type === "chat:toolCallUpdate" && toolId) this.toolCallTabId.delete(toolId);
     }
+    this.stateManager.recordEngineRunFromMessage(msg);
     if (this.view) {
       this.view.webview.postMessage(msg);
       if ((msg as any).type === "serverStatus") {
@@ -255,7 +305,15 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
 
   private getEngine(): PiWorkflowAdapter {
     if (!this.engine) {
-      this.engine = createChatEngine(this.mcpManager, this.workspaceRoot, this.secrets, (msg) => this.sendToWebview(msg), this.engineListeners);
+      this.engine = createChatEngine(
+        this.mcpManager,
+        this.workspaceRoot,
+        this.secrets,
+        (msg) => this.sendToWebview(msg),
+        this.engineListeners,
+        this.engineSessionConfig,
+        (w) => { syncDetectedContextWindow(this.contextUsageDeps, w); },
+      );
     }
     return this.engine;
   }
@@ -271,10 +329,14 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     try {
       await this.getMessageHandler().handle(msg);
     } catch (error) {
-      this.sendToWebview({
+      const errMsg: ChatExtToWebviewMessage = {
         type: "chat:error", code: "HANDLER_ERROR",
         message: (error as Error).message, retryable: true,
-      });
+      };
+      this.sendToWebview(errMsg);
+      for (const listener of this.engineListeners) {
+        try { listener(errMsg); } catch { /* isolate bad subscriber */ }
+      }
     }
   }
 

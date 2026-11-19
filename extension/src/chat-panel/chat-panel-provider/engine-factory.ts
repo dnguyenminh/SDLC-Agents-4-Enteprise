@@ -9,6 +9,45 @@ import { PiWorkflowAdapter, KbRemoteCheckpointerStore } from "../../pi-workflow"
 import { createLlmProvider } from "../../mcp/providers";
 import { ChatExtToWebviewMessage } from "../message-protocol";
 import type { IServerManager } from "../../types/server-types";
+import type { EngineSessionClientConfig } from "../../pi-agent/engine-session-client";
+import { buildEngineSessionConfig } from "../../pi-workflow/session-host/engine-pin";
+import { getProjectId } from "../../extension/registration/project-id";
+
+/** Fail-open token getter reading the live runtime auth provider when available. */
+function readGlobalAuthToken(): string | undefined {
+  try {
+    const provider = (globalThis as { __authTokenProvider?: () => string }).__authTokenProvider;
+    const token = typeof provider === "function" ? provider() : undefined;
+    return typeof token === "string" && token.trim() ? token.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Fail-open workspace projectId getter reading the initialized workspace project id. */
+function readWorkspaceProjectId(): string | undefined {
+  try {
+    const pid = getProjectId();
+    return typeof pid === "string" && pid.trim() ? pid.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Resolve EngineSessionClientConfig from explicit composition-root config or live port. */
+export function resolveChatEngineSessionConfig(
+  mcpManager: IServerManager,
+  explicit?: EngineSessionClientConfig,
+): EngineSessionClientConfig | undefined {
+  const hasGlobalAuth = typeof (globalThis as { __authTokenProvider?: unknown }).__authTokenProvider === "function";
+  const projectGetter = readWorkspaceProjectId() || !explicit ? readWorkspaceProjectId : undefined;
+  return buildEngineSessionConfig(
+    mcpManager,
+    explicit,
+    hasGlobalAuth ? readGlobalAuthToken : undefined,
+    projectGetter,
+  );
+}
 
 export function createChatEngine(
   mcpManager: IServerManager,
@@ -22,6 +61,8 @@ export function createChatEngine(
    * handleEngineEvent had zero callers — send-only dead panel).
    */
   engineListeners: Set<(msg: ChatExtToWebviewMessage) => void>,
+  engineSessionConfig?: EngineSessionClientConfig,
+  onContextWindowDetected?: (windowSize: number) => void,
 ): PiWorkflowAdapter {
   return new PiWorkflowAdapter({
     mcpManager,
@@ -41,5 +82,7 @@ export function createChatEngine(
       workspaceRoot,
     }),
     secrets,
+    engineSessionConfig: resolveChatEngineSessionConfig(mcpManager, engineSessionConfig),
+    onContextWindowDetected,
   });
 }

@@ -17,6 +17,15 @@ export const CORE_FILE_TOOLS: readonly string[] = ['read', 'write', 'edit', 'gre
 /** Dynamic discovery pair — never dropped (BR-06, tool-usage-dynamic pattern). */
 export const DISCOVERY_TOOLS: readonly string[] = ['find_tools', 'execute_dynamic_tool'];
 
+/** SA4E-420: 16K code-agent core engine tools (allowed across engineering roles). */
+export const CORE_ENGINE_TOOLS = [
+  'search_symbols',
+  'get_file_skeleton',
+  'read_code_block',
+  'query_call_graph',
+  'get_repo_map',
+] as const;
+
 /** Share of staticBudget reserved for tool schemas (FSD §3.4.4 schemaTokenCap). */
 export const TOOL_SCHEMA_BUDGET_RATIO = 0.25;
 
@@ -26,23 +35,24 @@ export const TOOL_SCHEMA_BUDGET_RATIO = 0.25;
  */
 export const ROLE_TOOL_PREFIXES: Record<string, readonly string[]> = {
   SM: ['*'],
-  BA: ['docs_', 'mem_', 'jira_'],
-  SA: ['docs_', 'mem_', 'jira_', 'drawio_'],
-  DEV: ['git_', 'build_', 'code_', 'mem_', 'docs_'],
-  DevOps: ['git_', 'build_', 'deploy_', 'pipeline_', 'code_', 'mem_', 'docs_'],
-  QA: ['test_', 'qa_', 'jira_', 'mem_', 'code_', 'drawio_'],
+  BA: ['docs_', 'mem_', 'jira_', ...CORE_ENGINE_TOOLS],
+  SA: ['docs_', 'mem_', 'jira_', 'drawio_', ...CORE_ENGINE_TOOLS],
+  TA: ['docs_', 'mem_', 'jira_', 'code_', 'drawio_', ...CORE_ENGINE_TOOLS],
+  DEV: ['git_', 'build_', 'code_', 'mem_', 'docs_', 'sandbox_', ...CORE_ENGINE_TOOLS],
+  DevOps: ['git_', 'build_', 'deploy_', 'pipeline_', 'code_', 'mem_', 'docs_', 'sandbox_', ...CORE_ENGINE_TOOLS],
+  QA: ['test_', 'qa_', 'jira_', 'mem_', 'code_', 'drawio_', 'sandbox_', ...CORE_ENGINE_TOOLS],
   UI: ['docs_', 'drawio_', 'mem_', 'jira_'],
-  Security: ['security_', 'mem_', 'code_', 'jira_'],
+  Security: ['security_', 'mem_', 'code_', 'jira_', 'sandbox_', ...CORE_ENGINE_TOOLS],
 };
 
 /** Phase → MCP prefixes preferred for that phase — trimmed last (FSD §3.4.2 step 4). */
 const PHASE_PREFERRED_PREFIXES: Record<string, readonly string[]> = {
   requirements: ['jira_', 'brd_'],
   specification: ['fsd_', 'docs_', 'jira_'],
-  design: ['drawio_', 'tdd_', 'docs_'],
+  design: ['drawio_', 'tdd_', 'docs_', ...CORE_ENGINE_TOOLS],
   'test-planning': ['test_', 'qa_', 'stp_', 'stc_'],
-  implementation: ['git_', 'build_', 'code_'],
-  testing: ['test_', 'jira_', 'report_'],
+  implementation: ['git_', 'build_', 'code_', 'sandbox_', ...CORE_ENGINE_TOOLS],
+  testing: ['test_', 'jira_', 'report_', 'sandbox_', ...CORE_ENGINE_TOOLS],
   deployment: ['deploy_', 'pipeline_', 'release_'],
 };
 

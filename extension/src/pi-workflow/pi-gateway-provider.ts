@@ -27,6 +27,19 @@ interface GatewayModel {
  */
 export const GATEWAY_DEFAULT_CONTEXT_WINDOW = 128000;
 
+interface GatewayModelInput {
+  id: string;
+  name?: string;
+  contextWindow?: number;
+  maxOutputTokens?: number;
+  max_output_tokens?: number;
+  max_completion_tokens?: number;
+  max_tokens?: number;
+}
+
+const DEFAULT_MAX_OUTPUT_TOKENS = 16384;
+const SMALL_CONTEXT_THRESHOLD = 32768;
+
 /** A sanitized gateway-reported window, or the documented fallback. */
 function contextWindowOf(reported?: number): number {
   return typeof reported === 'number' && Number.isFinite(reported) && reported >= 1000
@@ -34,28 +47,45 @@ function contextWindowOf(reported?: number): number {
     : GATEWAY_DEFAULT_CONTEXT_WINDOW;
 }
 
+/** Resolve safe maxTokens from model metadata, capped for small contexts (<= 32768). */
+function maxTokensOf(entry: GatewayModelInput, contextWindow: number): number {
+  const raw = entry.maxOutputTokens ?? entry.max_output_tokens ?? entry.max_completion_tokens ?? entry.max_tokens;
+  const rawMaxTokens =
+    typeof raw === 'number' && Number.isFinite(raw) && raw > 0
+      ? Math.floor(raw)
+      : DEFAULT_MAX_OUTPUT_TOKENS;
+  if (contextWindow <= SMALL_CONTEXT_THRESHOLD) {
+    const safeCap = Math.min(contextWindow, Math.max(512, Math.floor(contextWindow * 0.25)));
+    return Math.min(rawMaxTokens, safeCap);
+  }
+  return Math.min(rawMaxTokens, contextWindow);
+}
+
 /**
  * Map gateway model entries → pi-ai Model shape (SA4E-289 PI-GATEWAY-MODEL-FIX).
  * Keeps `provider: providerId` so auth lookup matches the seeded credential.
  */
-function buildGatewayModels(
-  entries: Array<{ id: string; name?: string; contextWindow?: number; max_output_tokens?: number; max_completion_tokens?: number; max_tokens?: number }>,
+export function buildGatewayModels(
+  entries: GatewayModelInput[],
   providerId: string,
   baseUrl: string,
   api: string
 ): GatewayModel[] {
-  return entries.map((m) => ({
-    id: m.id,
-    name: m.name || m.id,
-    api,
-    provider: providerId,
-    baseUrl,
-    reasoning: false,
-    input: ['text', 'image'],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow: contextWindowOf(m.contextWindow),
-    maxTokens: m.max_output_tokens ?? m.max_completion_tokens ?? m.max_tokens ?? 16384,
-  }));
+  return entries.map((m) => {
+    const contextWindow = contextWindowOf(m.contextWindow);
+    return {
+      id: m.id,
+      name: m.name || m.id,
+      api,
+      provider: providerId,
+      baseUrl,
+      reasoning: false,
+      input: ['text', 'image'],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow,
+      maxTokens: maxTokensOf(m, contextWindow),
+    };
+  });
 }
 
 /**

@@ -98,7 +98,11 @@
     var resumeBtn = document.createElement("button");
     resumeBtn.textContent = "Resume";
     resumeBtn.addEventListener("click", function () {
-      vscode.postMessage({ type: "chat:resumePipeline", threadId: msg.threadId });
+      var activeTab = S.getTab ? S.getTab(S.activeTabId) : null;
+      var runId = msg.runId || (activeTab && activeTab.engineRunId) || undefined;
+      var payload = { type: "chat:resumePipeline", threadId: msg.threadId };
+      if (runId) payload.runId = runId;
+      vscode.postMessage(payload);
       prompt.remove();
       S.setWorking(true, "Resuming...");
     });
@@ -135,5 +139,35 @@
   S.updateServerStatus = function (status) {
     statusEl.textContent = status;
     statusEl.className = "status " + status;
+  };
+
+  function rememberTabEngineRunId(tabId, runId) {
+    if (!runId || typeof runId !== "string" || !S.getTab) return;
+    var tab = S.getTab(tabId);
+    if (tab && tab.engineRunId !== runId) {
+      tab.engineRunId = runId;
+      if (S.saveStateToDisk) S.saveStateToDisk();
+    }
+  }
+
+  // === Durable Engine Events & Resync (SA4E-423 / SA4E-425) ===
+  S.handleEngineEvent = function (msg) {
+    var targetTabId = S.getMessageTargetTabId ? S.getMessageTargetTabId(msg) : S.activeTabId;
+    var runId = msg.runId || (msg.data && msg.data.runId);
+    rememberTabEngineRunId(targetTabId, runId);
+    if (targetTabId !== S.activeTabId) return;
+    if (msg.event === "RUN_FINISHED") { S.setWorking(false); return; }
+    if (msg.event && msg.event !== "RUN_PINNED") S.setWorking(true, "Engine: " + msg.event);
+  };
+
+  S.handleEngineResync = function (msg) {
+    var targetTabId = S.getMessageTargetTabId ? S.getMessageTargetTabId(msg) : S.activeTabId;
+    rememberTabEngineRunId(targetTabId, msg.runId);
+    var status = (msg.summary && msg.summary.runStatus) || "RESUMED";
+    var tab = S.getTab ? S.getTab(targetTabId) : null;
+    if (tab) tab.engineRunStatus = status;
+    if (targetTabId !== S.activeTabId) return;
+    S.setWorking(false);
+    if (S.workingText) S.workingText.textContent = "Engine run resynced (" + status + ")";
   };
 })();

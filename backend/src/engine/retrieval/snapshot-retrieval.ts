@@ -5,18 +5,12 @@
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import pino from 'pino';
 import {
-  classifyPath,
-  cosineSimilarity,
-  fuseRankedList,
-  type CategoryHit,
-  type HybridHit,
-  type LexicalHit,
-  type RelationshipHit,
-  type SnapshotInfo,
-  type SymbolHit,
-  type VectorHit,
+  classifyPath, cosineSimilarity, fuseRankedList,
+  type CategoryHit, type HybridHit, type LexicalHit, type RelationshipHit,
+  type SnapshotInfo, type SymbolHit, type VectorHit,
 } from './retrieval-types.js';
 import { bfsGraph } from './graph-traversal.js';
+import { runLexicalSearch } from './lexical-search.js';
 
 const logger = pino({ name: 'snapshot-retrieval' });
 
@@ -93,20 +87,10 @@ export class SnapshotRetrievalService {
 
   async lexicalSearch(snapshotId: string, ftsQuery: string, limit = 10): Promise<LexicalHit[]> {
     await this.pinOrThrow(snapshotId);
-    return this.db.allAsync<LexicalHit>(
-      `SELECT f.chunk_id AS chunkId, c.sfr_id AS sfrId, c.start_line AS startLine,
-              c.end_line AS endLine, bm25(code_chunk_fts) AS bm25Rank
-       FROM code_chunk_fts f
-       JOIN code_chunk c ON c.id = f.chunk_id
-       WHERE code_chunk_fts MATCH ? AND c.snapshot_id = ?
-       ORDER BY bm25Rank LIMIT ?`,
-      [ftsQuery, snapshotId, limit],
-    );
+    return runLexicalSearch(this.db, snapshotId, ftsQuery, limit);
   }
 
-  /** Exact cosine scan (SQLite MVP — no ANN index; HNSW only on the pgvector
-   *  upgrade path per ADR-001; do NOT assume single HNSW + WHERE suffices —
-   *  prefer per-snapshot prefiltered indexes at multi-repo scale). */
+  /** Exact cosine scan over float32 BLOB/BYTEA vectors. */
   async vectorSearch(
     snapshotId: string,
     modelKey: string,
@@ -115,7 +99,7 @@ export class SnapshotRetrievalService {
     limit = 10,
   ): Promise<VectorHit[]> {
     await this.pinOrThrow(snapshotId);
-    const rows = await this.db.allAsync<{ chunk_id: string; content_ref: string | null; embedding: Buffer; dimensions: number }>(
+    const rows = await this.db.allAsync<{ chunk_id: string; content_ref: string | null; embedding: Buffer | Uint8Array; dimensions: number }>(
       `SELECT c.id AS chunk_id, c.content_ref, e.embedding, es.dimensions
        FROM code_embedding e
        JOIN embedding_set es ON es.id = e.embedding_set_id
@@ -128,8 +112,9 @@ export class SnapshotRetrievalService {
       throw new Error(`EMBEDDING_DIMENSION_MISMATCH: query has ${queryEmbedding.byteLength} bytes, embedding_set expects ${expectedBytes}`);
     }
     return rows
-      .filter((r) => this.hasExpectedSize(r.chunk_id, r.embedding, expectedBytes))
-      .map((r) => ({ chunkId: r.chunk_id, contentRef: r.content_ref, similarity: cosineSimilarity(queryEmbedding, r.embedding) }))
+      .map((r) => ({ ...r, buf: Buffer.isBuffer(r.embedding) ? r.embedding : Buffer.from(r.embedding) }))
+      .filter((r) => this.hasExpectedSize(r.chunk_id, r.buf, expectedBytes))
+      .map((r) => ({ chunkId: r.chunk_id, contentRef: r.content_ref, similarity: cosineSimilarity(queryEmbedding, r.buf) }))
       .sort((a, b) => b.similarity - a.similarity)
       .slice(0, limit);
   }
@@ -154,12 +139,8 @@ export class SnapshotRetrievalService {
       [snapshotId, symbolId, symbolId],
     );
     return rows.map((r) => ({
-      id: r.id,
-      fromSymbolId: r.from_symbol_id,
-      toSymbolId: r.to_symbol_id,
-      kind: r.kind,
-      confidence: r.confidence,
-      evidence: r.evidence as RelationshipHit['evidence'],
+      id: r.id, fromSymbolId: r.from_symbol_id, toSymbolId: r.to_symbol_id,
+      kind: r.kind, confidence: r.confidence, evidence: r.evidence as RelationshipHit['evidence'],
     }));
   }
 
@@ -176,7 +157,7 @@ export class SnapshotRetrievalService {
        FROM source_file_revision sfr
        JOIN code_index_snapshot s
          ON s.commit_id = sfr.commit_id AND s.repository_id = sfr.repository_id
-       WHERE s.id = ? AND sfr.is_binary = 0
+       WHERE s.id = ? AND sfr.is_binary = FALSE
        ORDER BY sfr.relative_path`,
       [snapshotId],
     );

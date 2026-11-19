@@ -42,7 +42,7 @@ export interface GuardedUpdate {
   projectId: string;
   to: string;
   from: string[];
-  /** Extra "col = expr" assignments, e.g. "finished_at = datetime('now')". */
+  /** Extra "col = expr" assignments, e.g. "finished_at = CURRENT_TIMESTAMP". */
   extraSet?: string;
   extraParams?: unknown[];
   notFoundCode: string;

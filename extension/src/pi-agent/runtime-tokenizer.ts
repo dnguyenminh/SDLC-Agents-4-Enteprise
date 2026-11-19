@@ -16,13 +16,15 @@ import { logger } from '../logger';
 export interface RuntimeTokenizeOptions {
   /** Provider base URL, e.g. http://127.0.0.1:8080/v1 → http://127.0.0.1:8080/tokenize is derived. */
   baseUrl: string;
+  /** Optional model id sent as `model` (required by llama-server multi-model router mode). */
+  modelId?: string;
   /** Injected for tests; defaults to global fetch. */
   fetchFn?: typeof fetch;
   /** Hard timeout — the gate must not stall session creation. */
   timeoutMs?: number;
 }
 
-const DEFAULT_TIMEOUT_MS = 1500;
+export const DEFAULT_TIMEOUT_MS = 5000;
 
 /**
  * llama-server serves `/tokenize` at the server ROOT; the OpenAI-compatible
@@ -64,10 +66,11 @@ export async function tryRuntimeTokenCount(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   try {
+    const payload = opts.modelId ? { content: text, model: opts.modelId } : { content: text };
     const res = await fetchFn(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ content: text }),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -94,10 +97,11 @@ export async function measureRuntimeStaticTokens(
   files: ReadonlyArray<{ content: string }>,
   workspacePrompt: string,
   fetchFn?: typeof fetch,
+  modelId?: string,
 ): Promise<number | undefined> {
   if (!baseUrl || files.length === 0) return undefined;
   const text = `${files.map((f) => f.content).join('\n')}\n${workspacePrompt}`;
-  const count = await tryRuntimeTokenCount(text, { baseUrl, fetchFn });
+  const count = await tryRuntimeTokenCount(text, { baseUrl, fetchFn, modelId });
   return count ?? undefined;
 }
 

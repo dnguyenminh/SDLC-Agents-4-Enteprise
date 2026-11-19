@@ -77,7 +77,7 @@ export async function ensureSnapshotChunks(
 
 async function hasChunks(db: QueryDatabaseAdapter, snapshotId: string): Promise<boolean> {
   const row = await db.getAsync<{ c: number }>(`SELECT COUNT(*) AS c FROM code_chunk WHERE snapshot_id = ?`, [snapshotId]);
-  return (row?.c ?? 0) > 0;
+  return Number(row?.c ?? 0) > 0;
 }
 
 /** Insert chunk rows + FTS rows. Caller owns the transaction; errors propagate. */
@@ -96,7 +96,9 @@ async function insertChunks(db: QueryDatabaseAdapter, snapshotId: string, projec
       [rowId, projectId, snapshotId, chunk.symbol_id, chunk.sfr_id, nextIdx,
        chunk.rng[0], chunk.rng[1], `ast:${chunk.id}`, tokenCount],
     );
-    // FTS content = the embedding text ([fp]+[sig]+[doc]+[deps.calls], no body)
+    // FTS content = the embedding text ([fp]+[sig]+[doc]+[deps.calls], no body).
+    // Delete-before-insert works safely on both SQLite FTS5 (no ON CONFLICT) and PostgreSQL.
+    await db.runAsync(`DELETE FROM code_chunk_fts WHERE chunk_id = ?`, [rowId]);
     await db.runAsync(
       `INSERT INTO code_chunk_fts (chunk_id, content) VALUES (?, ?)`,
       [rowId, `${chunk.fp}\n${chunk.sig}\n${chunk.doc ?? ''}${chunk.deps.calls.length ? `\ncalls: ${chunk.deps.calls.join(', ')}` : ''}`],
@@ -110,7 +112,7 @@ export async function embedSnapshotChunks(
   snapshotId: string,
   projectId: string,
   model: EmbedModelConfig,
-  embedFn: (text: string) => Buffer,
+  embedFn: (text: string) => Buffer | Promise<Buffer>,
   sourceLoader?: SourceLoader,
 ): Promise<EmbedStats> {
   const chunkedNow = await ensureSnapshotChunks(db, snapshotId, projectId, sourceLoader);
@@ -124,7 +126,7 @@ export async function embedSnapshotChunks(
   if (reused) return stats(snapshotId, reused, rows, chunkedNow, true);
 
   // Embed (and validate) EVERYTHING before touching the DB: a model failure persists nothing.
-  const vectors = rows.map((r) => checkSize(embedFn(r.content), model.dimensions));
+  const vectors = await embedRows(rows, embedFn, model.dimensions);
   const setId = randomUUID();
   await withTransaction(db, async () => {
     await db.runAsync(
@@ -145,6 +147,17 @@ export async function embedSnapshotChunks(
   return stats(snapshotId, setId, rows, chunkedNow, false);
 }
 
+/** Embed all rows sequentially (CPU/ONNX-safe) and verify every vector length. */
+async function embedRows(
+  rows: ReadonlyArray<{ content: string }>,
+  embedFn: (text: string) => Buffer | Promise<Buffer>,
+  dimensions: number,
+): Promise<Buffer[]> {
+  const out: Buffer[] = [];
+  for (const r of rows) out.push(checkSize(await embedFn(r.content), dimensions));
+  return out;
+}
+
 /** A vector must be exactly dimensions × 4 bytes (float32) — never truncated later. */
 function checkSize(vector: Buffer, dimensions: number): Buffer {
   if (vector.byteLength !== dimensions * 4) {
@@ -161,7 +174,7 @@ async function findCompleteSet(db: QueryDatabaseAdapter, snapshotId: string, m: 
      WHERE es.code_index_snapshot_id = ? AND es.model_key = ? AND es.model_version = ? AND es.preprocessing_version = ?`,
     [snapshotId, m.modelKey, m.modelVersion, m.preprocessingVersion],
   );
-  return row && row.n === chunkCount ? row.id : null;
+  return row && Number(row.n) === chunkCount ? row.id : null;
 }
 
 function stats(snapshotId: string, embeddingSetId: string, rows: Array<{ content: string }>, chunkedNow: boolean, reused: boolean): EmbedStats {

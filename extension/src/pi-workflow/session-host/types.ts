@@ -4,7 +4,12 @@
  */
 import type { NormalizedToolCall } from '../types/executor.types.js';
 import type { PeerToolApprovalHandler, PeerTurnOrigin } from '../peer/types.js';
+import type { EngineResumePayload, EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
+import type { EngineSseEvent } from '../../pi-agent/engine-sse-client.js';
+import type { PatchApprovalGate, StagedPatchExecutionResult, StagedPatchInput } from '../../pi-agent/engine-patch-bridge.js';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
+
+export type { EngineSessionClientConfig, EngineSessionPin, EngineSseEvent };
 
 export interface SessionHostOptions {
   workspaceRoot: string;
@@ -53,6 +58,20 @@ export interface SessionHostOptions {
    * peer-triggered turns. Absent ⇒ peer-turn tool calls are blocked.
    */
   peerApprovalGate?: PeerToolApprovalHandler;
+  /** SA4E-411 Wave 2 (Gap #2): optional backend engine client config for session/run pinning (fail-open). */
+  engineSessionConfig?: EngineSessionClientConfig;
+  /** SA4E-421 (Wave 4): inject compact <scratchpad> format hint even when no engine pin is active. */
+  enableScratchpadHint?: boolean;
+  /** SA4E-421 (Wave 4): opt-in strict mode — fail/abort when a tool call lacks a valid <scratchpad>. */
+  strictScratchpad?: boolean;
+  /** SA4E-411 Wave 5 (Gap #5): subscribe to durable SSE stream when engineSessionConfig + runId exist (default true). */
+  enableEngineSse?: boolean;
+  /** SA4E-411 Wave 5 (Gap #5): callback for durable /api/engine/runs/:runId/events frames. */
+  onEngineEvent?: (event: EngineSseEvent) => void;
+  /** SA4E-411 Wave 5 (Gap #5): callback invoked when SSE_GAP triggers automatic resumeEngineRun(). */
+  onEngineResync?: (payload: EngineResumePayload) => void;
+  /** SA4E-417 (Wave 6A): approval gate for staged patch writes (defaults fail-closed). */
+  patchApprovalGate?: PatchApprovalGate;
 }
 
 /** SA4E-391 multimodal: one image attached to a user turn (pi-ai ImageContent). */
@@ -90,6 +109,10 @@ export interface SessionHost {
     opts?: SessionTurnOptions
   ): Promise<SessionTurnResult>;
   getSessionFile(): string | undefined;
+  /** SA4E-411 Wave 2 (Gap #2): returns the pinned backend engine session/run when available. */
+  getEnginePin?(): EngineSessionPin | undefined;
+  /** SA4E-411 Wave 5 (Gap #5): stage -> approve -> apply/discard patch against /api/engine. */
+  executeStagedPatch?(patchInput: StagedPatchInput, approvalGate: PatchApprovalGate): Promise<StagedPatchExecutionResult>;
   /**
    * Abort the in-flight AgentSession turn (user cancel / turn timeout).
    * The SDK settles aborted runs with stopReason "aborted" — promptTurn

@@ -12,6 +12,8 @@ import type { ModuleRegistry } from '../../modules/ModuleRegistry.js';
 import type { CodeIntelModule } from '../../modules/code-intel/CodeIntelModule.js';
 import { resolveWithinWorkspace } from '../../shared/path-safety.js';
 import type { FileEvent, FileEventsResult } from '../../engine/indexer/types.js';
+import { pruneFileByRelativePath } from '../../engine/indexer/indexer-prune.js';
+import { buildSnapshotFromIndex, type BuildSnapshotResult } from '../../engine/pipeline/snapshot-index-bridge.js';
 import { resolveScope } from './api-index-scope.js';
 
 /** Max events per request to prevent abuse. */
@@ -63,9 +65,52 @@ export async function handleFileEvents(c: Context, registry: ModuleRegistry, log
       else result.skipped++;
     }
 
+    if (result.indexed + result.updated + result.removed > 0) {
+      const snap = await mintIncrementalSnapshot(indexer, scope, logger);
+      if (snap) {
+        result.snapshotId = snap.snapshotId;
+        result.snapshotStatus = snap.status;
+      }
+    }
+
     return c.json(result);
   } catch (err: unknown) {
     return handleError(c, err, logger, 'Error processing file events');
+  }
+}
+
+/** Mint a new immutable V6 snapshot after incremental F2 updates (non-fatal). */
+async function mintIncrementalSnapshot(
+  indexer: any,
+  scope: { projectId: string; workspace: string; displayName?: string },
+  logger: Logger,
+): Promise<BuildSnapshotResult | null> {
+  const adapter = typeof indexer.getAdapter === 'function' ? indexer.getAdapter() : null;
+  if (!adapter) return null;
+  try {
+    const snap = await buildSnapshotFromIndex(adapter, {
+      projectId: scope.projectId, workspace: scope.workspace, displayName: scope.displayName,
+    });
+    logger.info({ snapshotId: snap.snapshotId, status: snap.status, skipped: snap.skipped }, '[index] incremental V6 snapshot published');
+    return snap;
+  } catch (err) {
+    logger.warn({ err, projectId: scope.projectId }, '[index] incremental V6 snapshot skipped (non-fatal)');
+    return null;
+  }
+}
+
+/** Prune deleted file from F2 tables (tenant-scoped, awaited) + workspace mirror. */
+async function removeFileEvent(
+  indexer: any, projectId: string, relPath: string, safePath: string, logger: Logger,
+): Promise<void> {
+  const adapter = typeof indexer.getAdapter === 'function' ? indexer.getAdapter() : null;
+  if (adapter) {
+    await pruneFileByRelativePath(adapter, projectId, relPath, logger);
+  } else if (typeof indexer.removeFile === 'function') {
+    indexer.removeFile(relPath);
+  }
+  if (fs.existsSync(safePath)) {
+    try { fs.unlinkSync(safePath); } catch { /* ignore */ }
   }
 }
 
@@ -80,12 +125,12 @@ async function processFileEvent(
   if (!safePath) return 'rejected';
 
   if (event.type === 'delete') {
-    indexer.removeFile(event.path);
+    await removeFileEvent(indexer, scope.projectId, event.path, safePath, logger);
     return 'removed';
   }
 
   // For add/change: write content if provided, then index
-  if (event.content) {
+  if (typeof event.content === 'string') {
     fs.mkdirSync(path.dirname(safePath), { recursive: true });
     fs.writeFileSync(safePath, event.content, 'utf-8');
   }
@@ -93,7 +138,7 @@ async function processFileEvent(
   try {
     // F-01: pass the already-validated/contained safePath (not the raw event.path)
     // so a symlink submitted in event.path cannot be followed outside the workspace.
-    await indexer.indexSingleFile(safePath, scope.projectId);
+    await indexer.indexSingleFile(safePath, scope.projectId, scope.workspace);
     return event.type === 'add' ? 'indexed' : 'updated';
   } catch (err) {
     logger.warn({ err, file: event.path }, '[index] file-event index failed');

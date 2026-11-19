@@ -159,6 +159,12 @@
       case "chat:hookTriggered":
         S.renderHookBadge(msg.hook);
         break;
+      case "chat:engineEvent":
+        if (S.handleEngineEvent) S.handleEngineEvent(msg);
+        break;
+      case "chat:engineResync":
+        if (S.handleEngineResync) S.handleEngineResync(msg);
+        break;
     }
   });
 })();

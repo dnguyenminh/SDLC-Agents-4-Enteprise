@@ -52,4 +52,24 @@ function buildDefinition(name: CoreAgentToolName): ToolDefinition {
   };
 }
 
-export const CORE_AGENT_TOOL_DEFINITIONS: ToolDefinition[] = CORE_AGENT_TOOL_NAMES.map(buildDefinition);
+/** SA4E-418 — Pinned-snapshot ranked repository map tool (kept separate from 4-tool CORE_TOOL_SCHEMAS budget). */
+export const REPO_MAP_TOOL_DEFINITION: ToolDefinition = {
+  name: 'get_repo_map',
+  description: 'PageRank-ranked compact DSL repository map for the pinned snapshot.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      ...PIN_PROPERTIES,
+      query: { type: 'string', maxLength: 500, description: 'Optional focus query to bias PageRank personalization' },
+      token_budget: { type: 'number', minimum: 100, maximum: 8000, description: 'Max DSL tokens (default 1500)' },
+      symbols_per_file: { type: 'number', minimum: 1, maximum: 20, description: 'Top symbols rendered per file (default 3)' },
+    },
+    required: ['session_id', 'index_snapshot_id'],
+  },
+  category: 'code',
+};
+
+export const CORE_AGENT_TOOL_DEFINITIONS: ToolDefinition[] = [
+  ...CORE_AGENT_TOOL_NAMES.map(buildDefinition),
+  REPO_MAP_TOOL_DEFINITION,
+];

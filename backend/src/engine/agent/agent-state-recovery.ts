@@ -35,21 +35,22 @@ export async function loadRunState(db: QueryDatabaseAdapter, runId: string): Pro
     ? ((await db.getAsync<Record<string, unknown>>(`SELECT * FROM chat_session WHERE id = ?`, [run.chat_session_id as string])) ?? null)
     : null;
   const plans = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM agent_plan WHERE agent_run_id = ? ORDER BY version, rowid`, [runId]);
+    `SELECT * FROM agent_plan WHERE agent_run_id = ? ORDER BY version, id`, [runId]);
   const steps = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM agent_step WHERE agent_run_id = ? ORDER BY step_index, rowid`, [runId]);
+    `SELECT * FROM agent_step WHERE agent_run_id = ? ORDER BY step_index, id`, [runId]);
   const transitions = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM agent_state_transition WHERE agent_run_id = ? ORDER BY rowid`, [runId]);
+    `SELECT * FROM agent_state_transition WHERE agent_run_id = ? ORDER BY at, id`, [runId]);
   const approvals = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM approval_request WHERE agent_run_id = ? ORDER BY rowid`, [runId]);
+    `SELECT * FROM approval_request WHERE agent_run_id = ? ORDER BY decision_time, id`, [runId]);
   const changeSets = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM change_set WHERE agent_run_id = ? ORDER BY rowid`, [runId]);
+    `SELECT * FROM change_set WHERE agent_run_id = ? ORDER BY created_at, id`, [runId]);
   const toolExecutions = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM agent_tool_execution WHERE agent_run_id = ? ORDER BY rowid`, [runId]);
+    `SELECT * FROM agent_tool_execution WHERE agent_run_id = ? ORDER BY started_at, id`, [runId]);
   const evidence = await db.allAsync<Record<string, unknown>>(
-    `SELECT * FROM retrieval_evidence WHERE agent_run_id = ? ORDER BY rowid`, [runId]);
-  const events = await db.allAsync<RunStateSnapshot['events'][number]>(
+    `SELECT * FROM retrieval_evidence WHERE agent_run_id = ? ORDER BY at, id`, [runId]);
+  const rawEvents = await db.allAsync<RunStateSnapshot['events'][number]>(
     `SELECT id, run_seq, type, payload_json, created_at FROM agent_event WHERE agent_run_id = ? ORDER BY run_seq ASC`, [runId]);
+  const events = rawEvents.map((e) => ({ ...e, id: Number(e.id), run_seq: Number(e.run_seq) }));
   return { session, run, plans, steps, transitions, approvals, changeSets, toolExecutions, evidence, events };
 }
 
@@ -99,7 +100,7 @@ function buildContiguityReport(seqs: number[]): EventContiguityReport {
 }
 
 type PlanRow = { id: string; status: string; objective: string; version: number };
-type StepRow = { id: string; plan_id: string | null; step_index: number; status: string; dependency_ids: string | null };
+type StepRow = { id: string; plan_id: string | null; step_index: number; status: string; dependency_ids: string | string[] | null };
 type ApprovalRow = { id: string; decision: string };
 
 /** TDD §4.7 summary: what a restarted agent needs to continue. */
@@ -128,7 +129,11 @@ function currentPlan(plans: PlanRow[]): PlanRow | null {
 
 /** Steps whose dependencies are all finished (DONE or SKIPPED); ids unknown to the plan block. */
 function isRunnable(step: StepRow, byId: Map<string, StepRow>): boolean {
-  const deps: string[] = step.dependency_ids ? (JSON.parse(step.dependency_ids) as string[]) : [];
+  const deps: string[] = Array.isArray(step.dependency_ids)
+    ? step.dependency_ids
+    : typeof step.dependency_ids === 'string' && step.dependency_ids
+      ? (JSON.parse(step.dependency_ids) as string[])
+      : [];
   return deps.every((d) => ['DONE', 'SKIPPED'].includes(byId.get(d)?.status ?? ''));
 }
 

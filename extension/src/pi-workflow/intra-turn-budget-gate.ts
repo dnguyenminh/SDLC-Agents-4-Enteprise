@@ -21,9 +21,11 @@ import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai';
 import { logger } from '../logger';
 import { resolveContextBudget } from '../pi-agent/context-budget-resolver.js';
 import { usableTokensOf } from '../pi-agent/models/ContextBudget.js';
-import { estimateToolSchemaTokens, type LoadoutTool } from '../pi-agent/tool-schema-tokens.js';
+import { type LoadoutTool } from '../pi-agent/tool-schema-tokens.js';
 import { measureLegacyTurnTokens, type LegacyTurnMeasurement, type TurnMessage } from './legacy-turn-governance.js';
 import { compactTranscriptToFit, flattenContent } from './transcript-compaction.js';
+import { evictToolResultsByScore, hasScratchpadOrEvidence } from './transcript-compaction/evidence-compactor.js';
+import { EVICTION_THRESHOLD } from './transcript-compaction/scratchpad-eviction.js';
 import { PiContextBudgetExceededError } from '../pi-agent/budget-gate.js';
 
 /** Input contract for the intra-turn gate (one Agent-loop LLM request). */
@@ -36,6 +38,8 @@ export interface IntraTurnGateInput {
   nCtxDetected?: number;
   /** CHAT-LOOP-CONT: model's max OUTPUT tokens (gateway-reported max_output_tokens / max_completion_tokens). Replaces hardcoded 16384. */
   reserveOutput?: number;
+  /** SA4E-421 (Wave 4): force score-based eviction before FIFO even on >100% non-scratchpad transcripts. */
+  preferScoreEviction?: boolean;
 }
 
 /** Gate outcome handed to the provider boundary. */
@@ -44,8 +48,12 @@ export interface IntraTurnGateResult {
   messages: Message[];
   /** Total estimated request tokens after the gate. */
   totalTokens: number;
-  /** True when the transcript was compacted (trimmed/compressed). */
+  /** True when the transcript was compacted (evicted/trimmed/compressed). */
   compacted: boolean;
+  /** SA4E-421 (Wave 4): number of tool results tombstoned by proactive score eviction. */
+  evictedCount?: number;
+  /** SA4E-421 (Wave 4): toolCallIds preserved via scratchpad/inUse exemption. */
+  preservedIds?: string[];
 }
 
 /** Adapts a pi-ai tool declaration to the OI-4 schema estimator. */
@@ -83,35 +91,57 @@ export function measureIntraTurnRequest(input: IntraTurnGateInput): LegacyTurnMe
   });
 }
 
+/** Decide whether SA4E-421 score-based eviction runs ahead of FIFO compaction. */
+function shouldRunScoreEviction(
+  input: IntraTurnGateInput, measured: LegacyTurnMeasurement, usable: number, historyBudget: number
+): boolean {
+  if (measured.historyTokens <= historyBudget * EVICTION_THRESHOLD) return false;
+  if (measured.totalTokens <= usable) return true;
+  return Boolean(input.preferScoreEviction) || hasScratchpadOrEvidence(input.messages);
+}
+
+/** Proactive score-based eviction at >75% historyBudget (SA4E-421 Wave 4 + DEFECT-LIVE-04 / CHAT16K-04). */
+function tryProactiveEviction(
+  input: IntraTurnGateInput, measured: LegacyTurnMeasurement, usable: number, historyBudget: number
+): { messages: Message[]; measured: LegacyTurnMeasurement; evictedCount: number; prunedCount: number; truncatedCount: number; preservedIds: string[] } {
+  const base = { messages: [...input.messages], measured, evictedCount: 0, prunedCount: 0, truncatedCount: 0, preservedIds: [] as string[] };
+  if (!shouldRunScoreEviction(input, measured, usable, historyBudget)) return base;
+  const ev = evictToolResultsByScore(input.messages, historyBudget);
+  const prunedCount = ev.prunedCount ?? 0;
+  const truncatedCount = ev.truncatedCount ?? 0;
+  if (ev.evictedCount === 0 && prunedCount === 0 && truncatedCount === 0) return base;
+  const nextMeasured = measureIntraTurnRequest({ ...input, messages: ev.messages });
+  logger.info('PI_EVIDENCE_EVICTED', {
+    modelId: input.modelId, evictedCount: ev.evictedCount, prunedCount, truncatedCount,
+    tokensBefore: ev.tokensBefore, tokensAfter: ev.tokensAfter, preservedIds: ev.preservedIds,
+  });
+  return { messages: ev.messages, measured: nextMeasured, evictedCount: ev.evictedCount, prunedCount, truncatedCount, preservedIds: ev.preservedIds };
+}
+
 /**
- * Gates ONE intra-turn LLM request: resolve the budget (BR-01 chain), measure
- * the full request, compact the transcript when over the usable budget, and
- * REJECT when it still cannot fit (BR-09).
- *
- * @throws PiContextBudgetExceededError when even a fully-compacted request
- * exceeds the usable budget — the Agent loop turns the throw into a failed
- * assistant message (stopReason 'error'), surfacing the actionable message
- * instead of the provider's raw 400.
+ * Gates ONE intra-turn LLM request: resolve budget, run proactive score-based
+ * eviction at >75% historyBudget, fall back to FIFO compaction if still >usable,
+ * and REJECT with PiContextBudgetExceededError when it still cannot fit (BR-09).
  */
 export function governIntraTurnRequest(input: IntraTurnGateInput): IntraTurnGateResult {
-  const budget = resolveContextBudget({
-    modelId: input.modelId,
-    nCtxDetected: input.nCtxDetected,
-    // CHAT-LOOP-CONT: pass gateway-reported maxOutputTokens as output reserve.
-    reserveOutput: input.reserveOutput,
-  });
+  const budget = resolveContextBudget({ modelId: input.modelId, nCtxDetected: input.nCtxDetected, reserveOutput: input.reserveOutput });
   const usable = usableTokensOf(budget);
   const measured = measureIntraTurnRequest(input);
-  if (measured.totalTokens <= usable) {
-    return { messages: [...input.messages], totalTokens: measured.totalTokens, compacted: false };
+  const historyBudget = Math.max(0, usable - (measured.systemTokens + measured.toolSchemaTokens));
+  const ev = tryProactiveEviction(input, measured, usable, historyBudget);
+  if (ev.measured.totalTokens <= usable) {
+    if (ev.evictedCount > 0 || ev.prunedCount > 0 || ev.truncatedCount > 0) {
+      logCompaction(input.modelId, budget.nCtx, usable, ev.messages.length, ev.measured.totalTokens);
+      return { messages: ev.messages, totalTokens: ev.measured.totalTokens, compacted: true, evictedCount: ev.evictedCount, preservedIds: ev.preservedIds };
+    }
+    return { messages: ev.messages, totalTokens: ev.measured.totalTokens, compacted: false };
   }
-  const fixed = measured.systemTokens + measured.toolSchemaTokens;
-  const historyBudget = Math.max(0, usable - fixed);
-  const compacted = compactTranscriptToFit(input.messages, historyBudget);
+  const compacted = compactTranscriptToFit(ev.messages, historyBudget);
   const remeasured = measureIntraTurnRequest({ ...input, messages: compacted.messages });
   logCompaction(input.modelId, budget.nCtx, usable, compacted.messages.length, remeasured.totalTokens);
   rejectIfUnfitting(input, compacted.messages, remeasured.totalTokens, measured.totalTokens, usable, budget.nCtx);
-  return { messages: compacted.messages, totalTokens: remeasured.totalTokens, compacted: true };
+  const meta = ev.evictedCount > 0 ? { evictedCount: ev.evictedCount, preservedIds: ev.preservedIds } : {};
+  return { messages: compacted.messages, totalTokens: remeasured.totalTokens, compacted: true, ...meta };
 }
 
 /** Compaction observability — same event + shape as the turn-start gate. */

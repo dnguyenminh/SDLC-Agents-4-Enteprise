@@ -12,7 +12,20 @@ import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { SnapshotRetrievalService } from '../../retrieval/snapshot-retrieval.js';
 import { CoreAgentTools } from '../core-tools.js';
 import { createWorkspaceSourceLoader } from '../workspace-source-loader.js';
+import { SandboxViolationError } from '../../security/sandbox.js';
 import { makeRetrievalDb, P } from '../../retrieval/__tests__/retrieval-fixtures.js';
+
+/** Windows sandboxes may forbid creating junctions (EPERM/EACCES); returns false only on permission denial. */
+function tryCreateJunction(target: string, link: string): boolean {
+  try {
+    fs.symlinkSync(target, link, 'junction');
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'EPERM' || code === 'EACCES') return false;
+    throw err;
+  }
+}
 
 const PIN = { repository_id: 'r1', commit_id: 'c1', index_snapshot_id: 'S1' };
 
@@ -70,9 +83,19 @@ describe('SEC-06 workspace source loader', () => {
     expect(await createWorkspaceSourceLoader(ws)('src/ok.ts')).toBe('const ok = 1;');
   });
 
-  it('refuses a directory junction/symlink that points outside the workspace', async () => {
-    fs.symlinkSync(outside, path.join(ws, 'linkdir'), 'junction'); // works without admin on Windows
+  it('refuses a directory junction/symlink that points outside the workspace', async (ctx) => {
+    if (!tryCreateJunction(outside, path.join(ws, 'linkdir'))) {
+      ctx.skip(); // Restricted Windows sandbox blocks fs.symlinkSync(..., 'junction') with EPERM
+    }
     await expect(createWorkspaceSourceLoader(ws)('linkdir/leak.txt')).rejects.toThrow(/PATH_OUTSIDE_WORKSPACE/);
+  });
+
+  it('always translates SYMLINK_ESCAPE_FORBIDDEN from resolver to PATH_OUTSIDE_WORKSPACE (sandbox-safe SEC-06)', async () => {
+    const rejectingResolver = (_root: string, rel: string): string => {
+      throw new SandboxViolationError('SYMLINK_ESCAPE_FORBIDDEN', rel);
+    };
+    const load = createWorkspaceSourceLoader(ws, rejectingResolver);
+    await expect(load('linkdir/leak.txt')).rejects.toThrow(/PATH_OUTSIDE_WORKSPACE.*SYMLINK_ESCAPE_FORBIDDEN/);
   });
 
   it('refuses traversal and absolute paths', async () => {

@@ -11,6 +11,8 @@
 
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import pino from 'pino';
+import { afterCommit } from '../db/tx.js';
+import { emitRunEvent } from './sse-live-hub.js';
 
 const logger = pino({ name: 'agent-event-log' });
 
@@ -49,17 +51,25 @@ export class AgentEventLog {
    * V8 trigger; the row is located by THIS statement's lastInsertRowid, never
    * by MAX(): a concurrent writer could otherwise hand us someone else's value.
    */
-  async append(runId: string, projectId: string, type: string, payload?: unknown): Promise<number> {
+  async append(
+    runId: string,
+    projectId: string,
+    type: string,
+    payload?: unknown,
+    opts?: { emit?: boolean },
+  ): Promise<number> {
     const json = payload === undefined ? null : assertReferenceOnly(payload);
     const res = await this.db.runAsync(
       `INSERT INTO agent_event (project_id, agent_run_id, type, payload_json) VALUES (?, ?, ?, ?)`,
       [projectId, runId, type, json],
     );
-    const row = await this.db.getAsync<{ run_seq: number }>(
-      `SELECT run_seq FROM agent_event WHERE id = ?`,
+    const raw = await this.db.getAsync<AgentEventRow>(
+      `SELECT id, run_seq, agent_run_id, type, payload_json, created_at FROM agent_event WHERE id = ?`,
       [Number(res.lastInsertRowid)],
     );
-    if (!row) throw new Error(`AGENT_EVENT_NOT_READABLE: ${runId}/${type}`);
+    if (!raw) throw new Error(`AGENT_EVENT_NOT_READABLE: ${runId}/${type}`);
+    const row: AgentEventRow = { ...raw, id: Number(raw.id), run_seq: Number(raw.run_seq) };
+    if (opts?.emit !== false) afterCommit(this.db, () => emitRunEvent(runId, row));
     logger.debug({ runId, runSeq: row.run_seq, type }, '[agent-event] appended (durable before publish)');
     return row.run_seq;
   }
@@ -72,10 +82,11 @@ export class AgentEventLog {
   async replay(runId: string, afterSeq = 0, projectId?: string): Promise<AgentEventRow[]> {
     const scope = projectId === undefined ? '' : ' AND project_id = ?';
     const params = projectId === undefined ? [runId, afterSeq] : [runId, afterSeq, projectId];
-    return this.db.allAsync<AgentEventRow>(
+    const rows = await this.db.allAsync<AgentEventRow>(
       `SELECT id, run_seq, agent_run_id, type, payload_json, created_at
        FROM agent_event WHERE agent_run_id = ? AND run_seq > ?${scope} ORDER BY run_seq ASC`,
       params,
     );
+    return rows.map((r) => ({ ...r, id: Number(r.id), run_seq: Number(r.run_seq) }));
   }
 }

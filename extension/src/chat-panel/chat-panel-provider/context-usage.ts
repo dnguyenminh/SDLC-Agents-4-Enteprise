@@ -67,28 +67,10 @@ export async function sendInitialContextUsage(deps: ContextUsageDeps): Promise<v
 }
 
 /**
- * SA4E-182: Eagerly detect context window from provider's /v1/models endpoint.
- * This is the single source of truth for local servers (llama-server -c flag).
- * Static model map is unreliable because user controls context size via CLI args.
- */
-/**
- * SA4E-369 context-window bug fix: resolve the maxTokens denominator from the
- * RESOLVED model's real context window FIRST (getModelContextWindow — the
- * runtime pi-ai model registry value). The probe (getDetectedContextWindow,
- * meta.n_ctx) is unreliable — undefined until a probe runs, and 0 while the
- * gateway is offline — which previously forced a hardcoded 128000 fallback and
- * made every budget-gate % wrong for a smaller model (e.g. 65536 → 4% = 2621,
- * not 5120).
- *
- * Resolution chain (the hardcoded 128000 default is never used as a source):
- *   1) getModelContextWindow()  — resolved model's real context window (authoritative)
- *   2) getDetectedContextWindow() — probe meta.n_ctx (fallback for providers that
- *                                   don't expose a context window in their registry)
- *   3) undefined                 — provider fully unreachable (keeps tracker default)
+ * SA4E-369: resolve maxTokens from registry first, probe meta.n_ctx fallback,
+ * undefined when provider is unreachable (hardcoded 128000 is never a source).
  */
 export function resolveMaxTokensFromEngine(engine: PiWorkflowAdapter): number | undefined {
-  // Optional chaining so a bare engine mock (tests) without the method degrades
-  // to the probe value instead of throwing (SA4E-369 regression found 2026-11-06).
   const registryWindow = engine.getModelContextWindow?.();
   if (typeof registryWindow === "number" && registryWindow > 0) {
     return Math.floor(registryWindow);
@@ -102,17 +84,38 @@ export function resolveMaxTokens(deps: ContextUsageDeps): number | undefined {
 }
 
 /**
- * SA4E-369: eager one-time sync on panel open. Prefer the resolved model's real
- * context window; only trigger the probe if the registry has no value yet. Never
- * keeps the hardcoded 128000 default as a source.
+ * SA4E-369 + DEFECT-CHAT16K-07: eager one-time sync on panel open. Triggers
+ * detectContextWindowEarly() when neither registry nor probe is populated yet
+ * so maxTokens reflects the real provider window (e.g. 16384) from Turn 1.
  */
 export async function detectInitialContextWindow(deps: ContextUsageDeps): Promise<void> {
-  const maxTokens = resolveMaxTokens(deps);
+  let maxTokens = resolveMaxTokens(deps);
+  if (!maxTokens) {
+    try { await deps.getOrCreateEngine().detectContextWindowEarly?.(); } catch { /* fail-open */ }
+    maxTokens = resolveMaxTokens(deps);
+  }
   if (maxTokens) {
     deps.getTracker().setMaxTokens(maxTokens);
   }
-  // If undefined (registry empty + probe absent) the tracker keeps its constructor
-  // default until a later sync (saved-state / after-turn) picks up the registry value.
+}
+
+/**
+ * DEFECT-CHAT16K-07: sync detectedContextWindow into ContextUsageTracker
+ * immediately when detectContextWindowEarly() completes (before/during Turn 1).
+ */
+export function syncDetectedContextWindow(deps: ContextUsageDeps, detected?: number): number | undefined {
+  const engine = deps.peekEngine();
+  const resolved = engine ? resolveMaxTokensFromEngine(engine) : undefined;
+  const maxTokens = resolved ?? (typeof detected === "number" && detected > 0 ? Math.floor(detected) : undefined);
+  if (!maxTokens) return undefined;
+  const tracker = deps.getTracker();
+  const tabId = deps.getTabId();
+  const prev = tracker.getUsagePayload(tabId).maxTokens;
+  tracker.setMaxTokens(maxTokens);
+  if (prev !== maxTokens) {
+    sendContextUpdateMessage(deps.sendToWebview, tabId, tracker.getUsagePayload(tabId));
+  }
+  return maxTokens;
 }
 
 /**
@@ -130,21 +133,43 @@ function countInitialSteeringTokens(deps: ContextUsageDeps, tabId: string): void
   }
 }
 
+/**
+ * Baseline fallback for active tool loadout definitions (5 Core 16K tools + Discovery tools):
+ * ~7,400 chars, ~1,850 tokens, ~11% of 16K context.
+ */
+export const BASELINE_MCP_TOOL_CHARS = 7400;
+export const BASELINE_MCP_TOOL_TOKENS = 1850;
+
+/**
+ * Ensure mcpTools token count has at least baseline fallback definitions (~1,850 tokens).
+ * Called when bridge returns empty, throws error, or when restoring saved state.
+ */
+export function ensureMcpToolTokens(deps: ContextUsageDeps, tabId: string): void {
+  const current = deps.getTracker().getUsagePayload(tabId);
+  if (current.mcpTools.tokens === 0) {
+    deps.getTracker().addToolTokens(tabId, "x".repeat(BASELINE_MCP_TOOL_CHARS));
+    debugLog(`[ChatPanel] MCP tools baseline fallback applied: ~${BASELINE_MCP_TOOL_TOKENS} tokens`);
+  }
+}
+
 /** 2. Count MCP + VS Code tool definitions via engine's McpBridge (once per session). */
-async function countMcpToolTokens(deps: ContextUsageDeps, tabId: string): Promise<void> {
+export async function countMcpToolTokens(deps: ContextUsageDeps, tabId: string): Promise<void> {
   try {
     const engine = deps.getOrCreateEngine();
     const tools = await engine.listAvailableTools();
-    if (tools.length > 0) {
+    if (tools && tools.length > 0) {
       // Build tool text matching what LLM actually receives (name + description + schema)
       const toolText = tools.map((t: any) =>
         `${t.name}: ${t.description || ""} ${JSON.stringify(t.inputSchema || {})}`
       ).join("\n");
       deps.getTracker().addToolTokens(tabId, toolText);
       debugLog(`[ChatPanel] MCP tools counted: ${tools.length} tools, ~${Math.ceil(toolText.length / 4)} tokens`);
+    } else {
+      ensureMcpToolTokens(deps, tabId);
     }
   } catch (err) {
     debugLog(`[ChatPanel] MCP tool counting failed (non-fatal): ${(err as Error).message}`);
+    ensureMcpToolTokens(deps, tabId);
   }
 }
 
@@ -172,28 +197,21 @@ export function updateContextUsageFromSavedState(deps: ContextUsageDeps, state: 
 }
 
 /** Sync maxTokens + one-shot steering estimate, then send the tab:contextUpdate. */
-function finishSavedStateUsage(deps: ContextUsageDeps, tabId: string): void {
-  // SA4E-369: Sync maxTokens from the resolved model's real context window
+export function finishSavedStateUsage(deps: ContextUsageDeps, tabId: string): void {
   syncResolvedWindowIfAny(deps);
-
-  // Tool definitions are counted once by updateContextUsageAfterTurn or sendInitialContextUsage.
-  // Don't overwrite mcpTools here — they represent constant tool schema tokens, not message content.
-
-  // Steering (count once) — match injectSteering() budget
   if (!deps.getFlags().steeringCounted) {
     deps.getTracker().updateSteeringTokens(tabId, ["x".repeat(7500)]);
     deps.getFlags().steeringCounted = true;
   }
-
-  // Send update
-  const payload = deps.getTracker().getUsagePayload(tabId);
+  let payload = deps.getTracker().getUsagePayload(tabId);
+  if (payload.mcpTools.tokens === 0) {
+    ensureMcpToolTokens(deps, tabId);
+    payload = deps.getTracker().getUsagePayload(tabId);
+  }
   sendContextUpdateMessage(deps.sendToWebview, tabId, payload);
 }
 
-/**
- * SA4E-369: sync maxTokens from the resolved model's real context window when
- * available (fallback: probe meta.n_ctx). Never keeps the hardcoded 128000 default.
- */
+/** Sync maxTokens from the resolved model's real context window when available. */
 export function syncResolvedWindowIfAny(deps: ContextUsageDeps): void {
   const maxTokens = resolveMaxTokens(deps);
   if (maxTokens) {

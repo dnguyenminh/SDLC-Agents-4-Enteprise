@@ -21,8 +21,11 @@ import type { RemoteCheckpointerStore } from '../checkpointer-adapter.js';
 import { debugLog, debugError } from '../../debug-logger';
 import * as vscode from 'vscode';
 import { readAgentInfos, parseAgentFrontmatter } from '../../chat-panel/ChatStateManager/fs-helpers.js';
-import { ensureSessionHost, evictSessionHost } from '../session-host/registry.js';
-import type { SessionHostOptions } from '../session-host/types.js';
+import { ensureSessionHost, evictSessionHost, getSessionHostEnginePin } from '../session-host/registry.js';
+import { buildEngineSessionConfig } from '../session-host/engine-pin.js';
+import type { EngineSessionClientConfig, EngineSessionPin, SessionHostOptions } from '../session-host/types.js';
+import type { EngineResumePayload } from '../../pi-agent/engine-session-client.js';
+import { EngineRunLifecycleTracker } from './engine-lifecycle.js';
 import { peerApprovalGateOrUndefined } from '../peer/runtime.js';
 import { join } from 'node:path';
 
@@ -35,6 +38,10 @@ interface AdapterOptions {
   secrets?: vscode.SecretStorage;
   /** DI: shared Models registry (tests inject the faux provider here). */
   models?: import('@earendil-works/pi-ai').MutableModels;
+  /** SA4E-411 Wave 2: optional engine session/run pinning config (fail-open). */
+  engineSessionConfig?: EngineSessionClientConfig;
+  /** DEFECT-CHAT16K-07: notified as soon as detectContextWindowEarly() resolves a window. */
+  onContextWindowDetected?: (windowSize: number) => void;
 }
 
 /**
@@ -49,6 +56,8 @@ export class AdapterCore {
   protected readonly onEvent: (msg: ChatExtToWebviewMessage) => void;
   /** SA4E-333: workspace root — was dropped at this boundary, now stored. */
   protected readonly workspaceRoot: string;
+  protected readonly engineSessionConfig?: EngineSessionClientConfig;
+  protected readonly onContextWindowDetected?: (windowSize: number) => void;
   protected llmProvider?: LlmProvider;
   protected secrets?: vscode.SecretStorage;
   protected contextProbeState: ContextProbeState = { probeDone: false };
@@ -79,6 +88,7 @@ export class AdapterCore {
   };
   public readonly approvalGate: ToolApprovalGate;
   public readonly commandPatternMatcher: CommandPatternMatcher;
+  protected readonly engineLifecycle: EngineRunLifecycleTracker;
   /** Fix J: live Autopilot/Supervised mode — read by the gate handler per request. */
   protected autopilotMode: AutopilotMode = 'autopilot';
 
@@ -93,12 +103,20 @@ export class AdapterCore {
   constructor(opts: AdapterOptions) {
     this.onEvent = opts.onEvent;
     this.workspaceRoot = opts.workspaceRoot;
+    this.engineSessionConfig = buildEngineSessionConfig(opts.mcpManager, opts.engineSessionConfig);
+    this.onContextWindowDetected = opts.onContextWindowDetected;
     this.llmProvider = opts.llmProvider;
     this.secrets = opts.secrets;
     this.mcpBridge = new McpBridge(opts.mcpManager);
     this.streamHandler = new StreamHandler((msg) => this.onEvent(msg));
     this.commandPatternMatcher = new CommandPatternMatcher();
     this.approvalGate = new ToolApprovalGate();
+    this.engineLifecycle = new EngineRunLifecycleTracker({
+      engineSessionConfig: this.engineSessionConfig,
+      onEvent: (msg) => this.onEvent(msg),
+      approvalGate: this.approvalGate,
+      getMode: () => this.autopilotMode,
+    });
 
     // SEC-289-03 + Fix J (§5d): mode-aware gate handler. Autopilot auto-approves
     // non-destructive tools (bash/write/edit); Supervised (and destructive ops
@@ -173,6 +191,10 @@ export class AdapterCore {
 
   async detectContextWindowEarly(): Promise<void> {
     await detectContextWindowEarlyHelper(this.llmProvider, this.contextProbeState);
+    const detected = this.getDetectedContextWindow();
+    if (typeof detected === 'number' && detected > 0) {
+      try { this.onContextWindowDetected?.(detected); } catch { /* non-fatal */ }
+    }
   }
 
   getDetectedContextWindow(): number | undefined {
@@ -187,6 +209,16 @@ export class AdapterCore {
   /** SA4E-370 S3: active tab id for per-tab session/context isolation. */
   getActiveTabId(): string {
     return this.store.activeTab;
+  }
+
+  /** SA4E-411 Wave 2 (Gap #2): delegate to cached SessionHost for pinned engine session/run. */
+  getEnginePin(threadId?: string): Promise<EngineSessionPin | undefined> {
+    return getSessionHostEnginePin(this.workspaceRoot, threadId || this.store.activeTab || 'CHAT');
+  }
+
+  /** SA4E-423/425 (Wave 6A): resume durable engine run for a thread and emit ResumeSummary to UI. */
+  resumeEngineRunForThread(threadId: string, runId?: string): Promise<EngineResumePayload | undefined> {
+    return this.engineLifecycle.resumeEngineRunForThread(threadId, runId);
   }
 
   async handleApproval(_decision: string, _feedback?: string): Promise<void> {}
@@ -313,6 +345,8 @@ export class AdapterCore {
         // SA4E-369 S-02 (a): user-path host creation carries the fail-closed
         // peer approval gate too (first-winner cache — see trySessionTurn).
         peerApprovalGate: peerApprovalGateOrUndefined(),
+        engineSessionConfig: this.engineSessionConfig,
+        ...this.engineLifecycle.buildHostCallbacks(tabId),
       };
       await ensureSessionHost(hostOpts);
 
@@ -360,6 +394,7 @@ export class AdapterCore {
     this.store.setActiveTabPipelineStatus('CANCELLED');
     const tabId = this.store.activeTab;
     if (tabId) {
+      void this.engineLifecycle.finishTabRun(tabId, 'CANCELLED', 'cancelled by user');
       void import('../session-host/registry.js').then(m => m.abortSessionHost(this.workspaceRoot, tabId)).catch(() => {});
     }
     // Release the single-flight turn chain even when the host abort cannot
@@ -372,6 +407,7 @@ export class AdapterCore {
   }
 
   dispose(): void {
+    void this.engineLifecycle.finishAllRuns('COMPLETED', 'adapter disposed');
     this.approvalGate.dispose();
     try { this.streamHandler.dispose(); } catch (err) { debugLog(`[PiWorkflowAdapter] streamHandler dispose: ${(err as Error).message}`); }
     this.store.clear();

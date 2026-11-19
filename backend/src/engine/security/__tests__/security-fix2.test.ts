@@ -8,7 +8,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { PatchProtocol, sha256Hex, EMPTY_HASH, type PatchIo } from '../patch-protocol.js';
-import { buildArgVector, SandboxViolationError } from '../sandbox.js';
+import { buildArgVector, resolveWorkspacePath, SandboxViolationError } from '../sandbox.js';
 import { validateToolArgs } from '../tool-schemas.js';
 
 function makeIo(workspaceRoot: string): PatchIo {
@@ -30,6 +30,25 @@ function tryFileSymlink(target: string, link: string): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Create a genuinely dangling directory junction on Windows:
+ * mkdir target → bind junction to it → remove target (junction now dangles).
+ * Returns false only when the sandbox forbids creating junctions (EPERM/EACCES).
+ */
+function tryDanglingJunction(target: string, link: string): boolean {
+  fs.mkdirSync(target, { recursive: true });
+  try {
+    fs.symlinkSync(target, link, 'junction');
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'EPERM' || code === 'EACCES') return false;
+    throw err;
+  } finally {
+    fs.rmSync(target, { recursive: true, force: true });
   }
 }
 
@@ -55,13 +74,20 @@ describe('SEC-01 dangling symlink on creation patch', () => {
     expect(fs.existsSync(target)).toBe(false);
   });
 
-  it('refuses a dangling directory junction used as the target entry (runs without privilege)', async () => {
+  it('refuses a dangling directory junction used as the target entry (runs without privilege)', async (ctx) => {
     const dangling = path.join(outside, 'does-not-exist');
-    fs.symlinkSync(dangling, path.join(ws, 'link'), 'junction'); // existsSync(link) === false
+    if (!tryDanglingJunction(dangling, path.join(ws, 'link'))) {
+      ctx.skip(); // Restricted Windows sandbox blocks fs.symlinkSync(..., 'junction') with EPERM
+    }
     const r = await new PatchProtocol(makeIo(ws)).validateAndApply(creation('link'));
     expect(r.applied).toBe(false);
     expect(r.rejected).toBe('SYMLINK_ESCAPE_FORBIDDEN');
     expect(fs.existsSync(dangling)).toBe(false);
+  });
+
+  it('resolveWorkspacePath fails closed with SYMLINK_ESCAPE_FORBIDDEN on unresolvable targets (sandbox-safe SEC-01)', () => {
+    expect(() => resolveWorkspacePath(ws, 'missing-target')).toThrow(SandboxViolationError);
+    expect(() => resolveWorkspacePath(ws, 'missing-target')).toThrow(/SYMLINK_ESCAPE_FORBIDDEN/);
   });
 
   it('refuses a self-referencing (loop) symlink', async (ctx) => {

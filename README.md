@@ -17,7 +17,7 @@ npx sdlc-agent-4-enterprise-server
 ```bash
 cd extension
 npm ci && npm run esbuild && npx vsce package --no-dependencies
-kiro --install-extension sdlc-agents-4-enterprise-1.55.21.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.55.24.vsix
 ```
 
 ### 3. Use
@@ -65,6 +65,18 @@ MIT
 ---
 
 ## Changelog
+
+### v1.55.24 (2026-11-19)
+**SA4E-411 — Code Agent 16K Deterministic Code Intelligence + SDLC CHAT OpenCode TUI Dialog & Context Popover**
+- 🧠 **Code Agent 16K Architecture (SA4E-412..429)** — Trọn bộ 18 child stories: SQLite per-workspace embedded index.db (WAL mode), V6 dual-dialect additive migration (29 tables), 10-stage dependency-before-semantic indexing pipeline, snapshot-scoped retrieval, PageRank repo map (~1,500 tokens), 4 Core Tools (`search_symbols`, `get_file_skeleton`, `read_code_block`, `query_call_graph`) với session pinning, structured scratchpad + S_evict eviction, runtime token budget với real tokenizer, staged patch protocol (Stage → Approve → Apply), SSE durable event log (Last-Event-ID replay), API pin guard, state recovery (`summarizeForResume`).
+- 💬 **SDLC CHAT OpenCode TUI Interface** — Cải tiến toàn diện UX trên Kiro:
+  - Sidebar cố định bên phải (`#oc-sidebar`, width 200px) chứa token metrics và danh sách MCP Server trong layout flex-row.
+  - OpenCode TUI MCP Server modal dialog chuẩn terminal: nền tối, monospace, search filter realtime, active row màu cam hổ phách (`#f59e0b`) với chữ đen đậm cho server đã kết nối (`code-intel` & `Connected ✓`), phím tắt `Esc` đóng modal, `Space` toggle disconnect.
+  - Context Details popover 4 dòng tối giản căn đều (Model Window, System Baseline, Session Turns, Remaining Budget), loại bỏ hoàn toàn thanh progress bar và văn bản dư thừa.
+  - Baseline MCP tool tokens tính toán tức thời (~1,850 tok / ~11% trên cửa sổ 16K).
+- 🧪 **UAT & Test Gates Verification** — 27/27 Live E2E IT PASS, 12/12 Live Kiro Commands PASS, 4/4 Live Hard-16K Turns PASS với 0 context overflow (max 11,664 tok << 16,384), 65 files · 378 PASS / 0 FAIL trên 3 root gates (`test:ac`, `test:token`, `test:regression`) và Live PG 16.13 IT.
+- 📦 **Artifacts** — VSIX `extension/sdlc-agents-4-enterprise-1.55.24.vsix` (`9,665,340` bytes, SHA256 `255a68ec95a6dbb7d0bcd6947cf14353e9b16652d75c539555914dee6bfa697d`).
+- 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.24`.
 
 ### v1.55.21 (2026-11-15)
 **CI & Docs stabilization + SA4E-393 UG Writing Standard**

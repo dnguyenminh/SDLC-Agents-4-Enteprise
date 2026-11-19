@@ -77,4 +77,6 @@ export interface FileEventsResult {
   skipped: number;
   rejected: string[];
   projectId: string;
+  snapshotId?: string;
+  snapshotStatus?: 'READY' | 'FAILED';
 }

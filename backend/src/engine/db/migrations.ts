@@ -61,7 +61,7 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   const current = await getCurrentVersion(db);
   const pending = MIGRATIONS.filter(m => m.version > current);
 
-  if (pending.length === 0 && current >= 8) {
+  if (pending.length === 0 && current >= 8 && await hasV6ThroughV8Tables(db)) {
     logger.error('[migrations] Schema up to date');
     return;
   }
@@ -96,16 +96,16 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   }
 
   // Run V6 16K data model (SA4E-413) — additive snapshot/revision tables
-  if (current < 6) {
+  if (current < 6 || !(await hasTable(db, 'chat_session'))) {
     await applyMigrationV6(db);
   }
 
   // Run V7 (SA4E-411 DEV-FIX-1) — agent_event / nullable sfr_id for DBs already at v6 + trigger hardening
-  if (current < 7) {
+  if (current < 7 || !(await hasTable(db, 'agent_event'))) {
     await applyMigrationV7(db);
   }
   // SA4E-411 DEV-FIX-2: per-run SSE event sequence (agent_event.run_seq)
-  if (current < 8) {
+  if (current < 8 || !(await hasTable(db, 'staged_patch'))) {
     await applyMigrationV8(db);
   }
 
@@ -172,6 +172,15 @@ export async function ensureBodyEmbeddingsUpsertIndex(db: QueryDatabaseAdapter):
      ON body_embeddings(project_id, symbol_id, chunk_index)`,
   );
   logger.error('[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index');
+}
+
+async function hasTable(db: QueryDatabaseAdapter, name: string): Promise<boolean> {
+  const row = await db.getAsync<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [name]);
+  return row?.name === name;
+}
+
+async function hasV6ThroughV8Tables(db: QueryDatabaseAdapter): Promise<boolean> {
+  return (await hasTable(db, 'chat_session')) && (await hasTable(db, 'agent_event')) && (await hasTable(db, 'staged_patch'));
 }
 
 /** True when a unique index over exactly (project_id, symbol_id, chunk_index) exists. */

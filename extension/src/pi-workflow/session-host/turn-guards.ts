@@ -18,6 +18,7 @@
  * re-run it against the LLM (double execution).
  */
 import { extractToolResultText, type ToolLiveEvent } from '../pi-event-mapper.js';
+import { assertScratchpadBeforeToolCall, ScratchpadError } from '../transcript-compaction/scratchpad-eviction.js';
 import { logger } from '../../logger.js';
 
 /** Per-turn streaming callbacks (token / live tool event / reasoning deltas). */
@@ -89,6 +90,81 @@ export function createTruncationGuard(session: unknown, hooks: SessionTurnHooks)
       total++;
       if (consecutive >= MAX_CONSECUTIVE_TRUNCATIONS) trip(`${consecutive} consecutive`);
       else if (total >= MAX_TOTAL_TRUNCATIONS) trip(`${total} total`);
+    },
+  };
+}
+
+export interface ScratchpadGuardOptions {
+  strict?: boolean;
+  session?: unknown;
+}
+
+export interface ScratchpadGuard {
+  observe(event: unknown): void;
+}
+
+function extractAssistantToolInfo(msg: unknown): { text: string; toolNames: string[] } | null {
+  if (!msg || typeof msg !== 'object') return null;
+  const m = msg as { role?: unknown; content?: unknown };
+  if (m.role !== 'assistant' || !Array.isArray(m.content)) return null;
+  const texts: string[] = [];
+  const toolNames: string[] = [];
+  for (const b of m.content) {
+    const blk = b as { type?: unknown; text?: unknown; name?: unknown };
+    if (blk?.type === 'text' && typeof blk.text === 'string') texts.push(blk.text);
+    else if (blk?.type === 'toolCall' && typeof blk.name === 'string') toolNames.push(blk.name);
+  }
+  return { text: texts.join('\n'), toolNames };
+}
+
+function verifyScratchpad(text: string, meta: Record<string, unknown>, strict: boolean, session?: unknown): void {
+  try {
+    assertScratchpadBeforeToolCall(text);
+  } catch (err) {
+    const reason = err instanceof ScratchpadError ? err.reason : String(err);
+    logger.warn('PI_SCRATCHPAD_MISSING', { ...meta, reason });
+    if (strict) {
+      try { void (session as { abort?: () => Promise<void> })?.abort?.(); } catch { /* best-effort */ }
+      throw err;
+    }
+  }
+}
+
+interface ScratchpadState { text: string; checked: boolean; pending: number; }
+
+function stepScratchpadState(state: ScratchpadState, e: Record<string, unknown>, strict: boolean, session?: unknown): void {
+  if (e.type === 'message_start') { state.text = ''; state.checked = false; state.pending = 0; return; }
+  const ame = e.assistantMessageEvent as { type?: unknown; delta?: unknown } | undefined;
+  if (e.type === 'message_update' && ame?.type === 'text_delta' && typeof ame.delta === 'string') { state.text += ame.delta; return; }
+  if (e.type === 'message_end') {
+    const info = extractAssistantToolInfo(e.message);
+    if (!info || info.toolNames.length === 0 || state.checked) return;
+    state.checked = true;
+    state.pending = info.toolNames.length;
+    verifyScratchpad(info.text || state.text, { toolName: info.toolNames[0], toolNames: info.toolNames }, strict, session);
+    return;
+  }
+  if (e.type === 'tool_execution_start' && !state.checked) {
+    state.checked = true;
+    verifyScratchpad(state.text, { toolName: String(e.toolName ?? '?'), toolCallId: String(e.toolCallId ?? '') }, strict, session);
+  } else if (e.type === 'tool_execution_end') {
+    if (state.pending > 0) state.pending--;
+    if (state.pending === 0) { state.text = ''; state.checked = false; }
+  }
+}
+
+/**
+ * SA4E-421 (Wave 4): observes assistant messages before tool calls and logs
+ * PI_SCRATCHPAD_MISSING when `<scratchpad>` is missing/invalid (non-blocking by
+ * default; opt-in `strict` mode aborts and throws ScratchpadError).
+ */
+export function createScratchpadGuard(opts: ScratchpadGuardOptions = {}): ScratchpadGuard {
+  const strict = Boolean(opts.strict);
+  const state: ScratchpadState = { text: '', checked: false, pending: 0 };
+  return {
+    observe(event) {
+      if (!event || typeof event !== 'object') return;
+      stepScratchpadState(state, event as Record<string, unknown>, strict, opts.session);
     },
   };
 }

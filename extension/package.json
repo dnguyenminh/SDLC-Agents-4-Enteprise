@@ -2,7 +2,7 @@
   "name": "sdlc-agents-4-enterprise",
   "displayName": "SDLC Agents 4 Enterprise",
   "description": "Multi-agent SDLC pipeline for enterprise — 9 AI agents (SM, BA, TA, SA, QA, DEV, DevOps, Security, UI) orchestrated via MCP",
-  "version": "1.55.21",
+  "version": "1.55.24",
   "publisher": "dnguyenminh",
   "license": "MIT",
   "repository": {
@@ -145,26 +145,6 @@
       {
         "command": "sdlcAgents.logout",
         "title": "SDLC Agents: Logout"
-      },
-      {
-        "command": "sdlcAgents.reconnect",
-        "title": "SDLC Agents: Reconnect to Backend"
-      },
-      {
-        "command": "sdlcAgents.disconnect",
-        "title": "SDLC Agents: Disconnect"
-      },
-      {
-        "command": "sdlcAgents.indexDocuments",
-        "title": "SDLC Agents: Index Documents"
-      },
-      {
-        "command": "sdlcAgents.indexSource",
-        "title": "SDLC Agents: Index Source Code"
-      },
-      {
-        "command": "sdlcAgents.syncWorkspace",
-        "title": "SDLC Agents: Sync Workspace"
       },
       {
         "command": "sdlcAgents.fetchPegaContext",
@@ -579,9 +559,9 @@
     "gen-checksums": "node scripts/gen-checksums.js",
     "test": "vitest run",
     "test:unit": "vitest run",
-    "test:ac": "vitest run acceptance-ac17",
-    "test:token": "vitest run src/pi-agent/__tests__/token-eviction.integration.test.ts",
-    "test:regression": "vitest run src/connection/__tests__ src/__tests__/remote-backend-health.test.ts src/__tests__/mcp-handshake.regression.test.ts src/__tests__/sa4e-regression.test.ts src/pi-workflow/__tests__/pi-workflow-e2e.integration.test.ts src/pi-workflow/__tests__/phase-router.test.ts src/pi-agent/__tests__/budget-gate-decisions.test.ts src/pi-agent/__tests__/budget-gate-enforce.test.ts src/pi-agent/__tests__/budget-gate-escalation.test.ts src/pi-agent/__tests__/context-governance-matrix.integration.test.ts src/pi-agent/__tests__/context-budget-resolver.test.ts src/pi-agent/__tests__/session-budget-gate.test.ts src/pi-agent/__tests__/session-tier-wiring.test.ts src/pi-agent/__tests__/role-scope.test.ts src/pi-agent/__tests__/scoped-steering.test.ts src/pi-agent/__tests__/tool-loadout-invariants.test.ts src/pi-agent/__tests__/tool-loadout-roles.test.ts src/pi-agent/__tests__/tool-loadout-cap.test.ts src/pi-agent/__tests__/token-eviction.integration.test.ts",
+    "test:ac": "vitest run acceptance-ac17 src/pi-agent/__tests__/core-engine-wiring.test.ts src/pi-agent/__tests__/engine-session-client.test.ts src/pi-agent/__tests__/engine-sse-patch.test.ts src/pi-agent/__tests__/tiktoken-real-tokenizer.test.ts src/pi-workflow/session-host/__tests__/wave6-runtime-wiring.test.ts src/pi-workflow/session-host/__tests__/wave6c-wiring-fixes.test.ts",
+    "test:token": "vitest run src/pi-agent/__tests__/token-eviction.integration.test.ts src/pi-agent/__tests__/tiktoken-real-tokenizer.test.ts src/pi-workflow/transcript-compaction/__tests__/scratchpad-eviction-wiring.test.ts",
+    "test:regression": "vitest run src/connection/__tests__ src/__tests__/remote-backend-health.test.ts src/__tests__/mcp-handshake.regression.test.ts src/__tests__/sa4e-regression.test.ts src/__tests__/command-manifest-consistency.test.ts src/__tests__/command-handlers.status.test.ts src/pi-workflow/__tests__/pi-workflow-e2e.integration.test.ts src/pi-workflow/__tests__/phase-router.test.ts src/pi-agent/__tests__/budget-gate-decisions.test.ts src/pi-agent/__tests__/budget-gate-enforce.test.ts src/pi-agent/__tests__/budget-gate-escalation.test.ts src/pi-agent/__tests__/context-governance-matrix.integration.test.ts src/pi-agent/__tests__/context-budget-resolver.test.ts src/pi-agent/__tests__/session-budget-gate.test.ts src/pi-agent/__tests__/session-tier-wiring.test.ts src/pi-agent/__tests__/role-scope.test.ts src/pi-agent/__tests__/scoped-steering.test.ts src/pi-agent/__tests__/tool-loadout-invariants.test.ts src/pi-agent/__tests__/tool-loadout-roles.test.ts src/pi-agent/__tests__/tool-loadout-cap.test.ts src/pi-agent/__tests__/token-eviction.integration.test.ts",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest watch",
@@ -624,6 +604,7 @@
     "@earendil-works/pi-coding-agent": "0.99.1",
     "@earendil-works/pi-mcp": "0.99.1",
     "@earendil-works/pi-tui": "0.99.1",
+    "@huggingface/tokenizers": "^0.2.0",
     "@juicesharp/rpiv-ask-user-question": "2.11.0",
     "@juicesharp/rpiv-todo": "2.11.0",
     "@modelcontextprotocol/sdk": "^1.29.0",

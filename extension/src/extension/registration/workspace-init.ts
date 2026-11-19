@@ -66,7 +66,11 @@ export async function initializeWorkspace(context: vscode.ExtensionContext, work
   // Tree view is already registered in activate(); bind it to the live manager.
   runtime.treeProvider?.attachMcpManager(runtime.mcpManager!);
 
-  const chatPanelProvider = new ChatPanelProvider(context.extensionUri, runtime.mcpManager, workspaceRoot, context.secrets, context.workspaceState, context);
+  const engineSessionConfig = createWorkspaceEngineSessionConfig(backendUrl);
+  const chatPanelProvider = new ChatPanelProvider(
+    context.extensionUri, runtime.mcpManager, workspaceRoot,
+    context.secrets, context.workspaceState, context, engineSessionConfig,
+  );
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(ChatPanelProvider.viewType, chatPanelProvider, { webviewOptions: { retainContextWhenHidden: true } }),
     chatPanelProvider
@@ -92,6 +96,25 @@ export async function initializeWorkspace(context: vscode.ExtensionContext, work
     console.warn(msg);
     vscode.window.showWarningMessage(`Platform Swap initialization failed. Agent config swapping will be unavailable. Check Output > Kiro MCP Server for details.`);
   });
+}
+
+/** SA4E-411 Wave 3: live backend engine config with fail-open JWT token + projectId getters. */
+export function createWorkspaceEngineSessionConfig(backendUrl: string) {
+  return {
+    baseUrl: backendUrl,
+    getAuthToken: async (): Promise<string | undefined> => {
+      try {
+        const token = (await runtime.authManager?.getAccessToken()) || runtime.authManager?.getTokenSync();
+        return typeof token === "string" && token.trim() ? token.trim() : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    getProjectId: (): string | undefined => {
+      const pid = getProjectId();
+      return typeof pid === "string" && pid.trim() ? pid.trim() : undefined;
+    },
+  };
 }
 
 /** Resolve backend.url; validation failures fall back to the loopback default. */

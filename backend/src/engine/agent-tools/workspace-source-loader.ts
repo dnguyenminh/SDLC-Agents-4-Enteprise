@@ -7,11 +7,14 @@
 import { readFile } from 'node:fs/promises';
 import { resolveWorkspacePath, SandboxViolationError } from '../security/sandbox.js';
 
-export function createWorkspaceSourceLoader(workspace: string): (relativePath: string) => Promise<string> {
+export function createWorkspaceSourceLoader(
+  workspace: string,
+  resolver: (workspaceRoot: string, relativePath: string) => string = resolveWorkspacePath,
+): (relativePath: string) => Promise<string> {
   return async (relativePath) => {
     let abs: string;
     try {
-      abs = resolveWorkspacePath(workspace, relativePath);
+      abs = resolver(workspace, relativePath);
     } catch (err) {
       if (err instanceof SandboxViolationError) throw new Error(`PATH_OUTSIDE_WORKSPACE: ${relativePath} (${err.rule})`);
       throw err;

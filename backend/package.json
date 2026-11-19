@@ -1,6 +1,6 @@
 {
   "name": "sdlc-agent-4-enterprise-server",
-  "version": "1.55.21",
+  "version": "1.55.24",
   "description": "Code Intelligence MCP Server — multi-agent SDLC pipeline with semantic memory, code graph, and draw.io integration",
   "main": "dist/index.js",
   "bin": {
@@ -15,8 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run src/",
-    "test:ac": "vitest run src/engine/acceptance",
-    "test:regression": "vitest run src/engine/regression/__tests__ src/engine/db/__tests__/migration-v7.test.ts src/engine/indexer/__tests__/file-scanner.test.ts src/engine/indexer/__tests__/checksum-service.test.ts src/engine/indexer/__tests__/index-operation-manager.test.ts src/engine/indexer/__tests__/path-safety.test.ts src/engine/context/__tests__/ai-context-service.test.ts src/engine/enrichment/__tests__/enrichment-e2e.flow.test.ts src/engine/pipeline/__tests__ src/sa4e-190/__tests__",
+    "test:ac": "vitest run src/engine/acceptance src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts src/server/routes/__tests__/engine-routes.it.test.ts src/server/routes/__tests__/engine-agent-routes.it.test.ts src/server/routes/__tests__/engine-patch-routes.it.test.ts src/server/routes/__tests__/engine-sse-live.it.test.ts src/server/routes/__tests__/incremental-snapshot.it.test.ts src/server/routes/__tests__/legacy-pin-guard.it.test.ts src/engine/db/__tests__/migration-v6-v8-pg.it.test.ts",
+    "test:regression": "vitest run src/engine/regression/__tests__ src/engine/db/__tests__/migration-v7.test.ts src/engine/db/__tests__/migration-startup-wiring.test.ts src/engine/agent-tools/__tests__/mcp-tool-prevalidation.test.ts src/engine/indexer/__tests__/file-scanner.test.ts src/engine/indexer/__tests__/checksum-service.test.ts src/engine/indexer/__tests__/index-operation-manager.test.ts src/engine/indexer/__tests__/indexer-prune.test.ts src/engine/indexer/__tests__/path-safety.test.ts src/engine/context/__tests__/ai-context-service.test.ts src/engine/enrichment/__tests__/enrichment-e2e.flow.test.ts src/engine/pipeline/__tests__ src/sa4e-190/__tests__",
     "test:token": "vitest run src/engine/scratchpad/__tests__/token-eviction.integration.test.ts",
     "test:integration": "vitest run tests/integration/",
     "test:contract": "vitest run tests/contract/",

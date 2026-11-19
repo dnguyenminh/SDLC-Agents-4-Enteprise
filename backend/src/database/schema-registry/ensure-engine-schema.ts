@@ -13,24 +13,25 @@
  */
 
 import pino from 'pino';
+import type { DatabaseAdapter } from '../adapters/DatabaseAdapter.js';
 import { getDbAdapter } from '../../admin/db/core.js';
 import { SCHEMA_V1 } from '../../engine/db/schema.js';
+import { runMigrations } from '../../engine/db/migrations.js';
 
 const logger = pino({ name: 'engine-schema' });
 
-export async function ensureEngineIndexSchema(): Promise<void> {
-  const adapter = getDbAdapter();
-  // SCHEMA_V1 is SQLite-flavored DDL (AUTOINCREMENT, datetime('now')) — only
-  // meaningful for sqlite-wasm siblings. PostgreSQL schema is managed by
-  // database-manager migrations + pg-schema-ensure; running SQLite DDL there
-  // is a syntax error, so skip on non-sqlite engines.
+export async function ensureEngineIndexSchema(adapterOverride?: DatabaseAdapter): Promise<void> {
+  const adapter = adapterOverride ?? getDbAdapter();
+  // SCHEMA_V1 + SQLite migrations are SQLite-flavored DDL — PostgreSQL schema
+  // is managed by ensurePostgresSchema + ensureEngineV6Pg.
   if (adapter.getEngine() !== 'sqlite') {
     logger.debug('[engine-schema] non-sqlite engine, skipping');
     return;
   }
   try {
     await adapter.execAsync(SCHEMA_V1);
-    logger.info('[engine-schema] index tables ensured (files/symbols/modules/fts)');
+    await runMigrations(adapter, process.env.CODE_INTEL_PROJECT_ID || 'default');
+    logger.info('[engine-schema] index + V6/V7/V8 tables ensured');
   } catch (err) {
     logger.warn({ err }, '[engine-schema] ensure failed (non-fatal)');
   }

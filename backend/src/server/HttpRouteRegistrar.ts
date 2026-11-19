@@ -39,6 +39,7 @@ import { getDbAdapter } from '../admin/db/core.js';
 import { createPegaSyncToKbRoutes } from './routes/pega-sync-to-kb.js';
 import { createPegaReferenceRoutes } from './routes/pega-references.js';
 import { createKnowledgeApiRoutes } from '../knowledge/routes.js';
+import { createEngineRoutes, type EngineRouteDeps } from './routes/engine-routes.js';
 import { mountMcpEndpoint, registerMcpConfigRoutes } from './mcp-endpoint.js';
 
 export interface HttpServerOptions {
@@ -51,6 +52,8 @@ export interface HttpServerOptions {
   toolRouter?: ToolRouter;
   /** DIP: optionally inject a pre-built McpConfigService. Defaults to new McpConfigService(workspace, dataDir). */
   mcpConfigService?: McpConfigService;
+  /** DIP: optional deps for Engine v6 routes (/api/engine/*). */
+  engineDeps?: EngineRouteDeps;
 }
 
 /** Build the fully-configured Hono app (middleware + routes + MCP endpoint). */
@@ -104,6 +107,8 @@ function registerMiddleware(app: Hono, logger: Logger): void {
   });
   // SA4E-241 SEC-08: per-identity rate limit on the Pega group (defense-in-depth).
   app.use('/api/v1/pega/*', rateLimiter);
+  // SA4E-411 (DEFECT-02 / SEC-12): strict auth on all 16K Engine v6 routes (never anonymous).
+  app.use('/api/engine/*', jwtAuthStrict);
 }
 
 /** Health/tools/api/admin/auth routes. */
@@ -127,7 +132,7 @@ function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRouter: Tool
   app.route('/api/v1', createRateLimitConfigRoutes(options.logger));
   app.route('/api/v1', createEnrichmentRoutes(options.logger, options.registry));
 
-  app.route('/api/v1', createKbApiRoutes(options.registry, options.logger));
+  app.route('/api/v1', createKbApiRoutes(options.registry, options.logger, options.engineDeps));
   app.route('/api/v1', createPegaApiRoutes(options.registry, options.logger));
 
   // SA4E-92: NDJSON streaming ingest — constant memory regardless of batch size
@@ -162,5 +167,8 @@ function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRouter: Tool
   // the sensitive /failures, /retry and /reconcile routes self-gate with an admin
   // permission check (requireEnrichmentAdmin, SA4E-338 S1) inside the router.
   app.route('/api/v1', createEnrichmentStatusRoutes(options.registry, options.logger));
+
+  // SA4E-411 (DEFECT-02): Engine v6 pinned-snapshot API (SA4E-426) + durable SSE replay (SA4E-425).
+  app.route('/api/engine', createEngineRoutes(options.logger, options.engineDeps));
 }
 
