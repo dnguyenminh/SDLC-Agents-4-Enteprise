@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { getDbAdapter } from '../../../admin/db/core.js';
 import { ssoStrategyRegistry } from '../../auth/strategies/index.js';
+import { ssoBaseUrl } from '../../auth/utils/callback-url.js';
 
 const KNOWN_PROVIDERS = ['entra', 'google', 'github', 'x', 'facebook', 'azuread'];
 
@@ -33,7 +34,11 @@ export function createSsoDynamicRoutes() {
     );
     if (!row) return c.text('Provider not found or disabled', 404);
 
-    const base = process.env.SSO_BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+    // SA4E-446: single source of truth for the callback base — ssoBaseUrl()
+    // (honours SSO_BASE_URL, falls back to the canonical backend port 48721).
+    // The previous inline `http://localhost:${PORT || 3000}` fallback used the
+    // wrong default port and could diverge from resolveRedirectUri().
+    const base = ssoBaseUrl();
     const redirectUri = row.redirect_uri || `${base}/auth/${provider}/callback`;
 
     if (ssoStrategyRegistry.has(provider)) {
