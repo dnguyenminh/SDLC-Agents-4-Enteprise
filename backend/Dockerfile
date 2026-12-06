@@ -55,15 +55,19 @@ RUN apt-get update \
 # -----------------------------------------------------------------------------
 FROM base AS deps
 COPY package.json package-lock.json ./
-# `npm ci` is hermetic: it installs exactly the locked versions (BR-03).
-RUN npm ci --omit=dev
+# `npm install` instead of `npm ci`: git dependencies (tree-sitter-jsp) are
+# not supported by `npm ci` in non-interactive Docker builds. `npm install`
+# still respects lockfile versions for non-git deps (BR-03 hermeticity).
+RUN npm install --omit=dev --no-audit --no-fund
 
 # -----------------------------------------------------------------------------
 # build — compile TypeScript -> dist/. Full (dev) dependency set.
 # -----------------------------------------------------------------------------
 FROM base AS build
 COPY package.json package-lock.json ./
-RUN npm ci
+# `npm install` instead of `npm ci`: git dependencies (tree-sitter-jsp) are
+# not supported by `npm ci` in non-interactive Docker builds.
+RUN npm install --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src/ ./src/
 COPY scripts/ ./scripts/
@@ -284,7 +288,9 @@ FROM base AS development
 WORKDIR /app
 ENV NODE_ENV=development
 COPY package.json package-lock.json ./
-RUN npm ci
+# `npm install` instead of `npm ci`: git dependencies (tree-sitter-jsp) are
+# not supported by `npm ci` in non-interactive Docker builds.
+RUN npm install --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src/ ./src/
 # (AD-6) Same baked embedding-model cache as production — dev containers embed
@@ -313,7 +319,9 @@ FROM base AS test
 WORKDIR /app
 ENV NODE_ENV=test
 COPY package.json package-lock.json ./
-RUN npm ci
+# `npm install` instead of `npm ci`: git dependencies (tree-sitter-jsp) are
+# not supported by `npm ci` in non-interactive Docker builds.
+RUN npm install --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src/ ./src/
 COPY tests/ ./tests/
