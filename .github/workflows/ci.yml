@@ -17,12 +17,9 @@ jobs:
         with:
           node-version: '22.23.4'
 
-      - name: Upgrade npm to latest
-        run: npm install -g npm@latest
-
-      - name: Allow git dependencies
-        run: npm config set allow-git true
-
+      # Node 22.23.4 ships npm 10.x — handles git deps + lockfile v3 natively.
+      # `npm config set allow-git` removed: renamed to `allow-scripts` in npm 11+,
+      # causes EUSAGE error breaking `npm ci` (SA4E-446 CI fix).
       - name: Clean install (root workspace + rolldown binding)
         run: |
           rm -rf node_modules backend/node_modules extension/node_modules
@@ -55,12 +52,9 @@ jobs:
         with:
           node-version: '22.23.4'
 
-      - name: Upgrade npm to latest
-        run: npm install -g npm@latest
-
-      - name: Allow git dependencies
-        run: npm config set allow-git true
-
+      # Node 22.23.4 ships npm 10.x — handles git deps + lockfile v3 natively.
+      # `npm config set allow-git` removed: renamed to `allow-scripts` in npm 11+,
+      # causes EUSAGE error breaking `npm ci` (SA4E-446 CI fix).
       - name: Clean install (root workspace + rolldown binding)
         run: |
           rm -rf node_modules backend/node_modules extension/node_modules
@@ -90,12 +84,9 @@ jobs:
         with:
           node-version: '22.23.4'
 
-      - name: Upgrade npm to latest
-        run: npm install -g npm@latest
-
-      - name: Allow git dependencies
-        run: npm config set allow-git true
-
+      # Node 22.23.4 ships npm 10.x — handles git deps + lockfile v3 natively.
+      # `npm config set allow-git` removed: renamed to `allow-scripts` in npm 11+,
+      # causes EUSAGE error breaking `npm ci` (SA4E-446 CI fix).
       - name: Clean install (root workspace + rolldown binding)
         run: |
           rm -rf node_modules backend/node_modules extension/node_modules
@@ -121,12 +112,9 @@ jobs:
         with:
           node-version: '22.23.4'
 
-      - name: Upgrade npm to latest
-        run: npm install -g npm@latest
-
-      - name: Allow git dependencies
-        run: npm config set allow-git true
-
+      # Node 22.23.4 ships npm 10.x — handles git deps + lockfile v3 natively.
+      # `npm config set allow-git` removed: renamed to `allow-scripts` in npm 11+,
+      # causes EUSAGE error breaking `npm ci` (SA4E-446 CI fix).
       - name: Clean install (root workspace + rolldown binding)
         run: |
           rm -rf node_modules backend/node_modules extension/node_modules
