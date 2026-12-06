@@ -39,10 +39,9 @@ ARG NODE_BASE_DIGEST=sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec
 # -----------------------------------------------------------------------------
 FROM node:${NODE_VERSION}-slim@${NODE_BASE_DIGEST} AS base
 WORKDIR /app
-# Upgrade npm to latest for compatibility with lockfile format
-RUN npm install -g npm@latest
-# Allow git dependencies for packages like tree-sitter-jsp
-RUN npm config set allow-git true
+# Node 22.23.4 ships npm 10.x — no upgrade needed.
+# `npm config set allow-git` removed: npm 10+ handles git deps natively;
+# `allow-git` config was renamed to `allow-scripts` in npm 11+ (caused CI EUSAGE).
 # Native-module build toolchain (python3/make/g++) + git for build-time fetches.
 # Single layer with apt cleanup to keep intermediate layers lean. These packages
 # are discarded from the runtime image (they exist only in base/build).
