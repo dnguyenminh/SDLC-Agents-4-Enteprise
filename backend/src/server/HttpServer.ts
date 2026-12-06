@@ -44,10 +44,14 @@ export class HttpServer {
 
   async start(): Promise<void> {
     return new Promise((resolve, reject) => {
+      // SA4E-446: bind to the configured host (config default '0.0.0.0').
+      // Hardcoding 127.0.0.1 made the service unreachable through Docker port
+      // mapping (loopback-only bind inside the container) and broke production
+      // deployments. Respect this.host so containers/prod bind all interfaces.
       this.server = serve({
         fetch: this.app.fetch,
         port: this.port,
-        hostname: '127.0.0.1',
+        hostname: this.host,
         serverOptions: {
           keepAliveTimeout: 60_000,
           headersTimeout: 65_000,
@@ -57,8 +61,10 @@ export class HttpServer {
         try {
           this._isRunning = true;
           const addr = this.server?.address?.();
-          this.logger.info({ port: info.port, host: '127.0.0.1', address: addr, listening: this.server?.listening }, 'Backend server started - debug: server listening');
-          this.logger.info({ port: info.port, host: '127.0.0.1' }, 'Backend server started');
+          // SA4E-446: log the ACTUAL bound host (previously hardcoded 127.0.0.1,
+          // which masked loopback-only binds in containers).
+          this.logger.info({ port: info.port, host: this.host, address: addr, listening: this.server?.listening }, 'Backend server started - debug: server listening');
+          this.logger.info({ port: info.port, host: this.host }, 'Backend server started');
           loadPersistedRateLimitCap().catch((err) => {
             this.logger.debug({ err }, '[RateLimit] Failed to load persisted cap — using env default');
           });
