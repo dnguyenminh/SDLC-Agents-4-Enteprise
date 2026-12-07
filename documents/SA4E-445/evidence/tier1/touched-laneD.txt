@@ -1,0 +1,4 @@
+src\pi-workflow\session-host\coordinator-verified-appendix.ts
+src\pi-workflow\session-host\turn-visible-prompt.ts
+src\pi-workflow\session-host\turn-executor-run.ts
+src\pi-workflow\__tests__\sa4e-445-uat-part19-replay-verified-appendix.test.ts

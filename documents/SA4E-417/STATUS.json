@@ -17,7 +17,15 @@
     ],
     "patch_protocol": {
       "fields": "workspace_id, base_revision, file_path, original_content_hash, diff, expected_new_hash",
-      "validations": ["PATCH_TOO_LARGE 512KB", "PATH_INVALID (relative-only, no ..)", "SYMLINK_ESCAPE_FORBIDDEN (realpath containment)", "WORKSPACE_MISMATCH", "STALE_BASE (base-hash optimistic concurrency)", "EXPECTED_HASH_MISMATCH (atomic - khong ghi khi hash ket qua sai)", "CREATION patch: empty base hash + parent contained"],
+      "validations": [
+        "PATCH_TOO_LARGE 512KB",
+        "PATH_INVALID (relative-only, no ..)",
+        "SYMLINK_ESCAPE_FORBIDDEN (realpath containment)",
+        "WORKSPACE_MISMATCH",
+        "STALE_BASE (base-hash optimistic concurrency)",
+        "EXPECTED_HASH_MISMATCH (atomic - khong ghi khi hash ket qua sai)",
+        "CREATION patch: empty base hash + parent contained"
+      ],
       "io": "injectable PatchIo - real runner dung tmp-write+rename"
     },
     "sandbox": {
@@ -37,5 +45,16 @@
     "container_limits": "pass - validate + bounds"
   },
   "regression": "452 files / 3592 tests pass",
-  "evidence": ["backend/src/engine/security/__tests__/"]
+  "evidence": [
+    "backend/src/engine/security/__tests__/"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

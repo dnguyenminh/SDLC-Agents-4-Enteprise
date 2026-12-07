@@ -1,0 +1,19 @@
+{"at":"2026-12-05T23:34:39.064Z","kind":"start","detail":"smoke — model=prism-ml/Bonsai-8B-gguf:Q1_0 mcp=http://127.0.0.1:9183/mcp"}
+{"at":"2026-12-05T23:34:47.320Z","kind":"worker:spawn","detail":"task brief 07ecbf20-r1.md"}
+{"at":"2026-12-05T23:34:47.321Z","kind":"worker:spawn","detail":"task brief 9c73ab0c-r1.md"}
+{"at":"2026-12-05T23:35:17.563Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-tasks-r1-07ecbf20.md (1734 bytes)"}
+{"at":"2026-12-05T23:35:17.564Z","kind":"kb:ingest","detail":"kbId=653697 scope=\"qa-agent → e2e/src/screenplay/tasks\" r1 verifiedCount=0","meta":{"kbId":653697,"scope":"qa-agent → e2e/src/screenplay/tasks","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T23:36:37.408Z","kind":"worker:spawn","detail":"task brief 2f8c90f5-r2.md"}
+{"at":"2026-12-05T23:36:37.409Z","kind":"worker:spawn","detail":"task brief 4b018aeb-r2.md"}
+{"at":"2026-12-05T23:36:37.411Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-interactions-r1-9c73ab0c.md (7291 bytes)"}
+{"at":"2026-12-05T23:36:37.413Z","kind":"kb:ingest","detail":"kbId=653716 scope=\"qa-agent → e2e/src/screenplay/interactions\" r1 verifiedCount=0","meta":{"kbId":653716,"scope":"qa-agent → e2e/src/screenplay/interactions","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T23:36:57.246Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-tasks-verify-r2-2f8c90f5.md (822 bytes)"}
+{"at":"2026-12-05T23:36:58.752Z","kind":"kb:ingest","detail":"kbId=653719 scope=\"qa-agent → e2e/src/screenplay/tasks (verify)\" r2 verifiedCount=0","meta":{"kbId":653719,"scope":"qa-agent → e2e/src/screenplay/tasks (verify)","round":2,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T23:37:06.129Z","kind":"status","detail":"busy — ⚡ Auto-delegated to 4 worker(s) — Reviewing multiple scopes with specific focus on finding bugs requires focused workers on each scope. — synthesizing…"}
+{"at":"2026-12-05T23:37:06.260Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-interactions-retry-r2-4b018aeb.md (1986 bytes)"}
+{"at":"2026-12-05T23:37:06.263Z","kind":"kb:ingest","detail":"kbId=653720 scope=\"qa-agent → e2e/src/screenplay/interactions (retry)\" r2 verifiedCount=0","meta":{"kbId":653720,"scope":"qa-agent → e2e/src/screenplay/interactions (retry)","round":2,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T23:37:07.108Z","kind":"phase","detail":"delegate: 8s"}
+{"at":"2026-12-05T23:37:07.108Z","kind":"phase","detail":"work: 139s"}
+{"at":"2026-12-05T23:37:07.110Z","kind":"phase","detail":"ingest: 0s"}
+{"at":"2026-12-05T23:37:07.110Z","kind":"phase","detail":"synthesize: 0s"}
+{"at":"2026-12-05T23:37:07.112Z","kind":"done","detail":"manifest=C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-final.entry.json workers=4 finalChars=400"}

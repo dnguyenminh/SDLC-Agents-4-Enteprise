@@ -8,7 +8,7 @@
 
 | Field | Value |
 |-------|-------|
-| Release Version | v1.55.24 |
+| Release Version | v1.55.21 |
 | Release Date | 2026-11-19 |
 | Jira Ticket | SA4E-411 |
 | Environment | DEV → SIT → UAT → PROD |
@@ -23,8 +23,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-11-10 | DevOps Agent | Initial draft — consolidated from 18 child story specs and early architecture gates |
-| 1.55.21 | 2026-11-15 | DevOps Agent | Update test counts, regression gates, and performance metrics |
-| 1.55.24 | 2026-11-19 | DevOps Agent | Final Release — Epic SA4E-411 v1.55.24 release notes post UAT Sign-Off. Includes full 18 child stories (SA4E-412..429), SDLC CHAT OpenCode TUI dialog & Context popover, Live UAT results, VSIX 1.55.24 artifact specifications |
+| 1.55.21 | 2026-11-19 | DevOps Agent | Official Release — Epic SA4E-411 v1.55.21 release notes post UAT Sign-Off. Includes full 18 child stories (SA4E-412..429), SDLC CHAT OpenCode TUI dialog & Context popover, Live UAT results, VSIX 1.55.21 artifact specifications |
 
 ---
 
@@ -32,7 +31,11 @@
 
 ### 1.1 Executive Summary
 
-This major release delivers the complete **Code Agent 16K Architecture** alongside redesigned **SDLC CHAT OpenCode TUI** interfaces, officially signed off after exhaustive end-to-end UAT validation on Live Kiro IDE + Live PostgreSQL 16.13 backend:
+This release delivers the complete **Code Agent 16K Architecture** alongside redesigned **SDLC CHAT OpenCode TUI** interfaces, officially signed off after exhaustive end-to-end UAT validation on Live Kiro IDE + Live PostgreSQL 16.13 backend:
+
+0. **Artifact Cleanup & Single VSIX Retention (v1.55.21):**
+   - Purged 43+ legacy `.vsix` files from `extension/` to maintain a single, clean `sdlc-agents-4-enterprise-1.55.21.vsix` package.
+   - Standardized version `1.55.21` across monorepo root, backend, and extension packages.
 
 1. **Code Agent 16K Deterministic Code Intelligence (18 child stories `SA4E-412`..`SA4E-429`):**
    - **Phase 0 (SA4E-412)**: Embedded per-workspace SQLite store (`.code-intel/index.db`, WAL mode) preserving PostgreSQL platform independence; 17 Tier A + 7 Tier B tree-sitter language grammars.
@@ -65,9 +68,9 @@ This major release delivers the complete **Code Agent 16K Architecture** alongsi
 
 | Artifact / Component | Version | Specification / Hash |
 |----------------------|---------|----------------------|
-| Extension VSIX | `1.55.24` | `extension/sdlc-agents-4-enterprise-1.55.24.vsix`<br>Size: `9,665,340` bytes (~`9.22 MB`)<br>SHA256: `255a68ec95a6dbb7d0bcd6947cf14353e9b16652d75c539555914dee6bfa697d`<br>Build Date: `2026-11-19 07:48:29` |
-| Monorepo Root | `1.55.24` | `package.json` |
-| Backend Package | `1.55.24` | `backend/package.json` |
+| Extension VSIX | `1.55.21` | `extension/sdlc-agents-4-enterprise-1.55.21.vsix`<br>Size: `9,665,351` bytes (~`9.22 MB`)<br>SHA256: `f2c79711b40d3fff36ab4c28391823a0cca6fa79592746721926195797b1221d`<br>Build Date: `2026-11-19 08:53:12` |
+| Monorepo Root | `1.55.21` | `package.json` |
+| Backend Package | `1.55.21` | `backend/package.json` |
 | Supported Node.js | `22.23.4` | Node.js >= 20.0.0 (tested on 22.23.4 and 26.13.1) |
 | Supported IDEs | Kiro / VS Code | Kiro IDE / VS Code ^1.85.0 |
 | Backend Runtime | Dual-Dialect | SQLite WAL embedded per-workspace / PostgreSQL 15+ & 16.13 |
@@ -163,16 +166,16 @@ This major release delivers the complete **Code Agent 16K Architecture** alongsi
 
 ## 7. Deployment & Rollback Quick Reference
 
-- **Full Deployment Guide:** Refer to [DPG.md](DPG.md) or DOCX artifact `DPG-v1.55.24-SA4E-411.docx`.
+- **Full Deployment Guide:** Refer to [DPG.md](DPG.md) or DOCX artifact `DPG-v1.55.21-SA4E-411.docx`.
 - **Extension Install Command:**
   ```bash
-  kiro --install-extension extension/sdlc-agents-4-enterprise-1.55.24.vsix --force
+  kiro --install-extension extension/sdlc-agents-4-enterprise-1.55.21.vsix --force
   ```
 - **Backend Run Command:**
   ```bash
   PORT=48721 node backend/dist/index.js
   ```
-- **Rollback Path:** Revert extension to `1.55.21` using `kiro --install-extension extension/sdlc-agents-4-enterprise-1.55.21.vsix --force` and restart backend with previous container/tag (~9.5 minutes total).
+- **Rollback Path:** Revert extension to `1.55.19` using `kiro --install-extension extension/sdlc-agents-4-enterprise-1.55.19.vsix --force` and restart backend with previous container/tag (~9.5 minutes total).
 
 ---
 

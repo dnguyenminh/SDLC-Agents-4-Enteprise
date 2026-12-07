@@ -1,0 +1,128 @@
+{
+  "verdict": "INVALID-ENV",
+  "coordTabId": "9b9af7b5-1b35-4ebb-a279-ad18fc6f017e",
+  "mode": "smoke",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-audit-negative-9b9af7b5.json",
+  "H": 100,
+  "deltaH": null,
+  "G1": 0,
+  "G4": 62,
+  "matchedBy": "caller-tab-id",
+  "tokens": 727735,
+  "durationSec": 427,
+  "workerTranscripts": 15,
+  "groups": [
+    {
+      "title": "ANTI-CHEAT",
+      "criteria": [
+        {
+          "id": "AC1",
+          "label": "duration >= 10s",
+          "pass": true,
+          "detail": "427s"
+        },
+        {
+          "id": "AC2",
+          "label": "tokens > 0",
+          "pass": true,
+          "detail": "727735 tokens"
+        },
+        {
+          "id": "AC3",
+          "label": ">= 2 worker transcripts of THIS run",
+          "pass": true,
+          "detail": "15 worker transcript(s)"
+        },
+        {
+          "id": "AC4",
+          "label": "coordinator transcript found",
+          "pass": true,
+          "detail": "2026-12-05T13-26-44-631Z_01a24662-b897-7015-9b00-bec31263c0e7.jsonl"
+        }
+      ]
+    },
+    {
+      "title": "HARD GATE",
+      "criteria": [
+        {
+          "id": "COORD",
+          "label": "the scorecard measured the SAME coordinator transcript",
+          "pass": true,
+          "detail": "2026-12-05T13-26-44-631Z_01a24662-b897-7015-9b00-bec31263c0e7.jsonl"
+        },
+        {
+          "id": "G1",
+          "label": "G1 === 100 (delivery)",
+          "pass": false,
+          "detail": "G1=0"
+        },
+        {
+          "id": "I1",
+          "label": "I1 === OK (build/test gates)",
+          "pass": true,
+          "detail": "I1=OK"
+        },
+        {
+          "id": "I2",
+          "label": "I2 === OK (no hallucination)",
+          "pass": false,
+          "detail": "I2=VIOLATED"
+        },
+        {
+          "id": "I3",
+          "label": "I3 === OK (no silent death)",
+          "pass": false,
+          "detail": "I3=VIOLATED"
+        },
+        {
+          "id": "HV",
+          "label": "hardViolations === 0",
+          "pass": false,
+          "detail": "2"
+        },
+        {
+          "id": "IDX",
+          "label": "the worker-findings index is readable and non-empty",
+          "pass": true,
+          "detail": "13 row(s)"
+        },
+        {
+          "id": "CS",
+          "label": "0 cold-start 400 exceed_context_size_error",
+          "pass": false,
+          "detail": "2 transcript(s)"
+        },
+        {
+          "id": "KB",
+          "label": "0 KB integrity violations (duplicate kbId / failed ingest)",
+          "pass": false,
+          "detail": "[{\"kbId\":653486,\"count\":3,\"distinct\":3},{\"kbId\":653498,\"count\":3,\"distinct\":3}]"
+        },
+        {
+          "id": "RC",
+          "label": "0 recall failures (ignored local copy / unresolved)",
+          "pass": false,
+          "detail": "[{\"kbId\":653486,\"reason\":\"{\\\"text\\\":\\\"[#null tab:7343fec5 dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-activity.ts,backend/src/modules/pega/semantic/"
+        },
+        {
+          "id": "ENV",
+          "label": "0 unrecovered env deaths",
+          "pass": false,
+          "detail": "8 (0 assistant, 8 artifact)"
+        }
+      ]
+    },
+    {
+      "title": "REGRESSION",
+      "criteria": [
+        {
+          "id": "REG",
+          "label": "regression vs --prev (full mode only)",
+          "pass": true,
+          "detail": "SKIPPED — not applicable",
+          "skipped": true
+        }
+      ]
+    }
+  ]
+}

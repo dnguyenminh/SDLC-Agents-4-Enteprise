@@ -1,0 +1,17 @@
+===== A. session dir co findings (coordinator) =====
+
+### 6b8fcb54-cea1-4701-8fe0-0493f34ba12c
+  indexRows=8
+   [0] scope=qa-agent → e2e/src/screenplay/interactions role=qa-agent status=undefined declared=0 workerTab=e9a71a33 text=""
+   [1] scope=dev-agent → backend/src/modules/pega/expression/pega-expr/astBuilder.ts role=dev-agent status=undefined declared=0 workerTab=1f2dd4d6 text=""
+   [2] scope=qa-agent → backend/src/modules/pega/semantic/analyzer-activity.ts role=qa-agent status=undefined declared=0 workerTab=a6e8971e text=""
+   [3] scope=qa-agent → e2e/src/screenplay/tasks role=qa-agent status=undefined declared=5 workerTab=c50aaf8f text=""
+   [4] scope=qa-agent → backend/src/modules/pega/expression/pega-expr/exprEmit.ts role=qa-agent status=undefined declared=0 workerTab=61880b2a text=""
+   [5] scope=dev-agent → backend/src/modules/pega/semantic/analyzer-declare.ts role=dev-agent status=undefined declared=0 workerTab=ded5003b text=""
+   [6] scope=qa-agent → backend/src/modules/pega/expression/pega-expr/generated/PegaExprLexer.d.ts role=qa-agent status=undefined declared=0 workerTab=ea3586d8 text=""
+   [7] scope=dev-agent → backend/src/modules/pega/semantic/analyzer-flow.ts role=dev-agent status=undefined declared=1 workerTab=bb258a8e text=""
+  delivered-report.json present=false
+
+===== B. transcript coordinator moi =====
+
+===== C. transcript KHONG phai worker (chat/coordinator) — tat ca =====

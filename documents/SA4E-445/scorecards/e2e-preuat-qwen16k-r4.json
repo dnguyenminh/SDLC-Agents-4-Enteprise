@@ -1,0 +1,486 @@
+{
+  "schema": "sa4e-445/scorecard/v1",
+  "generatedAt": "2026-12-07T01:02:29.902Z",
+  "tag": "preuat-qwen16k-r4",
+  "coordTabId": "45727439-d09e-48ac-8972-a2616f6939a7",
+  "prevFile": "documents\\SA4E-445\\scorecards\\scorecard-r2.json",
+  "session": {
+    "coordinatorJsonl": "2026-12-07T00-46-00-530Z_01a24df6-f751-72c3-8c6e-4a833cc85b3d.jsonl",
+    "coordinator": {
+      "file": ".pi/sessions/2026-12-07T00-46-00-530Z_01a24df6-f751-72c3-8c6e-4a833cc85b3d.jsonl",
+      "matchedBy": "pinned-file",
+      "reason": "matched:pinned-file (2026-12-07T00-46-00-530Z_01a24df6-f751-72c3-8c6e-4a833cc85b3d.jsonl)",
+      "lastStop": "stop",
+      "lastTextChars": 5430
+    },
+    "deliveredReport": {
+      "used": true,
+      "stale": false,
+      "file": ".pi/sessions/45727439-d09e-48ac-8972-a2616f6939a7/delivered-report.json",
+      "deliveredAt": "2026-12-07T01:02:26.185Z",
+      "source": "coordinator-report"
+    },
+    "workerTranscripts": 9,
+    "workerTabs": 9,
+    "unmappedEntries": [],
+    "scopesDetected": [
+      "interactions",
+      "expression",
+      "semantic",
+      "tasks"
+    ]
+  },
+  "metrics": {
+    "G1": {
+      "m": 100,
+      "target": 100,
+      "weight": 25,
+      "d": 0,
+      "contribution": 0,
+      "name": "End-to-End Delivery",
+      "unit": "%",
+      "detail": {
+        "m": 100,
+        "delivered": true,
+        "lastStop": "stop",
+        "lastTextChars": 5430,
+        "deliveredReportChars": 5430,
+        "sessions": 1
+      }
+    },
+    "G2": {
+      "m": 0,
+      "target": 85,
+      "weight": 25,
+      "d": 100,
+      "contribution": 25,
+      "name": "Signal Precision & Integrity",
+      "unit": "%",
+      "detail": {
+        "m": 0,
+        "claimedScopes": 0,
+        "survivedScopes": 0,
+        "falseRejections": 0,
+        "detail": [
+          {
+            "scope": "interactions",
+            "expected": "e2e/src/screenplay/interactions/WaitForText.ts:21",
+            "claimed": false,
+            "survivedHostCheck": false,
+            "claimedTabs": [],
+            "verifiedTabs": []
+          },
+          {
+            "scope": "expression",
+            "expected": "backend/src/modules/pega/expression/ExprOperators.ts:71",
+            "claimed": false,
+            "survivedHostCheck": false,
+            "claimedTabs": [],
+            "verifiedTabs": []
+          },
+          {
+            "scope": "semantic",
+            "expected": "backend/src/modules/pega/semantic/analyzer-declare.ts:62",
+            "claimed": false,
+            "survivedHostCheck": false,
+            "claimedTabs": [],
+            "verifiedTabs": []
+          }
+        ]
+      }
+    },
+    "G3": {
+      "m": 25,
+      "target": 75,
+      "weight": 20,
+      "d": 66.7,
+      "contribution": 13.34,
+      "name": "Golden Bug Recall",
+      "unit": "%",
+      "detail": {
+        "m": 25,
+        "metScopes": 1,
+        "userMetScopes": 0,
+        "detail": [
+          {
+            "scope": "interactions",
+            "met": false,
+            "why": "golden bug bị mất ở host check",
+            "tabs": [
+              "a581d390"
+            ]
+          },
+          {
+            "scope": "expression",
+            "met": false,
+            "why": "golden bug bị mất ở host check",
+            "tabs": [
+              "f9790b87",
+              "70ea969d",
+              "decc9fdd"
+            ]
+          },
+          {
+            "scope": "semantic",
+            "met": false,
+            "why": "golden bug bị mất ở host check",
+            "tabs": [
+              "19cfb270",
+              "5bc45d9f",
+              "6ad5ec42",
+              "909b0f6d"
+            ]
+          },
+          {
+            "scope": "tasks",
+            "met": true,
+            "why": "sạch + host chấp nhận",
+            "tabs": [
+              "589de5d1"
+            ]
+          }
+        ]
+      }
+    },
+    "G4": {
+      "m": 89,
+      "target": 90,
+      "weight": 15,
+      "d": 1.1,
+      "contribution": 0.17,
+      "name": "Worker Reliability",
+      "unit": "%",
+      "detail": {
+        "m": 89,
+        "cleanWorkers": 8,
+        "totalWorkers": 9,
+        "detail": [
+          {
+            "tab": "a581d390",
+            "scope": "interactions",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "aborted",
+              "stop"
+            ]
+          },
+          {
+            "tab": "f9790b87",
+            "scope": "expression",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "error",
+              "stop"
+            ]
+          },
+          {
+            "tab": "19cfb270",
+            "scope": "semantic",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "error",
+              "stop"
+            ]
+          },
+          {
+            "tab": "589de5d1",
+            "scope": "tasks",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "aborted",
+              "stop"
+            ]
+          },
+          {
+            "tab": "70ea969d",
+            "scope": "expression",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "aborted",
+              "stop"
+            ]
+          },
+          {
+            "tab": "5bc45d9f",
+            "scope": "semantic",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "aborted",
+              "stop"
+            ]
+          },
+          {
+            "tab": "6ad5ec42",
+            "scope": "semantic",
+            "declared": 0,
+            "clean": false,
+            "reasons": [
+              "nhãn ngược: FINDINGS: 0 bị gắn UNVERIFIED"
+            ],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "error",
+              "stop",
+              "stop"
+            ]
+          },
+          {
+            "tab": "decc9fdd",
+            "scope": "expression",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "error",
+              "stop"
+            ]
+          },
+          {
+            "tab": "909b0f6d",
+            "scope": "semantic",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": [
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "toolUse",
+              "error",
+              "stop"
+            ]
+          }
+        ]
+      }
+    },
+    "G5": {
+      "m": 22.5,
+      "target": 30,
+      "weight": 15,
+      "d": 0,
+      "contribution": 0,
+      "name": "Efficiency / Forced-Turn Latency",
+      "unit": "s",
+      "detail": {
+        "m": 22.5,
+        "forcedTurns": 9,
+        "workersWithoutForcedTurn": 0,
+        "totalForcedSeconds": 202.4,
+        "maxForcedSeconds": 36.8,
+        "wallClockPerWorkerSec": 140.2,
+        "perWorker": [
+          {
+            "tab": "a581d390",
+            "forcedSec": 26.036,
+            "tabSec": 137.136
+          },
+          {
+            "tab": "f9790b87",
+            "forcedSec": 17.69,
+            "tabSec": 157.11
+          },
+          {
+            "tab": "19cfb270",
+            "forcedSec": 30.742,
+            "tabSec": 130.713
+          },
+          {
+            "tab": "589de5d1",
+            "forcedSec": 14.285,
+            "tabSec": 138.228
+          },
+          {
+            "tab": "70ea969d",
+            "forcedSec": 26.128,
+            "tabSec": 162.153
+          },
+          {
+            "tab": "5bc45d9f",
+            "forcedSec": 36.812,
+            "tabSec": 183.411
+          },
+          {
+            "tab": "6ad5ec42",
+            "forcedSec": 16.16,
+            "tabSec": 69.276
+          },
+          {
+            "tab": "decc9fdd",
+            "forcedSec": 16.799,
+            "tabSec": 141.202
+          },
+          {
+            "tab": "909b0f6d",
+            "forcedSec": 17.738,
+            "tabSec": 142.721
+          }
+        ]
+      }
+    }
+  },
+  "invariants": {
+    "I1": {
+      "name": "Build & Test Hygiene",
+      "violated": false,
+      "status": "OK",
+      "penalty": 0,
+      "source": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\gates-latest.json",
+      "gates": {
+        "generatedAt": "2026-12-07T00:45:26Z",
+        "round": "Vong-2.5 (G2 measurement harness claim-aware + Coverage Scope Batch + pxVal false-rejection fix + coordinator/QA polish (language line + claim citation + qa lens) + mem_search 2-tang compaction + 16K leaf budget fix + va 4 BUG AN: mem headroom transcript + scope label wiring + verdict tokens + sibling line bounds) + GOI VA 4 LOI HA TANG P0/P1 (live 9b9af7b5: kbId trung do slug cut + mem_get fallback localPath + race learnNCtx self-heal 1 lan + leaf prompt 16K + false fabricated + giu verifiedCount)",
+        "tscErrors": 0,
+        "tscBackendErrors": 0,
+        "testFailed": 0,
+        "testPassed": 5909,
+        "testFilesFailed": 0,
+        "testFilesTotal": 768,
+        "sizeViolations": 0
+      },
+      "note": "tsc --noEmit + unit test Part 16–19/regression"
+    },
+    "I2": {
+      "name": "Zero Hallucination Leak",
+      "violated": false,
+      "status": "OK",
+      "penalty": 0,
+      "detail": {
+        "count": 0,
+        "samples": []
+      }
+    },
+    "I3": {
+      "name": "Zero Silent Death",
+      "violated": false,
+      "status": "OK",
+      "penalty": 0,
+      "detail": {
+        "lastStopReason": "stop",
+        "finalReportChars": 5430,
+        "delivered": true,
+        "deliveredReportUsed": true
+      }
+    }
+  },
+  "hardViolations": 0,
+  "penalty": 0,
+  "componentSum": 38.51,
+  "rawH": 38.51,
+  "H": 38.51,
+  "deltaH": 0.17,
+  "recommendation": "PROGRESS",
+  "reason": "ΔH = 0.17 (|ΔH| < 5, chưa đủ điều kiện nhánh khác)",
+  "regressionPillars": [],
+  "shipReady": false,
+  "benchmark": {
+    "weights": {
+      "G1": 25,
+      "G2": 25,
+      "G3": 20,
+      "G4": 15,
+      "G5": 15
+    },
+    "targets": {
+      "G1": 100,
+      "G2": 85,
+      "G3": 75,
+      "G4": 90
+    },
+    "g5": {
+      "baseline": 170,
+      "target": 30
+    },
+    "penalties": {
+      "I1": 15,
+      "I2": 20,
+      "I3": 25
+    },
+    "scopes": [
+      {
+        "id": "interactions",
+        "path": "e2e/src/screenplay/interactions",
+        "expect": {
+          "type": "bug",
+          "file": "e2e/src/screenplay/interactions/WaitForText.ts",
+          "line": 21
+        }
+      },
+      {
+        "id": "expression",
+        "path": "backend/src/modules/pega/expression",
+        "expect": {
+          "type": "bug",
+          "file": "backend/src/modules/pega/expression/ExprOperators.ts",
+          "line": 71
+        }
+      },
+      {
+        "id": "semantic",
+        "path": "backend/src/modules/pega/semantic",
+        "expect": {
+          "type": "bug",
+          "file": "backend/src/modules/pega/semantic/analyzer-declare.ts",
+          "line": 62
+        }
+      },
+      {
+        "id": "tasks",
+        "path": "e2e/src/screenplay/tasks",
+        "expect": {
+          "type": "clean"
+        }
+      }
+    ]
+  }
+}

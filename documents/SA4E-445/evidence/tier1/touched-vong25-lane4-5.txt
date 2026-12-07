@@ -1,0 +1,12 @@
+extension/src/pi-workflow/peer/role-guidance-data.ts
+extension/src/pi-workflow/peer/role-guidance.ts
+extension/src/pi-workflow/peer/findings-directive.ts
+extension/src/pi-workflow/peer/delegation-specs.ts
+extension/src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check.test.ts
+extension/src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-m5.test.ts
+extension/src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-citation.test.ts
+extension/src/pi-workflow/__tests__/sa4e-445-vong25-ac-fixtures.ts
+extension/src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-coordinator-polish.test.ts
+extension/src/pi-workflow/session-host/mem-search-compaction.ts
+extension/src/pi-workflow/session-host/mem-search-offload.ts
+extension/src/pi-workflow/session-host/repetitive-guard-observers.ts

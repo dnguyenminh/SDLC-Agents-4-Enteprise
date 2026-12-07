@@ -15,7 +15,18 @@
       "backend/src/engine/pipeline/__tests__/index-pipeline.order.test.ts",
       "backend/src/engine/pipeline/__tests__/index-pipeline.isolation.test.ts"
     ],
-    "stages": ["A_REPO_DISCOVERY","B_FILE_INVENTORY","C_MODULE_CONFIG","D_SYNTAX_INDEX","E_DEPENDENCY_RESOLUTION","F_SEMANTIC_INDEX","G_GRAPH_RECONCILE","H_CHUNK_EMBED","I_VALIDATION","J_ATOMIC_PUBLISH"],
+    "stages": [
+      "A_REPO_DISCOVERY",
+      "B_FILE_INVENTORY",
+      "C_MODULE_CONFIG",
+      "D_SYNTAX_INDEX",
+      "E_DEPENDENCY_RESOLUTION",
+      "F_SEMANTIC_INDEX",
+      "G_GRAPH_RECONCILE",
+      "H_CHUNK_EMBED",
+      "I_VALIDATION",
+      "J_ATOMIC_PUBLISH"
+    ],
     "semantics": {
       "ordering": "A->J sequential, J owned by orchestrator (atomic publish)",
       "gating": "F per-language requires E OK per-language",
@@ -33,5 +44,17 @@
     "atomic_publication": "pass - I fail -> FAILED, happy -> READY"
   },
   "regression": "445 files / 3549 tests pass",
-  "evidence": ["backend/src/engine/pipeline/__tests__/", "documents/SA4E-411/TDD-01-data-model.md"]
+  "evidence": [
+    "backend/src/engine/pipeline/__tests__/",
+    "documents/SA4E-411/TDD-01-data-model.md"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

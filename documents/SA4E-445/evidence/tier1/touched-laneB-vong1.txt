@@ -1,0 +1,14 @@
+src\pi-workflow\__tests__\sa4e-445-uat-bb5-bb6.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-followup-selfrecall.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-followup-selfrecall-store.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-followup-selfrecall-failopen.test.ts
+src\pi-workflow\pi-workflow-adapter\coordinator-fallback-recovery.ts
+src\pi-workflow\pi-workflow-adapter\stream-loop-recovery.ts
+src\pi-workflow\pi-workflow-adapter\thinking-budget-cap.ts
+src\pi-workflow\session-host\delivered-report-store.ts
+src\pi-workflow\session-host\fallback-coordinator-findings.ts
+src\pi-workflow\session-host\fallback-coordinator-report.ts
+src\pi-workflow\session-host\fallback-coordinator-sections.ts
+src\pi-workflow\session-host\host-findings-recall.ts
+src\pi-workflow\session-host\turn-executor-run.ts
+src\pi-workflow\session-host\turn-visible-prompt.ts

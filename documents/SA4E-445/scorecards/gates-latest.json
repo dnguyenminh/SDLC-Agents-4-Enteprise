@@ -1,0 +1,11 @@
+{
+    "generatedAt":  "2026-12-07T00:45:26Z",
+    "round":  "Vong-2.5 (G2 measurement harness claim-aware + Coverage Scope Batch + pxVal false-rejection fix + coordinator/QA polish (language line + claim citation + qa lens) + mem_search 2-tang compaction + 16K leaf budget fix + va 4 BUG AN: mem headroom transcript + scope label wiring + verdict tokens + sibling line bounds) + GOI VA 4 LOI HA TANG P0/P1 (live 9b9af7b5: kbId trung do slug cut + mem_get fallback localPath + race learnNCtx self-heal 1 lan + leaf prompt 16K + false fabricated + giu verifiedCount)",
+    "tscErrors":  0,
+    "tscBackendErrors":  0,
+    "testFailed":  0,
+    "testPassed":  5909,
+    "testFilesFailed":  0,
+    "testFilesTotal":  768,
+    "sizeViolations":  0
+}

@@ -1,0 +1,14 @@
+{
+    "generatedAt":  "2026-12-03T20:30:43Z",
+    "round":  "Vong-1 (KK1, KK2, KK3, KK4, KK11)",
+    "tscErrors":  0,
+    "tscBackendErrors":  0,
+    "testFailed":  null,
+    "testPassed":  null,
+    "testFilesFailed":  null,
+    "testFilesTotal":  null,
+    "partial":  true,
+    "skipped":  [
+                    "fullVitest"
+                ]
+}

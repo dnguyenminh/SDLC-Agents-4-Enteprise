@@ -1,0 +1,32 @@
+[live-e2e] mode=smoke coordTabId=072df63b-d102-48f2-9b61-309f5d42c902 model=prism-ml/Bonsai-8B-gguf:Q1_0 timeout=12min
+(node:45248) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.live-e2e.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  03:25:44
+   Duration  155.81s (transform 5.68s, setup 0ms, import 14.64s, tests 140.88s, environment 0ms)
+
+──────────────────────────────────────────────────────────────────────────────
+SA4E-445 SCORECARD  tag=smoke-verify  coord=072df63b-d102-48f2-9b61-309f5d42c902
+──────────────────────────────────────────────────────────────────────────────
+Thành phần            m đo        d_i      w_i*d_i
+G1                   100         0         0        
+G2                   0           100       25       
+G3                   25          66.7      13.34    
+G4                   50          44.4      6.66     
+G5                   4.8         0         0        
+G3  m=25  metScopes=1/4  userMetScopes=1/4
+──────────────────────────────────────────────────────────────────────────────
+Tổng thành phần: 45   P_hard: 0   rawH: 45   H(s): 45
+ΔH: n/a   Khuyến nghị: PROGRESS — baseline — chưa có scorecard trước để so sánh ΔH
+Bất biến: I1=OK I2=OK I3=OK
+──────────────────────────────────────────────────────────────────────────────
+Wrote C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-445\scorecards\e2e-smoke-verify.json
+[live-e2e] DONE coordTabId=072df63b-d102-48f2-9b61-309f5d42c902 scorecard=documents\SA4E-445\scorecards\e2e-smoke-verify.json

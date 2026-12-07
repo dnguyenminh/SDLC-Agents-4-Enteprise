@@ -1,0 +1,245 @@
+REPO_ROOT=C:\projects\kiro\SDLC-Agents-4-Enterprise
+EVIDENCE=C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-445\evidence\tier1
+
+=== 1/10 tsc extension (npx tsc -p ./ --noEmit) ===
+TSC_EXTENSION_EXIT=0
+
+=== 2/10 tsc backend (npx tsc --noEmit) ===
+TSC_BACKEND_EXIT=0
+
+=== 3/10 targeted vitest (Part 16-19 + KK11 + Part19) ===
+targeted files: 60
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (manual) — aborting turn.","timestamp":"2026-12-05T09:18:03.015Z"}
+System.Management.Automation.RemoteException
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC3 (production path): a TOKEN_HEADROOM trip is classified correctly, never TOOL_BUDGET_REACHED
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-05T09:18:03.016Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-05T09:18:03.016Z"}
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"t1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-05T09:18:03.016Z"}
+System.Management.Automation.RemoteException
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC3 (production path): a TOOL_BUDGET trip stays classified TOOL_BUDGET_REACHED
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-05T09:18:03.017Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (grep_search) — aborting turn.","timestamp":"2026-12-05T09:18:03.017Z"}
+System.Management.Automation.RemoteException
+··················································································································································································
+
+ Test Files  60 passed (60)
+      Tests  379 passed (379)
+   Start at  16:17:35
+   Duration  32.08s (transform 3.89s, setup 0ms, import 20.91s, tests 2.69s, environment 4ms)
+
+VITEST_TARGETED_EXIT=0
+
+=== 4/10 full extension vitest (regression) ===
+ FAIL  src/pi-workflow/session-host/__tests__/wave6c-wiring-fixes.test.ts > Wave 6C Fix #1 — Real DefaultResourceLoader.reload() (SA4E-418 + SA4E-421) > loads createSessionEvictionExtension context hook and engine virtual files into real DefaultResourceLoader
+TypeError: Cannot read properties of undefined (reading 'content')
+ ❯ src/pi-workflow/session-host/__tests__/wave6c-wiring-fixes.test.ts:79:20
+     77|     const out = (await contextHandlers[0]({ type: 'context', messages:…
+     78|     const evicted = out?.messages?.find((m) => (m as { toolCallId?: st…
+     79|     expect(evicted.content[0].text).toBe('[evicted tool_call_id=tc-1]'…
+       |                    ^
+     80|   });
+     81| });
+System.Management.Automation.RemoteException
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+System.Management.Automation.RemoteException
+
+ Test Files  2 failed | 727 passed (729)
+      Tests  2 failed | 5681 passed | 2 skipped (5685)
+   Start at  16:18:08
+   Duration  519.31s (transform 20.42s, setup 0ms, import 221.25s, tests 151.66s, environment 36.32s)
+
+VITEST_FULL_EXIT=1
+
+=== 5/10 size gate (Vong-1 touched extension/src files) ===
+touched files: 119
+OK   src/pi-workflow/__tests__/helpers/sa4e-445-bb-fixtures.ts: 169 lines | long fns: none
+OK   src/pi-workflow/__tests__/helpers/sa4e-445-uat-part18-fix-g-fixtures.ts: 111 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-bb3-bb4.test.ts: 90 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-bb5-bb6.test.ts: 59 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-followup-selfrecall.test.ts: 138 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-followup-selfrecall-failopen.test.ts: 52 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-followup-selfrecall-store.test.ts: 95 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-c-ingest.test.ts: 69 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-c-recall.test.ts: 87 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-f-findings-ingest.test.ts: 200 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-g-explore-cap.test.ts: 142 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-f-thinking-cap.test.ts: 192 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk11.test.ts: 87 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk2.test.ts: 200 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk3.test.ts: 143 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk4.test.ts: 178 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-4a-prompt-summary-index.test.ts: 153 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts: 180 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts: 199 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk3-dedupe-ledger.test.ts: 66 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk3-kk4.test.ts: 194 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk6-skip-synthesis.test.ts: 117 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-scope-exhaustion.test.ts: 149 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-scope-split.test.ts: 139 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-verified-appendix.test.ts: 155 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check.test.ts: 164 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-citation.test.ts: 58 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-m5.test.ts: 95 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-coordinator-polish.test.ts: 196 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-coverage-batch.test.ts: 174 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-budget-order.test.ts: 162 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-compaction.test.ts: 121 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-tool-feedback.test.ts: 92 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-scope-format.test.ts: 67 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-vong25-ac-fixtures.ts: 49 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-vong25-mem-fixtures.ts: 49 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/finding-citations-example-token.test.ts: 104 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/helpers/sa4e-445-uat-part18-worker-helpers.ts: 72 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/helpers/sa4e-445-worker-budget-fixtures.ts: 24 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-budget-enforcement.test.ts: 157 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-budget-findings.test.ts: 122 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-continuation-final.test.ts: 86 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-continuation-mid.test.ts: 94 lines | long fns: none
+OK   src/pi-workflow/peer/citation/report-citation-ledger.ts: 147 lines | long fns: none
+OK   src/pi-workflow/peer/citation/report-citation-parse.ts: 120 lines | long fns: none
+OK   src/pi-workflow/peer/coordinator-language.ts: 98 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-blocking.ts: 141 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-budgeted-rounds.ts: 91 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-estimate-files.ts: 10 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-estimate-split.ts: 85 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-estimate-tokens.ts: 87 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-next-spec.ts: 198 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-batch.ts: 140 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-files.ts: 97 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-single-file.ts: 62 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scopes-plan.ts: 64 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scopes-split.ts: 147 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-units.ts: 94 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-spawn.ts: 125 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-specs.ts: 158 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-summary.ts: 152 lines | long fns: none
+OK   src/pi-workflow/peer/finding-citations.ts: 143 lines | long fns: none
+OK   src/pi-workflow/peer/finding-citations-example.ts: 99 lines | long fns: none
+OK   src/pi-workflow/peer/findings-directive.ts: 156 lines | long fns: none
+OK   src/pi-workflow/peer/finding-verify-run.ts: 179 lines | long fns: none
+OK   src/pi-workflow/peer/role-guidance.ts: 49 lines | long fns: none
+OK   src/pi-workflow/peer/role-guidance-data.ts: 91 lines | long fns: none
+OK   src/pi-workflow/peer/spawn-async-report.ts: 114 lines | long fns: none
+OK   src/pi-workflow/peer/spawn-parallel.ts: 189 lines | long fns: none
+OK   src/pi-workflow/peer/spawn-parallel-join.ts: 35 lines | long fns: none
+OK   src/pi-workflow/peer/verified-findings-block.ts: 114 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-index-entry.ts: 137 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-ingest.ts: 171 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-store-entry.ts: 136 lines | long fns: none
+OK   src/pi-workflow/peer/worker-forced-turn.ts: 110 lines | long fns: none
+OK   src/pi-workflow/peer/worker-scope-prefetch.ts: 140 lines | long fns: none
+OK   src/pi-workflow/peer/worker-scope-prefetch-list.ts: 88 lines | long fns: none
+OK   src/pi-workflow/peer/worker-synthesis-turn.ts: 153 lines | long fns: none
+OK   src/pi-workflow/peer/worker-thinking-cap.ts: 178 lines | long fns: none
+OK   src/pi-workflow/peer/worker-work-loop-policy.ts: 117 lines | long fns: none
+OK   src/pi-workflow/peer/worker-work-loop-run.ts: 164 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-agent-prefix.ts: 45 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-auto-delegate.ts: 122 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-errors.ts: 82 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-host.ts: 63 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-result.ts: 35 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turns.ts: 187 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-stream.ts: 142 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-types.ts: 72 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-turn-runner.ts: 106 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-workspace-shape.ts: 67 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/coordinator-fallback-recovery.ts: 90 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/stream-loop-recovery.ts: 121 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/stream-loop-should-continue.ts: 86 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/thinking-budget-cap.ts: 192 lines | long fns: none
+OK   src/pi-workflow/session-host/coordinator-verified-appendix.ts: 123 lines | long fns: none
+OK   src/pi-workflow/session-host/create-host-surface.ts: 86 lines | long fns: none
+OK   src/pi-workflow/session-host/delivered-report-store.ts: 91 lines | long fns: none
+OK   src/pi-workflow/session-host/fallback-coordinator-findings.ts: 139 lines | long fns: none
+OK   src/pi-workflow/session-host/fallback-coordinator-report.ts: 63 lines | long fns: none
+OK   src/pi-workflow/session-host/fallback-coordinator-sections.ts: 126 lines | long fns: none
+OK   src/pi-workflow/session-host/host-findings-recall.ts: 53 lines | long fns: none
+OK   src/pi-workflow/session-host/host-loader-extensions.ts: 72 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-budget.ts: 95 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-chat-tokens.ts: 41 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-compaction.ts: 169 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-offload.ts: 72 lines | long fns: none
+OK   src/pi-workflow/session-host/models/tool-feedback.ts: 91 lines | long fns: none
+OK   src/pi-workflow/session-host/repetitive-guard-observers.ts: 109 lines | long fns: none
+OK   src/pi-workflow/session-host/session-eviction-apply.ts: 108 lines | long fns: none
+OK   src/pi-workflow/session-host/session-eviction-budget.ts: 133 lines | long fns: none
+OK   src/pi-workflow/session-host/session-eviction-hook.ts: 82 lines | long fns: none
+OK   src/pi-workflow/session-host/temp-kb-compaction-store.ts: 183 lines | long fns: none
+OK   src/pi-workflow/session-host/tool-feedback-extension.ts: 190 lines | long fns: none
+OK   src/pi-workflow/session-host/tool-feedback-scope.ts: 86 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-executor-run.ts: 200 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-visible-prompt.ts: 109 lines | long fns: none
+OK   src/pi-workflow/transcript-compaction/mem-budget-compactor.ts: 164 lines | long fns: none
+OK   src/pi-workflow/transcript-compaction/mem-budget-model.ts: 69 lines | long fns: none
+--- total files: 119, violations: 0 ---
+SIZE_SCAN_VIOLATIONS=0
+
+=== 6/10 npm run package:prod ===
+> node scripts/gen-checksums.js
+
+Generated C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\resources\.sdlc-checksums.json — 109 files, version 1.55.21
+ INFO  Files included in the VSIX:
+sdlc-agents-4-enterprise-1.55.21.vsix
+├─ [Content_Types].xml 
+├─ extension.vsixmanifest 
+└─ extension/ (696 files) [30.8 MB]
+
+=> Run vsce ls --tree to see all included files.
+
+ DONE  Packaged: C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\sdlc-agents-4-enterprise-1.55.21.vsix (698 files, 9.41 MB)
+PACKAGE_EXIT=0
+
+=== 7/10 kiro --install-extension --force ===
+Installing extensions...
+Extension 'sdlc-agents-4-enterprise-1.55.21.vsix' was successfully installed.
+(node:1436) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Kiro --trace-deprecation ...` to show where the warning was created)
+INSTALL_EXIT=0
+
+=== 8/10 SHA-256 compare (repo vs installed bundle) ===
+=== SHA-256 compare (repo vs installed) ===
+repo      : C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\out\extension.js
+installed : C:\Users\ASUS\.kiro\extensions\dnguyenminh.sdlc-agents-4-enterprise-1.55.21\out\extension.js
+repo      SHA-256 : 50A93C1A6B09831CFF2344A9AA0B766676B45A3CB29237FAD0C7236A6FE98CF2
+installed SHA-256 : 50A93C1A6B09831CFF2344A9AA0B766676B45A3CB29237FAD0C7236A6FE98CF2
+repo size        : 22108935
+installed size   : 22108935
+RESULT: MATCH (byte-exact)
+HASH_EXIT=0
+
+=== 9/10 PHAND-18 markers + fix marker + mutation residue ===
+installed: 17/17 markers found | bytes=22108935
+
+SUMMARY repo=17/17 installed=17/17
+installed: 12/12 markers found | bytes=22108935
+
+SUMMARY repo=12/12 installed=12/12
+=== mutation residue in production code ===
+count: 0
+MARKER_EXIT=0 FIX_MARKER_EXIT=0 RESIDUE_EXIT=0
+
+=== 10/10 dead export scan + fix-real wiring check ===
+=== PHAND-18 touched files: exported symbol with ZERO production use ===
+count: 0
+Q8 | tests=1 missing=0 symbols=6 LIVE=1 DEAD=0 UNDEF=5 OK
+    UNDEF(not a prod export): describe, it, expect, beforeEach, afterEach
+
+items=53 fully-wired=53 with-dead=0 
+DEAD_EXPORT_EXIT=0 FIX_REAL_EXIT=0
+
+SUMMARY: TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=1 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0
+
+=== 11/11 regenerate gates-latest.json (I1 evidence) ===
+gates-latest.json: {
+    "generatedAt":  "2026-12-05T09:28:48Z",
+    "round":  "Vong-2.5 (G2 measurement harness claim-aware + Coverage Scope Batch + pxVal false-rejection fix + coordinator/QA polish (language line + claim citation + qa lens) + mem_search 2-tang compaction + 16K leaf budget fix)",
+    "tscErrors":  0,
+    "tscBackendErrors":  0,
+    "testFailed":  2,
+    "testPassed":  5681,
+    "testFilesFailed":  2,
+    "testFilesTotal":  727,
+    "sizeViolations":  0
+}
+NOTE: gates-latest.partial.json (partial run trước) đã bị thay thế bởi gates-latest.json đầy đủ
+GATE_FAIL=1

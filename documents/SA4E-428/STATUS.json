@@ -51,5 +51,14 @@
     "Eviction budget is supplied by the caller (SA4E-422 runtime budget path) - the engine stays deterministic on its own estimateTokens accounting",
     "Tokenizer transport is the only external mock (llama.cpp /tokenize contract)",
     "Role-scope reduction measured on scoped steering + filtered skills; tool schema cap measured on the real loadout estimator"
-  ]
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

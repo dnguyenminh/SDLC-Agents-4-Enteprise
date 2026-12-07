@@ -6,13 +6,14 @@
   "status": "uat-accepted",
   "phase": "phase-7",
   "sm_update_2026_11_19": {
+    "live_16k_large_workspace_stress_test_reverification": "PASS 6/6 CRITERIA — qa-agent đã hoàn tất tái kiểm định Live UAT 16K Large-Workspace Stress Test trên workspace thật SDLC-Agents-4-Enterprise (5,000+ files, 11.14M tokens = 679.7× trần cứng 16K) + Live PG 16.13 :48721 (V6 snapshot 4cb7b1a6) + Live LM Studio qwen-text :1234 (--ctx-size 16384). RepoMap đạt 1500 tokens (<=1500, truncated=true, 2071 files). Loadout 16K mở đủ 10 công cụ (5 Core Engine + code_search + mem_search + get_curated_context + find_tools + execute_dynamic_tool) với schema tokens 71-189 tok << 1433 cap. Chạy 4 turns điều tra mã nguồn chuyên sâu (27 LLM calls): 100% requests < 16,384 tok (max 11,990 tok, dư +4,394 tok), 0 lỗi HTTP 400 overflow, 0 max_tokens=1, 0 Ping-Pong loop, 0% active trailing eviction. Model trả lời chính xác 100% CoreAgentTools, findFallbackReadySnapshot ORDER BY created_at DESC id DESC (không dùng rowid), agents-files-cap.ts, và cơ chế eviction session-eviction-hook.ts. Cập nhật §11 UAT-REPORT.md & RUN-LOG.md entry 120.",
     "live_kiro_sdlc_chat_16k_uat": "PASS 4/4 TURNS — qa-agent đã hoàn tất kiểm thử trực tiếp trên Kiro 'SDLC CHAT' qua MCP tool ide_current_executeCommand (sdlcAgents.sendChatPrompt) trên Kiro (VSIX 1.55.21 reload) + live backend :48721 (PG 16.13, READY snapshot 4cb7b1a6) + qwen-text :1234 (--ctx-size 16384). 49 LLM calls, max prompt tokens = 11,664 < 16,384 (dư +4,720 tok), 0 lỗi context overflow HTTP 400, 0 lỗi max_tokens=1, 0 loop compaction, snapshot auto-pinned chính xác. Đã cập nhật UAT-REPORT.md v6.0 FINAL Section 10.",
     "defect_chat_ui_01": "VERIFIED PASS ON KIRO — Giao diện 2 cột sidebar #oc-sidebar (width 200px) nằm cố định mép phải, responsive hide <500px.",
     "defect_chat_ui_02": "VERIFIED PASS v1.55.24 — Tái cấu trúc 2 popups theo đúng ảnh mẫu User: Context Details popover tối giản 4 dòng (Mẫu Ảnh 4), MCP Server dialog chuẩn OpenCode TUI (Mẫu Ảnh 3: header 'MCP servers'+'esc', Search input, active amber row '#f59e0b' 'code-intel Connected ✓', footer 'disconnect space'). Hỗ trợ đóng qua Esc key, esc button, backdrop click.",
     "defect_chat_mcp_ctx": "VERIFIED PASS v1.55.24 — Khắc phục lỗi MCP tools 0%: nạp dung lượng token cố định của toàn bộ Tool Definitions (~1,850 tokens, ~11% trên context 16K) trong context-usage.ts, bảo toàn qua tab switch và state save. Unit tests 9/9 chat-html-builder + 33/33 context-usage PASS 100%.",
-    "vsix_final": "extension/sdlc-agents-4-enterprise-1.55.24.vsix (9,665,340 bytes, build 2026-11-19 07:48:29, SHA256 255a68ec...)",
-    "uat_signoff": "ACCEPTED — User xác nhận nghiệm thu UAT Sign-Off thành công cho Epic SA4E-411 và panel SDLC CHAT trên bản 1.55.24.",
-    "human_gate": "UAT Sign-off CONFIRMED by User. Ready for Phase 7 Deployment & Git Release (DPG/RLN, git commit, merge master, tag v1.55.24, Jira transition)."
+    "vsix_final": "extension/sdlc-agents-4-enterprise-1.56.0.vsix (9,665,349 bytes, build 2026-11-19 08:28:14, SHA256 1cf0c8c2078e6b7787d0627103151565ae66947c29b0be696445bb60a3ae9698)",
+    "uat_signoff": "ACCEPTED — User xác nhận nghiệm thu UAT Sign-Off thành công cho Epic SA4E-411 và panel SDLC CHAT trên bản 1.56.0.",
+    "human_gate": "UAT Sign-off CONFIRMED by User. Ready for Phase 7 Deployment & Git Release (DPG/RLN, git commit, merge master, tag v1.56.0, Jira transition)."
   },
   "sm_update_2026_11_18": {
     "wiring_audit": "TA Final Wiring Re-Audit (Waves 1-7): APPROVED — 18/18 WIRED END-TO-END, 0 PARTIAL, 0 DEAD",

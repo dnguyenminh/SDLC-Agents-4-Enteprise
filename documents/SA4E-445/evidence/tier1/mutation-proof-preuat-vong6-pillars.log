@@ -1,0 +1,30 @@
+=== SA4E-445 round-6 mutation proof (pillars 1, 2, 3, 4, 5) — 15 mutations ===
+PROVEN | M1a chat budget: STEP 2 uses the mem threshold (`safe`) again | exit=1 | Tests 2 failed | 4 passed (6) | restored=true
+PROVEN | M1b chat budget: the 16K chat cap is 5.500 again (not 8.500) | exit=1 | Tests 3 failed | 3 passed (6) | restored=true
+PROVEN | M2a covered read: the 1st covered re-read trips the guard again | exit=1 | Tests 9 failed | 4 passed (13) | restored=true
+PROVEN | M2b covered read: the session-scoped counter never grows (always 1) | exit=1 | Tests 6 failed | 7 passed (13) | restored=true
+PROVEN | M3a slim prompt: the 16K coordinator gets the FULL workspace prompt again | exit=1 | Tests 3 failed | 10 passed (13) | restored=true
+PROVEN | M3b preamble: the 16K coordinator has NO custom preamble again | exit=1 | Tests 2 failed | 3 passed (5) | restored=true
+PROVEN | M3c slim prompt: the prompt bloats over 1.800 chars (the size guard) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+PROVEN | M3d project_context: the 16K coordinator does NOT cap its project_context again | exit=1 | Tests 1 failed | 5 passed (6) | restored=true
+PROVEN | M3e guard: the slim prompt keys on `phase` again (the live-path NO-OP bug) | exit=1 | Tests 2 failed | 5 passed (7) | restored=true
+PROVEN | M4a forced prompt: the "NEVER emit <tool_call>" clause is gone | exit=1 | Tests 1 failed | 10 passed (11) | restored=true
+PROVEN | M4b forced turn: the ONE-SHOT format-repair turn never runs | exit=1 | Tests 5 failed | 6 passed (11) | restored=true
+PROVEN | M5a P0-1 report channel: the pre-tool narration is the report again | exit=1 | Tests 6 failed | 7 passed (13) | restored=true
+PROVEN | M5b P0-2 coordinator: the reasoning stays ON after the thinking cap #1 | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+PROVEN | M5c P0-3 ledger: the rename is not retried on a Windows file lock | exit=1 | Tests 5 failed (5) | restored=true
+PROVEN | M5d WP5 banner: the trip banner is not synced to the post-tool channel | exit=1 | Tests 3 failed | 32 passed (35) | restored=true
+OK   | extension/src/pi-workflow/session-host/session-eviction-budget.ts | before=EEEE998843464BBC55845F9CE908E37E0ED464C008F66F37DC29C40005E5995E | after=EEEE998843464BBC55845F9CE908E37E0ED464C008F66F37DC29C40005E5995E
+OK   | extension/src/pi-workflow/session-host/repetitive-guard-reads.ts | before=CDE78A217A817B771284884DA43EAE54D75C7E632474309A1BDD7A4348253E43 | after=CDE78A217A817B771284884DA43EAE54D75C7E632474309A1BDD7A4348253E43
+OK   | extension/src/pi-workflow/session-host/repetitive-guard-covered-tracker.ts | before=185B46ECD3E772BB5113F6A9C7F1FD7A867D37A9E0FFF3156B2B129728CD8502 | after=185B46ECD3E772BB5113F6A9C7F1FD7A867D37A9E0FFF3156B2B129728CD8502
+OK   | extension/src/pi-workflow/session-host/create-host-context.ts | before=B780E72928B7BADAAD9A791DCD07454053290571D6872F9130122FEC2D110163 | after=B780E72928B7BADAAD9A791DCD07454053290571D6872F9130122FEC2D110163
+OK   | extension/src/pi-workflow/session-host/host-resources.ts | before=1621DC65CD0BFCD946425EF61E1B2665F66E0AD00F039373A26C600F5F9ED15A | after=1621DC65CD0BFCD946425EF61E1B2665F66E0AD00F039373A26C600F5F9ED15A
+OK   | extension/src/pi-workflow/peer/small-tier-coordinator-prompt.ts | before=92BB58B96DA114045CFF12005D336FC2FB225A627829C7267616112E25092309 | after=92BB58B96DA114045CFF12005D336FC2FB225A627829C7267616112E25092309
+OK   | extension/src/pi-workflow/peer/worker-thinking-cap.ts | before=E666665D5AB8E14594F35ED437CB5589EA3F5A7CF13B6AE6C3AFCE384A4BFBEA | after=E666665D5AB8E14594F35ED437CB5589EA3F5A7CF13B6AE6C3AFCE384A4BFBEA
+OK   | extension/src/pi-workflow/peer/worker-forced-turn.ts | before=0ED57D4CACEFE63999D6942260DD9094D186C42A09DE2754219B12FD2654DD24 | after=0ED57D4CACEFE63999D6942260DD9094D186C42A09DE2754219B12FD2654DD24
+OK   | extension/src/pi-workflow/session-host/coordinator-report-channel.ts | before=526FD54115406042A365B7BAFA477E8DAF221FE95AC485DEAFA2B77CD1B5E691 | after=526FD54115406042A365B7BAFA477E8DAF221FE95AC485DEAFA2B77CD1B5E691
+OK   | extension/src/pi-workflow/pi-workflow-adapter/stream-loop-continuation.ts | before=6B298E2A3E921ED210B5097D5B33EE2BF27E452AC4A15A4849DA03A1CDF5806B | after=6B298E2A3E921ED210B5097D5B33EE2BF27E452AC4A15A4849DA03A1CDF5806B
+OK   | extension/src/pi-workflow/peer/evidence-ledger.ts | before=B1E63402AA88AD34178A6455AFB8C4DD19F306E731FA839A96C5A1E804467ECB | after=B1E63402AA88AD34178A6455AFB8C4DD19F306E731FA839A96C5A1E804467ECB
+OK   | extension/src/pi-workflow/session-host/turn-pump-session.ts | before=3AF22D5B509EB909A5D0FF642F06EF3204F7E011F1F416BEBCA0EF00E667B4E2 | after=3AF22D5B509EB909A5D0FF642F06EF3204F7E011F1F416BEBCA0EF00E667B4E2
+--- residue verify: CLEAN (0 residue) ---
+--- round-6 mutation proof (pillars 1,2,3,4,5): 15/15 PROVEN ---

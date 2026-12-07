@@ -1,0 +1,28 @@
+===== A. session dirs moi (co index rows) =====
+  1f2dd4d6-bfe7-48d4-893f-732af0d4a0e3  files=3 indexRows=-  findings=0  2026-12-04T00:17:05.803Z
+  2c9a3c64-a446-4e49-9018-cf931b8e65c5  files=3 indexRows=-  findings=0  2026-12-03T11:48:02.063Z
+  499c743d-1c6a-4246-860a-fd4bdef8981b  files=3 indexRows=-  findings=0  2026-12-03T11:36:41.243Z
+  61880b2a-760d-41a2-bdfb-73ddb0bffc80  files=3 indexRows=-  findings=0  2026-12-04T00:23:08.876Z
+  6b8fcb54-cea1-4701-8fe0-0493f34ba12c  files=3 indexRows=undefined  findings=6  2026-12-04T00:18:40.290Z
+  77c9feaf-22d2-4b63-946f-cd3395b9e24d  files=3 indexRows=-  findings=0  2026-12-03T11:43:09.056Z
+  8d343dec-7143-4d44-8926-94f70916a9d0  files=3 indexRows=-  findings=0  2026-12-03T11:05:16.571Z
+  a0bc7211-b886-45ba-ae42-5357836d392e  files=1 indexRows=-  findings=0  2026-12-03T11:05:22.159Z
+  a6e8971e-28d7-4d70-9cc8-acbb40b012ca  files=3 indexRows=-  findings=0  2026-12-04T00:19:34.196Z
+  bb258a8e-bd84-47e4-b925-38e1acb814ca  files=3 indexRows=-  findings=0  2026-12-04T00:26:21.585Z
+  c50aaf8f-a573-46ba-bced-bea043d052fe  files=3 indexRows=-  findings=0  2026-12-04T00:19:56.293Z
+  c6763925-28cb-4d3f-ad2c-6e2ff9d94920  files=3 indexRows=-  findings=0  2026-12-03T11:42:46.556Z
+  ded5003b-e421-4ab0-852c-433011630e8a  files=3 indexRows=-  findings=0  2026-12-04T00:23:36.402Z
+  e9a71a33-6101-4b27-b4e3-4afd05e2d334  files=3 indexRows=-  findings=0  2026-12-04T00:16:16.237Z
+  ea3586d8-ffd7-4956-9a3e-893671151553  files=3 indexRows=-  findings=0  2026-12-04T00:27:26.385Z
+
+===== B. usage tokens cua worker moi (dau tien) =====
+  2026-12-04T00-16-01-478Z scope=e2e/src/screenplay/interactions  firstUsage=in=3116 out=304 cache=0 tot=3420
+  2026-12-04T00-16-01-510Z scope=backend/src/modules/pega/expression/pega-expr/astBuilder.ts  firstUsage=in=2809 out=99 cache=0 tot=2908
+  2026-12-04T00-18-40-466Z scope=backend/src/modules/pega/semantic/analyzer-activity.ts  firstUsage=in=1034 out=215 cache=1800 tot=3049
+  2026-12-04T00-19-34-121Z scope=e2e/src/screenplay/tasks  firstUsage=in=3125 out=328 cache=0 tot=3453
+  2026-12-04T00-21-58-953Z scope=backend/src/modules/pega/expression/pega-expr/exprEmit.ts  firstUsage=in=2835 out=251 cache=0 tot=3086
+  2026-12-04T00-22-07-866Z scope=backend/src/modules/pega/semantic/analyzer-declare.ts  firstUsage=in=2807 out=257 cache=0 tot=3064
+  2026-12-04T00-25-52-673Z scope=backend/src/modules/pega/expression/pega-expr/generated/PegaExprLexer.d.ts  firstUsage=in=2839 out=356 cache=0 tot=3195
+  2026-12-04T00-25-52-936Z scope=backend/src/modules/pega/semantic/analyzer-flow.ts  firstUsage=in=1009 out=206 cache=1798 tot=3013
+
+===== C. transcript coordinator moi (tim theo AUTO-DELEGATION) =====

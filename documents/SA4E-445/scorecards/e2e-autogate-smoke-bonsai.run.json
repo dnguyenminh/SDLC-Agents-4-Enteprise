@@ -1,0 +1,17 @@
+{
+  "schema": "sa4e-445-live-e2e-run",
+  "mode": "smoke",
+  "tag": "autogate-smoke-bonsai",
+  "coordTabId": "f7a23768-e149-4350-9523-ddd2e0165dc7",
+  "startedAt": "2026-12-06T01:47:23.943Z",
+  "finishedAt": "2026-12-06T01:48:36.028Z",
+  "durationSec": 72,
+  "vitestExitCode": 0,
+  "timedOut": false,
+  "workerCount": 4,
+  "llm": "prism-ml/Bonsai-8B-gguf:Q1_0",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-autogate-smoke-bonsai.json",
+  "entryManifest": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-autogate-smoke-bonsai.entry.json",
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-autogate-smoke-bonsai.progress.jsonl"
+}

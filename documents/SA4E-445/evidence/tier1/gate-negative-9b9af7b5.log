@@ -1,0 +1,26 @@
+──────────────────────────────────────────────────────────────────────────────
+SA4E-445 LIVE E2E GATE — INVALID-ENV
+coordTabId=9b9af7b5-1b35-4ebb-a279-ad18fc6f017e  mode=smoke  scorecard=documents\SA4E-445\scorecards\e2e-audit-negative-9b9af7b5.json
+──────────────────────────────────────────────────────────────────────────────
+[ANTI-CHEAT]
+  PASS  AC1 duration >= 10s — 427s
+  PASS  AC2 tokens > 0 — 727735 tokens
+  PASS  AC3 >= 2 worker transcripts of THIS run — 15 worker transcript(s)
+  PASS  AC4 coordinator transcript found — 2026-12-05T13-26-44-631Z_01a24662-b897-7015-9b00-bec31263c0e7.jsonl
+[HARD GATE]
+  PASS  COORD the scorecard measured the SAME coordinator transcript — 2026-12-05T13-26-44-631Z_01a24662-b897-7015-9b00-bec31263c0e7.jsonl
+  FAIL  G1  G1 === 100 (delivery) — G1=0
+  PASS  I1  I1 === OK (build/test gates) — I1=OK
+  FAIL  I2  I2 === OK (no hallucination) — I2=VIOLATED
+  FAIL  I3  I3 === OK (no silent death) — I3=VIOLATED
+  FAIL  HV  hardViolations === 0 — 2
+  PASS  IDX the worker-findings index is readable and non-empty — 13 row(s)
+  FAIL  CS  0 cold-start 400 exceed_context_size_error — 2 transcript(s)
+  FAIL  KB  0 KB integrity violations (duplicate kbId / failed ingest) — [{"kbId":653486,"count":3,"distinct":3},{"kbId":653498,"count":3,"distinct":3}]
+  FAIL  RC  0 recall failures (ignored local copy / unresolved) — [{"kbId":653486,"reason":"{\"text\":\"[#null tab:7343fec5 dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-activity.ts,backend/src/modules/pega/semantic/
+  FAIL  ENV 0 unrecovered env deaths — 8 (0 assistant, 8 artifact)
+[REGRESSION]
+  SKIP  REG regression vs --prev (full mode only) — SKIPPED — not applicable
+──────────────────────────────────────────────────────────────────────────────
+H(s)=100  ΔH=n/a  G1=0  G4=62
+──────────────────────────────────────────────────────────────────────────────

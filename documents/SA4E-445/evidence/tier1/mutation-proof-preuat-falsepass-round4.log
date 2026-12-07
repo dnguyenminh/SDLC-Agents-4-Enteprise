@@ -1,0 +1,4 @@
+PROVEN | M11a host: the coordinator final continuation keeps the reasoning ON | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | M11b host: the turn ignores the disableThinking flag | exit=1 | Tests 3 failed | 4 passed (7) | restored=true
+PROVEN | M12 runner: the resolved prev never reaches the gate | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+--- round-4 mutation proof: 3/3 PROVEN ---

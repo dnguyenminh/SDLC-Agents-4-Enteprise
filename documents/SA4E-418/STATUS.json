@@ -31,5 +31,16 @@
     "graph_integration": "pass - doc tren V6 snapshot tables (code_symbol/symbol_relationship), snapshot-scoped qua SnapshotRetrievalService.pinOrThrow"
   },
   "regression": "454 files / 3606 tests pass",
-  "evidence": ["backend/src/engine/map/__tests__/"]
+  "evidence": [
+    "backend/src/engine/map/__tests__/"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

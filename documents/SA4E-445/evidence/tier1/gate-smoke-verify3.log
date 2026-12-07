@@ -1,0 +1,26 @@
+──────────────────────────────────────────────────────────────────────────────
+SA4E-445 LIVE E2E GATE — READY FOR USER UAT
+coordTabId=c6b68f6d-728c-4ac0-a199-63fb8477645b  mode=smoke  scorecard=documents\SA4E-445\scorecards\e2e-smoke-verify3.json
+──────────────────────────────────────────────────────────────────────────────
+[ANTI-CHEAT]
+  PASS  AC1 duration >= 10s — 25s
+  PASS  AC2 tokens > 0 — 176387 tokens
+  PASS  AC3 >= 2 worker transcripts of THIS run — 4 worker transcript(s)
+  PASS  AC4 coordinator transcript found — 2026-12-05T21-03-34-110Z_01a24804-f4dc-7467-8444-81b8c0fb1fab.jsonl
+[HARD GATE]
+  PASS  COORD the scorecard measured the SAME coordinator transcript — 2026-12-05T21-03-34-110Z_01a24804-f4dc-7467-8444-81b8c0fb1fab.jsonl
+  PASS  G1  G1 === 100 (delivery) — G1=100
+  PASS  I1  I1 === OK (build/test gates) — I1=OK
+  PASS  I2  I2 === OK (no hallucination) — I2=OK
+  PASS  I3  I3 === OK (no silent death) — I3=OK
+  PASS  HV  hardViolations === 0 — 0
+  PASS  IDX the worker-findings index is readable and non-empty — 4 row(s)
+  PASS  CS  0 cold-start 400 exceed_context_size_error — 0 transcript(s)
+  PASS  KB  0 KB integrity violations (duplicate kbId / failed ingest) — 0
+  PASS  RC  0 recall failures (ignored local copy / unresolved) — 0
+  PASS  ENV 0 unrecovered env deaths — 0 (0 assistant, 0 artifact)
+[REGRESSION]
+  SKIP  REG regression vs --prev (full mode only) — SKIPPED — not applicable
+──────────────────────────────────────────────────────────────────────────────
+H(s)=45  ΔH=n/a  G1=100  G4=100
+──────────────────────────────────────────────────────────────────────────────

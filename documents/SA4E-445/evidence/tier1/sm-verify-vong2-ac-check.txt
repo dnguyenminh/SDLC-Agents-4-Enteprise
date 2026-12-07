@@ -1,0 +1,43 @@
+PASS  M1.1 dedupeLedgerFiles exists  -- dedupe helper
+PASS  M1.2 the dedupe uses a Set  -- Set + has + add
+PASS  M1.3 the dedupe key is case-normalized on Windows  -- toLowerCase under CASE_INSENSITIVE
+PASS  M1.4 the dedupe runs BEFORE the ledger comparison  -- dedupe@184 < isInLedger@389
+PASS  M1.5 the anti-fabrication guard survives (a suffix match must be UNIQUE)  -- matches.length === 1
+PASS  M2.1 the generated folder is never scanned  -- generated in SCOPE_SKIP_DIRS
+PASS  M2.2 a declaration file (*.d.ts) is NEVER a code file  -- isDeclarationFile
+PASS  M2.3 splitScope puts the ROOT files FIRST (the ExprOperators.ts group)  -- root@552 < subdir@739
+PASS  M2.4 the small-tier split ALSO covers the ROOT files  -- rootScopeCodeFiles used
+PASS  M2.5 a ONE-FILE scope resolves to its own path (realFilesInScope)  -- singleFileScopePath used
+PASS  M2.6 scopeExhausted = EVERY real file was covered  -- every + coveredFiles.has
+PASS  M2.7 the exhaustion check comes BEFORE the round check (NO retry at any round)  -- exhausted@202 < round@245
+PASS  M3.1 shouldSkipIntermediateSynthesis exists  -- predicate
+PASS  M3.2 a cut output (stopReason=length) skips the intermediate turn  -- length
+PASS  M3.3 the headroom brake + the host budget skip the intermediate turn  -- headroom + budgetStop
+PASS  M3.4 the small tier (nCtx <= 16384) that hit the thinking cap skips it too  -- nCtx<=16384 + cap
+PASS  M3.5 the skipped path runs the FORCED turn and returns (NO intermediate turn)  -- forced only
+PASS  M3.6 the forced turn locks ALL tools (report-only)  -- lockAllTools
+PASS  M3.7 the host turns the thinking OFF for that turn (KK1)  -- setThinkingLevel('off') + lockAllTools
+PASS  M4a.1 the block header is the contract title  -- header
+PASS  M4a.2 only a REAL verified finding is listed (verified + declaredCount + kbId)  -- filters
+PASS  M4a.3 the block is rendered BEFORE the ROUND lines  -- block@2729 < sections@2938
+PASS  M4a.4 the citation contract carries the 3 rules  -- 3 rules
+PASS  M4a.5 the verify directive stays <= 1200 chars  -- len=1186
+PASS  M4a.6 the scope-table contract stays <= 300 chars  -- len=278
+PASS  M4a.7 the pinned phrase survives  -- pinned phrase
+PASS  M4b.1 the host appendix module + heading exist  -- heading
+PASS  M4b.2 it lists ONLY verified:true + declaredCount>0 + a numeric kbId  -- filters
+PASS  M4b.3 it is IDEMPOTENT (the appended line carries the #id)  -- line carries #id
+PASS  M4b.4 the guard is wired and NEVER applies to a PEER turn  -- peer@3025 < guard@3491
+PASS  M4b.5 the NORMAL path persists the artifact (source coordinator-report)  -- persist + label
+PASS  M4b.6 the guard is FAIL-OPEN (try/catch, never throws)  -- catch
+PASS  M4c.1 checkHallucinations takes the index rows  -- rows param
+PASS  M4c.2 the citation validator checks the file + the line (lookahead <= 2)  -- citation validator
+PASS  M4c.3 the KB-id mismatch is measured  -- kbIdMismatch
+PASS  M4c.4 the dropped verified finding is measured  -- droppedVerified
+PASS  M4c.5 CONVERGED needs H <= 10 AND zero hard violations  -- H<=10 + hard=0
+PASS  M4c.6 the summary prints userMetScopes  -- userMetScopes
+PASS  VB.1 the default join strategy is allSettled  -- default
+PASS  VB.2 joinAllResult runs ONLY for the strict strategy  -- only all
+PASS  VB.3 the blocking spawn PASSES the strategy  -- joinResults(strategy)
+PASS  VB.4 the delegation reads BOTH envelope shapes  -- both shapes
+--- Vong-2 AC checks: 42, failed: 0 ---

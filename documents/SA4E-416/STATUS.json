@@ -30,5 +30,16 @@
     "approval_workflow": "pass - decision_time persisted"
   },
   "regression": "full suite pass (446 files); scope db+agent+pipeline+retrieval: 57/57",
-  "evidence": ["backend/src/engine/agent/__tests__/agent-persistence.test.ts"]
+  "evidence": [
+    "backend/src/engine/agent/__tests__/agent-persistence.test.ts"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

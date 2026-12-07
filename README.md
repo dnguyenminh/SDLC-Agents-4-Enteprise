@@ -17,7 +17,7 @@ npx sdlc-agent-4-enterprise-server
 ```bash
 cd extension
 npm ci && npm run esbuild && npx vsce package --no-dependencies
-kiro --install-extension sdlc-agents-4-enterprise-1.55.24.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.55.25.vsix
 ```
 
 ### 3. Use
@@ -66,8 +66,21 @@ MIT
 
 ## Changelog
 
-### v1.55.24 (2026-11-19)
+### v1.55.25 (2026-12-07)
+**SA4E-445 — Real-LLM E2E Pre-UAT Gate: vòng 6 (5 trụ cột 16K)**
+- 🧠 **Pillar 1 — Worker CHAT eviction budget tách khỏi mem_search threshold** — `chatEvictionBudgetTokens` tier-aware (`max(MIN_CHAT_BUDGET_TOKENS, min(opts.historyBudgetTokens, 8500))` tại tier 16K), không còn dùng chung ngưỡng 5.500 token với `mem_search`.
+- 🛡️ **Pillar 2 — Không hard-abort ở lần đọc covered/subset đầu tiên** — bộ đếm per-session `MAX_COVERED_READS=3` + hook `clearCoveredReads` khi purge; read trùng không còn kết thúc phiên sớm.
+- ✂️ **Pillar 3 — Coordinator static prompt ≤ 3.000 ký tự ở tier 16K** — prompt mới `peer/small-tier-coordinator-prompt.ts` (preamble 318 ký tự, prompt 1.251 ký tự) + cap `project_context` (`session-host/small-tier-coordinator-context.ts`); cờ `phaseScoped` để ticket path giữ FULL prompt, chat path 16K dùng slim prompt. Đo thật trên repo thật: **2.791 ký tự** (baseline 26.778 → −89,6%).
+- 🧩 **Pillar 4 — Worker prompt + 1-shot Format Repair** — worker bắt buộc nêu "accepted finding IDs", cấm phát ra `<tool_call>`/XML; sau forced turn chạy ≤1 lần repair với `lockAllTools:true`, `disableThinking:true`.
+- 🚑 **Pillar 5 — 3 lỗi P0** — `reportChannelText` lấy `finalStepText` khi `toolCalls.length>0` (không fallback về text trước tool), coordinator `disableThinking:true` ngay từ thinking-cap #1 trong `loopContinuationOpts`, `saveLedger` dùng tên tmp unique + ≤5 sync retry EPERM/EBUSY/EACCES + fallback `writeFileSync` + cleanup trong `finally`.
+- 🧪 **Mutation proof 15/15 PROVEN** (residue CLEAN) — `documents/SA4E-445/evidence/tier1/mutation-proof-preuat-vong6-pillars.log`.
+- 🚦 **Canonical gate #25 PASS** (`GATE_FAIL=0`) — targeted 107 file / 706 test, full vitest 768 file / 5.909 pass + 2 skip / 0 fail, size gate 244 file / 0 vi phạm, VSIX đóng gói + cài đặt OK, bundle SHA-256 `C7576E349B13318A4E1D52623D3AAE96E470C71F34A67B31AA3CC26E1441F225` (22.122.077 bytes) — repo == installed byte-exact. Log: `documents/SA4E-445/evidence/tier1/canonical-gate-run25.log`.
+- 🧬 **Live E2E `--mode full` PASS (tag `preuat-qwen16k-r4`)** — `E2E_EXIT=0`, 19/19 tiêu chí gate PASS, H=38,51 (ΔH=+0,17), G1=100, G1B=PASS, G4=89, I1/I2/I3=OK, 988 s / 423.736 token. Log: `documents/SA4E-445/evidence/tier1/live-e2e-full-preuat-qwen16k-r4.log`.
+- ⚠️ **Còn tồn đọng (model 9.2B, không nới tiêu chí)** — G2=0, G3=25, G5=22,5, G4=89% (<90%), 1× `[INCOMPLETE SYNTHESIS]`, `workingNaturalFinish` 0/9, `shipReady=false`. Cần model mạnh hơn `qwen-text` 9.2B mới đạt được thanh đích.
+- 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.25`.
+### v1.55.21 (2026-11-19)
 **SA4E-411 — Code Agent 16K Deterministic Code Intelligence + SDLC CHAT OpenCode TUI Dialog & Context Popover**
+- 🧹 **Artifact Cleanup & Single VSIX Retention** — Dọn dẹp dứt điểm 43+ file VSIX cũ trong `extension/`, duy trì phiên bản `1.55.21` đồng bộ cho toàn bộ hệ thống monorepo và gói cài đặt VSIX.
 - 🧠 **Code Agent 16K Architecture (SA4E-412..429)** — Trọn bộ 18 child stories: SQLite per-workspace embedded index.db (WAL mode), V6 dual-dialect additive migration (29 tables), 10-stage dependency-before-semantic indexing pipeline, snapshot-scoped retrieval, PageRank repo map (~1,500 tokens), 4 Core Tools (`search_symbols`, `get_file_skeleton`, `read_code_block`, `query_call_graph`) với session pinning, structured scratchpad + S_evict eviction, runtime token budget với real tokenizer, staged patch protocol (Stage → Approve → Apply), SSE durable event log (Last-Event-ID replay), API pin guard, state recovery (`summarizeForResume`).
 - 💬 **SDLC CHAT OpenCode TUI Interface** — Cải tiến toàn diện UX trên Kiro:
   - Sidebar cố định bên phải (`#oc-sidebar`, width 200px) chứa token metrics và danh sách MCP Server trong layout flex-row.
@@ -75,16 +88,9 @@ MIT
   - Context Details popover 4 dòng tối giản căn đều (Model Window, System Baseline, Session Turns, Remaining Budget), loại bỏ hoàn toàn thanh progress bar và văn bản dư thừa.
   - Baseline MCP tool tokens tính toán tức thời (~1,850 tok / ~11% trên cửa sổ 16K).
 - 🧪 **UAT & Test Gates Verification** — 27/27 Live E2E IT PASS, 12/12 Live Kiro Commands PASS, 4/4 Live Hard-16K Turns PASS với 0 context overflow (max 11,664 tok << 16,384), 65 files · 378 PASS / 0 FAIL trên 3 root gates (`test:ac`, `test:token`, `test:regression`) và Live PG 16.13 IT.
-- 📦 **Artifacts** — VSIX `extension/sdlc-agents-4-enterprise-1.55.24.vsix` (`9,665,340` bytes, SHA256 `255a68ec95a6dbb7d0bcd6947cf14353e9b16652d75c539555914dee6bfa697d`).
-- 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.24`.
-
-### v1.55.21 (2026-11-15)
-**CI & Docs stabilization + SA4E-393 UG Writing Standard**
-- 🔧 **CI dependency sync** — remove `--include=optional` from npm install, regenerate `package-lock.json` for root/backend, remove per-workspace lockfile conflicts, upgrade npm, ESLint 10 ↔ 9.39.5 sync, allow git deps
-- 📚 **UG Writing Standard rollout** — agents retrained for end-user User Guides; BA/QA steering updated with `ug-review`; template `documents/templates/UG-TEMPLATE.md` updated with Prerequisites, flexible Key Elements, User Actions before screenshots
-- 📄 **SA4E-393 UG rewrite** — User Guide rewritten to end-user format v1.2 with real screenshots from running build 1.55.19 captured via `orca computer`; entry point, Command Palette, gate result evidence added
-- 🌳 **SA4E-394 Multi-worktree base_dir support** — path resolver hardening, workspace allowlist, traversal prevention
-- 🔖 **Version sync** — root/`backend`/`extension` → `1.55.21`
+- 📦 **Artifacts** — VSIX `extension/sdlc-agents-4-enterprise-1.55.21.vsix` (`9,665,351` bytes, SHA256 `f2c79711b40d3fff36ab4c28391823a0cca6fa79592746721926195797b1221d`).
+- 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.21`.
+- 🔧 **CI & Docs stabilization + SA4E-393 UG Writing Standard** — Loại bỏ `--include=optional` khỏi npm install, tái tạo `package-lock.json` cho root/backend, chuẩn hóa UG Writing Standard rollout với ảnh chụp màn hình thực tế trên môi trường live, hỗ trợ multi-worktree base_dir (SA4E-394).
 
 ### v1.55.19 (2026-11-13)
 **SA4E-393 — Agent-invocable design gate + worktree auto-trust**

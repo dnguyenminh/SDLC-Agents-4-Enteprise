@@ -34,5 +34,16 @@
     "find_tools_integration": "deferred - MCP server wiring (registerCoreTools) o buoc tiep theo; contracts da san sang"
   },
   "regression": "457 files / 3624 tests pass",
-  "evidence": ["backend/src/engine/agent-tools/__tests__/core-tools.test.ts"]
+  "evidence": [
+    "backend/src/engine/agent-tools/__tests__/core-tools.test.ts"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }
