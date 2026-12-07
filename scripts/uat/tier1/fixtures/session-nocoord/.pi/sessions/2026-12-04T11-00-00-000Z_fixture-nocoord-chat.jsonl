@@ -1,0 +1,3 @@
+{"type":"session","version":3,"id":"fixture-nocoord-chat","timestamp":"2026-12-04T11:00:00.000Z","cwd":"fixture"}
+{"type":"message","id":"n-u1","parentId":null,"timestamp":"2026-12-04T11:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks"}]}}
+{"type":"message","id":"n-a1","parentId":"n-u1","timestamp":"2026-12-04T11:00:20.000Z","message":{"role":"assistant","stopReason":"error","content":[{"type":"text","text":"400 exceed_context_size_error: request (48339 tokens) exceeds the available context size (16384 tokens)"}]}}

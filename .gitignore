@@ -88,6 +88,10 @@ documents/**/.mcp-req.json
 # Local scratch (2026-10-15): runtime test fixtures + session logs - never commit
 debug.log
 /chat-history-*.md
+# SA4E-445 vá 4 (P2 #3 follow-up): the backend-local-tools temp root moved OUT of
+# `extension/src/` (the suites wrote their fixtures into the source tree and
+# leaked them into the repo) ⇒ it now lives in the extension root, per pid.
+extension/.tmp-local-tools-*/
 extension/src/__tests__/.tmp-local-tools/
 extension/src/__tests__/sa4e-356-sq1-outside/
 
@@ -105,3 +109,9 @@ documents/*/*-embedded.md
 
 # design-gate runtime store/cache (SA4E-393; machine-local audit records)
 .code-intel/design-gate/
+
+# Python bytecode + pytest caches (machine-local, regenerated)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/

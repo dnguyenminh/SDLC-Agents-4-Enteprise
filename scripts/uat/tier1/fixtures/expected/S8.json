@@ -1,0 +1,34 @@
+{
+  "id": "S8",
+  "name": "không --quiet (có summary)",
+  "exitCode": 0,
+  "stderrMode": "empty",
+  "stderrContains": [],
+  "stdoutContains": [
+    "SA4E-445 SCORECARD",
+    "Khuyến nghị:",
+    "Wrote "
+  ],
+  "fieldValues": {
+    "metrics.G1.d": 100,
+    "metrics.G2.d": 41.2,
+    "metrics.G3.d": 33.3,
+    "metrics.G4.d": 25.6,
+    "metrics.G5.d": 0,
+    "componentSum": 45.8,
+    "penalty": 60,
+    "rawH": 105.8,
+    "H": 100,
+    "deltaH": null,
+    "recommendation": "PROGRESS",
+    "invariants.I1.status": "VIOLATED",
+    "invariants.I2.status": "VIOLATED",
+    "invariants.I3.status": "VIOLATED",
+    "session.workerTabs": 3,
+    "session.workerTranscripts": 3
+  },
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": true
+}

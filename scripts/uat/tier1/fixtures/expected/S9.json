@@ -1,0 +1,15 @@
+{
+  "id": "S9",
+  "name": "unknown arg",
+  "exitCode": 1,
+  "stderrMode": "error1",
+  "stderrContains": [
+    "ERROR: Unknown argument: --bogus-flag"
+  ],
+  "stdoutContains": [],
+  "fieldValues": {},
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": false
+}

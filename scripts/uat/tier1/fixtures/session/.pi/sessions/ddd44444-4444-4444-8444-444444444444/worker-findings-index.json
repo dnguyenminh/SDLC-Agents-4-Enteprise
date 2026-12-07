@@ -1,0 +1,48 @@
+{
+  "entries": [
+    {
+      "kbId": 900001,
+      "role": "qa-agent",
+      "scope": "qa-agent → e2e/src/screenplay/interactions",
+      "round": 1,
+      "verifier": false,
+      "chars": 412,
+      "createdAt": "2026-12-04T10:02:10.000Z",
+      "workerTabId": "aaa11111-1111-4111-8111-111111111111",
+      "taskKbId": 900101,
+      "verifiedCount": 1,
+      "declaredCount": 1,
+      "verified": true
+    },
+    {
+      "kbId": 900002,
+      "role": "qa-agent",
+      "scope": "qa-agent → e2e/src/screenplay/tasks",
+      "round": 1,
+      "verifier": false,
+      "chars": 318,
+      "createdAt": "2026-12-04T10:03:12.000Z",
+      "workerTabId": "bbb22222-2222-4222-8222-222222222222",
+      "taskKbId": 900102,
+      "verifiedCount": 0,
+      "declaredCount": 0,
+      "verified": true
+    },
+    {
+      "kbId": 900003,
+      "role": "dev-agent",
+      "scope": "dev-agent → backend/src/modules/pega/semantic",
+      "round": 1,
+      "verifier": false,
+      "chars": 690,
+      "createdAt": "2026-12-04T10:04:30.000Z",
+      "workerTabId": "ccc33333-3333-4333-8333-333333333333",
+      "taskKbId": 900103,
+      "verifiedCount": 0,
+      "declaredCount": 2,
+      "verified": false,
+      "error": "GAP — cited files not in ledger: analyzer-declare.ts",
+      "systemCheck": "[SYSTEM-CHECK UNVERIFIED — findings not validated against workspace]"
+    }
+  ]
+}

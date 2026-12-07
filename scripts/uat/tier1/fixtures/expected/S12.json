@@ -1,0 +1,32 @@
+{
+  "id": "S12",
+  "name": "delivered-report.json MỚI ⇒ G1=100, I3=OK",
+  "exitCode": 0,
+  "stderrMode": "empty",
+  "stderrContains": [],
+  "stdoutContains": [
+    "Wrote "
+  ],
+  "fieldValues": {
+    "metrics.G1.d": 0,
+    "metrics.G2.d": 41.2,
+    "metrics.G3.d": 33.3,
+    "metrics.G4.d": 25.6,
+    "metrics.G5.d": 0,
+    "componentSum": 20.8,
+    "penalty": 35,
+    "rawH": 55.8,
+    "H": 55.8,
+    "deltaH": null,
+    "recommendation": "PROGRESS",
+    "invariants.I1.status": "VIOLATED",
+    "invariants.I2.status": "VIOLATED",
+    "invariants.I3.status": "OK",
+    "session.workerTabs": 3,
+    "session.workerTranscripts": 3
+  },
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": true
+}

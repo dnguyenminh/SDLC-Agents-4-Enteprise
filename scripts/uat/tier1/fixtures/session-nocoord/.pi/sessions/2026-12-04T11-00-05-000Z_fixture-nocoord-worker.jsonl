@@ -1,0 +1,3 @@
+{"type":"session","version":3,"id":"fixture-nocoord-worker","timestamp":"2026-12-04T11:00:05.000Z","cwd":"fixture"}
+{"type":"message","id":"nw-u1","parentId":null,"timestamp":"2026-12-04T11:00:05.000Z","message":{"role":"user","content":[{"type":"text","text":"--- [DELEGATED TASK from your coordinator — execute this now] ---\nfrom coordinator tab: eee55555-5555-4555-8555-555555555555 | agent: qa-agent | role: reviewer\ntaskId: t-fixture-nocoord | sent: 2026-12-04T11:00:05.000Z\nYou are a sub-agent spawned to do this. Execute it now."}]}}
+{"type":"message","id":"nw-a1","parentId":"nw-u1","timestamp":"2026-12-04T11:00:40.000Z","message":{"role":"assistant","stopReason":"error","content":[]}}

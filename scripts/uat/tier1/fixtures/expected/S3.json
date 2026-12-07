@@ -1,0 +1,32 @@
+{
+  "id": "S3",
+  "name": "--gates <file CÓ BOM>",
+  "exitCode": 0,
+  "stderrMode": "empty",
+  "stderrContains": [],
+  "stdoutContains": [
+    "Wrote "
+  ],
+  "fieldValues": {
+    "metrics.G1.d": 100,
+    "metrics.G2.d": 41.2,
+    "metrics.G3.d": 33.3,
+    "metrics.G4.d": 25.6,
+    "metrics.G5.d": 0,
+    "componentSum": 45.8,
+    "penalty": 45,
+    "rawH": 90.8,
+    "H": 90.8,
+    "deltaH": null,
+    "recommendation": "PROGRESS",
+    "invariants.I1.status": "OK",
+    "invariants.I2.status": "VIOLATED",
+    "invariants.I3.status": "VIOLATED",
+    "session.workerTabs": 3,
+    "session.workerTranscripts": 3
+  },
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": true
+}
