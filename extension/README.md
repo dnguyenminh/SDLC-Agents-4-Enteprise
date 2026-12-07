@@ -251,6 +251,7 @@ MIT
 - 📚 UG Writing Standard rollout: BA/QA steering `ug-review`, template update with Prerequisites and flexible Key Elements
 - 📄 SA4E-393 UG rewrite to end-user format v1.2 with real screenshots from build 1.55.19
 - 🌳 SA4E-394 Multi-worktree base_dir support hardening
+- 🔧 SA4E-446 CI/Docker build fixes: removed `npm install -g npm@latest` + `npm config set allow-git` from CI (npm 10.x handles git deps natively); Docker `npm ci` → `npm install` (git deps unsupported in non-interactive builds); `glob` override synced 14.0.4 → ^14.0.7 (EOVERRIDE); `minimatch` → 11.0.9 via overrides (4 GHSA audit groups); tar kept at 7.5.23 (tar 8.x breaks node-gyp for tree-sitter native bindings) with 20 tar CVEs allowlisted in `.trivyignore` + 19 tar GHSAs in `scripts/audit-gate.mjs` (revisit when node-gyp/tree-sitter support tar 8.x)
 - 🔖 Version sync root/backend/extension → 1.55.21
 
 ### v1.55.11 (2026-10-29)

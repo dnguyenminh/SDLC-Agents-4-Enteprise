@@ -72,6 +72,7 @@ MIT
 - 📚 **UG Writing Standard rollout** — agents retrained for end-user User Guides; BA/QA steering updated with `ug-review`; template `documents/templates/UG-TEMPLATE.md` updated with Prerequisites, flexible Key Elements, User Actions before screenshots
 - 📄 **SA4E-393 UG rewrite** — User Guide rewritten to end-user format v1.2 with real screenshots from running build 1.55.19 captured via `orca computer`; entry point, Command Palette, gate result evidence added
 - 🌳 **SA4E-394 Multi-worktree base_dir support** — path resolver hardening, workspace allowlist, traversal prevention
+- 🔧 **SA4E-446 CI/Docker build fixes** — removed `npm install -g npm@latest` + `npm config set allow-git` (npm 10.x handles git deps natively; `allow-git` was renamed in npm 11+); Docker uses `npm install` instead of `npm ci` (git deps unsupported in non-interactive builds); `glob` override synced 14.0.4 → ^14.0.7 (EOVERRIDE); `minimatch` → 11.0.9 via overrides (4 GHSA audit groups); tar kept at 7.5.23 (tar 8.x breaks node-gyp v12.4.0 for tree-sitter native bindings) + 20 tar CVEs in `.trivyignore` and 19 tar GHSAs in `scripts/audit-gate.mjs` allowlist (documented root cause; revisit when node-gyp/tree-sitter support tar 8.x)
 - 🔖 **Version sync** — root/`backend`/`extension` → `1.55.21`
 
 ### v1.55.19 (2026-11-13)
