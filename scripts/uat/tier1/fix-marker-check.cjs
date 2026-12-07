@@ -2,11 +2,15 @@
 // Verifies the repaired code paths actually landed in the built bundle.
 // NEVER use Select-String on the 22 MB single-line bundle (false negatives).
 // Usage: node scripts/uat/tier1/fix-marker-check.cjs [repoRoot] [version]
+const fs = require('node:fs');
+const path = require('node:path');
 const { REPO_ROOT } = require('./repo-paths.cjs');
 const { scanBundleMarkers, installedBundlePath, repoBundlePath } = require('./marker-check-lib.cjs');
 
 const root = process.argv[2] || REPO_ROOT;
-const version = process.argv[3] || process.env.SA4E445_VERSION || '1.55.21';
+// Version = nguồn sự thật: extension/package.json (tránh hardcode stale).
+const version = process.argv[3] || process.env.SA4E445_VERSION
+  || JSON.parse(fs.readFileSync(path.join(root, 'extension', 'package.json'), 'utf8')).version;
 
 // NOTE: esbuild escapes non-ASCII (charset=ascii): em-dash -> \u2014.
 const markers = [

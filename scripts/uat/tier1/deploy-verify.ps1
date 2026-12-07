@@ -1,10 +1,13 @@
 param(
-  [string]$Version = "1.55.21",
+  [string]$Version = "",
   [string]$RepoRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path }
+. (Join-Path $PSScriptRoot "version-resolve.ps1")
+# Version = nguồn sự thật: extension/package.json (tránh hardcode stale).
+if (-not $Version) { $Version = Resolve-ExtensionVersion $RepoRoot }
 $extId = "dnguyenminh.sdlc-agents-4-enterprise-$Version"
 $installed = Join-Path $env:USERPROFILE ".kiro\extensions\$extId"
 $repoBundle = Join-Path $RepoRoot "extension\out\extension.js"

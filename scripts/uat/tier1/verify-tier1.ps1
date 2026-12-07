@@ -1,13 +1,16 @@
 param(
   [string]$RepoRoot = "",
-  [string]$Version = "1.55.21",
+  [string]$Version = "",
   [switch]$SkipBuild,
   [switch]$SkipFullVitest,
   [string]$Cutoff = "2026-12-03T20:30:00"
 )
 $ErrorActionPreference = "Continue"
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path }
+. (Join-Path $PSScriptRoot "version-resolve.ps1")
 $script:RepoRoot = $RepoRoot
+# Version = nguồn sự thật: extension/package.json (tránh hardcode stale).
+if (-not $Version) { $Version = Resolve-ExtensionVersion $RepoRoot }
 $script:Version = $Version
 $script:SkipFullVitest = [bool]$SkipFullVitest
 $script:Cutoff = $Cutoff
