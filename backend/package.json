@@ -122,7 +122,6 @@
     "@earendil-works/pi-coding-agent": {
       "minimatch": "11.0.9"
     },
-    "tar": "8.1.4",
     "minimatch": "11.0.9"
   }
 }
