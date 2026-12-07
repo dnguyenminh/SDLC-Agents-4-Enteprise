@@ -1,7 +1,7 @@
 # AGENTS.md — SDLC-Agents-4-Enterprise
 
 ## Project Overview
-Multi-agent SDLC pipeline with specialized agents (BA, TA, SA, QA, DEV, DevOps, UI) coordinated by Scrum Master. Kotlin Multiplatform backend + Kotlin/JS frontend + Python MCP orchestration.
+Multi-agent SDLC pipeline with specialized agents (BA, TA, SA, QA, DEV, DevOps, UI) coordinated by Scrum Master. TypeScript backend (code-intel MCP server) + TypeScript VS Code extension + Python FastAPI MCP orchestration.
 
 ## Key Rules
 1. **SM as Entry Point** — Jira ticket → route through SM
@@ -15,9 +15,8 @@ Multi-agent SDLC pipeline with specialized agents (BA, TA, SA, QA, DEV, DevOps, 
 9. **UG Writing Standard** — UG.md is for END USERS: real screenshots from the running build + User Actions tables + Key Elements tables; NO architecture diagrams/config references/API schemas (they belong to TDD). Standard: `.opencode/rules/sdlc/ug-writing-standard.md`; exemplar: `documents/SA4E-393/UG.md`
 
 ## Architecture
-- Backend: Kotlin/Ktor/SQLDelight/Koin (shared/ + server/)
-- Frontend: Kotlin/JS + HTML Templates + Vite
-- Orchestration: Python MCP server
+- Backend: **TypeScript** — Hono HTTP server + code-intel engine (`backend/src/`), Python FastAPI MCP server (`backend/servers/fastapi/`)
+- Frontend: **TypeScript** — VS Code extension (`extension/src/`), Svelte webviews (`extension/svelte/`)
 - Docs: documents/{TICKET}/ with STATUS.json
 
 ## Communication: Vietnamese (user), English (code)
