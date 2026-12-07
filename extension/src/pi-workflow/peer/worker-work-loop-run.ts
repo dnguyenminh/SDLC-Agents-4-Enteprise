@@ -78,7 +78,19 @@ async function continueWorkerWork(
   }
 }
 
-/** True when the worker stopped without a report — the synthesis turn must run. */
+/**
+ * True when the worker stopped without a report — the synthesis turn must run.
+ *
+ * SA4E-445 Vòng 6.1 (A2): an ABORTED worker MUST synthesize — the turn was
+ * cut mid-flight, so its text is a narration, never a report. Without this
+ * rule the worker died silently and the coordinator got the pre-tool
+ * scratchpad (live run `preuat-qwen16k-r6`: 2/6 aborted workers never
+ * reached the forced report turn).
+ *
+ * SA4E-445 PHẦN 9 (CC3): a reply made of RAW TOOL-CALL XML is not a report —
+ * the model had no schema to call and wrote the call as text (UAT
+ * 2026-11-30, tab `4072cc67`).
+ */
 function needsSynthesis(state: WorkerLoopState): boolean {
   // fix #9: a budget stop ALWAYS ends with a synthesis turn — the worker must
   // report what it verified instead of going silent.
@@ -90,12 +102,10 @@ function needsSynthesis(state: WorkerLoopState): boolean {
   return (
     state.result.stopReason === 'batch-budget-reached' ||
     state.result.stopReason === 'length' ||
+    state.result.stopReason === 'aborted' ||
     trippedAfterWork ||
     finalText.length === 0 ||
     isIntentOnly(finalText) ||
-    // SA4E-445 PHẦN 9 (CC3): a reply made of RAW TOOL-CALL XML is not a
-    // report — the model had no schema to call and wrote the call as text
-    // (UAT 2026-11-30, tab `4072cc67`).
     hasRawToolCallXml(finalText)
   );
 }

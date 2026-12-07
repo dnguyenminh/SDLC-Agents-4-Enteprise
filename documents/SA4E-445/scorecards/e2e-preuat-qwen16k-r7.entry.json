@@ -1,0 +1,35 @@
+{
+  "schema": "sa4e-445-live-e2e",
+  "mode": "full",
+  "coordTabId": "9a3bff3a-8e15-40e7-b24b-c4fb0cc510ae",
+  "workspaceRoot": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "llm": {
+    "provider": "lmstudio",
+    "baseUrl": "http://localhost:1234/v1",
+    "model": "qwen-text"
+  },
+  "prompt": "/sm-agent phối hợp team review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks",
+  "startedAt": "2026-12-07T18:30:52.701Z",
+  "finishedAt": "2026-12-07T18:49:30.328Z",
+  "durationSec": 1118,
+  "timedOut": false,
+  "workerTabIds": [
+    "addeb0cb-1a81-4200-96a3-c476ca4148e8",
+    "4110ae60-2019-4097-83e0-cfc5a070c7c7",
+    "01b2ad2e-82d0-4b3a-9b89-4d3652648b15",
+    "90c48520-ec72-447d-b18f-da6294aa341a",
+    "ac696eef-4131-4bd9-b7fe-dd70343bb7dc",
+    "82ee7d2e-498f-4640-9561-56b1df5bed05",
+    "a8f93e5a-a7e0-4969-8989-d6ac61daf3c9",
+    "bf77de6e-979b-403b-8316-64b92187f2e5",
+    "ae4fef03-b402-491e-87a5-541c7b1d9c3c",
+    "ea93bc11-fca7-475c-81fa-41841ba30a89"
+  ],
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-qwen16k-r7.progress.jsonl",
+  "progressLines": 82,
+  "finalTextChars": 7405,
+  "errorCount": 0,
+  "ok": true,
+  "workerCount": 10
+}

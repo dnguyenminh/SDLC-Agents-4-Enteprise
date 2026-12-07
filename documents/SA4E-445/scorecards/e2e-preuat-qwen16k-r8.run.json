@@ -1,0 +1,17 @@
+{
+  "schema": "sa4e-445-live-e2e-run",
+  "mode": "full",
+  "tag": "preuat-qwen16k-r8",
+  "coordTabId": "9b577795-9533-458b-bc17-ba2ebadcf10b",
+  "startedAt": "2026-12-07T18:53:03.706Z",
+  "finishedAt": "2026-12-07T19:10:06.010Z",
+  "durationSec": 1022,
+  "vitestExitCode": 0,
+  "timedOut": false,
+  "workerCount": 8,
+  "llm": "qwen-text",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-preuat-qwen16k-r8.json",
+  "entryManifest": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-qwen16k-r8.entry.json",
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-qwen16k-r8.progress.jsonl"
+}

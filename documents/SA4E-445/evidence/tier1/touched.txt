@@ -67,6 +67,8 @@ src\pi-workflow\__tests__\sa4e-445-uat-preuat-gate-falsepass-round4.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-preuat-gate-progress-scan.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-round5-builtin-symbols.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-round5-chunk-continuation.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-round61-disable-thinking-seams.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-round61-worker-aborted-forced-turn.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-round6-pillar1-chat-budget.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-round6-pillar2-covered-read.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-round6-pillar2-covered-read-a2.test.ts
@@ -188,6 +190,7 @@ src\pi-workflow\pi-workflow-adapter\adapter-session-turn-types.ts
 src\pi-workflow\pi-workflow-adapter\adapter-turn-runner.ts
 src\pi-workflow\pi-workflow-adapter\adapter-workspace-shape.ts
 src\pi-workflow\pi-workflow-adapter\coordinator-fallback-recovery.ts
+src\pi-workflow\pi-workflow-adapter\interrupted-turn-summary.ts
 src\pi-workflow\pi-workflow-adapter\stream-loop-continuation.ts
 src\pi-workflow\pi-workflow-adapter\stream-loop-recovery.ts
 src\pi-workflow\pi-workflow-adapter\stream-loop-should-continue.ts

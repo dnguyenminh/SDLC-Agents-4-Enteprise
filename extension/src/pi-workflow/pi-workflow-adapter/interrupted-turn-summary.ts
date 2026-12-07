@@ -93,7 +93,14 @@ interface SummaryCallResult<T> {
   sawToken: boolean;
 }
 
-/** Run the summary model call (a hung provider must not hang the recovery). */
+/**
+ * Run the summary model call (a hung provider must not hang the recovery).
+ *
+ * SA4E-445 Vòng 6.1 (B1): the recovery summary runs WITHOUT the reasoning
+ * channel (`disableThinking: true`) — the turn was cut by the thinking cap,
+ * so the model must write the report directly. The tools are NOT locked (the
+ * summary may still read the evidence).
+ */
 async function runSummaryModelCall<T extends { text?: string }>(
   input: StreamLoopTurnInput<T>, nodeId: string, promptText: string, recoveryStreamId: string,
 ): Promise<SummaryCallResult<T>> {
@@ -107,7 +114,7 @@ async function runSummaryModelCall<T extends { text?: string }>(
   };
   try {
     const res = (await createTimeoutRace(
-      input.promptTurn(promptText, onToken, () => undefined, onThinking), input.timeoutMs,
+      input.promptTurn(promptText, onToken, () => undefined, onThinking, { disableThinking: true }), input.timeoutMs,
     )) as T;
     return { res, sawToken };
   } catch (err) {

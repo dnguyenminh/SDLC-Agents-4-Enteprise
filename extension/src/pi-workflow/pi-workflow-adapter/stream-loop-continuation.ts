@@ -75,6 +75,21 @@ function applyLoop<T extends { text?: string }>(
   return 'continue';
 }
 
+/**
+ * The attempt options a BATCH continuation inherits.
+ *
+ * SA4E-445 Vòng 6.1 (B2): the reasoning was turned OFF by the thinking-cap
+ * trip of the coordinator (`loopContinuationOpts`); the batch continuation
+ * rebuilt the options from scratch and DROPPED the flag ⇒ the model burned
+ * the output budget on the monologue again. The flag travels with the turn.
+ */
+function batchContinuationOpts<T extends { text?: string }>(
+  state: StreamLoopState<T>,
+): { disableThinking?: boolean } {
+  const prev = state.attemptOpts as { disableThinking?: boolean } | undefined;
+  return prev?.disableThinking === true ? { disableThinking: true } : {};
+}
+
 /** Apply the BATCH continuation (a fresh tool batch is free). */
 function applyBatch<T extends { text?: string }>(
   state: StreamLoopState<T>, input: StreamLoopTurnInput<T>, res: T | undefined, makeGuard: () => TurnGuard,
@@ -94,7 +109,8 @@ function applyBatch<T extends { text?: string }>(
   state.continuationPrompts.push(batchStep.promptText);
   // SA4E-445: batch continuations REUSE the guard (doom accumulates across
   // batches); the isTripped check of the caller already breaks a doom trip.
-  state.attemptOpts = withGuard(state, undefined, makeGuard);
+  // SA4E-445 Vòng 6.1 (B2): the reasoning-off flag travels with the turn.
+  state.attemptOpts = withGuard(state, batchContinuationOpts(state), makeGuard);
   state.streamId = batchStep.nextStreamId;
   return true;
 }

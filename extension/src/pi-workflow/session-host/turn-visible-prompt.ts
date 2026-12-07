@@ -45,6 +45,36 @@ function guardCoordinatorReport(text: string, workspaceRoot?: string, tabId?: st
 }
 
 /**
+ * The collector fields the PEER visible-text rule reads.
+ *
+ * `toolCalls` + `finalStepText` are OPTIONAL — a collector without them keeps
+ * the OLD behaviour (the whole text channel).
+ */
+type PeerTextCollector = Pick<EventCollector, 'text'>
+  & Partial<Pick<EventCollector, 'finalStepText' | 'toolCalls'>>;
+
+/**
+ * SA4E-445 Vòng 6.1 (A1) — the VISIBLE text of a PEER (worker) turn.
+ *
+ * LIVE EVIDENCE (E2E run `preuat-qwen16k-r6`): a worker turn wrote 119 (or
+ * 692) chars BEFORE its first tool call, then the turn was cut
+ * (`stop=aborted`) with NOTHING after the last call ⇒ the old code returned
+ * the PRE-TOOL narration as the worker's report (the coordinator read a
+ * scratchpad as a finding).
+ *
+ * THE RULE: when the turn called a tool, the visible text is ONLY the text
+ * emitted AFTER the last tool call (`finalStepText`) — the pre-tool narration
+ * is NEVER the report. `finalStepText` undefined ⇒ the OLD behaviour (the
+ * whole text channel) — backward compatible.
+ */
+function peerVisibleText(collector: PeerTextCollector): string {
+  if ((collector.toolCalls?.length ?? 0) > 0 && collector.finalStepText !== undefined) {
+    return collector.finalStepText;
+  }
+  return collector.text ?? '';
+}
+
+/**
  * The visible text of one turn.
  *
  * SA4E-445: the report of a USER turn is the TEXT channel — NEVER the
@@ -77,7 +107,7 @@ export async function visibleTextOf(
   turnOrigin?: string,
 ): Promise<string> {
   if (turnOrigin === 'peer') {
-    return sanitizeVisibleReport(collector.text ?? '', workspaceRoot);
+    return sanitizeVisibleReport(peerVisibleText(collector), workspaceRoot);
   }
   const raw = reportChannelText(collector);
   // A TRUNCATED draft ("**", "---", "…") is NOT a report: the coordinator died
