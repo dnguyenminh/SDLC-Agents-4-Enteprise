@@ -13,7 +13,7 @@ import type { Context } from 'hono';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import type { ModuleRegistry } from '../../modules/ModuleRegistry.js';
 import { getDbAdapter } from '../../admin/db/core.js';
-import { getWorkspacePath } from '../../config/index.js';
+import { getEngineWorkspacePath } from '../../config/index.js';
 import { createEngineEmbedder } from '../chunking/async-embedder.js';
 import { SnapshotRetrievalService } from '../retrieval/snapshot-retrieval.js';
 import { CoreAgentTools } from '../agent-tools/core-tools.js';
@@ -52,7 +52,7 @@ export function resolveLegacyPinDeps(
 ): { db: QueryDatabaseAdapter | null; workspaceRoot: string } {
   return {
     db: engineDeps?.db ?? resolveDbFromRegistry(registry),
-    workspaceRoot: engineDeps?.workspace ?? getWorkspacePath(),
+    workspaceRoot: engineDeps?.workspace ?? getEngineWorkspacePath(),
   };
 }
 

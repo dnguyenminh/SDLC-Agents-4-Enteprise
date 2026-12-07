@@ -9,13 +9,38 @@ import type { ChatMessage } from '../types';
 import { MAX_SUMMARY_RATIO } from './contracts';
 
 /**
- * Build LLM prompt with delimiter fence (SEC-01).
- * Wraps history in XML tags to resist indirect prompt injection.
+ * SA4E-445 — LLM summarization prompt (SEC-01 fence).
+ * Instructs the model to emit an opencode-style STRUCTURED HANDOFF so the
+ * compacted context stays navigable: Objective / Requirements / Decisions /
+ * Work State (Completed / Active / Blocked) / Next Move / Relevant Files /
+ * Important Context. Wraps history in XML tags to resist indirect prompt
+ * injection.
  */
 export function buildSummarizationPromptText(serializedHistory: string): string {
   return [
     'You are a conversation summarizer for a code assistant.',
-    'Summarize the conversation below into a structured format.',
+    'Summarize the conversation below into a STRUCTURED HANDOFF using EXACTLY',
+    'this markdown structure (keep section headers verbatim):',
+    '',
+    '## Objective',
+    '- (what the user ultimately wants)',
+    '## Requirements',
+    '- (constraints the user stated: must / never / required / avoid)',
+    '## Decisions',
+    '- (choices made: decided / chose / will use)',
+    '## Work State',
+    '### Completed',
+    '- (work already finished)',
+    '### Active',
+    '- (work in flight / current task)',
+    '### Blocked',
+    '- (blockers / errors, or "(none)")',
+    '## Next Move',
+    '- (concrete next step)',
+    '## Relevant Files',
+    '- (file paths referenced)',
+    '## Important Context',
+    '- (critical facts, errors, decisions)',
     '',
     'PRESERVE: file paths, technical decisions, error root causes, open tasks, critical snippets.',
     'DO NOT INCLUDE: Secrets, API keys, tokens, passwords, redundant greetings.',

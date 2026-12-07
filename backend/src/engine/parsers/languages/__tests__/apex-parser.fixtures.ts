@@ -7,7 +7,10 @@
 import { Parser, Language } from 'web-tree-sitter';
 import * as path from 'path';
 import * as fs from 'fs';
+import { fileURLToPath } from 'url';
 import ApexParser from '../apex-parser.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const FIXTURES_DIR = path.resolve(__dirname, 'fixtures/apex');
 export const GRAMMAR_PATH = path.resolve(__dirname, '../../grammars/tree-sitter-apex.wasm');

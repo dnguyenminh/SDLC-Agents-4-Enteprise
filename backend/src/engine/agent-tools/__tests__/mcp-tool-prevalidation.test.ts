@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { QueryDatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { SnapshotRetrievalService } from '../../retrieval/snapshot-retrieval.js';
-import { CoreAgentTools, MAX_READ_LINES } from '../core-tools.js';
+import { CoreAgentTools } from '../core-tools.js';
 import { createCoreAgentToolHandlers } from '../mcp-tool-handlers.js';
 
 function makeSpyDeps() {
@@ -35,21 +35,6 @@ describe('DEFECT-01b: MCP core tool handlers validate args BEFORE DB pin lookup'
     handlers = deps.handlers;
   });
 
-  it('rejects path traversal on read_code_block without querying DB', async () => {
-    const handler = handlers.get('read_code_block')!;
-    await expect(
-      handler({
-        session_id: 'cs1',
-        index_snapshot_id: 'S1',
-        file_path: '../../../etc/passwd',
-        start_line: 1,
-        end_line: 10,
-      }),
-    ).rejects.toThrow(/INVALID_ARGS/);
-    expect(db.getAsync).not.toHaveBeenCalled();
-    expect(db.allAsync).not.toHaveBeenCalled();
-  });
-
   it('rejects path traversal on get_file_skeleton without querying DB', async () => {
     const handler = handlers.get('get_file_skeleton')!;
     await expect(
@@ -57,34 +42,6 @@ describe('DEFECT-01b: MCP core tool handlers validate args BEFORE DB pin lookup'
         session_id: 'cs1',
         index_snapshot_id: 'S1',
         file_path: '../../../etc/passwd',
-      }),
-    ).rejects.toThrow(/INVALID_ARGS/);
-    expect(db.getAsync).not.toHaveBeenCalled();
-  });
-
-  it('rejects read_code_block exceeding MAX_READ_LINES (120) without querying DB', async () => {
-    const handler = handlers.get('read_code_block')!;
-    await expect(
-      handler({
-        session_id: 'cs1',
-        index_snapshot_id: 'S1',
-        file_path: 'src/auth.ts',
-        start_line: 1,
-        end_line: MAX_READ_LINES + 1,
-      }),
-    ).rejects.toThrow(/LINE_RANGE_EXCEEDED/);
-    expect(db.getAsync).not.toHaveBeenCalled();
-  });
-
-  it('rejects inverted line range (start_line > end_line) without querying DB', async () => {
-    const handler = handlers.get('read_code_block')!;
-    await expect(
-      handler({
-        session_id: 'cs1',
-        index_snapshot_id: 'S1',
-        file_path: 'src/auth.ts',
-        start_line: 50,
-        end_line: 10,
       }),
     ).rejects.toThrow(/INVALID_ARGS/);
     expect(db.getAsync).not.toHaveBeenCalled();

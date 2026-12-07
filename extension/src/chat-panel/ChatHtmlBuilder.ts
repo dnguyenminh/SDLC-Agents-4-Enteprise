@@ -20,7 +20,10 @@ export class ChatHtmlBuilder {
    *                            (chat-thinking.js MUST precede chat-cycle.js/chat-stream.js —
    *                             they call S.ensureThinking/settleThinking/collapseThinking
    *                             at runtime; chat-peer-ui.js defines the chat:peerInbound /
-   *                             peerTurnSettled handlers chat-inbox.js dispatches to.
+   *                             peerTurnSettled handlers chat-inbox.js dispatches to;
+   *                             chat-peer-activity.js defines the chat:peerActivity
+   *                             handler (the live sub-agent activity block) and MUST
+   *                             load AFTER chat-render.js (it wraps S.appendBlock).
    *                             Classic scripts execute in document order.)
    *  32. chat-init.js          — initial renderTabBar() + "ready" handshake (MUST be last)
    */
@@ -33,37 +36,51 @@ export class ChatHtmlBuilder {
     // SA4E-391: flat OpenCode-style renderer replaces the per-cycle/work-trace
     // machinery (chat-cycle/chat-thinking/chat-trace/chat-toolcall/chat-toolupdate/chat-tools).
     "chat-render.js", "chat-render-tool.js", "chat-stream.js",
-    "chat-peer-ui.js", "chat-chips.js", "chat-pipeline.js", "chat-codeactions.js", "chat-tabsync.js",
+    "chat-peer-ui.js", "chat-peer-activity.js", "chat-chips.js", "chat-pipeline.js", "chat-codeactions.js", "chat-tabsync.js",
     // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /
     // Free badge / Esc·Ctrl+A·Ctrl+F) — loads before chat-model.js so the
     // model button opens the popup instead of the legacy dropdown.
     "model-picker-popup.js", "chat-sidebar.js",
-    "chat-jump-pill.js", "chat-steering.js", "chat-slash.js", "chat-slash-ui.js", "chat-init.js",
+    "chat-jump-pill.js", "chat-steering.js", "chat-slash.js", "chat-slash-ui.js",
+    // SA4E-445: the "clear all chat history" handler (drops the webview's own
+    // copy of the transcript) — loads before chat-init.js so the initial
+    // render finds it.
+    "chat-history-clear.js",
+    "chat-init.js",
   ];
 
   static build(webview: vscode.Webview, extensionUri: vscode.Uri): string {
     const nonce = getNonce();
-    const csp = webview.cspSource;
-    const toUri = (f: string) =>
-      webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", f));
     const scripts = ChatHtmlBuilder.scriptsHtml(webview, extensionUri, nonce);
-
+    // SA4E-445 FIX (PHẦN 14): the scripts MUST stay at the END of the <body>.
+    // A classic <script> in the <head> runs BEFORE the body is parsed ⇒
+    // `document.getElementById("chat-messages")` is null ⇒ the whole panel
+    // breaks (no tab bar, the "+" button unbound). The DOM they query has to
+    // exist BEFORE they run.
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${csp} 'unsafe-inline'; img-src ${csp} data:; font-src ${csp}; connect-src 'none';">
-    <link rel="stylesheet" href="${toUri("chat.css")}">
-    <link rel="stylesheet" href="${toUri("chat-blocks.css")}">
-    <link rel="stylesheet" href="${toUri("export.css")}">
-    <title>Chat Panel</title>
+    ${ChatHtmlBuilder.headHtml(webview, extensionUri, nonce)}
 </head>
 <body>
     ${ChatHtmlBuilder.bodyHtml()}
     ${scripts}
 </body>
 </html>`;
+  }
+
+  /** The <head> block (CSP + the stylesheets). */
+  private static headHtml(webview: vscode.Webview, extensionUri: vscode.Uri, nonce: string): string {
+    const csp = webview.cspSource;
+    const toUri = (f: string) =>
+      webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "webview-assets", "chat", f));
+    return `<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${csp} 'unsafe-inline'; img-src ${csp} data:; font-src ${csp}; connect-src 'none';">
+    <link rel="stylesheet" href="${toUri("chat.css")}">
+    <link rel="stylesheet" href="${toUri("chat-blocks.css")}">
+    <link rel="stylesheet" href="${toUri("export.css")}">
+    <title>Chat Panel</title>`;
   }
 
   private static scriptsHtml(webview: vscode.Webview, extensionUri: vscode.Uri, nonce: string): string {

@@ -6,7 +6,7 @@
 import { DetectionError, Finding, QualityReport, DetectionConfig, DEFAULT_THRESHOLD, createDetectionError } from "./types";
 import { CombinedResult, RenderedDetectionResult, StaticOptions, RenderedOptions } from "./detection.types";
 import { shouldSkipRendered } from "./localhost-fetcher";
-import { generateQualityReport } from "./report.generator";
+import { generateQualityReport, buildInconclusiveReport } from "./report.generator";
 import { friendlyError } from "./error-text";
 import { logRedacted } from "./path-redactor";
 import type { DetectionResult } from "./types";
@@ -62,14 +62,11 @@ async function dispatch(
   throw createDetectionError(DetectionError.INVALID_PATH, `Unknown detection mode: ${mode}`);
 }
 
-/** C6: fail-open inconclusive report. */
-function failOpen(error: any, root: string, threshold: number): Full {
+/** C6: inconclusive report (fail-open per the configured policy). */
+function inconclusiveRun(error: any, root: string, threshold: number): Full {
   const message = friendlyError(error, root);
   logRedacted("error", `Full detection error: ${message}`, root);
-  const report = generateQualityReport([], "static", threshold, undefined, 0, root);
-  report.score = 0;
-  report.pass = true;
-  report.message = message;
+  const report = buildInconclusiveReport("static", threshold, undefined, message);
   const result = { findings: [], fileCount: 0, durationMs: 0, cacheHit: false, partial: false };
   return { result, report };
 }
@@ -84,6 +81,6 @@ export async function runFullCore(
   try {
     return await dispatch(ops, root, sourcePath, localhostUrl, urls, config);
   } catch (error: any) {
-    return failOpen(error, root, config.threshold ?? DEFAULT_THRESHOLD);
+    return inconclusiveRun(error, root, config.threshold ?? DEFAULT_THRESHOLD);
   }
 }

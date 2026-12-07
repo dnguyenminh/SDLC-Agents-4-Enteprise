@@ -62,9 +62,11 @@ export interface CommandVector {
 /**
  * SEC-04: executables the runner may spawn (bare names only). Anything else
  * (bash, sh, curl, powershell, absolute/relative paths …) is refused.
+ * SA4E-445: `npx` added so `npx tsc --noEmit` / `npx vitest` work — package
+ * downloads (`-p`/`--package`) and `-c`/`--call` stay forbidden below.
  */
 export const ALLOWED_EXECUTABLES: ReadonlySet<string> = new Set([
-  'npm', 'node', 'python', 'python3', 'mvn', 'gradle', 'git',
+  'npm', 'npx', 'node', 'python', 'python3', 'mvn', 'gradle', 'git',
 ]);
 
 /** Per-executable flags/subcommands that turn an allowed tool into arbitrary code execution. */
@@ -74,6 +76,9 @@ const FORBIDDEN_ARGS: Record<string, RegExp> = {
   python3: /^(-[A-Za-z]*c[A-Za-z]*|--command)$/,
   git: /^(-c|--exec-path(=.*)?|--upload-pack(=.*)?|--receive-pack(=.*)?|--config-env(=.*)?)$/,
   npm: /^(exec|x|-c|--call(=.*)?|init|create)$/,
+  // npx: allow running LOCAL binaries (`npx tsc`, `npx vitest`), but block
+  // ad-hoc package installs (`-p`/`--package`) and `-c`/`--call`.
+  npx: /^(-p|--package(=.*)?|-c|--call(=.*)?)$/,
 };
 
 /** Normalise "npm.cmd" / "git.exe" to "npm" / "git"; paths are never accepted. */

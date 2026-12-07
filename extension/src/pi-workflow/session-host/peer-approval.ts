@@ -9,11 +9,44 @@ import { debugLog } from '../../debug-logger';
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import type { PeerBus } from '../peer/bus.js';
 import { createPeerApprovalExtension } from '../peer/approval.js';
-import { ensurePeerRuntimeForTab } from '../peer/runtime.js';
+import { ensurePeerRuntimeForTab, getPeerTabManager } from '../peer/runtime.js';
 import { capabilitiesForModel, mergeCapabilities } from '../peer/model-capabilities.js';
 import { buildPeerTools, type PeerToolDefinition } from '../peer/tools.js';
-import type { PeerToolApprovalHandler, TurnOriginTracker } from '../peer/types.js';
-import type { SessionHostOptions } from './types.js';
+import { createNegotiator } from '../peer/negotiator-factory.js';
+// SA4E-445 — STATIC import, not a lazy `require()`: a CJS require of a
+// sibling `.ts` file resolves only in the bundled CJS output and THROWS under
+// an ESM consumer. The throw was swallowed by the fail-open catch below, so
+// the brief LLM silently became `undefined` (no persona compression, no LLM
+// task brief) — a silent degradation, never a visible failure.
+import { createProviderByType } from '../../mcp/providers';
+import type { BriefLlm } from '../peer/subagent-prompt.js';
+import type { PeerToolApprovalHandler, PeerProviderContext, PeerRegistryRegistration, TurnOriginTracker } from '../peer/types.js';
+import type { SessionHostLlm, SessionHostOptions } from './types.js';
+
+/** SA4E-445 — fail-open LLM for subagent task-brief generation.
+ *  REUSES the chat session's LLM config (provider / model / baseUrl / apiKey) so
+ *  the brief uses the SAME model as the conversation — never the global settings
+ *  and never a different connection target. */
+export function resolveBriefLlm(opts: SessionHostOptions): BriefLlm | undefined {
+  try {
+    const secrets = {
+      get: async () => opts.apiKey,
+      store: async () => undefined,
+      delete: async () => undefined,
+    } as unknown as import('vscode').SecretStorage;
+    const provider = createProviderByType(
+      opts.providerId as never,
+      secrets,
+      opts.configuredModelId,
+      undefined,
+      opts.baseUrl,
+      opts.baseUrl
+    );
+    return provider as unknown as BriefLlm;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Peer wiring bundle consumed by create-host (one per session host). */
 export interface PeerSessionWiring {
@@ -23,42 +56,86 @@ export interface PeerSessionWiring {
   extensionFactories: InlineExtension[];
   /** peer_list / peer_send / peer_status — auto in every tab's pool (D4). */
   peerToolDefs: PeerToolDefinition[];
+  /**
+   * SA4E-445 PHẦN 9 (CC4) — the fail-open LLM of this host.
+   *
+   * It is used ONLY for the compaction digest (RUN-LOG #43/#44). Undefined
+   * when the provider cannot be resolved → the digest uses the heuristic.
+   */
+  compactLlm?: SessionHostLlm;
+}
+
+/** The registry identity of this tab (the peer identity + its capabilities). */
+function peerIdentityOf(opts: SessionHostOptions, providerId: string): PeerRegistryRegistration & { tabId: string } {
+  return {
+    tabId: opts.tabId ?? '',
+    workspaceRoot: opts.workspaceRoot,
+    providerId,
+    configuredModelId: opts.configuredModelId ?? '',
+    activeAgentId: opts.activeAgentId ?? '',
+    agentName: opts.activeAgentId ?? 'Chat',
+    role: opts.role ?? '',
+    // SA4E-391: publish BOTH the agent-declared capability tags (from the
+    // agent file, e.g. ['design','architecture']) AND the model-derived
+    // ones (e.g. 'vision' from a vision model) so a delegating agent can
+    // pick the right collaborator for ANY task, not just images.
+    capabilities: mergeCapabilities(opts.capabilities, capabilitiesForModel(opts.configuredModelId)),
+    // Free-form blurb so a peer understands HOW to ask this agent for help.
+    advertise: opts.advertise,
+    model: opts.configuredModelId ?? 'auto',
+    status: 'idle',
+  };
+}
+
+/**
+ * The provider context captured from the FIRST SessionHostOptions.
+ *
+ * SA4E-369 UAT layer-3 fix: capture the SAME provider context this host
+ * was created with — a peer turn dispatching to a tab with no cached
+ * host needs the gateway baseUrl + credentials + bridge to create one
+ * exactly like a user turn (first-winner capture, I-1).
+ */
+function providerContextOf(opts: SessionHostOptions, providerId: string): PeerProviderContext {
+  return {
+    providerId,
+    baseUrl: opts.baseUrl,
+    apiKey: opts.apiKey,
+    configuredModelId: opts.configuredModelId,
+    mcpBridge: opts.mcpBridge,
+    nCtxDetected: opts.nCtxDetected,
+  };
 }
 
 /** Registers this tab's peer identity + session-creation inputs (I-1). */
 function ensurePeerIdentity(opts: SessionHostOptions, providerId: string): PeerBus {
   return ensurePeerRuntimeForTab(
-    {
-      tabId: opts.tabId ?? '',
-      workspaceRoot: opts.workspaceRoot,
-      providerId,
-      configuredModelId: opts.configuredModelId ?? '',
-      activeAgentId: opts.activeAgentId ?? '',
-      agentName: opts.activeAgentId ?? 'Chat',
-      role: opts.role ?? '',
-      // SA4E-391: publish BOTH the agent-declared capability tags (from the
-      // agent file, e.g. ['design','architecture']) AND the model-derived
-      // ones (e.g. 'vision' from a vision model) so a delegating agent can
-      // pick the right collaborator for ANY task, not just images.
-      capabilities: mergeCapabilities(opts.capabilities, capabilitiesForModel(opts.configuredModelId)),
-      // Free-form blurb so a peer understands HOW to ask this agent for help.
-      advertise: opts.advertise,
-      model: opts.configuredModelId ?? 'auto',
-      status: 'idle',
-    },
-    // SA4E-369 UAT layer-3 fix: capture the SAME provider context this host
-    // was created with — a peer turn dispatching to a tab with no cached
-    // host needs the gateway baseUrl + credentials + bridge to create one
-    // exactly like a user turn (first-winner capture, I-1).
-    {
-      providerId,
-      baseUrl: opts.baseUrl,
-      apiKey: opts.apiKey,
-      configuredModelId: opts.configuredModelId,
-      mcpBridge: opts.mcpBridge,
-      nCtxDetected: opts.nCtxDetected,
-    }
+    peerIdentityOf(opts, providerId),
+    providerContextOf(opts, providerId),
   ).bus;
+}
+
+/** The peer singletons + this tab's registry identity (idempotent, I-1). */
+function buildPeerSingletons(
+  opts: SessionHostOptions, providerId: string,
+): { peerToolDefs: PeerToolDefinition[]; compactLlm?: SessionHostLlm } {
+  const empty: { peerToolDefs: PeerToolDefinition[]; compactLlm?: SessionHostLlm } = { peerToolDefs: [] };
+  try {
+    const bus = ensurePeerIdentity(opts, providerId);
+    // SA4E-445 PHẦN 9 (CC4): the LLM is resolved for the compaction digest
+    // even when the tab has no peer tools (a WORKER tab has no peer_* tools —
+    // it still needs the digest LLM).
+    const llm = resolveBriefLlm(opts);
+    if (!opts.tabId) return { ...empty, compactLlm: llm };
+    // Group C: the negotiator is built PER SESSION (tab manager and BriefLlm only exist now).
+    const tabManager = opts.tabManager ?? getPeerTabManager();
+    const negotiate = createNegotiator({ bus, tabManager, llm });
+    const peerToolDefs = buildPeerTools(opts.tabId, bus, tabManager, llm, negotiate);
+    return { peerToolDefs, compactLlm: llm };
+  } catch (err) {
+    // Fail-safe: any peer failure never blocks session creation (chat first).
+    debugLog(`[PiSessionHost] peer runtime init skipped: ${(err as Error).message}`);
+    return empty;
+  }
 }
 
 /**
@@ -70,17 +147,15 @@ export function wirePeerSession(opts: SessionHostOptions, providerId: string): P
   // SEC-01/C1 L3 (D6 Option A): peer-turn tool calls route through the
   // fail-closed approval gate, active ONLY when turnOrigin === 'peer'; user
   // turns never reach the gate (AC8). Wired even if peer init fails below.
-  const extensionFactories = [
-    createPeerApprovalExtension(turnOriginTracker, opts.peerApprovalGate, opts.tabId ?? ''),
-  ];
-  // Peer singletons + this tab's registry identity (idempotent, I-1).
-  let peerToolDefs: PeerToolDefinition[] = [];
-  try {
-    const bus = ensurePeerIdentity(opts, providerId);
-    if (opts.tabId) peerToolDefs = buildPeerTools(opts.tabId, bus);
-  } catch (err) {
-    // Fail-safe: any peer failure never blocks session creation (chat first).
-    debugLog(`[PiSessionHost] peer runtime init skipped: ${(err as Error).message}`);
-  }
-  return { turnOriginTracker, extensionFactories, peerToolDefs };
+  //
+  // SA4E-445: AUTO-SPAWNED WORKERS (isPeerWorker) are INTERNAL agents spawned
+  // by the coordinator to do the user's task — there is NO human in the loop to
+  // click approve, so the fail-closed gate would block every tool call (30s
+  // timeout → auto-deny → turn terminates at the first tool call, empty reply).
+  // The coordinator's spawn IS the authorization, so workers skip the gate.
+  const extensionFactories: InlineExtension[] = opts.isPeerWorker
+    ? []
+    : [createPeerApprovalExtension(turnOriginTracker, opts.peerApprovalGate, opts.tabId ?? '')];
+  const { peerToolDefs, compactLlm } = buildPeerSingletons(opts, providerId);
+  return { turnOriginTracker, extensionFactories, peerToolDefs, compactLlm };
 }

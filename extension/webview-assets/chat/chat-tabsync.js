@@ -26,6 +26,8 @@
           peerUnread: t.peerUnread || 0,
           breakdown: t.breakdown,
           engineRunId: t.engineRunId || t.runId,
+          parentTabId: t.parentTabId,
+          archived: t.archived,
         };
       });
     }
@@ -52,7 +54,7 @@
     S.tabCounter = S.tabs.length;
 
     // Render tab bar first, then switch to active tab to render its messages correctly
-    if (payload.activeTabId && S.getTab(payload.activeTabId)) {
+    if (payload.activeTabId && S.getTab(payload.activeTabId) && !S.getTab(payload.activeTabId).archived) {
       // Force activeTabId to differ so switchToTab actually executes
       S.activeTabId = "";
       S.renderTabBar();
@@ -60,7 +62,9 @@
     } else if (S.tabs.length > 0) {
       S.activeTabId = "";
       S.renderTabBar();
-      S.switchToTab(S.tabs[0].id);
+      var firstVisible = S.firstVisibleTabId();
+      if (firstVisible) S.switchToTab(firstVisible);
+      else S.renderTabBar();
     } else {
       S.renderTabBar();
     }
@@ -77,7 +81,11 @@
       tab.maxTokens = payload.maxTokens;
       tab.breakdown = payload.breakdown;
     }
-    // Always update icon for active tab when data arrives
+    // SA4E-445 FIX: the gauge + the sidebar show the VIEWED tab only. A
+    // BACKGROUND worker tab reports its own usage (peer:context) — its
+    // numbers must never overwrite the icon of the tab the user reads.
+    var isActive = !targetTabId || targetTabId === S.activeTabId;
+    if (!isActive) return;
     S.updateContextIcon(payload.tokenCount, payload.maxTokens, payload.breakdown);
     // SA4E-391: mirror into the OpenCode sidebar Context section.
     if (S.updateSidebarContext) S.updateSidebarContext(payload.tokenCount, payload.maxTokens, payload.breakdown);
@@ -107,6 +115,20 @@
           timestamp: m.timestamp,
           peerTaskId: m.peerTaskId,
         };
+        // SA4E-445: keep parent<->child nav-link fields so links survive reload.
+        if (m.role === "agent-link") {
+          out.agentTabId = m.agentTabId;
+          out.direction = m.direction;
+          out.label = m.label;
+        }
+        // SA4E-445: keep the sub-agent activity fields so the live summary
+        // below the spawn tool call survives a reload.
+        if (m.role === "peer-activity") {
+          out.anchorToolId = m.anchorToolId;
+          out.spawnToolCallId = m.spawnToolCallId;
+          out.agents = m.agents;
+          out.total = m.total;
+        }
         if (m.images && m.images.length) {
           out.images = m.images.map(function (im) { return { name: im.name, dataUrl: im.dataUrl || im.uri }; });
         }
@@ -124,7 +146,7 @@
         tokenCount: t.tokenCount, maxTokens: t.maxTokens,
         model: t.model, scrollPosition: t.scrollPosition,
         peerUnread: t.peerUnread, breakdown: t.breakdown,
-        engineRunId: t.engineRunId,
+        engineRunId: t.engineRunId, parentTabId: t.parentTabId, archived: t.archived,
       };
     });
   }

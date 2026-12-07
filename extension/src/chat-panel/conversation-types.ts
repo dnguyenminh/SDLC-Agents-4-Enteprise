@@ -14,6 +14,7 @@ export interface ConversationTab {
   createdAt: string;
   scrollPosition: number;
   draftMessage: string;
+  headless?: boolean;
 }
 
 export interface TabMessage {

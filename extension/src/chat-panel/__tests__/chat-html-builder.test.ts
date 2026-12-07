@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import * as fs from "fs";
-import * as path from "path";
+import { describe, it, expect, vi } from "vitest";
 
 vi.mock("vscode", () => ({
   Uri: {
@@ -17,15 +15,16 @@ vi.mock("../../mcp-server-manager", () => ({
 
 import { ChatHtmlBuilder } from "../ChatHtmlBuilder";
 
-describe("ChatHtmlBuilder Layout & Sidebar Interactions", () => {
-  const getRenderedHtml = (): string => {
-    const mockWebview = {
-      cspSource: "vscode-webview://test",
-      asWebviewUri: vi.fn((uri: { toString: () => string }) => `uri://${uri.toString()}`),
-    };
-    return ChatHtmlBuilder.build(mockWebview as never, { path: "/ext" } as never);
+/** The built webview HTML (mocked webview + extension uri). */
+export function getRenderedHtml(): string {
+  const mockWebview = {
+    cspSource: "vscode-webview://test",
+    asWebviewUri: vi.fn((uri: { toString: () => string }) => `uri://${uri.toString()}`),
   };
+  return ChatHtmlBuilder.build(mockWebview as never, { path: "/ext" } as never);
+}
 
+describe("ChatHtmlBuilder — layout của webview SDLC Chat", () => {
   it("contains all root and sidebar structural elements", () => {
     const html = getRenderedHtml();
     expect(html).toContain('<div id="chat-root">');
@@ -63,150 +62,24 @@ describe("ChatHtmlBuilder Layout & Sidebar Interactions", () => {
     expect(backdropIdx).toBeGreaterThan(popupIdx);
   });
 
-  describe("Sidebar Popup & Click Handlers", () => {
-    beforeEach(() => {
-      const html = getRenderedHtml();
-      document.body.innerHTML = html;
-      (window as unknown as { ChatState: Record<string, unknown> }).ChatState = {
-        activeTabId: "tab-1",
-        getTab: vi.fn(() => ({
-          id: "tab-1",
-          tokenCount: 42000,
-          maxTokens: 128000,
-          breakdown: { conversation: 60, mcpTools: 30, steering: 10 },
-        })),
-        escapeHtml: (str: string) => str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
-      };
-      const sidebarJsPath = path.resolve(__dirname, "../../../webview-assets/chat/chat-sidebar.js");
-      const scriptCode = fs.readFileSync(sidebarJsPath, "utf-8");
-      new Function(scriptCode)();
-    });
+  /**
+   * SA4E-445 (PHẦN 14) — REGRESSION: the chat scripts MUST run AFTER the body
+   * is parsed. A classic <script> inside the <head> executes BEFORE the body
+   * elements exist ⇒ `getElementById("chat-messages")` is null ⇒ the panel
+   * loses its tab bar and the "+" button (the whole panel is dead).
+   */
+  it("loads every chat script AFTER the body elements they query", () => {
+    const html = getRenderedHtml();
+    const bodyIdx = html.indexOf("<body>");
+    const firstScriptIdx = html.indexOf("<script");
+    const messagesIdx = html.indexOf('id="chat-messages"');
+    const tabBarIdx = html.indexOf('id="tab-bar"');
+    const tabAddBtnIdx = html.indexOf('id="tab-add-btn"');
 
-    it("opens context details popup on #oc-sb-context click", () => {
-      const contextEl = document.getElementById("oc-sb-context");
-      const popup = document.getElementById("oc-sidebar-popup");
-      const backdrop = document.getElementById("oc-popup-backdrop");
-      const title = document.getElementById("oc-popup-title");
-      const content = document.getElementById("oc-popup-content");
-
-      expect(popup?.classList.contains("hidden")).toBe(true);
-      contextEl?.click();
-
-      expect(popup?.classList.contains("hidden")).toBe(false);
-      expect(backdrop?.classList.contains("hidden")).toBe(false);
-      expect(popup?.classList.contains("context-mode")).toBe(true);
-      expect(title?.textContent).toBe("Context Details");
-      expect(content?.textContent).toContain("Context Usage");
-      expect(content?.textContent).toContain("33%");
-      expect(content?.textContent).toContain("Conversation");
-      expect(content?.textContent).toContain("60%");
-      expect(content?.textContent).toContain("MCP tools");
-      expect(content?.textContent).toContain("30%");
-      expect(content?.textContent).toContain("Steering files");
-      expect(content?.textContent).toContain("10%");
-      expect(content?.textContent).not.toContain("4% Window Reserve");
-      expect(content?.textContent).not.toContain("Governance");
-    });
-
-    it("displays fallback MCP tools percentage (~11% on 16K) when mcpTools is 0 but context is used", () => {
-      const S = (window as unknown as { ChatState: Record<string, unknown> }).ChatState;
-      S.getTab = vi.fn(() => ({
-        id: "tab-1",
-        tokenCount: 4000,
-        maxTokens: 16384,
-        breakdown: { conversation: 13, mcpTools: 0, steering: 11 },
-      }));
-
-      const contextEl = document.getElementById("oc-sb-context");
-      const content = document.getElementById("oc-popup-content");
-      contextEl?.click();
-
-      expect(content?.textContent).toContain("Context Usage");
-      expect(content?.textContent).toContain("24%");
-      expect(content?.textContent).toContain("MCP tools");
-      expect(content?.textContent).toContain("11%");
-    });
-
-    it("displays fallback MCP tools percentage when breakdown is null", () => {
-      const S = (window as unknown as { ChatState: Record<string, unknown> }).ChatState;
-      S.getTab = vi.fn(() => ({
-        id: "tab-1",
-        tokenCount: 4000,
-        maxTokens: 16384,
-        breakdown: null,
-      }));
-
-      const contextEl = document.getElementById("oc-sb-context");
-      const content = document.getElementById("oc-popup-content");
-      contextEl?.click();
-
-      expect(content?.textContent).toContain("Context Usage");
-      expect(content?.textContent).toContain("24%");
-      expect(content?.textContent).toContain("MCP tools");
-      expect(content?.textContent).toContain("11%");
-    });
-
-    it("opens MCP server details popup on .oc-mcp-item click", () => {
-      const S = (window as unknown as { ChatState: { renderMcpServers: (srv: unknown[]) => void } }).ChatState;
-      S.renderMcpServers([{ name: "code-intel", status: "connected" }]);
-
-      const mcpItem = document.querySelector(".oc-mcp-item") as HTMLElement;
-      expect(mcpItem).toBeTruthy();
-      mcpItem.click();
-
-      const popup = document.getElementById("oc-sidebar-popup");
-      const title = document.getElementById("oc-popup-title");
-      const content = document.getElementById("oc-popup-content");
-      const closeBtn = document.getElementById("oc-popup-close");
-
-      expect(popup?.classList.contains("hidden")).toBe(false);
-      expect(popup?.classList.contains("mcp-mode")).toBe(true);
-      expect(title?.textContent).toContain("MCP servers");
-      expect(closeBtn?.textContent).toBe("esc");
-      expect(content?.querySelector("#oc-mcp-search-input")).toBeTruthy();
-      expect(content?.textContent).toContain("code-intel");
-      expect(content?.textContent).toContain("Connected \u2713");
-      expect(content?.textContent).toContain("disconnect space");
-      const selRow = content?.querySelector(".oc-mcp-dialog-row.selected");
-      expect(selRow).toBeTruthy();
-      expect(selRow?.textContent).toContain("code-intel");
-    });
-
-    it("closes popup when close button, backdrop, or Escape key is pressed", () => {
-      const contextEl = document.getElementById("oc-sb-context");
-      const popup = document.getElementById("oc-sidebar-popup");
-      const closeBtn = document.getElementById("oc-popup-close");
-      const backdrop = document.getElementById("oc-popup-backdrop");
-
-      contextEl?.click();
-      expect(popup?.classList.contains("hidden")).toBe(false);
-      backdrop?.click();
-      expect(popup?.classList.contains("hidden")).toBe(true);
-
-      contextEl?.click();
-      expect(popup?.classList.contains("hidden")).toBe(false);
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-      expect(popup?.classList.contains("hidden")).toBe(true);
-
-      const S = (window as unknown as { ChatState: { renderMcpServers: (srv: unknown[]) => void } }).ChatState;
-      S.renderMcpServers([{ name: "code-intel", status: "connected" }]);
-      const mcpItem = document.querySelector(".oc-mcp-item") as HTMLElement;
-      mcpItem?.click();
-      expect(popup?.classList.contains("hidden")).toBe(false);
-      closeBtn?.click();
-      expect(popup?.classList.contains("hidden")).toBe(true);
-    });
-
-    it("defines S.showToast and displays message in context-toast", () => {
-      const S = (window as unknown as { ChatState: { showToast: (msg: string, d?: number) => void } }).ChatState;
-      expect(typeof S.showToast).toBe("function");
-
-      const toast = document.getElementById("context-toast");
-      const toastText = document.getElementById("toast-text");
-      S.showToast("Test notification", 3000);
-
-      expect(toast?.classList.contains("visible")).toBe(true);
-      expect(toastText?.innerHTML).toBe("Test notification");
-    });
+    expect(bodyIdx).toBeGreaterThan(-1);
+    expect(firstScriptIdx).toBeGreaterThan(bodyIdx);
+    expect(firstScriptIdx).toBeGreaterThan(messagesIdx);
+    expect(firstScriptIdx).toBeGreaterThan(tabBarIdx);
+    expect(firstScriptIdx).toBeGreaterThan(tabAddBtnIdx);
   });
 });

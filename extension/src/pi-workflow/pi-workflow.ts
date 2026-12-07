@@ -6,6 +6,7 @@ import { CheckpointerAdapter } from './checkpointer-adapter.js';
 import { createReplaySafeApprovalHandler } from './approval-adapter.js';
 import type { PipelineState, PiInternalState } from './types/pi-workflow-state.js';
 import type { PiAgentExecutionResult, ExecuteTurnInput } from './types/executor.types.js';
+import { threadStateForCheckpoint } from './session-host/thread-state-ledger.js';
 import type { MutableModels } from '@earendil-works/pi-ai';
 import { configureProviderOnProvider } from './pi-workflow/provider-config';
 import type { ConfigureProviderOptions, ConfigureProviderResult, PiWorkflowConfig } from './pi-workflow/types';
@@ -142,7 +143,11 @@ export class PiWorkflowEngine {
       currentAgentId: agentId,
       toolCallCount: piState.toolCallCount + (executionResult.toolCalls?.length ?? 0),
       errors,
-      pipelineStatus
+      pipelineStatus,
+      // SA4E-411 P0-1: persist the in-flight execution state in the checkpoint.
+      // The live fold (ledger) wins; a fresh process falls back to the value
+      // parsed from the checkpoint it just loaded.
+      threadState: threadStateForCheckpoint(piState.threadId, piState.threadState),
     };
 
     if (piState.threadId) {

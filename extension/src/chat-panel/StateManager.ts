@@ -55,10 +55,33 @@ export class StateManager {
     return undefined;
   }
 
+  /**
+   * Time the state file was last written.
+   * @returns ISO timestamp, or undefined when persistence is disabled / never saved
+   */
+  async lastSavedAt(): Promise<string | undefined> {
+    if (!this.filePath || !fs.existsSync(this.filePath)) return undefined;
+    const stat = await fs.promises.stat(this.filePath);
+    return stat.mtime.toISOString();
+  }
+
   async save(state: ChatState): Promise<void> {
     if (!this.filePath) return;
     this.ensureDir();
     await fs.promises.writeFile(this.filePath, JSON.stringify(state), 'utf8');
+  }
+
+  /**
+   * SA4E-445: wipe the persisted state file entirely (clear ALL chat history).
+   * No transcript survives a restart — load() returns undefined afterwards.
+   */
+  async clear(): Promise<void> {
+    if (!this.filePath) return;
+    try {
+      await fs.promises.rm(this.filePath, { force: true });
+    } catch (e) {
+      console.warn('[StateManager] Failed to clear state:', e);
+    }
   }
 
   /** One-time migration from workspaceState to file storage. */
@@ -67,27 +90,31 @@ export class StateManager {
     try {
       const existing = await this.load();
       if (existing) return false; // already migrated
-
-      const tabs = workspaceState.get<any[]>('chat.tabs');
-      const activeTabId = workspaceState.get<string>('chat.activeTabId');
-      const messageHistory = workspaceState.get<string[]>('chat.messageHistory');
-
-      if (tabs && tabs.length > 0) {
-        const state: any = {
-          tabs,
-          activeTabId: activeTabId || '',
-          messageHistory: messageHistory || [],
-        };
-        await this.save(state);
-        // Clear old keys to free memory
-        await workspaceState.update('chat.tabs', undefined);
-        await workspaceState.update('chat.activeTabId', undefined);
-        await workspaceState.update('chat.messageHistory', undefined);
-        return true;
-      }
+      return await this.copyWorkspaceState(workspaceState);
     } catch (e) {
       console.warn('[StateManager] Migration failed:', e);
     }
     return false;
+  }
+
+  /** Copy the legacy workspaceState keys into the file, then clear them. */
+  private async copyWorkspaceState(workspaceState: vscode.Memento): Promise<boolean> {
+    const tabs = workspaceState.get<any[]>('chat.tabs');
+    if (!tabs || tabs.length === 0) return false;
+
+    const activeTabId = workspaceState.get<string>('chat.activeTabId');
+    const messageHistory = workspaceState.get<string[]>('chat.messageHistory');
+
+    const state: any = {
+      tabs,
+      activeTabId: activeTabId || '',
+      messageHistory: messageHistory || [],
+    };
+    await this.save(state);
+    // Clear old keys to free memory
+    await workspaceState.update('chat.tabs', undefined);
+    await workspaceState.update('chat.activeTabId', undefined);
+    await workspaceState.update('chat.messageHistory', undefined);
+    return true;
   }
 }

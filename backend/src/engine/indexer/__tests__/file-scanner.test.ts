@@ -4,6 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createHash } from 'node:crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -34,24 +35,12 @@ function write(rel: string, content: string): string {
 
 function baseConfig(): AppConfig {
   return {
-    port: 48721,
-    host: '0.0.0.0',
-    onnxModelPath: 'models/model.onnx',
-    logLevel: 'info',
-    viewerPort: 3202,
-    watchEnabled: true,
-    watchDebounceMs: 500,
-    ollamaUrl: null,
-    ollamaModel: 'nomic-embed-text',
-    maxFileSize: 1_000_000,
-    projectId: 'test-project',
-    workspace: dir,
-    indexTempDir: path.join(os.tmpdir(), 'CodeIntel'),
-    dbPath: 'index.db',
-    configPath: path.join(dir, '.code-intel', 'config.json'),
-    dataDir: '.code-intel',
-    sqliteDbPath: 'index.db',
-    orchestrationConfigPath: 'orchestration.json',
+    port: 48721, host: '0.0.0.0', onnxModelPath: 'models/model.onnx', logLevel: 'info',
+    viewerPort: 3202, watchEnabled: true, watchDebounceMs: 500, ollamaUrl: null,
+    ollamaModel: 'nomic-embed-text', maxFileSize: 1_000_000, projectId: 'test-project',
+    workspace: dir, indexTempDir: path.join(os.tmpdir(), 'CodeIntel'), dbPath: 'index.db',
+    configPath: path.join(dir, '.code-intel', 'config.json'), dataDir: '.code-intel',
+    sqliteDbPath: 'index.db', orchestrationConfigPath: 'orchestration.json',
     excludePatterns: ['node_modules', '.git'],
     includeExtensions: ['.ts', '.js', '.py', '.java', '.yml', '.gradle.kts'],
   };
@@ -141,17 +130,23 @@ describe('detectLanguage', () => {
 
 describe('scanSingleFile', () => {
   it('returns metadata for a supported file', () => {
-    const file = write('src/App.ts', 'export const x = 1;\n');
+    const content = 'export const x = 1;\n';
+    const file = write('src/App.ts', content);
     const scanned = scanSingleFile(file, dir);
     expect(scanned).not.toBeNull();
     expect(scanned).toMatchObject({
       absolutePath: file,
       relativePath: 'src/App.ts',
       language: 'typescript',
-      sizeBytes: Buffer.byteLength('export const x = 1;\n', 'utf-8'),
+      sizeBytes: Buffer.byteLength(content, 'utf-8'),
       lineCount: 2,
     });
-    expect(scanned!.contentHash).toMatch(/^[0-9a-f]{16}$/);
+    // SA4E-445: the index stores the FULL sha256 hex digest (64 chars), never a
+    // truncated 16-char prefix — the Safe Write Path compares this stored
+    // content_hash against a freshly computed sha256Hex(file), so the digest
+    // must be the complete one.
+    expect(scanned!.contentHash).toBe(createHash('sha256').update(content).digest('hex'));
+    expect(scanned!.contentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('returns null for unsupported files', () => {

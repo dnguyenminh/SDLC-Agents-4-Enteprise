@@ -12,6 +12,7 @@
  */
 
 import type { ChatModelEntry } from "./message-protocol";
+import { mergeLmStudioContextWindows } from "./lmstudio-context-merge";
 
 /** Provider id as stored in sdlcAgents.llmProvider */
 export type ChatProvider = "anthropic" | "openai" | "ollama" | "onnx" | "lmstudio" | "openrouter";
@@ -155,6 +156,8 @@ export async function fetchGatewayModels(baseUrl: string, authHeader?: string): 
         description?: string;
         rate_multiplier?: number;
         context_length?: number;
+        max_context_length?: number;
+        loaded_context_length?: number;
         meta?: { n_ctx?: number };
         // CHAT-LOOP-CONT: gateway may report max output tokens under various field names
         max_output_tokens?: number;
@@ -178,11 +181,15 @@ export async function fetchGatewayModels(baseUrl: string, authHeader?: string): 
           entry.rateMultiplier = m.rate_multiplier;
         }
         const contextWindow =
-          typeof m.context_length === "number" && m.context_length > 0
-            ? m.context_length
-            : typeof m.meta?.n_ctx === "number" && m.meta.n_ctx > 0
-              ? m.meta.n_ctx
-              : undefined;
+          typeof m.loaded_context_length === "number" && m.loaded_context_length > 0
+            ? m.loaded_context_length
+            : typeof m.max_context_length === "number" && m.max_context_length > 0
+              ? m.max_context_length
+              : typeof m.context_length === "number" && m.context_length > 0
+                ? m.context_length
+                : typeof m.meta?.n_ctx === "number" && m.meta.n_ctx > 0
+                  ? m.meta.n_ctx
+                  : undefined;
         if (contextWindow) {
           entry.contextWindow = contextWindow;
         }
@@ -201,6 +208,9 @@ export async function fetchGatewayModels(baseUrl: string, authHeader?: string): 
         }
         return entry;
       });
+
+    // SA4E-445 W8: LM Studio /v1/models omits loaded_context_length — fill from /api/v0/models.
+    await mergeLmStudioContextWindows(models, cleanBase, headers);
 
     return models.length > 0 ? models : null;
   } catch (err) {

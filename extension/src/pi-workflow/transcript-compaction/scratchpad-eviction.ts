@@ -10,7 +10,6 @@ export const EVICTION_TARGET = 0.7;
 
 export interface ScratchpadItem { location: string; note: string; }
 export interface Scratchpad { goal: string; deadEnds: ScratchpadItem[]; facts: ScratchpadItem[]; plan: string; }
-export interface ScratchpadValidation { valid: boolean; errors: string[]; }
 
 export class ScratchpadError extends Error {
   constructor(public readonly reason: string) {
@@ -53,6 +52,28 @@ const EVIDENCE_REF_RE = /(?:\b(?:evidence|chunk):|\bRESULT_ID:\s*)([A-Za-z0-9._:
 
 export const estimateScratchpadTokens = (text: string): number => Math.ceil((text ?? '').length / 4);
 export const tombstoneText = (toolCallId: string): string => `[evicted tool_call_id=${toolCallId}]`;
+export const isEvictedTombstone = (text: string, toolCallId?: string): boolean =>
+  text.trim().startsWith(`[evicted tool_call_id=${toolCallId ?? ''}`);
+
+interface ResultEnvelope { status?: unknown; filePath?: unknown; startLine?: unknown; endLine?: unknown }
+function resultEnvelope(content: string): ResultEnvelope {
+  try {
+    const value = JSON.parse(content) as unknown;
+    return value && typeof value === 'object' ? value as ResultEnvelope : {};
+  } catch { return {}; }
+}
+
+/** Render an eviction without making a successful read look like a failure. */
+export function tombstoneTextFor(item: Pick<EvictionItem, 'toolCallId' | 'content'>): string {
+  const envelope = resultEnvelope(item.content);
+  if (envelope.status !== 'ok') return tombstoneText(item.toolCallId);
+  const { filePath, startLine, endLine } = envelope;
+  if (typeof filePath === 'string' && Number.isFinite(startLine) && Number.isFinite(endLine)) {
+    return `[evicted tool_call_id=${item.toolCallId} — OK: already read ${filePath}:${startLine}-${endLine} earlier; content moved to TempKB to save context, NOT a read failure or abort]`;
+  }
+  return `[evicted tool_call_id=${item.toolCallId} — OK: earlier tool output moved to TempKB to save context, NOT an error]`;
+}
+
 export const tombstoneTokens = (toolCallId: string, tokenFn = estimateScratchpadTokens): number =>
   tokenFn(tombstoneText(toolCallId));
 
@@ -96,15 +117,6 @@ export function renderScratchpad(sp: Scratchpad): string {
   return ['<scratchpad>', `* Goal: ${sp.goal}`, `* DeadEnds: ${fmt(sp.deadEnds)}`, `* Facts: ${fmt(sp.facts)}`, `* Plan: ${sp.plan}`, '</scratchpad>'].join('\n');
 }
 
-export function validateScratchpad(text: string): ScratchpadValidation {
-  try {
-    parseScratchpad(text);
-    return { valid: true, errors: [] };
-  } catch (err) {
-    return { valid: false, errors: [String((err as Error).message)] };
-  }
-}
-
 /** Assert the assistant text preceding a tool call ends with a valid `<scratchpad>` block. */
 export function assertScratchpadBeforeToolCall(assistantMessage: string): void {
   const tail = assistantMessage.trimEnd();
@@ -125,7 +137,7 @@ export function referencedEvidenceIds(sp: Scratchpad | string): Set<string> {
 }
 
 function itemTokens(item: EvictionItem, tokenFn = estimateScratchpadTokens): number {
-  return item.evicted ? tombstoneTokens(item.toolCallId, tokenFn) : (item.tokenCount ?? tokenFn(item.content));
+  return item.evicted ? tokenFn(item.content) : (item.tokenCount ?? tokenFn(item.content));
 }
 
 /** S_evict = (Age_in_Turns * 200) + Token_Count - (Is_Referenced ? 1000 : 0). */
@@ -137,7 +149,7 @@ export function evictionScore(item: EvictionItem, exempt = false, tokenFn = esti
 
 function isExempt(item: EvictionItem, exemptIds?: ReadonlySet<string>): boolean {
   if (item.role !== 'tool' || item.inUse || item.exempt || item.evicted) return true;
-  return !!exemptIds && (item.evidenceIds ?? []).some((id) => exemptIds.has(id));
+  return !!exemptIds && (exemptIds.has(item.toolCallId) || (item.evidenceIds ?? []).some((id) => exemptIds.has(id)));
 }
 
 function rankEvictable(items: ReadonlyArray<EvictionItem>, exemptIds: ReadonlySet<string> | undefined, tokenFn: (t: string) => number) {
@@ -150,8 +162,7 @@ function rankEvictable(items: ReadonlyArray<EvictionItem>, exemptIds: ReadonlySe
 
 /** Batch-evict highest-score tool items at >threshold (75%) down to <=target (70%). */
 export function batchEvict(items: ReadonlyArray<EvictionItem>, budgetTokens: number, opts: BatchEvictOptions = {}): BatchEvictResult {
-  const threshold = opts.threshold ?? EVICTION_THRESHOLD;
-  const target = opts.target ?? EVICTION_TARGET;
+  const threshold = opts.threshold ?? EVICTION_THRESHOLD, target = opts.target ?? EVICTION_TARGET;
   const tokenFn = opts.estimateTokens ?? estimateScratchpadTokens;
   const sum = (arr: ReadonlyArray<EvictionItem>) => arr.reduce((s, it) => s + itemTokens(it, tokenFn), 0);
   const tokensBefore = sum(items);
@@ -164,7 +175,7 @@ export function batchEvict(items: ReadonlyArray<EvictionItem>, budgetTokens: num
   let current = tokensBefore;
   for (const { item, idx } of rankEvictable(items, opts.exemptEvidenceIds, tokenFn)) {
     if (current <= budgetTokens * target) break;
-    const tomb = tombstoneText(item.toolCallId);
+    const tomb = tombstoneTextFor(item);
     const tombTok = tokenFn(tomb);
     current -= itemTokens(out[idx], tokenFn) - tombTok;
     out[idx] = { ...out[idx], content: tomb, tokenCount: tombTok, evicted: true };

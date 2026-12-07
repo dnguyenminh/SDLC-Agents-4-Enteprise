@@ -66,7 +66,7 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:userMessage"; text: string; context?: ContextItem[]; attachments?: AttachmentItem[]; tabId?: string }
   | { type: "chat:approvalAction"; decision: ApprovalDecision; feedback?: string }
   | { type: "chat:graphNodeClick"; nodeId: string }
-  | { type: "chat:cancelStream"; streamId?: string }
+  | { type: "chat:cancelStream"; streamId?: string; tabId?: string }
   | { type: "chat:clearHistory" }
   | { type: "chat:resumePipeline"; threadId: string; runId?: string }
   | { type: "chat:startFresh" }
@@ -106,24 +106,56 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:toolCall"; toolCall: ToolCallDisplay; originTabId?: string }
   | { type: "chat:toolCallUpdate"; id: string; status: ToolCallDisplay["status"]; result?: string; duration?: number; originTabId?: string }
   /** SA4E-369 AC4: a peer task arrived in tab `tabId` — receiving-tab badge
-   *  increment + `[Peer inbound] from <fromTabId>` transcript prefix row. */
-  | { type: "chat:peerInbound"; tabId: string; fromTabId: string; fromAgentName: string; taskId: string; preview: string }
+   *  increment + `[Peer inbound] from <fromTabId>` transcript prefix row.
+   *  SA4E-445 Z5: `taskKbId` is the claim-check pointer of the persisted brief. */
+  | { type: "chat:peerInbound"; tabId: string; fromTabId: string; fromAgentName: string; taskId: string; preview: string; message: string; taskKbId?: number | null }
   /** SA4E-369 AC4: the receiving tab's auto-run peer turn settled — reply (or
-   *  curated failure) appended to that tab's transcript below the prefix row. */
-  | { type: "chat:peerTurnSettled"; tabId: string; taskId: string; ok: boolean; text?: string; error?: { code: string; message: string } }
+   *  curated failure) appended to that tab's transcript below the prefix row.
+   *  SA4E-445 Z5: `replyKbId` + `parentTabId` make the reply traceable. */
+  | { type: "chat:peerTurnSettled"; tabId: string; taskId: string; ok: boolean; text?: string; error?: { code: string; message: string }; replyKbId?: number | null; parentTabId?: string }
+  /**
+   * SA4E-445 Z5: the INBOUND reply of ONE sub-agent, hydrated with its FULL
+   * text for the parent tab. The user always sees the whole report (never
+   * only a KB id) and can jump to the child tab with one click.
+   */
+  | {
+      type: "chat:peerReplyHydrated";
+      parentTabId: string;
+      workerTabId: string;
+      role: string;
+      scope: string;
+      round: number;
+      status: "completed" | "running" | "dead" | "skipped";
+      taskKbId: number | null;
+      replyKbId: number | null;
+      verifiedCount: number;
+      /** Full hydrated text for human readability (never truncated to a KB id). */
+      text: string;
+    }
+  /** SA4E-445: the live sub-agent activity of ONE spawn — the action types each
+   *  child performs with their counts. `tabId` is the PARENT tab (the one whose
+   *  transcript holds the spawn tool block the activity renders below). */
+  | { type: "chat:peerActivity"; tabId: string; spawnToolCallId: string;
+      agents: Array<{ tabId: string; role: string; title?: string; actions: Array<{ name: string; count: number }>; total: number }>;
+      total: number }
   /** Fix J: a tool is waiting for user consent — the webview shows Approve/Reject on the working bar.
    *  SA4E-369 S-02: `peer` marks the same surface for a peer-turn tool call (D6 human approval). */
   | { type: "chat:toolApprovalPending"; toolId: string; toolName: string; peer?: boolean; originTabId?: string }
   | { type: "chat:contextPicked"; item: ContextItem }
   | { type: "chat:configUpdate"; model: string; mode: AutopilotMode; availableModels: ModelOption[] }
   | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean }
-  | { type: "chat:workingStatus"; working: boolean; label?: string }
+  | { type: "chat:workingStatus"; working: boolean; label?: string; tabId?: string }
   | { type: "tab:updated"; payload: { tabs: Array<{ id: string; name: string; messages: unknown[]; tokenCount: number; maxTokens: number }>; activeTabId: string } }
   | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number } } }
   | { type: "chat:steeringLoaded"; rules: Array<{ name: string; file: string }> }
   | { type: "chat:agentsLoaded"; agents: Array<{ id: string; name: string; description: string; role?: string; phase?: string; model?: string; personaBody: string }> }
   | { type: "chat:hookTriggered"; hook: { name: string; type: string; status: "running" | "completed" | "skipped" } }
   | { type: "chat:contextUsage"; payload: ContextUsagePayload }
+  /**
+   * SA4E-445 — EVERY tab's history was wiped (host side): the webview drops
+   * its tabs + messages and keeps ONE fresh empty tab.
+   */
+  | { type: "chat:clearAllHistory" }
   | { type: "chat:agentSwitched"; agentId: string | null; agentName: string; success: boolean; tabId?: string; sessionRole?: string; sessionPhase?: string; error?: string }
   | { type: "serverStatus"; status: "connected" | "disconnected" | "failed" }
   | { type: "chat:mcpServers"; servers: Array<{ name: string; status: string }> }

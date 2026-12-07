@@ -74,7 +74,7 @@
     const newTabId = `tab-${Date.now()}`;
     const newTab = {
       id: newTabId,
-      name: `Chat ${$tabs.length + 1}`,
+      name: `Chat ${$tabs.filter((t) => !t.headless).length + 1}`,
       messages: [],
       tokenCount: 0,
       maxTokens: 0,
@@ -118,7 +118,7 @@
     </svg>
   </button>
 
-  {#each $tabs as tab (tab.id)}
+  {#each $tabs.filter((t) => !t.headless) as tab (tab.id)}
     <div class="tab" role="tab" aria-selected={$activeTabId === tab.id} aria-controls={`panel-${tab.id}`}>
       {#if editingTabId === tab.id}
         <input

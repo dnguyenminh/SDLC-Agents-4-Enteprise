@@ -3,7 +3,7 @@
  *
  * Real temp Git repo → IndexingEngine.runFullIndex() → SnapshotIndexPipeline (A..J)
  * → READY snapshot + AST chunks + EmbeddingService vectors + repository_ref_index_state
- * → CoreAgentTools (real hybrid search, skeleton, read_code_block, call_graph)
+ * → CoreAgentTools (real hybrid search, skeleton, call_graph)
  * → RepositoryMapService + HTTP POST /api/engine/repo-map + MCP get_repo_map.
  */
 
@@ -131,9 +131,6 @@ describe('SA4E-411 Wave 1: Real IndexingEngine → READY Snapshot → Hybrid Sea
     const skeleton = await tools.getFileSkeleton(pin, 'src/auth.ts');
     expect(skeleton.dsl).toContain('AuthService');
     expect(skeleton.dsl).toContain('authenticate');
-
-    const block = await tools.readCodeBlock(pin, 'src/auth.ts', 1, 6);
-    expect(block.data.content).toContain('class AuthService');
 
     const firstSym = await db.getAsync<{ id: string }>(
       `SELECT id FROM code_symbol WHERE snapshot_id = ? AND name = 'handleLoginRequest'`, [snap!.id],

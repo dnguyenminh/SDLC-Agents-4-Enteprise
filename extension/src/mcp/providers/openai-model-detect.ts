@@ -3,6 +3,7 @@
  * Extracted from OpenAIProvider (BR-18). Both helpers are non-fatal:
  * they log at debug level and return undefined so callers keep defaults.
  */
+import { fetchLmStudioContextWindow } from './lmstudio-context.js';
 
 /** Detect the first loaded model id from a local server /v1/models endpoint. */
 export async function fetchFirstModelId(
@@ -26,10 +27,12 @@ export async function fetchFirstModelId(
   return undefined;
 }
 
-interface LocalModelEntry {
+export interface LocalModelEntry {
   id: string;
   context_length?: number;
   max_model_len?: number;
+  max_context_length?: number;
+  loaded_context_length?: number;
   meta?: { n_ctx?: number };
   status?: { value?: string; args?: string[] };
 }
@@ -49,8 +52,10 @@ function parseCtxSizeArg(args?: string[]): number | undefined {
   return undefined;
 }
 
-function extractModelContextWindow(model?: LocalModelEntry): number | undefined {
+export function extractModelContextWindow(model?: LocalModelEntry): number | undefined {
   if (!model) return undefined;
+  if (typeof model.loaded_context_length === "number" && model.loaded_context_length > 0) return model.loaded_context_length;
+  if (typeof model.max_context_length === "number" && model.max_context_length > 0) return model.max_context_length;
   if (typeof model.context_length === "number" && model.context_length > 0) return model.context_length;
   if (typeof model.max_model_len === "number" && model.max_model_len > 0) return model.max_model_len;
   if (typeof model.meta?.n_ctx === "number" && model.meta.n_ctx > 0) return model.meta.n_ctx;
@@ -80,10 +85,7 @@ function selectLocalContextWindow(
 }
 
 /** Detect context window from /v1/models (LM Studio / llama-server / local servers). */
-export async function detectLocalContextWindow(
-  apiBase: string,
-  preferredModelId?: string,
-): Promise<number | undefined> {
+export async function detectLocalContextWindow(apiBase: string, preferredModelId?: string): Promise<number | undefined> {
   try {
     const response = await fetch(`${apiBase}/models`, {
       method: "GET",
@@ -92,11 +94,13 @@ export async function detectLocalContextWindow(
     if (response.ok) {
       const data = await response.json() as { data?: LocalModelEntry[] };
       if (Array.isArray(data.data) && data.data.length > 0) {
-        return selectLocalContextWindow(data.data, preferredModelId);
+        const result = selectLocalContextWindow(data.data, preferredModelId);
+        if (result !== undefined) return result;
       }
     }
   } catch (err) {
     console.debug(`[OpenAIProvider] context window detection failed (non-fatal): ${(err as Error).message}`);
   }
-  return undefined;
+  // SA4E-445 W8: LM Studio /v1/models omits loaded_context_length — try /api/v0/models.
+  return await fetchLmStudioContextWindow(apiBase, preferredModelId, selectLocalContextWindow);
 }

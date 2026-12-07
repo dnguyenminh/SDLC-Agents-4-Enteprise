@@ -5,5 +5,21 @@
  * legacy-helpers).
  */
 import { AdapterLegacyTurns } from './pi-workflow-adapter/adapter-legacy-turns.js';
+import { clearAllChatHistory } from './pi-workflow-adapter/adapter-chat-history.js';
 
-export class PiWorkflowAdapter extends AdapterLegacyTurns {}
+export class PiWorkflowAdapter extends AdapterLegacyTurns {
+  /**
+   * SA4E-445 — clear EVERY tab's chat history + purge the session evidence.
+   *
+   * @param extraTabIds tabs the webview knows but the engine never saw.
+   * @returns the tab ids whose history/evidence was cleared.
+   */
+  async clearAllChatHistory(extraTabIds: readonly string[] = []): Promise<string[]> {
+    return clearAllChatHistory({
+      store: this.store,
+      workspaceRoot: this.workspaceRoot,
+      mcpBridge: this.mcpBridge,
+      extraTabIds,
+    });
+  }
+}

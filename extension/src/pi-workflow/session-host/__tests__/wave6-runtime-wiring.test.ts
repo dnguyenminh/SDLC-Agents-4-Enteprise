@@ -98,27 +98,21 @@ describe('Wave 6A — Mảnh 2: Staged Patch edit/write & sandbox_exec (SA4E-417
     expect(localRes.content[0]).toEqual({ type: 'text', text: 'local-write' });
   });
 
-  it('sandbox_exec posts /api/engine/sandbox/exec with run_id and fails closed on HTTP 403', async () => {
+  it('SA4E-445: sandbox_exec runs LOCALLY with controls (no backend round-trip)', async () => {
     expect(getSessionToolLoadout('/ws')).toContain(SANDBOX_EXEC_TOOL_NAME);
-    const seen: Array<{ url: string; body: Record<string, unknown> }> = [];
-    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body ?? '{}'));
-      seen.push({ url: String(input), body });
-      if (body.executable === 'rm') return jsonRes(403, { data: null, error: { code: 'EXECUTABLE_NOT_ALLOWED', message: 'rm forbidden' } });
-      return jsonRes(200, { data: { exitCode: 0, stdout: 'v22.0.0', stderr: '', executionRunId: 'exec-1' } });
-    }) as unknown as typeof fetch;
+    const ws = await fs.mkdtemp(path.join(os.tmpdir(), 'sa4e-w6-'));
+    try {
+      const tool = buildSandboxExecTool({ workspaceRoot: ws, getEnginePin: () => PIN });
+      const ok = await tool.execute('sb-1', { executable: 'node', args: ['--version'], cwd: '.' }, undefined, undefined, undefined as never);
+      expect(ok.details).toMatchObject({ ok: true, exitCode: 0 });
+      expect((ok.content[0] as { text: string }).text).toContain('exitCode=0');
 
-    const tool = buildSandboxExecTool({
-      engineSessionConfig: { baseUrl: 'http://127.0.0.1:48721', fetchFn },
-      getEnginePin: () => PIN,
-    });
-    const ok = await tool.execute('sb-1', { executable: 'node', args: ['-v'], cwd: '.' }, undefined, undefined, undefined as never);
-    expect(ok.details).toMatchObject({ ok: true, exitCode: 0, executionRunId: 'exec-1' });
-    expect(seen[0]).toEqual({ url: 'http://127.0.0.1:48721/api/engine/sandbox/exec', body: { executable: 'node', args: ['-v'], cwd: '.', run_id: 'run-w6' } });
-
-    const denied = await tool.execute('sb-2', { executable: 'rm', args: ['-rf', '/'] }, undefined, undefined, undefined as never);
-    expect(denied.details).toMatchObject({ ok: false, status: 403, errorCode: 'EXECUTABLE_NOT_ALLOWED', isError: true });
-    expect((denied.content[0] as { text: string }).text).toContain('403');
+      const denied = await tool.execute('sb-2', { executable: 'rm', args: ['-rf', '/'] }, undefined, undefined, undefined as never);
+      expect(denied.details).toMatchObject({ ok: false, errorCode: 'EXECUTABLE_NOT_ALLOWED', isError: true });
+      expect((denied.content[0] as { text: string }).text).toContain('EXECUTABLE_NOT_ALLOWED');
+    } finally {
+      await fs.rm(ws, { recursive: true, force: true });
+    }
   });
 
   it('SA4E-424: removes raw bash/powershell when enginePin is active, preserves legacy shell when unpinned', async () => {

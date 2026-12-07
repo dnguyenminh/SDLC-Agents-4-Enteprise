@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/pi-workflow/live-e2e/**/*.ts",
+    "src/test/mocks/vscode-config.ts",
+    "src/types/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "out",
+    "vitest.live-e2e.config.ts"
+  ]
+}

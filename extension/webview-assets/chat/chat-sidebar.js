@@ -191,8 +191,20 @@
     }
   };
 
-  S.updateSidebarTitle = function (name) {
-    if (sessionEl && name) sessionEl.textContent = name;
+  S.updateSidebarTitle = function (name, tabId) {
+    if (!sessionEl) return;
+    if (!name) { sessionEl.textContent = ""; return; }
+    var id = tabId && tabId !== "default" ? String(tabId) : "";
+    var esc = S.escapeHtml ? S.escapeHtml(name) : name;
+    if (id) {
+      sessionEl.innerHTML = esc + ' <span class="sb-tab-id" title="Click to copy tab id">#' + S.escapeHtml(id) + "</span>";
+      var idEl = sessionEl.querySelector(".sb-tab-id");
+      if (idEl) idEl.addEventListener("click", function () {
+        try { navigator.clipboard.writeText(id); } catch (e) { /* clipboard unavailable */ }
+      });
+    } else {
+      sessionEl.textContent = name;
+    }
   };
 
   S.updateSidebarServerStatus = function (status) {

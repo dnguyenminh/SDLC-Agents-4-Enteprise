@@ -5,12 +5,18 @@ import { mockPlatform } from './helpers/platform-mock';
 // Each factory returns a tool whose name encodes which factory produced it.
 const createPowerShellTool = vi.fn((_cwd: string) => mkTool('powershell'));
 const createBashTool = vi.fn((_cwd: string) => mkTool('bash'));
+// SA4E-445: find spy records the params the wrapper actually forwards.
+const { findSpy } = vi.hoisted(() => ({
+  findSpy: vi.fn(async (_id: string, _p: Record<string, unknown>) => ({ content: [], details: {} })),
+}));
 vi.mock('@earendil-works/pi-coding-agent', () => ({
   createReadTool: (_c: string) => mkTool('read'),
   createWriteTool: (_c: string) => mkTool('write'),
   createEditTool: (_c: string) => mkTool('edit'),
   createGrepTool: (_c: string) => mkTool('grep'),
-  createFindTool: (_c: string) => mkTool('find'),
+  createFindTool: (_c: string) => ({
+    name: 'find', label: 'find', description: 'find tool', parameters: {}, execute: findSpy,
+  }),
   createLsTool: (_c: string) => mkTool('ls'),
   createPowerShellTool: (c: string) => createPowerShellTool(c),
   createBashTool: (c: string) => createBashTool(c),
@@ -54,6 +60,39 @@ describe('buildWorkspaceSystemPrompt — OS-aware dialect (TC-007 / TC-801)', ()
       expect(prompt).toContain('Paths: /c/... instead of c:\\...');
     } finally { restore(); }
   });
+
+  it('enforces DIAGNOSTIC-FIRST rules and removes legacy crawl instructions', () => {
+    const prompt = buildWorkspaceSystemPrompt('/test/root');
+    expect(prompt).not.toContain('For repo-wide reviews: work top-level folder by folder and print one progress line per folder as you go.');
+    expect(prompt).not.toContain('Prefer read/grep/find/ls tools over the shell for exploring files.');
+
+    expect(prompt).toContain('DIAGNOSTIC-FIRST FOR REVIEWS/AUDITS');
+    expect(prompt).toContain('never crawl folders');
+    expect(prompt).toContain('run tsc / lint / test ONCE or TWICE');
+    expect(prompt).toContain('get_repo_map');
+    expect(prompt).toContain('search_symbols');
+    expect(prompt).toContain('get_file_skeleton');
+    expect(prompt).toContain('read_code_block ONLY the reported ranges');
+    expect(prompt).toContain('base findings ONLY on real source (src/, backend/, extension/)');
+    expect(prompt).toContain('never root scratchpad (audit*.json, PROJECT-REVIEW-*.md)');
+    expect(prompt).toContain('ENOENT / "Did you mean" / not-found path: never repeat it');
+    expect(prompt).toContain('documents/ STATUS/quality-gate files');
+  });
+
+  it('enforces MANDATORY 3-TIER CODE INTELLIGENCE RULES', () => {
+    const prompt = buildWorkspaceSystemPrompt('/test/root');
+    expect(prompt).toContain('MANDATORY 3-TIER CODE INTELLIGENCE RULES');
+    expect(prompt).toContain('1. Ground: ALWAYS call get_repo_map');
+    expect(prompt).toContain('mem_search / get_curated_context');
+    expect(prompt).toContain('2. Navigate: use code_search and search_symbols');
+    expect(prompt).toContain('get_file_skeleton');
+    expect(prompt).toContain('query_call_graph');
+    expect(prompt).toContain('3. Diagnose: run tsc / lint / test ONCE or TWICE');
+    expect(prompt).toContain('read_code_block');
+    expect(prompt).toContain('5. Dynamic tools:');
+    expect(prompt).toContain('find_tools');
+    expect(prompt).toContain('execute_dynamic_tool');
+  });
 });
 
 describe('createWorkspaceTools — OS-aware shell selection (TC-01 / TC-02 / TC-03 / TC-115)', () => {
@@ -95,6 +134,22 @@ describe('createWorkspaceTools — OS-aware shell selection (TC-01 / TC-02 / TC-
 
   it('empty workspaceRoot returns []', async () => {
     expect(await createWorkspaceTools('')).toEqual([]);
+  });
+
+  // SA4E-445 UAT: find's default 1000 results ≈ 5K tokens — one call tripped a
+  // 16K worker's headroom guard. The wrapper injects a bounded default limit.
+  it('injects a default limit into find calls that omit one', async () => {
+    const restore = mockPlatform('linux');
+    try {
+      findSpy.mockClear();
+      const tools = await createWorkspaceTools('/home/user/project');
+      const find = tools.find((t) => t.name === 'find')!;
+      const run = find.execute as unknown as (id: string, p: Record<string, unknown>) => Promise<unknown>;
+      await run('t1', { pattern: '*.ts' });
+      await run('t2', { pattern: '*.ts', limit: 5000 });
+      expect(findSpy).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: 200 }), undefined, undefined);
+      expect(findSpy).toHaveBeenCalledWith('t2', expect.objectContaining({ limit: 5000 }), undefined, undefined);
+    } finally { restore(); }
   });
 });
 

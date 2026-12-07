@@ -45,7 +45,7 @@ export async function routeUserMessage(
   enrichedText: string,
   getEngine: () => PiWorkflowAdapter,
   sendToWebview: (msg: ChatExtToWebviewMessage) => void,
-  onTurnComplete?: () => void,
+  onTurnComplete?: () => void | Promise<void>,
   // SA4E-391 multimodal: user-attached images for the plain-chat turn.
   images?: Array<{ data: string; mimeType: string }>,
   // SA4E-391: when true, images are ONLY for peer_send delegation (this tab's
@@ -73,7 +73,7 @@ export async function routeUserMessage(
     debugLog(` handleUserMessage: routed to AGENT (prefix retired, persona drives turn)`);
     sendToWebview({ type: "chat:workingStatus", working: true, label: "Agent turn --- working..." });
     await getEngine().invokeChat(agentTask, images, imagesForDelegationOnly, tabId);
-    if (onTurnComplete) { onTurnComplete(); }
+    if (onTurnComplete) { await onTurnComplete(); }
     sendToWebview({ type: "chat:workingStatus", working: false });
     return;
   }
@@ -87,7 +87,7 @@ export async function routeUserMessage(
     debugLog(` handleUserMessage: routed to SDLC ticket=${ticketKey} phase=${phase}`);
     sendToWebview({ type: "chat:workingStatus", working: true, label: `${ticketKey} --- ${phase}` });
     await getEngine().invoke(ticketKey, phase, enrichedText, undefined, undefined, tabId);
-    if (onTurnComplete) { onTurnComplete(); }
+    if (onTurnComplete) { await onTurnComplete(); }
     sendToWebview({ type: "chat:workingStatus", working: false });
     return;
   }
@@ -104,7 +104,7 @@ export async function routeUserMessage(
   }
 
   // SA4E-182: Update context usage after chat completes
-  if (onTurnComplete) { onTurnComplete(); }
+  if (onTurnComplete) { await onTurnComplete(); }
 
   sendToWebview({ type: "chat:workingStatus", working: false });
 }

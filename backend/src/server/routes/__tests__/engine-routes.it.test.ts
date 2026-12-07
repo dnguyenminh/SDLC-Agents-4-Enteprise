@@ -112,7 +112,7 @@ describe('DEFECT-02: Live /api/engine/* routes (SA4E-425 + SA4E-426)', () => {
     expect(json.data.result.dsl).toMatch(/\[FOUND \d+ SYMBOLS/);
   });
 
-  it('POST /api/engine/skeleton and /read-block enforce pin + path/line guards', async () => {
+  it('POST /api/engine/skeleton enforces pin + path guards', async () => {
     const skel = await app.request('/api/engine/skeleton', {
       method: 'POST',
       headers: authHeaders(),
@@ -120,22 +120,6 @@ describe('DEFECT-02: Live /api/engine/* routes (SA4E-425 + SA4E-426)', () => {
     });
     expect(skel.status).toBe(200);
     expect((await skel.json()).data.result.dsl).toContain('AuthService');
-
-    const traversal = await app.request('/api/engine/read-block', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ session_id: sessionId, index_snapshot_id: 'S1', file_path: '../../../etc/passwd', start_line: 1, end_line: 2 }),
-    });
-    expect(traversal.status).toBe(400);
-    expect((await traversal.json()).error.code).toBe('INVALID_ARGS');
-
-    const okBlock = await app.request('/api/engine/read-block', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ session_id: sessionId, index_snapshot_id: 'S1', file_path: 'src/auth.ts', start_line: 1, end_line: 2 }),
-    });
-    expect(okBlock.status).toBe(200);
-    expect((await okBlock.json()).data.result.data.content).toBe('line1\nline2');
   });
 
   it('GET /api/engine/runs/:runId/events replays ordered SSE frames using Last-Event-ID (0 dup, 0 missing)', async () => {

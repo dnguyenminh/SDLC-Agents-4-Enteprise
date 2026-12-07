@@ -14,8 +14,13 @@ export const META_TOOLS: readonly string[] = [
 export const CORE_TOOLS: readonly string[] = [
   'mem_search', 'mem_ingest', 'mem_ingest_file',
   'code_search', 'get_curated_context',
-  // SA4E-420 / SA4E-418: 4 core agent tools + repo map (pinned-snapshot retrieval)
-  'search_symbols', 'get_file_skeleton', 'read_code_block', 'query_call_graph', 'get_repo_map',
+  // SA4E-420 / SA4E-418: core agent tools + repo map (pinned-snapshot retrieval)
+  // SA4E-445: read_code_block is CLIENT-side (extension), not a backend MCP tool.
+  'search_symbols', 'get_file_skeleton', 'query_call_graph', 'get_repo_map',
+  // SA4E-445 v2.11: 3-tier module context pipeline (locate + graph + KB cards).
+  // Without this entry the tool is registered but invisible in tools/list
+  // (BR-06) — the model can never call it.
+  'get_module_context',
   'find_tools', 'execute_dynamic_tool', 'orchestration_status',
   'drawio_export_png', 'drawio_auto_layout',
   'pega_get_rule', 'pega_get_session_context',

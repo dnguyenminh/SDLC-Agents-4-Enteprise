@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import pino from 'pino';
 import { QueryLayer } from '../query/query-layer.js';
+import { emptySearchMessage } from './code-search.js';
 import { IndexingEngine } from '../indexer/indexing-engine.js';
 import { resolveWithinWorkspace } from '../../shared/path-safety.js';
 import { requireProjectId } from '../query/code-intel-isolation.js';
@@ -21,7 +22,7 @@ export async function handleCodeSearch(args: Record<string, unknown>, ql: QueryL
   const query = (args.query as string) ?? '';
   const limit = (args.limit as number) ?? 20;
   const results = await ql.searchCode(projectId, query, limit);
-  if (results.length === 0) return `No results found for "${query}"`;
+  if (results.length === 0) return emptySearchMessage(query);
   const lines = [`Found ${results.length} results for "${query}":\n`];
   for (const r of results) {
     lines.push(`[${r.kind}] ${r.name}`);

@@ -13,6 +13,8 @@ export type DispatchFn = (
   relationships: ExtractedRelationship[],
 ) => void;
 
+// tree-sitter-rust emits `function_signature_item` for trait method declarations
+// (they carry no body), so both node kinds must reach extractFunction.
 function extractFromNode(
   node: SyntaxNode, source: string, filePath: string,
   parentName: string | null, symbols: ExtractedSymbol[],
@@ -23,6 +25,7 @@ function extractFromNode(
     if (!child) continue;
     switch (child.type) {
       case 'function_item':
+      case 'function_signature_item':
         extractFunction(child, source, filePath, parentName, symbols, relationships); break;
       case 'struct_item':
         extractStruct(child, source, filePath, parentName, symbols, relationships); break;
@@ -36,8 +39,7 @@ function extractFromNode(
         extractModule(child, source, filePath, parentName, symbols, relationships, extractFromNode); break;
       case 'type_item':
         extractTypeAlias(child, source, filePath, parentName, symbols); break;
-      case 'const_item':
-      case 'static_item':
+      case 'const_item': case 'static_item':
         extractConstStatic(child, source, filePath, parentName, symbols); break;
       case 'macro_definition':
         extractMacroDefinition(child, source, filePath, symbols); break;

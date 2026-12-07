@@ -1,8 +1,8 @@
 /** Query layer search backends — FTS5 / tsvector / ILIKE (BR-18 extraction). */
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { buildCodeScopeFilter, type CodeScopeFilter } from './code-intel-isolation.js';
-import type { SearchResult } from './query-utils.js';
-import { sanitizeFtsQuery, sanitizeLikeQuery } from './query-utils.js';
+import type { SearchResult, SymbolInfo } from './query-utils.js';
+import { SYMBOL_COLUMNS, sanitizeFtsQuery, sanitizeLikeQuery } from './query-utils.js';
 
 /** Dual-dialect entry point: SQLite FTS5, PostgreSQL tsvector, ILIKE fallback. */
 export async function searchCode(
@@ -115,5 +115,47 @@ async function searchCodeLike(
        AND ${scope.clause}
      ORDER BY s.name LIMIT ?`,
     [pattern, pattern, pattern, ...scope.params, limit],
+  );
+}
+
+/**
+ * SA4E-445 v2.11 — list symbols whose FILE PATH starts with a module prefix.
+ *
+ * Root cause it closes: `searchCode` goes through the FTS5 `symbols_fts`
+ * virtual table, which indexes ONLY name/signature/doc_comment/kind — the file
+ * path is NOT indexed (backend/src/engine/db/schema.ts). On top of that,
+ * `sanitizeFtsQuery('backend/src/engine/tools')` turns the path into four
+ * whitespace tokens that FTS5 AND-s together, so a module-path query can never
+ * match anything. A module pipeline therefore needs a PATH query, not a text
+ * query.
+ *
+ * Prefix semantics with a path boundary: "backend/src/engine" matches
+ * "backend/src/engine/tools/x.ts" but NOT "backend/src/enginefoo/x.ts".
+ *
+ * Rows are ordered API-surface first (classes/interfaces/types), then by file
+ * and line, so a capped result is a useful module map rather than an arbitrary
+ * slice of the alphabet.
+ */
+export async function findSymbolsByPathPrefix(
+  adapter: DatabaseAdapter,
+  projectId: string | undefined,
+  pathPrefix: string,
+  limit = 50,
+): Promise<SymbolInfo[]> {
+  const scope = buildCodeScopeFilter(projectId, 's');
+  const prefix = sanitizeLikeQuery(pathPrefix);
+  if (!prefix) return [];
+  const like = adapter.getEngine() === 'postgresql' ? 'ILIKE' : 'LIKE';
+  const boundary = `(f.relative_path ${like} ? ESCAPE '\\' OR f.relative_path ${like} ? ESCAPE '\\')`;
+  return adapter.allAsync<SymbolInfo>(
+    `SELECT ${SYMBOL_COLUMNS} FROM symbols s
+       JOIN files f ON s.file_id = f.id
+      WHERE ${boundary} AND ${scope.clause}
+      ORDER BY CASE s.kind WHEN 'class' THEN 0 WHEN 'interface' THEN 1
+                           WHEN 'type' THEN 2 WHEN 'type_alias' THEN 2
+                           WHEN 'enum' THEN 3 WHEN 'function' THEN 4 ELSE 5 END,
+               f.relative_path, s.start_line
+      LIMIT ?`,
+    [`${prefix}/%`, prefix, ...scope.params, limit],
   );
 }

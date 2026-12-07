@@ -17,15 +17,16 @@
 
     switch (msg.type) {
       case "chat:streamChunk":
-        if (!isActive) tab.streaming = true;
+        tab.streaming = true; // per-tab streaming flag (drives the working bar on switch)
         S.handleStreamChunk(msg, targetTabId);
         break;
       case "chat:streamComplete":
         S.handleStreamComplete(msg, targetTabId);
-        if (!isActive) { tab.streaming = false; tab.unread = (tab.unread || 0) + 1; }
+        tab.streaming = false;
+        if (!isActive) { tab.unread = (tab.unread || 0) + 1; }
         break;
       case "chat:toolCall":
-        if (!isActive) tab.streaming = true;
+        tab.streaming = true;
         // SA4E-391 Bug 2: a tool call is a chronological boundary — close the
         // live thinking/answer blocks BEFORE the tool block is appended, so the
         // post-tool text opens a NEW block AFTER the tool instead of merging
@@ -41,8 +42,11 @@
     }
 
     if (!isActive) {
-      if (S.renderTabBar) S.renderTabBar();
-      S.saveStateToDisk();
+      // SA4E-445 UI: update only THIS tab's badge in place — never rebuild the
+      // whole tab bar per stream event (that swallowed clicks on the header).
+      if (S.updateTabRunningBadge) S.updateTabRunningBadge(targetTabId);
+      else if (S.renderTabBar) S.renderTabBar();
+      S.saveStateToDisk(); // already debounced (500ms) inside saveStateToDisk
     }
   };
 })();

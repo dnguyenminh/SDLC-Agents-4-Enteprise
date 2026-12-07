@@ -12,8 +12,8 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "@sdlc/design-gate": ["../source/source-slash"]
+      "@sdlc/design-gate": ["src/slash"]
     }
   },
-  "exclude": ["node_modules", "out", "resources", "mcp-server", "src/test", "src/**/__tests__", "tests", "vitest.config.ts", "vitest.e2e.config.ts", "vitest.drawio.config.ts", "src/webview/**", "src/mcp/devtools/**", "svelte"]
+  "exclude": ["node_modules", "out", "resources", "mcp-server", "src/test", "src/**/__tests__", "tests", "scripts", "vitest.config.ts", "vitest.e2e.config.ts", "vitest.drawio.config.ts", "vitest.live-e2e.config.ts", "src/pi-workflow/live-e2e", "src/webview/**", "src/mcp/devtools/**", "svelte"]
 }

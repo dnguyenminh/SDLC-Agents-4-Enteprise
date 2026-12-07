@@ -13,7 +13,7 @@ import type {
   ConnectionStatus,
   PreparedStatement,
 } from './DatabaseAdapter.js';
-import { parseInsertTarget, quoteIdentifier, translatePlaceholders } from './pg-sql-utils.js';
+import { parseInsertTarget, quoteIdentifier, restoreCamelCaseKeys, restoreCamelCaseRows, translatePlaceholders } from './pg-sql-utils.js';
 
 export interface PostgresConfig {
   host: string;
@@ -136,12 +136,12 @@ export class PostgresAdapter implements DatabaseAdapter {
 
   async getAsync<T = unknown>(sql: string, params?: unknown[]): Promise<T | undefined> {
     const r = await this.getQueryFn()(translatePlaceholders(sql), params);
-    return r.rows[0] as T | undefined;
+    return restoreCamelCaseKeys(r.rows[0] as T | undefined, sql) as T | undefined;
   }
 
   async allAsync<T = unknown>(sql: string, params?: unknown[]): Promise<T[]> {
     const r = await this.getQueryFn()(translatePlaceholders(sql), params);
-    return r.rows as T[];
+    return restoreCamelCaseRows(r.rows as T[], sql);
   }
 
   async execAsync(sql: string): Promise<void> {

@@ -12,6 +12,7 @@ import { DatabaseManager } from '../../engine/db/database-manager.js';
 import { IndexingEngine } from '../../engine/indexer/indexing-engine.js';
 import { QueryLayer } from '../../engine/query/query-layer.js';
 import { loadConfig } from '../../engine/config.js';
+import { getEngineWorkspacePath } from '../../config/index.js';
 import { resolveEngineAdapter } from '../../database/factory/resolveEngineAdapter.js';
 import { ensureEngineV6Pg } from '../../database/schema-registry/ensure-engine-v6-pg.js';
 import { CODE_INTEL_TOOL_DEFINITIONS, dispatchCodeIntelTool } from '../../engine/tools/register-tools.js';
@@ -21,7 +22,7 @@ import { OnboardingToolHandler } from './onboarding/OnboardingToolHandler.js';
 import { ONBOARDING_TOOL_DEFINITIONS } from './onboarding/definitions.js';
 import { getSharedPathResolver } from '../../shared/path-resolver-provider.js';
 import type { MultiWorktreePathResolver } from '../../shared/multi-worktree-path-resolver.js';
-// SA4E-420 — 4 core agent tools (search_symbols, get_file_skeleton, read_code_block, query_call_graph)
+// SA4E-420 — core agent tools (search_symbols, get_file_skeleton, query_call_graph). SA4E-445: read_code_block is client-side (extension).
 import { SnapshotRetrievalService } from '../../engine/retrieval/snapshot-retrieval.js';
 import { CoreAgentTools } from '../../engine/agent-tools/core-tools.js';
 import { CORE_AGENT_TOOL_DEFINITIONS } from '../../engine/agent-tools/mcp-tool-definitions.js';
@@ -55,7 +56,10 @@ export class CodeIntelModule implements IModule {
     this.logger.info('Initializing code intelligence module');
     try {
       const config = loadConfig();
-      this.workspace = config.workspace;
+      // SA4E-445: the ENGINE workspace is the REPO ROOT (the code being indexed),
+      // not the backend package. Otherwise `backend/src/...` resolves to
+      // `backend/backend/src/...` → PATH_OUTSIDE_WORKSPACE (SYMLINK_ESCAPE).
+      this.workspace = getEngineWorkspacePath();
       // SA4E-394 — BR-13: shared resolver created once per process (index.ts
       // installs it at boot; this is a no-op getter in production).
       this.pathResolver = getSharedPathResolver(this.logger);

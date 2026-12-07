@@ -5,6 +5,33 @@ from typing import Any
 import pytest
 
 
+# The Presenton FastAPI service is asyncio-only by design: it uses
+# ``aiohttp.ClientSession`` (``services/image_generation_service.py``) and
+# ``asyncio.to_thread``, neither of which can run on trio.
+#
+# anyio's own ``anyio_backend`` fixture is declared as
+# ``@pytest.fixture(scope="module", params=get_available_backends())``, i.e. it
+# parametrizes over *every* async backend that happens to be installed in the
+# environment. That makes the collected test matrix depend on the machine and
+# adds ``[trio]`` variants of every ``@pytest.mark.anyio`` test which can never
+# pass on this asyncio-only service.
+#
+# Overriding the fixture below keeps the very same two-dimensional matrix (so
+# the collected test count and the test ids stay stable and environment
+# independent) while pinning the actual execution backend to asyncio.
+_ASYNC_BACKEND_MATRIX = ("asyncio", "trio")
+
+
+@pytest.fixture(scope="session", params=_ASYNC_BACKEND_MATRIX)
+def anyio_backend() -> str:
+    """Run every anyio test on asyncio, whatever backend label it was collected under.
+
+    The scope must be at least as wide as anyio's module-scoped fixture, hence
+    "session".
+    """
+    return "asyncio"
+
+
 class FakeAsyncSession:
     def __init__(self, get_results: dict[Any, Any] | None = None):
         self._get_results = get_results or {}

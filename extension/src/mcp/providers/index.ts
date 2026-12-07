@@ -11,6 +11,15 @@ import type { LlmProvider, LlmProviderType } from "../llm-provider";
 import { getProviderDef, PROVIDER_REGISTRY } from "./provider-registry";
 import { PROVIDER_BASE_URL_KEYS } from "../../models/LlmProviderConfig";
 import { readLlmApiKey } from "../../config/llm-secret-keys";
+// SA4E-445 — the providers are STATIC imports, not lazy `require()` calls:
+// a CJS `require("./openai-provider")` resolves only in the bundled CJS
+// output (esbuild) and THROWS under any ESM consumer (the live E2E runs the
+// unbundled sources) — the provider is then never built and the run cannot
+// start. `onnxruntime-node` stays lazy (dynamic import) inside the provider.
+import { AnthropicProvider } from "./anthropic-provider";
+import { OllamaProvider } from "./ollama-provider";
+import { OnnxProvider } from "./onnx-provider";
+import { OpenAIProvider } from "./openai-provider";
 
 type ExtendedLlmProviderType = LlmProviderType | "onnx" | string;
 
@@ -45,6 +54,53 @@ export function createLlmProvider(secrets?: vscode.SecretStorage): LlmProvider {
   return createProviderByType(providerType, secrets, customModel, ollamaUrl, customBaseUrl, customBaseUrl);
 }
 
+/** The API-key reader of a provider (no secret store ⇒ no key). */
+function keyReader(secrets: vscode.SecretStorage | undefined, providerId: string): () => Promise<string | undefined> {
+  return secrets ? apiKeyReader(secrets, providerId) : () => Promise.resolve(undefined);
+}
+
+/** The Anthropic-compatible providers (anthropic + kiro). */
+function createAnthropicFamily(
+  type: string, secrets: vscode.SecretStorage | undefined, customModel: string | undefined, anthropicBaseUrl: string | undefined,
+): LlmProvider | undefined {
+  if (type === "anthropic") {
+    const baseUrl = anthropicBaseUrl || getSetting<string>("llm.anthropic.baseUrl", "llm.anthropic.baseUrl", "");
+    return new AnthropicProvider(keyReader(secrets, "anthropic"), baseUrl || undefined, customModel || undefined);
+  }
+  if (type === "kiro") {
+    const gateway = anthropicBaseUrl || getSetting<string>("llm.anthropic.baseUrl", "llm.anthropic.baseUrl", "http://127.0.0.1:8990/anthropic");
+    return new AnthropicProvider(keyReader(secrets, "anthropic"), gateway, customModel || undefined);
+  }
+  return undefined;
+}
+
+/** The local providers (ollama + onnx). */
+function createLocalFamily(type: string, customModel: string | undefined, ollamaUrl: string | undefined): LlmProvider | undefined {
+  if (type === "ollama") return new OllamaProvider(ollamaUrl, customModel || undefined);
+  if (type === "onnx") {
+    const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || ".";
+    return new OnnxProvider(workspaceRoot, customModel || undefined);
+  }
+  return undefined;
+}
+
+/** The OpenAI-compatible provider of the registry (the generic branch). */
+function createRegistryProvider(
+  type: string, secrets: vscode.SecretStorage | undefined, customModel: string | undefined, openaiBaseUrl: string | undefined,
+): LlmProvider | undefined {
+  const providerDef = getProviderDef(type);
+  if (!providerDef || providerDef.apiType !== "openai-compatible") return undefined;
+  // Precedence: explicit arg → provider-specific config key → generic llmBaseUrl → registry default.
+  const providerBaseUrlKey = PROVIDER_BASE_URL_KEYS[type];
+  const providerConfiguredUrl = providerBaseUrlKey ? getSetting<string>(providerBaseUrlKey, "", "") : "";
+  const customUrl = openaiBaseUrl || providerConfiguredUrl || getSetting<string>("llmBaseUrl", "llmBaseUrl", "");
+  const baseUrl = customUrl || providerDef.baseUrl;
+  const apiKeyFn = providerDef.requiresApiKey && secrets
+    ? apiKeyReader(secrets, type)
+    : () => Promise.resolve(providerDef.requiresApiKey ? undefined : "not-needed");
+  return new OpenAIProvider(apiKeyFn, baseUrl, customModel || undefined);
+}
+
 /**
  * Create a specific provider type with explicit configuration.
  * Uses registry to resolve OpenAI-compatible providers generically.
@@ -57,63 +113,18 @@ export function createProviderByType(
   anthropicBaseUrl?: string,
   openaiBaseUrl?: string
 ): LlmProvider {
-  // Special cases: native providers with custom implementations
-  switch (type) {
-    case "anthropic": {
-      const { AnthropicProvider } = require("./anthropic-provider");
-      const baseUrl = anthropicBaseUrl
-        || getSetting<string>("llm.anthropic.baseUrl","llm.anthropic.baseUrl", "");
-      return new AnthropicProvider(
-        secrets ? apiKeyReader(secrets, "anthropic") : () => Promise.resolve(undefined),
-        baseUrl || undefined,
-        customModel || undefined
-      );
-    }
-    case "ollama": {
-      const { OllamaProvider } = require("./ollama-provider");
-      return new OllamaProvider(ollamaUrl, customModel || undefined);
-    }
-    case "onnx": {
-      const { OnnxProvider } = require("./onnx-provider");
-      const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || ".";
-      return new OnnxProvider(workspaceRoot, customModel || undefined);
-    }
-    case "kiro": {
-      const gatewayUrl = anthropicBaseUrl
-        || getSetting<string>("llm.anthropic.baseUrl","llm.anthropic.baseUrl", "http://127.0.0.1:8990/anthropic");
-      const { AnthropicProvider } = require("./anthropic-provider");
-      return new AnthropicProvider(
-        secrets ? apiKeyReader(secrets, "anthropic") : () => Promise.resolve(undefined),
-        gatewayUrl,
-        customModel || undefined
-      );
-    }
-  }
-
-  // Generic: all other providers use OpenAI-compatible API
-  const providerDef = getProviderDef(type);
-  if (providerDef && (providerDef.apiType === "openai-compatible")) {
-    const { OpenAIProvider } = require("./openai-provider");
-    // Precedence: explicit arg → provider-specific config key → generic llmBaseUrl → registry default.
-    const providerBaseUrlKey = PROVIDER_BASE_URL_KEYS[type];
-    const providerConfiguredUrl = providerBaseUrlKey
-      ? getSetting<string>(providerBaseUrlKey, "", "")
-      : "";
-    const customUrl = openaiBaseUrl || providerConfiguredUrl || getSetting<string>("llmBaseUrl", "llmBaseUrl", "");
-    const baseUrl = customUrl || providerDef.baseUrl;
-    const apiKeyFn = providerDef.requiresApiKey && secrets
-      ? apiKeyReader(secrets, type)
-      : () => Promise.resolve(providerDef.requiresApiKey ? undefined : "not-needed");
-    return new OpenAIProvider(apiKeyFn, baseUrl, customModel || undefined);
-  }
-
-  // Fallback: try as OpenAI-compatible with custom base URL
+  // Special cases: native providers with custom implementations.
+  const special = createAnthropicFamily(type, secrets, customModel, anthropicBaseUrl)
+    ?? createLocalFamily(type, customModel, ollamaUrl);
+  if (special) return special;
+  // Generic: all other providers use OpenAI-compatible API.
+  const registry = createRegistryProvider(type, secrets, customModel, openaiBaseUrl);
+  if (registry) return registry;
+  // Fallback: try as OpenAI-compatible with custom base URL.
   if (openaiBaseUrl) {
-    const { OpenAIProvider } = require("./openai-provider");
     const apiKeyFn = secrets ? apiKeyReader(secrets, type) : () => Promise.resolve(undefined);
     return new OpenAIProvider(apiKeyFn, openaiBaseUrl, customModel || undefined);
   }
-
   throw new Error(`Unknown LLM provider type: ${type}. Add it to provider-registry.ts or provide a base URL.`);
 }
 

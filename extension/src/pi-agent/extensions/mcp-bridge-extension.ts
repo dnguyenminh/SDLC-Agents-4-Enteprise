@@ -45,6 +45,12 @@ export interface BridgeOptions {
   auditLog?: (entry: BridgeAuditEntry) => void;
   /** SA4E-420/426: optional getter for pinned { sessionId, indexSnapshotId } auto-injection. */
   getEnginePin?: () => EngineSessionPin | undefined;
+  /**
+   * SA4E-445: the active model's context window (tokens). Auto-injected as
+   * `context_length` into `read_code_block` so the backend scales its read
+   * window (resolveMaxReadLines) to the real model instead of a fixed 120.
+   */
+  contextLength?: number;
 }
 
 export interface BridgeAuditEntry {
@@ -56,7 +62,7 @@ export interface BridgeAuditEntry {
 /** SA4E-367: pure tool builder options (bridge already constructed by caller). */
 export type BridgeToolOptions = Pick<
   BridgeOptions,
-  'allowDynamicChaining' | 'approvalHook' | 'auditLog' | 'getEnginePin'
+  'allowDynamicChaining' | 'approvalHook' | 'auditLog' | 'getEnginePin' | 'contextLength'
 >;
 
 /**

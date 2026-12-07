@@ -9,6 +9,7 @@ import { PendingTaskRepository } from '../task-queue/PendingTaskRepository.js';
 import { TaskType } from '../task-queue/models.js';
 import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
+import { validateRuleCard } from '../rule-card.js';
 
 type Args = Record<string, unknown>;
 
@@ -36,6 +37,9 @@ export async function handleIngest(
   const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
   const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
 
+  // SA4E-445 v2.11: rule-card metadata validation (fail-open — warn, never block).
+  const ruleCardWarning = validateRuleCard(type, tags);
+
   let id!: number;
 
   if (dbAdapter) {
@@ -56,7 +60,8 @@ export async function handleIngest(
     }
   }
 
-  return `Knowledge entry created: id=${id}, type=${type}, scope=${scope}, tier=${tierForType(type)} - "${summary}"`;
+  const warn = ruleCardWarning ? ` ${ruleCardWarning}` : '';
+  return `Knowledge entry created: id=${id}, type=${type}, scope=${scope}, tier=${tierForType(type)} - "${summary}"${warn}`;
 }
 
 interface IngestFields {

@@ -21,6 +21,24 @@ export function isSessionPromptError(err: unknown): err is SessionPromptError {
   return err instanceof SessionPromptError || (err as { code?: unknown })?.code === SESSION_PROMPT_ERROR_CODE;
 }
 
+/**
+ * True when the error is "the model was cut off BEFORE any visible text".
+ *
+ * SA4E-445 (live run `preuat-qwen16k`, 2026-12-06): the coordinator's turn
+ * hit the token limit while it was still REASONING ⇒ `stopReason=length` and
+ * NO visible text ⇒ this error aborted the turn BEFORE the delivery path ⇒
+ * the deterministic fallback report (P0-A) was NEVER delivered ⇒ the user got
+ * NO report (`G1=0`, `I3=VIOLATED`). The coordinator recovery delivers the
+ * deterministic report instead — the error stays loud only when there is
+ * nothing to report.
+ *
+ * @param err - The thrown error
+ */
+export function isOutputTruncatedEmptyError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return message.includes('PI_OUTPUT_TRUNCATED_EMPTY');
+}
+
 interface SessionMsgLike {
   role?: unknown;
   content?: unknown;

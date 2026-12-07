@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 vi.mock('vscode', () => ({
   workspace: {
     workspaceFolders: [{ uri: { fsPath: process.cwd() } }]
@@ -7,11 +7,17 @@ vi.mock('vscode', () => ({
 import * as fs from 'fs';
 import * as path from 'path';
 import { Base64ProxyService } from '../services/Base64ProxyService';
-import { TMP_DIR, DRAWIO_INPUT_TOOL } from './backend-local-tools.fixtures';
+import { TMP_DIR, ensureTmpDir, cleanTmpDir, DRAWIO_INPUT_TOOL } from './backend-local-tools.fixtures';
 
 describe('Base64ProxyService SA4E-356 (provider mode + T-size)', () => {
   beforeAll(() => {
-    if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true });
+    ensureTmpDir();
+  });
+
+  // SA4E-445 vá 4 (P2 #3 — follow-up): the suite wrote `parity.txt` into the
+  // temp root and never removed it ⇒ the temp root leaked into the repo.
+  afterAll(() => {
+    cleanTmpDir();
   });
 
   it('provider mode matches string mode (TDD §5.5 parity)', () => {

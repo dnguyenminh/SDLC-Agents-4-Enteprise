@@ -1,4 +1,5 @@
 import asyncio
+import os
 import uuid
 from unittest.mock import patch
 
@@ -68,11 +69,12 @@ class TestMem0PresentationMemoryService:
             "os.environ",
             {
                 "MEM0_ENABLED": "true",
+                "MEM0_REQUIRE_SPACY_MODEL": "false",
                 "APP_DATA_DIRECTORY": "/tmp/presenton-test",
                 "OLLAMA_URL": "http://ollama:11434",
                 "OLLAMA_MODEL": "llama3.1:8b",
             },
-            clear=False,
+            clear=True,
         ), patch(
             "services.mem0_oss_memory.memory_from_config",
             side_effect=_fake_memory_from_config,
@@ -80,7 +82,12 @@ class TestMem0PresentationMemoryService:
             client = mem0_oss.get_shared_mem0_client()
 
         assert client is not None
-        assert captured["telemetry_base"].endswith("/mem0/telemetry/oss")
+        # The telemetry directory lives under the app data directory. The path is
+        # built with os.path.join, so normalize the separator before comparing
+        # it with the POSIX style expectation.
+        assert captured["telemetry_base"].replace(os.sep, "/").endswith(
+            "/mem0/telemetry/oss"
+        )
         assert captured["config"]["llm"]["provider"] == "openai"
         assert captured["config"]["llm"]["config"]["model"] == "llama3.1:8b"
         assert captured["config"]["llm"]["config"]["api_key"] == "ollama"

@@ -1,10 +1,6 @@
 /**
- * ChatStateManager — handles chat state persistence, restoration,
- * and steering info loading.
- *
- * Hot-reload watchers live in ./ChatStateManager/dir-watchers.ts and the
- * filesystem helpers in ./ChatStateManager/fs-helpers.ts; this facade keeps
- * the exact public API and constructor signature.
+ * ChatStateManager — chat state persistence, restoration, steering info.
+ * Watchers + fs helpers live in ./ChatStateManager/ (facade keeps the API).
  */
 
 import * as vscode from "vscode";
@@ -22,6 +18,8 @@ import { collectSteeringRules, readAgentInfos, readSkillInfos } from "./ChatStat
 import { syncPeerTabNames } from "../pi-workflow/peer/lifecycle";
 import { StateManager } from "./StateManager";
 import { EngineRunTabStore, extractEngineRunFromMessage } from "./ChatStateManager/engine-run-state";
+import { registerChatStateSource, clearChatStateSource } from "./chat-state-source";
+import type { ChatStateSnapshot } from "./models/chat-state-snapshot";
 
 export class ChatStateManager implements vscode.Disposable {
   private agentWatcher: WorkspaceDirWatcher;
@@ -44,24 +42,22 @@ export class ChatStateManager implements vscode.Disposable {
     this.agentWatcher.start();
     this.steeringWatcher = createSteeringWatcher(workspaceRoot, () => this.sendSteeringInfo());
     this.steeringWatcher.start();
-    this.hooksWatcher = createHooksWatcher(workspaceRoot, () => {
-      // Future: sendHooksInfo() if needed
-    });
+    this.hooksWatcher = createHooksWatcher(workspaceRoot, () => { /* future sendHooksInfo */ });
     this.hooksWatcher.start();
     this.skillsWatcher = createSkillsWatcher(workspaceRoot, () => this.sendSkillsInfo());
     this.skillsWatcher.start();
     this.stateManager = new StateManager(context);
+    // Expose persisted tabs to read-only MCP tools (ide_current_chat*).
+    registerChatStateSource(() => this.loadChatState());
     this.broadcastInitialState();
-    // One-time migration from workspaceState to file storage
-    if (workspaceState) {
+    if (workspaceState) { // one-time migration from workspaceState to file storage
       void this.stateManager.migrateFromWorkspaceState(workspaceState);
     }
   }
 
   /** SA4E-370 S4: set/get the active agent id for a tab (badge display). */
   setActiveAgentForTab(tabId: string, agentId: string | null): void {
-    if (agentId) this.activeAgentByTab.set(tabId, agentId);
-    else this.activeAgentByTab.delete(tabId);
+    if (agentId) this.activeAgentByTab.set(tabId, agentId); else this.activeAgentByTab.delete(tabId);
   }
   getActiveAgentForTab(tabId: string): string | null { return this.activeAgentByTab.get(tabId) ?? null; }
 
@@ -70,9 +66,12 @@ export class ChatStateManager implements vscode.Disposable {
     return this.engineRunStore.setAndPersist(tabId, runId, this.stateManager);
   }
   getEngineRunIdForTab(tabId: string): string | undefined { return this.engineRunStore.get(tabId); }
+  /** SA4E-445: clear a tab's engineRunId when its turn finished (no stuck "running"). */
+  clearEngineRunForTab(tabId: string): Promise<void> {
+    return this.engineRunStore.clearAndPersist(tabId, this.stateManager);
+  }
   recordEngineRunFromMessage(msg: ChatExtToWebviewMessage): void {
-    const found = extractEngineRunFromMessage(msg);
-    if (found) void this.setEngineRunIdForTab(found.tabId, found.runId);
+    const found = extractEngineRunFromMessage(msg); if (found) void this.setEngineRunIdForTab(found.tabId, found.runId);
   }
 
   public broadcastInitialState(): void {
@@ -86,6 +85,7 @@ export class ChatStateManager implements vscode.Disposable {
     this.steeringWatcher.dispose();
     this.hooksWatcher.dispose();
     this.skillsWatcher.dispose();
+    clearChatStateSource();
   }
 
   /** Save current chat state (called from webview via message) */
@@ -95,6 +95,19 @@ export class ChatStateManager implements vscode.Disposable {
     return this.stateManager.save({ tabs: tabs as any, activeTabId: state.activeTabId, messageHistory: state.messageHistory });
   }
 
+  /** SA4E-445: wipe the persisted chat state file (clear ALL chat history). */
+  clearPersistedState(): Promise<void> {
+    return this.stateManager.clear();
+  }
+
+  /**
+   * Read-only snapshot of persisted chat tabs for tool consumers.
+   * @returns Saved state plus its last-write timestamp
+   */
+  async loadChatState(): Promise<ChatStateSnapshot> {
+    const [state, savedAt] = await Promise.all([this.stateManager.load(), this.stateManager.lastSavedAt()]);
+    return { state, savedAt };
+  }
   /** Restore chat state on webview ready */
   restoreChatState(): Promise<void> {
     return this.stateManager.load().then(state => {
@@ -104,10 +117,7 @@ export class ChatStateManager implements vscode.Disposable {
       // SA4E-369: register every restored tab as a peer on startup.
       try { syncPeerTabNames(state.tabs as ReadonlyArray<{ id?: unknown; name?: unknown }>, this.workspaceRoot); }
       catch (e) { debugError("[ChatPanel] restore peer registration failed (non-fatal)", e as Error); }
-      this.sendToWebview({
-        type: "tab:updated",
-        payload: { tabs: state.tabs as any, activeTabId: state.activeTabId, messageHistory: state.messageHistory } as any,
-      });
+      this.sendToWebview({ type: "tab:updated", payload: { tabs: state.tabs as any, activeTabId: state.activeTabId, messageHistory: state.messageHistory } as any });
       this.restoreEngineHistory(state);
     });
   }
@@ -157,24 +167,30 @@ export class ChatStateManager implements vscode.Disposable {
 
   private restoreEngineHistory(state: { tabs: unknown[]; activeTabId: string }): void {
     const activeTab = (state.tabs as any[]).find((t: any) => t.id === state.activeTabId);
+    if (!activeTab) return;
+    this.resumeSavedEngineRun(activeTab, state.activeTabId);
+    this.restoreChatMessages(activeTab, state.activeTabId);
+  }
+
+  /** Resume the durable engine run the active tab persisted (if any). */
+  private resumeSavedEngineRun(activeTab: any, activeTabId: string): void {
     const savedRunId = activeTab?.engineRunId ?? activeTab?.runId;
     if (typeof savedRunId === "string" && savedRunId.trim()) {
-      void this.getEngine().resumeEngineRunForThread(state.activeTabId, savedRunId).catch(() => {});
+      void this.getEngine().resumeEngineRunForThread(activeTabId, savedRunId).catch(() => {});
     }
+  }
+
+  /** Replay the last user/assistant messages (≤20) into the engine history. */
+  private restoreChatMessages(activeTab: any, activeTabId: string): void {
     if (!activeTab?.messages?.length) { return; }
     try {
       const engine = this.getEngine();
       const chatMsgs = (activeTab.messages as any[])
         .filter((m: any) => m.role === "user" || m.role === "assistant")
         .slice(-20)
-        .map((m: any) => ({
-          id: m.id || require("crypto").randomUUID(),
-          role: m.role,
-          content: m.content,
-          timestamp: m.timestamp || new Date().toISOString(),
-        }));
+        .map((m: any) => ({ id: m.id || require("crypto").randomUUID(), role: m.role, content: m.content, timestamp: m.timestamp || new Date().toISOString() }));
       debugLog(` restoreChatState: restoring ${chatMsgs.length} messages to engine`);
-      engine.setChatHistory(chatMsgs, state.activeTabId);
+      engine.setChatHistory(chatMsgs, activeTabId);
     } catch (e) {
       debugError(` restoreChatState: engine restore failed:`, (e as Error));
     }

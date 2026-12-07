@@ -30,6 +30,9 @@ const IDE_TOOL_NAMES = [
   "ide_current_getSelectionText",
   "ide_current_runTask",
   "ide_current_screenshot",
+  "ide_current_chatListTabs",
+  "ide_current_chatGetTab",
+  "ide_current_chatSearch",
 ];
 
 describe("ide_* MCP tools — registry registration (SA4E-352)", () => {

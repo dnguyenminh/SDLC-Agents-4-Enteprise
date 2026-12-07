@@ -3,7 +3,8 @@
  * Manages deferred Promises keyed by toolCallId, allowing the graph
  * to pause execution until the user approves or rejects a dangerous tool.
  *
- * Pattern: Promise-based gate with timeout auto-reject, 2-phase escalation,
+ * Pattern: Promise-based gate with optional timeout auto-reject (timeoutMs 0 =
+ * wait for the user forever), 2-phase escalation,
  * retry mechanism, idempotency guard, durable state callback, and metrics.
  */
 
@@ -13,6 +14,7 @@ import type {
   ToolApprovalGateOptions, PendingApproval, RejectionReason,
 } from './ApprovalGateTypes';
 import { DEFAULT_TIMEOUT_MS, MAX_RETRY_ATTEMPTS } from './ApprovalGateTypes';
+import { armApprovalTimers } from './approval-timers';
 
 // Re-export types for consumers
 export type { ApprovalResult, RejectionReason, ApprovalMetrics, PendingSnapshot, ToolApprovalGateOptions };
@@ -111,6 +113,33 @@ export class ToolApprovalGate {
     return this.pending.size;
   }
 
+  /**
+   * SA4E-411 P0-1: snapshot the current pending approvals for persistence.
+   * Returns a plain array (safe to serialize into the thread-state checkpoint).
+   */
+  pendingSnapshot(): Array<{ toolCallId: string; requestedAt: number; attemptCount: number }> {
+    const snap: Array<{ toolCallId: string; requestedAt: number; attemptCount: number }> = [];
+    for (const [id, entry] of this.pending) {
+      snap.push({ toolCallId: id, requestedAt: entry.requestedAt, attemptCount: entry.attemptCount });
+    }
+    return snap;
+  }
+
+  /**
+   * SA4E-411 P0-1: restore pending approvals from a snapshot (checkpoint reload).
+   * Re-arms a fresh deferred Promise + timers per entry; existing IDs are skipped.
+   */
+  restorePending(snap: Array<{ toolCallId: string; requestedAt: number; attemptCount?: number }>): void {
+    if (!Array.isArray(snap)) return;
+    for (const item of snap) {
+      if (!item?.toolCallId || this.pending.has(item.toolCallId)) continue;
+      const attempt = item.attemptCount && item.attemptCount > 0 ? item.attemptCount : 1;
+      this.pending.set(item.toolCallId, this.createPendingEntry(item.toolCallId, attempt));
+      this.attemptHistory.set(item.toolCallId, attempt);
+    }
+    this.notifyStateChange();
+  }
+
   /** Get aggregate metrics for all approval requests processed */
   getMetrics(): ApprovalMetrics {
     const responded = this.totalApproved + this.totalRejected;
@@ -141,18 +170,15 @@ export class ToolApprovalGate {
     const requestedAt = Date.now();
     let resolve!: (result: ApprovalResult) => void;
     const promise = new Promise<ApprovalResult>((res) => { resolve = res; });
-    const timer = setTimeout(() => this.handleTimeout(toolCallId), this.timeoutMs);
-    if (timer.unref) timer.unref();
-    const warningTimer = this.createWarningTimer(toolCallId);
-    return { resolve, promise, timer, warningTimer, requestedAt, attemptCount: attempt };
-  }
-
-  private createWarningTimer(toolCallId: string): ReturnType<typeof setTimeout> | undefined {
-    if (!this.onEscalation) return undefined;
-    const remainingMs = this.timeoutMs - this.warningMs;
-    const t = setTimeout(() => this.onEscalation!(toolCallId, remainingMs), this.warningMs);
-    if (t.unref) t.unref();
-    return t;
+    const timers = armApprovalTimers({
+      timeoutMs: this.timeoutMs,
+      warningMs: this.warningMs,
+      onTimeout: () => this.handleTimeout(toolCallId),
+      onEscalation: this.onEscalation
+        ? (remainingMs) => this.onEscalation!(toolCallId, remainingMs)
+        : undefined,
+    });
+    return { resolve, promise, ...timers, requestedAt, attemptCount: attempt };
   }
 
   private handleTimeout(toolCallId: string): void {
@@ -178,7 +204,7 @@ export class ToolApprovalGate {
   }
 
   private clearTimers(entry: PendingApproval): void {
-    clearTimeout(entry.timer);
+    if (entry.timer) clearTimeout(entry.timer);
     if (entry.warningTimer) clearTimeout(entry.warningTimer);
   }
 

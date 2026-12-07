@@ -9,6 +9,7 @@
  */
 import { logger } from '../logger';
 import type { ContextBudget } from './models/ContextBudget';
+import { normalizeAgentRole } from './role-normalize';
 import { estimateToolSchemaTokens, type LoadoutTool } from './tool-schema-tokens';
 
 /** Core file tools — never dropped from any loadout (BR-06 / FSD §3.4.4). */
@@ -26,6 +27,19 @@ export const CORE_ENGINE_TOOLS = [
   'get_repo_map',
 ] as const;
 
+/** 16K small-tier code intelligence tools allowed across MCP bridge & non-negotiable on small tier. */
+export const SMALL_TIER_CODE_INTEL_TOOLS = [
+  ...CORE_ENGINE_TOOLS,
+  'mem_search',
+  'get_curated_context',
+  'code_search',
+  // SA4E-445 v2.11: 3-tier module context pipeline (locate + skeleton + graph + KB cards)
+  // — the small model calls ONE tool instead of ls + read_code_block + code_traverse.
+  'get_module_context',
+] as const;
+
+export const SMALL_TIER_CODE_INTEL_TOOL_SET: ReadonlySet<string> = new Set(SMALL_TIER_CODE_INTEL_TOOLS);
+
 /** Share of staticBudget reserved for tool schemas (FSD §3.4.4 schemaTokenCap). */
 export const TOOL_SCHEMA_BUDGET_RATIO = 0.25;
 
@@ -35,14 +49,16 @@ export const TOOL_SCHEMA_BUDGET_RATIO = 0.25;
  */
 export const ROLE_TOOL_PREFIXES: Record<string, readonly string[]> = {
   SM: ['*'],
-  BA: ['docs_', 'mem_', 'jira_', ...CORE_ENGINE_TOOLS],
-  SA: ['docs_', 'mem_', 'jira_', 'drawio_', ...CORE_ENGINE_TOOLS],
-  TA: ['docs_', 'mem_', 'jira_', 'code_', 'drawio_', ...CORE_ENGINE_TOOLS],
-  DEV: ['git_', 'build_', 'code_', 'mem_', 'docs_', 'sandbox_', ...CORE_ENGINE_TOOLS],
-  DevOps: ['git_', 'build_', 'deploy_', 'pipeline_', 'code_', 'mem_', 'docs_', 'sandbox_', ...CORE_ENGINE_TOOLS],
-  QA: ['test_', 'qa_', 'jira_', 'mem_', 'code_', 'drawio_', 'sandbox_', ...CORE_ENGINE_TOOLS],
-  UI: ['docs_', 'drawio_', 'mem_', 'jira_'],
-  Security: ['security_', 'mem_', 'code_', 'jira_', 'sandbox_', ...CORE_ENGINE_TOOLS],
+  // SA4E-445 v2.7: every reviewer role can LOCATE code (code_search) - a worker
+  // reviewing code without it falls back to guessing paths + whole-file reads.
+  BA: ['docs_', 'mem_', 'jira_', 'code_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
+  SA: ['docs_', 'mem_', 'jira_', 'code_', 'drawio_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
+  TA: ['docs_', 'mem_', 'jira_', 'code_', 'drawio_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
+  DEV: ['git_', 'build_', 'code_', 'mem_', 'docs_', 'sandbox_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
+  DevOps: ['git_', 'build_', 'deploy_', 'pipeline_', 'code_', 'mem_', 'docs_', 'sandbox_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
+  QA: ['test_', 'qa_', 'jira_', 'mem_', 'code_', 'drawio_', 'sandbox_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
+  UI: ['docs_', 'drawio_', 'mem_', 'jira_', 'code_', 'get_curated_context'],
+  Security: ['security_', 'mem_', 'code_', 'jira_', 'sandbox_', 'get_curated_context', 'get_module_context', ...CORE_ENGINE_TOOLS],
 };
 
 /** Phase → MCP prefixes preferred for that phase — trimmed last (FSD §3.4.2 step 4). */
@@ -72,6 +88,8 @@ export interface LoadoutOptions {
   discoveryTools?: readonly LoadoutTool[];
   /** MCP/extension pool subject to the role filter and cap trim. */
   mcpTools?: readonly LoadoutTool[];
+  /** Small Tier (<=16K): keeps SMALL_TIER_CODE_INTEL_TOOLS in non-negotiable set. */
+  isSmallTier?: boolean;
 }
 
 /** Result of {@link buildSessionToolLoadout} (FSD §3.4.4). */
@@ -84,6 +102,8 @@ export interface LoadoutResult {
   capExceeded: boolean;
   /** True when reduced to core + discovery only (escalation step 3 / small tier). */
   minimal: boolean;
+  /** SA4E-445: small-tier-protected tool names (never dropped, incl. min-loadout). */
+  smallTierProtected: string[];
 }
 
 /** Derives the tool-schema token cap from the session budget (FSD §3.4.4). */
@@ -105,19 +125,52 @@ export function nameTools(names: readonly string[]): LoadoutTool[] {
 export function buildSessionToolLoadout(options: LoadoutOptions = {}): LoadoutResult {
   const core = options.coreTools ?? nameTools(CORE_FILE_TOOLS);
   const discovery = options.discoveryTools ?? nameTools(DISCOVERY_TOOLS);
-  const alwaysKeep = [...core, ...discovery];
-  const minTokens = tokensOf(alwaysKeep);
   if (options.minimal) {
-    return compose(alwaysKeep, [], minTokens, false, true); // BR-06 only
+    const alwaysKeep = [...core, ...discovery];
+    return compose(alwaysKeep, [], tokensOf(alwaysKeep), false, true, []); // BR-06 only
   }
-  const candidates = sortForTrim(filterByRole(options.mcpTools ?? [], options.role), options.phase);
-  const { kept, capExceeded } = trimToCap(candidates, minTokens, options.schemaTokenCap);
-  return compose(alwaysKeep, kept, minTokens + tokensOf(kept), capExceeded, false);
+
+  const roleFiltered = filterByRole(options.mcpTools ?? [], options.role);
+
+  // Small Tier (<=16K): role-allowed tools in SMALL_TIER_CODE_INTEL_TOOLS
+  // are non-negotiable and protected from being dropped by trimToCap
+  const smallTierProtected: LoadoutTool[] = [];
+  if (options.isSmallTier) {
+    for (const tool of roleFiltered) {
+      if (SMALL_TIER_CODE_INTEL_TOOL_SET.has(tool.name)) {
+        smallTierProtected.push(tool);
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  const alwaysKeep: LoadoutTool[] = [];
+  for (const t of [...core, ...discovery, ...smallTierProtected]) {
+    if (!seen.has(t.name)) {
+      seen.add(t.name);
+      alwaysKeep.push(t);
+    }
+  }
+
+  const minTokens = tokensOf(alwaysKeep);
+  const remainingCandidates = roleFiltered.filter((t) => !seen.has(t.name));
+  const candidates = sortForTrim(remainingCandidates, options.phase);
+  const { kept, capExceeded } = trimToCap(
+    candidates,
+    minTokens,
+    options.schemaTokenCap,
+    options.isSmallTier ? SMALL_TIER_CODE_INTEL_TOOL_SET : undefined
+  );
+  return compose(alwaysKeep, kept, minTokens + tokensOf(kept), capExceeded, false, smallTierProtected.map((t) => t.name));
 }
 
-/** Role filter: unknown role or '*' keeps everything (BR-07 / SM regression). */
+/**
+ * Role filter: unknown role or '*' keeps everything (BR-07 / SM regression).
+ * Role ids such as `dev-agent` are normalized to their canonical key first
+ * (SA4E-445 item 2) so they no longer fail open.
+ */
 function filterByRole(pool: readonly LoadoutTool[], role: string | undefined): LoadoutTool[] {
-  const allowed = ROLE_TOOL_PREFIXES[(role ?? '').trim()];
+  const allowed = ROLE_TOOL_PREFIXES[normalizeAgentRole(role)];
   if (!allowed || allowed.includes('*')) return [...pool];
   return pool.filter((t) => allowed.some((prefix) => t.name.startsWith(prefix)));
 }
@@ -135,13 +188,22 @@ function sortForTrim(candidates: LoadoutTool[], phase: string | undefined): Load
 function trimToCap(
   candidates: LoadoutTool[],
   minTokens: number,
-  cap: number | undefined
+  cap: number | undefined,
+  protectedSet?: ReadonlySet<string>
 ): { kept: LoadoutTool[]; capExceeded: boolean } {
   if (cap === undefined || cap < 0) return { kept: [...candidates], capExceeded: false };
   const kept = [...candidates];
   let total = minTokens + tokensOf(kept);
-  while (total > cap && kept.length > 0) {
-    total -= estimateToolSchemaTokens(kept.pop() as LoadoutTool); // last = lowest priority (STC-019)
+  let i = kept.length - 1;
+  while (total > cap && i >= 0) {
+    const candidate = kept[i];
+    if (protectedSet && protectedSet.has(candidate.name)) {
+      i--;
+      continue;
+    }
+    kept.splice(i, 1);
+    total -= estimateToolSchemaTokens(candidate);
+    i = Math.min(i, kept.length - 1);
   }
   const capExceeded = total > cap;
   if (capExceeded) {
@@ -156,12 +218,13 @@ function compose(
   keptMcp: LoadoutTool[],
   schemaTokens: number,
   capExceeded: boolean,
-  minimal: boolean
+  minimal: boolean,
+  smallTierProtected: string[] = []
 ): LoadoutResult {
   const loadout = [...alwaysKeep, ...keptMcp]
     .map((t) => t.name)
     .filter((n, i, all) => typeof n === 'string' && n && all.indexOf(n) === i);
-  return { loadout, schemaTokens, capExceeded, minimal };
+  return { loadout, schemaTokens, capExceeded, minimal, smallTierProtected };
 }
 
 /** Sum of estimated schema tokens across tools (OI-4). */

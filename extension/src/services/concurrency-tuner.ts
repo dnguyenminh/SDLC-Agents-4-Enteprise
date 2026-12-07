@@ -53,12 +53,23 @@ export function computeOptimalConcurrency(opts: ConcurrencyOpts): number {
 
 /**
  * Measure avg latency by sampling a few concurrent requests.
+ *
+ * SA4E-445 / B3: each probe is timed on its own. The probes run in parallel,
+ * so the wall-clock time of the whole batch is NOT the latency of a single
+ * request — dividing that wall-clock time by the sample count under-reports
+ * the latency by the concurrency factor.
  */
 export async function measureLatency(
   sampleFn: () => Promise<unknown>,
   sampleCount = 3,
 ): Promise<number> {
-  const start = Date.now();
-  await Promise.all(Array.from({ length: sampleCount }, () => sampleFn()));
-  return (Date.now() - start) / sampleCount;
+  const count = Math.max(1, Math.floor(sampleCount));
+  const durations = await Promise.all(
+    Array.from({ length: count }, async () => {
+      const started = Date.now();
+      await sampleFn();
+      return Date.now() - started;
+    }),
+  );
+  return durations.reduce((sum, duration) => sum + duration, 0) / durations.length;
 }

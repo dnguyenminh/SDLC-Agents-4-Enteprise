@@ -72,7 +72,12 @@ function snapshotMismatch(toolName: string, expected: string, actual: string) {
 }
 
 /** Auto-fill missing { session_id, index_snapshot_id } and reject snapshot drift (SA4E-420/426). */
-function pinArgsObject(toolName: string, args: Record<string, unknown>, pin: EngineSessionPin) {
+function pinArgsObject(
+  toolName: string,
+  args: Record<string, unknown>,
+  pin: EngineSessionPin,
+  contextLength?: number,
+) {
   const actual = args.index_snapshot_id;
   if (typeof actual === 'string' && actual.trim() && actual !== pin.indexSnapshotId) {
     return { ok: false as const, error: snapshotMismatch(toolName, pin.indexSnapshotId, actual) };
@@ -81,6 +86,13 @@ function pinArgsObject(toolName: string, args: Record<string, unknown>, pin: Eng
   if (typeof merged.session_id !== 'string' || !merged.session_id.trim()) merged.session_id = pin.sessionId;
   if (typeof merged.index_snapshot_id !== 'string' || !merged.index_snapshot_id.trim()) {
     merged.index_snapshot_id = pin.indexSnapshotId;
+  }
+  // SA4E-445: inject the model's context window so read_code_block can scale
+  // its read window (resolveMaxReadLines) — never trust a model-supplied value.
+  if (toolName === 'read_code_block' && typeof contextLength === 'number' && contextLength > 0) {
+    if (typeof merged.context_length !== 'number' || !(merged.context_length > 0)) {
+      merged.context_length = contextLength;
+    }
   }
   return { ok: true as const, params: merged };
 }
@@ -91,13 +103,14 @@ function applyEnginePin(toolName: string, params: Record<string, unknown>, optio
   if (!pin || typeof params !== 'object' || params === null || Array.isArray(params)) {
     return { ok: true as const, params };
   }
-  if (isCoreEngineTool(toolName)) return pinArgsObject(toolName, params, pin);
+  const contextLength = options?.contextLength;
+  if (isCoreEngineTool(toolName)) return pinArgsObject(toolName, params, pin, contextLength);
   if (toolName === DYNAMIC_TOOL_NAME) {
     const inner = (params.toolName as string | undefined) || (params.tool_name as string | undefined);
     const rawArgs = params.arguments;
     if (typeof inner === 'string' && isCoreEngineTool(inner)
       && (rawArgs === undefined || (typeof rawArgs === 'object' && rawArgs !== null && !Array.isArray(rawArgs)))) {
-      const res = pinArgsObject(inner, (rawArgs as Record<string, unknown>) ?? {}, pin);
+      const res = pinArgsObject(inner, (rawArgs as Record<string, unknown>) ?? {}, pin, contextLength);
       return res.ok ? { ok: true as const, params: { ...params, arguments: res.params } } : res;
     }
   }

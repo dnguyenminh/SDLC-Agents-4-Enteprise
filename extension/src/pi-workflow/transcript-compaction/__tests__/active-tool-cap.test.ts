@@ -112,15 +112,15 @@ describe('DEFECT-CHAT16K-04 — Small-tier Pinned Loadout & Static Baseline Cap'
       () => PIN,
     );
 
-    expect(res.bridgeTools.map((t) => t.name).sort()).toEqual([...CORE_ENGINE_TOOLS].sort());
+    expect(res.bridgeTools.map((t) => t.name).sort()).toEqual([...CORE_ENGINE_TOOLS, 'execute_dynamic_tool', 'find_tools'].sort());
     for (const core of CORE_ENGINE_TOOLS) {
       expect(res.loadout.loadout).toContain(core);
     }
     for (const extra of extraMcpTools) {
       expect(res.loadout.loadout).not.toContain(extra.name);
     }
-    expect(res.loadout.loadout).not.toContain('find_tools');
-    expect(res.loadout.loadout).not.toContain('execute_dynamic_tool');
+    expect(res.loadout.loadout).toContain('find_tools');
+    expect(res.loadout.loadout).toContain('execute_dynamic_tool');
   });
 
   it('caps base.agentsFiles tightly on 16K small tier so total static baseline stays <= 9,000 tokens', () => {

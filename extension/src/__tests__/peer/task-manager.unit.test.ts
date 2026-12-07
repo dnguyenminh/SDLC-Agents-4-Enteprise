@@ -7,7 +7,10 @@
  *      PBT-06 (terminal closure — no transition from terminal states).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BLOCKING_TIMEOUT_MS, POST_TERMINAL_RETENTION_MS } from '../../pi-workflow/peer/constants.js';
+import { NO_TIMEOUT, POST_TERMINAL_RETENTION_MS } from '../../pi-workflow/peer/constants.js';
+// SA4E-445 v2.7: workers wait without a timeout by default (NO_TIMEOUT); PEER_006
+// still applies when a caller passes an EXPLICIT timeout, which these tests exercise.
+const BLOCKING_TIMEOUT_MS = 480_000;
 import { PEER_MESSAGES, peerError } from '../../pi-workflow/peer/errors.js';
 import { PeerTaskManager } from '../../pi-workflow/peer/task-manager.js';
 import type { PeerTask } from '../../pi-workflow/peer/types.js';
@@ -35,6 +38,18 @@ describe('PeerTaskManager (SA4E-369)', () => {
     const first = mgr.get('t-1')!;
     first.state = 'failed'; // mutate the snapshot
     expect(mgr.get('t-1')?.state).toBe('queued');
+  });
+
+  it('SA4E-445 v2.7: NO_TIMEOUT waits until the task is terminal (no PEER_006)', async () => {
+    const mgr = new PeerTaskManager();
+    mgr.create(taskOf('t-none'));
+    mgr.setRunning('t-none');
+    const pending = mgr.awaitTerminal('t-none', NO_TIMEOUT);
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000); // a day passes — still waiting
+    mgr.setCompleted('t-none', 'done');
+    const r = await pending;
+    expect(r.state).toBe('completed');
+    expect(r.error).toBeUndefined();
   });
 
   it('TC-205 (PEER_006): blocking timeout rejects the CALLER; task stays running + pollable', async () => {

@@ -20,18 +20,21 @@
 import { extractToolResultText, type ToolLiveEvent } from '../pi-event-mapper.js';
 import { assertScratchpadBeforeToolCall, ScratchpadError } from '../transcript-compaction/scratchpad-eviction.js';
 import { logger } from '../../logger.js';
+import { requestSessionAbort } from './session-abort.js';
 
 /** Per-turn streaming callbacks (token / live tool event / reasoning deltas). */
 export interface SessionTurnHooks {
   onToken?: (t: string) => void;
   onToolEvent?: (e: ToolLiveEvent) => void;
   onThinking?: (t: string) => void;
+  /** Called when the current turn is aborted (circuit-breaker, headroom, etc.).
+   *  Close any in-flight tool calls and emit a synthetic tool_result with the reason. */
+  onTurnAbort?: (_ctx: any) => void;
 }
 
-/** Consecutive truncated tool failures before the guard trips. */
-export const MAX_CONSECUTIVE_TRUNCATIONS = 3;
-/** Per-turn total cap — bounds alternating fail/success spirals. */
-export const MAX_TOTAL_TRUNCATIONS = 6;
+export {
+  MAX_CONSECUTIVE_TRUNCATIONS, MAX_TOTAL_TRUNCATIONS, notifyTrip,
+} from './turn-guards-shared.js';
 
 const MARKER_NOT_EXECUTED = 'was not executed';
 const MARKER_OUTPUT_LIMIT = 'hit the output token limit';
@@ -47,18 +50,8 @@ function isTruncatedToolResult(event: unknown): boolean {
 
 export interface TruncationGuard {
   observe(event: unknown): void;
-}
-
-/** Surfaces the trip as a failed tool block in the chat UI (start+end pair). */
-function notifyTrip(hooks: SessionTurnHooks, reason: string): void {
-  const id = `circuit-breaker-${Date.now()}`;
-  const message =
-    `Turn aborted: ${reason} oversized (output-token-limit truncated) tool calls. ` +
-    'The model is stuck re-issuing the same oversized request — narrow the payload or continue in a new message.';
-  try {
-    hooks.onToolEvent?.({ phase: 'start', id, name: 'circuit-breaker', args: { reason } });
-    hooks.onToolEvent?.({ phase: 'end', id, name: 'circuit-breaker', isError: true, result: message });
-  } catch { /* notification must never break the guard */ }
+  isTripped(): boolean;
+  getTripMessage(): string | undefined;
 }
 
 /**
@@ -66,33 +59,22 @@ function notifyTrip(hooks: SessionTurnHooks, reason: string): void {
  * resets the consecutive counter (the model may legitimately recover after
  * one truncated attempt), while the total cap still bounds alternation.
  */
-export function createTruncationGuard(session: unknown, hooks: SessionTurnHooks): TruncationGuard {
-  let consecutive = 0;
-  let total = 0;
-  let tripped = false;
-  const trip = (reason: string): void => {
-    tripped = true;
-    logger.warn(`[SessionHost] truncation circuit breaker tripped (${reason}) — aborting the turn to stop the request loop.`);
-    notifyTrip(hooks, reason);
-    try {
-      void (session as { abort?: () => Promise<void> }).abort?.();
-    } catch { /* best-effort: the SDK settles aborted runs, never throws */ }
-  };
-  return {
-    observe(event) {
-      if (tripped) return;
-      if (!isTruncatedToolResult(event)) {
-        const e = event as { type?: unknown; isError?: unknown };
-        if (e?.type === 'tool_execution_end' && e.isError === false) consecutive = 0;
-        return;
-      }
-      consecutive++;
-      total++;
-      if (consecutive >= MAX_CONSECUTIVE_TRUNCATIONS) trip(`${consecutive} consecutive`);
-      else if (total >= MAX_TOTAL_TRUNCATIONS) trip(`${total} total`);
-    },
-  };
-}
+export { createTruncationGuard } from './turn-guards-truncation.js';
+
+export {
+  createRepetitiveToolCallGuard,
+  type RepetitiveToolCallGuard,
+  type RepetitiveGuardOptions,
+  REPETITIVE_TOOL_LOOP_MESSAGE,
+  REPETITIVE_EMPTY_SEARCH_MESSAGE,
+  MAX_TOTAL_TOOL_CALLS_PER_TURN,
+  DEFAULT_TOOL_CALL_BUDGET,
+  TOOL_BUDGET_REACHED_MESSAGE,
+  TOKEN_HEADROOM_REACHED_MESSAGE,
+  resolveDynamicToolBudget,
+  extractUsableTokens,
+  formatToolBudgetMessage,
+} from './repetitive-tool-call-guard.js';
 
 export interface ScratchpadGuardOptions {
   strict?: boolean;
@@ -124,7 +106,7 @@ function verifyScratchpad(text: string, meta: Record<string, unknown>, strict: b
     const reason = err instanceof ScratchpadError ? err.reason : String(err);
     logger.warn('PI_SCRATCHPAD_MISSING', { ...meta, reason });
     if (strict) {
-      try { void (session as { abort?: () => Promise<void> })?.abort?.(); } catch { /* best-effort */ }
+      requestSessionAbort(session);
       throw err;
     }
   }
@@ -142,6 +124,8 @@ function stepScratchpadState(state: ScratchpadState, e: Record<string, unknown>,
     state.checked = true;
     state.pending = info.toolNames.length;
     verifyScratchpad(info.text || state.text, { toolName: info.toolNames[0], toolNames: info.toolNames }, strict, session);
+    // SA4E-445 JJ2 fix: live-context calibration belongs to the repetitive
+    // guard (its own `message_end` dispatch), never to the scratchpad state.
     return;
   }
   if (e.type === 'tool_execution_start' && !state.checked) {

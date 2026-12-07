@@ -48,17 +48,66 @@ export function buildLoopNoticeText(kind: StreamLoopKind, exhausted: boolean): s
  * it lets the model resume from where it stood, and the explicit "do NOT
  * repeat" instruction is what breaks the loop.
  */
-export function buildLoopContinuationPrompt(kind: StreamLoopKind, anchor: string): string {
+/**
+ * SA4E-445 #2 — re-anchor the ORIGINAL user request in every continuation
+ * prompt. After a trip/compaction the model only sees tool output + evidence,
+ * so without this it can lose the task (observed: the model answered a
+ * fabricated question instead of the user's review request).
+ */
+export function taskAnchorLine(originalTask?: string): string {
+  const t = (originalTask ?? '').trim();
+  if (!t) return '';
+  return `[ORIGINAL USER REQUEST — stay on this task]\n${t.slice(0, 500)}`;
+}
+
+function withTaskAnchor(lines: string[], originalTask?: string): string[] {
+  const anchor = taskAnchorLine(originalTask);
+  return anchor ? [anchor, '', ...lines] : lines;
+}
+
+export function buildLoopContinuationPrompt(kind: StreamLoopKind, anchor: string, originalTask?: string): string {
   const where = kind === 'thinking' ? 'reasoning' : 'answer';
   const trimmed = (anchor || '').trim();
-  return [
+  return withTaskAnchor([
     '[SYSTEM NOTE] Your previous response was interrupted because it fell into a repetition loop',
     '(the same fragment was printed over and over). Last coherent point of your ' + where + ':',
     '"""',
     trimmed.length > 0 ? trimmed : '(nothing coherent captured — restart this step concisely)',
     '"""',
-    'Do NOT repeat that ' + where + '. If the task is too large for one response, break it into smaller steps and complete ONLY the next concrete action now — do not try to finish everything.',
-    'Based on it, proceed directly: give your final answer or take the next concrete action now.',
-  ].join('\n');
+    `Do NOT repeat that ${where}. Do NOT summarize or stop prematurely. If you were searching for missing files, STOP looking for them immediately. Proceed by taking the next concrete diagnostic action on REAL source code: run compiler/test diagnostics via shell/sandbox_exec (e.g. 'npx tsc --noEmit', 'npm test'), or use 'code_search' / 'get_repo_map' on actual source code under src/, backend/, or extension/.`,
+  ], originalTask).join('\n');
+}
+
+export const DEFAULT_BATCH_CONTINUATION_MAX = 5;
+export const MAX_BATCH_CONTINUATION_CEILING = 8;
+
+export function normalizeBatchContinuationMax(raw: unknown): number {
+  const n = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(n) || n < 1) return DEFAULT_BATCH_CONTINUATION_MAX;
+  return Math.min(Math.floor(n), MAX_BATCH_CONTINUATION_CEILING);
+}
+
+export function buildBatchNoticeText(): string {
+  return '_(📦 Batch exploration checkpoint — saving evidence & continuing next batch…)_';
+}
+
+export function buildBatchContinuationPrompt(
+  evidenceSummary: string,
+  batchIndex: number,
+  maxBatches?: number,
+  originalTask?: string
+): string {
+  const summaryPart = evidenceSummary.trim().length > 0
+    ? `\n### Accumulated Evidence So Far:\n${evidenceSummary.trim()}\n`
+    : '';
+  const batchLabel = maxBatches ? `[Batch ${batchIndex + 1} of ${maxBatches}]` : `[Batch ${batchIndex + 1}]`;
+  return withTaskAnchor([
+    `[SYSTEM NOTE: BATCH CONTINUATION] ${batchLabel}`,
+    'Previous exploration batch reached the per-turn tool budget (25 tool calls checkpoint).',
+    'Evidence and findings from the previous batch have been saved to the Session Evidence Store.',
+    summaryPart,
+    'Do NOT stop or terminate the analysis yet. Proceed to continue scanning the REMAINING unscanned areas of the workspace (e.g. advance to the next module, scan frontend after backend, inspect tests, check configs, verify compilation/diagnostics).',
+    'Continue systematic exploration and record any further concrete defects, violations, or findings.',
+  ], originalTask).filter(Boolean).join('\n');
 }
 

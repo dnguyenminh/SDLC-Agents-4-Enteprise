@@ -65,6 +65,30 @@ export class EngineRunTabStore {
     return this.persistChain;
   }
 
+  /** SA4E-445: clear a tab's runId (turn finished) — overrides the racing-save guard. */
+  clearAndPersist(tabId: string, stateManager: StateManager): Promise<void> {
+    const cleanTab = tabId.trim();
+    if (!cleanTab) return Promise.resolve();
+    this.byTab.delete(cleanTab);
+    this.persistChain = this.persistChain
+      .then(() => this.patchClearedState(cleanTab, stateManager))
+      .catch(() => undefined);
+    return this.persistChain;
+  }
+
+  private async patchClearedState(tabId: string, stateManager: StateManager): Promise<void> {
+    const state = await stateManager.load();
+    if (!state || !Array.isArray(state.tabs)) return;
+    let changed = false;
+    const nextTabs = state.tabs.map((tab) => {
+      if (tab.id !== tabId || !(tab as TabRecord).engineRunId) return tab;
+      changed = true;
+      const { engineRunId: _drop, ...rest } = tab as TabRecord;
+      return rest;
+    });
+    if (changed) await stateManager.save({ ...state, tabs: nextTabs } as ChatState);
+  }
+
   private async patchSavedState(tabId: string, runId: string, stateManager: StateManager): Promise<void> {
     const state = await stateManager.load();
     if (!state || !Array.isArray(state.tabs)) return;

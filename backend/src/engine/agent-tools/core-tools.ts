@@ -22,6 +22,22 @@ import {
 
 export const MAX_READ_LINES = 120;
 
+/** SA4E-445 — dynamic read window bounds (scaled by the model's nCtx). */
+export const MIN_READ_LINES = 80;
+export const MAX_READ_LINES_CEILING = 800;
+
+/**
+ * SA4E-445 — scale the `read_code_block` window with the MODEL's context length.
+ *
+ * ~0.75% of nCtx, clamped to [80, 800] lines:
+ *   16K → 122 · 32K → 245 · 64K → 491 · 128K → 800
+ * Unknown/absent nCtx falls back to the 120-line default (unchanged 16K behavior).
+ */
+export function resolveMaxReadLines(nCtx?: number): number {
+  if (typeof nCtx !== 'number' || !Number.isFinite(nCtx) || nCtx <= 0) return MAX_READ_LINES;
+  return Math.min(MAX_READ_LINES_CEILING, Math.max(MIN_READ_LINES, Math.floor(nCtx * 0.0075)));
+}
+
 export type { SearchSymbolsArgs, SymbolEntry } from './tool-context.js';
 export { MAX_GRAPH_NODES } from './call-graph-query.js';
 export { vectorFailureLogger } from './symbol-search.js';
@@ -91,31 +107,6 @@ export class CoreAgentTools {
       data: rows.map((r) => ({ kind: r.kind, name: r.name, signature: r.signature ?? '', startLine: r.start_line, endLine: r.end_line })),
       evidenceIds: rows.map((r) => r.id),
       truncated: false,
-      budgetUsedTokens: estimateTokens(dsl),
-    };
-  }
-
-  /** Read specific lines — max 120 lines/turn (16K Doc §7). */
-  async readCodeBlock(pin: SessionPin, fp: string, start: number, end: number): Promise<ToolResult<{ content: string }>> {
-    const v = validateToolArgs('read_code_block', { file_path: fp, start_line: start, end_line: end });
-    if (!v.valid) throw new Error(`INVALID_ARGS: ${v.errors.join('; ')}`);
-    if (end - start + 1 > MAX_READ_LINES) {
-      throw new Error(`LINE_RANGE_EXCEEDED: ${end - start + 1} > ${MAX_READ_LINES} lines/turn — narrow the range`);
-    }
-    await assertSessionPin(this.retrieval, pin);
-    const source = await this.sourceLoader(v.sanitized.file_path as string);
-    const lines = source.split('\n');
-    const slice = lines.slice(start - 1, end).filter((l) => l !== undefined);
-    const dsl = `[CODE BLOCK ${fp}:${start}-${end} | LINES: ${slice.length}]\n${slice.join('\n')}`;
-    const truncated = end - start + 1 === MAX_READ_LINES;
-    return {
-      resultId: newResultId(),
-      summary: `${slice.length} lines of ${fp}`,
-      dsl,
-      data: { content: slice.join('\n') },
-      evidenceIds: [],
-      truncated,
-      nextPageCursor: truncated ? `lines:${end + 1}-${Math.min(end + MAX_READ_LINES, lines.length)}` : undefined,
       budgetUsedTokens: estimateTokens(dsl),
     };
   }

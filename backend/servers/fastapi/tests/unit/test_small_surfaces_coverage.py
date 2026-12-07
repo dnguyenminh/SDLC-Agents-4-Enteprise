@@ -26,7 +26,11 @@ from models.sse_response import (
 )
 from services.chat.conversation_store import ChatConversationStore
 from services.concurrent_service import ConcurrentService
-from services.export_task_service import EXPORT_TASK_SERVICE
+from services.export_task_service import (
+    EXPORT_DIRECTORY_MODE,
+    EXPORT_FILE_MODE,
+    EXPORT_TASK_SERVICE,
+)
 from templates import get_layout_by_name as tpl_layout_fetcher
 from templates.presentation_layout import PresentationLayoutModel, SlideLayoutModel
 from utils import ocr_language
@@ -448,10 +452,27 @@ def test_export_task_output_permissions_are_readable(tmp_path):
     os.chmod(export_dir, 0o700)
     os.chmod(output_path, 0o600)
 
+    # The permission control itself is platform independent: these are the POSIX
+    # modes the service applies to the export directory and to the artefact.
+    assert EXPORT_DIRECTORY_MODE == 0o755
+    assert EXPORT_FILE_MODE == 0o644
+
+    if os.name == "nt":
+        # Windows has no POSIX mode bits: os.chmod only toggles the read-only
+        # attribute. Mark the artefact read-only first so that the assertion
+        # below proves that the production control really clears that flag.
+        os.chmod(output_path, stat.S_IREAD)
+        assert not (output_path.stat().st_mode & stat.S_IWRITE)
+
     EXPORT_TASK_SERVICE._ensure_output_readable(str(output_path))
 
-    assert stat.S_IMODE(export_dir.stat().st_mode) == 0o755
-    assert stat.S_IMODE(output_path.stat().st_mode) == 0o644
+    if os.name == "nt":
+        # The Windows observable outcome of the control: the artefact is not
+        # read-only, i.e. it stays readable.
+        assert output_path.stat().st_mode & stat.S_IWRITE
+    else:
+        assert stat.S_IMODE(export_dir.stat().st_mode) == EXPORT_DIRECTORY_MODE
+        assert stat.S_IMODE(output_path.stat().st_mode) == EXPORT_FILE_MODE
 
 
 def test_replace_and_extension_helpers():

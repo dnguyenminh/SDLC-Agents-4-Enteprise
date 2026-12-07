@@ -12,6 +12,7 @@ export interface ChatTab {
   messages: unknown[];
   tokenCount: number;
   maxTokens: number;
+  headless?: boolean;
 }
 
 /** Internal state shape for tab management */

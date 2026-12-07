@@ -74,7 +74,13 @@ describe('DEFECT-LIVE-01 — Skip duplicate legacy skeleton & protect 5 CORE_ENG
 
     const unpinnedBase = getSessionToolLoadout('/ws');
     expect(unpinnedBase).toContain('read_method');
-    for (const tool of CORE_ENGINE_TOOLS) expect(unpinnedBase).not.toContain(tool);
+    // SA4E-445: read_code_block is CLIENT-side — workers (no engine pin) get it
+    // so they read targeted symbol ranges instead of whole files. The other 4
+    // CORE_ENGINE_TOOLS stay engine-gated when unpinned.
+    expect(unpinnedBase).toContain('read_code_block');
+    for (const tool of CORE_ENGINE_TOOLS.filter((t) => t !== 'read_code_block')) {
+      expect(unpinnedBase).not.toContain(tool);
+    }
 
     const budget16k = resolveContextBudget({ modelId: 'qwen-text', nCtxDetected: 16384 });
     const built = await buildSessionLoadout(budget16k, { workspaceRoot: '/ws', providerId: 'lmstudio', nCtxDetected: 16384 }, () => PIN);

@@ -8,12 +8,15 @@ import type { CommandContext, CommandHandler, CommandResult, SlashCommandUI } fr
 import type { SessionStore } from '../stores/sessionStore';
 import type { ChatExchangeStore } from '../stores/chatExchangeStore';
 import { ok, err } from '../results';
+import { purgeSessionEvidence } from '../../../pi-workflow/session-host/session-evidence-store.js';
 
 export class NewCommand implements CommandHandler {
   constructor(
     private readonly session: SessionStore,
     private readonly chat: ChatExchangeStore,
-    private readonly ui: SlashCommandUI
+    private readonly ui: SlashCommandUI,
+    private readonly workspaceRoot?: string,
+    private readonly mcpBridge?: unknown
   ) {}
 
   async execute(ctx: CommandContext): Promise<CommandResult> {
@@ -33,6 +36,9 @@ export class NewCommand implements CommandHandler {
     try {
       const newSession = this.session.newSession();
       this.chat.clear();
+      if (snapshotBefore.id) {
+        void purgeSessionEvidence(snapshotBefore.id, this.workspaceRoot, this.mcpBridge);
+      }
       return ok(ctx, { newSessionId: newSession.id }, { type: 'panel', panel: 'emptyChat' });
     } catch {
       // EF-1: reset failed mid-operation — restore the previous session state.

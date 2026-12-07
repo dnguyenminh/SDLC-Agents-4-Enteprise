@@ -13,8 +13,22 @@
   var tabBar = S.tabBar;
   var tabAddBtn = S.tabAddBtn;
 
+  // SA4E-445: SOFT-close model — a closed tab keeps its messages (archived)
+  // and can be reopened via a nav link. Only visible (non-archived) tabs count
+  // toward MAX_TABS and render in the tab bar.
+  S.isTabVisible = function (tab) { return !!tab && !tab.archived; };
+  S.visibleTabCount = function () {
+    var n = 0;
+    for (var i = 0; i < S.tabs.length; i++) { if (!S.tabs[i].archived) n++; }
+    return n;
+  };
+  S.firstVisibleTabId = function () {
+    for (var i = 0; i < S.tabs.length; i++) { if (!S.tabs[i].archived) return S.tabs[i].id; }
+    return null;
+  };
+
   S.createNewTab = function () {
-    if (S.tabs.length >= S.MAX_TABS) return;
+    if (S.visibleTabCount() >= S.MAX_TABS) return;
     S.tabCounter++;
     // SA4E-391: a new tab INHERITS the current tab's model (not "auto"), so the
     // user's model choice carries over consistently instead of resetting to a
@@ -30,6 +44,65 @@
     // tab's peer capability (e.g. vision) is set from the start.
     vscode.postMessage({ type: "tab:create", payload: { tabId: newTab.id, name: newTab.name, model: inheritedModel } });
   };
+
+/**
+ * SA4E-445 — create a tab on behalf of the EXTENSION (peer_spawn_tab with
+ * headless:false). The tab id is generated host-side so the peer registry and
+ * the webview agree on it. Does NOT switch focus (workers run in background).
+ */
+S.createTabFromHost = function (msg) {
+  var payload = (msg && msg.payload) || {};
+  var tabId = payload.tabId;
+  if (tabId && S.getTab(tabId)) return;
+  if (S.visibleTabCount() >= S.MAX_TABS) return;
+  var parentTabId = payload.parentTabId || null;
+  var parentTab = parentTabId ? S.getTab(parentTabId) : null;
+  var title = String(payload.title || payload.name || payload.role || "Worker").substring(0, 30);
+  var newTab = {
+    id: tabId || crypto.randomUUID(),
+    name: title,
+    messages: [],
+    tokenCount: 0,
+    maxTokens: payload.maxTokens || S.currentMaxTokens || 128000,
+    model: payload.model,
+    // SA4E-445: parent (caller) tab id — enables the "back to parent" link.
+    parentTabId: parentTabId
+  };
+  S.tabs.push(newTab);
+
+  // SA4E-445: two-way nav links (opencode-style).
+  //  - Child transcript gets a "← parent" link at the top.
+  //  - Parent transcript gets a "⚡ child →" link the user can click to jump in.
+  if (parentTab && S.appendBlock) {
+    S.appendBlock(newTab.id, {
+      role: "agent-link", direction: "parent", agentTabId: parentTab.id,
+      label: "\u2190 " + parentTab.name
+    });
+    S.appendBlock(parentTab.id, {
+      role: "agent-link", direction: "child", agentTabId: newTab.id,
+      label: "\u26a1 " + title + " \u2192"
+    });
+  }
+
+  S.renderTabBar();
+  S.saveStateToDisk();
+};
+
+/** SA4E-445 — SOFT-close a tab on behalf of the EXTENSION (peer_close_tab).
+ *  Keeps the tab's messages (archived) so a nav link can reopen it. */
+S.closeTabFromHost = function (tabId) {
+  if (!tabId) return;
+  var tab = S.getTab(tabId);
+  if (!tab || tab.archived) return;
+  tab.archived = true; // soft close — history preserved for nav reopen
+  if (S.activeTabId === tabId) {
+    S.activeTabId = null;
+    var next = S.firstVisibleTabId();
+    if (next) S.switchToTab(next);
+  }
+  S.renderTabBar();
+  S.saveStateToDisk();
+};
 
   S.switchToTab = function (tabId) {
     if (tabId === S.activeTabId) return;
@@ -79,26 +152,29 @@
       // Update context icon for this tab
       S.updateContextIcon(tab.tokenCount, tab.maxTokens, tab.breakdown);
       S.lastThreshold = "safe"; // Reset to avoid false pulse
-      if (S.updateSidebarTitle) S.updateSidebarTitle(tab.name);
+      if (S.updateSidebarTitle) S.updateSidebarTitle(tab.name, tab.id);
+      // SA4E-411: a subagent tab is read-only (disable input + send).
+      if (S.updateInputEnabled) S.updateInputEnabled(tab.id);
       if (S.updateSidebarContext) S.updateSidebarContext(tab.tokenCount || 0, tab.maxTokens || 0, tab.breakdown);
       // SA4E-391 per-tab model: restore THIS tab's model in the UI and drive
       // the single host engine config so the viewed tab's model is used.
       if (S.applyTabModel) S.applyTabModel(tab);
     }
     S.renderTabBar();
+    if (S.refreshWorkingBar) S.refreshWorkingBar();
     vscode.postMessage({ type: "tab:switch", payload: { tabId: tabId } });
   };
 
   S.closeTab = function (tabId) {
-    if (S.tabs.length <= 1) return;
-    var idx = -1;
-    for (var i = 0; i < S.tabs.length; i++) { if (S.tabs[i].id === tabId) { idx = i; break; } }
-    if (idx === -1) return;
-    S.tabs.splice(idx, 1);
+    if (S.visibleTabCount() <= 1) return;
+    var tab = S.getTab(tabId);
+    if (!tab || tab.archived) return;
+    tab.archived = true; // SOFT close — keep messages; reopenable via nav link
 
     if (tabId === S.activeTabId) {
-      var newIdx = idx > 0 ? idx - 1 : 0;
-      S.activeTabId = S.tabs[newIdx].id;
+      S.activeTabId = null;
+      var next = S.firstVisibleTabId();
+      if (next) S.switchToTab(next);
     }
     S.renderTabBar();
     S.saveStateToDisk();
@@ -123,6 +199,45 @@
     return null;
   };
 
+  /**
+   * SA4E-445 — open a tab by id, restoring it from the soft-closed (archived)
+   * state first if needed. Backs the parent<->child nav links so a link to a
+   * closed subagent reopens it WITH its full message history. Returns false
+   * when the tab does not exist at all.
+   */
+  S.openTab = function (tabId) {
+    var tab = S.getTab(tabId);
+    if (!tab) return false;
+    if (tab.archived) {
+      tab.archived = false;
+      S.renderTabBar();
+      S.saveStateToDisk();
+    }
+    S.switchToTab(tabId);
+    return true;
+  };
+
+  // SA4E-445 UI: update ONE tab's running badge IN PLACE (no full tab-bar
+  // rebuild). Called on high-frequency stream events so the tab bar stays
+  // responsive — a full renderTabBar per event replaces the element mid-click
+  // and swallows the click (the "header does not respond while a tab runs" bug).
+  S.updateTabRunningBadge = function (tabId) {
+    var tab = S.getTab(tabId);
+    if (!tab) return;
+    var el = tabBar.querySelector('.tab-item[data-tab-id="' + tabId + '"]');
+    if (!el) return; // archived / not on the bar
+    var badge = el.querySelector(".tab-status-badge.streaming");
+    var running = tab.streaming || (S.tabRunning && S.tabRunning[tabId]);
+    if (running && !badge) {
+      badge = document.createElement("span");
+      badge.className = "tab-status-badge streaming";
+      badge.setAttribute("aria-hidden", "true");
+      el.appendChild(badge);
+    } else if (!running && badge) {
+      badge.remove();
+    }
+  };
+
   S.renderTabBar = function () {
     // Remove all tab items (keep add button)
     var existingTabs = tabBar.querySelectorAll(".tab-item");
@@ -130,9 +245,10 @@
       existingTabs[i].remove();
     }
 
-    // Create tab elements
+    // Create tab elements (archived/soft-closed tabs are hidden from the bar)
     for (var t = 0; t < S.tabs.length; t++) {
       var tab = S.tabs[t];
+      if (tab.archived) continue;
       var el = document.createElement("button");
       el.className = "tab-item" + (tab.id === S.activeTabId ? " active" : "");
       el.setAttribute("data-tab-id", tab.id);
@@ -151,7 +267,7 @@
 
       // SA4E-381 Issue 2: composite tab status badge.
       // Priority 1: streaming dot (violet) > Priority 2: unread count pill > peer badge.
-      if (tab.streaming) {
+      if (tab.streaming || (S.tabRunning && S.tabRunning[tab.id])) {
         var statusBadge = document.createElement("span");
         statusBadge.className = "tab-status-badge streaming";
         statusBadge.setAttribute("aria-hidden", "true");
@@ -167,7 +283,7 @@
       // SA4E-369 AC4: unread peer-inbound badge (clears on tab focus).
       if (S.renderTabPeerBadge) S.renderTabPeerBadge(tab, el);
 
-      if (S.tabs.length > 1) {
+      if (S.visibleTabCount() > 1) {
         var closeBtn = document.createElement("span");
         closeBtn.className = "tab-close";
         closeBtn.setAttribute("aria-label", "Close tab");
@@ -180,8 +296,8 @@
     }
 
     // Update add button state
-    tabAddBtn.disabled = S.tabs.length >= S.MAX_TABS;
-    tabAddBtn.title = S.tabs.length >= S.MAX_TABS ? "Maximum 10 tabs" : "New conversation (Ctrl+Shift+T)";
+    tabAddBtn.disabled = S.visibleTabCount() >= S.MAX_TABS;
+    tabAddBtn.title = S.visibleTabCount() >= S.MAX_TABS ? "Maximum 10 tabs" : "New conversation (Ctrl+Shift+T)";
 
     // Bind events
     S.bindTabEvents();

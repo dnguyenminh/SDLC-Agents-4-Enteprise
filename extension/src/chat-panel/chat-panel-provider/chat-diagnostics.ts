@@ -27,6 +27,28 @@ export interface ChatDiagnosticsInput {
   getEnginePin?: (tabId: string) => Promise<unknown>;
 }
 
+/** Collaborators the provider-level diagnostics wrapper needs. */
+export interface ProviderDiagnosticsHost {
+  mcpManager: IServerManager;
+  workspaceRoot: string;
+  engineSessionConfig?: EngineSessionClientConfig;
+  resolveTabId: () => string;
+  /** Only when an engine exists (mocked/null engine ⇒ undefined). */
+  getEnginePin?: (tabId: string) => Promise<unknown>;
+}
+
+/** Resolve the tab id then collect the read-only diagnostics snapshot. */
+export function collectProviderChatDiagnostics(host: ProviderDiagnosticsHost): Promise<ChatDiagnosticsSnapshot> {
+  const tabId = host.resolveTabId();
+  return collectChatDiagnostics({
+    mcpManager: host.mcpManager,
+    workspaceRoot: host.workspaceRoot,
+    tabId,
+    engineSessionConfig: host.engineSessionConfig,
+    getEnginePin: host.getEnginePin,
+  });
+}
+
 async function safeRead<T>(fn?: () => Promise<T> | T): Promise<T | undefined> {
   if (!fn) return undefined;
   try { return await fn(); } catch { return undefined; }

@@ -53,6 +53,9 @@ export const CORE_TOOL_SCHEMAS: Record<string, ToolSchema> = {
       { name: 'file_path', type: 'string', required: true, maxLength: 512, semantic: 'workspace-relative-path' },
       { name: 'start_line', type: 'number', required: true, min: 0, max: 1_000_000, semantic: 'line-number' },
       { name: 'end_line', type: 'number', required: true, min: 0, max: 1_000_000, semantic: 'line-number' },
+      // SA4E-445: auto-injected by the extension bridge — scales the read
+      // window with the model's context length. Hidden from the model schema.
+      { name: 'context_length', type: 'number', min: 1000, max: 1_000_000 },
     ],
   },
   query_call_graph: {

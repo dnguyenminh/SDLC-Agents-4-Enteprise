@@ -13,8 +13,8 @@ import { createTwoFilesPatch } from 'diff';
 import { Type } from 'typebox';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { executeStagedPatch, type PatchApprovalGate, type StagedPatchExecutionResult } from '../../pi-agent/engine-patch-bridge.js';
-import { execEngineSandbox } from '../../pi-agent/engine-run-client.js';
 import type { EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
+import { runSandboxLocal, validateSandboxArgs, resolveSandboxCwd, SandboxViolationError } from '../sandbox/client-sandbox.js';
 
 export const SANDBOX_EXEC_TOOL_NAME = 'sandbox_exec';
 
@@ -28,6 +28,8 @@ export interface SafeWriteToolsOptions {
 }
 
 export interface SandboxExecToolOptions {
+  /** SA4E-445: client-side sandbox runs on the LIVE workspace files. */
+  workspaceRoot: string;
   engineSessionConfig?: EngineSessionClientConfig;
   getEnginePin: () => EngineSessionPin | undefined;
 }
@@ -154,28 +156,48 @@ const sandboxExecSchema = Type.Object({
 async function executeSandboxCall(opts: SandboxExecToolOptions, params: {
   executable: string; args?: string[]; cwd?: string; network_hosts?: string[]; timeout_ms?: number;
 }): Promise<{ content: Array<{ type: 'text'; text: string }>; details: unknown }> {
-  if (!opts.engineSessionConfig?.baseUrl?.trim()) {
-    return { content: [{ type: 'text', text: 'Sandbox execution blocked: backend engine unavailable (fail-closed)' }], details: { ok: false, status: 0, errorCode: 'ENGINE_UNAVAILABLE', isError: true } };
+  // SA4E-445: CLIENT-side sandbox — runs on the LIVE workspace files with the
+  // full backend security controls (allowlist / forbidden args / shell-metachar /
+  // path containment / timeout). No backend round-trip, no stale temp scan dir.
+  try {
+    const args = params.args ?? [];
+    validateSandboxArgs(params.executable, args);
+    const cwd = resolveSandboxCwd(opts.workspaceRoot, params.cwd);
+    const timeoutMs = typeof params.timeout_ms === 'number' && params.timeout_ms > 0 ? params.timeout_ms : 30000;
+    const res = await runSandboxLocal(params.executable, args, cwd, timeoutMs);
+    // SA4E-445: surface the EFFECTIVE cwd + an actionable hint on non-zero exit
+    // so the model self-corrects (e.g. TS6231 = a path arg doubled the cwd).
+    const relCwd = path.relative(opts.workspaceRoot, cwd) || '.';
+    const head = `cwd=${relCwd} (workspace-relative: "${params.cwd ?? ''}")`;
+    const hint =
+      res.exitCode !== 0
+        ? `\n[hint] If you passed cwd="<pkg>" AND a path arg like "<pkg>/...", the path is DOUBLED. cwd already IS that directory — run the tool without the path arg (e.g. cwd="backend", args=["tsc","--noEmit"]).`
+        : '';
+    const body = [`exitCode=${res.exitCode}`, head, res.stdout, res.stderr ? `[stderr]\n${res.stderr}` : '', hint]
+      .filter(Boolean)
+      .join('\n');
+    return { content: [{ type: 'text', text: body }], details: { ok: true, ...res } };
+  } catch (err) {
+    if (err instanceof SandboxViolationError) {
+      return { content: [{ type: 'text', text: `${err.rule}: ${err.message}` }], details: { ok: false, errorCode: err.rule, isError: true } };
+    }
+    return { content: [{ type: 'text', text: `Sandbox spawn error: ${(err as Error).message}` }], details: { ok: false, errorCode: 'SPAWN_ERROR', isError: true } };
   }
-  const res = await execEngineSandbox(opts.engineSessionConfig, {
-    runId: opts.getEnginePin()?.runId, executable: params.executable, args: params.args,
-    cwd: params.cwd, networkHosts: params.network_hosts, timeoutMs: params.timeout_ms,
-  });
-  if (!res.ok || !res.data) {
-    const msg = `Sandbox execution denied (HTTP ${res.status}): ${res.errorCode ?? 'SANDBOX_ERROR'} ${res.errorMessage ?? ''}`.trim();
-    return { content: [{ type: 'text', text: msg }], details: { ...res, isError: true } };
-  }
-  const body = [`exitCode=${res.data.exitCode}`, res.data.stdout, res.data.stderr ? `[stderr]\n${res.data.stderr}` : ''].filter(Boolean).join('\n');
-  return { content: [{ type: 'text', text: body }], details: { ok: true, ...res.data } };
 }
 
-/** Build the `sandbox_exec` custom tool routing commands through POST /api/engine/sandbox/exec (fail-closed). */
+/** Build the `sandbox_exec` custom tool routing commands through the CLIENT sandbox (live files, fail-closed). */
 export function buildSandboxExecTool(opts: SandboxExecToolOptions): ToolDefinition<typeof sandboxExecSchema, unknown> {
   return {
     name: SANDBOX_EXEC_TOOL_NAME,
     label: 'Sandbox Exec',
-    description: 'Execute an allowlisted command inside the backend sandbox (shell: false, workspace-contained, audited).',
-    promptSnippet: 'Run allowlisted build/test commands via backend sandbox',
+    description:
+      'Run an allowlisted build/test command on the LIVE workspace (client-side sandbox; shell metacharacters and arbitrary-code flags forbidden). ' +
+      'ALLOWED: npm, npx, node, tsc, vitest, jest, eslint, prettier, webpack, vite, python, mvn, gradle, git. ' +
+      'NOT allowed: bash/sh/cmd/powershell (no shell). ' +
+      'cwd is a WORKSPACE-RELATIVE directory and is ALREADY the directory the command runs in — do NOT also prefix path args with it ' +
+      '(e.g. with cwd="backend", run args=["tsc","--noEmit"], NOT ["tsc","--noEmit","backend"]). ' +
+      'To typecheck a package use executable="npx", args=["tsc","--noEmit"], cwd="<pkg>".',
+    promptSnippet: 'Run allowlisted build/test commands (npm/npx/node/tsc/vitest) on live files',
     parameters: sandboxExecSchema,
     execute: (_toolCallId, params) => executeSandboxCall(opts, params),
   };

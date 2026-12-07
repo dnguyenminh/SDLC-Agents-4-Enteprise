@@ -12,6 +12,21 @@ export const SMALL_TIER_MAX_BASE_AGENTS_TOKENS = 2000;
 export const SMALL_TIER_TOOL_SCHEMA_FLOOR = 1800;
 export const AGENTS_TRUNCATED_MARKER = '\n...[truncated to fit 16K static budget]';
 
+/**
+ * Base agents files = the SDK project-context family (pi-coding-agent
+ * `loadContextFileFromDir` picks the first of AGENTS.override.md / AGENTS.md /
+ * AGENTS.MD / CLAUDE.md / CLAUDE.MD per directory). These are the REDUCIBLE
+ * bulk of the static context: the host compresses and caps them, so the budget
+ * gate must measure the reduced form (SA4E-445) instead of the raw file.
+ */
+const BASE_AGENTS_FILE_NAMES = new Set(['agents.override.md', 'agents.md', 'claude.md']);
+
+/** True when `filePath` is a base agents file (AGENTS.md / CLAUDE.md family). */
+export function isBaseAgentsFile(filePath: string): boolean {
+  const base = (filePath.split(/[\\/]/).pop() ?? '').toLowerCase();
+  return BASE_AGENTS_FILE_NAMES.has(base);
+}
+
 export interface BaseAgentsBudgetParams {
   staticBudget: number;
   engineFiles: ReadonlyArray<{ content: string }>;
@@ -31,7 +46,7 @@ export function computeMaxBaseAgentsTokens(p: BaseAgentsBudgetParams): number {
   return p.tierSmall ? Math.min(SMALL_TIER_MAX_BASE_AGENTS_TOKENS, baseCap) : baseCap;
 }
 
-function securityLinesOf(content: string): string[] {
+export function securityLinesOf(content: string): string[] {
   return content.split('\n').filter((line) => NON_STRIPPABLE_RE.test(line));
 }
 

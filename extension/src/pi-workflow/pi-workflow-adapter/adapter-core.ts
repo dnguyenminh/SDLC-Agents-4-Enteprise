@@ -10,6 +10,7 @@ import type { PipelineState } from '../types/pi-workflow-state.js';
 import type { IServerManager } from '../../types/server-types';
 import type { ChatExtToWebviewMessage, AutopilotMode } from '../../chat-panel/message-protocol';
 import { McpBridge } from '../../mcp/mcp-bridge';
+import { setWorkerFindingsKb } from '../peer/worker-findings-kb-port.js';
 import { StreamHandler } from '../../mcp/stream-handler';
 import { ToolApprovalGate } from '../../chat/engine/ToolApprovalGate';
 import { CommandPatternMatcher } from '../../chat/engine/CommandPatternMatcher';
@@ -21,13 +22,19 @@ import type { RemoteCheckpointerStore } from '../checkpointer-adapter.js';
 import { debugLog, debugError } from '../../debug-logger';
 import * as vscode from 'vscode';
 import { readAgentInfos, parseAgentFrontmatter } from '../../chat-panel/ChatStateManager/fs-helpers.js';
+import { normalizeAgentRole } from '../../pi-agent/role-normalize.js';
 import { ensureSessionHost, evictSessionHost, getSessionHostEnginePin } from '../session-host/registry.js';
+import {
+  recordApprovalRequested, recordApprovalResolved,
+  seedThreadState, threadStateOf,
+} from '../session-host/thread-state-ledger.js';
 import { buildEngineSessionConfig } from '../session-host/engine-pin.js';
 import type { EngineSessionClientConfig, EngineSessionPin, SessionHostOptions } from '../session-host/types.js';
 import type { EngineResumePayload } from '../../pi-agent/engine-session-client.js';
 import { EngineRunLifecycleTracker } from './engine-lifecycle.js';
 import { peerApprovalGateOrUndefined } from '../peer/runtime.js';
 import { join } from 'node:path';
+import { purgeSessionEvidence, cleanupExpiredEvidenceStores } from '../session-host/session-evidence-store.js';
 
 interface AdapterOptions {
   mcpManager: IServerManager;
@@ -97,8 +104,8 @@ export class AdapterCore {
     this.autopilotMode = mode;
   }
 
-  /** SA4E-370 S2/S4: tracks which agent is active per tab (tabId -> { agentId, role }). */
-  protected readonly activeAgents = new Map<string, { agentId: string; role: string }>();
+  /** SA4E-370 S2/S4: tracks which agent is active per tab (tabId -> { agentId, role, personaBody }). */
+  protected readonly activeAgents = new Map<string, { agentId: string; role: string; personaBody?: string }>();
 
   constructor(opts: AdapterOptions) {
     this.onEvent = opts.onEvent;
@@ -108,15 +115,23 @@ export class AdapterCore {
     this.llmProvider = opts.llmProvider;
     this.secrets = opts.secrets;
     this.mcpBridge = new McpBridge(opts.mcpManager);
+    // SA4E-445 v2.6: worker findings ingest/recall/purge use this bridge's KB.
+    setWorkerFindingsKb(this.mcpBridge);
     this.streamHandler = new StreamHandler((msg) => this.onEvent(msg));
     this.commandPatternMatcher = new CommandPatternMatcher();
-    this.approvalGate = new ToolApprovalGate();
+    // SA4E-411 P0-1: the gate's state changes ARE the thread's execution state —
+    // every request/resolve is folded into the ThreadState ledger so the
+    // checkpoint can restore "waiting for approval X" after a reload.
+    this.approvalGate = new ToolApprovalGate({
+      onStateChange: (snapshot) => this.syncApprovalThreadState(snapshot),
+    });
     this.engineLifecycle = new EngineRunLifecycleTracker({
       engineSessionConfig: this.engineSessionConfig,
       onEvent: (msg) => this.onEvent(msg),
       approvalGate: this.approvalGate,
       getMode: () => this.autopilotMode,
     });
+    try { cleanupExpiredEvidenceStores(this.workspaceRoot); } catch {}
 
     // SEC-289-03 + Fix J (§5d): mode-aware gate handler. Autopilot auto-approves
     // non-destructive tools (bash/write/edit); Supervised (and destructive ops
@@ -222,12 +237,59 @@ export class AdapterCore {
   }
 
   async handleApproval(_decision: string, _feedback?: string): Promise<void> {}
-  async listPersistedPipelines(): Promise<any[]> { return []; }
+
+  /**
+   * SA4E-411 (12-Factor P0-1): fold the gate's pending-approval snapshot into
+   * the thread-state ledger. The snapshot is authoritative and id-based, so the
+   * fold is a diff: ids present now but absent before = requested; the reverse
+   * = resolved (approved, rejected or timed out — the gate does not say which,
+   * and from the state's point of view it no longer matters).
+   */
+  private syncApprovalThreadState(snapshot: Array<{ toolCallId: string; requestedAt: number }>): void {
+    try {
+      const threadId = this.store.activeTab;
+      if (!threadId) return;
+      const prev = threadStateOf(threadId)?.pendingApprovals ?? [];
+      const prevIds = new Set(prev.map((p) => p.toolUseId));
+      const nextIds = new Set(snapshot.map((s) => s.toolCallId));
+      for (const s of snapshot) {
+        if (!prevIds.has(s.toolCallId)) {
+          recordApprovalRequested(threadId, {
+            toolUseId: s.toolCallId, toolName: '', question: '', requestedAt: s.requestedAt,
+          });
+        }
+      }
+      for (const p of prev) {
+        if (!nextIds.has(p.toolUseId)) recordApprovalResolved(threadId, p.toolUseId);
+      }
+    } catch (err) {
+      // Bookkeeping must never break the approval flow (SEC-289-02 invariant).
+      debugError('[PiWorkflowAdapter] thread-state approval sync failed', err as Error);
+    }
+  }
+
+  /** SA4E-411 (12-Factor F12/P2-C): real paused-pipeline list from the state store. */
+  async listPersistedPipelines(): Promise<any[]> {
+    return this.store.all().filter((s) => s.pipelineStatus === 'paused');
+  }
   getCurrentNodeStates(): any[] { return []; }
 
   async resume(threadId: string): Promise<void> {
     const loaded = await this.engine.loadPersistedState(threadId);
-    if (loaded) { this.store.save(loaded.ticketKey, loaded as PipelineState); }
+    if (!loaded) return;
+    this.store.save(loaded.ticketKey, loaded as PipelineState);
+    // SA4E-411 P0-1: rehydrate the in-flight execution state — seed the ledger
+    // from the checkpoint and re-arm the gate's deferred promises so a pending
+    // approval survives a reload instead of being silently dropped.
+    const ts = (loaded as PipelineState).threadState;
+    if (ts) {
+      seedThreadState(threadId, ts);
+      if (Array.isArray(ts.pendingApprovals) && ts.pendingApprovals.length > 0) {
+        this.approvalGate.restorePending(
+          ts.pendingApprovals.map((p) => ({ toolCallId: p.toolUseId, requestedAt: p.requestedAt })),
+        );
+      }
+    }
   }
 
   /**
@@ -325,6 +387,10 @@ export class AdapterCore {
     const apiKey = resolver ? await resolver(providerId) : undefined;
 
     try {
+      // SA4E-445 #4: agent files often omit `role:` (e.g. sm-agent.md has
+      // `type: agent` + `phase:`). Derive the canonical role from the agent id
+      // so the tab gets role='SM'/'DEV'/… instead of '' (fail-open loadout).
+      const resolvedRole = parsed.role ?? normalizeAgentRole(agentId);
       const hostOpts: SessionHostOptions & { tabId: string } = {
         workspaceRoot: this.workspaceRoot,
         tabId,
@@ -332,7 +398,7 @@ export class AdapterCore {
         apiKey,
         baseUrl,
         configuredModelId,
-        role: parsed.role,      // FR-07: role from agent definition (not hardcoded 'sm-agent')
+        role: resolvedRole,      // FR-07: role from agent definition (or derived from id)
         phase: parsed.phase,    // FR-07: phase from agent definition
         personaBody: parsed.personaBody, // FR-01/FR-06: persona injected as system prompt
         activeAgentId: agentId,  // S4: track driving agent for badge + history
@@ -350,8 +416,8 @@ export class AdapterCore {
       };
       await ensureSessionHost(hostOpts);
 
-      this.activeAgents.set(tabId, { agentId, role: parsed.role ?? '' });
-      debugLog(`[PiWorkflowAdapter] selectAgent: tab=${tabId} agent=${agentId} role=${parsed.role ?? '(default)'} phase=${parsed.phase ?? '(default)'}`);
+      this.activeAgents.set(tabId, { agentId, role: resolvedRole, personaBody: parsed.personaBody });
+      debugLog(`[PiWorkflowAdapter] selectAgent: tab=${tabId} agent=${agentId} role=${resolvedRole || '(default)'} phase=${parsed.phase ?? '(default)'}`);
 
       this.onEvent({
         type: 'chat:agentSwitched',
@@ -359,11 +425,11 @@ export class AdapterCore {
         agentName: parsed.name,
         success: true,
         tabId,
-        sessionRole: parsed.role,
+        sessionRole: resolvedRole,
         sessionPhase: parsed.phase,
       } as ChatExtToWebviewMessage);
 
-      return { agentId, agentName: parsed.name, success: true, tabId, sessionRole: parsed.role, sessionPhase: parsed.phase };
+      return { agentId, agentName: parsed.name, success: true, tabId, sessionRole: resolvedRole, sessionPhase: parsed.phase };
     } catch (err) {
       // BR-07: fail-open — keep current agent, return error, no crash
       const msg = `Agent switch failed: ${(err as Error).message}. Keeping current agent.`;
@@ -388,28 +454,47 @@ export class AdapterCore {
    * settles the run (stopReason "aborted"), promptTurn resolves, and the
    * single-flight turn chain releases.
    */
-  cancel(): void {
-    // Only cancel the ACTIVE tab's pipeline status — cancelling every tab's
-    // state made the Stop button in one tab kill all other tabs' chats.
-    this.store.setActiveTabPipelineStatus('CANCELLED');
-    const tabId = this.store.activeTab;
-    if (tabId) {
-      void this.engineLifecycle.finishTabRun(tabId, 'CANCELLED', 'cancelled by user');
-      void import('../session-host/registry.js').then(m => m.abortSessionHost(this.workspaceRoot, tabId)).catch(() => {});
+  cancel(tabId?: string): void {
+    // Cancel the TARGET tab (default: active). Cancelling a background tab must
+    // NOT touch the active tab's pipeline status or single-flight turn chain.
+    const target = tabId ?? this.store.activeTab;
+    const isActive = target === this.store.activeTab;
+    if (isActive) this.store.setActiveTabPipelineStatus('CANCELLED');
+    if (target) {
+      void this.engineLifecycle.finishTabRun(target, 'CANCELLED', 'cancelled by user');
+      void import('../session-host/registry.js').then(m => m.abortSessionHost(this.workspaceRoot, target)).catch(() => {});
     }
     // Release the single-flight turn chain even when the host abort cannot
     // settle a stuck prompt (dead endpoint). runTurn races runTurnOnce against
     // this rejection, so rejecting here makes the current turn settle → its
     // .finally clears turnInFlight → the NEXT message is no longer queued.
-    const reject = this.turnCancelReject;
-    this.turnCancelReject = undefined;
-    if (reject) { reject(new Error('PI_TURN_CANCELLED')); }
+    if (isActive) {
+      const reject = this.turnCancelReject;
+      this.turnCancelReject = undefined;
+      if (reject) { reject(new Error('PI_TURN_CANCELLED')); }
+    }
+  }
+
+  async clearChat(tabId = this.store.activeTab): Promise<void> {
+    this.store.setHistory([], tabId);
+    if (tabId) {
+      await purgeSessionEvidence(tabId, this.workspaceRoot, this.mcpBridge);
+    }
   }
 
   dispose(): void {
     void this.engineLifecycle.finishAllRuns('COMPLETED', 'adapter disposed');
     this.approvalGate.dispose();
     try { this.streamHandler.dispose(); } catch (err) { debugLog(`[PiWorkflowAdapter] streamHandler dispose: ${(err as Error).message}`); }
+    const activeTab = this.store.activeTab;
+    if (activeTab) {
+      void purgeSessionEvidence(activeTab, this.workspaceRoot, this.mcpBridge);
+    }
+    for (const tabId of this.activeAgents.keys()) {
+      if (tabId !== activeTab) {
+        void purgeSessionEvidence(tabId, this.workspaceRoot, this.mcpBridge);
+      }
+    }
     this.store.clear();
   }
 }

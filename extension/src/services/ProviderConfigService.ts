@@ -87,6 +87,7 @@ export class ProviderConfigService {
     hasAnthropicKey: boolean; hasOpenaiKey: boolean;
     backendUrl: string; allowInsecureRemote: boolean;
     mcpServerPort: number; enableMcpServer: boolean;
+    peerMaxDepth: number;
     pegaEndpoint: string; pegaUsername: string; hasPegaPassword: boolean;
     atlassianBaseUrl: string; atlassianEmail: string; hasAtlassianToken: boolean;
     atlassianConnectionType: string;
@@ -114,6 +115,7 @@ export class ProviderConfigService {
     const allowInsecureRemote = config.get<boolean>("backend.allowInsecureRemote", false);
     const mcpServerPort = getSetting<number>("mcp.serverPort", "mcp.serverPort", 9181);
     const enableMcpServer = getSetting<boolean>("mcp.enabled", "mcp.enabled", true);
+    const peerMaxDepth = getSetting<number>("peer.maxDepth", "peer.maxDepth", 3);
 
     const anthropicKey = await this.safeGet(SECRET_KEYS.anthropic);
     const openaiKey = await this.safeGet(SECRET_KEYS.openai);
@@ -130,7 +132,7 @@ export class ProviderConfigService {
     return {
       provider, model, ollamaUrl, baseUrl: baseUrl || "",
       hasAnthropicKey: !!anthropicKey, hasOpenaiKey: !!openaiKey,
-      backendUrl, allowInsecureRemote, mcpServerPort, enableMcpServer,
+      backendUrl, allowInsecureRemote, mcpServerPort, enableMcpServer, peerMaxDepth,
       pegaEndpoint, pegaUsername, hasPegaPassword: !!pegaPassword,
       atlassianBaseUrl, atlassianEmail, hasAtlassianToken: !!atlassianToken,
       atlassianConnectionType,

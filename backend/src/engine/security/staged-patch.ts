@@ -21,6 +21,12 @@ import pino from 'pino';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { withTransaction } from '../db/tx.js';
 import { PatchProtocol, sha256Hex, type PatchIo, type StructuredPatch } from './patch-protocol.js';
+import { AgentStateError } from '../agent/agent-state-guard.js';
+import { workingTreeFingerprint } from './working-tree-fingerprint.js';
+
+// BR-18 split: the tree probe lives in ./working-tree-fingerprint.ts —
+// re-exported here so every existing import path keeps resolving.
+export { workingTreeFingerprint };
 
 const logger = pino({ name: 'staged-patch' });
 
@@ -103,7 +109,7 @@ export class StagedPatchWorkflow {
   async discard(record: StagedPatchRecord, runId: string, projectId: string, reason: string): Promise<void> {
     await withTransaction(this.db, async () => {
       await this.db.runAsync(
-        `UPDATE change_set SET status = 'DISCARDED', summary = COALESCE(summary || ?, ?) WHERE id = ?`,
+        `UPDATE change_set SET status = 'DISCARDED', summary = COALESCE(summary || ?, ?) WHERE id = ? AND status = 'OPEN'`,
         [` | discarded: ${reason}`, `discarded: ${reason}`, record.changeSetId],
       );
       await this.recordExecution(runId, projectId, record.changeSetId, 'DISCARDED');
@@ -134,8 +140,11 @@ export class StagedPatchWorkflow {
       logger.warn({ runId: cs.agent_run_id, rejected: result.rejected }, '[staged-patch] apply rejected, tree untouched');
       return reject(result.rejected as ApplyRejection, result.detail);
     }
+    // SA4E-445: the APPLIED flip + execution_run commit together; a 0-row UPDATE
+    // (another apply won the race) must NOT report applied:true.
     await withTransaction(this.db, async () => {
-      await this.db.runAsync(`UPDATE change_set SET status = 'APPLIED' WHERE id = ? AND status = 'OPEN'`, [cs.id]);
+      const res = await this.db.runAsync(`UPDATE change_set SET status = 'APPLIED' WHERE id = ? AND status = 'OPEN'`, [cs.id]);
+      if ((res as { changes?: number }).changes !== 1) throw new AgentStateError('ALREADY_APPLIED', cs.id);
       await this.recordExecution(cs.agent_run_id, cs.project_id, cs.id, 'APPLIED');
     });
     return { applied: true, newHash: result.newHash };
@@ -179,22 +188,4 @@ export class StagedPatchWorkflow {
     const probe = await new PatchProtocol(discardingIo).validateAndApply(patch);
     return probe.applied ? {} : { rejected: probe.rejected, detail: probe.detail };
   }
-}
-
-/**
- * Tree integrity probe (AC #14): deterministic fingerprint of the guarded
- * workspace files — unchanged fingerprint ⇔ unchanged working tree.
- */
-export async function workingTreeFingerprint(io: Pick<PatchIo, 'readContent'>, files: string[]): Promise<string> {
-  const parts: string[] = [];
-  for (const f of files.slice().sort()) {
-    let hash = 'MISSING';
-    try {
-      hash = sha256Hex(await io.readContent(f));
-    } catch {
-      hash = 'MISSING'; // unreadable == missing for fingerprint purposes (probe, not a user operation)
-    }
-    parts.push(`${f}:${hash}`);
-  }
-  return sha256Hex(parts.join('\n'));
 }

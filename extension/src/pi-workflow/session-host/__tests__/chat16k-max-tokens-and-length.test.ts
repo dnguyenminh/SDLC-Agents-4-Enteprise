@@ -66,7 +66,12 @@ describe('DEFECT-CHAT16K-08 — Prevent pi-ai max_tokens=1 clamp on 16K', () => 
 
     const budget16k = resolveContextBudget({ modelId: 'qwen-text', nCtxDetected: 16384 });
     const effectiveBudget = resolveEffectiveHistoryBudget(budget16k);
-    expect(effectiveBudget).toBe(SMALL_TIER_HISTORY_BUDGET_CAP);
+    // SA4E-445 X1: the effective budget is min(historyBudget, cap) — never above the cap.
+    expect(effectiveBudget).toBe(Math.min(budget16k.historyBudget, SMALL_TIER_HISTORY_BUDGET_CAP));
+    expect(effectiveBudget).toBeLessThanOrEqual(SMALL_TIER_HISTORY_BUDGET_CAP);
+    // SA4E-445: peer workers keep the FULL history budget (no 2800 cap) so they
+    // can accumulate tool results while reviewing files.
+    expect(resolveEffectiveHistoryBudget(budget16k, true)).toBe(budget16k.historyBudget);
 
     const { messages: out, usageResetCount } = applySessionContextEviction(messages, {
       historyBudgetTokens: effectiveBudget,
@@ -87,10 +92,55 @@ describe('DEFECT-CHAT16K-08 — Prevent pi-ai max_tokens=1 clamp on 16K', () => 
     expect(clampMaxTokensToContext(model16k, { messages: out } as never, 4096)).toBeGreaterThan(1024);
   });
 
-  it('Layer 2: caps historyBudget to 2800 for <=16K and keeps full budget for 32K+', () => {
+  it('strips historical thinking blocks and resets assistant usage via applySessionContextEviction', () => {
+    const rawMessages: Message[] = [
+      { role: 'system', content: 'System prompt' } as Message,
+      { role: 'user', content: 'First query' } as Message,
+      {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: 'Very long historical thinking block '.repeat(200) },
+          { type: 'toolCall', id: 'tc-old-1', name: 'search_symbols', arguments: { q: 'status' } },
+        ],
+        usage: { totalTokens: 1500, input: 1400, output: 100 },
+      } as unknown as Message,
+      { role: 'toolResult', toolCallId: 'tc-old-1', content: [{ type: 'text', text: 'result' }] } as unknown as Message,
+      {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: 'Another long historical thinking block '.repeat(200) },
+          { type: 'text', text: 'Here is the answer.' },
+        ],
+        usage: { totalTokens: 2000, input: 1900, output: 100 },
+      } as unknown as Message,
+      { role: 'user', content: 'Second query' } as Message,
+    ];
+
+    const { messages: out, thinkingStrippedCount } = applySessionContextEviction(rawMessages, {
+      historyBudgetTokens: 10000,
+    });
+
+    expect(thinkingStrippedCount).toBe(2);
+
+    const asst1 = out[2] as unknown as { content: Array<{ type: string }> };
+    expect(asst1.content.some((b) => b.type === 'thinking')).toBe(false);
+    expect(asst1.content).toEqual([
+      { type: 'toolCall', id: 'tc-old-1', name: 'search_symbols', arguments: { q: 'status' } },
+    ]);
+
+    const asst2 = out[4] as unknown as { content: Array<{ type: string; text: string }> };
+    expect(asst2.content.some((b) => b.type === 'thinking')).toBe(false);
+    expect(asst2.content).toEqual([{ type: 'text', text: 'Here is the answer.' }]);
+
+    // Raw transcript messages are NOT mutated!
+    expect((rawMessages[2] as unknown as { content: unknown[] }).content).toHaveLength(2);
+    expect((rawMessages[4] as unknown as { content: unknown[] }).content).toHaveLength(2);
+  });
+
+  it('Layer 2: caps historyBudget to 5500 for <=16K and keeps full budget for 32K+', () => {
     const b16 = resolveContextBudget({ modelId: 'qwen-text', nCtxDetected: 16384 });
     const b32 = resolveContextBudget({ modelId: 'qwen-text', nCtxDetected: 32768 });
-    expect(resolveEffectiveHistoryBudget(b16)).toBe(2800);
+    expect(resolveEffectiveHistoryBudget(b16)).toBe(Math.min(b16.historyBudget, 5500));
     expect(resolveEffectiveHistoryBudget(b32)).toBe(b32.historyBudget);
   });
 

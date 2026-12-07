@@ -20,6 +20,24 @@ type Mode = "static" | "rendered" | "both";
 
 const DEFAULT_THRESHOLD = parseFloat(process.env[EnvConfig.QUALITY_GATE_THRESHOLD] || "0.8");
 
+/**
+ * Fail-open switch (FSD §6.1 step 6 — "Fail-open configurable").
+ *
+ * Default: false. A detection run that could not produce a score then fails
+ * the gate, exactly like the static detection path (static.detection.ts).
+ * When enabled the gate does not block, and the report is explicitly marked
+ * as inconclusive so `pass: true` is never read as "quality verified".
+ */
+const FAIL_OPEN_ENV = "QUALITY_GATE_FAIL_OPEN";
+
+/** Marker prefixed to the message of a fail-open (inconclusive) report. */
+const FAIL_OPEN_MARKER = "[fail-open] Design gate inconclusive — the gate did not block:";
+
+/** True when the operator opted into fail-open for failed detection runs. */
+export function failOpenEnabled(): boolean {
+  return (process.env[FAIL_OPEN_ENV] || "").trim().toLowerCase() === "true";
+}
+
 /** Fresh runId (run_<ms>_<id>) — the only shape report.store accepts. */
 function newRunId(): string {
   return `run_${Date.now()}_${generateId(8)}`;
@@ -52,20 +70,35 @@ function assembleReport(
   return report;
 }
 
-/** C6: minimal inconclusive report; the raw error stays out of the report. */
-function errorReport(runId: string | undefined): QualityReport {
+/**
+ * Build the inconclusive report of a failed detection run (C6).
+ *
+ * SA4E-445 / B6: `pass` is derived from the configured fail-open policy
+ * instead of being hard-coded, so it can never contradict `score` (BR-11).
+ * With fail-open enabled the message states that the run was inconclusive.
+ */
+export function buildInconclusiveReport(
+  mode: Mode, threshold: number, runId: string | undefined, message: string,
+): QualityReport {
+  const failOpen = failOpenEnabled();
   return {
     // S-1: always a RUN_ID_RE-valid id so the inconclusive run still gets an audit record.
     runId: runId || newRunId(),
-    detectionMode: "static",
-    threshold: DEFAULT_THRESHOLD,
+    detectionMode: mode,
+    threshold,
     score: 0,
-    pass: true, // fail-open by default
+    pass: determinePassFail(0, threshold, failOpen),
     timestamp: new Date().toISOString(),
     findings: [],
     totalIssues: 0,
     severityBreakdown: { low: 0, medium: 0, high: 0 },
+    message: failOpen ? `${FAIL_OPEN_MARKER} ${message}` : message,
   };
+}
+
+/** C6: minimal inconclusive report; the raw error stays out of the report. */
+function errorReport(runId: string | undefined, threshold: number): QualityReport {
+  return buildInconclusiveReport("static", threshold, runId, "Design gate report generation failed");
 }
 
 /**
@@ -93,7 +126,7 @@ export function generateQualityReport(
     return assembleReport(findings, mode, threshold ?? DEFAULT_THRESHOLD, runId, totalFiles, workspaceRoot);
   } catch (error: any) {
     logRedacted("error", `Report generation error: ${error.message}`, workspaceRoot);
-    return errorReport(runId);
+    return errorReport(runId, threshold ?? DEFAULT_THRESHOLD);
   }
 }
 

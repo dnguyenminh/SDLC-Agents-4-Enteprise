@@ -8,7 +8,10 @@ export type ConnectionState =
   | 'unhealthy'
   | 'reconnecting'
   | 'failed'
-  | 'disconnected';
+  | 'disconnected'
+  // SA4E-445 NEW-06: the persisted config was rejected by the validator, so
+  // the server is VISIBLE and explicitly disabled instead of being absent.
+  | 'invalid';
 
 export interface HealthCheckConfig {
   /** Ping interval in milliseconds (default: 30000) */
@@ -94,9 +97,10 @@ export const PRODUCTION_HEALTH_CONFIG: HealthCheckConfig = {
 
 /** Valid state transitions map */
 export const VALID_TRANSITIONS: Record<ConnectionState, ConnectionState[]> = {
-  disconnected: ['connected'],
+  disconnected: ['connected', 'invalid'],
   connected: ['unhealthy', 'disconnected'],
   unhealthy: ['reconnecting'],
   reconnecting: ['connected', 'reconnecting', 'failed', 'disconnected'],
   failed: ['reconnecting', 'disconnected'],
+  invalid: ['disconnected'],
 };

@@ -11,16 +11,17 @@
  * from tools/list (same convention as pega_* / devtools_* tools).
  *
  * OCP: mapping table — add a spec to CDP_TOOL_SPECS / CURRENT_IDE_TOOL_SPECS
- * to expose a new ide_ tool.
+ * (or CHAT_TOOL_SPECS for SDLC Chat readers) to expose a new ide_ tool.
  */
 import { registerLocalTool, LocalToolDefinition } from "../../backend-local-tools";
 import { CDP_TOOL_SPECS } from "./cdp-tool-specs";
 import { CURRENT_IDE_TOOL_SPECS } from "./current-tool-specs";
+import { CHAT_TOOL_SPECS } from "./chat-tool-specs";
 import { getManager } from "./manager";
 import type { IdeHandler, IdeToolSpec } from "./types";
 
 /** Registration order matches the original single mapping table. */
-const IDE_TOOL_SPECS: IdeToolSpec[] = [...CDP_TOOL_SPECS, ...CURRENT_IDE_TOOL_SPECS];
+const IDE_TOOL_SPECS: IdeToolSpec[] = [...CDP_TOOL_SPECS, ...CURRENT_IDE_TOOL_SPECS, ...CHAT_TOOL_SPECS];
 
 function toDefinition(spec: IdeToolSpec): LocalToolDefinition {
   return {

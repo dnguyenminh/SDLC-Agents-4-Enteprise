@@ -3,7 +3,7 @@
  *
  * Pre-DB validation order (DEFECT-01b):
  *   1. Check session_id / index_snapshot_id presence synchronously (no DB).
- *   2. Validate tool args (validateToolArgs + MAX_READ_LINES + Zod schema) BEFORE DB.
+ *   2. Validate tool args (validateToolArgs + Zod schema) BEFORE DB.
  *   3. Resolve & verify the pinned snapshot in DB (no branch-head fallback).
  *   4. Delegate to CoreAgentTools.
  */
@@ -15,7 +15,7 @@ import { PinValidationError, resolvePinnedContext } from '../api/pinned-snapshot
 import { RepositoryMapService } from '../map/repo-map-service.js';
 import type { SnapshotRetrievalService } from '../retrieval/snapshot-retrieval.js';
 import { validateToolArgs } from '../security/tool-schemas.js';
-import { MAX_READ_LINES, type CoreAgentTools } from './core-tools.js';
+import type { CoreAgentTools } from './core-tools.js';
 import type { SessionPin, ToolResult } from './tool-context.js';
 import type { CoreAgentToolName } from './mcp-tool-definitions.js';
 import { readOptionalAuditId, recordEngineToolAudit } from '../../server/routes/engine-audit-hook.js';
@@ -30,11 +30,6 @@ const SearchArgs = PinArgs.extend({
   path_filter: z.string().optional(),
 });
 const SkeletonArgs = PinArgs.extend({ file_path: z.string().min(1) });
-const BlockArgs = PinArgs.extend({
-  file_path: z.string().min(1),
-  start_line: z.number(),
-  end_line: z.number(),
-});
 const GraphArgs = PinArgs.extend({
   symbol_id: z.string().min(1),
   direction: z.enum(['CALLERS', 'CALLEES', 'IMPLEMENTATIONS']).default('CALLEES'),
@@ -48,7 +43,6 @@ const RepoMapArgs = PinArgs.extend({
 const SCHEMAS: Record<CoreAgentToolName, z.ZodTypeAny> = {
   search_symbols: SearchArgs,
   get_file_skeleton: SkeletonArgs,
-  read_code_block: BlockArgs,
   query_call_graph: GraphArgs,
 };
 
@@ -61,10 +55,6 @@ const RUNNERS: Record<CoreAgentToolName, Runner> = {
     return t.searchSymbols(pin, { query, limit, kind, path_filter }, offset ?? 0);
   },
   get_file_skeleton: (t, pin, raw) => t.getFileSkeleton(pin, SkeletonArgs.parse(raw).file_path),
-  read_code_block: (t, pin, raw) => {
-    const a = BlockArgs.parse(raw);
-    return t.readCodeBlock(pin, a.file_path, a.start_line, a.end_line);
-  },
   query_call_graph: (t, pin, raw) => {
     const a = GraphArgs.parse(raw);
     return t.queryCallGraph(pin, a.symbol_id, a.direction);
@@ -89,13 +79,6 @@ function assertPinFieldsPresent(raw: Record<string, unknown>): void {
 function assertToolArgsValid(name: CoreAgentToolName, raw: Record<string, unknown>): void {
   const v = validateToolArgs(name, raw);
   if (!v.valid) throw new Error(`INVALID_ARGS: ${v.errors.join('; ')}`);
-  if (name === 'read_code_block') {
-    const start = v.sanitized.start_line as number;
-    const end = v.sanitized.end_line as number;
-    if (end - start + 1 > MAX_READ_LINES) {
-      throw new Error(`LINE_RANGE_EXCEEDED: ${end - start + 1} > ${MAX_READ_LINES} lines/turn — narrow the range`);
-    }
-  }
   SCHEMAS[name].parse(raw);
 }
 

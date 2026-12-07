@@ -13,6 +13,7 @@ window.MarkdownBlocks = (function () {
   // without a preceding blank line (models often omit it).
   function renderBlock(block) {
     if (!block || !block.trim()) return "";
+    if (/^[\.:\s]+$/.test(block.trim())) return "";
 
     var lines = block.split("\n");
     var htmlOut = [];

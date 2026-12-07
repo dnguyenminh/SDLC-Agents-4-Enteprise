@@ -1,54 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ensureSessionHost, clearSessionHostCache } from '../pi-agent-session-host.js';
+import { promptCalls, scripted, listeners, sessionEmit } from './pi-agent-session-host.auto-chunk.mock.js';
 
 // Mock pi-coding-agent.
 // SA4E-365 (TC-03): `subscribe` now CAPTURES the listener and `prompt` emits
 // the scripted events through it — enabling synthetic thinking_delta streams.
 // `sessionEmit` only reaches listeners still subscribed (host unsubscribes in
 // its `finally`), which is exactly the real SDK post-turn behavior.
-const { promptCalls, scripted, listeners, sessionEmit } = vi.hoisted(() => {
-  const listeners: Array<(e: unknown) => void> = [];
-  const sessionEmit = (evt: unknown) => {
-    for (const l of [...listeners]) l(evt);
-  };
-  return {
-    promptCalls: [] as string[],
-    scripted: { events: [] as unknown[] },
-    listeners,
-    sessionEmit,
-  };
-});
-
-vi.mock('@earendil-works/pi-coding-agent', () => ({
-  getAgentDir: () => '/tmp/pi',
-  ModelRuntime: {
-    create: async () => ({
-      setRuntimeApiKey: vi.fn(),
-      registerProvider: vi.fn(),
-      getModel: () => ({ id: 'test-model' }),
-      getModels: () => [{ id: 'test-model' }],
-    }),
-  },
-  SettingsManager: { create: () => ({}) },
-  SessionManager: { create: () => ({ getSessionFile: () => '/tmp/s.jsonl' }) },
-  DefaultResourceLoader: class { constructor() {} },
-  createAgentSession: vi.fn(async () => ({
-    session: {
-      subscribe: (listener: (e: unknown) => void) => {
-        listeners.push(listener);
-        return () => {
-          const i = listeners.indexOf(listener);
-          if (i >= 0) listeners.splice(i, 1);
-        };
-      },
-      prompt: async (text: string) => {
-        promptCalls.push(text);
-        // Consume the script once per prompt so chunked runs emit only on the first chunk.
-        for (const evt of scripted.events.splice(0)) sessionEmit(evt);
-      },
-    },
-  })),
-}));
+// SA4E-445 round 5: the factory lives in its OWN module (the repo standard
+// keeps every function inside 20 SLOC; the factory was 30) — the state it
+// closes over (the prompts / the scripted events / the listeners) moved with
+// it, because a hoisted `vi.mock` factory can only close over a module.
+vi.mock('@earendil-works/pi-coding-agent', async () =>
+  (await import('./pi-agent-session-host.auto-chunk.mock.js')).mockFactory());
 
 vi.mock('../pi-extension-runtime.js', () => ({
   getPiExtensionEntries: vi.fn(() => []),
@@ -100,7 +64,13 @@ describe('PiAgentSessionHost auto-chunk (SA4E-355)', () => {
       nCtxDetected: 65536, // → tier medium (16k < 65536 < 128k)
     });
     // 50k-token prompt > 70% of the 58245-token usable budget → must chunk.
-    const hugePrompt = 'y'.repeat(50000 * 4);
+    // SA4E-445 round 5: the prompt MUST have paragraphs — `chunkPrompt` splits
+    // on /\n\s*\n/, so a single 200.000-char paragraph is ONE chunk. The old
+    // fixture only produced 2 provider calls because the chunk path ALWAYS
+    // made the extra synthesis call (the defect round 5 removed) ⇒ the
+    // assertion was satisfied for the wrong reason and NEVER exercised the
+    // multi-chunk path. The size (and the tier verdict) is unchanged.
+    const hugePrompt = Array.from({ length: 50 }, (_, i) => `Paragraph ${i} ${'y'.repeat(3980)}`).join('\n\n');
     await host.promptTurn(hugePrompt);
     expect(promptCalls.length).toBeGreaterThan(1); // chunked into multiple provider calls
     host.dispose();

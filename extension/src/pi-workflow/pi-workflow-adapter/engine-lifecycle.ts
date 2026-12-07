@@ -147,12 +147,17 @@ export class EngineRunLifecycleTracker {
   private emitEngineEvent(tabId: string, evt: EngineSseEvent): void {
     const runId = this.activeRunIds.get(tabId);
     this.deps.onEvent({ type: 'chat:engineEvent', id: evt.id, event: evt.event, data: evt.data, runId, originTabId: tabId });
-    this.deps.onEvent({ type: 'chat:workingStatus', working: evt.event !== 'RUN_FINISHED', label: formatEngineEventLabel(evt) });
+    // SA4E-445: STEP_STATUS with status DONE = the turn's step is finished —
+    // treat it as working:false (else the bar is stuck "Engine STEP_STATUS: DONE").
+    const data = (evt.data && typeof evt.data === 'object' ? evt.data : {}) as Record<string, unknown>;
+    const stepDone = evt.event === 'STEP_STATUS' && data.status === 'DONE';
+    const working = evt.event !== 'RUN_FINISHED' && !stepDone;
+    this.deps.onEvent({ type: 'chat:workingStatus', working, label: formatEngineEventLabel(evt), tabId });
   }
 
   private emitEngineResync(tabId: string, runId: string | undefined, payload: EngineResumePayload): void {
     this.deps.onEvent({ type: 'chat:engineResync', runId, summary: payload.summary, state: payload.state, originTabId: tabId });
-    this.deps.onEvent({ type: 'chat:workingStatus', working: false, label: formatResumeLabel(payload.summary) });
+    this.deps.onEvent({ type: 'chat:workingStatus', working: false, label: formatResumeLabel(payload.summary), tabId });
   }
 
   private createPatchApprovalGate(tabId: string): PatchApprovalGate {

@@ -4,7 +4,9 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseInsertTarget, quoteIdentifier, translatePlaceholders } from '../pg-sql-utils.js';
+import {
+  parseInsertTarget, quoteIdentifier, restoreCamelCaseKeys, restoreCamelCaseRows, translatePlaceholders,
+} from '../pg-sql-utils.js';
 
 describe('translatePlaceholders', () => {
   it('replaces ? outside string literals', () => {
@@ -24,6 +26,70 @@ describe('translatePlaceholders', () => {
 
   it('leaves SQL without placeholders untouched', () => {
     expect(translatePlaceholders("SELECT 'what?' FROM t")).toBe("SELECT 'what?' FROM t");
+  });
+});
+
+describe('restoreCamelCaseKeys / restoreCamelCaseRows', () => {
+  it('restores camelCase aliases that Postgres lowercased (code_search regression)', () => {
+    const sql = `SELECT s.name, s.kind, f.relative_path as filePath,
+       s.start_line as startLine, s.end_line as endLine, s.doc_comment as docComment
+     FROM symbols s JOIN files f ON s.file_id = f.id`;
+    // What `pg` returns for unquoted camelCase aliases:
+    const pgRow = {
+      name: 'compute', kind: 'function', signature: 'compute(x)',
+      filepath: 'src/a.ts', startline: 12, endline: 20, doccomment: 'math',
+    };
+    const restored = restoreCamelCaseKeys(pgRow, sql) as Record<string, unknown>;
+    expect(restored.filePath).toBe('src/a.ts');
+    expect(restored.startLine).toBe(12);
+    expect(restored.endLine).toBe(20);
+    expect(restored.docComment).toBe('math');
+    // original lowercased keys remain (backward-compatible)
+    expect(restored.filepath).toBe('src/a.ts');
+  });
+
+  it('does not touch snake_case aliases (no `as` match)', () => {
+    const sql = 'SELECT f.relative_path as file_path, s.start_line as def_line FROM symbols s';
+    const pgRow = { file_path: 'src/a.ts', def_line: 3 };
+    const restored = restoreCamelCaseKeys(pgRow, sql) as Record<string, unknown>;
+    expect(restored.file_path).toBe('src/a.ts');
+    expect(restored.def_line).toBe(3);
+    expect((restored as Record<string, unknown>).filePath).toBeUndefined();
+  });
+
+  it('leaves already-cased / plain lowercase columns alone', () => {
+    const sql = 'SELECT id, tablename, filePath FROM t';
+    const pgRow = { id: 1, tablename: 'users', filepath: 'x.ts' };
+    const restored = restoreCamelCaseKeys(pgRow, sql) as Record<string, unknown>;
+    expect(restored.id).toBe(1);
+    expect(restored.tablename).toBe('users');
+    expect(restored.filePath).toBe('x.ts'); // exact alias from SQL restored
+  });
+
+  it('does not clobber an exact camelCase key already present', () => {
+    const sql = 'SELECT f.relative_path as filePath FROM t';
+    const pgRow = { filepath: 'folded.ts', filePath: 'exact.ts' };
+    const restored = restoreCamelCaseKeys(pgRow, sql) as Record<string, unknown>;
+    expect(restored.filePath).toBe('exact.ts'); // exact key wins
+  });
+
+  it('maps over arrays and is idempotent', () => {
+    const sql = 'SELECT f.relative_path as filePath, s.start_line as startLine FROM t';
+    const rows = [{ filepath: 'a.ts', startline: 1 }, { filepath: 'b.ts', startline: 2 }];
+    const once = restoreCamelCaseRows(rows, sql) as Array<Record<string, unknown>>;
+    expect(once[0]!.filePath).toBe('a.ts');
+    expect(once[1]!.startLine).toBe(2);
+    // second pass is a no-op (exact key present → skip)
+    const twice = restoreCamelCaseRows(once, sql) as Array<Record<string, unknown>>;
+    expect(twice[0]!.filePath).toBe('a.ts');
+    expect(twice[1]!.startLine).toBe(2);
+  });
+
+  it('handles null / non-object rows and absent sql gracefully', () => {
+    expect(restoreCamelCaseKeys(null as never)).toBeNull();
+    expect(restoreCamelCaseKeys(undefined as never)).toBeUndefined();
+    const noSql = restoreCamelCaseKeys({ filepath: 'x' } as Record<string, unknown>);
+    expect((noSql as Record<string, unknown>).filepath).toBe('x'); // no sql → untouched
   });
 });
 

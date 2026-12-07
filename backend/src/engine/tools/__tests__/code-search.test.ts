@@ -80,6 +80,9 @@ describe('registerCodeSearch', () => {
     const { handler, queryLayer } = register();
     queryLayer.searchCode.mockResolvedValue([]);
     const out = await handler({ query: 'zzz', limit: 20 });
-    expect(out.content[0].text).toBe('No results found for "zzz"');
+    const text = out.content[0].text;
+    expect(text).toContain('No results found for "zzz"');
+    expect(text).toContain('DECLARED symbol names');
+    expect(text).toContain('grep');
   });
 });

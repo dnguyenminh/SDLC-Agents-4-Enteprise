@@ -13,20 +13,47 @@
  * like a user turn would (keyless gateway + credentials + bridge).
  */
 import { ensureSessionHost, evictSessionHost } from '../session-host/registry.js';
+import { PeerSessionExecutor } from './session-gateway-executor.js';
+import {
+  getLearnedNCtx,
+  getProviderContext,
+  learnNCtx,
+  nCtxKey,
+  resetLearnedNCtx,
+  resetProviderContext,
+  setProviderContext,
+} from './session-gateway-state.js';
 import type { PeerProviderContext, PeerSessionGateway, PeerSessionRequest, PeerSessionTurnExecutor } from './types.js';
 
-/** Captured at the FIRST host creation (wirePeerSession) — first-winner. */
-let providerContext: PeerProviderContext | undefined;
+export { learnNCtx, getLearnedNCtx, nCtxKey, resetLearnedNCtx } from './session-gateway-state.js';
 
 /** First-winner capture (I-1): the first host creation pins the provider context. */
 export function setSessionHostGatewayContext(context: PeerProviderContext): void {
-  if (providerContext) return;
-  providerContext = context;
+  setProviderContext(context);
+}
+
+/** Accessor for the active provider context (used for concurrency limit resolution). */
+export function getSessionHostGatewayContext(): PeerProviderContext | undefined {
+  return getProviderContext();
 }
 
 /** Test hook — nothing survives between suites (I-9). */
 export function resetSessionHostGatewayContext(): void {
-  providerContext = undefined;
+  resetProviderContext();
+}
+
+export function isLocalLlm(
+  req?: { providerId?: string; configuredModelId?: string; baseUrl?: string },
+  ctx?: PeerProviderContext
+): boolean {
+  const provider = (req?.providerId || ctx?.providerId || '').toLowerCase();
+  const baseUrl = (req?.baseUrl || ctx?.baseUrl || '').toLowerCase();
+  const model = (req?.configuredModelId || ctx?.configuredModelId || '').toLowerCase();
+
+  if (['ollama', 'lmstudio', 'onnx'].includes(provider)) return true;
+  if (baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1')) return true;
+  if (model.includes('ollama') || model.includes('local')) return true;
+  return false;
 }
 
 /**
@@ -34,27 +61,50 @@ export function resetSessionHostGatewayContext(): void {
  * context. `configuredModelId`/`providerId` fall back to the context too —
  * the registry rows seeded from `ensurePeerIdentity` defaults ('' / 'auto')
  * must not override the working provider context with emptiness.
+ * Enforces local 16,384 token fallback for local LLMs to prevent exceed_context_size_error.
  */
 function withProviderContext(req: PeerSessionRequest): PeerSessionRequest {
-  const ctx = providerContext;
+  const ctx = getProviderContext();
   if (!ctx) return req;
+  return applyProviderContext(req, ctx, resolveNCtx(req, ctx));
+}
+
+/** Merge the captured provider context into the request. */
+function applyProviderContext(req: PeerSessionRequest, ctx: PeerProviderContext, resolvedNCtx: number | undefined): PeerSessionRequest {
   return {
     ...req,
     baseUrl: req.baseUrl ?? ctx.baseUrl,
     apiKey: req.apiKey ?? ctx.apiKey,
+    // SA4E-445: workers inherit the coordinator's MCP bridge so they get the SAME
+    // context-optimization tools as the main chat (mem_search / code_search /
+    // get_curated_context / read_code_block). A weak worker forces the parent to
+    // compensate — worse quality + slower. The bridge's static schemas are
+    // affordable now that workers skip the (huge) persona body; the small-tier
+    // filter keeps only the core code-intel set.
     mcpBridge: req.mcpBridge ?? ctx.mcpBridge,
-    nCtxDetected: req.nCtxDetected ?? ctx.nCtxDetected,
+    nCtxDetected: resolvedNCtx,
     providerId: req.providerId || ctx.providerId || req.providerId,
     configuredModelId: req.configuredModelId || ctx.configuredModelId || req.configuredModelId,
   };
 }
 
+/** Resolve the effective context window (learned → detected → local default). */
+function resolveNCtx(req: PeerSessionRequest, ctx: PeerProviderContext): number | undefined {
+  const isLocal = isLocalLlm(req, ctx);
+  const detectedNCtx = req.nCtxDetected ?? ctx.nCtxDetected;
+  // SA4E-445: empirical learning wins — the provider's exceed error is the
+  // only ground truth for the real window (probes/config can lie).
+  const learned = getLearnedNCtx(req.providerId || ctx.providerId, req.configuredModelId || ctx.configuredModelId);
+  return learned ?? detectedNCtx ?? (isLocal ? 16384 : undefined);
+}
+
 export const sessionHostGateway: PeerSessionGateway = {
   async ensureSessionHost(req: PeerSessionRequest): Promise<PeerSessionTurnExecutor> {
+    // `host` is a mutable field (not a const) so a self-heal rebuild can
+    // reassign it — the work-loop's next turn then dispatches to the LEAN
+    // host automatically.
     const host = await ensureSessionHost(withProviderContext(req));
-    return {
-      promptTurn: (text, opts) => host.promptTurn(text, undefined, undefined, undefined, opts),
-    };
+    return new PeerSessionExecutor(req, withProviderContext, host);
   },
   evictSessionHost(workspaceRoot: string, tabId: string): void {
     evictSessionHost(workspaceRoot, tabId);

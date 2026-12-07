@@ -1,0 +1,86 @@
+/**
+ * SA4E-369/445 — the session-gateway module state: the captured provider
+ * context (first-winner) and the REAL context windows learned from provider
+ * exceed_context_size_error messages.
+ */
+import { parseExceedContextWindow } from '../pi-adapter-context-probe.js';
+import { debugLog } from '../../debug-logger.js';
+import type { PeerProviderContext, PeerSessionRequest } from './types.js';
+
+/** Captured at the FIRST host creation (wirePeerSession) — first-winner. */
+let providerContext: PeerProviderContext | undefined;
+
+/**
+ * SA4E-445 — REAL context window learned from provider exceed_context_size_error
+ * messages. The provider is ground truth: probes/config can be stale or wrong
+ * (UAT: everything assumed 16384 while the server enforced 8960, so worker
+ * requests died with "11482 > 8960"). Learned values feed EVERY subsequent host
+ * (workers included), so budgets scale to the real window automatically.
+ */
+const learnedNCtx = new Map<string, number>();
+
+/** Map key for the learned-window cache (provider + model identity). */
+export function nCtxKey(providerId?: string, modelId?: string): string {
+  return `${providerId || '?'}:${modelId || '?'}`;
+}
+
+/** Record the real window parsed from a provider exceed error; returns it. */
+export function learnNCtx(
+  providerId: string | undefined,
+  modelId: string | undefined,
+  raw: string,
+): number | undefined {
+  const n = parseExceedContextWindow(raw);
+  if (!n) return undefined;
+  const key = nCtxKey(providerId, modelId);
+  if (learnedNCtx.get(key) !== n) {
+    learnedNCtx.set(key, n);
+    debugLog(`[SessionGateway] learned real nCtx=${n} for ${key} (provider exceed error)`);
+  }
+  return n;
+}
+
+/** Learned real window for a provider/model pair (undefined = not learned yet). */
+export function getLearnedNCtx(providerId?: string, modelId?: string): number | undefined {
+  return learnedNCtx.get(nCtxKey(providerId, modelId));
+}
+
+/** First-winner capture (I-1): the first host creation pins the provider context. */
+export function setProviderContext(context: PeerProviderContext): void {
+  if (providerContext) return;
+  providerContext = context;
+}
+
+/** Accessor for the active provider context (used for concurrency limit resolution). */
+export function getProviderContext(): PeerProviderContext | undefined {
+  return providerContext;
+}
+
+/** Test hook — nothing survives between suites (I-9). */
+export function resetProviderContext(): void {
+  providerContext = undefined;
+}
+
+/** Test hook — clear the learned-window cache between suites (I-9). */
+export function resetLearnedNCtx(): void {
+  learnedNCtx.clear();
+}
+
+/**
+ * SA4E-445 self-heal — learn the real window from a provider overflow and
+ * report whether it is NEWLY learned (i.e. smaller than what we had). Only a
+ * newly learned window triggers an in-place rebuild+retry; once a window is
+ * known, later overflows rethrow so the delegation retry round handles them
+ * instead of looping on the same too-big task.
+ */
+export function learnNewNCtx(req: PeerSessionRequest, raw: string): { learned?: number; isNew: boolean } {
+  try {
+    const providerId = req.providerId || providerContext?.providerId;
+    const modelId = req.configuredModelId || providerContext?.configuredModelId;
+    const prev = getLearnedNCtx(providerId, modelId);
+    const learned = learnNCtx(providerId, modelId, raw);
+    return { learned, isNew: learned !== undefined && prev !== learned };
+  } catch {
+    return { isNew: false };
+  }
+}

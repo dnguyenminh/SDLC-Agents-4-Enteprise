@@ -1,3 +1,5 @@
+import { normalizeAgentRole } from './role-normalize';
+
 export interface SkillRef {
   id: string;
   phase?: string;
@@ -17,14 +19,20 @@ export const ROLE_SKILL_IDS: Record<string, string[]> = {
 export class RoleScopeFilter {
   constructor(private readonly allowlist: Record<string, string[]> = ROLE_SKILL_IDS) {}
 
+  /** SA4E-445 item 2: role ids (`dev-agent`) resolve to their canonical key. */
+  private roleKey(role: string): string {
+    return normalizeAgentRole(role);
+  }
+
   isKnownRole(role: string): boolean {
-    return Array.isArray(this.allowlist[role]);
+    return Array.isArray(this.allowlist[this.roleKey(role)]);
   }
 
   isAllowed(role: string, skillId: string): boolean {
-    if (!this.isKnownRole(role)) return true;
+    const key = this.roleKey(role);
+    if (!Array.isArray(this.allowlist[key])) return true;
     const segments = skillId.toLowerCase().split(/[-_.\s]+/).filter(Boolean);
-    return this.allowlist[role].some((token) => segments.includes(token));
+    return this.allowlist[key].some((token) => segments.includes(token));
   }
 
   filterSkills(role: string, skills: SkillRef[]): SkillRef[] {

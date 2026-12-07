@@ -8,6 +8,7 @@ scripts/**
 docs/**
 screenshots/**
 svelte/**
+.tmp/**
 rel-test-unit.txt
 test-escape.js
 tmp-*.txt

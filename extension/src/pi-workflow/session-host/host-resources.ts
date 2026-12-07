@@ -4,28 +4,32 @@
  *  - Suppresses heavy third-party Pi extensions on small tier (<=16K) or pinned engine.
  *  - Omits redundant legacy `read_method` custom tool when enginePin is active.
  */
-import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
 import { scopedSteering } from '../../pi-agent/scoped-steering.js';
 import { getPiExtensionEntries } from '../pi-extension-runtime.js';
-import { createWorkspaceInfoTool, toSessionToolDefinition } from '../workspace-info-tool.js';
 import { buildSkeletonSections, emptySkeletonSections, type SkeletonRuntime } from '../skeleton/skeleton-wiring.js';
 import type { SkeletonSections } from '../skeleton/skeleton-types.js';
-import { createReadMethodTool } from '../skeleton/read-method-tool.js';
 import { applyCompressedAgentsFiles, applyScopedSkills, failOpenOverride } from './overrides.js';
 import { capBaseAgentsFiles, computeMaxBaseAgentsTokens } from './agents-files-cap.js';
+import {
+  capCoordinatorProjectContext,
+  coordinatorContextPathChars,
+  coordinatorProjectContextTokenBudget,
+} from './small-tier-coordinator-context.js';
 import { applyEngineContextFilesOverride, type EngineSessionContext, type EngineVirtualContextFile } from './engine-context.js';
-import { createSessionEvictionExtension, resolveEffectiveHistoryBudget } from './session-eviction-hook.js';
-import { createSmallContextPayloadExtension, SMALL_PAYLOAD_CONTEXT_LIMIT } from './payload-max-tokens-floor.js';
-import { buildSandboxExecTool, wrapWriteToolsWithStagedPatch } from './engine-safe-tools.js';
+import { preflightProjectContext, sliceToSecurityLines } from './worker-context-preflight.js';
+import { LEAF_WORKER_PREAMBLE } from '../peer/leaf-worker-prompt.js';
+import { COORDINATOR_16K_PREAMBLE, isSmallTierCoordinator } from '../peer/small-tier-coordinator-prompt.js';
+import type { JudgeModels } from '../economizer/judge-runner.js';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
+import { hostExtensionFactories } from './host-loader-extensions.js';
 
 type PiCoding = typeof import('@earendil-works/pi-coding-agent');
 
-/** True when enginePin is active (either durable run or pinned snapshot session). */
-export function isEnginePinActive(pin: EngineSessionPin | undefined): boolean {
-  return Boolean(pin?.runId || (pin?.sessionId && pin?.indexSnapshotId));
-}
+import { isEnginePinActive } from './host-engine-pin.js';
+export { isEnginePinActive } from './host-engine-pin.js';
+export { buildHostCustomTools } from './host-custom-tools.js';
+export type { HostCustomToolsParams } from './host-custom-tools.js';
 
 /** DEFECT-LIVE-02: suppress heavy third-party Pi extensions on small tier or pinned engine. */
 export function shouldSuppressHeavyExtensions(tierSmall: boolean, pin: EngineSessionPin | undefined): boolean {
@@ -39,6 +43,12 @@ export async function resolveHostSkeletonSections(
   staticBudget: number,
   engineCtx: EngineSessionContext,
 ): Promise<SkeletonSections> {
+  // SA4E-445: a non-positive budget means "no skeleton" — return empty WITHOUT
+  // consulting the provider (which has a functional-map floor and would still
+  // emit ~2.7K tokens, overflowing the real 8960 window). Workers on <=16K use this.
+  if (staticBudget <= 0) {
+    return emptySkeletonSections();
+  }
   if (engineCtx.pin && engineCtx.contextFiles.length > 0) {
     return emptySkeletonSections();
   }
@@ -65,6 +75,10 @@ export interface HostResourceLoaderParams {
   dropSteeringEscalated?: boolean;
   /** Model output token ceiling for small-context payload floor (DEFECT-CHAT16K-08). */
   modelMaxTokens?: number;
+  /** The pi-ai models collection — the judge runs on the session's own provider. */
+  judgeModels?: JudgeModels;
+  /** The model the judge uses for its one-shot verdict. */
+  judgeModel?: { id: string; cost?: { input: number; output: number; cacheRead: number; cacheWrite: number } };
 }
 
 function buildLoaderOverrides(p: HostResourceLoaderParams) {
@@ -82,10 +96,26 @@ function buildLoaderOverrides(p: HostResourceLoaderParams) {
   };
 }
 
+/**
+ * The custom PREAMBLE of this host (the Pi SDK drops the `tools` / `rules` /
+ * `docs` sections when a custom preamble is set).
+ *
+ * SA4E-445 Z1: a small-tier peer worker gets `LEAF_WORKER_PREAMBLE`.
+ * SA4E-445 Vòng 6 (Trụ cột 3): the small-tier COORDINATOR gets
+ * `COORDINATOR_16K_PREAMBLE` (the 16K coordinator paid 4.083 chars for the
+ * SDK default sections it never reads).
+ */
+function hostPreamble(p: HostResourceLoaderParams): string | undefined {
+  if (p.opts.isPeerWorker === true && p.tierSmall) return LEAF_WORKER_PREAMBLE;
+  if (isSmallTierCoordinator(p.opts, p.tierSmall)) return COORDINATOR_16K_PREAMBLE;
+  return undefined;
+}
+
 /** Builds DefaultResourceLoader with clean extension isolation on small/pinned sessions. */
 export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoaderParams): unknown {
   if (p.opts.resourceLoader) return p.opts.resourceLoader;
   const suppressHeavy = shouldSuppressHeavyExtensions(p.tierSmall, p.engineCtx.pin);
+  const preamble = hostPreamble(p);
   return new piCoding.DefaultResourceLoader({
     cwd: p.opts.workspaceRoot,
     agentDir: p.agentDir,
@@ -93,20 +123,9 @@ export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoade
     additionalExtensionPaths: suppressHeavy ? [] : getPiExtensionEntries(p.opts.workspaceRoot),
     ...(suppressHeavy ? { noExtensions: true } : {}),
     ...(p.tierSmall ? { noPromptTemplates: true, noThemes: true } : {}),
+    ...(preamble ? { systemPrompt: preamble } : {}),
     appendSystemPrompt: [p.workspacePrompt],
-    extensionFactories: [
-      ...(p.peerExtensionFactories as never[]),
-      createSessionEvictionExtension({
-        historyBudgetTokens: resolveEffectiveHistoryBudget(p.budget),
-        nCtx: p.budget.nCtx,
-      }),
-      ...(p.budget.nCtx <= SMALL_PAYLOAD_CONTEXT_LIMIT
-        ? [createSmallContextPayloadExtension({
-            contextWindow: p.budget.nCtx,
-            modelMaxTokens: p.modelMaxTokens ?? Math.max(p.budget.reserveOutput, Math.floor(p.budget.nCtx * 0.25)),
-          })]
-        : []),
-    ],
+    extensionFactories: hostExtensionFactories(p, preamble) as never[],
     ...(buildLoaderOverrides(p) as Record<string, unknown>),
   });
 }
@@ -116,10 +135,42 @@ export function composeAgentsFiles<T extends { path: string; content: string }>(
   base: { agentsFiles: T[] },
   p: HostResourceLoaderParams,
 ): { agentsFiles: T[] } {
-  const compressed = applyCompressedAgentsFiles(base, p.finalCompress);
+  // SA4E-445: workers get the security-lines slice on the REAL prompt path (not only the gate measurement).
+  const sliced = p.opts.isPeerWorker ? { agentsFiles: sliceToSecurityLines(base.agentsFiles) } : base;
+  const compressed = applyCompressedAgentsFiles(sliced, p.finalCompress);
   const capped = applyBaseAgentsCap(compressed, p);
-  const withSkeleton = p.skeletonRuntime.injector.agentsFileOverride(p.sections, p.finalCompress)(capped);
-  return applyEngineContextFilesOverride(p.engineFiles, p.finalCompress)(withSkeleton);
+  // SA4E-445 Vòng 6 (Trụ cột 3): the 16K coordinator ALSO caps its project_context.
+  const coordinatorCapped = applyCoordinatorProjectContextCap(capped, p);
+  const withSkeleton = p.skeletonRuntime.injector.agentsFileOverride(p.sections, p.finalCompress)(coordinatorCapped);
+  const final = applyEngineContextFilesOverride(p.engineFiles, p.finalCompress)(withSkeleton);
+  const paths = new Set(base.agentsFiles.map((f) => f.path));
+  const ctx = { nCtx: p.budget.nCtx, workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens ?? 0 };
+  const guarded = preflightProjectContext(final.agentsFiles, paths, ctx); // 85% n_ctx guard
+  return guarded === final.agentsFiles ? final : { agentsFiles: guarded };
+}
+
+/**
+ * SA4E-445 Vòng 6 (Trụ cột 3): the 16K coordinator's TOTAL static sections must
+ * stay <= 3.000 chars — the `project_context` (the workspace `AGENTS.md`) is the
+ * remaining bulk after the slim preamble + the slim prompt (7.585 chars live).
+ *
+ * The cap runs AFTER the base cap and BEFORE the skeleton injection, so the
+ * `engine://…` virtual files are never touched. A peer worker / a phase-scoped
+ * host / a bigger window keeps the base path BYTE-FOR-BYTE.
+ */
+function applyCoordinatorProjectContextCap<T extends { path: string; content: string }>(
+  input: { agentsFiles: T[] },
+  p: HostResourceLoaderParams,
+): { agentsFiles: T[] } {
+  if (!isSmallTierCoordinator(p.opts, p.tierSmall)) return input;
+  const budget = coordinatorProjectContextTokenBudget({
+    preambleChars: (hostPreamble(p) ?? '').length,
+    promptChars: p.workspacePrompt.length,
+    cwdChars: p.opts.workspaceRoot.replace(/\\/g, '/').length + 13,
+    projectPathChars: coordinatorContextPathChars(input.agentsFiles),
+  });
+  const next = capCoordinatorProjectContext(input.agentsFiles, budget);
+  return next === input.agentsFiles ? input : { agentsFiles: next };
 }
 
 function applyBaseAgentsCap<T extends { path: string; content: string }>(
@@ -138,35 +189,3 @@ function applyBaseAgentsCap<T extends { path: string; content: string }>(
   return next === input.agentsFiles ? input : { agentsFiles: next };
 }
 
-export interface HostCustomToolsParams {
-  opts: SessionHostOptions;
-  skeletonRuntime: SkeletonRuntime;
-  bridgeTools: AgentTool[];
-  peerToolDefs: unknown[];
-  getEnginePin: () => EngineSessionPin | undefined;
-}
-
-/** Assembles session customTools; omits legacy read_method & legacy mapProvider when enginePin is active. */
-export function buildHostCustomTools(piCoding: PiCoding, p: HostCustomToolsParams): unknown[] {
-  const engineActive = isEnginePinActive(p.getEnginePin());
-  const readMethodTools = engineActive
-    ? []
-    : [toSessionToolDefinition(createReadMethodTool(p.opts.workspaceRoot, p.skeletonRuntime.locator, p.skeletonRuntime.checker))];
-  return [
-    toSessionToolDefinition(createWorkspaceInfoTool(p.opts.workspaceRoot, engineActive ? undefined : p.skeletonRuntime.mapProvider)),
-    ...readMethodTools,
-    ...p.bridgeTools.map((t) => ({
-      ...toSessionToolDefinition(t as unknown as AgentTool),
-      promptSnippet: undefined,
-      promptGuidelines: undefined,
-    })),
-    ...p.peerToolDefs,
-    ...wrapWriteToolsWithStagedPatch(piCoding, {
-      workspaceRoot: p.opts.workspaceRoot,
-      engineSessionConfig: p.opts.engineSessionConfig,
-      getEnginePin: p.getEnginePin,
-      patchApprovalGate: p.opts.patchApprovalGate,
-    }),
-    buildSandboxExecTool({ engineSessionConfig: p.opts.engineSessionConfig, getEnginePin: p.getEnginePin }),
-  ];
-}

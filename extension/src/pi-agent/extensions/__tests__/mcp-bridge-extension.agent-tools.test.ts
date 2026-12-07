@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fc from 'fast-check';
 import { createExecuteHandler, TOOLS, bridgeRequiresApproval, buildMcpBridgeAgentTools } from '../mcp-bridge-extension';
-import { TOOL_ALLOWLIST, FIND_TOOL_NAME, isDiscoveryTool } from '../tool-definitions';
+import { TOOL_ALLOWLIST, FIND_TOOL_NAME, isDiscoveryTool, stripAutoPinnedSchemaFields } from '../tool-definitions';
 import type { McpBridge } from '../../../mcp/mcp-bridge';
 import { McpToolTimeoutError } from '../../../mcp/mcp-bridge';
 import { McpServerNotRunningError } from '../../../types/server-types';
@@ -17,7 +17,7 @@ import { asTools } from './mcp-bridge-extension.helpers';
 // execute_dynamic_tool TOGETHER (6 tools). AC-3 asserts target the BUILT
 // registry — never allowlist name strings (DISCOVERY_TOOLS trap).
 describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
-  const CONCRETE = ['jira_get_issue', 'mem_search', 'mem_ingest', 'code_search'];
+  const CONCRETE = ['jira_get_issue', 'mem_search', 'mem_ingest', 'code_search', 'get_curated_context'];
   const PAIR = ['find_tools', 'execute_dynamic_tool'];
   let mockBridge: McpBridge;
 
@@ -25,29 +25,29 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     mockBridge = { callTool: vi.fn() } as any;
   });
 
-  it('default build returns exactly the 4 concrete tools (pair absent)', () => {
+  it('default build returns exactly the 5 concrete tools (pair absent)', () => {
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge));
-    expect(tools).toHaveLength(4);
+    expect(tools).toHaveLength(5);
     expect(tools.map((t) => t.name).sort())
-      .toEqual(['code_search', 'jira_get_issue', 'mem_ingest', 'mem_search']);
+      .toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_ingest', 'mem_search']);
     for (const name of PAIR) expect(tools.map((t) => t.name)).not.toContain(name);
   });
 
-  it('opt-in === true adds the pair TOGETHER (6 tools); non-true values stay at 4', () => {
+  it('opt-in === true adds the pair TOGETHER (7 tools); non-true values stay at 5', () => {
     const opted = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: true }));
-    expect(opted).toHaveLength(6);
+    expect(opted).toHaveLength(7);
     for (const name of PAIR) expect(opted.map((t) => t.name)).toContain(name);
     for (const notTrue of [false, 0, undefined]) {
       const names = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: notTrue as never }))
         .map((t) => t.name);
       for (const name of PAIR) expect(names).not.toContain(name);
-      expect(names).toHaveLength(4);
+      expect(names).toHaveLength(5);
     }
   });
 
   it('AgentTool shape with schema passthrough (same reference) from TOOLS', () => {
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: true }));
-    expect(tools).toHaveLength(6);
+    expect(tools).toHaveLength(7);
     for (const tool of tools) {
       const def = TOOLS.find((t) => t.name === tool.name)!;
       expect(def).toBeDefined();
@@ -59,12 +59,14 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     expect(tools.find((t) => t.name === 'find_tools')?.label).toBe('Find Tools');
   });
 
-  it('isDiscoveryTool covers exactly the pair; TOOL_ALLOWLIST has 4 legacy + 5 core engine tools (SEC condition 1)', () => {
+  it('isDiscoveryTool covers exactly the pair; TOOL_ALLOWLIST has 6 legacy + 5 core engine tools (SEC condition 1)', () => {
     expect(isDiscoveryTool('find_tools')).toBe(true);
     expect(isDiscoveryTool('execute_dynamic_tool')).toBe(true);
     expect(isDiscoveryTool('code_search')).toBe(false);
     expect(FIND_TOOL_NAME).toBe('find_tools');
-    expect(TOOL_ALLOWLIST.size).toBe(9);
+    // SA4E-445 v2.11: +get_module_context (read-only module context pipeline).
+    expect(TOOL_ALLOWLIST.size).toBe(11);
+    expect(TOOL_ALLOWLIST.has('get_module_context')).toBe(true);
     expect(TOOL_ALLOWLIST.has('find_tools')).toBe(false);
     expect(TOOL_ALLOWLIST.has('execute_dynamic_tool')).toBe(false);
   });
@@ -72,6 +74,52 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
   it('find_tools approval is false (read-only discovery); execute_dynamic_tool keeps approval', () => {
     expect(bridgeRequiresApproval('find_tools')).toBe(false);
     expect(bridgeRequiresApproval('execute_dynamic_tool')).toBe(true);
+  });
+
+  // SA4E-445: the extension injects the model's context window into
+  // read_code_block so the backend scales its read window (resolveMaxReadLines).
+  describe('SA4E-445 context_length auto-injection', () => {
+    const blockSchema = {
+      type: 'object',
+      properties: {
+        file_path: { type: 'string' },
+        start_line: { type: 'number' },
+        end_line: { type: 'number' },
+        session_id: { type: 'string' },
+        index_snapshot_id: { type: 'string' },
+      },
+      required: ['file_path', 'start_line', 'end_line'],
+    };
+
+    it('injects context_length from BridgeOptions.contextLength', async () => {
+      const callTool = vi.fn().mockResolvedValue('ok');
+      const bridge = { callTool } as unknown as McpBridge;
+      const handler = createExecuteHandler(bridge, 'read_code_block', blockSchema, {
+        getEnginePin: () => ({ sessionId: 's1', indexSnapshotId: 'snap1' }) as never,
+        contextLength: 16384,
+      });
+      await handler('id-cl1', { file_path: 'src/a.ts', start_line: 1, end_line: 120 });
+      const args = callTool.mock.calls[0][1] as Record<string, unknown>;
+      expect(args.context_length).toBe(16384);
+      expect(args.session_id).toBe('s1');
+      expect(args.index_snapshot_id).toBe('snap1');
+    });
+
+    it('does not override a model-supplied context_length', async () => {
+      const callTool = vi.fn().mockResolvedValue('ok');
+      const bridge = { callTool } as unknown as McpBridge;
+      const handler = createExecuteHandler(bridge, 'read_code_block', blockSchema, {
+        getEnginePin: () => ({ sessionId: 's1', indexSnapshotId: 'snap1' }) as never,
+        contextLength: 16384,
+      });
+      await handler('id-cl2', { file_path: 'src/a.ts', start_line: 1, end_line: 120, context_length: 999999 });
+      expect((callTool.mock.calls[0][1] as Record<string, unknown>).context_length).toBe(999999);
+    });
+
+    it('hides context_length from the model-visible schema', () => {
+      const stripped = stripAutoPinnedSchemaFields(blockSchema);
+      expect(stripped.properties).not.toHaveProperty('context_length');
+    });
   });
 
   it('find_tools executes via bridge.callTool; missing query fails validation (EC-8)', async () => {
@@ -109,15 +157,17 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     expect(mockBridge.callTool).not.toHaveBeenCalled();
   });
 
-  // SECURITY-REVIEW condition 2 (L-3/EC-9): Req-5 names are DENIED as chained
-  // targets today (∉ TOOL_ALLOWLIST) — locks the fail-closed default.
-  it('EC-9: opted-in dynamic call with Req-5 targets → chaining_denied (fail-closed)', async () => {
+  // SECURITY-REVIEW condition 2 (L-3/EC-9): names NOT in TOOL_ALLOWLIST are
+  // DENIED as chained targets — locks the fail-closed default.
+  // (`get_curated_context` IS allowlisted since SA4E-420, so it is no longer
+  // a denied target — it is a first-class bridge tool.)
+  it('EC-9: opted-in dynamic call with non-allowlisted targets → chaining_denied (fail-closed)', async () => {
     const audit = vi.fn();
     const handler = createExecuteHandler(
       mockBridge, 'execute_dynamic_tool', { required: ['tool_name'] },
       { allowDynamicChaining: true, auditLog: audit },
     );
-    for (const target of ['stream_write_file', 'drawio_export_png', 'get_curated_context', 'orchestration_status', 'embed_image']) {
+    for (const target of ['stream_write_file', 'drawio_export_png', 'orchestration_status', 'embed_image']) {
       const denied = await handler('id-ec9', { tool_name: target, arguments: {} });
       expect(denied.content[0].text).toBe(`Dynamic tool chaining denied: '${target}' is not allowlisted`);
       expect(denied.details).toMatchObject({
@@ -192,7 +242,7 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
         for (const name of CONCRETE) expect(names).toContain(name);
         // Pair travels together: both present iff opt-in === true.
         for (const name of PAIR) expect(names.includes(name)).toBe(allowDynamicChaining === true);
-        expect(built).toHaveLength(allowDynamicChaining === true ? 6 : 4);
+        expect(built).toHaveLength(allowDynamicChaining === true ? 7 : 5);
         expect(new Set(names).size).toBe(names.length); // unique (BR-1)
         expect(callTool).not.toHaveBeenCalled(); // 0 network during build (N-6)
       }),

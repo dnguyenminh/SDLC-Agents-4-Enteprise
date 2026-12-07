@@ -59,6 +59,11 @@ export class PegValue {
  * the map. Keys include the leading '@' (e.g. '@upper'); callers rebuild that canonical key.
  */
 export class PegaBuiltinFunctions {
+  /**
+   * Keys are stored LOWERCASE on purpose — the lookup normalizes the caller's
+   * name with `toLowerCase()`, so the two sides must agree (Pega resolves
+   * builtin names case-insensitively).
+   */
   private static whitelist = new Map<string, (args: PegValue[]) => PegValue>([
     ['@round', (args) => {
       const n = args[0].number;
@@ -68,33 +73,38 @@ export class PegaBuiltinFunctions {
     }],
     ['@upper', (args) => PegValue.text(args[0].text.toUpperCase())],
     ['@lower', (args) => PegValue.text(args[0].text.toLowerCase())],
-    ['@CurrentDate', () => PegValue.text(new Date().toISOString())],
-    ['@If', (args) => args[0].boolean ? args[1] : args[2]],
-    ['@IsNull', (args) => PegValue.bool(args[0].type === 'Null')],
-    ['@Length', (args) => PegValue.number(args[0].text.length)],
-    ['@Concat', (args) => PegValue.text(args.map(a => a.text).join(''))],
-    ['@Substring', (args) => {
+    ['@currentdate', () => PegValue.text(new Date().toISOString())],
+    ['@if', (args) => args[0].boolean ? args[1] : args[2]],
+    ['@isnull', (args) => PegValue.bool(args[0].type === 'Null')],
+    ['@length', (args) => PegValue.number(args[0].text.length)],
+    ['@concat', (args) => PegValue.text(args.map(a => a.text).join(''))],
+    ['@substring', (args) => {
       const s = args[0].text;
       const start = args[1].number;
       const len = args.length > 2 ? args[2].number : s.length;
       return PegValue.text(s.substring(start, start + len));
     }],
-    ['@Index', (args) => PegValue.number(args[0].text.indexOf(args[1].text))],
+    ['@index', (args) => PegValue.number(args[0].text.indexOf(args[1].text))],
   ]);
 
-  /** True if a function name (with leading '@') is whitelisted. */
+  /**
+   * True if a function name (with leading '@') is whitelisted.
+   * SA4E-445 worker review (tab `72549e68`): Pega resolves builtin names
+   * CASE-INSENSITIVELY (`@if` ≡ `@IF` ≡ `@If`), so the lookup must normalize —
+   * the Map keys carry their original casing but never match any other casing.
+   */
   static isWhitelisted(name: string): boolean {
-    return this.whitelist.has(name);
+    return this.whitelist.has(name.toLowerCase());
   }
 
   /**
    * Invoke a whitelisted builtin.
-   * @param name Canonical function key (with leading '@')
+   * @param name Canonical function key (with leading '@'); case-insensitive
    * @param args Evaluated argument values
    * @throws PegExpressionError if the function is not whitelisted
    */
   static call(name: string, args: PegValue[]): PegValue {
-    const fn = this.whitelist.get(name);
+    const fn = this.whitelist.get(name.toLowerCase());
     if (!fn) {
       throw new PegExpressionError("Function '" + name + "' is not in whitelist", 'FUNCTION_NOT_ALLOWED', 0, 0);
     }

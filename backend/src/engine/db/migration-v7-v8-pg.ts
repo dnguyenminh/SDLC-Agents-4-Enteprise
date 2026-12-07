@@ -36,6 +36,9 @@ export const V7_V8_PG_DDL: readonly string[] = [
   `CREATE OR REPLACE FUNCTION fn_16k_aevent_run_seq() RETURNS TRIGGER AS $$
    BEGIN
      IF NEW.run_seq IS NULL THEN
+       -- SA4E-445: serialize per-run allocation (two concurrent inserts would
+       -- otherwise read the same MAX(run_seq) and violate the unique index).
+       PERFORM pg_advisory_xact_lock(hashtext(NEW.agent_run_id));
        SELECT COALESCE(MAX(run_seq), 0) + 1 INTO NEW.run_seq
        FROM agent_event WHERE agent_run_id = NEW.agent_run_id;
      END IF;

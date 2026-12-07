@@ -17,6 +17,17 @@ import { setupTestDb } from './graph-services.fixtures.js';
 
 let db: SqliteAdapter;
 
+/**
+ * FileResolver loads `indexedFiles` asynchronously in its constructor, so a
+ * resolver must be awaited (`ready()`) before `resolveFile()` is called —
+ * same contract as production `tools/dependency-tools.ts`.
+ */
+async function makeFileResolver(): Promise<FileResolver> {
+  const resolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+  await resolver.ready();
+  return resolver;
+}
+
 export function registerResolverCases(): void {
   describe('SymbolResolver', () => {
     before(async () => { db = await setupTestDb(); });
@@ -119,27 +130,27 @@ export function registerResolverCases(): void {
     before(async () => { db = await setupTestDb(); });
     after(async () => { await db.disconnect(); });
 
-    it('resolves exact relative path', () => {
-      const resolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('resolves exact relative path', async () => {
+      const resolver = await makeFileResolver();
       const result = resolver.resolveFile('src/service.ts');
       assert.equal(result, 'src/service.ts');
     });
 
-    it('returns null for non-indexed file', () => {
-      const resolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('returns null for non-indexed file', async () => {
+      const resolver = await makeFileResolver();
       const result = resolver.resolveFile('src/nonexistent.ts');
       assert.equal(result, null);
     });
 
-    it('identifies external modules', () => {
-      const resolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('identifies external modules', async () => {
+      const resolver = await makeFileResolver();
       assert.equal(resolver.isExternal('fs'), true);
       assert.equal(resolver.isExternal('path'), true);
       assert.equal(resolver.isExternal('lodash'), true);
     });
 
-    it('identifies relative imports as non-external', () => {
-      const resolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('identifies relative imports as non-external', async () => {
+      const resolver = await makeFileResolver();
       assert.equal(resolver.isExternal('./service'), false);
     });
   });

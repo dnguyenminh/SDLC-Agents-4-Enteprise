@@ -21,13 +21,24 @@ import { setupTestDb } from './graph-services.fixtures.js';
 
 let db: SqliteAdapter;
 
+/**
+ * FileResolver loads `indexedFiles` asynchronously in its constructor, so a
+ * resolver must be awaited (`ready()`) before it is handed to
+ * DependencyGraphService — same contract as production `tools/dependency-tools.ts`.
+ */
+async function makeFileResolver(): Promise<FileResolver> {
+  const resolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+  await resolver.ready();
+  return resolver;
+}
+
 export function registerAnalysisCases(): void {
   describe('DependencyGraphService', () => {
     before(async () => { db = await setupTestDb(); });
     after(async () => { await db.disconnect(); });
 
-    it('finds outgoing dependencies', () => {
-      const fileResolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('finds outgoing dependencies', async () => {
+      const fileResolver = await makeFileResolver();
       const service = new DependencyGraphService(new SqliteDbAdapter(db), fileResolver, 'test_proj');
 
       const result = service.query('src/service.ts', 'outgoing', 1, false, 50);
@@ -35,16 +46,16 @@ export function registerAnalysisCases(): void {
       assert.ok(result.results.length >= 0); // May not resolve relative imports without full path
     });
 
-    it('returns empty for non-indexed file', () => {
-      const fileResolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('returns empty for non-indexed file', async () => {
+      const fileResolver = await makeFileResolver();
       const service = new DependencyGraphService(new SqliteDbAdapter(db), fileResolver, 'test_proj');
 
       const result = service.query('nonexistent.ts', 'outgoing', 1, false, 50);
       assert.equal(result.results.length, 0);
     });
 
-    it('clamps depth to max 5', () => {
-      const fileResolver = new FileResolver(new SqliteDbAdapter(db), '/project', 'test_proj');
+    it('clamps depth to max 5', async () => {
+      const fileResolver = await makeFileResolver();
       const service = new DependencyGraphService(new SqliteDbAdapter(db), fileResolver, 'test_proj');
 
       const result = service.query('src/service.ts', 'outgoing', 10, false, 50);

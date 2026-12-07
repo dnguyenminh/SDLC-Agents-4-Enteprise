@@ -2,8 +2,7 @@
  * Tool definitions for Pi Extensions MCP bridge
  * Defines schemas and metadata for tools exposed to Pi agent
  */
-
-import { CORE_ENGINE_TOOLS } from '../tool-loadout';
+import { CORE_ENGINE_TOOLS, SMALL_TIER_CODE_INTEL_TOOLS, SMALL_TIER_CODE_INTEL_TOOL_SET } from '../tool-loadout';
 
 export interface ToolDefinition {
   name: string;
@@ -19,9 +18,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Fetch a Jira issue by key',
     parameters: {
       type: 'object',
-      properties: {
-        issue_key: { type: 'string', description: 'Jira issue key' },
-      },
+      properties: { issue_key: { type: 'string', description: 'Jira issue key' } },
       required: ['issue_key'],
     },
   },
@@ -31,10 +28,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Search knowledge base memory',
     parameters: {
       type: 'object',
-      properties: {
-        query: { type: 'string' },
-        limit: { type: 'number' },
-      },
+      properties: { query: { type: 'string' }, limit: { type: 'number' } },
       required: ['query'],
     },
   },
@@ -44,24 +38,27 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Ingest knowledge into memory',
     parameters: {
       type: 'object',
-      properties: {
-        content: { type: 'string' },
-        type: { type: 'string' },
-        tags: { type: 'string' },
-      },
+      properties: { content: { type: 'string' }, type: { type: 'string' }, tags: { type: 'string' } },
       required: ['content'],
     },
   },
   {
     name: 'code_search',
     label: 'Code Search',
-    description: 'Search code symbols',
+    description: 'Search DECLARED symbol names (functions/classes/interfaces) via FTS5. Does not search usages, imports or string literals - use grep for those.',
     parameters: {
       type: 'object',
-      properties: {
-        query: { type: 'string' },
-        limit: { type: 'number' },
-      },
+      properties: { query: { type: 'string' }, limit: { type: 'number' } },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'get_curated_context',
+    label: 'Get Curated Context',
+    description: 'Semantic curated context combining code symbols, knowledge base memory, and graph',
+    parameters: {
+      type: 'object',
+      properties: { query: { type: 'string' }, max_tokens: { type: 'number' }, top_k: { type: 'number' } },
       required: ['query'],
     },
   },
@@ -86,30 +83,22 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Execute dynamic tool via MCP wrapper',
     parameters: {
       type: 'object',
-      properties: {
-        tool_name: { type: 'string' },
-        arguments: { type: 'object' },
-      },
+      properties: { tool_name: { type: 'string' }, arguments: { type: 'object' } },
       required: ['tool_name'],
     },
   },
 ];
 
-/**
- * Validate tool parameters against schema (hardened per SEC-324-03).
- * Enforces required-field presence, object shape, and per-field length caps
- * so a compromised tool output cannot smuggle oversized payloads through.
- */
+export const MAX_STRING_PARAM_LENGTH = 4000;
+
+/** Validate tool parameters against schema (hardened per SEC-324-03). */
 export function validateParams(schema: any, params: Record<string, unknown>): { valid: boolean; error?: string } {
   try {
     if (typeof params !== "object" || params === null || Array.isArray(params)) {
       return { valid: false, error: "params must be an object" };
     }
-    const required = schema.required || [];
-    for (const field of required) {
-      if (!(field in params)) {
-        return { valid: false, error: `Missing required field: ${field}` };
-      }
+    for (const field of schema.required || []) {
+      if (!(field in params)) return { valid: false, error: `Missing required field: ${field}` };
     }
     for (const [key, value] of Object.entries(params)) {
       if (typeof value === "string" && value.length > MAX_STRING_PARAM_LENGTH) {
@@ -122,30 +111,23 @@ export function validateParams(schema: any, params: Record<string, unknown>): { 
   }
 }
 
-/**
- * SEC-324-03 — bridge allowlist. Only these concrete tools may be exposed
- * to the Pi agent without an explicit dynamic-chaining opt-in.
- * `execute_dynamic_tool` is deliberately absent (deny by default).
- */
 export const DYNAMIC_TOOL_NAME = "execute_dynamic_tool";
-
-/** SEC-324-03 — discovery pair gate. `find_tools` travels together with
- * `execute_dynamic_tool`: both are denied by default, emitted only on the
- * explicit `allowDynamicChaining === true` opt-in. */
 export const FIND_TOOL_NAME = "find_tools";
 
-/** True when the tool is part of the gated discovery pair
- * (`find_tools` + `execute_dynamic_tool`). */
+/** True when the tool is part of the gated discovery pair. */
 export function isDiscoveryTool(toolName: string): boolean {
   return toolName === FIND_TOOL_NAME || toolName === DYNAMIC_TOOL_NAME;
 }
 
-/** Concrete tools allowed on the Pi→MCP bridge path (includes SA4E-420 core engine tools). */
+/** Concrete tools allowed on the Pi->MCP bridge path (includes SA4E-420 core engine tools). */
 export const TOOL_ALLOWLIST: ReadonlySet<string> = new Set([
   "jira_get_issue",
   "mem_search",
   "mem_ingest",
   "code_search",
+  "get_curated_context",
+  // SA4E-445 v2.11: read-only 3-tier module context pipeline (locate + graph + KB cards).
+  "get_module_context",
   ...CORE_ENGINE_TOOLS,
 ]);
 
@@ -156,21 +138,28 @@ export function isCoreEngineTool(toolName: string): boolean {
   return CORE_ENGINE_TOOL_SET.has(toolName);
 }
 
-/** Per-string-field cap enforced by validateParams (prompt-injection hygiene). */
-export const MAX_STRING_PARAM_LENGTH = 4000;
+/** 16K small-tier code intelligence tools allowed across MCP bridge. */
+export { SMALL_TIER_CODE_INTEL_TOOLS };
+
+/**
+ * True when tool belongs to small tier non-negotiable tools or discovery pair.
+ * SA4E-445 v2.11: reads the canonical set (SMALL_TIER_CODE_INTEL_TOOL_SET) instead
+ * of a duplicated literal list — a new small-tier tool must be registered in ONE
+ * place (tool-loadout.ts), otherwise it is silently stripped on the 16K tier.
+ */
+export function isSmallTierBridgeTool(toolName: string): boolean {
+  return isCoreEngineTool(toolName) || isDiscoveryTool(toolName) ||
+    SMALL_TIER_CODE_INTEL_TOOL_SET.has(toolName);
+}
 
 /** True when the tool may be bridged without the dynamic-chaining opt-in. */
 export function isAllowedBridgeTool(toolName: string): boolean {
   return TOOL_ALLOWLIST.has(toolName);
 }
 
-const AUTO_PINNED_SCHEMA_FIELDS = new Set(['session_id', 'index_snapshot_id']);
+const AUTO_PINNED_SCHEMA_FIELDS = new Set(['session_id', 'index_snapshot_id', 'context_length']);
 
-/**
- * DEFECT-LIVE-05 (SA4E-420): clone a core engine tool's JSON Schema without
- * auto-injected `session_id` / `index_snapshot_id` so the LLM calls the tool
- * without tripping over missing required pin parameters. Non-mutating.
- */
+/** DEFECT-LIVE-05 (SA4E-420): clone schema without auto-injected pin fields. */
 export function stripAutoPinnedSchemaFields(schema: Record<string, unknown>): Record<string, unknown> {
   const cloned: Record<string, unknown> = { ...schema };
   if (Array.isArray(schema.required)) {

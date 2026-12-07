@@ -18,7 +18,7 @@ import { resolveMaxTokensFromEngine, sendContextUpdateMessage } from "./context-
  * registry first, probe meta.n_ctx fallback, 128000 only as last resort).
  * Sends tab:contextUpdate to webview (which chat-tabsync.js handleContextUpdate handles).
  */
-export function updateContextUsageAfterTurn(deps: ContextUsageDeps): void {
+export async function updateContextUsageAfterTurn(deps: ContextUsageDeps): Promise<void> {
   try {
     const engine = deps.peekEngine();
     if (!engine) return;
@@ -32,7 +32,7 @@ export function updateContextUsageAfterTurn(deps: ContextUsageDeps): void {
 
     // Send tab:contextUpdate with breakdown
     let payload = deps.getTracker().getUsagePayload(tabId);
-    payload = compactIfThreshold(deps, tabId, messages, payload);
+    payload = await compactIfThreshold(deps, tabId, messages, payload);
 
     debugLog(`[ChatPanel] context payload: total=${payload.total.tokens}, conv=${payload.conversation.tokens}, mcp=${payload.mcpTools.tokens}, steer=${payload.steering.tokens}`);
     sendContextUpdateMessage(deps.sendToWebview, tabId, payload);
@@ -99,7 +99,7 @@ function countTurnSteeringOnce(deps: ContextUsageDeps, tabId: string): void {
 }
 
 /** SA4E-339: Auto-trigger compaction when context usage reaches threshold (TDD F-1 refetch). */
-function compactIfThreshold(deps: ContextUsageDeps, tabId: string, messages: any[], payload: ContextUsagePayload): ContextUsagePayload {
+async function compactIfThreshold(deps: ContextUsageDeps, tabId: string, messages: any[], payload: ContextUsagePayload): Promise<ContextUsagePayload> {
   const usageFraction = normalizeUsageToFraction(payload.total.percentage);
 
   // Guard for small-context models: avoid aggressive compaction loops
@@ -115,16 +115,18 @@ function compactIfThreshold(deps: ContextUsageDeps, tabId: string, messages: any
     messages.length > messageThreshold
   ) {
     debugLog(`[ChatPanel] Triggering auto-compaction: usageFraction=${usageFraction}, maxTokens=${maxTokens}, messages=${messages.length}`);
-    applyCompactionAndRecount(deps, tabId, payload.maxTokens, usageFraction, messages);
+    await applyCompactionAndRecount(deps, tabId, payload.maxTokens, usageFraction, messages);
     // Refetch payload after recount (TDD F-1)
     return deps.getTracker().getUsagePayload(tabId);
   }
   return payload;
 }
 
-function applyCompactionAndRecount(deps: ContextUsageDeps, tabId: string, maxTokens: number, usageFraction: number, messages: any[]): void {
+async function applyCompactionAndRecount(deps: ContextUsageDeps, tabId: string, maxTokens: number, usageFraction: number, messages: any[]): Promise<void> {
+  // SA4E-445: scope the KB ingest of compacted history to THIS tab.
+  (deps.getCompactor() as any).setSessionId?.(tabId);
   const session = buildCompactableSession(maxTokens, usageFraction, messages);
-  const compResult = deps.getCompactor().compact(session);
+  const compResult = await deps.getCompactor().compact(session);
   if (compResult.action === "compact" && compResult.session.messages.length > 0) {
     if (typeof (deps.peekEngine() as any).setChatHistory === "function") {
       (deps.peekEngine() as any).setChatHistory(compResult.session.messages);

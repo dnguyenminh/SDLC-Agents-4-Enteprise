@@ -44,6 +44,11 @@ services:
       CODE_INTEL_MAX_BATCH_SIZE: "100"
       CODE_INTEL_UPLOAD_TIMEOUT_MS: "30000"
       ONNX_RUNTIME_URL: http://onnx-runtime:8080
+      # SA4E-445 RES-07: explicit CORS origin allowlist for the FastAPI service.
+      # NOTE: this profile runs the Node backend only; the FastAPI app reads the
+      # variable from its own environment. See backend/servers/fastapi/.env.example
+      # for the standalone FastAPI deployment template.
+      FASTAPI_ALLOWED_ORIGINS: ${FASTAPI_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     ports:
       - "48721:48721"
     depends_on:

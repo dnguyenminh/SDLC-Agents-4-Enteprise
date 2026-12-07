@@ -37,13 +37,14 @@ function sumNonSystemTokens(messages: ReadonlyArray<Message>, tokenFn: (t: strin
   return total;
 }
 
+/** SA4E-445 X1: a tool result is NEVER truncated below this floor (never ""). */
+const MIN_TOOL_RESULT_TOKENS = 60;
+
 function fitMarkerOnly(targetTokens: number, tokenFn: (t: string) => number): string {
-  if (targetTokens <= 0) return '';
-  let text = ACTIVE_TOOL_TRUNCATED_MARKER.trim();
-  while (text.length > 0 && tokenFn(text) > targetTokens) {
-    text = text.slice(0, Math.floor(text.length * 0.75));
-  }
-  return text;
+  const text = ACTIVE_TOOL_TRUNCATED_MARKER.trim();
+  if (tokenFn(text) <= targetTokens) return text;
+  // SA4E-445 X1: never return an empty string for a non-empty tool result.
+  return tokenFn('[truncated]') <= targetTokens ? '[truncated]' : text;
 }
 
 function shrinkPairToBudget(
@@ -130,29 +131,42 @@ function sortedCandidateIndices(
     .map((entry) => entry.idx);
 }
 
-function truncateByOrder(
-  out: Message[],
-  indices: number[],
-  historyBudgetTokens: number,
-  tokenFn: (t: string) => number,
-  isToolResult: boolean,
+/** Truncate ONE message to `target` tokens; true when it actually shrank. */
+function truncateOne(
+  out: Message[], idx: number, target: number, tokenFn: (t: string) => number, isToolResult: boolean,
+): boolean {
+  const msgTok = measureMessage(out[idx], tokenFn);
+  if (target >= msgTok) return false;
+  const updated = isToolResult
+    ? replaceToolResultContent(out[idx], truncateHeadTailToBudget(flattenContent((out[idx] as { content?: unknown }).content), target, tokenFn))
+    : replaceNonToolTextContent(out[idx], target, tokenFn);
+  if (measureMessage(updated, tokenFn) >= msgTok) return false;
+  out[idx] = updated;
+  return true;
+}
+
+/**
+ * SA4E-445 X1 — proportional fair-share truncation.
+ *
+ * The old greedy pass dumped the WHOLE excess into the largest tool result
+ * (target = 0 → ""), so a 16K coordinator lost 3 of 4 parallel recalls and
+ * fabricated findings. Now every candidate keeps at least MIN_TOOL_RESULT_TOKENS
+ * and the budget is shared proportionally.
+ */
+function truncateProportionally(
+  out: Message[], indices: number[], historyBudgetTokens: number,
+  tokenFn: (t: string) => number, isToolResult: boolean,
 ): number {
+  const totalNonSys = sumNonSystemTokens(out, tokenFn);
+  if (totalNonSys <= historyBudgetTokens || indices.length === 0) return 0;
+  const candidateTotal = indices.reduce((s, idx) => s + measureMessage(out[idx], tokenFn), 0);
+  const fixedTokens = totalNonSys - candidateTotal;
+  const availBudget = Math.max(indices.length * MIN_TOOL_RESULT_TOKENS, historyBudgetTokens - fixedTokens);
+  const ratio = Math.min(1, availBudget / Math.max(1, candidateTotal));
   let truncatedCount = 0;
-  let current = sumNonSystemTokens(out, tokenFn);
   for (const idx of indices) {
-    if (current <= historyBudgetTokens) break;
-    const msgTok = measureMessage(out[idx], tokenFn);
-    const excess = current - historyBudgetTokens;
-    const target = Math.max(0, msgTok - excess);
-    const updated = isToolResult
-      ? replaceToolResultContent(out[idx], truncateHeadTailToBudget(flattenContent((out[idx] as { content?: unknown }).content), target, tokenFn))
-      : replaceNonToolTextContent(out[idx], target, tokenFn);
-    const nextTok = measureMessage(updated, tokenFn);
-    if (nextTok < msgTok) {
-      out[idx] = updated;
-      current -= (msgTok - nextTok);
-      truncatedCount++;
-    }
+    const target = Math.max(MIN_TOOL_RESULT_TOKENS, Math.floor(measureMessage(out[idx], tokenFn) * ratio));
+    if (truncateOne(out, idx, target, tokenFn, isToolResult)) truncatedCount++;
   }
   return truncatedCount;
 }
@@ -174,10 +188,10 @@ export function capActiveToolResultsToFit(
   }
   const out = [...messages];
   const toolIndices = sortedCandidateIndices(out, (m) => (m as { role?: string }).role === 'toolResult', tokenFn);
-  let truncatedCount = truncateByOrder(out, toolIndices, historyBudgetTokens, tokenFn, true);
+  let truncatedCount = truncateProportionally(out, toolIndices, historyBudgetTokens, tokenFn, true);
   if (sumNonSystemTokens(out, tokenFn) > historyBudgetTokens) {
     const otherIndices = sortedCandidateIndices(out, (m) => !isPinnedSystem(m) && (m as { role?: string }).role !== 'toolResult', tokenFn);
-    truncatedCount += truncateByOrder(out, otherIndices, historyBudgetTokens, tokenFn, false);
+    truncatedCount += truncateProportionally(out, otherIndices, historyBudgetTokens, tokenFn, false);
   }
   return { messages: out, truncatedCount, tokensAfter: sumNonSystemTokens(out, tokenFn) };
 }

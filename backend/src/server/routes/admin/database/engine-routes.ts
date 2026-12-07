@@ -35,7 +35,7 @@ export function registerMigrationRoutes(app: Hono, deps: DatabaseRouteDeps): voi
     const body = await c.req.json();
     const parsed = connectionSchema.safeParse(body);
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: parsed.error.message } }, 400);
-    if (!(await isAllowedDbHost(parsed.data.host))) return c.json(GENERIC_HOST_ERROR, 400);
+    if (!(await isAllowedDbHost(parsed.data.host, parsed.data.allowLocalhost))) return c.json(GENERIC_HOST_ERROR, 400);
     if (activeMigration) return c.json({ success: false, error: { code: 'MIGRATION_ACTIVE', message: 'Already migrating' } }, 409);
     const { engine, host, port, username, database, ssl } = parsed.data;
     let { password } = parsed.data;
@@ -93,7 +93,7 @@ export function registerSwitchRoutes(app: Hono, deps: DatabaseRouteDeps): void {
     const deny = await authGuard(c); if (deny) return deny;
     const parsed = switchSchema.safeParse(await c.req.json());
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: 'Invalid connection settings' } }, 400);
-    const { engine, host, port, username, password, database, ssl } = parsed.data as Record<string, any>;
+    const { engine, host, port, username, password, database, ssl, allowLocalhost } = parsed.data as Record<string, any>;
     if (!engine || engine === 'sqlite') {
       configService.setActiveEngine('sqlite');
       resetAdminDb();
@@ -103,7 +103,7 @@ export function registerSwitchRoutes(app: Hono, deps: DatabaseRouteDeps): void {
       if (registry) await registry.reinitializeEngineModules();
       return c.json({ success: true, data: { message: 'Switched to SQLite. Engine modules reinitialized.' } });
     }
-    if (!(await isAllowedDbHost(host))) return c.json(GENERIC_HOST_ERROR, 400);
+    if (!(await isAllowedDbHost(host, allowLocalhost === true))) return c.json(GENERIC_HOST_ERROR, 400);
     try {
       configService.setActiveEngine(engine, { host, port, username, password, database, ssl, pool: { min: 2, max: 10 } });
       resetAdminDb();

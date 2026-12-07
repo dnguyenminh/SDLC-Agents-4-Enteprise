@@ -18,6 +18,8 @@
 
   // === Send Message ===
   S.sendMessage = function () {
+    // SA4E-411: a subagent tab is read-only — never send a chat message there.
+    if (S.isSubagentTab) return;
     var text = S.getInputText().trim();
     if (!text && S.pastedAttachments.length === 0) return;
 
@@ -115,6 +117,26 @@
   S.setGraphDone = function () {
     graphDone = true;
     S.setWorking(false);
+  };
+
+  // SA4E-445 UI: the working bar reflects ONLY the viewed tab. Background tabs
+  // that are running show a per-tab badge instead (no shared ambiguous line).
+  S.refreshWorkingBar = function () {
+    var id = S.activeTabId;
+    var t = S.getTab ? S.getTab(id) : null;
+    // SA4E-411: a subagent tab is read-only (no chat input) — the Stop button
+    // stays available to cancel the running worker.
+    if (S.updateInputEnabled) S.updateInputEnabled(id);
+    var running = (S.tabRunning && S.tabRunning[id]) || (t && t.streaming);
+    if (running) {
+      var name = t && (t.title || t.name) ? (t.title || t.name) : "";
+      var label = (S.tabLabel && S.tabLabel[id]) || "Working...";
+      S.workingTabId = id;
+      S.setWorking(true, name ? name + " — " + label : label);
+    } else {
+      S.workingTabId = null;
+      S.setWorking(false);
+    }
   };
 
   // Map a node status signal to a friendly working-bar label.

@@ -22,7 +22,7 @@ describe('SA4E-364 — buildMcpBridgeAgentTools over the real McpBridge transpor
     const manager = { status: 'stopped', invokeTool: vi.fn(), port: null };
     const tools = buildMcpBridgeAgentTools(new McpBridge(manager as never)) as unknown as BuiltTool[];
     expect(tools.map((t) => t.name).sort())
-      .toEqual(['code_search', 'jira_get_issue', 'mem_ingest', 'mem_search']);
+      .toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_ingest', 'mem_search']);
     const memSearch = tools.find((t) => t.name === 'mem_search')!;
     const t0 = performance.now();
     const result = await memSearch.execute('it-1', { query: 'personalized rules' });

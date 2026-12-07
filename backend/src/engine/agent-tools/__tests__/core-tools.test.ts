@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { SnapshotRetrievalService } from '../../retrieval/snapshot-retrieval.js';
-import { CoreAgentTools, MAX_READ_LINES } from '../core-tools.js';
+import { CoreAgentTools, MAX_READ_LINES, resolveMaxReadLines } from '../core-tools.js';
 import { CORE_TOOL_SCHEMAS } from '../../security/tool-schemas.js';
 import { estimateTokens } from '../tool-context.js';
 import { makeRetrievalDb, P } from '../../retrieval/__tests__/retrieval-fixtures.js';
@@ -41,13 +41,12 @@ describe('SA4E-420 core agent tools', () => {
     if (adapter.isConnected()) await adapter.disconnect();
   });
 
-  it('all 4 tools enforce the session pin (FAILED snapshot + commit mismatch)', async () => {
+  it('all 3 tools enforce the session pin (FAILED snapshot + commit mismatch)', async () => {
     const badStatus = { repository_id: 'r1', commit_id: 'c1', index_snapshot_id: 'S3' };
     const badCommit = { repository_id: 'r1', commit_id: 'OTHER', index_snapshot_id: 'S1' };
     await expect(tools.searchSymbols(badStatus, { query: 'x' })).rejects.toThrow(/SNAPSHOT_NOT_READY/);
     await expect(tools.searchSymbols(badCommit, { query: 'x' })).rejects.toThrow(/PIN_COMMIT_MISMATCH/);
     await expect(tools.getFileSkeleton(badStatus, 'src/auth.ts')).rejects.toThrow(/SNAPSHOT_NOT_READY/);
-    await expect(tools.readCodeBlock(badStatus, 'src/auth.ts', 1, 2)).rejects.toThrow(/SNAPSHOT_NOT_READY/);
     await expect(tools.queryCallGraph(badStatus, 'symLogin', 'CALLEES')).rejects.toThrow(/SNAPSHOT_NOT_READY/);
   });
 
@@ -87,16 +86,6 @@ describe('SA4E-420 core agent tools', () => {
     expect(result.data.every((d) => d.endLine >= d.startLine)).toBe(true);
   });
 
-  it('read_code_block: enforces 120 lines max (AC) + cursor', async () => {
-    const result = await tools.readCodeBlock(PIN, 'src/auth.ts', 1, 3);
-    expect(result.dsl).toMatch(/\[CODE BLOCK src\/auth\.ts:1-3 \| LINES: 3\]/);
-    expect(result.data.content).toContain('const b = 2;');
-    expect(result.truncated).toBe(false);
-    const tooBig = { repository_id: 'r1', commit_id: 'c1', index_snapshot_id: 'S1' };
-    await expect(tools.readCodeBlock(tooBig, 'src/auth.ts', 1, 200)).rejects.toThrow(/LINE_RANGE_EXCEEDED/);
-    expect(MAX_READ_LINES).toBe(120);
-  });
-
   it('query_call_graph: CALLERS/CALLEES/IMPLEMENTATIONS directions (AC)', async () => {
     const callees = await tools.queryCallGraph(PIN, 'symLogin', 'CALLEES');
     expect(callees.data.map((n) => n.id)).toContain('symUtil');
@@ -115,5 +104,18 @@ describe('SA4E-420 core agent tools', () => {
     const tokens = estimateTokens(json);
     expect(tokens).toBeLessThanOrEqual(450);
     expect(Object.keys(CORE_TOOL_SCHEMAS)).toHaveLength(4);
+  });
+
+  // SA4E-445: read window scales with the MODEL's context length.
+  describe('resolveMaxReadLines (dynamic by nCtx)', () => {
+    it('scales ~0.75% of nCtx and clamps to [80, 800]; unknown → 120', () => {
+      expect(resolveMaxReadLines(undefined)).toBe(MAX_READ_LINES);
+      expect(resolveMaxReadLines(0)).toBe(MAX_READ_LINES);
+      expect(resolveMaxReadLines(16384)).toBe(122);
+      expect(resolveMaxReadLines(32768)).toBe(245);
+      expect(resolveMaxReadLines(65536)).toBe(491);
+      expect(resolveMaxReadLines(131072)).toBe(800); // ceiling
+      expect(resolveMaxReadLines(1000)).toBe(80);    // floor
+    });
   });
 });

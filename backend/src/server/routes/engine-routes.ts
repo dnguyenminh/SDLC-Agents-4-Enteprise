@@ -1,6 +1,8 @@
 /**
  * SA4E-411 — Live HTTP routes for 16K Engine v6 endpoints:
- *  - SA4E-426 Pinned-snapshot guarded endpoints: /search, /skeleton, /read-block, /call-graph, /repo-map
+ *  - SA4E-426 Pinned-snapshot guarded endpoints: /search, /skeleton, /call-graph, /repo-map
+ *    (SA4E-445: read_code_block is CLIENT-side — the body is read from the live
+ *    workspace file by the extension, not the backend.)
  *  - SA4E-416 Non-fatal tool execution + retrieval evidence audit hooks
  *  - SA4E-425 Durable SSE replay + persistent live push stream: GET /runs/:runId/events
  * Mounted behind jwtAuthStrict in HttpRouteRegistrar (SEC-12).
@@ -10,7 +12,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import type { Logger } from 'pino';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { getDbAdapter } from '../../admin/db/core.js';
-import { getWorkspacePath } from '../../config/index.js';
+import { getEngineWorkspacePath } from '../../config/index.js';
 import { SnapshotRetrievalService } from '../../engine/retrieval/snapshot-retrieval.js';
 import { CoreAgentTools } from '../../engine/agent-tools/core-tools.js';
 import type { GraphDirection } from '../../engine/agent-tools/call-graph-query.js';
@@ -53,7 +55,7 @@ function buildTools(db: QueryDatabaseAdapter, deps: EngineRouteDeps): CoreAgentT
   const embedder = deps.embedFn ? null : createEngineEmbedder();
   const embedFn = deps.embedFn ?? embedder!.embedFn;
   const model = embedder ? () => embedder.toEmbedModel() : undefined;
-  const loader = deps.sourceLoader ?? createWorkspaceSourceLoader(deps.workspace ?? getWorkspacePath());
+  const loader = deps.sourceLoader ?? createWorkspaceSourceLoader(deps.workspace ?? getEngineWorkspacePath());
   return new CoreAgentTools(db, retrieval, embedFn, loader, model);
 }
 
@@ -86,12 +88,17 @@ async function auditRouteTool(
 
 async function handleSearch(c: Context, db: QueryDatabaseAdapter, deps: EngineRouteDeps, logger: Logger): Promise<Response> {
   const { pinned, body } = readPinned(c);
+  // SA4E-411: offset must be a non-negative integer (negative/fractional broke pagination).
+  const offset = body.offset === undefined ? 0 : body.offset;
+  if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0) {
+    return c.json({ data: null, error: { code: 'INVALID_ARGS', message: 'offset must be a non-negative integer' } }, 400);
+  }
   try {
     const query = String(body.query ?? '');
     const result = await buildTools(db, deps).searchSymbols(
       toPin(pinned),
       { query, limit: body.limit as number | undefined, kind: body.kind as string | undefined, path_filter: body.path_filter as string | undefined },
-      typeof body.offset === 'number' ? body.offset : 0,
+      offset,
     );
     await auditRouteTool(c, db, logger, pinned, body, 'search_symbols', { query, evidenceIds: result.evidenceIds, resultId: result.resultId });
     return c.json({ data: { pinned, result }, error: null }, 200);
@@ -106,18 +113,6 @@ async function handleSkeleton(c: Context, db: QueryDatabaseAdapter, deps: Engine
     const filePath = String(body.file_path ?? '');
     const result = await buildTools(db, deps).getFileSkeleton(toPin(pinned), filePath);
     await auditRouteTool(c, db, logger, pinned, body, 'get_file_skeleton', { query: filePath, evidenceIds: result.evidenceIds, resultId: result.resultId });
-    return c.json({ data: { pinned, result }, error: null }, 200);
-  } catch (err) {
-    return mapToolError(c, err, logger);
-  }
-}
-
-async function handleReadBlock(c: Context, db: QueryDatabaseAdapter, deps: EngineRouteDeps, logger: Logger): Promise<Response> {
-  const { pinned, body } = readPinned(c);
-  try {
-    const filePath = String(body.file_path ?? '');
-    const result = await buildTools(db, deps).readCodeBlock(toPin(pinned), filePath, Number(body.start_line), Number(body.end_line));
-    await auditRouteTool(c, db, logger, pinned, body, 'read_code_block', { query: filePath, evidenceIds: result.evidenceIds, resultId: result.resultId });
     return c.json({ data: { pinned, result }, error: null }, 200);
   } catch (err) {
     return mapToolError(c, err, logger);
@@ -146,10 +141,15 @@ async function handleRepoMap(c: Context, db: QueryDatabaseAdapter, logger: Logge
   if (budget !== undefined && (typeof budget !== 'number' || !Number.isFinite(budget) || budget < 1 || budget > 8000)) {
     return c.json({ data: null, error: { code: 'INVALID_ARGS', message: 'token_budget must be between 1 and 8000' } }, 400);
   }
+  // SA4E-411: symbols_per_file must be a positive integer (negative/huge broke slicing/budget).
+  const spf = body.symbols_per_file;
+  if (spf !== undefined && (typeof spf !== 'number' || !Number.isInteger(spf) || spf < 1 || spf > 200)) {
+    return c.json({ data: null, error: { code: 'INVALID_ARGS', message: 'symbols_per_file must be an integer between 1 and 200' } }, 400);
+  }
   try {
     const query = typeof body.query === 'string' && body.query.trim() ? body.query : undefined;
     const res = await new RepositoryMapService(db).generate(pinned.indexSnapshotId, {
-      query, tokenBudget: budget, symbolsPerFile: typeof body.symbols_per_file === 'number' ? body.symbols_per_file : undefined,
+      query, tokenBudget: budget, symbolsPerFile: typeof spf === 'number' ? spf : undefined,
     });
     await auditRouteTool(c, db, logger, pinned, body, 'get_repo_map', { query: query ?? 'get_repo_map', evidenceIds: res.filesRanked.map((f) => f.path) });
     return c.json({ data: { map: res.dsl, tokenCount: res.tokenEstimate, fileCount: res.filesRanked.length, truncated: res.truncated, pinned }, error: null }, 200);
@@ -168,11 +168,10 @@ export function createEngineRoutes(logger: Logger, deps: EngineRouteDeps = {}): 
   };
   app.post('/search', pinGuard, (c) => handleSearch(c, resolveDb(), deps, logger));
   app.post('/skeleton', pinGuard, (c) => handleSkeleton(c, resolveDb(), deps, logger));
-  app.post('/read-block', pinGuard, (c) => handleReadBlock(c, resolveDb(), deps, logger));
   app.post('/call-graph', pinGuard, (c) => handleCallGraph(c, resolveDb(), deps, logger));
   app.post('/repo-map', pinGuard, (c) => handleRepoMap(c, resolveDb(), logger));
   app.get('/runs/:runId/events', (c) => handleEngineSse(c, resolveDb(), logger, deps.sseHeartbeatMs));
   app.route('/', createEngineAgentRoutes({ db: resolveDb, logger }));
-  app.route('/', createEnginePatchRoutes({ db: resolveDb, workspaceRoot: () => deps.workspace ?? getWorkspacePath(), logger }));
+  app.route('/', createEnginePatchRoutes({ db: resolveDb, workspaceRoot: () => deps.workspace ?? getEngineWorkspacePath(), logger }));
   return app;
 }

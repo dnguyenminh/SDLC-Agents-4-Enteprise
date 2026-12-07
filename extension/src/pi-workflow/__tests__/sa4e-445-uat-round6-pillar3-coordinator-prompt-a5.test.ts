@@ -1,0 +1,139 @@
+/**
+ * SA4E-445 VÒNG 6 — TRỤ CỘT 3 (BẢN VÁ BỔ SUNG #2) — the loader-level proof.
+ *
+ * The NO-OP proof at the REAL loader level: with the LIVE chat options
+ * (`phase: 'requirements'`, NO `phaseScoped`) the coordinator's static sections
+ * must stay <= 3.000 chars (the slim prompt + the capped `project_context`),
+ * while the TICKET path (`phaseScoped: true`) keeps the FULL prompt + the FULL
+ * `project_context` (the SDLC manuals stay).
+ *
+ * The measurement drives the REAL `DefaultResourceLoader` of the REAL session
+ * host (never a mock) and rebuilds the sections from the loader's public
+ * getters exactly like the Pi SDK renders them.
+ */
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { DefaultResourceLoader, SettingsManager } from '@earendil-works/pi-coding-agent';
+import { resolvePromptParts } from '../session-host/create-host-context.js';
+import { buildHostResourceLoader } from '../session-host/host-resources.js';
+import { createSkeletonRuntime, emptySkeletonSections } from '../skeleton/skeleton-wiring.js';
+import { resolveContextBudget } from '../../pi-agent/context-budget-resolver.js';
+import { AGENTS_TRUNCATED_MARKER } from '../session-host/agents-files-cap.js';
+import { COORDINATOR_16K_STATIC_CHAR_BUDGET } from '../session-host/small-tier-coordinator-context.js';
+import type { SessionHostOptions } from '../session-host/types.js';
+
+const N_CTX_16K = 16384;
+let WS = '';
+
+/** A hermetic workspace with a 6.000+ char AGENTS.md (headings + security lines). */
+beforeAll(() => {
+  WS = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-445-pillar3-a5-'));
+  fs.writeFileSync(path.join(WS, 'AGENTS.md'), buildAgentsFile(), 'utf8');
+});
+
+afterAll(() => {
+  try { fs.rmSync(WS, { recursive: true, force: true }); } catch { /* best-effort */ }
+});
+
+/** The 6.000+ char context file (headings + a security line + a never line). */
+function buildAgentsFile(): string {
+  const head = [
+    '# Project Rules', '## Overview', 'The project follows the SDLC pipeline.',
+    'Security: never commit secrets or credentials to the repository.',
+    'Never skip the mandatory test suites.', '## Details',
+  ].join('\n');
+  const tail = 'TAIL-MARKER-LINE: the last line of the project context file.';
+  const unit = 'Filler rule line for the coordinator static-budget test.\n';
+  let filler = '';
+  while (head.length + filler.length + tail.length < 6100) filler += unit;
+  return `${head}\n${filler}${tail}\n`;
+}
+
+/** The LIVE chat host options (the chat DEFAULT phase, NO phaseScoped). */
+function chatOpts(extra: Partial<SessionHostOptions> = {}): SessionHostOptions {
+  return { workspaceRoot: WS, providerId: 'lmstudio', nCtxDetected: N_CTX_16K, role: 'sm-agent', phase: 'requirements', ...extra };
+}
+
+/** The loader params of ONE host (the real Pi SDK loader — never a mock). */
+function loaderParams(opts: SessionHostOptions, workspacePrompt: string) {
+  const budget = resolveContextBudget({ modelId: 'qwen-text', nCtxDetected: opts.nCtxDetected ?? N_CTX_16K });
+  return {
+    opts, agentDir: WS, settingsManager: SettingsManager.inMemory(), workspacePrompt,
+    budget, steeringBudget: budget, tierSmall: (opts.nCtxDetected ?? N_CTX_16K) <= N_CTX_16K,
+    finalCompress: true, peerExtensionFactories: [], skeletonRuntime: createSkeletonRuntime(undefined),
+    sections: emptySkeletonSections(), engineCtx: { pin: undefined, contextFiles: [] }, engineFiles: [],
+  };
+}
+
+/** The REAL resource loader of ONE host (the Pi SDK loader, reloaded). */
+async function loaderFor(opts: SessionHostOptions, workspacePrompt: string): Promise<DefaultResourceLoader> {
+  const piCoding = await import('@earendil-works/pi-coding-agent');
+  const loader = buildHostResourceLoader(piCoding, loaderParams(opts, workspacePrompt)) as DefaultResourceLoader;
+  await loader.reload();
+  return loader;
+}
+
+/** The `project_context` section of the Pi SDK (the context files rendered). */
+function projectContextChars(files: ReadonlyArray<{ path: string; content: string }>): number {
+  const body = [
+    'Project-specific instructions and guidelines:',
+    ...files.map((f) => `<project_instructions path="${f.path}">\n${f.content}\n</project_instructions>`),
+  ].join('\n\n');
+  return body.length + 37;
+}
+
+/** The static system sections of a REAL loader (the SDK wraps each non-preamble section). */
+function staticSections(loader: DefaultResourceLoader): Record<string, number> {
+  const preamble = loader.getSystemPrompt() ?? '';
+  const addendum = loader.getAppendSystemPrompt().join('\n\n');
+  const files = loader.getAgentsFiles().agentsFiles;
+  const sections: Record<string, number> = { preamble: preamble.length };
+  if (addendum) sections.addendum = addendum.length + 23;
+  if (files.length > 0) sections.project_context = projectContextChars(files);
+  sections.cwd = WS.replace(/\\/g, '/').length + 13;
+  return sections;
+}
+
+/** The sum of the measured static sections (the live metric of the transcript). */
+function totalChars(sections: Record<string, number>): number {
+  return Object.values(sections).reduce((sum, n) => sum + n, 0);
+}
+
+/** The content of the workspace context file of a REAL loader. */
+function contextContent(loader: DefaultResourceLoader): string {
+  const files = loader.getAgentsFiles().agentsFiles;
+  const own = files.find((f) => f.path.replace(/\\/g, '/').includes(WS.replace(/\\/g, '/')));
+  return (own ?? files[0])?.content ?? '';
+}
+
+describe('SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full', () => {
+  it('(b2) the TICKET path (phaseScoped: true) keeps the FULL project_context', async () => {
+    const opts = chatOpts({ phaseScoped: true });
+    const parts = await resolvePromptParts(opts, {});
+    const loader = await loaderFor(opts, parts.workspacePrompt);
+    expect(loader.getSystemPrompt()).toBeUndefined();
+    // The coordinator cap would leave ~1.000 chars; the ticket path keeps the
+    // whole context (the BASE cap may still trim it — that is the shared path).
+    expect(contextContent(loader).length).toBeGreaterThan(3000);
+  });
+
+  it('(b3) the LIVE chat path caps the project_context (the static sections <= 3.000)', async () => {
+    const opts = chatOpts();
+    const parts = await resolvePromptParts(opts, {});
+    const sections = staticSections(await loaderFor(opts, parts.workspacePrompt));
+    expect(sections.project_context).toBeGreaterThan(0);
+    expect(totalChars(sections)).toBeLessThanOrEqual(COORDINATOR_16K_STATIC_CHAR_BUDGET);
+  });
+
+  it('(b4) the LIVE chat path keeps the security lines in the capped context', async () => {
+    const opts = chatOpts();
+    const parts = await resolvePromptParts(opts, {});
+    const content = contextContent(await loaderFor(opts, parts.workspacePrompt));
+    expect(content.length).toBeLessThan(6000);
+    expect(content).toContain('Security:');
+    expect(content).toContain('Never ');
+    expect(content).toContain(AGENTS_TRUNCATED_MARKER);
+  });
+});

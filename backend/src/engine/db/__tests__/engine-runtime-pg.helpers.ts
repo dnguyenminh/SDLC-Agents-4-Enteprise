@@ -34,57 +34,52 @@ function parsePgUrl(urlStr: string) {
   };
 }
 
-/** Connect to TEST_PG_URL and allocate an isolated schema; returns skipReason if unavailable. */
-export async function setupIsolatedPg(): Promise<IsolatedPgHarness | { skipReason: string }> {
-  const url = process.env.TEST_PG_URL?.trim();
-  if (!url) return { skipReason: 'TEST_PG_URL not set' };
-  const admin = new pg.Client({ connectionString: url, connectionTimeoutMillis: 3000, query_timeout: 15_000 });
+/** Connect the admin client; returns null (and closes it) when PG is unreachable. */
+async function connectAdmin(url: string): Promise<{ client: pg.Client } | { error: string }> {
+  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 3000, query_timeout: 15_000 });
   try {
-    await admin.connect();
+    await client.connect();
+    return { client };
   } catch (err) {
-    await admin.end().catch(() => undefined);
-    return { skipReason: `PostgreSQL unreachable: ${(err as Error).message}` };
+    await client.end().catch(() => undefined);
+    return { error: (err as Error).message };
   }
-  const schema = `sa4e_pg_rt_${randomUUID().replace(/-/g, '')}`;
-  await admin.query(`CREATE SCHEMA "${schema}"`);
-  const adapter = new PostgresAdapter({ ...parsePgUrl(url), searchPath: schema, pool: { min: 1, max: 4 } });
-  await adapter.connect();
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-pg-rt-'));
-  const cleanup = async () => {
+}
+
+/** Teardown: drop the isolated schema, close the adapter + admin client, remove the workspace. */
+function makeCleanup(adapter: PostgresAdapter, admin: pg.Client, schema: string, workspace: string) {
+  return async () => {
     await adapter.disconnect().catch(() => undefined);
     await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => undefined);
     await admin.end().catch(() => undefined);
     fs.rmSync(workspace, { recursive: true, force: true });
   };
-  return { schema, adapter, admin, workspace, cleanup };
 }
 
-/** Deterministic 4-dim float32 embedder (zero external network/model dependency). */
-export function makeTestEmbedder(): EngineEmbedder {
-  const embedFn = (text: string): Buffer => {
-    const vec = new Float32Array(4);
-    const lower = text.toLowerCase();
-    vec[0] = lower.includes('tax') ? 0.9 : 0.1;
-    vec[1] = lower.includes('invoice') ? 0.9 : 0.1;
-    vec[2] = lower.includes('config') ? 0.9 : 0.1;
-    vec[3] = 0.2;
-    return Buffer.from(vec.buffer);
-  };
-  return {
-    embedFn,
-    probeModelConfig: async () => ({
-      modelKey: 'pg-test-embed', modelVersion: '1.0', dimensions: 4,
-      preprocessingVersion: '1', tokenizerVersion: '1', chunkerVersion: '1',
-    }),
-    toEmbedModel: () => ({ key: 'pg-test-embed', version: '1.0' }),
-  };
+/** Connect to TEST_PG_URL and allocate an isolated schema; returns skipReason if unavailable. */
+export async function setupIsolatedPg(): Promise<IsolatedPgHarness | { skipReason: string }> {
+  const url = process.env.TEST_PG_URL?.trim();
+  if (!url) return { skipReason: 'TEST_PG_URL not set' };
+  const admin = await connectAdmin(url);
+  if ('error' in admin) return { skipReason: `PostgreSQL unreachable: ${admin.error}` };
+  const client = admin.client;
+  const schema = `sa4e_pg_rt_${randomUUID().replace(/-/g, '')}`;
+  await client.query(`CREATE SCHEMA "${schema}"`);
+  const adapter = new PostgresAdapter({ ...parsePgUrl(url), searchPath: schema, pool: { min: 1, max: 4 } });
+  await adapter.connect();
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-pg-rt-'));
+  return { schema, adapter, admin: client, workspace, cleanup: makeCleanup(adapter, client, schema, workspace) };
 }
 
-/** Seed minimal legacy F2 tables + real TS files in temp workspace for buildSnapshotFromIndex. */
-export async function seedLegacyWorkspace(
-  adapter: PostgresAdapter, workspace: string, projectId: string,
-): Promise<{ mathFile: string; mathContent: string }> {
-  await adapter.execAsync(`
+/**
+ * Deterministic 4-dim float32 embedder (zero external network/model dependency).
+ * Shared single source of truth — also used by the SQLite integration suites,
+ * which must never pull the PostgreSQL stack into their import graph.
+ */
+export { makeTestEmbedder } from '../../chunking/__tests__/test-embedder.js';
+
+/** Minimal legacy F2 (files/modules/symbols/relationships) DDL for the PG fixture. */
+const LEGACY_F2_DDL = `
     CREATE TABLE IF NOT EXISTS files (
       id SERIAL PRIMARY KEY, project_id TEXT NOT NULL, path TEXT NOT NULL,
       relative_path TEXT NOT NULL, language TEXT NOT NULL, module TEXT,
@@ -104,7 +99,10 @@ export async function seedLegacyWorkspace(
       target_symbol TEXT NOT NULL, target_symbol_id INTEGER, kind TEXT NOT NULL,
       file_path TEXT NOT NULL, line INTEGER NOT NULL
     );
-  `);
+  `;
+
+/** The real TS fixture files written into the temp workspace. */
+function writeFixtureFiles(workspace: string): { srcDir: string; mathContent: string; svcContent: string; cfgContent: string } {
   const srcDir = path.join(workspace, 'src');
   fs.mkdirSync(srcDir, { recursive: true });
   const mathContent = `export function calculateTax(amount: number): number {\n  return amount * 0.1;\n}\n`;
@@ -113,35 +111,57 @@ export async function seedLegacyWorkspace(
   fs.writeFileSync(path.join(srcDir, 'math.ts'), mathContent, 'utf8');
   fs.writeFileSync(path.join(srcDir, 'service.ts'), svcContent, 'utf8');
   fs.writeFileSync(path.join(workspace, 'package.json'), cfgContent, 'utf8');
+  return { srcDir, mathContent, svcContent, cfgContent };
+}
 
-  await adapter.runAsync(
-    `INSERT INTO modules (project_id, name, root_path, language, description) VALUES (?, 'core', 'src', 'typescript', 'Core')`,
-    [projectId],
-  );
-  const f1 = await adapter.runAsync(
-    `INSERT INTO files (project_id, path, relative_path, language, module, content_hash, size_bytes, line_count) VALUES (?, ?, 'src/math.ts', 'typescript', 'core', 'h-math', ?, 3)`,
-    [projectId, path.join(srcDir, 'math.ts'), mathContent.length],
-  );
-  const f2 = await adapter.runAsync(
-    `INSERT INTO files (project_id, path, relative_path, language, module, content_hash, size_bytes, line_count) VALUES (?, ?, 'src/service.ts', 'typescript', 'core', 'h-svc', ?, 4)`,
-    [projectId, path.join(srcDir, 'service.ts'), svcContent.length],
-  );
-  await adapter.runAsync(
-    `INSERT INTO files (project_id, path, relative_path, language, module, content_hash, size_bytes, line_count) VALUES (?, ?, 'package.json', 'json', 'core', 'h-pkg', ?, 1)`,
-    [projectId, path.join(workspace, 'package.json'), cfgContent.length],
-  );
+/** Insert the three F2 file rows and return the two TS file ids. */
+async function insertFixtureFiles(
+  adapter: PostgresAdapter, projectId: string, workspace: string, srcDir: string,
+  mathContent: string, svcContent: string, cfgContent: string,
+): Promise<{ mathId: number; serviceId: number }> {
+  const insert = (rel: string, abs: string, lang: string, hash: string, size: number, lines: number) =>
+    adapter.runAsync(
+      `INSERT INTO files (project_id, path, relative_path, language, module, content_hash, size_bytes, line_count) VALUES (?, ?, ?, ?, 'core', ?, ?, ?)`,
+      [projectId, abs, rel, lang, hash, size, lines],
+    );
+  const f1 = await insert('src/math.ts', path.join(srcDir, 'math.ts'), 'typescript', 'h-math', mathContent.length, 3);
+  const f2 = await insert('src/service.ts', path.join(srcDir, 'service.ts'), 'typescript', 'h-svc', svcContent.length, 4);
+  await insert('package.json', path.join(workspace, 'package.json'), 'json', 'h-pkg', cfgContent.length, 1);
+  return { mathId: Number(f1.lastInsertRowid), serviceId: Number(f2.lastInsertRowid) };
+}
+
+/** Insert the two F2 symbol rows and the calls relationship between them. */
+async function insertFixtureSymbols(
+  adapter: PostgresAdapter, projectId: string, mathId: number, serviceId: number,
+): Promise<void> {
   const s1 = await adapter.runAsync(
     `INSERT INTO symbols (project_id, file_id, name, kind, signature, start_line, end_line, doc_comment) VALUES (?, ?, 'calculateTax', 'function', 'export function calculateTax(amount: number): number', 1, 3, 'Compute VAT tax')`,
-    [projectId, Number(f1.lastInsertRowid)],
+    [projectId, mathId],
   );
   const s2 = await adapter.runAsync(
     `INSERT INTO symbols (project_id, file_id, name, kind, signature, start_line, end_line, doc_comment) VALUES (?, ?, 'computeInvoice', 'function', 'export function computeInvoice(subtotal: number): number', 2, 4, 'Build invoice total')`,
-    [projectId, Number(f2.lastInsertRowid)],
+    [projectId, serviceId],
   );
   await adapter.runAsync(
     `INSERT INTO relationships (project_id, source_symbol_id, target_symbol, target_symbol_id, kind, file_path, line) VALUES (?, ?, 'calculateTax', ?, 'calls', 'src/service.ts', 3)`,
     [projectId, Number(s2.lastInsertRowid), Number(s1.lastInsertRowid)],
   );
+}
+
+/** Seed minimal legacy F2 tables + real TS files in temp workspace for buildSnapshotFromIndex. */
+export async function seedLegacyWorkspace(
+  adapter: PostgresAdapter, workspace: string, projectId: string,
+): Promise<{ mathFile: string; mathContent: string }> {
+  await adapter.execAsync(LEGACY_F2_DDL);
+  const { srcDir, mathContent, svcContent, cfgContent } = writeFixtureFiles(workspace);
+  await adapter.runAsync(
+    `INSERT INTO modules (project_id, name, root_path, language, description) VALUES (?, 'core', 'src', 'typescript', 'Core')`,
+    [projectId],
+  );
+  const { mathId, serviceId } = await insertFixtureFiles(
+    adapter, projectId, workspace, srcDir, mathContent, svcContent, cfgContent,
+  );
+  await insertFixtureSymbols(adapter, projectId, mathId, serviceId);
   return { mathFile: 'src/math.ts', mathContent };
 }
 

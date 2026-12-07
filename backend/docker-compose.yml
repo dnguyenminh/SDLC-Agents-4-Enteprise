@@ -19,6 +19,14 @@ services:
       - DATABASE_URL_FILE=/run/secrets/database_url
       # Multi-worktree allowlist (SDR-03 fix: env-driven, no hardcoded paths)
       - MCP_WORKSPACE_ROOTS=${MCP_WORKSPACE_ROOTS:?MCP_WORKSPACE_ROOTS is required}
+      # SA4E-445 RES-07: explicit CORS origin allowlist for the FastAPI service.
+      # Safe local default; override per deployment (comma-separated origins).
+      # NOTE: this image currently runs the Node backend only (CMD node dist/index.js);
+      # the FastAPI app reads the variable from its own environment. This entry
+      # closes the "not set in any deployment config" finding and applies when the
+      # FastAPI server is started inside this container/profile. For a standalone
+      # FastAPI deployment use backend/servers/fastapi/.env.example as the template.
+      - FASTAPI_ALLOWED_ORIGINS=${FASTAPI_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     secrets:
       - database_url
     networks:

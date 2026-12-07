@@ -6,6 +6,25 @@
 import type { ChatExtToWebviewMessage, ChatWebviewToExtMessage } from "../message-protocol";
 
 export interface ProgrammaticChatOptions { tabId?: string; timeoutMs?: number; }
+/**
+ * SA4E-445 — tab-id resolution sources (extracted from
+ * ChatPanelProvider.resolveProgrammaticTabId).
+ */
+export interface ProgrammaticTabIdSources {
+  requested?: string;
+  engineTabId?: string;
+  turnTabId?: string;
+  lastActiveTabId?: string;
+}
+/**
+ * Resolve the tab a programmatic prompt belongs to: explicit request first,
+ * then the engine's active tab, the turn's tab, the last saved tab, else "CHAT".
+ */
+export function resolveTabIdFromSources(sources: ProgrammaticTabIdSources): string {
+  const candidates = [sources.requested, sources.engineTabId, sources.turnTabId, sources.lastActiveTabId];
+  const clean = candidates.find((t) => t && t.trim() && t.trim() !== "default")?.trim();
+  return clean ?? "CHAT";
+}
 export interface ProgrammaticToolCallSummary { name: string; status?: string; }
 export interface ProgrammaticChatResult {
   ok: boolean;

@@ -7,11 +7,12 @@
 import { CORE_TOOL_SCHEMAS, type ArgFieldSpec } from '../security/tool-schemas.js';
 import type { ToolDefinition } from '../../types/tool.js';
 
-/** Names of the 4 core agent tools (order = 16K Doc §7). */
+/** Names of the core agent tools (order = 16K Doc §7).
+ *  SA4E-445: `read_code_block` is CLIENT-side only — the body is read from the
+ *  live workspace file by the extension, not the backend (which stores no body). */
 export const CORE_AGENT_TOOL_NAMES = [
   'search_symbols',
   'get_file_skeleton',
-  'read_code_block',
   'query_call_graph',
 ] as const;
 

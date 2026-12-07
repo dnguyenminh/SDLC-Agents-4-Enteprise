@@ -103,6 +103,9 @@ export class DegradedSymbolLocator implements SymbolLocator {
   async reindex(): Promise<boolean> {
     return false;
   }
+  async fileMeta(): Promise<import('./symbol-locator.js').FileMetaResult | null> {
+    return null;
+  }
 }
 
 /** keySymbols source: ONE memoized corpus fetch per runtime (60s TTL window). */

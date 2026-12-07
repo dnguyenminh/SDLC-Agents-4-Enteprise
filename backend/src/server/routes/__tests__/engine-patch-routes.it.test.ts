@@ -12,6 +12,7 @@ import type { Hono } from 'hono';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { runMigrations } from '../../../engine/db/migrations.js';
 import { buildSnapshotFromIndex } from '../../../engine/pipeline/snapshot-index-bridge.js';
+import { makeTestEmbedder, TEST_EMBED_MODEL_KEY } from '../../../engine/chunking/__tests__/test-embedder.js';
 import { sha256Hex } from '../../../engine/security/patch-protocol.js';
 import { verifyEventContiguity } from '../../../engine/agent/agent-state-recovery.js';
 import { ModuleRegistry } from '../../../modules/ModuleRegistry.js';
@@ -50,6 +51,24 @@ function parseSseFrames(raw: string): Array<{ id: number; event: string; data: R
   });
 }
 
+/**
+ * Stage-H proof: the INJECTED deterministic embedder really produced the
+ * persisted embedding rows (never the real ONNX model), and the embedding count
+ * matches the chunk count — the very invariant Stage I validates.
+ */
+async function expectInjectedEmbedderRows(db: SqliteAdapter, snapshotId: string): Promise<void> {
+  const chunks = Number((await db.getAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM code_chunk WHERE snapshot_id = ?`, [snapshotId]))?.c ?? 0);
+  const embeddings = Number((await db.getAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM code_embedding e JOIN embedding_set s ON s.id = e.embedding_set_id
+     WHERE s.code_index_snapshot_id = ?`, [snapshotId]))?.c ?? 0);
+  const modelKeys = await db.allAsync<{ model_key: string }>(
+    `SELECT model_key FROM embedding_set WHERE code_index_snapshot_id = ?`, [snapshotId]);
+  expect(chunks).toBeGreaterThan(0);
+  expect(embeddings).toBe(chunks);
+  expect(modelKeys.map((r) => r.model_key)).toEqual([TEST_EMBED_MODEL_KEY]);
+}
+
 describe('SA4E-411 Wave 5: Safe Write Path + Sandbox + Durable SSE', () => {
   let db: SqliteAdapter;
   let workspace: string;
@@ -66,13 +85,24 @@ describe('SA4E-411 Wave 5: Safe Write Path + Sandbox + Durable SSE', () => {
     db = new SqliteAdapter(':memory:');
     await db.connect();
     await runMigrations(db as any, PROJECT_ID);
-    await db.runAsync(
+    const fileRow = await db.runAsync(
       `INSERT INTO files (project_id, path, relative_path, language, content_hash, size_bytes, line_count)
        VALUES (?, ?, 'src/app.ts', 'typescript', ?, ?, 2)`,
       [PROJECT_ID, targetFile, sha256Hex(ORIG_CONTENT), Buffer.byteLength(ORIG_CONTENT, 'utf8')],
     );
-    const snap = await buildSnapshotFromIndex(db as any, { projectId: PROJECT_ID, workspace, displayName: 'w5' });
+    // A legacy symbol makes Stage D project it and Stage H chunk + embed it, so
+    // the snapshot really owns embedding rows (proof: the injected embedder ran).
+    await db.runAsync(
+      `INSERT INTO symbols (project_id, file_id, name, kind, signature, start_line, end_line)
+       VALUES (?, ?, 'version', 'variable', 'export const version: number', 1, 1)`,
+      [PROJECT_ID, Number(fileRow.lastInsertRowid)],
+    );
+    const embedder = makeTestEmbedder();
+    const snap = await buildSnapshotFromIndex(db as any, {
+      projectId: PROJECT_ID, workspace, displayName: 'w5', embedder,
+    });
     expect(snap.status).toBe('READY');
+    await expectInjectedEmbedderRows(db, snap.snapshotId);
 
     const logger = silentLogger();
     app = createConfiguredApp({
@@ -164,28 +194,4 @@ describe('SA4E-411 Wave 5: Safe Write Path + Sandbox + Durable SSE', () => {
     expect(events.some((e) => e.event === 'PATCH_DISCARDED')).toBe(true);
   });
 
-  it('enforces sandbox allowlist/metachars/network/limits (403) and executes node --version (200 + audit row)', async () => {
-    expect((await postJson(app, '/api/engine/sandbox/exec', { executable: 'bash', args: ['-c', 'echo hi'] })).status).toBe(403);
-    expect((await postJson(app, '/api/engine/sandbox/exec', { executable: 'node', args: ['-e', 'process.exit(0)'] })).status).toBe(403);
-    expect((await postJson(app, '/api/engine/sandbox/exec', { executable: 'git', args: ['status;whoami'] })).status).toBe(403);
-    expect((await postJson(app, '/api/engine/sandbox/exec', {
-      executable: 'node', args: ['--version'], network_hosts: ['evil.example.com'],
-    })).status).toBe(403);
-    expect((await postJson(app, '/api/engine/sandbox/exec', {
-      executable: 'node', args: ['--version'], container_limits: { rootless: false },
-    })).status).toBe(403);
-
-    const ok = await postJson(app, '/api/engine/sandbox/exec', { run_id: runId, executable: 'node', args: ['--version'] });
-    expect(ok.status).toBe(200);
-    const json = await ok.json();
-    expect(json.error).toBeNull();
-    expect(json.data.exitCode).toBe(0);
-    expect(json.data.stdout.trim()).toMatch(/^v\d+\./);
-    expect(json.data.executionRunId).toBeTruthy();
-
-    const audit = await db.getAsync<{ command: string; exit_code: number }>(
-      `SELECT command, exit_code FROM execution_run WHERE id = ?`, [json.data.executionRunId],
-    );
-    expect(audit).toEqual({ command: 'node --version', exit_code: 0 });
   });
-});

@@ -154,7 +154,11 @@ describe('PiWorkflowAdapter session routing (local vs cloud)', () => {
       expect.objectContaining({ workspaceRoot: 'C:/ws/test', providerId: 'anthropic', apiKey: 'sk-x' })
     );
     // SA4E-365: promptTurn now also receives the onThinking callback (F2 wiring).
-    expect(mocks.promptTurn).toHaveBeenCalledWith('hi', expect.any(Function), expect.any(Function), expect.any(Function), undefined);
+    // SA4E-445 S3: the 5th arg carries the per-turn repetitive-tool-call guard.
+    expect(mocks.promptTurn).toHaveBeenCalledWith(
+      'hi', expect.any(Function), expect.any(Function), expect.any(Function),
+      expect.objectContaining({ repetitiveGuard: expect.anything() })
+    );
     expect(chatErrors(onEvent)).toEqual([]);
     // Live tool progress reaches the webview as a tool block.
     const toolMsgs = onEvent.mock.calls

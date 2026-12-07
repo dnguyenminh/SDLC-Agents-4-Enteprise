@@ -1,6 +1,6 @@
 {
   "name": "sdlc-agents-4-enterprise-monorepo",
-  "version": "1.55.24",
+  "version": "1.55.25",
   "private": true,
   "workspaces": [
     "backend",

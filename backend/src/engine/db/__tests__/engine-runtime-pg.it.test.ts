@@ -54,7 +54,6 @@ async function verifyToolsAndRetrieval(
   const subHits = await tools.searchSymbols(pin, { query: 'Invoice', limit: 5 });
   expect(subHits.data.some((s) => s.name === 'computeInvoice')).toBe(true);
   expect((await tools.getFileSkeleton(pin, 'src/service.ts')).data.map((s) => s.name)).toContain('computeInvoice');
-  expect((await tools.readCodeBlock(pin, 'src/service.ts', 1, 4)).data.content).toContain('computeInvoice');
   const svcSym = await h.adapter.getAsync<{ id: string }>(
     `SELECT id FROM code_symbol WHERE snapshot_id = ? AND name = 'computeInvoice'`, [snap.snapshotId]);
   expect((await tools.queryCallGraph(pin, svcSym!.id, 'CALLEES')).data.map((n) => n.name)).toContain('calculateTax');

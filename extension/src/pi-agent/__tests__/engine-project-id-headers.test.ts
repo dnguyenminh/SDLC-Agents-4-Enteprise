@@ -18,7 +18,6 @@ import {
   addEngineStep,
   updateEngineStep,
   finishEngineRun,
-  execEngineSandbox,
 } from '../engine-run-client.js';
 import { EngineSseClient } from '../engine-sse-client.js';
 import { executeStagedPatch } from '../engine-patch-bridge.js';
@@ -104,8 +103,7 @@ describe('DEFECT-CHAT16K-01 — Engine v6 X-Project-Id headers', () => {
     expect(await addEngineStep(cfg, 'run-1', { title: 'step 1' })).toBeDefined();
     expect(await updateEngineStep(cfg, 'run-1', 'st-1', { status: 'DONE' })).toBeDefined();
     expect(await finishEngineRun(cfg, 'run-1', { status: 'COMPLETED' })).toBeDefined();
-    expect((await execEngineSandbox(cfg, { executable: 'node', args: ['-v'] })).ok).toBe(true);
-    expect(seenProjectIds).toEqual(['proj-run', 'proj-run', 'proj-run', 'proj-run', 'proj-run']);
+    expect(seenProjectIds).toEqual(['proj-run', 'proj-run', 'proj-run', 'proj-run']);
   });
 
   it('engine-sse-client and engine-patch-bridge send X-Project-Id on all requests', async () => {

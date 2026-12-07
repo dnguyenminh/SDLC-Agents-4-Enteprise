@@ -21,8 +21,9 @@ export interface PendingSnapshot {
 
 /** Options for constructing the gate */
 export interface ToolApprovalGateOptions {
+  /** Auto-reject window in ms. 0 (NO_APPROVAL_TIMEOUT) = wait for the user forever. */
   timeoutMs?: number;
-  /** Warning timeout (fires onEscalation). Default: timeoutMs * 0.7 */
+  /** Warning/reminder delay (fires onEscalation once, never aborts). Default: timeoutMs * 0.7 */
   warningMs?: number;
   /** Fires whenever the pending set changes — enables durable state persistence */
   onStateChange?: (pending: PendingSnapshot[]) => void;
@@ -44,7 +45,8 @@ export interface ApprovalMetrics {
 export interface PendingApproval {
   resolve: (result: ApprovalResult) => void;
   promise: Promise<ApprovalResult>;
-  timer: ReturnType<typeof setTimeout>;
+  /** Absent when the gate has no timeout (NO_APPROVAL_TIMEOUT). */
+  timer?: ReturnType<typeof setTimeout>;
   warningTimer?: ReturnType<typeof setTimeout>;
   requestedAt: number;
   attemptCount: number;
@@ -55,3 +57,5 @@ export const DEFAULT_TIMEOUT_MS = 120_000;
 
 /** Maximum retry attempts per toolCallId */
 export const MAX_RETRY_ATTEMPTS = 3;
+/** timeoutMs value meaning 'never auto-reject; wait for the user indefinitely'. */
+export const NO_APPROVAL_TIMEOUT = 0;

@@ -54,6 +54,25 @@ describe('STC-304 — BR-06 core + discovery invariant across every role', () =>
   });
 });
 
+describe('SA4E-445 — smallTierProtected survives min-loadout', () => {
+  it('small tier: mem_search / get_curated_context / code_search are protected', () => {
+    const res = buildSessionToolLoadout(
+      options({
+        role: 'SM',
+        isSmallTier: true,
+        mcpTools: [tool('mem_search', 100), tool('get_curated_context', 100), tool('code_search', 100), tool('other_tool', 100)],
+      })
+    );
+    expect(res.smallTierProtected).toEqual(expect.arrayContaining(['mem_search', 'get_curated_context', 'code_search']));
+    expect(res.loadout).toEqual(expect.arrayContaining(['mem_search', 'get_curated_context', 'code_search']));
+  });
+
+  it('non-small-tier: no smallTierProtected', () => {
+    const res = buildSessionToolLoadout(options({ role: 'SM', mcpTools: [tool('mem_search', 100)] }));
+    expect(res.smallTierProtected).toEqual([]);
+  });
+});
+
 describe('cap derivation + defaults (FSD §3.4.4)', () => {
   it('toolSchemaTokenCap derives the cap from the session budget (25% share)', () => {
     expect(TOOL_SCHEMA_BUDGET_RATIO).toBe(0.25);

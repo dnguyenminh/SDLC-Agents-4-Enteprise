@@ -28,11 +28,24 @@ interface McpToolPayload {
 }
 
 export function extractText(raw: unknown): string {
-  const payload = raw as McpToolPayload;
+  const payload = (typeof raw === 'string' ? parseEnvelope(raw) : raw) as McpToolPayload;
   if (Array.isArray(payload?.content)) {
     return payload.content.map((block) => block?.text ?? '').join('\n');
   }
   return typeof raw === 'string' ? raw : '';
+}
+
+/** SA4E-445 v2.7: McpBridge returns the MCP envelope as a JSON STRING - unwrap it (else
+ *  code_file_meta.found was undefined and every file looked unindexed). */
+function parseEnvelope(text: string): unknown {
+  const t = text.trimStart();
+  if (!t.startsWith('{') || !t.includes('"content"')) return undefined;
+  try {
+    const parsed = JSON.parse(t) as McpToolPayload;
+    return Array.isArray(parsed?.content) ? parsed : undefined;
+  } catch {
+    return undefined; // not an envelope — plain text that merely starts with "{"
+  }
 }
 
 export async function withSearchTimeout<T>(promise: Promise<T>, ms: number, tool: string): Promise<T> {

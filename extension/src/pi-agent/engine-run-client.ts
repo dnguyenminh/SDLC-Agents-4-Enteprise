@@ -20,14 +20,6 @@ export interface UpdateEngineStepInput { status: EngineStepStatus; outputRef?: s
 export interface EngineStepStatusResult { stepId: string; runId: string; status: string; }
 export interface FinishEngineRunInput { status: EngineRunFinalStatus; reason?: string; }
 export interface EngineFinishResult { runId: string; status: string; }
-export interface SandboxExecPayload {
-  executable: string; args?: string[]; cwd?: string; runId?: string;
-  changeSetId?: string; networkHosts?: string[]; timeoutMs?: number;
-}
-export interface SandboxExecData { exitCode: number; stdout: string; stderr: string; executionRunId?: string; }
-export interface SandboxExecClientResult {
-  ok: boolean; status: number; data?: SandboxExecData; errorCode?: string; errorMessage?: string;
-}
 
 interface JsonResponse<T> { ok: boolean; status: number; data?: T; errorCode?: string; errorMessage?: string; }
 
@@ -105,23 +97,4 @@ export async function finishEngineRun(
   const body = { status: input.status, ...(input.reason ? { reason: input.reason } : {}) };
   const res = await sendEngineJson<EngineFinishResult>(config, 'POST', `/api/engine/runs/${encodeURIComponent(runId.trim())}/finish`, body);
   return res.ok && res.data ? res.data : undefined;
-}
-
-/** POST /api/engine/sandbox/exec — execute allowlisted command in backend sandbox (fail-closed status). */
-export async function execEngineSandbox(
-  config: EngineSessionClientConfig, payload: SandboxExecPayload,
-): Promise<SandboxExecClientResult> {
-  if (!isNonEmpty(payload.executable)) {
-    return { ok: false, status: 400, errorCode: 'INVALID_ARGS', errorMessage: 'executable is required' };
-  }
-  const body = {
-    executable: payload.executable,
-    ...(payload.args ? { args: payload.args } : {}),
-    ...(payload.cwd ? { cwd: payload.cwd } : {}),
-    ...(payload.runId ? { run_id: payload.runId } : {}),
-    ...(payload.changeSetId ? { change_set_id: payload.changeSetId } : {}),
-    ...(payload.networkHosts ? { network_hosts: payload.networkHosts } : {}),
-    ...(payload.timeoutMs !== undefined ? { timeout_ms: payload.timeoutMs } : {}),
-  };
-  return sendEngineJson<SandboxExecData>(config, 'POST', '/api/engine/sandbox/exec', body, payload.timeoutMs);
 }

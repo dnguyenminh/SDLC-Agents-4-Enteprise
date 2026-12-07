@@ -1,0 +1,71 @@
+/**
+ * SA4E-445 — the shared TYPES of the session-first turn path.
+ *
+ * The turn body lives in ./adapter-session-turn-stream.ts; its helpers live
+ * in the sibling modules. The contracts below are shared by all of them so
+ * the context stays explicit (no hidden globals, no mixin).
+ */
+import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
+import type { PipelineState } from '../types/pi-workflow-state.js';
+import type { ToolLiveEvent } from '../pi-event-mapper.js';
+import type { SessionTurnResult, TurnImage } from '../session-host/types.js';
+import type { EngineSessionClientConfig } from '../session-host/types.js';
+import type { StreamHandler } from '../../mcp/stream-handler';
+import type { McpBridge } from '../../mcp/mcp-bridge.js';
+import type { EngineRunLifecycleTracker, TurnStepHandle } from './engine-lifecycle.js';
+import type { ContextProbeState } from '../pi-adapter-context-probe.js';
+import type { StreamLoopOutcome } from './session-turn-types.js';
+import type * as vscode from 'vscode';
+
+/** The store surface the session turn needs (the history mirror + the save). */
+export interface SessionTurnStore {
+  getHistory(): any[] | undefined;
+  setHistory(history: any[], tabId?: string): void;
+  save(ticketKey: string, state: PipelineState): void;
+}
+
+/** The explicit context of ONE session turn. */
+export interface SessionTurnCtx {
+  workspaceRoot: string;
+  secrets?: vscode.SecretStorage;
+  mcpBridge: McpBridge;
+  engineSessionConfig?: EngineSessionClientConfig;
+  engineLifecycle?: EngineRunLifecycleTracker;
+  streamHandler: StreamHandler;
+  store: SessionTurnStore;
+  activeAgents?: Map<string, { agentId?: string; personaBody?: string }>;
+  pendingTurnImages?: TurnImage[];
+  contextProbeState: ContextProbeState;
+  onContextWindowDetected?: (windowSize: number) => void;
+  onEvent: (msg: ChatExtToWebviewMessage) => void;
+  getDetectedContextWindow: () => number | undefined;
+  detectContextWindowEarly: () => Promise<void>;
+  maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string) => Promise<string | undefined>;
+  postToolLiveEvent: (e: ToolLiveEvent) => void;
+  retryTurn: () => Promise<boolean>;
+}
+
+/** The arguments of ONE session turn. */
+export interface SessionTurnArgs {
+  state: PipelineState;
+  chatInput: string;
+  ticketKey: string;
+  role: string;
+  timeoutMs: number;
+  turnStreamId: string;
+  originTabId: string;
+  isRetry: boolean;
+}
+
+/** The mutable state of ONE session turn (the engine step handle). */
+export interface TurnState { engineStep?: TurnStepHandle }
+
+/** The DONE outcome of ONE turn (the report of the turn). */
+export type DoneOutcome = Extract<StreamLoopOutcome<SessionTurnResult>, { kind: 'done' }>;
+
+/** The prompt plan of ONE turn (the delegation summary + the loop budget). */
+export interface TurnPlan {
+  effectivePrompt: string;
+  maxContinues: number;
+  autoDelegation?: string;
+}

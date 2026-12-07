@@ -59,6 +59,39 @@
           vscode.postMessage({ type: "chat:debugLog", text: "handlePeerTurnSettled ERROR: " + e.message });
         }
         break;
+      case "chat:peerActivity":
+        // SA4E-445: the live sub-agent activity of ONE spawn — the block below
+        // the spawn tool call in the PARENT tab.
+        try { S.handlePeerActivity(msg); } catch (e) {
+          vscode.postMessage({ type: "chat:debugLog", text: "handlePeerActivity ERROR: " + e.message });
+        }
+        break;
+      case "chat:peerReplyHydrated":
+        // SA4E-445 Z5: the FULL inbound reply of ONE sub-agent (the user sees
+        // the whole report + a 1-click jump to the child tab).
+        try { S.handlePeerReplyHydrated(msg); } catch (e) {
+          vscode.postMessage({ type: "chat:debugLog", text: "handlePeerReplyHydrated ERROR: " + e.message });
+        }
+        break;
+      case "chat:createTab":
+        // SA4E-445: extension → webview tab creation (peer_spawn_tab headless:false).
+        try { S.createTabFromHost(msg); } catch (e) {
+          vscode.postMessage({ type: "chat:debugLog", text: "createTabFromHost ERROR: " + e.message });
+        }
+        break;
+      case "chat:closeTab":
+        // SA4E-445: extension → webview tab close (peer_close_tab).
+        try { S.closeTabFromHost(msg.tabId || (msg.payload && msg.payload.tabId)); } catch (e) {
+          vscode.postMessage({ type: "chat:debugLog", text: "closeTabFromHost ERROR: " + e.message });
+        }
+        break;
+      case "chat:clearAllHistory":
+        // SA4E-445: the host wiped the persisted state + the engine histories
+        // — the webview drops its own copy (tabs + messages).
+        try { S.clearAllHistory(); } catch (e) {
+          vscode.postMessage({ type: "chat:debugLog", text: "clearAllHistory ERROR: " + e.message });
+        }
+        break;
       case "chat:contextPicked":
         // SA4E-391 multimodal: an image picked from the file dialog is an
         // attachment (pixels for a vision model), NOT a text context chip —
@@ -113,11 +146,19 @@
         }
         break;
       case "chat:workingStatus":
-        if (msg.working) {
-          S.setWorking(true, msg.label);
-        } else {
-          S.setGraphDone();
+        if (msg.tabId) { S.tabRunning[msg.tabId] = msg.working; S.tabLabel[msg.tabId] = msg.label || ""; }
+        // SA4E-445: working:false = the turn is done — clear the running marker.
+        if (msg.tabId && msg.working === false) {
+          var doneTab = S.getTab ? S.getTab(msg.tabId) : null;
+          if (doneTab && doneTab.engineRunId) {
+            doneTab.engineRunId = null; delete doneTab.engineRunId;
+            if (S.saveStateToDisk) S.saveStateToDisk();
+          }
         }
+        // SA4E-445 UI: in-place badge update (no full rebuild) — the tab bar
+        // must stay responsive while a tab is processing.
+        if (msg.tabId && S.updateTabRunningBadge) S.updateTabRunningBadge(msg.tabId);
+        S.refreshWorkingBar(); // bar reflects ONLY the viewed tab
         break;
       case "chat:toolApprovalPending":
         // SA4E-381 routing: the approval bar is the VIEWED tab's chrome —

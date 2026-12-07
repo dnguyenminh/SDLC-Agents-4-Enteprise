@@ -1,9 +1,10 @@
 /**
  * McpClientManager — Facade for child MCP server management with health monitoring.
  * SA4E-37: health check, auto-reconnect, connection state tracking.
- * SA4E-223: config discovery (McpServerConfigLoader), tool registry
- * (ProxiedToolRegistry) and health wiring (HealthCoordinator) extracted
- * to keep this file <= 200 lines.
+ * SA4E-223: config discovery / tool registry / health wiring extracted to keep
+ * this file <= 200 lines.
+ * SA4E-445: tool execution / content-proxy wiring extracted to keep this file
+ * <= 200 lines and every method <= 20 lines.
  */
 
 import type { Logger } from 'pino';
@@ -13,11 +14,10 @@ import type { ServerConfig } from './McpConfigService.js';
 import type { HealthCheckConfig, ServerStatusEntry, ServerStateChangeCallback, Unsubscribe } from './types/health.js';
 import { ConnectionStateTracker } from './health/ConnectionStateTracker.js';
 import { HealthCoordinator } from './health/HealthCoordinator.js';
-import { createTransport } from './health/TransportFactory.js';
 import { McpServerConfigLoader } from './McpServerConfigLoader.js';
 import { ProxiedToolRegistry } from './ProxiedToolRegistry.js';
-import { adaptInvocation } from './content-proxy/invocation-adapter.js';
-import { adaptResult } from './content-proxy/result-adapter.js';
+import { executeToolOnClient } from './McpClientManager-execution.js';
+import { openMcpClientConnection } from './McpClientManager-connect.js';
 
 export class McpClientManager {
   private clients: Map<string, Client> = new Map();
@@ -53,13 +53,12 @@ export class McpClientManager {
         this.serverConfigs.set(name, config);
       }
     }
+    this.registerRejectedServers();
   }
 
   getProxiedTools(): ToolDefinition[] { return this.toolRegistry.getProxiedTools(); }
 
-  getServersStatus(): ServerStatusEntry[] {
-    return this.stateTracker.getAllStatuses((name) => this.getServerToolCount(name));
-  }
+  getServersStatus(): ServerStatusEntry[] { return this.stateTracker.getAllStatuses((name) => this.getServerToolCount(name)); }
 
   /**
    * Reserve a set of tool names that are provided locally by the orchestrator/registry.
@@ -84,56 +83,24 @@ export class McpClientManager {
   async executeToolOnServer(serverName: string, toolName: string, args: unknown): Promise<any> {
     const state = this.stateTracker.getState(serverName);
     if (state !== 'connected') throw new Error(this.health.getErrorMsg(serverName, state));
-
     const client = this.clients.get(serverName);
     if (!client) throw new Error(`Client for server ${serverName} is disconnected`);
-
-    const capability = this.toolRegistry.getCapability(toolName);
-    const invocation = capability ? adaptInvocation(capability, args) : undefined;
-    if (invocation?.error) {
-      return { content: [{ type: 'text', text: invocation.error }], isError: true };
-    }
-
-    this.logger.info({ toolName, serverName, wrapperMode: invocation?.wrapperMode ?? false }, 'Proxying tool execution to child server');
-    const result = await client.callTool({
-      name: toolName,
-      arguments: (invocation ? invocation.args : args) as Record<string, unknown>,
-    });
-    const raw = { content: result.content, isError: result.isError };
-    if (!invocation) return raw;
-    return adaptResult(invocation, raw, {
+    return executeToolOnClient({
+      client,
+      capability: this.toolRegistry.getCapability(toolName),
+      logger: this.logger,
       serverName,
-      readResource: (uri) => this.readResourceFromClient(client, uri),
+      toolName,
+      args,
     });
-  }
-
-  /**
-   * Fetch a resource from a child server. Works for remote (httpStream) servers
-   * that expose their artifacts through resources/read; servers without resource
-   * support simply yield null and the adapter falls back to a local read.
-   */
-  private async readResourceFromClient(client: Client, uri: string): Promise<Buffer | null> {
-    try {
-      const response: any = await client.readResource({ uri });
-      for (const item of response?.contents ?? []) {
-        if (typeof item?.blob === 'string') return Buffer.from(item.blob, 'base64');
-        if (typeof item?.text === 'string') return Buffer.from(item.text, 'utf8');
-      }
-    } catch {
-      // No resources capability or unknown URI — the adapter reports the failure.
-    }
-    return null;
   }
 
   async connectServer(name: string, config: ServerConfig): Promise<void> {
     if (config.disabled || name === 'code-intelligence') return;
 
-    const transport = createTransport(name, config) as any;
-    const client = new Client({ name: 'code-intel-orchestrator', version: '1.0.0' }, { capabilities: {} });
-    await Promise.race([
-      client.connect(transport),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('Connection timeout')), 10_000)),
-    ]);
+    // SA4E-445 RES-02 / NEW-08: the config is validated (sync rules + DNS
+    // resolution) right before the spawn, inside openMcpClientConnection.
+    const client = await openMcpClientConnection(name, config);
     this.clients.set(name, client);
     this.serverConfigs.set(name, config);
     if (!this.stateTracker.getState(name)) this.stateTracker.register(name);
@@ -193,6 +160,19 @@ export class McpClientManager {
   getServerToolCount(name: string): number { return this.toolRegistry.getToolCount(name); }
 
   // --- Private ---
+
+  /**
+   * Register the persisted entries the loader rejected (SA4E-445 NEW-06).
+   * They become VISIBLE in the status surface with the explicit `invalid`
+   * state and the violation summary attached (as the status `lastError`),
+   * instead of being silently absent.
+   */
+  private registerRejectedServers(): void {
+    for (const rejected of this.configLoader.getRejectedConfigs()) {
+      if (!this.stateTracker.getState(rejected.name)) this.stateTracker.register(rejected.name);
+      this.stateTracker.transition(rejected.name, 'invalid', rejected.violations);
+    }
+  }
 
   private registerServerTools(name: string, client: Client): Promise<void> {
     return this.toolRegistry.registerServerTools(name, client);

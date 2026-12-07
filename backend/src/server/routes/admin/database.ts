@@ -57,8 +57,8 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
     const body = await c.req.json();
     const parsed = connectionSchema.safeParse(body);
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: parsed.error.message } }, 400);
-    const { engine, host, port, username, password, database, ssl } = parsed.data;
-    if (!(await isAllowedDbHost(host))) return c.json(GENERIC_HOST_ERROR, 400);
+    const { engine, host, port, username, password, database, ssl, allowLocalhost } = parsed.data;
+    if (!(await isAllowedDbHost(host, allowLocalhost))) return c.json(GENERIC_HOST_ERROR, 400);
     const adapter = DatabaseAdapterFactory.create({ engine, host, port, username, password, database, ssl });
     try {
       const start = Date.now();
@@ -82,8 +82,8 @@ export function createDatabaseRoutes(ctx: AdminContext): Hono {
     const body = await c.req.json();
     const parsed = connectionSchema.safeParse(body);
     if (!parsed.success) return c.json({ success: false, error: { code: 'VALIDATION', message: parsed.error.message } }, 400);
-    const { engine, host, port, username, password, database, ssl } = parsed.data;
-    if (!(await isAllowedDbHost(host))) return c.json(GENERIC_HOST_ERROR, 400);
+    const { engine, host, port, username, password, database, ssl, allowLocalhost } = parsed.data;
+    if (!(await isAllowedDbHost(host, allowLocalhost))) return c.json(GENERIC_HOST_ERROR, 400);
     const adapter = DatabaseAdapterFactory.create({ engine, host, port, username, password, database, ssl });
     try {
       await adapter.connect();

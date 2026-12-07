@@ -125,6 +125,10 @@ describe('SEC-04 executable allowlist in buildArgVector', () => {
     ['python', ['-c', 'print(1)']],
     ['git', ['-c', 'core.sshCommand=x', 'fetch']],
     ['npm', ['exec', 'evil']],
+    // SA4E-445: npx may run LOCAL binaries only — no ad-hoc package installs.
+    ['npx', ['-p', 'typescript', 'tsc']],
+    ['npx', ['--package=typescript', 'tsc']],
+    ['npx', ['--call', 'rm -rf x']],
   ])('rejects dangerous flag for %s %j', (exe, args) => {
     expect(() => buildArgVector(exe, args)).toThrow(/DANGEROUS_ARG_FORBIDDEN/);
   });
@@ -133,6 +137,11 @@ describe('SEC-04 executable allowlist in buildArgVector', () => {
     expect(buildArgVector('npm', ['test']).args).toEqual(['test']);
     expect(buildArgVector('git.exe', ['diff', 'HEAD', 'a.ts'], 1).args).toEqual(['diff', '--', 'HEAD', 'a.ts']);
     expect(buildArgVector('node', ['script.js']).executable).toBe('node');
+    // SA4E-445: npx tsc / npx vitest (local binaries) are allowed.
+    expect(buildArgVector('npx', ['tsc', '--noEmit']).executable).toBe('npx');
+    // .cmd suffix is accepted (validated as npx) but the original name is returned.
+    expect(() => buildArgVector('npx.cmd', ['vitest', 'run'])).not.toThrow();
+    expect(buildArgVector('npx.cmd', ['vitest', 'run']).executable).toBe('npx.cmd');
   });
 });
 

@@ -178,3 +178,41 @@ describe('SA4E-233 parseExpression — round-trip stability', () => {
     expect(once).toBe(twice);
   });
 });
+
+/**
+ * SA4E-445 worker review (tab `72549e68`) — string escape decoding.
+ * The grammar's ESC rule (`\\( ["'\\bfnrt] | uXXXX )`) means the raw lexeme
+ * carries backslashes; the runtime VALUE must be the decoded text. `unquote`
+ * used to strip only the quotes, leaving `\n` as a literal backslash-n.
+ */
+describe('SA4E-233 parseExpression — string escape decoding', () => {
+  /** The decoded runtime value of a STRING/CHAR literal. */
+  const valueOf = (src: string): unknown => asConst(parse(src)).value;
+
+  it('decoder: \\n becomes a real newline (not a literal backslash-n)', () => {
+    expect(valueOf('"a\\nb"')).toBe('a\nb');
+  });
+  it('decoder: \\" keeps the quote without the backslash', () => {
+    expect(valueOf('"say \\"hi\\" now"')).toBe('say "hi" now');
+  });
+  it('decoder: \\\\ collapses to one backslash', () => {
+    expect(valueOf('"a\\\\b"')).toBe('a\\b');
+  });
+  it('decoder: \\uXXXX decodes the code point', () => {
+    expect(valueOf('"\\u0041\\u0042"')).toBe('AB');
+  });
+  it('decoder: \\t and \\r decode to their control characters', () => {
+    expect(valueOf('"x\\ty"')).toBe('x\ty');
+    expect(valueOf('"x\\ry"')).toBe('x\ry');
+  });
+  it('CHAR literal decodes too', () => {
+    expect(valueOf("'\\n'")).toBe('\n');
+  });
+  it('plain strings are untouched', () => {
+    expect(valueOf('"hello world"')).toBe('hello world');
+  });
+  it('raw lexeme is preserved alongside the decoded value', () => {
+    const c = asConst(parse('"a\\nb"'));
+    expect(c.raw).toBe('"a\\nb"');
+  });
+});

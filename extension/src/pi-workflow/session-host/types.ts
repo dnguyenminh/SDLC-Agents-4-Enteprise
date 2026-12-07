@@ -2,12 +2,11 @@
  * Public option/result types and the session governance decisions
  * (SA4E-355) for the PiAgentSessionHost.
  */
-import type { NormalizedToolCall } from '../types/executor.types.js';
-import type { PeerToolApprovalHandler, PeerTurnOrigin } from '../peer/types.js';
+import type { PeerToolApprovalHandler } from '../peer/types.js';
 import type { EngineResumePayload, EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
+import type { SessionTurnOptions, SessionTurnResult } from './types-turn.js';
 import type { EngineSseEvent } from '../../pi-agent/engine-sse-client.js';
 import type { PatchApprovalGate, StagedPatchExecutionResult, StagedPatchInput } from '../../pi-agent/engine-patch-bridge.js';
-import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 
 export type { EngineSessionClientConfig, EngineSessionPin, EngineSseEvent };
 
@@ -25,6 +24,13 @@ export interface SessionHostOptions {
   role?: string;
   /** SA4E-355 UC-02: pipeline phase for steering scoping (unmapped phase → shared-* only). */
   phase?: string;
+  /**
+   * SA4E-445 Vòng 6 (Trụ cột 3): the host is an EXPLICIT phase-scoped SDLC
+   * ticket host (`invoke(ticketKey, phase, …)`) — it keeps the FULL prompt and
+   * the FULL project context. The plain-chat host leaves it UNSET (its
+   * `phase` is only the chat DEFAULT 'requirements', not an explicit phase).
+   */
+  phaseScoped?: boolean;
   /** SA4E-355 UC-01/BR-12: provider-detected context window (meta.n_ctx) when available. */
   nCtxDetected?: number;
   /** DI: prebuilt managers (tests use inMemory variants). */
@@ -54,10 +60,44 @@ export interface SessionHostOptions {
    */
   tabId?: string;
   /**
+   * SA4E-445 item 3: explicit marker that this tab is a peer-spawned worker
+   * (created by peer_spawn_tab / peer_spawn_parallel). Replaces the fragile
+   * `tabId.length > 20` heuristic — the user's coordinator tab also has a
+   * UUID tabId, so the heuristic produced false positives and stripped
+   * peer_spawn_* from the coordinator on 16K. Workers get NO peer_* tools;
+   * the coordinator keeps them on every tier.
+   */
+  isPeerWorker?: boolean;
+  /**
+   * SA4E-445 AA3: the PARENT tab of a peer worker (the owner of the verified
+   * findings). The `submit_finding` tool falls back to it when the agent-run
+   * registry has no row for this tab yet.
+   */
+  parentTabId?: string;
+  /**
+   * SA4E-445: true for verifier workers (round-2 finding verification). Their
+   * host skips the skeleton entirely — they verify cited file:line, not
+   * navigate the repo — leaving the whole window for the findings + tools.
+   */
+  isVerifier?: boolean;
+  /**
+   * SA4E-445 P2 (§11.9): true for READ-ONLY review workers — the tool loadout
+   * strips write/edit/shell so a review tier cannot mutate the repo.
+   */
+  readOnly?: boolean;
+  /**
+   * SA4E-445: recursion depth of this tab (0 = user/coordinator tab, 1 = worker,
+   * 2 = sub-worker, …). The loadout keeps peer_* tools while depth < MAX_PEER_DEPTH
+   * so sub-agents can delegate further (recursive team), then stops.
+   */
+  depth?: number;
+  /**
    * SA4E-369 SEC-01/C1 L3 (D6 Option A): fail-closed approval handler for
    * peer-triggered turns. Absent ⇒ peer-turn tool calls are blocked.
    */
   peerApprovalGate?: PeerToolApprovalHandler;
+  /** Tab manager for peer_spawn_tab and peer_close_tab context isolation. */
+  tabManager?: import('../peer/types.js').PeerTabManager;
   /** SA4E-411 Wave 2 (Gap #2): optional backend engine client config for session/run pinning (fail-open). */
   engineSessionConfig?: EngineSessionClientConfig;
   /** SA4E-421 (Wave 4): inject compact <scratchpad> format hint even when no engine pin is active. */
@@ -75,29 +115,26 @@ export interface SessionHostOptions {
 }
 
 /** SA4E-391 multimodal: one image attached to a user turn (pi-ai ImageContent). */
-export interface TurnImage {
-  /** base64 data WITHOUT the `data:<mime>;base64,` prefix. */
-  data: string;
-  /** e.g. "image/png", "image/jpeg". */
-  mimeType: string;
-}
+/** The per-turn contracts (options + result) live in types-turn.ts. */
+export {
+  type SessionTurnOptions,
+  type SessionTurnResult,
+  type TurnImage,
+} from './types-turn.js';
 
 /**
- * SA4E-369 SEC-01/C1 L2: per-turn options — `turnOrigin` tags the executing
- * turn ('user' default keeps every existing caller unchanged, FR-10/AC8).
- * SA4E-391: `images` carries user-attached images into the model prompt.
+ * SA4E-445 PHẦN 9 (CC4) — the minimal LLM surface of a session host.
+ *
+ * It is used ONLY for the COMPACTION DIGEST (RUN-LOG #43/#44): the digest is
+ * the summary of the thinking that the context eviction is about to destroy.
+ * The surface is structurally identical to `mcp/llm-provider` and to the
+ * `BriefLlm` of the peer module, so the provider can be passed as-is.
  */
-export interface SessionTurnOptions {
-  turnOrigin?: PeerTurnOrigin;
-  images?: TurnImage[];
-}
-
-export interface SessionTurnResult {
-  text: string;
-  toolCalls: NormalizedToolCall[];
-  sessionFile?: string;
-  /** CHAT-LOOP-CONT: stopReason from the terminal assistant message — "length" = output token limit. */
-  stopReason?: string;
+export interface SessionHostLlm {
+  chat(
+    messages: Array<{ role: string; content: string }>,
+    options?: { maxTokens?: number; signal?: AbortSignal }
+  ): Promise<string>;
 }
 
 export interface SessionHost {
@@ -120,6 +157,21 @@ export interface SessionHost {
    */
   abort(): Promise<void>;
   dispose(): void;
+  /**
+   * SA4E-445 coordinator gate: while this tab awaits its spawned children,
+   * shrink the ACTIVE tool set (engine exploration + peer poll/discover) so the
+   * model cannot burn the turn polling or re-exploring; `false` restores the
+   * full loadout. Applied by the SDK on the next agent request; best-effort.
+   */
+  setCoordinatorGate?(closed: boolean): void;
+  /**
+   * SA4E-445 PHẦN 9 (CC4) — the fail-open LLM of this host.
+   *
+   * It is used ONLY for the compaction digest (the summary of the thinking
+   * that the eviction destroys). `undefined` → the digest falls back to the
+   * deterministic heuristic (the compaction NEVER fails because of it).
+   */
+  compactLlm?: SessionHostLlm;
 }
 
 /**
@@ -128,32 +180,12 @@ export interface SessionHost {
  * not the model name). Applies the binary classifyTier rule
  * (nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD → small) onto the 3-tier behavior
  * scale from FSD §3.6.4: small ≤ 16,384; medium < 128,000; large ≥ 128,000.
+ *
+ * (The implementation lives in types-tier.ts — one concern per file.)
  */
-export type SessionTier = 'small' | 'medium' | 'large';
-
-/** Large-tier floor (FSD §3.6.4: large ≥ 128k — no compression, full loadout). */
-export const LARGE_CONTEXT_WINDOW_THRESHOLD = 128000;
-
-/**
- * Resolves the behavior tier from the resolved nCtx.
- * Invalid windows fail safe to small (EF-1 UC-06: unknown → safe side).
- */
-export function resolveSessionTier(nCtx: number): SessionTier {
-  if (!Number.isFinite(nCtx) || nCtx <= 0) return 'small';
-  if (nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD) return 'small';
-  if (nCtx >= LARGE_CONTEXT_WINDOW_THRESHOLD) return 'large';
-  return 'medium';
-}
-
-/**
- * BR-04 compression condition with Task 6 tier wiring: over-budget static OR
- * small tier (forced even on surplus); medium/large on surplus stay
- * byte-identical (Wave 2/3 behavior preserved).
- */
-export function resolveShouldCompress(
-  measuredStaticTokens: number,
-  staticBudget: number,
-  tier: SessionTier
-): boolean {
-  return measuredStaticTokens > staticBudget || tier === 'small';
-}
+export {
+  LARGE_CONTEXT_WINDOW_THRESHOLD,
+  resolveSessionTier,
+  resolveShouldCompress,
+  type SessionTier,
+} from './types-tier.js';

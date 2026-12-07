@@ -36,7 +36,7 @@ vi.mock("../../pi-agent/session-compactor", async (importOriginal) => {
   };
 });
 
-describe("ChatPanelProvider Compaction (SA4E-339)", () => {
+describe("ChatPanelProvider Compaction (SA4E-339)", async () => {
   let provider: any;
   let mockEngine: any;
   let webviewMessages: any[] = [];
@@ -48,7 +48,7 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
     webviewMessages = harness.webviewMessages;
   });
 
-  it("STC-339-06: Exactly 2 messages, usage >=95%", () => {
+  it("STC-339-06: Exactly 2 messages, usage >=95%", async () => {
     mockEngine.getChatHistory.mockReturnValue([
       { role: "user", content: "msg1" },
       { role: "assistant", content: "msg2" }
@@ -61,18 +61,18 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
       steering: { tokens: 0, percentage: 0 },
     });
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
     // length must be > 2 to compact
     expect(provider.sessionCompactor.compact).not.toHaveBeenCalled();
   });
 
-  it("STC-339-07: Engine is null", () => {
+  it("STC-339-07: Engine is null", async () => {
     provider.engine = null;
-    expect(() => provider.updateContextUsageAfterTurn()).not.toThrow();
+    await expect(provider.updateContextUsageAfterTurn()).resolves.not.toThrow();
     expect(provider.contextUsageTracker.getUsagePayload).not.toHaveBeenCalled();
   });
 
-  it("STC-339-08: compact() returns action != compact", () => {
+  it("STC-339-08: compact() returns action != compact", async () => {
     provider.sessionCompactor.compact.mockReturnValueOnce({ action: "none", session: { messages: [] }, tokensSaved: 0 });
 
     mockEngine.getChatHistory.mockReturnValue([
@@ -88,11 +88,11 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
       steering: { tokens: 0, percentage: 0 },
     });
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
     expect(mockEngine.setChatHistory).not.toHaveBeenCalled();
   });
 
-  it("STC-339-09: SEC-330-01 Role validation", () => {
+  it("STC-339-09: SEC-330-01 Role validation", async () => {
     mockEngine.getChatHistory.mockReturnValue([
       { role: "user", content: "msg1" },
       { role: "assistant", content: "msg2" },
@@ -106,7 +106,7 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
       steering: { tokens: 0, percentage: 0 },
     });
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
     expect(mockEngine.setChatHistory).toHaveBeenCalled();
     const calls = mockEngine.setChatHistory.mock.calls[0][0];
     // Check first message is the summary and has role user + prefix [compaction]
@@ -132,13 +132,13 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
     expect(summaryMsg.role).not.toBe("system");
   });
 
-  it("STC-339-10: SEC-330-02 Usage normalization", () => {
+  it("STC-339-10: SEC-330-02 Usage normalization", async () => {
     const fraction = normalizeUsageToFraction(150); // 150%
     expect(fraction).toBeLessThanOrEqual(1.0);
     expect(fraction).toBeGreaterThanOrEqual(0.0);
   });
 
-  it("STC-339-11: AC-05 Regression — pre-existing chat suite passes with 0 failures", () => {
+  it("STC-339-11: AC-05 Regression — pre-existing chat suite passes with 0 failures", async () => {
     // STC-339-11 (AC-05): run the pre-existing __tests__/chat suite — must
     // report 0 test failures. Real regression check: spawn vitest as a child
     // process against src/__tests__/chat and assert exit status + pass counts.

@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
 from typing import Optional
@@ -16,6 +17,17 @@ SESSION_COOKIE_NAME = "presenton_session"
 PBKDF2_ITERATIONS = 200_000
 SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
 AUTH_CONFIG_FIELDS = ("AUTH_USERNAME", "AUTH_PASSWORD_HASH", "AUTH_SECRET_KEY")
+
+# SA4E-445 SEC-05 (LOW-01): the session cookie defaults to SameSite=Strict.
+# Every supported deployment serves the UI and this API from the same site
+# (nginx single origin in Docker, 127.0.0.1 in the desktop app), and the
+# login flow is a same-site XHR, so no cross-site top-level navigation into an
+# authenticated page is required. "lax" stays available as an explicit,
+# env-gated escape hatch; when it is enabled the FastAPI app additionally
+# enforces an Origin/Referer allowlist on state-changing requests.
+SESSION_COOKIE_SAMESITE_ENV = "SDLC_SESSION_COOKIE_SAMESITE"
+DEFAULT_SESSION_COOKIE_SAMESITE = "strict"
+ALLOWED_SESSION_COOKIE_SAMESITE = ("strict", "lax")
 
 
 def _base64url_encode(data: bytes) -> str:
@@ -322,6 +334,20 @@ def _is_secure_request(request: Request) -> bool:
     return request.url.scheme == "https"
 
 
+def get_session_cookie_samesite() -> str:
+    """Resolve the session cookie SameSite policy.
+
+    Default is "strict" (SA4E-445 SEC-05 / LOW-01). "lax" is an explicit,
+    env-gated escape hatch for operators who really need a cross-site
+    top-level navigation into an authenticated page; unknown values fall back
+    to the secure default instead of silently weakening the policy.
+    """
+    raw = (os.getenv(SESSION_COOKIE_SAMESITE_ENV) or "").strip().lower()
+    if raw in ALLOWED_SESSION_COOKIE_SAMESITE:
+        return raw
+    return DEFAULT_SESSION_COOKIE_SAMESITE
+
+
 def set_session_cookie(response: Response, token: str, request: Request) -> None:
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
@@ -329,7 +355,7 @@ def set_session_cookie(response: Response, token: str, request: Request) -> None
         max_age=SESSION_TTL_SECONDS,
         httponly=True,
         secure=_is_secure_request(request),
-        samesite="lax",
+        samesite=get_session_cookie_samesite(),
         path="/",
     )
 
@@ -339,6 +365,6 @@ def clear_session_cookie(response: Response, request: Request) -> None:
         key=SESSION_COOKIE_NAME,
         httponly=True,
         secure=_is_secure_request(request),
-        samesite="lax",
+        samesite=get_session_cookie_samesite(),
         path="/",
     )

@@ -1,0 +1,71 @@
+/**
+ * SA4E-445 fix #9 (gaps d/e) — the HOST-ENFORCED worker budgets.
+ *
+ * Until fix #9 the three budgets (20 min / 25 files / 3 findings) lived ONLY
+ * in the prompt (delegation-budget.ts `workerBudgetLines`) — a model may
+ * ignore a prompt instruction, so the ceilings were advisory. They are now
+ * enforced by the HOST on the evidence the HOST owns:
+ *
+ *   - TIME   — the wall-clock the worker turn has been running;
+ *   - FILES  — the distinct files the worker really touched (its tool calls
+ *              + its evidence ledger — never a self-reported number);
+ *   - FINDINGS — the findings of the report (worker-work-loop-synthesis.ts).
+ *
+ * The budgets are READ, never written: no evidence is deleted, truncated or
+ * downgraded here — the worker is only told to STOP and to report.
+ */
+import { filesFromLedger } from './agent-run-files.js';
+import { workerBudgetLimits } from './worker-budget.js';
+import { budgetDurationLabel } from './worker-budget-format.js';
+import type {
+  WorkerBudgetStop,
+  WorkerLoopSessionContext,
+  WorkerTurnResult,
+} from './worker-work-loop-types.js';
+
+/** The distinct file paths a set of tool calls touched. */
+export function filesFromToolCalls(calls: ReadonlyArray<unknown> | undefined): string[] {
+  const files = new Set<string>();
+  for (const raw of calls ?? []) {
+    const t = raw as { arguments?: Record<string, unknown> };
+    const args = t.arguments ?? {};
+    const path = args.file_path ?? args.path;
+    if (typeof path === 'string' && path.length > 0) files.add(path);
+  }
+  return [...files];
+}
+
+/** The distinct files the worker really covered (its tool calls + its ledger). */
+export function filesCovered(result: WorkerTurnResult, sessionCtx?: WorkerLoopSessionContext): number {
+  const fromCalls = filesFromToolCalls(result.toolCalls);
+  const fromLedger = sessionCtx?.sessionId && sessionCtx.workspaceRoot
+    ? filesFromLedger(sessionCtx.sessionId, sessionCtx.workspaceRoot)
+    : [];
+  return new Set([...fromCalls, ...fromLedger]).size;
+}
+
+/** The budget that stopped the loop (undefined while the worker is within budget). */
+export function budgetStop(
+  startedAt: number,
+  result: WorkerTurnResult,
+  sessionCtx?: WorkerLoopSessionContext,
+): WorkerBudgetStop | undefined {
+  const limits = workerBudgetLimits(sessionCtx?.nCtx);
+  const elapsed = Date.now() - startedAt;
+  if (limits.timeMs > 0 && elapsed >= limits.timeMs) {
+    return { kind: 'time', limit: limits.timeMs, used: elapsed };
+  }
+  const files = filesCovered(result, sessionCtx);
+  if (limits.maxFiles > 0 && files >= limits.maxFiles) {
+    return { kind: 'files', limit: limits.maxFiles, used: files };
+  }
+  return undefined;
+}
+
+/** The visible note: the host stopped the worker on a budget. */
+export function budgetStopNote(stop: WorkerBudgetStop): string {
+  if (stop.kind === 'time') {
+    return `WORKER BUDGET STOP: the worker hit its ${budgetDurationLabel(stop.limit)} work budget — the report covers what it verified.`;
+  }
+  return `WORKER BUDGET STOP: the worker hit its ${stop.limit}-file budget — the report covers what it verified.`;
+}

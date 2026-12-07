@@ -33,7 +33,7 @@ vi.mock("../../pi-agent/session-compactor", async (importOriginal) => {
   };
 });
 
-describe("ChatPanelProvider Compaction (SA4E-339)", () => {
+describe("ChatPanelProvider Compaction (SA4E-339)", async () => {
   let provider: any;
   let mockEngine: any;
   let webviewMessages: any[] = [];
@@ -45,7 +45,7 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
     webviewMessages = harness.webviewMessages;
   });
 
-  it("STC-339-01: Safe Usage (< 80%) No Compaction", () => {
+  it("STC-339-01: Safe Usage (< 80%) No Compaction", async () => {
     mockEngine.getChatHistory.mockReturnValue([{ role: "user", content: "msg1" }, { role: "assistant", content: "msg2" }]);
     provider.contextUsageTracker.getUsagePayload.mockReturnValue({
       total: { tokens: 12800, percentage: 10 },
@@ -55,13 +55,13 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
       steering: { tokens: 0, percentage: 0 },
     });
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
 
     expect(mockEngine.setChatHistory).not.toHaveBeenCalled();
     expect(provider.sessionCompactor.compact).not.toHaveBeenCalled();
   });
 
-  it("STC-339-02: High Usage (>= 95%) Triggers Compaction", () => {
+  it("STC-339-02: High Usage (>= 95%) Triggers Compaction", async () => {
     mockEngine.getChatHistory.mockReturnValue([
       { role: "user", content: "msg1" },
       { role: "assistant", content: "msg2" },
@@ -75,13 +75,13 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
       steering: { tokens: 0, percentage: 0 },
     });
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
 
     expect(provider.sessionCompactor.compact).toHaveBeenCalled();
     expect(mockEngine.setChatHistory).toHaveBeenCalled();
   });
 
-  it("STC-339-03: Webview Context Meter Broadcast", () => {
+  it("STC-339-03: Webview Context Meter Broadcast", async () => {
     mockEngine.getChatHistory.mockReturnValue([
       { role: "user", content: "msg1" },
       { role: "assistant", content: "msg2" },
@@ -95,7 +95,7 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
       steering: { tokens: 0, percentage: 0 },
     });
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
 
     const updateMsg = webviewMessages.find(m => m.type === "tab:contextUpdate");
     expect(updateMsg).toBeDefined();
@@ -105,7 +105,7 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
     expect(updateMsg.payload.breakdown.conversation).toBe(98);
   });
 
-  it("STC-339-04: Error Resilience", () => {
+  it("STC-339-04: Error Resilience", async () => {
     mockEngine.getChatHistory.mockReturnValue([
       { role: "user", content: "msg1" },
       { role: "assistant", content: "msg2" },
@@ -122,10 +122,10 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
     mockEngine.setChatHistory.mockImplementation(() => { throw new Error("Mock Error"); });
 
     // Should not throw an unhandled exception
-    expect(() => provider.updateContextUsageAfterTurn()).not.toThrow();
+    await expect(provider.updateContextUsageAfterTurn()).resolves.not.toThrow();
   });
 
-  it("STC-339-05: Boundary 94.5% usage rounds to 0.95 and triggers compaction", () => {
+  it("STC-339-05: Boundary 94.5% usage rounds to 0.95 and triggers compaction", async () => {
     // Real tracker semantics (context-usage-tracker.ts):
     //   percentage = Math.round((total / maxTokens) * 100)
     // Raw usage 120960/128000 = 94.5% is rounded UP to integer 95 before
@@ -149,7 +149,7 @@ describe("ChatPanelProvider Compaction (SA4E-339)", () => {
     ]);
     provider.contextUsageTracker.getUsagePayload.mockReturnValue(realPayload);
 
-    provider.updateContextUsageAfterTurn();
+    await provider.updateContextUsageAfterTurn();
     expect(provider.sessionCompactor.compact).toHaveBeenCalled();
   });
 });

@@ -1,0 +1,35 @@
+/**
+ * SA4E-445 UI — Cancel must target the RIGHT tab. The working bar is shared,
+ * so `chat:cancelStream` carries the running tabId and the engine aborts THAT
+ * tab (not merely the active one).
+ */
+import { describe, it, expect, vi } from 'vitest';
+import { MessageHandler } from '../message-handler';
+
+function makeHandler() {
+  const cancel = vi.fn();
+  const engine = { cancel } as any;
+  const sent: any[] = [];
+  const h = new MessageHandler(() => engine, (m) => sent.push(m), '/ws');
+  return { h, cancel, sent };
+}
+
+describe('MessageHandler — cancel is tab-scoped', () => {
+  it('forwards the tabId from chat:cancelStream to engine.cancel', async () => {
+    const { h, cancel } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream', tabId: 'tab-7' } as any);
+    expect(cancel).toHaveBeenCalledWith('tab-7');
+  });
+
+  it('defaults to undefined (active tab) when no tabId is supplied', async () => {
+    const { h, cancel } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream' } as any);
+    expect(cancel).toHaveBeenCalledWith(undefined);
+  });
+
+  it('emits workingStatus(false) with the same tabId so the right bar clears', async () => {
+    const { h, sent } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream', tabId: 'tab-9' } as any);
+    expect(sent.find((m) => m.type === 'chat:workingStatus')).toMatchObject({ working: false, tabId: 'tab-9' });
+  });
+});

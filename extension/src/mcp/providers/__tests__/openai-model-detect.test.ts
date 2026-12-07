@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { detectLocalContextWindow } from "../openai-model-detect";
+import { detectLocalContextWindow, extractModelContextWindow } from "../openai-model-detect";
 import { OpenAIProvider } from "../openai-provider";
 
 function mockModelsResponse(models: unknown[]): typeof fetch {
@@ -60,5 +60,30 @@ describe("DEFECT-CHAT16K-02 — detectLocalContextWindow & OpenAIProvider", () =
     const provider = new OpenAIProvider(async () => "", "http://127.0.0.1:1234/v1", "qwen-16k");
     await provider.detectContextWindow();
     expect(provider.contextWindowTokens).toBe(16384);
+  });
+
+  it("extracts max_context_length and loaded_context_length from LM Studio 0.3.x model payloads", async () => {
+    // Model with loaded_context_length
+    expect(extractModelContextWindow({ id: "lmstudio-loaded", loaded_context_length: 16384 })).toBe(16384);
+
+    // Model with max_context_length
+    expect(extractModelContextWindow({ id: "lmstudio-max", max_context_length: 32768 })).toBe(32768);
+
+    // Priority: loaded_context_length takes precedence over max_context_length and context_length
+    expect(
+      extractModelContextWindow({
+        id: "lmstudio-priority",
+        loaded_context_length: 16384,
+        max_context_length: 32768,
+        context_length: 8192,
+        meta: { n_ctx: 4096 },
+      })
+    ).toBe(16384);
+
+    // detectLocalContextWindow detects LM Studio model with max_context_length
+    globalThis.fetch = mockModelsResponse([
+      { id: "lmstudio-qwen", status: { value: "loaded" }, max_context_length: 16384 },
+    ]);
+    expect(await detectLocalContextWindow("http://127.0.0.1:1234/v1")).toBe(16384);
   });
 });

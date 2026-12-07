@@ -11,8 +11,8 @@ export function extractFunction(
   if (!nameNode) return;
   const name = getNodeText(nameNode, source);
   const range = getNodeRange(decoratedNode || node);
-  const precedingText = source.substring(Math.max(0, node.startIndex - 6), node.startIndex);
-  const isAsync = precedingText.includes('async');
+  // tree-sitter-python keeps the `async` keyword INSIDE the node (child[0].type === 'async')
+  const isAsync = node.child(0)?.type === 'async';
   const decorators = getDecorators(decoratedNode || node, source);
   let kind: SymbolKind = parentName ? 'method' : 'function';
   if (decorators.includes('property')) kind = 'property';

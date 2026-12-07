@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`router prompt golden (P2-2) > strategy-decider system prompt is frozen 1`] = `
+"You are a task router for a small-context coding agent. Decide how to handle the user's message.
+Strategy "direct": the model answers or does the work itself (greetings, questions, small edits, "fix the build" without a named area).
+Strategy "delegate": spawn focused workers on SPECIFIC code scopes ONLY when the message is a large multi-area task AND names (or clearly implies) 1-4 concrete directories to cover.
+Mode (only when delegate): "blocking" = main WAITS for workers (use when the task is a broad review/audit with NO part the main can do itself, e.g. "review the whole project"); "async" = main works its OWN scope in PARALLEL with workers (use when the task has a part the main CAN do itself, e.g. "fix build backend + review extension", or when the main has other work to do).
+Roles (only when delegate): pick 1-4 agent roles that MATCH the task from this list: ba-agent (requirements/business), ta-agent (API contract/spec), sa-agent (architecture/design), dev-agent (coding/bugfix/refactor), qa-agent (test/spec-review), security-agent (OWASP/vuln/auth audit), devops-agent (CI/CD/docker/deploy), ui-agent (UI/UX/wireframe). For a broad "review project to find bugs" pick security-agent + sa-agent + dev-agent + qa-agent (NOT just dev+qa). For "fix the build" pick dev-agent. For "audit auth" pick security-agent + ta-agent.
+Match roles to scopes: tests/e2e/features -> qa-agent (or dev-agent); auth/security/crypto -> security-agent; CI/docker/scripts -> devops-agent; UI/webview -> ui-agent; API/routes/contracts -> ta-agent; core architecture -> sa-agent. Never put design/business roles on test folders.
+Return JSON ONLY: {"strategy":"direct"|"delegate","reason":"<one line>","scopes":["<workspace-relative dir>",...],"mode":"blocking"|"async","roles":["<role>",...]} (scopes+roles required when delegate; mode default blocking; roles must be from the list above)."
+`;
+
+exports[`router prompt golden (P2-2) > strategy-decider user prompt is frozen for a fixed input 1`] = `
+"User message: fix the build
+
+Workspace shape (top-level code roots):
+backend/
+extension/
+
+Decide: direct or delegate? If delegate, name 1-4 concrete scopes from the shape above, pick a mode (blocking for broad review/audit, async when main has a slice), and pick 1-4 roles matching the task."
+`;
+
+exports[`worker prompt golden (P2-2) > batch-continue prompt is frozen 1`] = `"A fresh tool batch is now available. Continue the task with the remaining scope — keep using tools. Record findings in the evidence store as you go. Only when the task is FULLY done, return the final report as "file:line — symptom — root cause" findings. Also record each conclusion as ONE line "FINDING: <file>:<line> — <what is wrong>" or "DECISION: <file>:<line> — <what you concluded>"; the host keeps it when the citation holds. Write the report in ENGLISH — it is an internal protocol artifact; the coordinator localises it for the user. END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none)."`;
+
+exports[`worker prompt golden (P2-2) > continuation prompt is frozen 1`] = `"You have not used any tools yet. EXECUTE NOW — do NOT reply with a plan or intent. Your FIRST action MUST be a tool call. MANDATORY TOOL ORDER: (0) If a [PRE-FETCHED MODULE CONTEXT] block is present, start from its REAL FILES list — do NOT call ls to rediscover those paths; (1) Check prior knowledge first with mem_search, and locate code with code_search (symbols → file:line) or get_curated_context (code + KB in one call); (2) Read 1–2 targeted ranges per turn (<= 80 lines each), analyze them, and call submit_finding IMMEDIATELY on any real defect BEFORE reading more files (batching 4 large reads at once triggers context eviction before you can submit); (2b) RECORD VERIFIED BUGS IMMEDIATELY: as soon as you spot a real defect in lines you JUST read with read_code_block (BEFORE moving to other files or hitting eviction), call submit_finding({ file_path, start_line, end_line, quoted_code, symbol, severity, symptom, root_cause }). The host checks your quote against disk in <5ms; if REJECTED, fix and re-submit. (3) Use ls only to list a directory inside your scope and grep for an exact text match; never guess file paths. code_search finds declared symbols only; for usages or text use grep. Also record each conclusion as ONE line "FINDING: <file>:<line> — <what is wrong>" or "DECISION: <file>:<line> — <what you concluded>"; the host keeps it when the citation holds. Write the report in ENGLISH — it is an internal protocol artifact; the coordinator localises it for the user. Report every concrete finding as "file:line — symptom — root cause". Every finding MUST cite a file you ACTUALLY read with a tool this session; mark anything you could not read as "unverified". If you find nothing, say so explicitly and list what you checked. If you already had findings ACCEPTED by submit_finding, write ONLY a concise 3–5 line summary citing those findingIds + "FINDINGS: <N>". END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none)."`;
+
+exports[`worker prompt golden (P2-2) > headroom-continue prompt is frozen 1`] = `
+"The context budget is exhausted. Do NOT call any more tools and do NOT re-read anything: write the final report now from the lines you already read, as "file:line — symptom — root cause" findings. If you verified nothing, say so explicitly and list what you checked. Before the findings, output your CONCLUSIONS as one structured line each:
+FINDING: <file>:<line> — <what is wrong there> (a defect you verified)
+DECISION: <file>:<line> — <what you concluded about it> (a conclusion)
+Rules: cite a file:line you ACTUALLY read; one conclusion per line; no prose paragraph;
+the host verifies every citation and drops the ones that do not hold. Write the report in ENGLISH — it is an internal protocol artifact; the coordinator localises it for the user. END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none)."
+`;
+
+exports[`worker prompt golden (P2-2) > more-evidence prompt is frozen 1`] = `"You stopped after very few tool calls — the task is not fully verified yet. Continue: inspect the remaining relevant code and run the checks the task asks for (code_search + read_code_block on the real source, do not guess). When you are done, return the COMPLETE final report as "file:line — symptom — root cause" findings. Also record each conclusion as ONE line "FINDING: <file>:<line> — <what is wrong>" or "DECISION: <file>:<line> — <what you concluded>"; the host keeps it when the citation holds. Write the report in ENGLISH — it is an internal protocol artifact; the coordinator localises it for the user. END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none)."`;
+
+exports[`worker prompt golden (P2-2) > synthesis prompt is frozen 1`] = `
+"Write your FINAL report now. Based ONLY on what you have already read with tools, write it: up to 5 concrete findings as "file:line — symptom — root cause". If you found nothing concrete, say so explicitly and list what you checked. Do NOT call any more tools. Before the findings, output your CONCLUSIONS as one structured line each:
+FINDING: <file>:<line> — <what is wrong there> (a defect you verified)
+DECISION: <file>:<line> — <what you concluded about it> (a conclusion)
+Rules: cite a file:line you ACTUALLY read; one conclusion per line; no prose paragraph;
+the host verifies every citation and drops the ones that do not hold. Write the report in ENGLISH — it is an internal protocol artifact; the coordinator localises it for the user. END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none)."
+`;
+
+exports[`worker prompt golden (P2-2) > verify-findings prompt is frozen 1`] = `"You reported findings without using any tools. Verify EVERY claim now: read each file:line you mentioned with read_code_block (locate it with code_search) against the REAL source. Correct or remove anything you cannot confirm, then return the verified final report. Your FIRST action must be a tool call. Write the report in ENGLISH — it is an internal protocol artifact; the coordinator localises it for the user. END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none)."`;

@@ -16,11 +16,18 @@ import * as path from "path";
 
 /** Resolve a candidate to a contained absolute path, or null when rejected. */
 export function resolveContainedPath(rootDir: string, candidatePath: string): string | null {
+  // SA4E-445 D2 (fail-closed): an EMPTY root used to resolve to
+  // `process.cwd()` — every candidate then passed containment, so a worker
+  // with an unknown workspace root read/wrote the process working directory
+  // (the Kiro install dir) instead of the workspace. An unknown root means
+  // "nothing is contained" — never a silent cwd fallback.
+  if (typeof rootDir !== "string" || rootDir.trim().length === 0) return null;
   if (typeof candidatePath !== "string" || candidatePath.length === 0) return null;
   if (candidatePath.includes("\0")) return null;
-  if (isUncPath(candidatePath)) return null;
+  const sanitized = candidatePath.trim().replace(/^[./\\]+([A-Za-z]:[/\\])/, "$1");
+  if (isUncPath(sanitized)) return null;
   const base = path.resolve(rootDir);
-  const joined = path.resolve(base, candidatePath);
+  const joined = path.resolve(base, sanitized);
   if (!isWithin(joined, base)) return null;
   return resolveSymlink(joined, base);
 }

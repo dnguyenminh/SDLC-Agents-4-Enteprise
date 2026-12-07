@@ -7,6 +7,8 @@
  */
 import type { ChatExtToWebviewMessage } from "./message-protocol";
 import { getPeerApprovalGate, onPeerApprovalPending } from "../pi-workflow/peer/runtime";
+import { onPeerApprovalWaiting } from "../pi-workflow/peer/approval-waiting-listener";
+import { debugLog } from "../debug-logger";
 
 type SendToWebview = (msg: ChatExtToWebviewMessage) => void;
 
@@ -40,7 +42,18 @@ export function wirePeerApprovalBridge(sendToWebview: SendToWebview): void {
         } as ChatExtToWebviewMessage);
       } catch { /* a dead panel view must never break the runtime */ }
     });
-    active = { unsub };
+    const unsubWaiting = onPeerApprovalWaiting((event) => {
+      try {
+        sendToWebview({
+          type: "chat:workingStatus",
+          working: true,
+          label: `Waiting for your approval of ${event.toolName} (no timeout) — approve or reject to continue`,
+        });
+      } catch (err) {
+        debugLog(`peer-approval-bridge: reminder send failed: ${(err as Error)?.message ?? err}`);
+      }
+    });
+    active = { unsub: () => { unsub(); unsubWaiting(); } };
   } catch { /* approval UI must never break the handler construction */ }
 }
 

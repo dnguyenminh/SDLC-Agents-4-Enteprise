@@ -49,9 +49,10 @@
       // Yield to event loop to keep UI responsive during streaming (allows tab switching).
       requestAnimationFrame(function () {
         if (!entry._el) return;
-        entry._el.innerHTML = (window.MarkdownRenderer)
-          ? MarkdownRenderer.render(entry.content)
-          : S.escapeHtml(entry.content);
+        var clean = S.normalizeAnswer ? S.normalizeAnswer(entry._pendingContent) : (entry._pendingContent || "");
+        entry._el.innerHTML = (window.MarkdownRenderer && clean)
+          ? MarkdownRenderer.render(clean)
+          : S.escapeHtml(clean);
         if (S.addCodeActions) { try { S.addCodeActions(entry._el); } catch (e) {} }
       });
     }
@@ -138,9 +139,21 @@
     // in finalContent — show it so the answer is never lost (SA4E-391).
     var finalText = msg && typeof msg.finalContent === "string" ? msg.finalContent : "";
     var isPlaceholder = /^Node .+ completed in \d+ms$/.test(finalText);
-    if (!L.answerEntry && finalText && !isPlaceholder) {
+    // SA4E-445: a reasoning-only turn falls back to the thinking text — do NOT
+    // show it a SECOND time in an answer bubble (the Thought block has it).
+    var dupOfThinking = !!(L.thinkingEntry && L.thinkingEntry.text && finalText
+      && L.thinkingEntry.text.trim() === finalText.trim());
+    if (!L.answerEntry && finalText && !isPlaceholder && !dupOfThinking) {
       L.answerEntry = { role: "assistant", content: finalText, nodeId: L.nodeId };
       S.appendBlock(targetTabId, L.answerEntry);
+    }
+    // SA4E-445 W4: even when tokens were streamed (L.answerEntry exists),
+    // replace the raw streamed content with the sanitized finalText. Force the
+    // render (bypass the 300 ms throttle) so the final text is never skipped.
+    if (L.answerEntry && finalText && !isPlaceholder && L.answerEntry.content !== finalText) {
+      L.answerEntry.content = finalText;
+      L.answerEntry._lastRender = 0;
+      refresh(L.answerEntry, targetTabId);
     }
 
     // SA4E-391: a turn that produced NOTHING (no thinking, no tool, no answer)
@@ -179,6 +192,13 @@
 
     // Attach turn metrics to the answer block (duration from metadata).
     if (L.answerEntry) {
+      if (targetTabId === S.activeTabId && L.answerEntry._el) {
+        var finalClean = S.normalizeAnswer ? S.normalizeAnswer(L.answerEntry.content) : (L.answerEntry.content || "");
+        L.answerEntry._el.innerHTML = (window.MarkdownRenderer && finalClean)
+          ? MarkdownRenderer.render(finalClean)
+          : S.escapeHtml(finalClean);
+        if (S.addCodeActions) { try { S.addCodeActions(L.answerEntry._el); } catch (e) {} }
+      }
       var dur = msg && msg.metadata && msg.metadata.duration;
       if (dur) L.answerEntry.durationMs = dur;
       if (L.toolCount) L.answerEntry.toolCount = L.toolCount;
@@ -189,6 +209,16 @@
       }
       S.saveStateToDisk();
     }
+
+    // SA4E-445: the turn is over — clear the running state so the tab is not
+    // stuck "working" forever (engineRunId is the host's running marker).
+    var finishedTab = S.getTab ? S.getTab(targetTabId) : null;
+    if (finishedTab && finishedTab.engineRunId) {
+      finishedTab.engineRunId = null;
+      delete finishedTab.engineRunId;
+      S.saveStateToDisk();
+    }
+    if (targetTabId) S.tabRunning[targetTabId] = false;
 
     tab.live = null;
     S.isStreaming = false;

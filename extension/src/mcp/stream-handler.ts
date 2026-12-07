@@ -5,6 +5,7 @@
  */
 
 import { ChatExtToWebviewMessage } from "../chat-panel/message-protocol";
+import { StreamNewlineClamp } from "./stream-newline-clamp";
 
 /** Maximum buffer size to prevent memory issues */
 const MAX_BUFFER_SIZE = 100;
@@ -14,6 +15,8 @@ export class StreamHandler {
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly DEBOUNCE_MS = 50;
   private originTabId: string | undefined;
+  /** SA4E-445 BB8 — the consecutive-newline clamp of every OPEN stream. */
+  private readonly newlineClamp = new StreamNewlineClamp();
 
   constructor(private readonly emit: (msg: ChatExtToWebviewMessage) => void, originTabId?: string) {
     this.originTabId = originTabId;
@@ -53,13 +56,25 @@ export class StreamHandler {
     return msg;
   }
 
+  /**
+   * SA4E-445 BB8 — clamp the consecutive newlines of a token stream.
+   *
+   * The clamp is STATEFUL (per stream): the trailing newlines of the previous
+   * chunk count, so 100 chunks of `\n` still emit at most 2 newlines.
+   */
+  private clampStreamNewlines(streamId: string, content: string): string {
+    return this.newlineClamp.clamp(streamId, content);
+  }
+
   /** Buffer token events, flush on debounce window.
    * streamId is REQUIRED and must be stable for the whole turn (one turn =
    * one stream identity: start → tokens → complete/error). Per-flush generated
    * ids fragment one answer into many bubbles and orphan completions.
    */
   emitToken(nodeId: string, content: string, streamId: string): void {
-    this.bufferChunk("token", nodeId, content, streamId);
+    const clamped = this.clampStreamNewlines(streamId, content);
+    if (clamped.length === 0) return;
+    this.bufferChunk("token", nodeId, clamped, streamId);
   }
 
   /** SA4E-THINKING: buffer reasoning (thinking) delta events like tokens —
@@ -108,13 +123,16 @@ export class StreamHandler {
   }
 
   /** Immediately flush on complete events */
-  emitComplete(nodeId: string, duration: number, streamId: string, stopReason?: string): void {
+  emitComplete(nodeId: string, duration: number, streamId: string, stopReason?: string, finalText?: string): void {
     this.flush();
+    // SA4E-445 BB8: the stream is closed — the next one starts fresh.
+    this.newlineClamp.close(streamId);
     this.emit(this.withOriginTabId({
       type: "chat:streamComplete",
       streamId,
       nodeId,
-      finalContent: `Node ${nodeId} completed in ${duration}ms`,
+      // SA4E-445 W4: send the sanitized final text (not just a placeholder).
+      finalContent: finalText && finalText.trim().length > 0 ? finalText : `Node ${nodeId} completed in ${duration}ms`,
       metadata: { duration, stopReason },
     }));
   }
@@ -213,6 +231,8 @@ export class StreamHandler {
   /** Dispose: flush remaining and cancel timer */
   dispose(): void {
     this.flush();
+    // SA4E-445 BB8: drop the clamp state of the closed streams.
+    this.newlineClamp.clear();
     if (this.flushTimer) {
       clearTimeout(this.flushTimer);
       this.flushTimer = null;

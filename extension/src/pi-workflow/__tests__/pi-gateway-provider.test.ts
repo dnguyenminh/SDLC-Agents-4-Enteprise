@@ -4,7 +4,14 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { buildGatewayModels, createGatewayProvider } from '../pi-gateway-provider.js';
+import {
+  buildGatewayModels,
+  createGatewayProvider,
+  contextWindowOf,
+  isLocalEndpoint,
+  LOCAL_DEFAULT_CONTEXT_WINDOW,
+  GATEWAY_DEFAULT_CONTEXT_WINDOW,
+} from '../pi-gateway-provider.js';
 
 describe('DEFECT-CHAT16K-03 — buildGatewayModels maxOutputTokens & small-context cap', () => {
   it('reads camelCase maxOutputTokens (from chat-models.ts) instead of ignoring it', () => {
@@ -68,5 +75,60 @@ describe('DEFECT-CHAT16K-03 — buildGatewayModels maxOutputTokens & small-conte
     const model = models.find((m) => m.id === 'qwen-text');
     expect(model?.contextWindow).toBe(16384);
     expect(model?.maxTokens).toBe(4096);
+  });
+
+  describe('Local Endpoint & Context Window Safe Fallback', () => {
+    it('isLocalEndpoint identifies local endpoints by providerId or baseUrl', () => {
+      expect(isLocalEndpoint('lmstudio')).toBe(true);
+      expect(isLocalEndpoint('ollama')).toBe(true);
+      expect(isLocalEndpoint('onnx')).toBe(true);
+      expect(isLocalEndpoint('lmstudio', 'http://localhost:1234/v1')).toBe(true);
+      expect(isLocalEndpoint('ollama', 'http://127.0.0.1:11434/v1')).toBe(true);
+      expect(isLocalEndpoint('custom', 'http://localhost:1234/v1')).toBe(true);
+      expect(isLocalEndpoint('custom', 'http://0.0.0.0:8000/v1')).toBe(true);
+      expect(isLocalEndpoint('custom', 'http://[::1]:8080/v1')).toBe(true);
+
+      // Cloud endpoints
+      expect(isLocalEndpoint('openai', 'http://localhost:20128/v1')).toBe(false);
+      expect(isLocalEndpoint('openai', 'https://api.openai.com/v1')).toBe(false);
+      expect(isLocalEndpoint('anthropic', 'https://api.anthropic.com')).toBe(false);
+      expect(isLocalEndpoint('openrouter', 'https://openrouter.ai/api/v1')).toBe(false);
+      expect(isLocalEndpoint(undefined, undefined)).toBe(false);
+    });
+
+    it('contextWindowOf falls back to 16,384 for local endpoints when reported is undefined or <= 0', () => {
+      expect(LOCAL_DEFAULT_CONTEXT_WINDOW).toBe(16384);
+      expect(GATEWAY_DEFAULT_CONTEXT_WINDOW).toBe(128000);
+
+      // Local provider (lmstudio, ollama, onnx) with undefined or non-positive reported
+      expect(contextWindowOf(undefined, 'lmstudio')).toBe(16384);
+      expect(contextWindowOf(0, 'lmstudio')).toBe(16384);
+      expect(contextWindowOf(-1, 'ollama')).toBe(16384);
+      expect(contextWindowOf(undefined, 'onnx')).toBe(16384);
+
+      // Local baseUrl
+      expect(contextWindowOf(undefined, 'openai', 'http://127.0.0.1:1234/v1')).toBe(16384);
+      expect(contextWindowOf(undefined, 'custom', 'http://localhost:8080/v1')).toBe(16384);
+
+      // Explicit valid reported context window is respected even on local
+      expect(contextWindowOf(32768, 'lmstudio')).toBe(32768);
+      expect(contextWindowOf(65536, 'ollama')).toBe(65536);
+
+      // Cloud endpoints fall back to 128,000 (never 16,384)
+      expect(contextWindowOf(undefined, 'openai', 'https://api.openai.com/v1')).toBe(128000);
+      expect(contextWindowOf(undefined, 'anthropic')).toBe(128000);
+      expect(contextWindowOf(undefined, 'openrouter')).toBe(128000);
+    });
+
+    it('buildGatewayModels uses local safe fallback 16,384 when model metadata lacks contextWindow', () => {
+      const models = buildGatewayModels(
+        [{ id: 'local-no-window', name: 'Local No Window' }],
+        'lmstudio',
+        'http://127.0.0.1:1234/v1',
+        'openai-completions',
+      );
+      expect(models[0].contextWindow).toBe(16384);
+      expect(models[0].maxTokens).toBe(4096); // Capped for small context (16384 * 0.25)
+    });
   });
 });

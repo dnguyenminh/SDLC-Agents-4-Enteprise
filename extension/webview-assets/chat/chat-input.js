@@ -55,6 +55,23 @@
     return !inputEl.textContent.trim() && !inputEl.querySelector(".slash-badge");
   };
 
+  /**
+   * SA4E-411: a SUBAGENT tab (parentTabId set) is a worker — the user cannot
+   * type a chat message there. Disable the input + send button; the Stop button
+   * stays available (it cancels the running worker task).
+   */
+  S.updateInputEnabled = function (tabId) {
+    var t = S.getTab ? S.getTab(tabId) : null;
+    var isSubagent = !!(t && t.parentTabId);
+    S.isSubagentTab = isSubagent;
+    if (inputEl) {
+      inputEl.contentEditable = isSubagent ? "false" : "true";
+      inputEl.setAttribute("aria-disabled", isSubagent ? "true" : "false");
+      inputEl.setAttribute("data-placeholder", isSubagent ? "Subagent tab — read-only (use Stop to cancel)" : "");
+    }
+    if (sendBtn) sendBtn.disabled = isSubagent;
+  };
+
   S.insertSlashBadge = function (label, value, icon) {
     var sel = window.getSelection();
     if (!sel.rangeCount) return;

@@ -2,7 +2,7 @@
   "name": "sdlc-agents-4-enterprise",
   "displayName": "SDLC Agents 4 Enterprise",
   "description": "Multi-agent SDLC pipeline for enterprise — 9 AI agents (SM, BA, TA, SA, QA, DEV, DevOps, Security, UI) orchestrated via MCP",
-  "version": "1.55.24",
+  "version": "1.55.25",
   "publisher": "dnguyenminh",
   "license": "MIT",
   "repository": {
@@ -156,6 +156,10 @@
         "icon": "$(comment-discussion)"
       },
       {
+        "command": "sdlcAgents.clearChatHistory",
+        "title": "SDLC Agents: Clear All Chat History"
+      },
+      {
         "command": "sdlcAgents.openPegaIngester",
         "title": "SDLC Agents: Open Pega Ingester"
       },
@@ -245,6 +249,13 @@
           "minimum": 2,
           "maximum": 20,
           "description": "Stop a chat turn when one identical tool call (same tool + arguments) repeats this many times — loop guard. No total call cap is enforced."
+        },
+        "sdlcAgents.peer.maxDepth": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Max recursion depth for parent↔subagent delegation. 1 = workers only (no sub-workers), 2 = workers can spawn sub-workers, etc. Bounds the delegation tree. Applies to newly spawned tabs."
         },
         "sdlcAgents.backend.healthCheckInterval": {
           "type": "number",
@@ -547,6 +558,7 @@
   "scripts": {
     "build": "tsc -p ./",
     "vscode:prepublish": "npm run esbuild-production && npm run copy-resources && npm run gen-checksums",
+    "package": "npm run package:prod",
     "package:debug": "npm run esbuild && vsce package --no-dependencies",
     "package:prod": "npm run esbuild-production && vsce package --no-dependencies",
     "compile": "tsc -p ./",
@@ -601,7 +613,7 @@
     "@earendil-works/pi-agent-core": "0.99.1",
     "@earendil-works/pi-ai": "0.99.1",
     "@earendil-works/pi-codemode": "0.99.1",
-    "@earendil-works/pi-coding-agent": "0.99.1",
+    "@earendil-works/pi-coding-agent": "1.5.0",
     "@earendil-works/pi-mcp": "0.99.1",
     "@earendil-works/pi-tui": "0.99.1",
     "@huggingface/tokenizers": "^0.2.0",

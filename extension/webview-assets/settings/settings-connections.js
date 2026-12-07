@@ -20,6 +20,9 @@
   var saveWrapperBtn = SS.saveWrapperBtn;
   var restartMcpBtn = SS.restartMcpBtn;
   var wrapperResult = SS.wrapperResult;
+  var peerMaxDepthInput = SS.peerMaxDepthInput;
+  var savePeerDepthBtn = SS.savePeerDepthBtn;
+  var peerDepthResult = SS.peerDepthResult;
   var togglePegaPasswordBtn = SS.togglePegaPasswordBtn;
   var pegaEndpointInput = SS.pegaEndpointInput;
   var pegaUsernameInput = SS.pegaUsernameInput;
@@ -71,6 +74,19 @@
     wrapperResult.className = "status-indicator";
     vscode.postMessage({ type: "restartMcpServer" });
   });
+
+  // ─── SA4E-445: Agent Delegation max depth ────────────────────────────────
+  if (savePeerDepthBtn) {
+    savePeerDepthBtn.addEventListener("click", () => {
+      const depth = parseInt(peerMaxDepthInput.value, 10);
+      if (isNaN(depth) || depth < 1 || depth > 10) {
+        showStatus(peerDepthResult, "Invalid depth (1\u201310)", "error");
+        return;
+      }
+      vscode.postMessage({ type: "setPeerMaxDepth", depth: depth });
+      showStatus(peerDepthResult, "Saved \u2713", "success");
+    });
+  }
 
   // ─── Pega Platform Connection Events ─────────────────────────────────────
 

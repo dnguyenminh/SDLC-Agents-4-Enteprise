@@ -1,16 +1,33 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { fileURLToPath } from 'url';
 import * as os from 'os';
 import pino from 'pino';
 import { loadEntraConfig, type EntraSurface } from './EntraConfig.js';
 import { UnifiedConfigSchema, DEFAULT_EXCLUDE, DEFAULT_EXTENSIONS, envBool, envInt, type UnifiedConfig } from './schema.js';
+import {
+  fileUriToPath,
+  getEngineWorkspacePath,
+  getWorkspacePath,
+  resolveOrchestrationConfigPath,
+  resolvePort,
+  resolveViewerPort,
+  resolveWorkspaceFromCli,
+  resolveWorkspaceFromRoots,
+} from './paths.js';
 
 // BR-18 split: schema, constants and env helpers live in ./schema.ts.
 // Re-exported here so every existing `from '../config/index.js'` import
 // keeps resolving to the same public symbols.
 export { DEFAULT_EXCLUDE, DEFAULT_EXTENSIONS, envBool, envInt, UnifiedConfigSchema } from './schema.js';
 export type { UnifiedConfig, AppConfig, BackendConfig } from './schema.js';
+// BR-18 split: the path resolvers live in ./paths.ts — re-exported here so
+// every existing `from '../config/index.js'` import keeps resolving.
+export {
+  fileUriToPath,
+  getEngineWorkspacePath,
+  getWorkspacePath,
+  resolveOrchestrationConfigPath,
+} from './paths.js';
 
 const logger = pino({ name: 'app-config' });
 
@@ -29,33 +46,6 @@ function loadEntraSurfaceSafe(): EntraSurface {
       'Entra env config unavailable at startup — SSO config resolved from DB at runtime');
     return { ssoEnabled: false, config: null };
   }
-}
-
-export function getWorkspacePath(): string {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf('--workspace');
-  if (idx >= 0 && args[idx + 1]) return path.resolve(args[idx + 1]);
-  const envWs = process.env.CODE_INTEL_WORKSPACE;
-  if (envWs) return path.resolve(envWs);
-  return process.cwd();
-}
-
-function resolveViewerPort(): number {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf('--viewer-port');
-  if (idx >= 0 && args[idx + 1]) return parseInt(args[idx + 1], 10);
-  const envPort = process.env['CODE_INTEL_VIEWER_PORT'];
-  if (envPort) return parseInt(envPort, 10);
-  return 3202;
-}
-
-function resolvePort(): number {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf('--port');
-  if (idx >= 0 && args[idx + 1]) return parseInt(args[idx + 1], 10);
-  const envPort = process.env['CODE_INTEL_PORT'];
-  if (envPort) return parseInt(envPort, 10);
-  return 48721;
 }
 
 function loadFileConfig(configPath: string): Record<string, any> {
@@ -153,36 +143,6 @@ export function setWorkspace(config: UnifiedConfig, rootUri: string | null): Uni
   }
   const workspace = resolveWorkspaceFromRoots(rootUri);
   return buildConfig(workspace);
-}
-
-export function fileUriToPath(uri: string): string {
-  try {
-    return fileURLToPath(uri);
-  } catch (err) {
-    console.debug('[config] Non-file URI, falling back to raw path:', (err as Error).message);
-    return uri.replace(/^file:\/\/\//, process.platform === 'win32' ? '' : '/');
-  }
-}
-
-export function resolveOrchestrationConfigPath(): string | null {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf('--config');
-  if (idx >= 0 && args[idx + 1]) return path.resolve(args[idx + 1]);
-  return null;
-}
-
-function resolveWorkspaceFromCli(): string | null {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf('--workspace');
-  if (idx >= 0 && args[idx + 1]) return path.resolve(args[idx + 1]);
-  return null;
-}
-
-function resolveWorkspaceFromRoots(rootUri: string | null): string {
-  const envWs = process.env['CODE_INTEL_WORKSPACE'];
-  if (envWs) return path.resolve(envWs);
-  if (rootUri) return path.resolve(fileUriToPath(rootUri));
-  return process.cwd();
 }
 
 function buildConfig(workspace: string): UnifiedConfig {

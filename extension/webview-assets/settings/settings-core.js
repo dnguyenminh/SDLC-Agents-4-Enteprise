@@ -64,6 +64,10 @@
   SS.saveWrapperBtn = document.getElementById("save-wrapper-btn");
   SS.restartMcpBtn = document.getElementById("restart-mcp-btn");
   SS.wrapperResult = document.getElementById("wrapper-result");
+  // SA4E-445 — agent delegation max depth
+  SS.peerMaxDepthInput = document.getElementById("peer-maxdepth-input");
+  SS.savePeerDepthBtn = document.getElementById("save-peer-depth-btn");
+  SS.peerDepthResult = document.getElementById("peer-depth-result");
   // Pega Platform Connection
   SS.pegaEndpointInput = document.getElementById("pega-endpoint-input");
   SS.pegaUsernameInput = document.getElementById("pega-username-input");

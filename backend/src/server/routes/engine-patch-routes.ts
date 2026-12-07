@@ -8,18 +8,18 @@
 import { Hono, type Context } from 'hono';
 import pino, { type Logger } from 'pino';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
-import { getWorkspacePath } from '../../config/index.js';
+import { getEngineWorkspacePath } from '../../config/index.js';
 import { SseEventTransport } from '../../engine/agent/sse-stream.js';
 import { createFsPatchIo } from '../../engine/security/fs-patch-io.js';
 import { PatchProtocol, type StructuredPatch } from '../../engine/security/patch-protocol.js';
 import { StagedPatchWorkflow } from '../../engine/security/staged-patch.js';
+import { AgentStateError } from '../../engine/agent/agent-state-guard.js';
 import {
   assertRunOwned, extractProjectId, invalidBodyResponse, parseJsonBody,
   projectRequiredResponse, readOptionalString, readRequiredString,
 } from './engine-agent-helpers.js';
 import {
-  mapApplyRejectionStatus, mapPatchRouteError, recordSandboxExecution,
-  resolveRunCommitId, runSandboxCommand, validateSandboxInput,
+  mapApplyRejectionStatus, mapPatchRouteError, resolveRunCommitId,
 } from './engine-patch-helpers.js';
 
 export interface EnginePatchRouteDeps {
@@ -56,7 +56,12 @@ async function parseStagePatch(
   db: QueryDatabaseAdapter, runId: string, projectId: string, body: Record<string, unknown>,
 ): Promise<{ baseCommitId: string; patch: StructuredPatch }> {
   const sessionCommit = await resolveRunCommitId(db, runId, projectId);
-  const baseCommitId = readOptionalString(body, 'base_commit_id') ?? sessionCommit;
+  const givenBase = readOptionalString(body, 'base_commit_id');
+  // SA4E-445: a body base_commit_id must match the run's pinned commit (audit integrity).
+  if (givenBase && givenBase !== sessionCommit) {
+    throw new AgentStateError('INVALID_ARGS', `base_commit_id ${givenBase} does not match the run commit ${sessionCommit}`);
+  }
+  const baseCommitId = sessionCommit;
   const baseRevision = readOptionalString(body, 'base_revision') ?? baseCommitId;
   return {
     baseCommitId,
@@ -134,7 +139,13 @@ async function handleApplyPatch(c: Context, d: ResolvedDeps): Promise<Response> 
         mapApplyRejectionStatus(outcome.rejected),
       );
     }
-    await new SseEventTransport(d.db).publish(runId, projectId, 'PATCH_APPLIED', { changeSetId, newHash: outcome.newHash });
+    // SA4E-445: the patch is already applied — an SSE publish failure must NOT
+    // turn the request into a 500 (the client would retry and hit ALREADY_APPLIED).
+    try {
+      await new SseEventTransport(d.db).publish(runId, projectId, 'PATCH_APPLIED', { changeSetId, newHash: outcome.newHash });
+    } catch (err) {
+      d.logger.warn({ err, runId, changeSetId }, '[engine-patch-routes] PATCH_APPLIED publish failed (non-fatal)');
+    }
     return c.json({ data: { changeSetId, status: 'APPLIED', applied: true, newHash: outcome.newHash }, error: null }, 200);
   });
 }
@@ -160,31 +171,18 @@ async function handleDiscardPatch(c: Context, d: ResolvedDeps): Promise<Response
   });
 }
 
-async function handleSandboxExec(c: Context, d: ResolvedDeps): Promise<Response> {
-  return withPatchAuth(c, d.logger, false, async (projectId, body) => {
-    const req = validateSandboxInput(body, d.workspaceRoot);
-    if (req.runId) await assertRunOwned(d.db, req.runId, projectId);
-    const res = await runSandboxCommand(req.vec, req.cwd, req.timeoutMs);
-    const executionRunId = req.runId
-      ? await recordSandboxExecution(d.db, projectId, req.runId, req.changeSetId, req.vec, res.exitCode)
-      : undefined;
-    return c.json({ data: { ...res, ...(executionRunId ? { executionRunId } : {}) }, error: null }, 200);
-  });
-}
-
-/** Create Hono sub-router for /api/engine staged patch & sandbox endpoints. */
+/** Create Hono sub-router for /api/engine staged patch endpoints. */
 export function createEnginePatchRoutes(deps: EnginePatchRouteDeps): Hono {
   const app = new Hono();
   const logger = deps.logger ?? pino({ name: 'engine-patch-routes' });
   const resolve = (): ResolvedDeps => ({
     db: typeof deps.db === 'function' ? deps.db() : deps.db,
-    workspaceRoot: typeof deps.workspaceRoot === 'function' ? deps.workspaceRoot() : (deps.workspaceRoot ?? getWorkspacePath()),
+    workspaceRoot: typeof deps.workspaceRoot === 'function' ? deps.workspaceRoot() : (deps.workspaceRoot ?? getEngineWorkspacePath()),
     workspaceId: deps.workspaceId,
     logger,
   });
   app.post('/runs/:runId/patches/stage', (c) => handleStagePatch(c, resolve()));
   app.post('/runs/:runId/patches/:changeSetId/apply', (c) => handleApplyPatch(c, resolve()));
   app.post('/runs/:runId/patches/:changeSetId/discard', (c) => handleDiscardPatch(c, resolve()));
-  app.post('/sandbox/exec', (c) => handleSandboxExec(c, resolve()));
   return app;
 }

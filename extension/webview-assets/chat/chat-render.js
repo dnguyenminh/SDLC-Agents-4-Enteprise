@@ -82,6 +82,22 @@
       .trim();
   };
 
+  /**
+   * Normalize assistant answer text before display (UI presentation only):
+   * local LLMs (e.g. Qwen-VL) often emit runs of lone dots/colons and blank lines
+   * while streaming. Strip lone dot/colon lines and collapse 3+ consecutive newlines.
+   * Note: The underlying data model (tab.messages) and conversation export retain
+   * 100% raw data for debugging.
+   */
+  S.normalizeAnswer = function (text) {
+    return String(text || "")
+      .replace(/\r\n/g, "\n")
+      .replace(/(?:\n\s*[\.:]\s*)+(?=\n|$)/g, "\n")
+      .replace(/^(?:\s*[\.:]\s*(?:\n|$))+/, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  };
+
   /** Render thinking body content as markdown (falls back to escaped text). */
   S.renderThinkingBody = function (bodyEl, text) {
     var clean = S.normalizeThinking(text);
@@ -127,9 +143,10 @@
     var el = document.createElement("div");
     el.className = "oc-answer";
     el.setAttribute("data-node", nodeId || "pi");
-    el.innerHTML = (window.MarkdownRenderer && content)
-      ? MarkdownRenderer.render(content)
-      : S.escapeHtml(content || "");
+    var clean = S.normalizeAnswer ? S.normalizeAnswer(content) : (content || "");
+    el.innerHTML = (window.MarkdownRenderer && clean)
+      ? MarkdownRenderer.render(clean)
+      : S.escapeHtml(clean);
     if (S.addCodeActions) { try { S.addCodeActions(el); } catch (e) {} }
     return el;
   };
@@ -168,6 +185,16 @@
       // keep its "running" status; only a REPLAYED block (restored transcript
       // / tab switch) downgrades "running" to "interrupted".
       el = S.buildToolBlock(entry.toolData, !entry.live);
+    } else if (entry.role === "agent-link") {
+      // SA4E-445: opencode-style tab nav link. Click → switch to the linked tab.
+      el = document.createElement("button");
+      el.className = "oc-agent-link " + (entry.direction === "parent" ? "back" : "spawn");
+      el.textContent = entry.label || (entry.direction === "parent" ? "← parent" : "⚡ subagent →");
+      el.setAttribute("type", "button");
+      el.addEventListener("click", function () {
+        // SA4E-445: openTab restores a soft-closed (archived) tab + its history.
+        if (entry.agentTabId) S.openTab(entry.agentTabId);
+      });
     } else if (entry.role === "error") {
       el = document.createElement("div");
       el.className = "oc-error";
@@ -180,6 +207,22 @@
       el = document.createElement("div");
       el.className = "oc-peer-inbound";
       el.textContent = entry.content || "";
+    } else if (entry.role === "peer-task") {
+      // SA4E-445: the FULL task prompt a peer delegated to this tab (top of transcript).
+      el = document.createElement("div");
+      el.className = "oc-peer-task";
+      var taskHead = document.createElement("div");
+      taskHead.className = "oc-peer-task-head";
+      taskHead.textContent = "\ud83d\udccb Task";
+      var taskBody = document.createElement("div");
+      taskBody.className = "oc-peer-task-body";
+      var taskClean = S.normalizeAnswer ? S.normalizeAnswer(entry.content) : (entry.content || "");
+      taskBody.innerHTML = (window.MarkdownRenderer && taskClean)
+        ? MarkdownRenderer.render(taskClean)
+        : S.escapeHtml(taskClean);
+      if (S.addCodeActions) { try { S.addCodeActions(taskBody); } catch (e) {} }
+      el.appendChild(taskHead);
+      el.appendChild(taskBody);
     } else if (entry.role === "peer-reply") {
       // The receiving tab's auto-run reply to the delegating peer (markdown).
       el = document.createElement("div");
@@ -187,14 +230,74 @@
       var head = document.createElement("div");
       head.className = "oc-peer-reply-head";
       head.textContent = "↩ Reply sent to peer";
+      // SA4E-445 Z5: the reply badge (the claim-check id of the stored reply).
+      if (entry.replyKbId !== null && entry.replyKbId !== undefined) {
+        var replyBadge = document.createElement("span");
+        replyBadge.className = "oc-peer-badge";
+        replyBadge.textContent = "reply:#" + entry.replyKbId;
+        head.appendChild(replyBadge);
+      }
       var body = document.createElement("div");
       body.className = "oc-peer-reply-body";
-      body.innerHTML = (window.MarkdownRenderer && entry.content)
-        ? MarkdownRenderer.render(entry.content)
-        : S.escapeHtml(entry.content || "");
+      var replyClean = S.normalizeAnswer ? S.normalizeAnswer(entry.content) : (entry.content || "");
+      body.innerHTML = (window.MarkdownRenderer && replyClean)
+        ? MarkdownRenderer.render(replyClean)
+        : S.escapeHtml(replyClean);
       if (S.addCodeActions) { try { S.addCodeActions(body); } catch (e) {} }
       el.appendChild(head);
       el.appendChild(body);
+    } else if (entry.role === "peer-reply-hydrated") {
+      // SA4E-445 Z5: the FULL inbound reply of ONE sub-agent (the user always
+      // sees the whole report) + a 1-click jump to the child tab.
+      el = document.createElement("details");
+      el.className = "oc-peer-reply-card";
+      var sum = document.createElement("summary");
+      sum.className = "oc-peer-reply-card-head";
+      sum.textContent = "⛁ " + (entry.workerRole || "worker") +
+        (entry.scope ? " — " + entry.scope : "") + " (r" + (entry.round || 1) + ")";
+      var badges = document.createElement("span");
+      badges.className = "oc-peer-badges";
+      if (entry.taskKbId !== null && entry.taskKbId !== undefined) {
+        var taskBadge = document.createElement("span");
+        taskBadge.className = "oc-peer-badge";
+        taskBadge.textContent = "task:#" + entry.taskKbId;
+        badges.appendChild(taskBadge);
+      }
+      if (entry.replyKbId !== null && entry.replyKbId !== undefined) {
+        var idBadge = document.createElement("span");
+        idBadge.className = "oc-peer-badge";
+        idBadge.textContent = "reply:#" + entry.replyKbId;
+        badges.appendChild(idBadge);
+      }
+      if (entry.verifiedCount) {
+        var verBadge = document.createElement("span");
+        verBadge.className = "oc-peer-badge";
+        verBadge.textContent = "verified:" + entry.verifiedCount;
+        badges.appendChild(verBadge);
+      }
+      sum.appendChild(badges);
+      el.appendChild(sum);
+      var cardBody = document.createElement("div");
+      cardBody.className = "oc-peer-reply-card-body";
+      var cardClean = S.normalizeAnswer ? S.normalizeAnswer(entry.content) : (entry.content || "");
+      cardBody.innerHTML = (window.MarkdownRenderer && cardClean)
+        ? MarkdownRenderer.render(cardClean)
+        : S.escapeHtml(cardClean);
+      if (S.addCodeActions) { try { S.addCodeActions(cardBody); } catch (e) {} }
+      el.appendChild(cardBody);
+      var openBtn = document.createElement("button");
+      openBtn.className = "oc-peer-open-tab";
+      openBtn.type = "button";
+      openBtn.textContent = "→ Mở tab con";
+      openBtn.addEventListener("click", function () {
+        if (entry.workerTabId && S.switchToTab) S.switchToTab(entry.workerTabId);
+      });
+      el.appendChild(openBtn);
+    } else if (entry.role === "peer-activity") {
+      // SA4E-445: the live sub-agent activity block — rendered directly BELOW
+      // the spawn tool call it belongs to (the entry sits after it in the
+      // model, so the replay order is right).
+      if (S.buildPeerActivityBlock) el = S.buildPeerActivityBlock(entry);
     }
     if (el) { messagesEl.appendChild(el); entry._el = el; }
     return el;
