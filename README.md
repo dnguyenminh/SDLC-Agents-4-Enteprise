@@ -17,7 +17,7 @@ npx sdlc-agent-4-enterprise-server
 ```bash
 cd extension
 npm ci && npm run esbuild && npx vsce package --no-dependencies
-kiro --install-extension sdlc-agents-4-enterprise-1.55.25.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.56.0.vsix
 ```
 
 ### 3. Use
@@ -66,8 +66,8 @@ MIT
 
 ## Changelog
 
-### v1.55.25 (2026-12-07)
-**SA4E-445 — Real-LLM E2E Pre-UAT Gate: vòng 6 (5 trụ cột 16K)**
+### v1.56.0 (2026-12-08)
+**SA4E-445 — Real-LLM E2E Pre-UAT Gate: vòng 6 (5 trụ cột 16K) + vòng 6.1 (2 nhóm defect code thật)**
 - 🧠 **Pillar 1 — Worker CHAT eviction budget tách khỏi mem_search threshold** — `chatEvictionBudgetTokens` tier-aware (`max(MIN_CHAT_BUDGET_TOKENS, min(opts.historyBudgetTokens, 8500))` tại tier 16K), không còn dùng chung ngưỡng 5.500 token với `mem_search`.
 - 🛡️ **Pillar 2 — Không hard-abort ở lần đọc covered/subset đầu tiên** — bộ đếm per-session `MAX_COVERED_READS=3` + hook `clearCoveredReads` khi purge; read trùng không còn kết thúc phiên sớm.
 - ✂️ **Pillar 3 — Coordinator static prompt ≤ 3.000 ký tự ở tier 16K** — prompt mới `peer/small-tier-coordinator-prompt.ts` (preamble 318 ký tự, prompt 1.251 ký tự) + cap `project_context` (`session-host/small-tier-coordinator-context.ts`); cờ `phaseScoped` để ticket path giữ FULL prompt, chat path 16K dùng slim prompt. Đo thật trên repo thật: **2.791 ký tự** (baseline 26.778 → −89,6%).
@@ -76,8 +76,15 @@ MIT
 - 🧪 **Mutation proof 15/15 PROVEN** (residue CLEAN) — `documents/SA4E-445/evidence/tier1/mutation-proof-preuat-vong6-pillars.log`.
 - 🚦 **Canonical gate #25 PASS** (`GATE_FAIL=0`) — targeted 107 file / 706 test, full vitest 768 file / 5.909 pass + 2 skip / 0 fail, size gate 244 file / 0 vi phạm, VSIX đóng gói + cài đặt OK, bundle SHA-256 `C7576E349B13318A4E1D52623D3AAE96E470C71F34A67B31AA3CC26E1441F225` (22.122.077 bytes) — repo == installed byte-exact. Log: `documents/SA4E-445/evidence/tier1/canonical-gate-run25.log`.
 - 🧬 **Live E2E `--mode full` PASS (tag `preuat-qwen16k-r4`)** — `E2E_EXIT=0`, 19/19 tiêu chí gate PASS, H=38,51 (ΔH=+0,17), G1=100, G1B=PASS, G4=89, I1/I2/I3=OK, 988 s / 423.736 token. Log: `documents/SA4E-445/evidence/tier1/live-e2e-full-preuat-qwen16k-r4.log`.
-- ⚠️ **Còn tồn đọng (model 9.2B, không nới tiêu chí)** — G2=0, G3=25, G5=22,5, G4=89% (<90%), 1× `[INCOMPLETE SYNTHESIS]`, `workingNaturalFinish` 0/9, `shipReady=false`. Cần model mạnh hơn `qwen-text` 9.2B mới đạt được thanh đích.
-- 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.25`.
+- ⚠️ **Còn tồn đọng ở vòng 6 (model 9.2B, không nới tiêu chí)** — G2=0, G3=25, G5=22,5, G4=89% (<90%), 1× `[INCOMPLETE SYNTHESIS]`, `workingNaturalFinish` 0/9, `shipReady=false`. Cần model mạnh hơn `qwen-text` 9.2B mới đạt được thanh đích.
+- 🛠️ **Vòng 6.1 — Nhóm A [P0]: worker `aborted` không còn bỏ qua `forcedTurn`** — `session-host/turn-visible-prompt.ts` dùng `collector.finalStepText` (text **sau** tool-call cuối) thay cho `collector.text` (lời dẫn trước tool-call) trong nhánh `turnOrigin==='peer'` (mocks không có `finalStepText` ⇒ giữ hành vi cũ); `peer/worker-work-loop-run.ts` coi `stopReason==='aborted'` là **cần synthesis**; `peer/worker-work-loop-policy.ts` **không sửa** (verify-only) ⇒ worker bị cắt đi thẳng `runForcedTurn` (`lockAllTools` + reasoning OFF).
+- 💡 **Vòng 6.1 — Nhóm B [P1]: seam `disableThinking`** — `pi-workflow-adapter/interrupted-turn-summary.ts` truyền `{ disableThinking: true }` làm **đối số thứ 5** của `promptTurn` ở lượt recovery/report (không khoá tool); `pi-workflow-adapter/stream-loop-continuation.ts` giữ cờ khi `applyBatch` nối tiếp batch. Turn 1 (chưa cap trip) **không** tắt thinking.
+- 🧪 **Mutation proof 4/4 PROVEN + test mới 18/18 PASS** — revert từng fix ⇒ test tương ứng đỏ (A1⇒3, A2⇒3, B1⇒2, B2⇒1), restore **byte-exact**, residue **0**; round6 + round61 = 14 file / 95 test PASS; full extension 770 file / 5.927 pass + 2 skip / 0 fail; tsc ext/back 0/0. Log: `documents/SA4E-445/evidence/tier1/mutation-proof-preuat-vong61.log`.
+- 🚦 **Canonical gate #27 PASS** (`GATE_FAIL=0`, full — không `-SkipBuild`/`-SkipFullVitest`) — targeted 109 file / 724 test, full vitest 770 file / 5.927 pass + 2 skip / 0 fail, size gate 247 file / 0 vi phạm, VSIX đóng gói + cài đặt OK, markers 17/17 + 12/12, residue 0, dead export 0 + fix-real 53/53; bundle SHA-256 `E1C05D3A02F5549E6702F27D6F21DF7EC8C26AFB6422CBBB5799E10D479D0999` (21.979.817 bytes) — repo == installed byte-exact. Log: `documents/SA4E-445/evidence/tier1/canonical-gate-run27.log`.
+- 🧬 **Live E2E `--mode full`** — r7 (`preuat-qwen16k-r7`) CODE FAIL 16/19: **chỉ** do I2 (citation nằm ngoài cửa sổ 3 dòng của bộ đo; **KB-ID không bị đảo**) — r8 (`preuat-qwen16k-r8`) **PASS 19/19**, `E2E_EXIT=0`, verdict READY FOR USER UAT (H=38,34 ΔH=0, G1=100, G1B=PASS, G4=100, I1/I2/I3=OK, HV=0).
+- 📈 **Hiệu quả vòng 6.1 đo trên live** — coverage `forcedTurn` của worker `aborted` = **100%** (r6 = 67%), `[INCOMPLETE SYNTHESIS]` = **0** (r6 = 3), XML repair 1/1 rescued (r6 = 1/0), G4 **73% → 100%**, reasoning ở lượt viết báo cáo cuối = **0 ký tự** (`thinkingLevel=off`; r4 = 2.516), coordinator static prompt **2.785** (không siết).
+- ⚠️ **Còn tồn đọng sau vòng 6.1 (model 9.2B, không nới tiêu chí)** — G2=0 (target 85), G3=25 (target 75), G5=26,6 (target 30), `shipReady=false` vì H=38,34 (H **không** phải tiêu chí hard-gate). Cần model mạnh hơn `qwen-text` 9.2B mới đạt được thanh đích.
+- 🔖 **Version Sync** — root / `backend` / `extension` → `1.56.0` (3 manifest + 3 lockfile + README). **Chưa tag, chưa merge `main`** — dừng ở nhánh `SA4E-445` cho UAT.
 - 🔀 **Merge `origin/main` (SA4E-446 security pins)** — `minimatch` → `11.0.9` (root + backend overrides), `glob` → `^14.0.7`, `tar` allowlist (`.trivyignore` + `scripts/audit-gate.mjs`), `allowScripts` block, CI workflow (`npm install` thay `npm ci`, bỏ `npm upgrade`/`allow-git`); extension giữ `pi-coding-agent` 1.5.0 + `pi-mcp` 0.99.1 (đồng bộ family 0.99.1, khớp build đã verify của SA4E-445) và giữ `@huggingface/tokenizers` (cần cho `tiktoken-counter.ts`).
 ### v1.55.21 (2026-11-19)
 **SA4E-411 — Code Agent 16K Deterministic Code Intelligence + SDLC CHAT OpenCode TUI Dialog & Context Popover**

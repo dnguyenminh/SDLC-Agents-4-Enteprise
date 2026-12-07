@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.55.21-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.56.0-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/agents-9-purple?style=for-the-badge" alt="Agents">
   <img src="https://img.shields.io/badge/KB_Panels-5-orange?style=for-the-badge" alt="KB Panels">
@@ -48,10 +48,10 @@ npm run esbuild
 npx vsce package --no-dependencies
 
 # Install into Kiro
-kiro --install-extension sdlc-agents-4-enterprise-1.55.21.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.56.0.vsix
 
 # Or VS Code
-code --install-extension sdlc-agents-4-enterprise-1.55.21.vsix
+code --install-extension sdlc-agents-4-enterprise-1.56.0.vsix
 ```
 
 3. **Verify connection**: Command Palette → "SDLC Agents: Settings" → Server Settings → Test Connection
@@ -244,6 +244,22 @@ MIT
 ---
 
 ## Changelog
+
+### v1.56.0 (2026-12-08)
+**SA4E-445 — Real-LLM E2E Pre-UAT Gate: vòng 6 (5 trụ cột 16K) + vòng 6.1 (2 nhóm defect code thật)**
+- 🧠 **Worker CHAT eviction budget tách khỏi mem_search threshold** — `chatEvictionBudgetTokens` tier-aware (16K), không dùng chung ngưỡng 5.500 token với `mem_search`.
+- 🛡️ **Không hard-abort ở lần đọc covered/subset đầu tiên** — bộ đếm per-session `MAX_COVERED_READS=3` + hook `clearCoveredReads` khi purge.
+- ✂️ **Coordinator static prompt ≤ 3.000 ký tự ở tier 16K** — prompt mới `peer/small-tier-coordinator-prompt.ts` + cap `project_context`; đo thật trên repo thật: **2.785 ký tự**.
+- 🧩 **Worker prompt + 1-shot Format Repair** — worker bắt buộc nêu "accepted finding IDs", cấm phát ra `<tool_call>`/XML; sau forced turn chạy ≤1 lần repair với `lockAllTools:true`, `disableThinking:true`.
+- 🚑 **3 lỗi P0 vòng 6** — `reportChannelText` lấy `finalStepText` khi `toolCalls.length>0`; coordinator `disableThinking:true` ngay từ thinking-cap #1 trong `loopContinuationOpts`; `saveLedger` dùng tên tmp unique + ≤5 sync retry EPERM/EBUSY/EACCES + fallback `writeFileSync` + cleanup trong `finally`.
+- 🛠️ **Vòng 6.1 — Nhóm A [P0]: worker `aborted` không còn bỏ qua `forcedTurn`** — `session-host/turn-visible-prompt.ts` dùng `collector.finalStepText` (text sau tool-call cuối) thay cho `collector.text` (lời dẫn trước tool-call) trong nhánh `turnOrigin==='peer'`; `peer/worker-work-loop-run.ts` coi `stopReason==='aborted'` là cần synthesis; `peer/worker-work-loop-policy.ts` không sửa (verify-only) ⇒ worker bị cắt đi thẳng `runForcedTurn`.
+- 💡 **Vòng 6.1 — Nhóm B [P1]: seam `disableThinking`** — `pi-workflow-adapter/interrupted-turn-summary.ts` truyền `{ disableThinking: true }` làm đối số thứ 5 của `promptTurn` ở lượt recovery/report; `pi-workflow-adapter/stream-loop-continuation.ts` giữ cờ khi `applyBatch` nối tiếp batch.
+- 🧪 **Mutation proof 19/19 PROVEN** (vòng 6: 15/15 · vòng 6.1: 4/4; residue CLEAN) + test mới 18/18 PASS; full extension 770 file / 5.927 pass + 2 skip / 0 fail; tsc ext/back 0/0.
+- 🚦 **Canonical gate #27 PASS** (`GATE_FAIL=0`) — size gate 247 file / 0 vi phạm, VSIX đóng gói + cài đặt OK, markers 17/17 + 12/12, dead export 0 + fix-real 53/53; bundle repo == installed byte-exact.
+- 🧬 **Live E2E `--mode full`** — r7 CODE FAIL 16/19 (chỉ do I2 — citation ngoài cửa sổ 3 dòng, KB-ID không bị đảo) · **r8 PASS 19/19** (`E2E_EXIT=0`, READY FOR USER UAT; H=38,34 ΔH=0, G1=100, G1B=PASS, G4=100, I1/I2/I3=OK, HV=0).
+- 📈 **Hiệu quả vòng 6.1 đo trên live** — coverage `forcedTurn` của worker `aborted` 67% → **100%**, `[INCOMPLETE SYNTHESIS]` 3 → **0**, G4 73% → **100%**, reasoning ở lượt viết báo cáo cuối 2.516 → **0** ký tự.
+- ⚠️ **Còn tồn đọng (model `qwen-text` 9.2B, không nới tiêu chí)** — G2=0, G3=25, G5=26,6, `shipReady=false` (H=38,34 không phải tiêu chí hard-gate). Cần model mạnh hơn để đạt thanh đích.
+- 🔖 Version sync root/backend/extension → 1.56.0 (chưa tag, chưa merge `main` — chờ UAT)
 
 ### v1.55.21 (2026-11-15)
 **CI & Docs stabilization + SA4E-393 UG Writing Standard**
