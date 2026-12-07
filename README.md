@@ -78,6 +78,7 @@ MIT
 - 🧬 **Live E2E `--mode full` PASS (tag `preuat-qwen16k-r4`)** — `E2E_EXIT=0`, 19/19 tiêu chí gate PASS, H=38,51 (ΔH=+0,17), G1=100, G1B=PASS, G4=89, I1/I2/I3=OK, 988 s / 423.736 token. Log: `documents/SA4E-445/evidence/tier1/live-e2e-full-preuat-qwen16k-r4.log`.
 - ⚠️ **Còn tồn đọng (model 9.2B, không nới tiêu chí)** — G2=0, G3=25, G5=22,5, G4=89% (<90%), 1× `[INCOMPLETE SYNTHESIS]`, `workingNaturalFinish` 0/9, `shipReady=false`. Cần model mạnh hơn `qwen-text` 9.2B mới đạt được thanh đích.
 - 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.25`.
+- 🔀 **Merge `origin/main` (SA4E-446 security pins)** — `minimatch` → `11.0.9` (root + backend overrides), `glob` → `^14.0.7`, `tar` allowlist (`.trivyignore` + `scripts/audit-gate.mjs`), `allowScripts` block, CI workflow (`npm install` thay `npm ci`, bỏ `npm upgrade`/`allow-git`); extension giữ `pi-coding-agent` 1.5.0 + `pi-mcp` 0.99.1 (đồng bộ family 0.99.1, khớp build đã verify của SA4E-445) và giữ `@huggingface/tokenizers` (cần cho `tiktoken-counter.ts`).
 ### v1.55.21 (2026-11-19)
 **SA4E-411 — Code Agent 16K Deterministic Code Intelligence + SDLC CHAT OpenCode TUI Dialog & Context Popover**
 - 🧹 **Artifact Cleanup & Single VSIX Retention** — Dọn dẹp dứt điểm 43+ file VSIX cũ trong `extension/`, duy trì phiên bản `1.55.21` đồng bộ cho toàn bộ hệ thống monorepo và gói cài đặt VSIX.
@@ -91,6 +92,12 @@ MIT
 - 📦 **Artifacts** — VSIX `extension/sdlc-agents-4-enterprise-1.55.21.vsix` (`9,665,351` bytes, SHA256 `f2c79711b40d3fff36ab4c28391823a0cca6fa79592746721926195797b1221d`).
 - 🔖 **Version Sync** — root / `backend` / `extension` → `1.55.21`.
 - 🔧 **CI & Docs stabilization + SA4E-393 UG Writing Standard** — Loại bỏ `--include=optional` khỏi npm install, tái tạo `package-lock.json` cho root/backend, chuẩn hóa UG Writing Standard rollout với ảnh chụp màn hình thực tế trên môi trường live, hỗ trợ multi-worktree base_dir (SA4E-394).
+  - 🔧 **CI dependency sync** — remove `--include=optional` from npm install, regenerate `package-lock.json` for root/backend, remove per-workspace lockfile conflicts, upgrade npm, ESLint 10 ↔ 9.39.5 sync, allow git deps
+  - 📚 **UG Writing Standard rollout** — agents retrained for end-user User Guides; BA/QA steering updated with `ug-review`; template `documents/templates/UG-TEMPLATE.md` updated with Prerequisites, flexible Key Elements, User Actions before screenshots
+  - 📄 **SA4E-393 UG rewrite** — User Guide rewritten to end-user format v1.2 with real screenshots from running build 1.55.19 captured via `orca computer`; entry point, Command Palette, gate result evidence added
+  - 🌳 **SA4E-394 Multi-worktree base_dir support** — path resolver hardening, workspace allowlist, traversal prevention
+  - 🔧 **SA4E-446 CI/Docker build fixes** — removed `npm install -g npm@latest` + `npm config set allow-git` (npm 10.x handles git deps natively; `allow-git` was renamed in npm 11+); Docker uses `npm install` instead of `npm ci` (git deps unsupported in non-interactive builds); `glob` override synced 14.0.4 → ^14.0.7 (EOVERRIDE); `minimatch` → 11.0.9 via overrides (4 GHSA audit groups); tar kept at 7.5.23 (tar 8.x breaks node-gyp v12.4.0 for tree-sitter native bindings) + 20 tar CVEs in `.trivyignore` and 19 tar GHSAs in `scripts/audit-gate.mjs` allowlist (documented root cause; revisit when node-gyp/tree-sitter support tar 8.x)
+  - 🔖 **Version sync** — root/`backend`/`extension` → `1.55.21`
 
 ### v1.55.19 (2026-11-13)
 **SA4E-393 — Agent-invocable design gate + worktree auto-trust**

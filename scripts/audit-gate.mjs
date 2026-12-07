@@ -73,7 +73,56 @@ const ALLOWLIST = new Map([
       risk: "Low: same rationale — trusted input only.",
     },
   ],
+  // ── tar (node-tar) 7.5.x — 19 advisories (SA4E-446) ─────────────────────────
+  // Upstream fix line: tar >= 8.0.0. The tar 8.x override BREAKS the Docker
+  // production build: node-gyp (used to compile tree-sitter 0.25.1 native
+  // bindings) downloads Node headers as a tar archive; under the tar 8.x
+  // dist/commonjs/server bundle it throws "TypeError: extract needs input or
+  // file" and the native build fails. tar 7.5.23 builds cleanly.
+  // Residual risk: MEDIUM — tar is used by node-gyp + npm internals to unpack
+  // archives; a successful exploit requires a malicious package in the tree.
+  // Re-review when node-gyp/tree-sitter adopt tar 8.x, or when we move native
+  // deps to prebuilt binaries (no node-gyp step in Docker).
+  // SA4E-446 follow-up: bump tar to 8.x as soon as the node-gyp incompatibility
+  // is resolved upstream, then drop these allowlist entries.
+  [ 'GHSA-25mm-r35j-6hgm', tarAllowlist() ],
+  [ 'GHSA-mhqm-9wj8-w7r4', tarAllowlist() ],
+  [ 'GHSA-jmj2-9c5q-vw73', tarAllowlist() ],
+  [ 'GHSA-hqgx-p3r3-2cfg', tarAllowlist() ],
+  [ 'GHSA-gvrf-jx37-rjv5', tarAllowlist() ],
+  [ 'GHSA-6wwr-g865-f46r', tarAllowlist() ],
+  [ 'GHSA-4pf9-5fpx-xmr6', tarAllowlist() ],
+  [ 'GHSA-3wwj-8j6r-q339', tarAllowlist() ],
+  [ 'GHSA-98v3-7xjr-fg83', tarAllowlist() ],
+  [ 'GHSA-wpwg-r92p-fjjh', tarAllowlist() ],
+  [ 'GHSA-rgjp-p5j7-w36x', tarAllowlist() ],
+  [ 'GHSA-qv2w-fc3h-pm27', tarAllowlist() ],
+  [ 'GHSA-p96f-8xj2-g85p', tarAllowlist() ],
+  [ 'GHSA-mpg7-vg3p-wc3m', tarAllowlist() ],
+  [ 'GHSA-ffhw-4r4q-5cwv', tarAllowlist() ],
+  [ 'GHSA-7c32-79xj-j3jp', tarAllowlist() ],
+  [ 'GHSA-72fp-85cc-g945', tarAllowlist() ],
+  [ 'GHSA-xm6h-2993-3ch9', tarAllowlist() ],
+  [ 'GHSA-9hmx-4f52-v64x', tarAllowlist() ],
+  [ 'GHSA-9239-v992-p74f', tarAllowlist() ],
 ]);
+
+function tarAllowlist() {
+  return {
+    pkg: 'tar (7.5.x)',
+    reason:
+      "Upstream fix is tar >= 8.0.0, but the tar 8.x override breaks the Docker " +
+      "production build: node-gyp (compiles tree-sitter 0.25.1 native bindings) " +
+      "downloads Node headers as a tar archive and the tar 8.x " +
+      "dist/commonjs/server bundle throws 'TypeError: extract needs input or " +
+      "file'. tar 7.5.23 is the last version that builds cleanly. SA4E-446.",
+    risk:
+      "Medium: tar unpacks archives inside node-gyp / npm internals. Exploit " +
+      "requires a malicious package in the dependency tree. Residual risk " +
+      "accepted until node-gyp/tree-sitter adopt tar 8.x. " +
+      "Re-review when that happens, then remove from allowlist.",
+  };
+}
 
 /** Run `npm audit --omit=dev --json` in the current cwd and parse the report. */
 function runAudit() {

@@ -34,7 +34,8 @@
   "overrides": {
     "esbuild": "0.28.2",
     "body-parser": "2.4.0",
-    "minimatch@>=7.0.0 <11.0.1": "11.0.5",
+    "minimatch@>=7.0.0 <11.0.10": "11.0.9",
+    "minimatch": "11.0.9",
     "glob@>=9.0.0 <14.0.2": "14.0.4",
     "diff@>=6.0.0 <8.0.3": "8.0.3",
     "serialize-javascript@<7.1.3": "7.1.4",
@@ -43,5 +44,19 @@
       "@earendil-works/pi-ai": "0.99.1"
     },
     "zod": "4.6.6"
+  },
+  "allowScripts": {
+    "@google/genai@2.21.0": true,
+    "@vscode/vsce-sign@2.1.1": true,
+    "@vscode/windows-ca-certs@0.3.4": true,
+    "bcrypt@6.0.0": true,
+    "core-js@3.50.0": true,
+    "cpu-features@0.0.10": true,
+    "esbuild@0.28.2": true,
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true,
+    "sqlite3@6.0.1": true,
+    "ssh2@1.17.0": true,
+    "tree-sitter@0.25.1": true
   }
 }

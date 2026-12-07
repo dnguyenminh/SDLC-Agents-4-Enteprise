@@ -1,4 +1,31 @@
 # Ignore CVE-2026-126190 in soupsieve (fixed in 4.0.0 which requires Python 3.11+)
 # Current base image uses Python 3.10, max available soupsieve is 2.10 (vuln)
 # Fixed in 4.0.0 which requires Python 3.11+ (base image has Python 3.10)
-CVE-2026-126190
+CVE-2026-126190# Ignore tar (node-tar) HIGH CVEs CVE-2026-140229..CVE-2026-140252:
+# Upstream fix exists in tar >= 8.0.0, BUT the tar 8.x override breaks the
+# node-gyp build step for native deps (tree-sitter 0.25.1) inside the Docker
+# production image: node-gyp downloads node headers as a tar archive and the
+# tar 8.x override (dist/commonjs/server bundle) throws
+# "TypeError: extract needs input or file". tar 7.5.23 builds cleanly.
+# Revisit when tree-sitter/node-gyp supports tar 8.x, or when native deps
+# move off node-gyp (prebuilt binaries). Tracked: SA4E-446 follow-up.
+CVE-2026-140229
+CVE-2026-140230
+CVE-2026-140231
+CVE-2026-140234
+CVE-2026-140235
+CVE-2026-140236
+CVE-2026-140238
+CVE-2026-140239
+CVE-2026-140240
+CVE-2026-140241
+CVE-2026-140242
+CVE-2026-140244
+CVE-2026-140245
+CVE-2026-140246
+CVE-2026-140247
+CVE-2026-140248
+CVE-2026-140249
+CVE-2026-140250
+CVE-2026-140251
+CVE-2026-140252

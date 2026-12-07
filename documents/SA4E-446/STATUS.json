@@ -1,0 +1,52 @@
+{
+  "ticket": "SA4E-446",
+  "type": "bug",
+  "priority": "Highest",
+  "jiraStatus": "Done",
+  "resolution": {
+    "commits": ["b1addcaf (fix)", "1698336e (docs)"],
+    "branch": "dnguyenminh/SA4E-446 (pushed)",
+    "pullRequest": "https://github.com/dnguyenminh/SDLC-Agents-4-Enteprise/pull/new/dnguyenminh/SA4E-446",
+    "qaVerdict": "PASS 5/5 AC",
+    "completedAt": "2026-12-04T15:13:00+07:00"
+  },
+  "autonomyLevel": "L3",
+  "currentPhase": "implementation",
+  "scope": {
+    "critical": true,
+    "medium": true,
+    "docker": true,
+    "low": false,
+    "note": "User decision 2026-12-04: LOW items skipped (already have env overrides). Streamlined bugfix flow, no BRD/FSD/TDD (precedent: bugfix-batch-175-179)."
+  },
+  "phases": {
+    "requirements": { "status": "skipped", "reason": "Bug ticket — full technical analysis + AC already in Jira description" },
+    "specification": { "status": "skipped", "reason": "Streamlined bugfix flow per repo precedent" },
+    "design": { "status": "skipped", "reason": "Streamlined bugfix flow per repo precedent" },
+    "implementation": { "status": "done", "completedAt": "2026-12-04T14:35:00+07:00", "agent": "dev-agent", "commit": "b1addcaf", "tests": "3884 pass / 0 fail" },
+    "testing": { "status": "done", "completedAt": "2026-12-04T15:05:00+07:00", "agent": "qa-agent", "result": "PASS 5/5 AC", "report": "TEST-REPORT.md" },
+    "deployment": { "status": "deferred", "note": "Fix commit b1addcaf pushed to feature branch; deploy production là human gate (không thuộc scope fix bug này)" }
+  },
+  "acceptanceCriteria": [
+    "AC1: HttpServer bind theo this.host (0.0.0.0 default), khong hardcode 127.0.0.1",
+    "AC2: Service truy cap duoc qua port mapping trong Docker",
+    "AC3: SSO callback default nhat quan, khong dung localhost khi production",
+    "AC4: PUBLISH_HOST duoc noi day hoac loai bo; compose dung bien thay vi hardcode",
+    "AC5: Build + test lien quan pass"
+  ],
+  "circuitBreaker": {
+    "phase_implementation": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_testing": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null }
+  },
+  "tokenBudget": {
+    "dailyCap": 500000,
+    "usedToday": 100000,
+    "lastReset": "2026-12-04T00:00:00+07:00",
+    "warningThreshold": 0.8,
+    "mode": "normal"
+  },
+  "warnings": [
+    "Working tree has UNRELATED changes (package.json, package-lock.json dependency upgrades) — dev-agent must NOT commit these with SA4E-446 fixes"
+  ],
+  "lastUpdated": "2026-12-04T14:00:00+07:00"
+}

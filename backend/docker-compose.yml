@@ -10,7 +10,14 @@ services:
     build: .
     container_name: sdlc-agent-4-enterprise
     ports:
-      - "48721:48721"
+      # SA4E-446: PUBLISH_HOST sets the host-side bind address (default 0.0.0.0
+      # = all interfaces, required for Docker port mapping to reach the service;
+      # the backend now binds 0.0.0.0 inside the container).
+      # - unset / 0.0.0.0      -> publish on all host interfaces (production default)
+      # - 127.0.0.1            -> loopback-only publishing (proxy-fronted hosts, SEC-07)
+      # - <LAN IP>             -> restrict publishing to a specific NIC
+      # See .env.production.example for documentation.
+      - "${PUBLISH_HOST:-0.0.0.0}:48721:48721"
     environment:
       - NODE_ENV=production
       - LLM_CONTEXT_WINDOW=24000
