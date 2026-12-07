@@ -9,9 +9,26 @@ docs/**
 screenshots/**
 svelte/**
 .tmp/**
+# Scratch output tạm ở extension root (SA4E-445 vệ sinh artifact) — KHÔNG ship
+# trong VSIX. Đóng finding SA4E-356 SD-01 (dev/debug dump lọt vào release VSIX;
+# `pega-network-dump.txt` còn chứa internal URL). Pattern tường minh, chỉ khớp
+# ở ROOT của package (minimatch: pattern không có "/" không đi qua "/").
+# `extension/LICENSE` (không đuôi) KHÔNG bị đụng — vsce tự sinh `LICENSE.txt`.
 rel-test-unit.txt
 test-escape.js
 tmp-*.txt
+diag*-results.txt
+pega-*-dump.txt
+citation_output.txt
+citation_test.txt
+results.txt
+test-final.txt
+test_output.txt
+test_results.txt
+testout.txt
+ts_errors.txt
+tsc-*.txt
+vitest-*.txt
 *.ts
 *.map
 .mocharc.yml
