@@ -115,3 +115,10 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+
+# Scratch output tạm ở extension root (stdout capture của vitest/tsc) + script
+# chẩn đoán tạm ở scripts/ — KHÔNG commit (SA4E-445 vòng 6.1 vệ sinh repo).
+# Lưu ý: pattern có dấu "/" ⇒ neo ở gốc repo ⇒ CHỈ khớp file .txt nằm trực tiếp
+# trong extension/ (không đụng thư mục con), và CHỈ áp dụng cho file chưa track.
+extension/*.txt
+scripts/diag-*.js
