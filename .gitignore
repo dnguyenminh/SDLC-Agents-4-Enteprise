@@ -122,3 +122,8 @@ __pycache__/
 # trong extension/ (không đụng thư mục con), và CHỈ áp dụng cho file chưa track.
 extension/*.txt
 scripts/diag-*.js
+
+# Scratch output tạm ở backend root (stdout capture của vitest/tsc) — KHÔNG
+# commit. Rule neo ở gốc repo + "/*" KHÔNG đi qua "/" ⇒ chỉ khớp .txt nằm trực
+# tiếp trong backend/; fixture hợp lệ ở backend/src/** và backend/tests/** giữ nguyên.
+backend/*.txt
