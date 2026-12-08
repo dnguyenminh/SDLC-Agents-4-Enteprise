@@ -25,6 +25,14 @@ export interface LlmOptions {
   model?: string;
   /** Abort signal for cancellation. */
   signal?: AbortSignal;
+  /**
+   * SA4E-445 Vòng 6.2 (HM0) — turn the model's REASONING OFF for this call.
+   *
+   * Only the OpenAI-compatible LOCAL servers understand it (llama.cpp /
+   * LM Studio read `chat_template_kwargs.enable_thinking`); the cloud
+   * providers ignore the flag — the unknown field is NEVER sent to them.
+   */
+  disableThinking?: boolean;
 }
 
 /** Represents a tool call requested by the LLM */

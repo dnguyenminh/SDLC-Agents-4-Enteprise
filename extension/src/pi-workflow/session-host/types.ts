@@ -133,7 +133,7 @@ export {
 export interface SessionHostLlm {
   chat(
     messages: Array<{ role: string; content: string }>,
-    options?: { maxTokens?: number; signal?: AbortSignal }
+    options?: { maxTokens?: number; signal?: AbortSignal; disableThinking?: boolean }
   ): Promise<string>;
 }
 

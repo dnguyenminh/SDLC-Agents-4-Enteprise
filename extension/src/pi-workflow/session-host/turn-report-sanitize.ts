@@ -21,9 +21,16 @@ export function collapseBlankLines(text: string): string {
   return text.replace(/\n{3,}$/g, '\n').replace(/\n{4,}/g, '\n\n');
 }
 
-/** Sanitize the visible text of a turn against the REAL workspace (no-op when empty). */
-export function sanitizeVisibleReport(text: string, workspaceRoot?: string): string {
+/**
+ * Sanitize the visible text of a turn against the REAL workspace (no-op when empty).
+ *
+ * SA4E-445 Vòng 6.2 (HM3): `sessionId` is OPTIONAL (backward compatible) but
+ * it is what ACTIVATES the session-scoped passes: `addSystemChecks()` (the
+ * "[SYSTEM-CHECK: not read this session]" labels) and the unknown-KB-id check.
+ * Before this change NO call site passed it ⇒ both passes were dead code.
+ */
+export function sanitizeVisibleReport(text: string, workspaceRoot?: string, sessionId?: string): string {
   if (!text) return text;
-  const sanitized = workspaceRoot ? sanitizeReport(text, workspaceRoot).text : text;
+  const sanitized = workspaceRoot ? sanitizeReport(text, workspaceRoot, sessionId).text : text;
   return collapseBlankLines(sanitized);
 }

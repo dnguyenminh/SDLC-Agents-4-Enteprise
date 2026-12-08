@@ -14,6 +14,7 @@
  */
 import { downgradeLine, hasVerdictMarker } from './report-verdict-marker.js';
 import { missingFileNote, missingRepoFiles, repoFilesOf } from './report-missing-files.js';
+import { missingBareFiles } from './report-missing-bare-files.js';
 import { fileExists } from './finding-verify-scan.js';
 
 // Re-exports from citation submodule for backward compatibility
@@ -69,7 +70,7 @@ export function downgradeBlock(out: string[], from: number, end: number, reason?
 }
 
 /** Downgrade the verdict-carrying ANCESTOR headings of one block. */
-function downgradeAncestors(lines: readonly string[], out: string[], start: number, reason: string): number {
+export function downgradeAncestors(lines: readonly string[], out: string[], start: number, reason: string): number {
   let downgraded = 0;
   for (const j of ancestorVerdicts(lines, start)) {
     if (!hasVerdictMarker(out[j]!)) continue;
@@ -80,7 +81,7 @@ function downgradeAncestors(lines: readonly string[], out: string[], start: numb
 }
 
 /** A line that explicitly DENIES the file exists (a negative finding, not a fabrication). */
-const DENIAL_RE = /\b(?:REFUTED|does not exist|not exist|không tồn tại|failed\s+ENOENT|ENOENT|did not read|could not (?:open|read)|not accessible|OUT_OF_SCOPE)\b/i;
+export const DENIAL_RE = /\b(?:REFUTED|does not exist|not exist|không tồn tại|failed\s+ENOENT|ENOENT|did not read|could not (?:open|read)|not accessible|OUT_OF_SCOPE)\b/i;
 /** A markdown table row (used to replace a fabricated row instead of noting it). */
 const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
 /** A markdown table divider (`|---|`). */
@@ -131,6 +132,31 @@ export function downgradeMissingCitations(lines: readonly string[], out: string[
       continue;
     }
     downgraded += removeFabricatedHeading(lines, out, i, root, missing.join(', '));
+    out[i] = `${out[i]} ${missingFileNote(missing)}`;
+    const start = blockStart(lines, i);
+    downgraded += downgradeBlock(out, start, blockEnd(lines, start), missing[0]) + downgradeAncestors(lines, out, start, missing[0]);
+  }
+  downgraded += downgradeBareFileCitations(lines, out, root);
+  return downgraded;
+}
+
+/**
+ * SA4E-445 Vòng 6.2 (HM3) — the SOFT label for a BARE file name that exists
+ * NOWHERE in the workspace.
+ *
+ * The bare citation (`screenplay.expression.ts:95-240`) is NEVER removed: the
+ * line carries useful content (e.g. the "SCOPE CLEAN" table row of the live
+ * report). The line is labelled + its block and its verdict-carrying ancestors
+ * are downgraded — the old full-path behaviour (replace the table row / drop
+ * the heading) is kept for the FULL paths.
+ */
+export function downgradeBareFileCitations(lines: readonly string[], out: string[], root: string): number {
+  let downgraded = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
+    if (DENIAL_RE.test(lines[i]!)) continue;
+    const missing = missingBareFiles(lines[i]!, root);
+    if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingFileNote(missing)}`;
     const start = blockStart(lines, i);
     downgraded += downgradeBlock(out, start, blockEnd(lines, start), missing[0]) + downgradeAncestors(lines, out, start, missing[0]);

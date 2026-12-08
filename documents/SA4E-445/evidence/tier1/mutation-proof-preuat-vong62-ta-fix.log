@@ -1,0 +1,38 @@
+=== SA4E-445 round-6.2 mutation proof (HM0 + HM1 + HM2 + metrics + TA fixes) — 23 mutations ===
+PROVEN | HM0-a the toggle is INVERTED (the reasoning stays ON) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+PROVEN | HM0-b the 4xx retry is GONE (a local server that rejects the field breaks) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+PROVEN | HM1-a the publish guard is the HEADROOM-ONLY predicate again | exit=1 | Tests 4 failed | 3 passed (7) | restored=true
+PROVEN | HM1-b the forced turn runs WITHOUT the compaction (the digest is lost again) | exit=1 | Tests 4 failed | 3 passed (7) | restored=true
+PROVEN | HM1-c the event always claims the context brake | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | HM1-d the FIRST turn is never counted as a trip | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | HM1-e a cut turn with thinking is NOT a trip again | exit=1 | Tests 4 failed | 3 passed (7) | restored=true
+PROVEN | HM2-a the digest takes the RAW thinking again (the fold is gone) | exit=1 | Tests 3 failed | 9 passed (12) | restored=true
+PROVEN | HM2-b the ratio guard is GONE (a fold that does not compress is accepted) | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-c the grounding demotion is GONE (an invented file stays a fact) | exit=1 | Tests 2 failed | 10 passed (12) | restored=true
+PROVEN | HM2-d the budget drops the prompt shell + the answer reserve | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-e the final cap of the digest prompt is GONE | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-f the Temp-KB collection CLEARS the store (it is not read-only) | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-g the metrics artifact is NEVER written (the live run cannot measure it) | exit=1 | Tests 2 failed | 7 passed (9) | restored=true
+PROVEN | HM2-h the fold passes are NOT counted on the state (the counter is lost) | exit=1 | Tests 2 failed | 7 passed (9) | restored=true
+PROVEN | F1-a the fold DROPS the summary (the compressed old history is lost again) | exit=1 | Tests 1 failed | 5 passed (6) | restored=true
+PROVEN | F2-a the fast path is measured in CHARS again (the token budget is ignored) | exit=1 | Tests 1 failed | 5 passed (6) | restored=true
+PROVEN | F3-a the LOCAL predicate is "not the default base URL" again (the clouds get the field) | exit=1 | Tests 2 failed | 7 passed (9) | restored=true
+PROVEN | F4-a the retry covers EVERY 4xx again (a 401 / a 429 is retried for nothing) | exit=1 | Tests 2 failed | 7 passed (9) | restored=true
+PROVEN | F5-a the tools path IGNORES the reasoning-off flag again | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+PROVEN | F6-a the trip predicate is DUPLICATED again (a cut turn without thinking is a trip) | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | F7-a the SUFFIX match is GONE (an absolute citation of a read file is demoted) | exit=1 | Tests 1 failed | 5 passed (6) | restored=true
+PROVEN | F9-a the FAILED folds are NOT counted (the heuristic trips are invisible) | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+OK   | extension/src/mcp/providers/openai-helpers.ts | before=1F5A51A083C3A71A400ECF15DC744D59156B275167F4CEDBB1C559AE5E45D309 | after=1F5A51A083C3A71A400ECF15DC744D59156B275167F4CEDBB1C559AE5E45D309
+OK   | extension/src/pi-workflow/peer/worker-context-compaction.ts | before=9CAE19BC74C79216FC949005C9777E8C8D974066BD312B7582AB586C747294D7 | after=9CAE19BC74C79216FC949005C9777E8C8D974066BD312B7582AB586C747294D7
+OK   | extension/src/pi-workflow/peer/worker-forced-turn.ts | before=CDB85FDBBD3A5DB67BD701CF7E2EBE16661B6EA71E1709609E1C915FC81FEC25 | after=CDB85FDBBD3A5DB67BD701CF7E2EBE16661B6EA71E1709609E1C915FC81FEC25
+OK   | extension/src/pi-workflow/peer/worker-compaction-trip.ts | before=40306B96BB3A4175A7CE0D7B34E3CD0B41642CEACEF801140188D9541FCEB414 | after=40306B96BB3A4175A7CE0D7B34E3CD0B41642CEACEF801140188D9541FCEB414
+OK   | extension/src/pi-workflow/peer/worker-work-loop-state.ts | before=7F8E980C15F0D54C0F6AE5202DE8F137594B8906005A05F076AA422FB177C770 | after=7F8E980C15F0D54C0F6AE5202DE8F137594B8906005A05F076AA422FB177C770
+OK   | extension/src/pi-workflow/peer/worker-compaction-llm.ts | before=C0F90D82BE28975FF686AAE145C7AE4F1DFFD2C8B3E5DC74E968F6CF1A577735 | after=C0F90D82BE28975FF686AAE145C7AE4F1DFFD2C8B3E5DC74E968F6CF1A577735
+OK   | extension/src/pi-workflow/peer/worker-compaction-rolling-fold.ts | before=6F40065FD399B5AD16CC0311201B1442A88647FEF6B3CE254A36E190ABFE4920 | after=6F40065FD399B5AD16CC0311201B1442A88647FEF6B3CE254A36E190ABFE4920
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-text.ts | before=78BCFB5224AAA50A08E1F8856C6F949F4642AC1DA687EDA9F7B84F86AA114D77 | after=78BCFB5224AAA50A08E1F8856C6F949F4642AC1DA687EDA9F7B84F86AA114D77
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-budget.ts | before=2B202A3F46B081582EA23C8DFCA752697C64B6DDDDDC84E2D96F4484449B3164 | after=2B202A3F46B081582EA23C8DFCA752697C64B6DDDDDC84E2D96F4484449B3164
+OK   | extension/src/pi-workflow/peer/worker-compaction-digest.ts | before=9ADC06BC5FEF97DEE46C8F88A95926A7209B30CD6206D254BE1BFD0E6421AEEA | after=9ADC06BC5FEF97DEE46C8F88A95926A7209B30CD6206D254BE1BFD0E6421AEEA
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-assemble.ts | before=826C352F81147A5802ED501F8C4C30D9A36101403C022A21A13E42F0F39561C4 | after=826C352F81147A5802ED501F8C4C30D9A36101403C022A21A13E42F0F39561C4
+OK   | extension/src/mcp/providers/openai-provider.ts | before=057661E36AABFA33C89EDA99E22CE684EF8363EA555A22CFAE771D992D1D95F9 | after=057661E36AABFA33C89EDA99E22CE684EF8363EA555A22CFAE771D992D1D95F9
+--- residue verify: CLEAN (0 residue) ---
+--- round-6.2 mutation proof (HM0, HM1, HM2, metrics, TA fixes F1-F9): 23/23 PROVEN ---

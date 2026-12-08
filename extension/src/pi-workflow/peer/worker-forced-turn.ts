@@ -18,7 +18,7 @@
  *   - the prompt carries the SCOPE + the files the worker really read (BB1) —
  *     it can never invent a path outside the repository.
  */
-import { noteHeadroomTrip, publishTripCompaction } from './worker-context-compaction.js';
+import { maybeCompactForHeadroom, noteHeadroomTrip, publishTripCompaction } from './worker-context-compaction.js';
 import { mergeTurns, verifiedReadFiles } from './worker-work-loop-merge.js';
 import { reportContext } from './worker-work-loop-state.js';
 import { debugLog } from '../../debug-logger.js';
@@ -107,8 +107,15 @@ export async function runForcedTurn(
   // SA4E-445 BB1: the forced prompt carries the SCOPE + the files the worker
   // really read — it can never invent a path outside the repository.
   const prompt = forcedPromptOf(state, sessionCtx);
+  // SA4E-445 Vòng 6.2 (HM1) — THE COMPACTION + THE DIGEST COME FIRST:
+  //   they used to be published only INSIDE the continuation loop, so a
+  //   worker that was CUT in its first turn NEVER received a digest — the
+  //   reasoning that the eviction destroys was lost with nothing to carry
+  //   it into the forced report turn. The digest is now built (and injected)
+  //   BEFORE the forced turn runs.
+  const promptWithDigest = await maybeCompactForHeadroom(state, prompt, sessionCtx, onToolEvent, true);
   // SA4E-445 JJ11: forced turn locks 100% of tools — submit_finding is NOT available.
-  const forced = await host.promptTurn(prompt, synthesisOptions(opts, true), onToolEvent, cap.onThinking);
+  const forced = await host.promptTurn(promptWithDigest, synthesisOptions(opts, true), onToolEvent, cap.onThinking);
   logForcedCap(cap);
   await absorbTurn(state, sessionCtx, forced, onToolEvent);
   // SA4E-445 Vòng 6 — TRỤ CỘT 4: the ONE-SHOT format repair (additive).

@@ -107,7 +107,7 @@ export async function visibleTextOf(
   turnOrigin?: string,
 ): Promise<string> {
   if (turnOrigin === 'peer') {
-    return sanitizeVisibleReport(peerVisibleText(collector), workspaceRoot);
+    return sanitizeVisibleReport(peerVisibleText(collector), workspaceRoot, tabId);
   }
   const raw = reportChannelText(collector);
   // A TRUNCATED draft ("**", "---", "…") is NOT a report: the coordinator died
@@ -124,7 +124,7 @@ export async function visibleTextOf(
     // reasoning is the model's PRIVATE monologue — it is NEVER the answer.
     if (!raw) return '';
   }
-  const visible = sanitizeVisibleReport(raw, workspaceRoot);
+  const visible = sanitizeVisibleReport(raw, workspaceRoot, tabId);
   return guardCoordinatorReport(visible, workspaceRoot, tabId);
 }
 

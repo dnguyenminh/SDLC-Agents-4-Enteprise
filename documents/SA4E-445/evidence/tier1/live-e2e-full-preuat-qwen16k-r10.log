@@ -1,0 +1,1341 @@
+[live-e2e] mode=full coordTabId=7b523d69-efcb-4c15-8979-a06fbb640369 model=qwen-text timeout=30min
+(node:56148) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.live-e2e.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] start: full — model=qwen-text mcp=http://127.0.0.1:9183/mcp
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T04:59:59.295Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":7596,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T04:59:59.298Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":38.13,"staticTokens":4200,"escalations":[],"timestamp":"2026-12-08T05:00:05.242Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":38.13,"staticTokens":4200,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:00:05.243Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-3f1960ed-cfc6-41b3-8c08-1c8bd6df839c","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"782b25ca-00cc-430a-a8b9-847680611761","mode":"blocking","timestamp":"2026-12-08T05:00:22.573Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-ca20b180-ced7-4b3d-8fb6-6d8fdb5ed4a1","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"7d1b8026-d1dc-46c8-9951-2b7914e616aa","mode":"blocking","timestamp":"2026-12-08T05:00:22.582Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:00:22.637Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:00:22.639Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:00:22.650Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:00:22.653Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:00:35.777Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"timestamp":"2026-12-08T05:00:22.709Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:00:22.709Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:00:22.753Z"}
+
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:00:39.774Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:00:48.990Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:00:22.756Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:00:22.756Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:00:23.011Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:00:23.011Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:00:59.743Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"code_search","toolNames":["code_search","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:01:31.459Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:01:44.364Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-08T05:01:44.367Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:02:04.870Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:00:23.050Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:00:23.052Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:00:23.052Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 782b25ca-r1.md
+[live-e2e] worker:spawn: task brief 7d1b8026-r1.md
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"ls","toolNames":["ls","mem_search","code_search"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:02:27.828Z"}
+
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6788,"tokensAfter":4434,"preservedCount":3,"timestamp":"2026-12-08T05:00:49.057Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":9274,"tokensAfter":4920,"preservedCount":3,"timestamp":"2026-12-08T05:00:59.791Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":12614,"tokensAfter":7880,"preservedCount":4,"timestamp":"2026-12-08T05:01:31.540Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":4,"prunedCount":0,"truncatedCount":0,"tokensBefore":12726,"tokensAfter":6833,"preservedCount":4,"timestamp":"2026-12-08T05:01:44.387Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:02:04.887Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:02:04.887Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":4,"prunedCount":0,"truncatedCount":0,"tokensBefore":13522,"tokensAfter":7629,"preservedCount":4,"timestamp":"2026-12-08T05:02:04.895Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query"],"decision":"auto-approved"}
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","mem_search"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:02:41.523Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-ca20b180-ced7-4b3d-8fb6-6d8fdb5ed4a1","toTabId":"7d1b8026-d1dc-46c8-9951-2b7914e616aa","timestamp":"2026-12-08T05:02:29.762Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-0d22de8b-ed6b-4a63-aee6-6de2885cc7b3","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"4a5197e5-f442-4ead-ab78-ed269131e60f","mode":"blocking","timestamp":"2026-12-08T05:02:29.922Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:02:29.955Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:02:29.957Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:02:30.006Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:02:30.006Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:02:30.058Z"}
+
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:02:30.060Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:02:30.060Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 4a5197e5-r1.md
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-expression-files-backend--r1-7d1b8026.md (1061 bytes)
+[live-e2e] kb:ingest: kbId=655466 scope="dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExpressionAstBuilder.ts,backend/src/modules/pega/expression/PegaExpressionAst.ts" r1 verifiedCount=0
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:02:55.106Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:03:04.206Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:03:30.753Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:03:39.447Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:03:59.486Z"}
+
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:03:04.217Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:03:04.217Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:04:04.405Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:04:47.785Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-3f1960ed-cfc6-41b3-8c08-1c8bd6df839c","toTabId":"782b25ca-00cc-430a-a8b9-847680611761","timestamp":"2026-12-08T05:03:19.079Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-195d6a57-5626-4bab-8e56-2a034e2e3c05","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"b9dac5c0-d97a-45bf-ae0a-e9d979345dc2","mode":"blocking","timestamp":"2026-12-08T05:03:19.280Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:03:19.313Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:03:19.315Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"timestamp":"2026-12-08T05:03:19.346Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:03:19.346Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:03:19.393Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:03:19.395Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:03:19.395Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief b9dac5c0-r1.md
+[live-e2e] worker:finish: report qa-agent-e2e-src-screenplay-interactions-r1-782b25ca.md (1068 bytes)
+[live-e2e] kb:ingest: kbId=655472 scope="qa-agent → e2e/src/screenplay/interactions" r1 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7666,"tokensAfter":6427,"preservedCount":4,"timestamp":"2026-12-08T05:04:04.499Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:04:47.797Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:04:47.797Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":8730,"tokensAfter":7491,"preservedCount":4,"timestamp":"2026-12-08T05:04:47.813Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-0d22de8b-ed6b-4a63-aee6-6de2885cc7b3","toTabId":"4a5197e5-f442-4ead-ab78-ed269131e60f","timestamp":"2026-12-08T05:05:17.088Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-4a5197e5.md (1349 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"mem_search","toolNames":["mem_search","code_search"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:05:32.233Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:05:46.498Z"}
+
+{"level":"info","msg":"peer send accepted","taskId":"t-0b141820-5e63-4a7e-8089-dd9549fc1372","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"8981df0c-0910-4841-bbb5-b9672028b888","mode":"blocking","timestamp":"2026-12-08T05:05:17.964Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:05:18.034Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:05:18.038Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:05:18.081Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:05:18.081Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:05:18.152Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:05:18.154Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:05:18.154Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 8981df0c-r1.md
+[live-e2e] kb:ingest: kbId=655481 scope="dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-flow.ts,backend/src/modules/pega/semantic/analyzer-activity.ts" r1 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:05:23.752Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:05:23.752Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query","scope"],"decision":"auto-approved"}
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] mem:compacted: mem_search result compacted
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6629,"tokensAfter":5406,"preservedCount":3,"timestamp":"2026-12-08T05:05:46.587Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-195d6a57-5626-4bab-8e56-2a034e2e3c05","toTabId":"b9dac5c0-d97a-45bf-ae0a-e9d979345dc2","timestamp":"2026-12-08T05:05:56.890Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report qa-agent-e2e-src-screenplay-tasks-r1-b9dac5c0.md (1587 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-1a1f95dd-4303-449c-82bb-67294b4e6b9b","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"1f712ddb-6af3-484c-afc5-d8f84464dfe3","mode":"blocking","timestamp":"2026-12-08T05:05:57.643Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"mem_search","toolNames":["mem_search","code_search","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:06:23.654Z"}
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:05:57.683Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:05:57.687Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:05:57.738Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:05:57.738Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:05:57.792Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:05:57.794Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:05:57.794Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 1f712ddb-r1.md
+[live-e2e] kb:ingest: kbId=655488 scope="qa-agent → e2e/src/screenplay/tasks" r1 verifiedCount=0
+
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:06:33.031Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:06:43.079Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:06:54.062Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:07:11.986Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:07:26.635Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:07:46.287Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:08:28.423Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:08:46.650Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:09:45.434Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:09:58.498Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query","scope"],"decision":"auto-approved"}
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":8727,"tokensAfter":5656,"preservedCount":4,"timestamp":"2026-12-08T05:06:33.171Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7166,"tokensAfter":6974,"preservedCount":4,"timestamp":"2026-12-08T05:06:43.146Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6819,"tokensAfter":4829,"preservedCount":4,"timestamp":"2026-12-08T05:06:54.127Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":8901,"tokensAfter":6183,"preservedCount":4,"timestamp":"2026-12-08T05:07:12.041Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":9549,"tokensAfter":5842,"preservedCount":5,"timestamp":"2026-12-08T05:07:26.684Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":10701,"tokensAfter":5982,"preservedCount":4,"timestamp":"2026-12-08T05:07:46.347Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":4,"prunedCount":0,"truncatedCount":0,"tokensBefore":12460,"tokensAfter":6199,"preservedCount":5,"timestamp":"2026-12-08T05:08:28.876Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":7,"prunedCount":0,"truncatedCount":0,"tokensBefore":15812,"tokensAfter":6128,"preservedCount":4,"timestamp":"2026-12-08T05:08:46.768Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:09:45.450Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:09:45.451Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":7,"prunedCount":0,"truncatedCount":0,"tokensBefore":16887,"tokensAfter":7203,"preservedCount":4,"timestamp":"2026-12-08T05:09:45.460Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:09:58.510Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:09:58.510Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":10514,"tokensAfter":6615,"preservedCount":5,"timestamp":"2026-12-08T05:09:58.520Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-0b141820-5e63-4a7e-8089-dd9549fc1372","toTabId":"8981df0c-0910-4841-bbb5-b9672028b888","timestamp":"2026-12-08T05:10:22.790Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-expression-files-backend--r1-8981df0c.md (1635 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"mem_search","toolNames":["mem_search","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:10:35.280Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-ad7803d0-458e-4e53-b419-ffa86a2c3117","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"719d1cce-f014-4933-9220-97d4c3ce2ea4","mode":"blocking","timestamp":"2026-12-08T05:10:23.058Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:10:23.095Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:10:23.099Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:10:23.144Z"}
+
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:10:23.144Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:10:23.220Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:10:23.223Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:10:23.223Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 719d1cce-r1.md
+[live-e2e] kb:ingest: kbId=655512 scope="dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExprNodeEvaluator.ts,backend/src/modules/pega/expression/PegaClipboardContext.ts,backend/src/modules/pega/expression/ExprOperators.ts" r1 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-1a1f95dd-4303-449c-82bb-67294b4e6b9b","toTabId":"1f712ddb-6af3-484c-afc5-d8f84464dfe3","timestamp":"2026-12-08T05:10:34.589Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-1f712ddb.md (2034 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-fa91dfc5-8e71-478a-a46e-ffa22bedfe29","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"119196f3-5f8f-4453-8fb9-6724c8e74c7e","mode":"blocking","timestamp":"2026-12-08T05:10:35.462Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:10:35.545Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:10:35.548Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:10:35.598Z"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:10:54.897Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:10:35.598Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:10:35.666Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:10:35.671Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:10:35.671Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 119196f3-r1.md
+[live-e2e] kb:ingest: kbId=655514 scope="dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-activity.ts,backend/src/modules/pega/semantic/analyzer-flow.ts" r1 verifiedCount=0
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query","scope"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7737,"tokensAfter":6719,"preservedCount":7,"timestamp":"2026-12-08T05:11:15.400Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6778,"tokensAfter":5488,"preservedCount":6,"timestamp":"2026-12-08T05:11:54.533Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":8894,"tokensAfter":6785,"preservedCount":7,"timestamp":"2026-12-08T05:12:11.720Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":8299,"tokensAfter":7009,"preservedCount":8,"timestamp":"2026-12-08T05:12:20.554Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"mem_search","toolNames":["mem_search","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:11:04.476Z"}
+
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":9095,"tokensAfter":5999,"preservedCount":7,"timestamp":"2026-12-08T05:12:29.091Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":10017,"tokensAfter":6921,"preservedCount":9,"timestamp":"2026-12-08T05:13:03.116Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":8963,"tokensAfter":6854,"preservedCount":8,"timestamp":"2026-12-08T05:13:18.124Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:11:15.290Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:11:28.358Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":5,"prunedCount":0,"truncatedCount":0,"tokensBefore":10394,"tokensAfter":7150,"preservedCount":8,"timestamp":"2026-12-08T05:13:22.447Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:11:45.658Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:11:54.488Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:12:11.671Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:12:20.454Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:12:29.049Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":5,"prunedCount":0,"truncatedCount":0,"tokensBefore":10516,"tokensAfter":7272,"preservedCount":9,"timestamp":"2026-12-08T05:13:34.461Z"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:13:03.058Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:13:18.096Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-08T05:13:18.114Z"}
+
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:13:38.537Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:13:38.537Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":10020,"tokensAfter":7911,"preservedCount":8,"timestamp":"2026-12-08T05:13:38.542Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:13:22.383Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:13:34.442Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-08T05:13:34.455Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:13:38.525Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:13:54.804Z"}
+
+{"level":"debug","msg":"peer turn completed","taskId":"t-ad7803d0-458e-4e53-b419-ffa86a2c3117","toTabId":"719d1cce-f014-4933-9220-97d4c3ce2ea4","timestamp":"2026-12-08T05:13:54.105Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-expression-files-backend--r1-719d1cce.md (787 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:13:54.818Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:13:54.818Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":5,"prunedCount":0,"truncatedCount":0,"tokensBefore":11503,"tokensAfter":8259,"preservedCount":9,"timestamp":"2026-12-08T05:13:54.824Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] kb:ingest: kbId=655538 scope="dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/expressionNodes.ts,backend/src/modules/pega/expression/ExprNodeValidator.ts,backend/src/modules/pega/expression/expressionTypes.ts,backend/src/modules/pega/expression/PegaExpressionEvaluator.ts" r1 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-fa91dfc5-8e71-478a-a46e-ffa22bedfe29","toTabId":"119196f3-5f8f-4453-8fb9-6724c8e74c7e","timestamp":"2026-12-08T05:14:12.119Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-119196f3.md (1254 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-8b6b1acc-20ce-4174-b4e2-472a3c3edb07","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"0c20c6b6-1058-498f-b231-15bf62736bb7","mode":"blocking","timestamp":"2026-12-08T05:14:13.754Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-69db9b59-4344-4715-b2cd-0cf7d3a3ec6b","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"40a0161a-7372-4bf7-be72-8d246eecb7d3","mode":"blocking","timestamp":"2026-12-08T05:14:13.761Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:14:13.837Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:14:13.842Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:14:13.852Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:14:13.854Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:14:13.938Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:14:13.938Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:14:14.006Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:14:14.008Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:14:14.008Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"timestamp":"2026-12-08T05:14:14.041Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:14:14.042Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:14:32.552Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:14:14.086Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:14:14.088Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:14:14.088Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 0c20c6b6-r2.md
+[live-e2e] worker:spawn: task brief 40a0161a-r2.md
+
+[live-e2e] kb:ingest: kbId=655540 scope="dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/analyzer-ui.ts,backend/src/modules/pega/semantic/PegaRuleSimulator.ts,backend/src/modules/pega/semantic/analyzer-declare.ts" r1 verifiedCount=0
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"mem_search","toolNames":["mem_search","code_search","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:14:44.051Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query","scope"],"decision":"auto-approved"}
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7543,"tokensAfter":6305,"preservedCount":3,"timestamp":"2026-12-08T05:14:48.090Z"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:14:48.017Z"}
+
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":8971,"tokensAfter":6511,"preservedCount":3,"timestamp":"2026-12-08T05:15:15.776Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:15:01.742Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:15:15.725Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6773,"tokensAfter":5683,"preservedCount":9,"timestamp":"2026-12-08T05:16:18.102Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:15:22.709Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"code_search","toolNames":["code_search","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:16:18.019Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":9085,"tokensAfter":6625,"preservedCount":4,"timestamp":"2026-12-08T05:16:49.697Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:17:04.524Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:17:04.524Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":9958,"tokensAfter":7498,"preservedCount":4,"timestamp":"2026-12-08T05:17:04.527Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6880,"tokensAfter":5790,"preservedCount":8,"timestamp":"2026-12-08T05:17:30.207Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-8b6b1acc-20ce-4174-b4e2-472a3c3edb07","toTabId":"0c20c6b6-1058-498f-b231-15bf62736bb7","timestamp":"2026-12-08T05:17:38.753Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r2-0c20c6b6.md (1529 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:16:49.680Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-08T05:16:49.689Z"}
+
+{"level":"info","msg":"peer send accepted","taskId":"t-550b09d2-6ffb-424c-b70f-9308f929fe50","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"c1fd6d40-be6a-4e07-8d83-6e770b252729","mode":"blocking","timestamp":"2026-12-08T05:17:39.448Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:17:39.498Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:17:39.502Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"ls","toolNames":["ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:17:30.183Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"TimeoutError: The operation was aborted due to timeout","timestamp":"2026-12-08T05:17:51.275Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block","mem_search"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:18:07.763Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:17:39.534Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:17:39.534Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:17:39.592Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:17:39.598Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:17:39.599Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief c1fd6d40-r2.md
+[live-e2e] kb:ingest: kbId=655556 scope="dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-flow.ts,backend/src/modules/pega/semantic/analyzer-activity.ts (retry)" r2 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:17:51.293Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:17:51.293Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":4,"prunedCount":0,"truncatedCount":0,"tokensBefore":8105,"tokensAfter":6059,"preservedCount":7,"timestamp":"2026-12-08T05:17:51.540Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-69db9b59-4344-4715-b2cd-0cf7d3a3ec6b","toTabId":"40a0161a-7372-4bf7-be72-8d246eecb7d3","timestamp":"2026-12-08T05:18:21.779Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report qa-agent-e2e-src-screenplay-tasks-retry-r2-40a0161a.md (1787 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-b67468f4-f336-419f-b4f4-70ce7573d38c","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"a12869ad-dc16-49ab-b382-9d3cae343dc9","mode":"blocking","timestamp":"2026-12-08T05:18:22.011Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:18:22.054Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:18:22.056Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:18:22.112Z"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:18:37.895Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:18:22.112Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:18:22.153Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:18:22.158Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:18:22.158Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief a12869ad-r2.md
+[live-e2e] kb:ingest: kbId=655564 scope="qa-agent → e2e/src/screenplay/tasks (retry)" r2 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7475,"tokensAfter":5627,"preservedCount":4,"timestamp":"2026-12-08T05:19:12.524Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:19:29.895Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:19:29.895Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"code_search","toolNames":["code_search","code_search","grep","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:19:12.498Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (code_search) — aborting turn.","timestamp":"2026-12-08T05:19:12.501Z"}
+
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":8403,"tokensAfter":6568,"preservedCount":3,"timestamp":"2026-12-08T05:19:29.904Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:19:39.703Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:19:39.704Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":8625,"tokensAfter":6790,"preservedCount":3,"timestamp":"2026-12-08T05:19:39.707Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-550b09d2-6ffb-424c-b70f-9308f929fe50","toTabId":"c1fd6d40-be6a-4e07-8d83-6e770b252729","timestamp":"2026-12-08T05:19:43.064Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-expression-files-backend--r2-c1fd6d40.md (429 bytes)
+[live-e2e] kb:ingest: kbId=655571 scope="dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExprNodeEvaluator.ts,backend/src/modules/pega/expression/PegaClipboardContext.ts,backend/src/modules/pega/expression/ExprOperators.ts (verify)" r2 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:20:31.510Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:20:31.510Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-b67468f4-f336-419f-b4f4-70ce7573d38c","toTabId":"a12869ad-dc16-49ab-b382-9d3cae343dc9","timestamp":"2026-12-08T05:20:59.089Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] status: busy — ⚡ Auto-delegated to 12 worker(s) — Broad multi-area bug-finding review across 4 named scopes with no self-doable slice for the main, so spawn focused workers and block. — synthesizing…
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r2-a12869ad.md (2488 bytes)
+[live-e2e] kb:ingest: kbId=655574 scope="dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-activity.ts,backend/src/modules/pega/semantic/analyzer-flow.ts (verify)" r2 verifiedCount=0
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_spawn_parallel","toolNames":["peer_spawn_parallel"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:21:59.835Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"ModelCapabilityRegistry: capability not resolved, falling back to safe model","requiredCapability":"code","fallbackModel":"qwen-text","timestamp":"2026-12-08T05:21:59.845Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_agents","toolNames":["peer_agents"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:17.524Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":0,"prunedCount":2,"truncatedCount":0,"tokensBefore":4136,"tokensAfter":2458,"preservedCount":0,"timestamp":"2026-12-08T05:21:44.492Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_spawn_parallel
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-1d697598-836d-4474-9207-d19190e91e28","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"8c95f76f-f025-4f95-8eb9-ec08366a6132","mode":"async","timestamp":"2026-12-08T05:22:13.419Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"status":"spawned","workers":[{"workerId":"8c95f76f-f025-4f95-8eb9-ec08366a6132","role":"dev-agent","title":"FINAL verify ExpressionAstBuilder + interactions","taskId":"t-1d697598-836d-4474-9207-d191
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":0,"prunedCount":2,"truncatedCount":0,"tokensBefore":4747,"tokensAfter":3069,"preservedCount":1,"timestamp":"2026-12-08T05:22:13.425Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:22:13.472Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:22:13.475Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:22:13.506Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:22:13.506Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:22:13.562Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:22:13.563Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:22:13.563Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 8c95f76f-r1.md
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_agents
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"callerTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","count":13,"alive":1,"agents":[{"tabId":"8c95f76f-f025-4f95-8eb9-ec08366a6132","role":"dev-agent","scope":"","title":"FINAL verify ExpressionAstBu
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"worker_findings_recall","toolNames":["worker_findings_recall"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:23.323Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","mem_search","code_search"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:26.253Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":4,"truncatedCount":1,"tokensBefore":7032,"tokensAfter":3769,"preservedCount":1,"timestamp":"2026-12-08T05:22:17.532Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"text":"Nothing recalled: ids not in this session's findings index: #655566 (valid: #655466, #655472, #655481, #655488, #655512, #655514, #655538, #655540, #655556, #655564, #655571, #655574)","usedI
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":6,"truncatedCount":0,"tokensBefore":7244,"tokensAfter":2670,"preservedCount":1,"timestamp":"2026-12-08T05:22:23.339Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: worker_findings_recall
+
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query"],"decision":"auto-approved"}
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"worker_findings_recall","toolNames":["worker_findings_recall","peer_agents"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:28.380Z"}
+
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:39.547Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-08T05:22:39.556Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"worker_findings_recall","toolNames":["worker_findings_recall","peer_spawn_tab"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:42.764Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_agents
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"callerTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","count":13,"alive":1,"agents":[{"tabId":"8c95f76f-f025-4f95-8eb9-ec08366a6132","role":"dev-agent","scope":"","title":"FINAL verify ExpressionAstBu
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"ls","toolNames":["ls","ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:22:55.433Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"text":"[#655466 tab:7d1b8026 dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExpressionAstBuilder.ts,backend/src/modules/pega/expression/PegaExpressionAst.t
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":8,"truncatedCount":2,"tokensBefore":10154,"tokensAfter":3776,"preservedCount":2,"timestamp":"2026-12-08T05:22:28.393Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SUBAGENT_BRIEF_FAILED","role":"qa-agent","error":"The operation was aborted due to timeout","timestamp":"2026-12-08T05:22:57.787Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"code_search","toolNames":["code_search","ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:23:07.697Z"}
+[live-e2e] tool:use: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_spawn_tab
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-876704c6-3daa-4a7c-8c70-4a64dad5847c","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"af1c7f37-1fd8-4892-83b6-77e6fa04107d","mode":"blocking","timestamp":"2026-12-08T05:22:57.859Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:22:57.898Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:22:57.900Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"timestamp":"2026-12-08T05:22:57.955Z"}
+
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:22:57.955Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:22:57.994Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:22:57.995Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:22:57.995Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief af1c7f37-r1.md
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"text":"[#655466 tab:7d1b8026 dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExpressionAstBuilder.ts,backend/src/modules/pega/expression/PegaExpressionAst.t
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"code_search","argKeys":["query"],"decision":"auto-approved"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"grep","toolNames":["grep","grep","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:23:08.157Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"ls","toolNames":["ls","ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:23:20.020Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:23:25.570Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:23:25.570Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-876704c6-3daa-4a7c-8c70-4a64dad5847c","toTabId":"af1c7f37-1fd8-4892-83b6-77e6fa04107d","timestamp":"2026-12-08T05:23:43.467Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"tabId":"af1c7f37-1fd8-4892-83b6-77e6fa04107d","workerId":"af1c7f37-1fd8-4892-83b6-77e6fa04107d","role":"qa-agent","status":"spawned","runId":"run-c2cba01b-6ad7-4842-bab7-0e1630753958","taskKbId":655
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:23:25.151Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-08T05:23:25.170Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-08T05:23:25.184Z"}
+
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":11,"truncatedCount":0,"tokensBefore":11441,"tokensAfter":3745,"preservedCount":2,"timestamp":"2026-12-08T05:23:43.479Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_spawn_tab
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":9,"prunedCount":17,"truncatedCount":1,"tokensBefore":11242,"tokensAfter":7792,"preservedCount":2,"timestamp":"2026-12-08T05:24:03.628Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-1469f970-1725-44b8-854c-77b1e0a69c48","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"69dd65fd-560a-4440-8576-cc6cd09d5d0f","mode":"blocking","timestamp":"2026-12-08T05:24:11.886Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:24:11.928Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:24:11.930Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"timestamp":"2026-12-08T05:24:11.963Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.85,"staticTokens":2023,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:24:11.963Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:24:12.003Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:24:12.004Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:24:12.004Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 69dd65fd-r1.md
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":11322,"tokensAfter":3046,"preservedCount":4,"timestamp":"2026-12-08T05:24:42.000Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query","detail"],"decision":"auto-approved"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"grep","toolNames":["grep","grep"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:23:54.865Z"}
+
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_spawn_tab","toolNames":["peer_spawn_tab"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:23:56.780Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:24:54.910Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:24:54.910Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":12195,"tokensAfter":3919,"preservedCount":3,"timestamp":"2026-12-08T05:24:54.915Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SUBAGENT_BRIEF_FAILED","role":"dev-agent","error":"The operation was aborted due to timeout","timestamp":"2026-12-08T05:24:11.802Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"grep","toolNames":["grep","ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:24:41.969Z"}
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-1d697598-836d-4474-9207-d19190e91e28","toTabId":"8c95f76f-f025-4f95-8eb9-ec08366a6132","timestamp":"2026-12-08T05:25:13.304Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (grep) — aborting turn.","timestamp":"2026-12-08T05:24:41.985Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"mem_search","toolNames":["mem_search","read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:24:46.711Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-08T05:24:46.730Z"}
+
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer tab closed","tabId":"8c95f76f-f025-4f95-8eb9-ec08366a6132","timestamp":"2026-12-08T05:25:13.560Z"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:25:19.170Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report final-verify-expressionastbuilder-interactions-r1-8c95f76f.md (965 bytes)
+[live-e2e] kb:ingest: kbId=655607 scope="FINAL verify ExpressionAstBuilder + interactions" r1 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":6920,"tokensAfter":5829,"preservedCount":8,"timestamp":"2026-12-08T05:25:36.179Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":3,"prunedCount":0,"truncatedCount":0,"tokensBefore":8364,"tokensAfter":6505,"preservedCount":9,"timestamp":"2026-12-08T05:25:46.503Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":4,"prunedCount":0,"truncatedCount":0,"tokensBefore":10705,"tokensAfter":6167,"preservedCount":10,"timestamp":"2026-12-08T05:25:56.722Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":5,"prunedCount":0,"truncatedCount":0,"tokensBefore":11314,"tokensAfter":6756,"preservedCount":10,"timestamp":"2026-12-08T05:26:04.367Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-08T05:25:19.176Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"ls","toolNames":["ls"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:25:23.432Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":7,"prunedCount":0,"truncatedCount":0,"tokensBefore":14341,"tokensAfter":6993,"preservedCount":10,"timestamp":"2026-12-08T05:26:14.676Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":7,"prunedCount":0,"truncatedCount":0,"tokensBefore":14447,"tokensAfter":7099,"preservedCount":11,"timestamp":"2026-12-08T05:26:28.469Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:26:36.194Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:26:36.194Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":7,"prunedCount":0,"truncatedCount":0,"tokensBefore":15603,"tokensAfter":8255,"preservedCount":11,"timestamp":"2026-12-08T05:26:36.199Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-1469f970-1725-44b8-854c-77b1e0a69c48","toTabId":"69dd65fd-560a-4440-8576-cc6cd09d5d0f","timestamp":"2026-12-08T05:26:52.789Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"tabId":"69dd65fd-560a-4440-8576-cc6cd09d5d0f","workerId":"69dd65fd-560a-4440-8576-cc6cd09d5d0f","role":"dev-agent","status":"spawned","runId":"run-4a4fedbc-d361-46b5-b52f-056905c6879c","taskKbId":65
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":4,"prunedCount":14,"truncatedCount":0,"tokensBefore":12193,"tokensAfter":3210,"preservedCount":1,"timestamp":"2026-12-08T05:26:52.811Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_wait
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"taskId":"t-1469f970-1725-44b8-854c-77b1e0a69c48","state":"completed","reply":"--- [PEER REPLY — untrusted agent-to-agent content from a peer tab] ---\npeer tab: 69dd65fd-560a-4440-8576-cc6cd09d5d0f\
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":5,"prunedCount":13,"truncatedCount":0,"tokensBefore":12846,"tokensAfter":3866,"preservedCount":2,"timestamp":"2026-12-08T05:27:03.631Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_spawn_tab
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:25:36.106Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:25:46.430Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:25:56.612Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:26:04.324Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:26:14.604Z"}
+
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"text":"[#655571 tab:c1fd6d40 dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExprNodeEvaluator.ts,backend/src/modules/pega/expression/PegaClipboardContext.t
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-f8e5f78d-98d7-43ac-9e67-0abb02fd32e0","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"2be21edc-2b87-4277-b90d-238dbb85cf00","mode":"blocking","timestamp":"2026-12-08T05:27:27.089Z"}
+
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:26:28.460Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-08T05:26:28.462Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_wait","toolNames":["peer_wait"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:27:03.621Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-08T05:27:27.120Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":120,"staticBudget":9117,"tier":"small","timestamp":"2026-12-08T05:27:27.121Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"timestamp":"2026-12-08T05:27:27.176Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":24.86,"staticTokens":2025,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-08T05:27:27.176Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-08T05:27:27.200Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:27:27.201Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:27:27.201Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:spawn: task brief 2be21edc-r1.md
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"worker_findings_recall","toolNames":["worker_findings_recall","peer_spawn_tab"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:27:14.664Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[Pi Extension] bridge call {"toolName":"mem_search","argKeys":["query"],"decision":"auto-approved"}
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"ls","toolNames":["ls","mem_search"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:27:34.333Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:27:41.714Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: mem_search
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] mem:compacted: mem_search result compacted
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:28:54.172Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:28:54.172Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"peer turn completed","taskId":"t-f8e5f78d-98d7-43ac-9e67-0abb02fd32e0","toTabId":"2be21edc-2b87-4277-b90d-238dbb85cf00","timestamp":"2026-12-08T05:29:10.699Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] worker:finish: report final-verify-e2e-src-screenplay-tasks-r1-2be21edc.md (1748 bytes)
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"tabId":"2be21edc-2b87-4277-b90d-238dbb85cf00","workerId":"2be21edc-2b87-4277-b90d-238dbb85cf00","role":"qa-agent","status":"spawned","runId":"run-36a90b8f-cf68-4c26-bb11-45e465acd0ca","taskKbId":655
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolNames":["read_code_block","read_code_block","read_code_block"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:27:48.738Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"worker_findings_recall","toolNames":["worker_findings_recall","peer_wait"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:18.990Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_wait","toolNames":["peer_wait"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:25.000Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"bash","toolNames":["bash"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:28.288Z"}
+
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":6,"prunedCount":18,"truncatedCount":2,"tokensBefore":14655,"tokensAfter":3788,"preservedCount":2,"timestamp":"2026-12-08T05:29:11.385Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] kb:ingest: kbId=655630 scope="FINAL verify e2e/src/screenplay/tasks" r1 verifiedCount=0
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_wait
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_status","toolNames":["peer_status"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:33.758Z"}
+
+[live-e2e] tool:update: completed — {"error":{"code":"PEER_008","message":"Unknown peer task 7d1b80."}}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"text":"[#655571 tab:c1fd6d40 dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExprNodeEvaluator.ts,backend/src/modules/pega/expression/PegaClipboardContext.t
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":7,"prunedCount":18,"truncatedCount":0,"tokensBefore":15190,"tokensAfter":3583,"preservedCount":3,"timestamp":"2026-12-08T05:29:19.003Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:use: worker_findings_recall
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_wait
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"error":{"code":"PEER_008","message":"Unknown peer task 8c95f7."}}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":8,"prunedCount":18,"truncatedCount":0,"tokensBefore":15289,"tokensAfter":3678,"preservedCount":3,"timestamp":"2026-12-08T05:29:25.008Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: bash
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — done
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":9,"prunedCount":20,"truncatedCount":0,"tokensBefore":15357,"tokensAfter":3647,"preservedCount":3,"timestamp":"2026-12-08T05:29:31.965Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_status
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"error":{"code":"PEER_008","message":"Unknown peer task 8c95f7."}}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":10,"prunedCount":22,"truncatedCount":0,"tokensBefore":15391,"tokensAfter":3613,"preservedCount":3,"timestamp":"2026-12-08T05:29:33.768Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_wait
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"error":{"code":"PEER_008","message":"Unknown peer task 8c95f7."}}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":11,"prunedCount":24,"truncatedCount":0,"tokensBefore":15424,"tokensAfter":3612,"preservedCount":3,"timestamp":"2026-12-08T05:29:35.239Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_send
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"error":{"code":"PEER_001","message":"Peer tab tab:e3f4d7c1 is not available. Open the target tab and retry.","details":{"tabId":"tab:e3f4d7c1"}}}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":12,"prunedCount":26,"truncatedCount":0,"tokensBefore":15535,"tokensAfter":3690,"preservedCount":3,"timestamp":"2026-12-08T05:29:38.396Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_send
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"peer send accepted","taskId":"t-cdc21850-82d8-4213-9d96-f8a06c6a2ef2","fromTabId":"7b523d69-efcb-4c15-8979-a06fbb640369","toTabId":"c1fd6d40-be6a-4e07-8d83-6e770b252729","mode":"async","timestamp":"2026-12-08T05:29:41.651Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"resolution":"delivered","taskId":"t-cdc21850-82d8-4213-9d96-f8a06c6a2ef2","state":"queued"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":13,"prunedCount":28,"truncatedCount":0,"tokensBefore":15627,"tokensAfter":3671,"preservedCount":3,"timestamp":"2026-12-08T05:29:41.657Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"debug","msg":"turn chain join","turnOrigin":"peer","timestamp":"2026-12-08T05:29:41.673Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-08T05:29:41.673Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":2,"prunedCount":0,"truncatedCount":0,"tokensBefore":9607,"tokensAfter":7772,"preservedCount":3,"timestamp":"2026-12-08T05:29:41.677Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_wait
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"error":{"code":"PEER_008","message":"Unknown peer task 8c95f7."}}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":14,"prunedCount":30,"truncatedCount":0,"tokensBefore":15688,"tokensAfter":3640,"preservedCount":3,"timestamp":"2026-12-08T05:29:52.707Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:call: peer_list
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] tool:update: completed — {"peers":[{"tabId":"7b523d69-efcb-4c15-8979-a06fbb640369","agentName":"sm-agent","role":"SM","capabilities":["orchestration","coordination","sdlc","pipeline","jira","status"],"advertise":"Scrum Master
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":15,"prunedCount":38,"truncatedCount":0,"tokensBefore":16667,"tokensAfter":3437,"preservedCount":1,"timestamp":"2026-12-08T05:29:55.706Z"}
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] timeout: turn exceeded 30 min — aborting cleanly
+
+stdout | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+[live-e2e] phase: delegate: 25s
+[live-e2e] phase: work: 1729s
+[live-e2e] phase: ingest: 0s
+[live-e2e] phase: synthesize: 8s
+[live-e2e] done: manifest=C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-445\scorecards\e2e-preuat-qwen16k-r10.entry.json workers=16 finalChars=10825
+[live-e2e] status: idle — 
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_wait","toolNames":["peer_wait"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:35.232Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_send","toolNames":["peer_send"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:38.382Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_send","toolNames":["peer_send"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:41.643Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_wait","toolNames":["peer_wait"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:52.700Z"}
+
+stderr | src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"peer_list","toolNames":["peer_list"],"reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-08T05:29:55.688Z"}
+
+ ❯ src/pi-workflow/live-e2e/live-e2e-entry.test.ts (1 test | 1 failed) 1800099ms
+     × runs the REAL pipeline and writes the run manifest 1800096ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pi-workflow/live-e2e/live-e2e-entry.test.ts > SA4E-445 — Real-LLM E2E (live LM Studio + live code-intel MCP) > runs the REAL pipeline and writes the run manifest
+AssertionError: the live E2E timed out: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/pi-workflow/live-e2e/live-e2e-entry.test.ts:45:57
+     43|       timeoutMin,
+     44|     });
+     45|     expect(manifest.timedOut, 'the live E2E timed out').toBe(false);
+       |                                                         ^
+     46|     expect(manifest.error, 'the live E2E raised an error').toBeUndefin…
+     47|     expect(manifest.workerCount, 'no worker was spawned — the delegati…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  11:59:40
+   Duration  1818.49s (transform 6.09s, setup 0ms, import 16.92s, tests 1800.10s, environment 0ms)
+
+FAIL: the live E2E did not complete (vitest exit=1, manifest=written)

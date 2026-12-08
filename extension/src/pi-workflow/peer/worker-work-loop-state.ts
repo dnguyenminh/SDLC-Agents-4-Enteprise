@@ -11,8 +11,8 @@
  * WHOLE worker run travels with the worker.
  */
 import { mergeTurns } from './worker-work-loop-merge.js';
-import { MAX_IDLE_CONTINUATIONS, isHeadroomStop } from './worker-work-loop-policy.js';
-import { noteHeadroomTrip } from './worker-context-compaction.js';
+import { MAX_IDLE_CONTINUATIONS } from './worker-work-loop-policy.js';
+import { isCompactionTripFor, noteHeadroomTrip } from './worker-context-compaction.js';
 import type {
   WorkerFinalResult,
   WorkerLoopSessionContext,
@@ -20,8 +20,15 @@ import type {
   WorkerTurnResult,
 } from './worker-work-loop-types.js';
 
-/** The state of ONE worker work loop. */
-export function initialState(first: WorkerFinalResult): WorkerLoopState {
+/**
+ * The state of ONE worker work loop.
+ *
+ * SA4E-445 Vòng 6.2 (HM1): `initialThinking` is the thinking of the FIRST
+ * turn (the host captured it before the loop took over). It decides whether
+ * the first turn is a COMPACTION trip (a cut turn with thinking) — the
+ * digest of that turn must be built, not the digest of the previous one.
+ */
+export function initialState(first: WorkerFinalResult, initialThinking?: string): WorkerLoopState {
   return {
     result: first,
     totalTools: first.toolCalls?.length ?? 0,
@@ -29,9 +36,11 @@ export function initialState(first: WorkerFinalResult): WorkerLoopState {
     checkpoints: 0,
     startedAt: Date.now(),
     usedTokens: first.usedTokens ?? 0,
+    lastThinking: initialThinking,
     // SA4E-445 FIX: the FIRST turn can already be a headroom trip (the brake
     // fired before the work loop took over) — its compaction block is owed.
-    headroomTrips: isHeadroomStop(first) ? 1 : 0,
+    // SA4E-445 Vòng 6.2 (HM1): a CUT first turn with thinking is a trip too.
+    headroomTrips: isCompactionTripFor(first, initialThinking) ? 1 : 0,
   };
 }
 

@@ -5,9 +5,13 @@
 import type { LlmMessage, LlmOptions, LlmResponse, LlmToolCall } from "../llm-provider";
 import type { McpToolDefinition } from "../mcp-types";
 import { BaseLlmProvider } from "./BaseLlmProvider";
-import { formatMessages, formatMessagesForTools, buildHeaders } from "./openai-helpers";
+import {
+  formatMessages, formatMessagesForTools, buildHeaders, applyDisableThinking, postChatCompletion,
+  formatTools, parseToolCalls, type ChatCompletionsResponse,
+} from "./openai-helpers";
 import { validateProviderBaseUrl } from "./provider-url-policy";
 import { fetchFirstModelId, detectLocalContextWindow } from "./openai-model-detect";
+import { isLocalLlmBase } from "./openai-local-host";
 
 const OPENAI_SECRET_KEY = "sdlcAgents.openaiApiKey";
 const DEFAULT_MODEL = "gpt-4o";
@@ -64,10 +68,7 @@ export class OpenAIProvider extends BaseLlmProvider {
   async chat(messages: LlmMessage[], options?: LlmOptions): Promise<string> {
     const apiKey = await this.requireApiKey();
     const body = await this.buildChatBody(messages, options, false);
-    const response = await fetch(`${this.apiBase}/chat/completions`, {
-      method: "POST", headers: buildHeaders(apiKey),
-      body: JSON.stringify(body), signal: options?.signal,
-    });
+    const response = await postChatCompletion(this.apiBase, body, apiKey, options?.signal);
     if (!response.ok) {
       throw new Error(`OpenAI API error ${response.status}: ${await response.text().catch(() => "Unknown")}`);
     }
@@ -78,10 +79,7 @@ export class OpenAIProvider extends BaseLlmProvider {
   async *chatStream(messages: LlmMessage[], options?: LlmOptions): AsyncGenerator<string> {
     const apiKey = await this.requireApiKey();
     const body = await this.buildChatBody(messages, options, true);
-    const response = await fetch(`${this.apiBase}/chat/completions`, {
-      method: "POST", headers: buildHeaders(apiKey),
-      body: JSON.stringify(body), signal: options?.signal,
-    });
+    const response = await postChatCompletion(this.apiBase, body, apiKey, options?.signal);
     if (!response.ok) {
       throw new Error(`OpenAI API error ${response.status}: ${await response.text().catch(() => "Unknown")}`);
     }
@@ -92,42 +90,36 @@ export class OpenAIProvider extends BaseLlmProvider {
 
   async chatWithTools(messages: LlmMessage[], tools: McpToolDefinition[], options?: LlmOptions): Promise<LlmResponse> {
     const apiKey = await this.requireApiKey();
-    const openaiTools = tools.map(t => ({
-      type: "function" as const,
-      function: { name: t.name, description: t.description, parameters: t.inputSchema },
-    }));
+    const body = await this.buildToolsBody(messages, tools, options);
+    const response = await postChatCompletion(this.apiBase, body, apiKey, options?.signal);
+    if (!response.ok) {
+      throw new Error(`OpenAI API error ${response.status}: ${await response.text().catch(() => "Unknown")}`);
+    }
+    const data = await response.json() as ChatCompletionsResponse;
+    const toolCalls = data.choices?.[0]?.message?.tool_calls;
+    if (toolCalls && toolCalls.length > 0) {
+      return { type: "tool_use", toolCalls: parseToolCalls(toolCalls) };
+    }
+    return { type: "text", text: data.choices?.[0]?.message?.content || "" };
+  }
+
+  /**
+   * The body of the TOOLS path (the reasoning-off flag reaches it too — F5).
+   *
+   * SA4E-445 Vòng 6.2 (TA fix F5): a local model that burns its budget on
+   * `<think>` answers the tool call with an EMPTY body ⇒ the flag must be
+   * attached here too (the provider must be CONSISTENT).
+   */
+  private async buildToolsBody(messages: LlmMessage[], tools: McpToolDefinition[], options?: LlmOptions): Promise<Record<string, unknown>> {
     const body: Record<string, unknown> = {
       model: await this.resolveModel(options?.model),
       messages: formatMessagesForTools(messages),
       max_tokens: options?.maxTokens || DEFAULT_MAX_TOKENS,
-      tools: openaiTools,
+      tools: formatTools(tools),
     };
     if (options?.temperature !== undefined) { body.temperature = options.temperature; }
-    const response = await fetch(`${this.apiBase}/chat/completions`, {
-      method: "POST", headers: buildHeaders(apiKey),
-      body: JSON.stringify(body), signal: options?.signal,
-    });
-    if (!response.ok) {
-      throw new Error(`OpenAI API error ${response.status}: ${await response.text().catch(() => "Unknown")}`);
-    }
-    const data = await response.json() as {
-      choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }>
-    };
-    const toolCalls = data.choices?.[0]?.message?.tool_calls;
-    if (toolCalls && toolCalls.length > 0) {
-      const calls: LlmToolCall[] = toolCalls.map(tc => {
-        let args: Record<string, unknown> = {};
-        try {
-          args = JSON.parse(tc.function.arguments);
-        } catch (parseErr) {
-          // Malformed tool call arguments — log and continue with empty args rather than silently failing
-          console.warn(`[OpenAIProvider] Failed to parse tool call arguments for '${tc.function.name}': ${(parseErr as Error).message}`);
-        }
-        return { id: tc.id, name: tc.function.name, arguments: args };
-      });
-      return { type: "tool_use", toolCalls: calls };
-    }
-    return { type: "text", text: data.choices?.[0]?.message?.content || "" };
+    applyDisableThinking(body, options?.disableThinking, isLocalLlmBase(this.apiBase));
+    return body;
   }
 
   dispose(): void { /* stateless */ }
@@ -184,6 +176,12 @@ export class OpenAIProvider extends BaseLlmProvider {
       stream,
     };
     if (options?.temperature !== undefined) { body.temperature = options.temperature; }
+    // SA4E-445 Vòng 6.2 (HM0): the reasoning-off flag reaches a LOCAL server
+    // only (the cloud API does not know `chat_template_kwargs`).
+    // SA4E-445 Vòng 6.2 (TA fix F3): the LOCAL predicate is the HOST (loopback
+    // / RFC1918 / `*.local` / a bare LAN name) — NOT `isLocalServer()` (that
+    // one decides the context window and must not change).
+    applyDisableThinking(body, options?.disableThinking, isLocalLlmBase(this.apiBase));
     return body;
   }
 

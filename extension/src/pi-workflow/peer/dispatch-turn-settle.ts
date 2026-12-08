@@ -66,7 +66,7 @@ function failStoppedTurn(ctx: TurnContext, result?: TurnResult): true {
   clearPeerCancelled(peer.tabId);
   const partial = cancelled ? '' : (result?.text ?? '').trim();
   if (partial) {
-    const text = `${applyReportSanitizer(partial, peer.workspaceRoot)}\n\n${CUT_REPORT_MARKER}`.trim();
+    const text = `${applyReportSanitizer(partial, peer.workspaceRoot, peer.tabId)}\n\n${CUT_REPORT_MARKER}`.trim();
     bus.deps.tasks.setCompleted(taskId, text);
     recordExchange(bus, task, text);
     bus.emit('peer:turn-settled', { tabId: peer.tabId, taskId, ok: true, text });
@@ -90,7 +90,7 @@ function failCancelledTurn(bus: PeerBus, taskId: string, tabId: string): true {
 function settleContinuation(ctx: TurnContext, result: TurnResult): boolean {
   const { bus, taskId, peer, task } = ctx;
   if (!task.continuationOf) return false;
-  const finalText = applyReportSanitizer(result.text, peer.workspaceRoot);
+  const finalText = applyReportSanitizer(result.text, peer.workspaceRoot, peer.tabId);
   bus.deps.tasks.setCompleted(task.continuationOf, finalText);
   bus.deps.tasks.setCompleted(taskId, ''); // settle the internal continuation
   clearChildren(peer.tabId);
@@ -123,7 +123,7 @@ function settleAwaitingChildren(ctx: TurnContext): boolean {
 /** The normal completion: sanitize the reply, complete the task and render the transcript row. */
 function completeTurn(ctx: TurnContext, result: TurnResult): void {
   const { bus, taskId, peer, task } = ctx;
-  const finalText = applyReportSanitizer(result.text, peer.workspaceRoot);
+  const finalText = applyReportSanitizer(result.text, peer.workspaceRoot, peer.tabId);
   bus.deps.tasks.setCompleted(taskId, finalText);
   recordExchange(bus, task, finalText);
   // AC4: the receiving tab's transcript shows the auto-run turn's reply.

@@ -1,0 +1,32 @@
+=== SA4E-445 round-6.2 mutation proof (HM0 + HM1 + HM2 + metrics + MEAS) — 17 mutations ===
+PROVEN | HM0-a the toggle is INVERTED (the reasoning stays ON) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+PROVEN | HM0-b the 4xx retry is GONE (a local server that rejects the field breaks) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+PROVEN | HM1-a the publish guard is the HEADROOM-ONLY predicate again | exit=1 | Tests 4 failed | 3 passed (7) | restored=true
+PROVEN | HM1-b the forced turn runs WITHOUT the compaction (the digest is lost again) | exit=1 | Tests 4 failed | 3 passed (7) | restored=true
+PROVEN | HM1-c the event always claims the context brake | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | HM1-d the FIRST turn is never counted as a trip | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | HM1-e a cut turn with thinking is NOT a trip again | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+PROVEN | HM2-a the digest takes the RAW thinking again (the fold is gone) | exit=1 | Tests 3 failed | 9 passed (12) | restored=true
+PROVEN | HM2-b the ratio guard is GONE (a fold that does not compress is accepted) | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-c the grounding demotion is GONE (an invented file stays a fact) | exit=1 | Tests 2 failed | 10 passed (12) | restored=true
+PROVEN | HM2-d the budget drops the prompt shell + the answer reserve | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-e the final cap of the digest prompt is GONE | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-f the Temp-KB collection CLEARS the store (it is not read-only) | exit=1 | Tests 1 failed | 11 passed (12) | restored=true
+PROVEN | HM2-g the metrics artifact is NEVER written (the live run cannot measure it) | exit=1 | Tests 2 failed | 6 passed (8) | restored=true
+PROVEN | HM2-h the fold passes are NOT counted on the state (the counter is lost) | exit=1 | Tests 2 failed | 6 passed (8) | restored=true
+PROVEN | MEAS-a the trips ALWAYS come from the proxy (the authoritative artifact is ignored) | exit=1 | Tests 2 failed | 5 passed (7) | restored=true
+PROVEN | MEAS-b the FAIL-LOUD group is ALWAYS empty (the missing artifact is swallowed) | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+OK   | extension/src/mcp/providers/openai-helpers.ts | before=7CE2AEC0F40235C6D9444825681D8182396508C7977EA4B7A636FDEE8D194A8E | after=7CE2AEC0F40235C6D9444825681D8182396508C7977EA4B7A636FDEE8D194A8E
+OK   | extension/src/pi-workflow/peer/worker-context-compaction.ts | before=E8E22ED3900018CE5C48C5F020132FDCB2E4A858B9C356B8D73655552E107298 | after=E8E22ED3900018CE5C48C5F020132FDCB2E4A858B9C356B8D73655552E107298
+OK   | extension/src/pi-workflow/peer/worker-forced-turn.ts | before=CDB85FDBBD3A5DB67BD701CF7E2EBE16661B6EA71E1709609E1C915FC81FEC25 | after=CDB85FDBBD3A5DB67BD701CF7E2EBE16661B6EA71E1709609E1C915FC81FEC25
+OK   | extension/src/pi-workflow/peer/worker-compaction-trip.ts | before=2E39CAC000BFEAEACB2D65982C86D43DB7897932107A0408E85AD2F56EAF0969 | after=2E39CAC000BFEAEACB2D65982C86D43DB7897932107A0408E85AD2F56EAF0969
+OK   | extension/src/pi-workflow/peer/worker-work-loop-state.ts | before=7F8E980C15F0D54C0F6AE5202DE8F137594B8906005A05F076AA422FB177C770 | after=7F8E980C15F0D54C0F6AE5202DE8F137594B8906005A05F076AA422FB177C770
+OK   | extension/src/pi-workflow/peer/worker-compaction-llm.ts | before=76B68B831974950213C38AC61232195CF288F57EAD0EF5D88830A48C48E19BD8 | after=76B68B831974950213C38AC61232195CF288F57EAD0EF5D88830A48C48E19BD8
+OK   | extension/src/pi-workflow/peer/worker-compaction-rolling-fold.ts | before=63E28B6D1C9793BB625C812DD09C6314F9622BD092F078C747BE63A94247FE47 | after=63E28B6D1C9793BB625C812DD09C6314F9622BD092F078C747BE63A94247FE47
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-text.ts | before=E24FC10429ED070672AE59FEA4A1704F75609578BF454578ECD7E18B64439C32 | after=E24FC10429ED070672AE59FEA4A1704F75609578BF454578ECD7E18B64439C32
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-budget.ts | before=A066E77D1886D8519D9FCAC3FA8351E0901BE74548C58AFCB73FA8931282832D | after=A066E77D1886D8519D9FCAC3FA8351E0901BE74548C58AFCB73FA8931282832D
+OK   | extension/src/pi-workflow/peer/worker-compaction-digest.ts | before=C5DA65BF0C5998FCC046198DA20D833B54D8533D23639C621A217F2F4AA367E7 | after=C5DA65BF0C5998FCC046198DA20D833B54D8533D23639C621A217F2F4AA367E7
+OK   | documents/SA4E-445/evidence/tier1/round62-compaction-probe.mjs | before=8A241D802C451BC94C83BEE706FDF6BEA699E29973BE41F2FD1BEF113677F882 | after=8A241D802C451BC94C83BEE706FDF6BEA699E29973BE41F2FD1BEF113677F882
+OK   | documents/SA4E-445/evidence/tier1/round62-compaction-totals.mjs | before=5BF25C75959D1E242E3AA1B63DC410BE1A7F07BB425F1CE57E68B55DD402D13E | after=5BF25C75959D1E242E3AA1B63DC410BE1A7F07BB425F1CE57E68B55DD402D13E
+--- residue verify: CLEAN (0 residue) ---
+--- round-6.2 mutation proof (HM0, HM1, HM2, metrics, MEAS): 17/17 PROVEN ---

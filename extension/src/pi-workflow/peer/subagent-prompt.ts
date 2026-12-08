@@ -19,7 +19,7 @@ import { WORKER_EXECUTE_NOW, WORKER_REPORT_FORMAT } from './worker-tool-guidance
 export interface BriefLlm {
   chat(
     messages: Array<{ role: string; content: string }>,
-    options?: { maxTokens?: number; signal?: AbortSignal }
+    options?: { maxTokens?: number; signal?: AbortSignal; disableThinking?: boolean }
   ): Promise<string>;
 }
 

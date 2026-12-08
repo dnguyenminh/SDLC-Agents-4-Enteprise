@@ -25,19 +25,24 @@
  * (The block BUILDER lives in worker-context-compaction-block.ts.)
  */
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
-import { isHeadroomStop } from './worker-work-loop-policy.js';
 import { buildWorkerCompactionBlock, offloadThinkingToTempKb } from './worker-context-compaction-block.js';
 import { filesRead } from './worker-compaction-block-sections.js';
-import { buildCompactionDigest, cacheDigest, cachedDigest } from './worker-compaction-digest.js';
+import { buildCountedDigest, cacheDigest, cachedDigest } from './worker-compaction-digest.js';
+import { collectThinkingBlocks } from './worker-compaction-fold-text.js';
+import { writeCompactionMetrics, type CompactionMetrics } from './worker-compaction-metrics.js';
+import { compactionReason, needsCompactionForTurn } from './worker-compaction-trip.js';
 import type {
   WorkerLoopSessionContext,
   WorkerLoopState,
-  WorkerTurnResult,
 } from './worker-work-loop-types.js';
 
 export {
   MAX_COMPACTION_CHARS, buildWorkerCompactionBlock, compactionHeader, offloadThinkingToTempKb,
 } from './worker-context-compaction-block.js';
+
+export {
+  compactionReason, isCompactionTripFor, isHeadroomTrip, needsCompactionForTurn, noteHeadroomTrip,
+} from './worker-compaction-trip.js';
 
 /** The session context of a worker that CAN compact (the ledger needs both ids). */
 type CompactionContext = WorkerLoopSessionContext & { sessionId: string; workspaceRoot: string };
@@ -48,28 +53,12 @@ function compactionContext(sessionCtx?: WorkerLoopSessionContext): CompactionCon
   return sessionCtx as CompactionContext;
 }
 
-/** True when the turn was stopped by the 70% token-headroom brake. */
-export function isHeadroomTrip(result: WorkerTurnResult | undefined): boolean {
-  return isHeadroomStop(result ?? {});
-}
-
-/**
- * Count a headroom trip (the compaction block is published ONCE per trip).
- *
- * The counter never falls behind the published blocks: a state built outside
- * the loop (a test double) may already carry a published block.
- */
-export function noteHeadroomTrip(state: WorkerLoopState, turn?: WorkerTurnResult): boolean {
-  if (!isHeadroomTrip(turn)) return false;
-  const trips = (state.headroomTrips ?? 0) + 1;
-  state.headroomTrips = Math.max(trips, (state.compactedTrip ?? 0) + 1);
-  return true;
-}
-
 /** The number of headroom trips the loop has observed. */
 function tripsOf(state: WorkerLoopState): number {
-  if (typeof state.headroomTrips === 'number') return state.headroomTrips;
-  return isHeadroomTrip(state.result) ? 1 : 0;
+  if (typeof state.headroomTrips === 'number') {
+    return Math.max(state.headroomTrips, needsCompactionForTurn(state) ? 1 : 0);
+  }
+  return needsCompactionForTurn(state) ? 1 : 0;
 }
 
 /** The digest of the CURRENT trip (computed once, then cached). */
@@ -81,16 +70,57 @@ async function digestFor(
   // SA4E-445 PHẦN 11 (EE6) — THE DIGEST KNOWS THE FILES:
   //   the prompt used to say `FILES READ: (none)` on EVERY trip (a hard-coded
   //   empty list), so the model summarised a context it could not see.
-  const digest = await buildCompactionDigest(ctx.llm, {
+  // SA4E-445 Vòng 6.2 (HM2): the WHOLE thinking history (the Temp-KB blocks
+  //   + the current one) is FOLDED instead of cut, and every LLM call of the
+  //   compaction is counted on the state (`compactionLlmCalls`).
+  const digest = await buildCountedDigest(ctx.llm, {
     thinking: state.lastThinking, task: ctx.task,
     files: filesRead(ctx.sessionId, ctx.workspaceRoot), toolCalls: state.totalTools,
-  });
+    thinkingBlocks: collectThinkingBlocks(ctx.sessionId, ctx.workspaceRoot),
+    nCtx: ctx.nCtx,
+  }, state);
   cacheDigest(state, trip, digest);
   return digest;
 }
 
 /** The shape returned by `digestFor` (the summary model). */
 type CompactionSummaryResult = NonNullable<ReturnType<typeof cachedDigest>>;
+
+/**
+ * SA4E-445 Vòng 6.2 (bổ sung) — the counters of the compaction as they are.
+ *
+ * They live on the worker-loop state (a RAM object) ⇒ the live run could not
+ * measure them. This snapshot is the BASE of the delta the disk artifact gets.
+ */
+type Counters = Required<CompactionMetrics>;
+
+function countersOf(state: WorkerLoopState): Counters {
+  return {
+    trips: tripsOf(state),
+    compactionLlmCalls: state.compactionLlmCalls ?? 0,
+    totalCompactionMs: state.totalCompactionMs ?? 0,
+    compactionFoldPasses: state.compactionFoldPasses ?? 0,
+    compactionFoldFailed: state.compactionFoldFailed ?? 0,
+  };
+}
+
+/** The counters this trip ADDED to the state (the artifact ADDS THEM UP). */
+function deltaOf(before: Counters, after: Counters): CompactionMetrics {
+  return {
+    trips: after.trips,
+    compactionLlmCalls: after.compactionLlmCalls - before.compactionLlmCalls,
+    totalCompactionMs: after.totalCompactionMs - before.totalCompactionMs,
+    compactionFoldPasses: after.compactionFoldPasses - before.compactionFoldPasses,
+    compactionFoldFailed: after.compactionFoldFailed - before.compactionFoldFailed,
+  };
+}
+
+/** Write the metrics of the trip to the session artifact (fail-open). */
+function writeTripMetrics(
+  state: WorkerLoopState, ctx: CompactionContext, before: Counters,
+): void {
+  writeCompactionMetrics(ctx.sessionId, ctx.workspaceRoot, deltaOf(before, countersOf(state)));
+}
 
 /** The compaction block of the CURRENT trip. */
 async function digestOf(
@@ -111,15 +141,19 @@ async function digestOf(
  *
  * SA4E-445 FIX: the publication is bound to the TRIP, not to the prompt build —
  * a trip in the final turn (no next prompt) still gets its block.
+ *
+ * SA4E-445 Vòng 6.2 (HM1): the block is published for a CUT turn too (the
+ * thinking budget), and the event carries the canonical reason of the trip.
  */
 export async function publishTripCompaction(
   state: WorkerLoopState, sessionCtx: WorkerLoopSessionContext | undefined,
   onToolEvent?: (e: ToolLiveEvent) => void, isSynthesis?: boolean,
 ): Promise<string> {
   const ctx = compactionContext(sessionCtx);
-  if (!ctx || !isHeadroomTrip(state.result)) return '';
+  if (!ctx || !needsCompactionForTurn(state)) return '';
   const trips = tripsOf(state);
   if ((state.compactedTrip ?? 0) >= trips) return '';
+  const before = countersOf(state);
   const block = await digestOf(state, ctx, isSynthesis);
   state.compactionCount = (state.compactionCount ?? 0) + 1;
   state.compactedTrip = trips;
@@ -127,9 +161,10 @@ export async function publishTripCompaction(
   offloadThinkingToTempKb(ctx.sessionId, ctx.workspaceRoot, state.lastThinking ?? '', summary?.decisions[0]);
   const id = `compaction-${state.compactionCount}`;
   try {
-    onToolEvent?.({ phase: 'start', id, name: 'context-compaction', args: { reason: 'TOKEN_HEADROOM_REACHED' } });
+    onToolEvent?.({ phase: 'start', id, name: 'context-compaction', args: { reason: compactionReason(state) } });
     onToolEvent?.({ phase: 'end', id, name: 'context-compaction', result: block });
   } catch { /* the UI event must never break the worker */ }
+  writeTripMetrics(state, ctx, before);
   return block;
 }
 
@@ -138,13 +173,17 @@ export async function publishTripCompaction(
  *
  * The digest is injected EVERY time (the next prompt must carry it); the
  * BLOCK is published only once per trip.
+ *
+ * SA4E-445 Vòng 6.2 (HM1): the guard accepts a CUT turn with thinking too —
+ * the forced report turn MUST carry the digest of the thinking that the
+ * eviction is about to destroy.
  */
 export async function maybeCompactForHeadroom(
   state: WorkerLoopState, prompt: string, sessionCtx: WorkerLoopSessionContext | undefined,
   onToolEvent?: (e: ToolLiveEvent) => void, isSynthesis?: boolean,
 ): Promise<string> {
   const ctx = compactionContext(sessionCtx);
-  if (!ctx || !isHeadroomTrip(state.result)) return prompt;
+  if (!ctx || !needsCompactionForTurn(state)) return prompt;
   await publishTripCompaction(state, ctx, onToolEvent, isSynthesis);
   return `${prompt}\n\n${await digestOf(state, ctx, isSynthesis)}`;
 }

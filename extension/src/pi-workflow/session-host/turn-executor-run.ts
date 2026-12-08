@@ -66,7 +66,7 @@ async function runOnce(turnCtx: TurnPumpContext, hooks: SessionTurnHooks, prompt
 function pickFinalStep(collector: EventCollector, workspaceRoot?: string, sessionId?: string, turnOrigin?: string): string | undefined {
   const raw = collector.finalStepText;
   if (!raw || raw.trim().length === 0) return undefined;
-  const visible = sanitizeVisibleReport(raw, workspaceRoot);
+  const visible = sanitizeVisibleReport(raw, workspaceRoot, sessionId);
   return workspaceRoot && sessionId && turnOrigin !== 'peer' ? appendMissingVerifiedFindings(visible, workspaceRoot, sessionId) : visible;
 }
 
@@ -103,7 +103,7 @@ async function chunkedTurn(state: TurnState, runtime: TurnRuntime, prepared: Ret
   const out = await runChunkedTurn(prepared.effectiveText, runOnceForTurn,
     state.recordHistoryGrowth, state.getFile, images, () => runtime.repetitiveGuard.isTripped());
   // SA4E-445 U6: the chunked final answer is a report too — same system-check.
-  return { ...out, text: sanitizeVisibleReport(out.text, state.workspaceRoot) };
+  return { ...out, text: sanitizeVisibleReport(out.text, state.workspaceRoot, state.pumpCtx.evidenceSessionId) };
 }
 
 /** Run the turn (the chunked path or the single path). */

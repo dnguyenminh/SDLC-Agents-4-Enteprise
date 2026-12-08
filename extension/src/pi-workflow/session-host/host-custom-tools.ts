@@ -56,7 +56,7 @@ function mutationTools(piCoding: PiCoding, p: HostCustomToolsParams): unknown[] 
     getEnginePin: p.getEnginePin, patchApprovalGate: p.opts.patchApprovalGate,
   };
   return [
-    ...wrapReportWriteGuard(wrapWriteToolsWithStagedPatch(piCoding, options), p.opts.workspaceRoot),
+    ...wrapReportWriteGuard(wrapWriteToolsWithStagedPatch(piCoding, options), p.opts.workspaceRoot, p.opts.tabId),
     buildSandboxExecTool(options),
   ];
 }

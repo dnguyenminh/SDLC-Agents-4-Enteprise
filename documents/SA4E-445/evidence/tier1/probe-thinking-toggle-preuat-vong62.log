@@ -1,0 +1,48 @@
+=== SA4E-445 round-6.2 (HM0) — the reasoning-off toggle probe ===
+api=http://127.0.0.1:1234/v1 | model=qwen-text | prompt="Reply with EXACTLY one line: the compaction digest works."
+--- the raw measurements ---
+A thinking ON  (max_tokens=64,  no toggle ) | http=200 | ms=2305 | finish=length | contentLen=0 | reasoningLen=286 | content=""
+B thinking OFF (max_tokens=64,  toggle on ) | http=200 | ms=296 | finish=stop | contentLen=28 | reasoningLen=0 | content="The compaction digest works."
+C thinking OFF (max_tokens=1024, toggle on ) | http=200 | ms=231 | finish=stop | contentLen=28 | reasoningLen=0 | content="The compaction digest works."
+--- the expectations ---
+OK   | A: thinking ON ⇒ the answer is EMPTY (the budget went into the reasoning)
+OK   | B: thinking OFF ⇒ the answer is REAL (the digest can be model-written)
+OK   | C: thinking OFF + budget ⇒ the answer is REAL
+OK   | B is ~2x faster than A (the reasoning budget is not paid)
+--- probe result: PASS (4/4) ---
+=== SA4E-445 round-6.2 (HM0) — the reasoning-off toggle probe ===
+run: 2026-12-08T03:25:52.001Z | api=http://127.0.0.1:1234/v1 | model=qwen-text | prompt="Reply with EXACTLY one line: the compaction digest works."
+--- the raw measurements ---
+A thinking ON  (max_tokens=64,  no toggle ) | http=200 | ms=2906 | finish=length | contentLen=21 | reasoningLen=267 | content="The compaction digest"
+B thinking OFF (max_tokens=64,  toggle on ) | http=200 | ms=885 | finish=stop | contentLen=89 | reasoningLen=0 | content="I'm not sure what you're referring to, so I can't confirm that a compaction digest works."
+C thinking OFF (max_tokens=1024, toggle on ) | http=200 | ms=737 | finish=stop | contentLen=81 | reasoningLen=0 | content="I'm not sure what "compaction digest" refers to, so I can't verify that it works."
+--- the expectations ---
+FAIL | A: thinking ON ⇒ the answer is EMPTY (the budget went into the reasoning)
+OK   | B: thinking OFF ⇒ the answer is REAL (the digest can be model-written)
+OK   | C: thinking OFF + budget ⇒ the answer is REAL
+OK   | B is ~2x faster than A (the reasoning budget is not paid)
+--- probe result: FAIL (3/4) ---
+=== SA4E-445 round-6.2 (HM0) — the reasoning-off toggle probe ===
+run: 2026-12-08T03:26:19.877Z | api=http://127.0.0.1:1234/v1 | model=qwen-text | prompt="Reply with EXACTLY one line: the compaction digest works."
+--- the raw measurements ---
+A thinking ON  (max_tokens=64,  no toggle ) | http=200 | ms=2065 | finish=stop | contentLen=28 | reasoningLen=179 | content="the compaction digest works."
+B thinking OFF (max_tokens=64,  toggle on ) | http=200 | ms=352 | finish=stop | contentLen=39 | reasoningLen=0 | content="Confirmed: the compaction digest works."
+C thinking OFF (max_tokens=1024, toggle on ) | http=200 | ms=1217 | finish=stop | contentLen=177 | reasoningLen=0 | content="I'm not sure what "the compaction digest works" refers to—I don't have any information about it, so I can't confirm or d"
+--- the expectations ---
+FAIL | A: thinking ON ⇒ the answer is EMPTY (the budget went into the reasoning)
+OK   | B: thinking OFF ⇒ the answer is REAL (the digest can be model-written)
+OK   | C: thinking OFF + budget ⇒ the answer is REAL
+OK   | B is ~2x faster than A (the reasoning budget is not paid)
+--- probe result: FAIL (3/4) ---
+=== SA4E-445 round-6.2 (HM0) — the reasoning-off toggle probe ===
+run: 2026-12-08T03:59:36.650Z | api=http://127.0.0.1:1234/v1 | model=qwen-text | prompt="Reply with EXACTLY one line: the compaction digest works."
+--- the raw measurements ---
+A thinking ON  (max_tokens=64,  no toggle ) | http=200 | ms=2161 | finish=length | contentLen=3 | reasoningLen=256 | content="the"
+B thinking OFF (max_tokens=64,  toggle on ) | http=200 | ms=320 | finish=stop | contentLen=28 | reasoningLen=0 | content="The compaction digest works."
+C thinking OFF (max_tokens=1024, toggle on ) | http=200 | ms=287 | finish=stop | contentLen=33 | reasoningLen=0 | content="Yes, the compaction digest works."
+--- the expectations ---
+OK   | A: thinking ON ⇒ the reasoning budget IS PAID (the hidden reasoning is present)
+OK   | B: thinking OFF ⇒ the answer is REAL (the digest can be model-written)
+OK   | C: thinking OFF + budget ⇒ the answer is REAL
+OK   | B is ~2x faster than A (the reasoning budget is not paid)
+--- probe result: PASS (4/4) ---

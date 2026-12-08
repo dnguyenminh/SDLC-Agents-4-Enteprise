@@ -25,9 +25,15 @@ export function appendEbvGuidance(prompt: string, peer: PeerRegistryEntry, taskM
   } catch { return prompt; }
 }
 
-/** Re-verify [CONFIRMED] citations; downgrade fabricated ones (hard system-check). */
-export function applyReportSanitizer(text: string, workspaceRoot: string): string {
-  const r = sanitizeReport(text, workspaceRoot);
+/**
+ * Re-verify [CONFIRMED] citations; downgrade fabricated ones (hard system-check).
+ *
+ * SA4E-445 Vòng 6.2 (HM3): `sessionId` is OPTIONAL (backward compatible) but
+ * it ACTIVATES the session-scoped passes (`addSystemChecks()` + the unknown
+ * KB-id check). The worker's own tab id is the session key of its ledger.
+ */
+export function applyReportSanitizer(text: string, workspaceRoot: string, sessionId?: string): string {
+  const r = sanitizeReport(text, workspaceRoot, sessionId);
   if (r.downgraded > 0) logger.warn('report sanitized — fabricated CONFIRMED downgraded', { downgraded: r.downgraded });
   return r.text;
 }

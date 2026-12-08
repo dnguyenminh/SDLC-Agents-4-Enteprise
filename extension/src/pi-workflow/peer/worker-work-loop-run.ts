@@ -161,8 +161,7 @@ export async function runWorkerWorkLoop(
   onThinking?: (text: string) => void,
   sessionCtx?: WorkerLoopSessionContext,
 ): Promise<WorkerFinalResult> {
-  const state = initialState(first);
-  if (sessionCtx?.initialThinking) state.lastThinking = sessionCtx.initialThinking;
+  const state = initialState(first, sessionCtx?.initialThinking);
   // SA4E-445 FIX: report the FIRST turn's context too (the worker tab gauge).
   reportContext(state, sessionCtx);
   // SA4E-445 JJ12: one accumulator for the whole worker loop — resetTurn()

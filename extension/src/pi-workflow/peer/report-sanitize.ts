@@ -38,6 +38,7 @@ import { verifyFinding } from './finding-verify.js';
 import { checkInjectionClaim } from './injection-claim-check.js';
 import { hasExplicitVerdict, hasVerdictMarker } from './report-verdict-marker.js';
 import { blockEnd, blockStart, downgradeBlock, downgradeMissingCitations } from './report-block-downgrade.js';
+import { downgradeUnknownKbIds } from './report-unknown-kb-ids.js';
 import { addSystemChecks } from './report-sanitize-system-checks.js';
 
 /** Why a block was downgraded. */
@@ -100,6 +101,10 @@ export function sanitizeReport(text: string, workspaceRoot: string, sessionId?: 
   // SA4E-445 W4: always run both passes (even without a [CONFIRMED] marker).
   let downgraded = downgradeMarkerBlocks(lines, out, workspaceRoot);
   downgraded += downgradeMissingCitations(lines, out, workspaceRoot);
+  // SA4E-445 Vòng 6.2 (HM3): a KB id that is in NO row of the session's
+  // findings index is a fabricated pointer — label the line + downgrade its
+  // block (the line itself is never deleted).
+  downgraded += downgradeUnknownKbIds(lines, out, workspaceRoot, sessionId);
   // SA4E-445 P18 (JJ16): cross-reference scope descriptions with verified reads
   // addSystemChecks returns the text with SYSTEM-CHECK labels added in-band;
   // the original sentences are never removed.

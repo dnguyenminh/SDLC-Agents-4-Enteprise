@@ -124,6 +124,26 @@ export interface WorkerLoopState {
   compactionSummary?: CompactionSummary;
   /** The trip the cached digest belongs to. */
   compactionSummaryTrip?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM2): the number of LLM calls the compaction made
+   * (the rolling-fold calls + the digest call). It is the EVIDENCE that the
+   * compaction stayed inside its latency budget.
+   */
+  compactionLlmCalls?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM2): the wall-clock (ms) the compaction spent.
+   */
+  totalCompactionMs?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (bổ sung): the number of ROLLING-FOLD passes (0 = the
+   * fast path — the thinking already fitted the digest cap).
+   */
+  compactionFoldPasses?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (TA fix F9): the number of trips whose fold FAILED
+   * (the ratio guard rejected the reply ⇒ the heuristic carried the trip).
+   */
+  compactionFoldFailed?: number;
   /** SA4E-445 FIX: the context counter the whole worker loop ended at. */
   usedTokens?: number;
 }

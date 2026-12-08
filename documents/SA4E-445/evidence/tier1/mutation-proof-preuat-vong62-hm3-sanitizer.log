@@ -1,0 +1,9 @@
+=== SA4E-445 round-6.2 HM3 mutation proof (fixes HM3-a, HM3-b, HM3-c) — 3 mutations ===
+PROVEN | HM3-a bare-file detection: the fabricated bare file name is no longer seen | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+PROVEN | HM3-b sessionId wiring: addSystemChecks() is a no-op again | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+PROVEN | HM3-c unknown KB id: the fabricated #id is no longer seen | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+OK   | extension/src/pi-workflow/peer/report-missing-bare-files.ts | before=7CA99FBBCB325B217F89C651D0E50E3E94561CF1A2F91106E8806D59B8EA43E5 | after=7CA99FBBCB325B217F89C651D0E50E3E94561CF1A2F91106E8806D59B8EA43E5
+OK   | extension/src/pi-workflow/session-host/turn-report-sanitize.ts | before=FCB158990534C586AB6062B9505FCEDB21B12393F86DDFA4E638DAF7DB98C9BA | after=FCB158990534C586AB6062B9505FCEDB21B12393F86DDFA4E638DAF7DB98C9BA
+OK   | extension/src/pi-workflow/peer/report-unknown-kb-ids.ts | before=2D481680CC02CED491DB8F3E78975C9B2CEF14B3ACCCFA9BAB81052577D7DBB6 | after=2D481680CC02CED491DB8F3E78975C9B2CEF14B3ACCCFA9BAB81052577D7DBB6
+--- residue verify: CLEAN (0 residue) ---
+--- round-6.2 HM3 mutation proof (HM3-a, HM3-b, HM3-c): 3/3 PROVEN ---
