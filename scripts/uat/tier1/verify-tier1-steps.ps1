@@ -77,8 +77,16 @@ function Invoke-TargetedVitest {
   $files = @(Get-TargetedTestFiles)
   Write-Line ("targeted files: " + $files.Count)
   $log = Join-Path $script:Evidence "targeted-vitest.log"
+  # BAI HOC (e) COMMAND LINE DAN — LAN 2 (vong 6.2, gate #29): `npx` di qua `cmd.exe`
+  # (gioi han 8.191) => 117 file targeted (8.323) vuot => "The command line is too long"
+  # => buoc do KHONG chay duoc. Gioi han THAT cua Windows (CreateProcess) la 32.767 =>
+  # goi vitest qua `node <entry>`; `node_modules/.bin/vitest.cmd` CHINH LA node +
+  # vitest.mjs + %* => cung process + cung tham so => ket qua do KHONG doi.
+  # (bang chung A/B/C: 117 file / 781 test o ca 2 cach)
+  $entry = @((Join-Path (Split-Path $script:Ext -Parent) "node_modules\vitest\vitest.mjs"), (Join-Path $script:Ext "node_modules\vitest\vitest.mjs")) | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if (-not $entry) { Write-Line "ERROR: khong tim thay vitest entry (node_modules/vitest/vitest.mjs)"; return 1 }
   Push-Location $script:Ext
-  $out = npx vitest run @files --reporter=dot 2>&1 | Tee-Object -FilePath $log | Select-Object -Last 18
+  $out = node $entry run @files --reporter=dot 2>&1 | Tee-Object -FilePath $log | Select-Object -Last 18
   $code = $LASTEXITCODE
   Pop-Location
   Write-Lines $out
