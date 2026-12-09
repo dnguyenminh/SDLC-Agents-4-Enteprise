@@ -101,6 +101,8 @@ function countersOf(state: WorkerLoopState): Counters {
     totalCompactionMs: state.totalCompactionMs ?? 0,
     compactionFoldPasses: state.compactionFoldPasses ?? 0,
     compactionFoldFailed: state.compactionFoldFailed ?? 0,
+    digestLlmSucceeded: state.digestLlmSucceeded ?? 0,
+    digestFallbackCount: state.digestFallbackCount ?? 0,
   };
 }
 
@@ -112,6 +114,8 @@ function deltaOf(before: Counters, after: Counters): CompactionMetrics {
     totalCompactionMs: after.totalCompactionMs - before.totalCompactionMs,
     compactionFoldPasses: after.compactionFoldPasses - before.compactionFoldPasses,
     compactionFoldFailed: after.compactionFoldFailed - before.compactionFoldFailed,
+    digestLlmSucceeded: after.digestLlmSucceeded - before.digestLlmSucceeded,
+    digestFallbackCount: after.digestFallbackCount - before.digestFallbackCount,
   };
 }
 

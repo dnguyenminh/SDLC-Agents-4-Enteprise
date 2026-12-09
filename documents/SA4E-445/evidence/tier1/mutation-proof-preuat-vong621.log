@@ -1,0 +1,78 @@
+=== SA4E-445 round-6.2.1 mutation proof (HM1 + HM2 + HM3 + HM4 + HM5) — 20 mutations ===
+--- vitest runs: pool=forks · fileParallelism=true · retry=2 (the vitest configs are owned by another agent) ---
+--- vitest config read (comments stripped ⇒ the REAL settings): C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\vitest.config.ts ---
+--- control run (unmutated) before EVERY mutation: ENABLED ---
+CONTROL(unmutated)=PASS | HM1-a the path comparison is CASE-SENSITIVE again (a read file is labelled) | attempt=1 | Tests 7 passed (7)
+PROVEN | HM1-a the path comparison is CASE-SENSITIVE again (a read file is labelled) | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+RESTORED=byte-exact | HM1-a the path comparison is CASE-SENSITIVE again (a read file is labelled) | before=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A | after=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A
+CONTROL(unmutated)=PASS | HM1-b the BASENAME match is gone (a read file is labelled by its bare name) | attempt=1 | Tests 7 passed (7)
+PROVEN | HM1-b the BASENAME match is gone (a read file is labelled by its bare name) | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+RESTORED=byte-exact | HM1-b the BASENAME match is gone (a read file is labelled by its bare name) | before=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A | after=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A
+CONTROL(unmutated)=PASS | HM1-c the NEGATION skip is gone (a denial is labelled as a read) | attempt=1 | Tests 7 passed (7)
+PROVEN | HM1-c the NEGATION skip is gone (a denial is labelled as a read) | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+RESTORED=byte-exact | HM1-c the NEGATION skip is gone (a denial is labelled as a read) | before=12991FCCCE70E5D07D5996BB53E6B6F4807175F3329BEE198FE2537DB35AD92F | after=12991FCCCE70E5D07D5996BB53E6B6F4807175F3329BEE198FE2537DB35AD92F
+CONTROL(unmutated)=PASS | HM1-d the coordinator does NOT merge the ledgers of its WORKERS | attempt=1 | Tests 7 passed (7)
+PROVEN | HM1-d the coordinator does NOT merge the ledgers of its WORKERS | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+RESTORED=byte-exact | HM1-d the coordinator does NOT merge the ledgers of its WORKERS | before=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A | after=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A
+CONTROL(unmutated)=PASS | HM1-e the EXTENSION allow-list is gone (the prose is read as a file) | attempt=1 | Tests 7 passed (7)
+PROVEN | HM1-e the EXTENSION allow-list is gone (the prose is read as a file) | exit=1 | Tests 5 failed | 2 passed (7) | restored=true
+RESTORED=byte-exact | HM1-e the EXTENSION allow-list is gone (the prose is read as a file) | before=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A | after=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A
+CONTROL(unmutated)=PASS | HM1-f the ABSOLUTE citation of a read file is not verified (the suffix match is gone) | attempt=1 | Tests 7 passed (7)
+PROVEN | HM1-f the ABSOLUTE citation of a read file is not verified (the suffix match is gone) | exit=1 | Tests 1 failed | 6 passed (7) | restored=true
+RESTORED=byte-exact | HM1-f the ABSOLUTE citation of a read file is not verified (the suffix match is gone) | before=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A | after=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A
+CONTROL(unmutated)=PASS | HM2-a the ratio guard compares the reply with the CHUNK alone again | attempt=1 | Tests 9 passed (9)
+PROVEN | HM2-a the ratio guard compares the reply with the CHUNK alone again | exit=1 | Tests 2 failed | 7 passed (9) | restored=true
+RESTORED=byte-exact | HM2-a the ratio guard compares the reply with the CHUNK alone again | before=38690369BB7D75C1B33DB150DE3E469757D313399567A30BE737F7C95C51C8BD | after=38690369BB7D75C1B33DB150DE3E469757D313399567A30BE737F7C95C51C8BD
+CONTROL(unmutated)=PASS | HM2-b the EARLY STOP is gone (the fold pays one extra pass for a short tail) | attempt=1 | Tests 9 passed (9)
+PROVEN | HM2-b the EARLY STOP is gone (the fold pays one extra pass for a short tail) | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+RESTORED=byte-exact | HM2-b the EARLY STOP is gone (the fold pays one extra pass for a short tail) | before=38690369BB7D75C1B33DB150DE3E469757D313399567A30BE737F7C95C51C8BD | after=38690369BB7D75C1B33DB150DE3E469757D313399567A30BE737F7C95C51C8BD
+CONTROL(unmutated)=PASS | HM2-c the effective chunk IGNORES the running summary (the prompt overflows) | attempt=1 | Tests 9 passed (9)
+PROVEN | HM2-c the effective chunk IGNORES the running summary (the prompt overflows) | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+RESTORED=byte-exact | HM2-c the effective chunk IGNORES the running summary (the prompt overflows) | before=330E5FD0054FB3DB9C690F5EAEB194ECA42FCAFE5AFE1049ECC5D9198140A04B | after=330E5FD0054FB3DB9C690F5EAEB194ECA42FCAFE5AFE1049ECC5D9198140A04B
+CONTROL(unmutated)=PASS | HM2-d the bare "." is a sentence boundary again (a citation is cut in half) | attempt=1 | Tests 9 passed (9)
+PROVEN | HM2-d the bare "." is a sentence boundary again (a citation is cut in half) | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+RESTORED=byte-exact | HM2-d the bare "." is a sentence boundary again (a citation is cut in half) | before=EE6FFB8406AE648EE756099A287D24583CEEECC21C55E6938DFACD5A23F963F4 | after=EE6FFB8406AE648EE756099A287D24583CEEECC21C55E6938DFACD5A23F963F4
+CONTROL(unmutated)=PASS | HM2-e the open-questions HEADER is not skipped (the second pass duplicates it) | attempt=1 | Tests 9 passed (9)
+PROVEN | HM2-e the open-questions HEADER is not skipped (the second pass duplicates it) | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+RESTORED=byte-exact | HM2-e the open-questions HEADER is not skipped (the second pass duplicates it) | before=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0 | after=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0
+CONTROL(unmutated)=PASS | HM2-f the file list of the fold prompt is NOT capped (it eats the budget) | attempt=1 | Tests 9 passed (9)
+PROVEN | HM2-f the file list of the fold prompt is NOT capped (it eats the budget) | exit=1 | Tests 1 failed | 8 passed (9) | restored=true
+RESTORED=byte-exact | HM2-f the file list of the fold prompt is NOT capped (it eats the budget) | before=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0 | after=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0
+CONTROL(unmutated)=PASS | HM3-a the unknown-KB label uses the SHARED idempotency regex again | attempt=1 | Tests 5 passed (5)
+PROVEN | HM3-a the unknown-KB label uses the SHARED idempotency regex again | exit=1 | Tests 2 failed | 3 passed (5) | restored=true
+RESTORED=byte-exact | HM3-a the unknown-KB label uses the SHARED idempotency regex again | before=8C6A7CAA4E4F8D4371452E71E2335E1CD6D552FC9E97ED6EDD4EF9033BE1DA1C | after=8C6A7CAA4E4F8D4371452E71E2335E1CD6D552FC9E97ED6EDD4EF9033BE1DA1C
+CONTROL(unmutated)=PASS | HM3-b the write guard writes the RAW content again (no sanitizer on disk) | attempt=1 | Tests 5 passed (5)
+PROVEN | HM3-b the write guard writes the RAW content again (no sanitizer on disk) | exit=1 | Tests 1 failed | 4 passed (5) | restored=true
+RESTORED=byte-exact | HM3-b the write guard writes the RAW content again (no sanitizer on disk) | before=20DF4ED9795D43BA4D7DF53DB168F11E5F5C3B1EA11ABC89D09DF01E971E73B7 | after=20DF4ED9795D43BA4D7DF53DB168F11E5F5C3B1EA11ABC89D09DF01E971E73B7
+CONTROL(unmutated)=PASS | HM3-c the lookbehind does NOT know the "\" of a WINDOWS path again | attempt=1 | Tests 5 passed (5)
+PROVEN | HM3-c the lookbehind does NOT know the "\" of a WINDOWS path again | exit=1 | Tests 1 failed | 4 passed (5) | restored=true
+RESTORED=byte-exact | HM3-c the lookbehind does NOT know the "\" of a WINDOWS path again | before=4201903997F9D0FD4A5755B159486AA420CB0AD9479C4A03877F36FC3C7A0063 | after=4201903997F9D0FD4A5755B159486AA420CB0AD9479C4A03877F36FC3C7A0063
+CONTROL(unmutated)=PASS | HM4-a the SOURCE of the digest is not counted (the blind spot is back) | attempt=1 | Tests 8 passed (8)
+PROVEN | HM4-a the SOURCE of the digest is not counted (the blind spot is back) | exit=1 | Tests 4 failed | 4 passed (8) | restored=true
+RESTORED=byte-exact | HM4-a the SOURCE of the digest is not counted (the blind spot is back) | before=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E | after=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E
+CONTROL(unmutated)=PASS | HM4-b the FIFO queue is gone (the compactions run at the same time again) | attempt=1 | Tests 8 passed (8)
+PROVEN | HM4-b the FIFO queue is gone (the compactions run at the same time again) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+RESTORED=byte-exact | HM4-b the FIFO queue is gone (the compactions run at the same time again) | before=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E | after=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E
+CONTROL(unmutated)=PASS | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | attempt=1 | Tests 8 passed (8)
+PROVEN | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+RESTORED=byte-exact | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | before=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869 | after=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869
+CONTROL(unmutated)=PASS | HM4-d the artifact does NOT merge the digest counters (the totals are lost) | attempt=1 | Tests 8 passed (8)
+PROVEN | HM4-d the artifact does NOT merge the digest counters (the totals are lost) | exit=1 | Tests 2 failed | 6 passed (8) | restored=true
+RESTORED=byte-exact | HM4-d the artifact does NOT merge the digest counters (the totals are lost) | before=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D | after=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D
+CONTROL(unmutated)=PASS | HM5-a the citation regex is UNBOUNDED again (the O(n²) backtracking is back) | attempt=1 | Tests 3 passed (3)
+PROVEN | HM5-a the citation regex is UNBOUNDED again (the O(n²) backtracking is back) | exit=1 | Tests 2 failed | 1 passed (3) | restored=true
+RESTORED=byte-exact | HM5-a the citation regex is UNBOUNDED again (the O(n²) backtracking is back) | before=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0 | after=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0
+OK   | extension/src/pi-workflow/peer/report-system-check-paths.ts | before=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A | after=E5420812BEC2F26EDBC9BCDD428393B87C7B4953C94841FF261272E57037C95A
+OK   | extension/src/pi-workflow/peer/report-sanitize-system-checks.ts | before=12991FCCCE70E5D07D5996BB53E6B6F4807175F3329BEE198FE2537DB35AD92F | after=12991FCCCE70E5D07D5996BB53E6B6F4807175F3329BEE198FE2537DB35AD92F
+OK   | extension/src/pi-workflow/peer/worker-compaction-rolling-fold.ts | before=38690369BB7D75C1B33DB150DE3E469757D313399567A30BE737F7C95C51C8BD | after=38690369BB7D75C1B33DB150DE3E469757D313399567A30BE737F7C95C51C8BD
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-stop.ts | before=330E5FD0054FB3DB9C690F5EAEB194ECA42FCAFE5AFE1049ECC5D9198140A04B | after=330E5FD0054FB3DB9C690F5EAEB194ECA42FCAFE5AFE1049ECC5D9198140A04B
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-budget.ts | before=EE6FFB8406AE648EE756099A287D24583CEEECC21C55E6938DFACD5A23F963F4 | after=EE6FFB8406AE648EE756099A287D24583CEEECC21C55E6938DFACD5A23F963F4
+OK   | extension/src/pi-workflow/peer/worker-compaction-fold-text.ts | before=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0 | after=5633CB4D8188AB76FE348DA367BE68B61F754DF2693DB901956D2464C94567B0
+OK   | extension/src/pi-workflow/peer/report-unknown-kb-ids.ts | before=8C6A7CAA4E4F8D4371452E71E2335E1CD6D552FC9E97ED6EDD4EF9033BE1DA1C | after=8C6A7CAA4E4F8D4371452E71E2335E1CD6D552FC9E97ED6EDD4EF9033BE1DA1C
+OK   | extension/src/pi-workflow/session-host/report-write-guard.ts | before=20DF4ED9795D43BA4D7DF53DB168F11E5F5C3B1EA11ABC89D09DF01E971E73B7 | after=20DF4ED9795D43BA4D7DF53DB168F11E5F5C3B1EA11ABC89D09DF01E971E73B7
+OK   | extension/src/pi-workflow/peer/report-missing-bare-files.ts | before=4201903997F9D0FD4A5755B159486AA420CB0AD9479C4A03877F36FC3C7A0063 | after=4201903997F9D0FD4A5755B159486AA420CB0AD9479C4A03877F36FC3C7A0063
+OK   | extension/src/pi-workflow/peer/worker-compaction-digest.ts | before=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E | after=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E
+OK   | extension/src/pi-workflow/peer/worker-compaction-llm.ts | before=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869 | after=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869
+OK   | extension/src/pi-workflow/peer/worker-compaction-metrics.ts | before=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D | after=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D
+--- residue verify: CLEAN (0 residue) ---
+--- round-6.2.1 mutation proof (HM1 false positives, HM2 rolling fold, HM3 sanitizer, HM4 metrics + contention, HM5 citation regex backtracking): 20/20 PROVEN ---

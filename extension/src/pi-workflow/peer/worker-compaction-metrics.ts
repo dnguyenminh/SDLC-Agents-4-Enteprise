@@ -26,6 +26,17 @@ export interface CompactionMetrics {
    * It is 0/1 per trip and it ADDS UP over the session.
    */
   compactionFoldFailed?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM4): the number of digests the LLM REALLY wrote
+   * (`source === 'llm'`). It closes the blind spot of the metrics — without
+   * it a heuristic digest looked exactly like a model-written one.
+   */
+  digestLlmSucceeded?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM4): the number of digests that fell back to the
+   * heuristic (or to the empty digest) — `source !== 'llm'`.
+   */
+  digestFallbackCount?: number;
 }
 
 /** The file shape of `compaction-metrics.json` (the counters are NOT optional). */
@@ -41,7 +52,8 @@ function emptyMetrics(sessionId: string): CompactionMetricsFile {
   const now = new Date().toISOString();
   return {
     sessionId, trips: 0, compactionLlmCalls: 0, totalCompactionMs: 0,
-    compactionFoldPasses: 0, compactionFoldFailed: 0, updatedAt: now,
+    compactionFoldPasses: 0, compactionFoldFailed: 0,
+    digestLlmSucceeded: 0, digestFallbackCount: 0, updatedAt: now,
   };
 }
 
@@ -65,6 +77,8 @@ function mergeMetrics(base: CompactionMetricsFile, incoming: CompactionMetrics):
     totalCompactionMs: base.totalCompactionMs + (incoming.totalCompactionMs ?? 0),
     compactionFoldPasses: base.compactionFoldPasses + (incoming.compactionFoldPasses ?? 0),
     compactionFoldFailed: base.compactionFoldFailed + (incoming.compactionFoldFailed ?? 0),
+    digestLlmSucceeded: base.digestLlmSucceeded + (incoming.digestLlmSucceeded ?? 0),
+    digestFallbackCount: base.digestFallbackCount + (incoming.digestFallbackCount ?? 0),
     updatedAt: new Date().toISOString(),
   };
 }

@@ -17,9 +17,15 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { repoFilesOf } from './report-missing-files.js';
 
-/** A BARE file name + a line number (`screenplay.expression.ts:95`). */
+/**
+ * A BARE file name + a line number (`screenplay.expression.ts:95`).
+ *
+ * SA4E-445 Vòng 6.2 (HM3): the lookbehind also rejects the `\` of a WINDOWS
+ * path (`backend\src\foo.ts:12`) — the tail of a full path is never a bare
+ * citation (the old lookbehind only knew `/`).
+ */
 const BARE_FILE_RE =
-  /(?<![/\w.-])[A-Za-z][A-Za-z0-9_.-]*\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue):\d+/g;
+  /(?<![/\w.\\-])[A-Za-z][A-Za-z0-9_.-]*\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue):\d+/g;
 
 /** The source extensions a bare citation can carry. */
 const SOURCE_EXT_RE = /\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue)$/i;

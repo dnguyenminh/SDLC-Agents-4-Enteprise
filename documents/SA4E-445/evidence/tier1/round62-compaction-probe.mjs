@@ -95,6 +95,18 @@ export function digestInjections(transcript) {
   return (transcript.msgs ?? []).filter((m) => m.role === 'user' && textOf(m).includes(DIGEST_MARK)).length;
 }
 
+/**
+ * A counter of the artifact: the REAL value, or `null` when the field is ABSENT.
+ *
+ * SA4E-445 Vòng 6.2.1: `null` (vắng mặt) ≠ `0` (bằng 0). 0 là một con số CÓ
+ * NGHĨA ("không có digest nào do LLM viết"); vắng mặt là "chưa biết" (run của
+ * code TRƯỚC 6.2.1 chưa ghi counter) ⇒ ghi 0 là nói dối.
+ */
+function counterOf(data, key) {
+  const raw = data?.[key];
+  return raw === undefined || raw === null ? null : Number(raw);
+}
+
 /** The metrics artifact of ONE worker (null when it does NOT exist). */
 export function metricsOf(root, tabId) {
   const file = path.join(root, '.pi', 'sessions', tabId, 'compaction-metrics.json');
@@ -109,6 +121,10 @@ export function metricsOf(root, tabId) {
     // ratio guard ⇒ the heuristic carried the trip). It is a COUNTER (0/1 per
     // trip) that adds up over the session — it is NEVER a FAIL-LOUD.
     compactionFoldFailed: Number(data.compactionFoldFailed ?? 0),
+    // SA4E-445 Vòng 6.2.1 (HM4): the SOURCE of the digest (the LLM digest vs
+    // the heuristic fallback). `null` = the field is ABSENT in the artifact.
+    digestLlmSucceeded: counterOf(data, 'digestLlmSucceeded'),
+    digestFallbackCount: counterOf(data, 'digestFallbackCount'),
   };
 }
 

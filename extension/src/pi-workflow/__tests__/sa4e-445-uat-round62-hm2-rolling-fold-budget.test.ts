@@ -64,8 +64,11 @@ describe('SA4E-445 Vòng 6.2 (HM2) — the overflow-safe budget', () => {
       isFoldPrompt(prompt) ? '- the folded conclusion' : DIGEST_REPLY
     ));
     const budget = compactBudget(16384);
-    const fold = await foldThinking({ llm, thinking: thinkingOf(40_000), nCtx: 16384 });
-    expect(fold.passes).toBe(2);
+    // SA4E-445 Vòng 6.2.1: the fold STOPS EARLY when the summary + the
+    // pending already fit ONE chunk ⇒ a 40.000-char thinking needs only ONE
+    // pass ⇒ the input grew to 75.000 chars to keep the ≥ 2 passes meaning.
+    const fold = await foldThinking({ llm, thinking: thinkingOf(75_000), nCtx: 16384 });
+    expect(fold.passes).toBeGreaterThanOrEqual(2);
     for (const call of calls) expect(chunkOf(call.prompt).length).toBeLessThanOrEqual(budget.chunkCharLimit);
   });
 });
@@ -104,9 +107,10 @@ describe('SA4E-445 Vòng 6.2 (HM2) — the counters', () => {
     ));
     // SA4E-445 Vòng 6.2 (TA fix F2): the fast path is measured in TOKENS ⇒
     // an over-cap thinking is one that exceeds the chunk budget of the REAL
-    // window (40.000 chars ⇒ 2 fold passes + the digest call = 3 calls).
+    // window. SA4E-445 Vòng 6.2.1: the fold stops early ⇒ 75.000 chars
+    // (21.429 tokens ⇒ 2 fold passes + the digest call = 3 calls).
     const state: { compactionLlmCalls?: number; totalCompactionMs?: number } = {};
-    await buildCountedDigest(llm, { thinking: thinkingOf(40_000), nCtx: 16384 }, state);
+    await buildCountedDigest(llm, { thinking: thinkingOf(75_000), nCtx: 16384 }, state);
     expect(state.compactionLlmCalls).toBe(3);
     expect(state.totalCompactionMs).toBeGreaterThanOrEqual(0);
   });

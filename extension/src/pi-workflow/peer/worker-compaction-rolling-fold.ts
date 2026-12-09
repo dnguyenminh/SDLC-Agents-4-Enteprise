@@ -40,6 +40,9 @@ import {
 } from './worker-compaction-fold-budget.js';
 import { assembleFold, fitsFastPath } from './worker-compaction-fold-assemble.js';
 import { buildFoldPrompt, dedupeBlocks, enforceGrounding } from './worker-compaction-fold-text.js';
+import {
+  effectiveChunkChars, fitsInOnePass, type FoldStopState,
+} from './worker-compaction-fold-stop.js';
 import type { CompactionLlm } from './worker-compaction-llm.js';
 
 /** The latency budget of the compaction of ONE worker (ms). */
@@ -76,19 +79,11 @@ export interface CompactFoldResult {
 }
 
 /** The accumulator of ONE rolling fold (the limits included). */
-interface FoldState {
-  /** The compressed content of the blocks folded so far. */
-  summary: string;
-  /** The blocks that are NOT folded yet (the oldest first). */
-  pending: string;
+interface FoldState extends FoldStopState {
   /** The number of passes already paid for. */
   passes: number;
   /** The hard cap of the passes (the latency + the size budget). */
   maxPasses: number;
-  /** The chars of ONE fold chunk. */
-  chunkCharLimit: number;
-  /** The cap of the FINAL text (the digest budget — the output never exceeds it). */
-  cap: number;
   /** The deadline of the fold (ms since the epoch). */
   deadline: number;
 }
@@ -99,6 +94,7 @@ function foldStateOf(text: string, nCtx?: number): FoldState {
   return {
     summary: '', pending: text, passes: 0,
     maxPasses: Math.max(4, Math.ceil(estimateTokens(text) / budget.chunkTokenLimit) + 2),
+    chunkTokenLimit: budget.chunkTokenLimit,
     chunkCharLimit: budget.chunkCharLimit,
     cap: digestCapChars(nCtx),
     deadline: Date.now() + COMPACT_LATENCY_BUDGET_MS,
@@ -137,7 +133,11 @@ async function foldPass(
   const reply = await foldCall(llm, state.summary, chunk, files);
   if (!reply) return undefined;
   const compacted = enforceGrounding(reply, files);
-  if (estimateTokens(compacted) >= estimateTokens(chunk) * COMPACT_MAX_OUTPUT_RATIO) return undefined;
+  // SA4E-445 Vòng 6.2 (HM2): the denominator is the WHOLE input of the call
+  // (the running summary + the chunk) — the summary is PART of the prompt ⇒
+  // comparing the reply with the chunk alone rejected a valid compression.
+  const inputTokens = estimateTokens(state.summary) + estimateTokens(chunk);
+  if (estimateTokens(compacted) >= inputTokens * COMPACT_MAX_OUTPUT_RATIO) return undefined;
   return compacted;
 }
 
@@ -149,12 +149,15 @@ async function foldPass(
  */
 async function runFoldPasses(state: FoldState, input: CompactFoldInput): Promise<{ failed: boolean }> {
   while (state.passes < state.maxPasses && Date.now() < state.deadline) {
+    // SA4E-445 Vòng 6.2 (HM2): the summary + the pending already fit ONE
+    // chunk ⇒ the assembly merges them (one LLM call is saved).
+    if (fitsInOnePass(state)) break;
     if (!state.pending) {
       if (state.summary.length <= state.cap) break;
       state.pending = state.summary; state.summary = '';
       continue;
     }
-    const { head, tail } = splitAtLastCompleteSentence(state.pending, state.chunkCharLimit);
+    const { head, tail } = splitAtLastCompleteSentence(state.pending, effectiveChunkChars(state));
     if (!head) break;
     const compacted = await foldPass(input.llm, state, head, input.files ?? []);
     if (compacted === undefined) return { failed: true };

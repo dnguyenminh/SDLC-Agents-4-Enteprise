@@ -25,6 +25,9 @@ import {
   pairWorkers, readJson, readJsonOrNull, workerRow,
 } from './round62-compaction-probe.mjs';
 import { totalsOf } from './round62-compaction-totals.mjs';
+import {
+  digestRatioCell, digestSourceCell, digestTotalCell, foldFailedCell, metricCell, totalCell,
+} from './round62-compaction-cells.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../..');
@@ -78,29 +81,6 @@ function mdTable(head, rows) {
   return [`|${head.join('|')}|`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `|${r.join('|')}|`)].join('\n');
 }
 
-/** The cell of the metrics of ONE worker ("KHÔNG CÓ artifact" when it is missing). */
-function metricCell(row, key) {
-  return row.metricsPresent ? String(row.metrics[key]) : 'KHÔNG CÓ artifact';
-}
-
-/**
- * The cell of the FAILED folds of ONE worker (SA4E-445 Vòng 6.2 — TA fix F9).
- *
- * `OK` = the artifact exists and NO fold was rejected · `N/A` = no artifact
- * (nothing to report) · the number = the trips whose fold was rejected (the
- * ratio guard ⇒ the heuristic carried the trip). It is NEVER a FAIL-LOUD.
- */
-function foldFailedCell(row) {
-  if (!row.metricsPresent) return 'N/A';
-  const failed = row.metrics.compactionFoldFailed ?? 0;
-  return failed > 0 ? String(failed) : 'OK';
-}
-
-/** The cell of a TOTAL ("KHÔNG CÓ artifact" when the data is incomplete). */
-function totalCell(totals, key) {
-  return totals.metricsComplete ? String(totals[key]) : 'KHÔNG CÓ artifact';
-}
-
 /** The rows of the 1:1 table (the trips vs the events vs the blocks). */
 function tripRowsOf(r) {
   return r.workers.map((w) => [
@@ -114,6 +94,7 @@ function foldRowsOf(r) {
   return r.workers.map((w) => [
     w.tab8, w.artifactStatus, metricCell(w, 'compactionFoldPasses'), foldFailedCell(w),
     metricCell(w, 'compactionLlmCalls'), metricCell(w, 'totalCompactionMs'), metricCell(w, 'trips'),
+    digestSourceCell(w),
   ]);
 }
 
@@ -131,8 +112,24 @@ function foldSummaryLines(r) {
     `- N/A (0 trip ⇒ không compaction — ĐÚNG, không phải lỗi): ${t.workersNoTripsNoMetrics.join(', ') || '(none)'}`,
     `- TỔNG: compactionLlmCalls=${totalCell(t, 'compactionLlmCalls')} · compactionFoldPasses=${totalCell(t, 'compactionFoldPasses')} · totalCompactionMs=${totalCell(t, 'totalCompactionMs')}`,
     `- FOLD BỊ REJECT (ratio guard ⇒ trip mang heuristic digest, KHÔNG phải lỗi): ${totalCell(t, 'compactionFoldFailed')}`,
+    `- NGUỒN digest (HM4): llmOk=${digestTotalCell(t, 'digestLlmSucceeded')} · fallback(heuristic)=${digestTotalCell(t, 'digestFallbackCount')}`,
+    `- TỈ LỆ digest do LLM viết: ${digestRatioCell(t)}`,
+    `- COUNTER digest THIẾU trong artifact (run TRƯỚC 6.2.1 ⇒ KHÔNG phải 0): ${t.digestCountersMissingWorkers.join(', ') || '(none)'} · worker KHÔNG có artifact: ${t.digestCountersNoArtifactWorkers.join(', ') || '(none)'}`,
     `- MAX/worker: totalCompactionMs=${totalCell(t, 'maxCompactionMsPerWorker')} · worker vượt ngưỡng ${r.foldBudgetMs}ms: ${t.metricsComplete ? (t.overBudgetWorkers.join(', ') || '(none)') : 'KHÔNG CÓ artifact'}`,
   ];
+}
+
+/**
+ * The WARN of the digest counters that are ABSENT from the artifacts.
+ *
+ * SA4E-445 Vòng 6.2.1: a counter vắng mặt KHÔNG phải 0 ⇒ cảnh báo rõ ràng,
+ * KHÔNG giả định 0 và KHÔNG làm đỏ exit code (run của code TRƯỚC 6.2.1 hợp lệ).
+ */
+function warnMissingDigestCounters(t) {
+  const missing = t.digestCountersMissingWorkers ?? [];
+  const noArtifact = t.digestCountersNoArtifactWorkers ?? [];
+  if (!missing.length && !noArtifact.length) return;
+  console.warn(`WARN: counter digest vắng mặt trong artifact của ${missing.length} worker (${missing.join(', ') || 'none'}) — KHÔNG giả định 0 (run của code TRƯỚC 6.2.1 chưa ghi counter); worker KHÔNG có artifact: ${noArtifact.join(', ') || 'none'}`);
 }
 
 function markdown(r) {
@@ -152,7 +149,7 @@ function markdown(r) {
     mdTable(['tab8', 'trips', 'digestInjected', 'có digest?'], digestRowsOf(r)), '',
     '## 3. Bảng Rolling Fold (đọc từ `compaction-metrics.json`)', '',
     ...foldSummaryLines(r), '',
-    mdTable(['tab8', 'artifacts', 'foldPasses', 'foldFailed', 'llmCalls', 'totalMs', 'trips'], foldRowsOf(r)), '',
+    mdTable(['tab8', 'artifacts', 'foldPasses', 'foldFailed', 'llmCalls', 'totalMs', 'trips', 'llmOk/fallback'], foldRowsOf(r)), '',
   ].join('\n');
 }
 
@@ -181,6 +178,7 @@ function verdictOfTotals(t) {
 function main() {
   const { tag, manifest, out } = parseArgs(process.argv.slice(2));
   const report = buildReport(tag, manifest);
+  warnMissingDigestCounters(report.totals);
   writeReport(report, out ? path.resolve(out) : HERE);
   process.exit(verdictOfTotals(report.totals));
 }

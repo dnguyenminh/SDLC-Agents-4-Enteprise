@@ -33,6 +33,13 @@ export function chunkOf(prompt: string): string {
   return prompt.slice(at + 'NEW CHUNK:'.length).split('\n\nOutput rules:')[0] ?? '';
 }
 
+/** The running summary the fold sent (the text between the two markers). */
+export function summaryOf(prompt: string): string {
+  const at = prompt.indexOf('RUNNING SUMMARY:');
+  if (at < 0) return '';
+  return prompt.slice(at + 'RUNNING SUMMARY:'.length).split('\n\nNEW CHUNK:')[0] ?? '';
+}
+
 /** A thinking of `size` chars that also holds a conclusion (the heuristic). */
 export function thinkingOf(size: number): string {
   const sentence = 'src/a.ts:12 has a null dereference bug on boot, the guard is missing. ';

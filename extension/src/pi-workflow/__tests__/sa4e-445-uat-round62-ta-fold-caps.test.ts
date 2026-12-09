@@ -101,10 +101,13 @@ describe('SA4E-445 Vòng 6.2 (TA fix F8) — the fail-open paths of the fold', (
       return isFoldPrompt(prompt) ? FOLD_REPLY : DIGEST_REPLY;
     });
     const started = Date.now();
-    const fold = await foldThinking({ llm, thinking: thinkingOf(40_000), nCtx: N_CTX });
+    // SA4E-445 Vòng 6.2.1: the fold stops early ⇒ a 40.000-char thinking has
+    // only ONE chunk ⇒ the input grew to 75.000 chars (the second chunk
+    // exists ⇒ the second call throws).
+    const fold = await foldThinking({ llm, thinking: thinkingOf(75_000), nCtx: N_CTX });
     const elapsed = Date.now() - started;
     expect(fold.failed).toBe(true);
-    expect(fold.text).toBe(thinkingOf(40_000).trim());
+    expect(fold.text).toBe(thinkingOf(75_000).trim());
     expect(elapsed).toBeLessThan(1000);
     expect(calls.filter((c) => isDigestPrompt(c.prompt))).toHaveLength(0);
   });

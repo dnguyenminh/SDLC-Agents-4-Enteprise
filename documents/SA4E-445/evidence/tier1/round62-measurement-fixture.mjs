@@ -67,10 +67,18 @@ export function writeWorkerSession(root, tabId, opts) {
   if (opts.metrics) {
     // SA4E-445 Vòng 6.2 (TA fix F9): the artifact carries the FAILED folds too
     // (a counter — it is NEVER a FAIL-LOUD).
+    // SA4E-445 Vòng 6.2 (HM4): it carries the SOURCE of the digest too
+    // (`digestLlmSucceeded` vs `digestFallbackCount` — the blind spot).
     const metrics = {
       sessionId: tabId, trips: 1, compactionLlmCalls: 2, totalCompactionMs: 500,
       compactionFoldPasses: 1, compactionFoldFailed: opts.foldFailed ?? 0,
     };
+    // SA4E-445 Vòng 6.2.1: `omitDigestCounters` mô phỏng artifact của run
+    // TRƯỚC 6.2.1 (chưa có counter) ⇒ bộ đo phải in MISSING, KHÔNG phải 0.
+    if (!opts.omitDigestCounters) {
+      metrics.digestLlmSucceeded = opts.digestLlmSucceeded ?? 1;
+      metrics.digestFallbackCount = opts.digestFallbackCount ?? 0;
+    }
     fs.writeFileSync(path.join(dir, 'compaction-metrics.json'), `${JSON.stringify(metrics, null, 2)}\n`, 'utf8');
   }
 }
@@ -124,7 +132,11 @@ export function buildFixture(root, spec) {
   fs.mkdirSync(path.join(root, '.pi', 'sessions'), { recursive: true });
   writeCoordinator(root);
   const workers = spec.workers.map((w) => {
-    writeWorkerSession(root, w.tabId, { evidence: w.evidence, metrics: w.metrics, foldFailed: w.foldFailed });
+    writeWorkerSession(root, w.tabId, {
+      evidence: w.evidence, metrics: w.metrics, foldFailed: w.foldFailed,
+      digestLlmSucceeded: w.digestLlmSucceeded, digestFallbackCount: w.digestFallbackCount,
+      omitDigestCounters: w.omitDigestCounters,
+    });
     writeWorkerTranscript(root, w.tabId, { sec: w.sec, event: w.event, oddEvent: w.oddEvent, digest: w.digest });
     return { tabId: w.tabId, sec: w.sec };
   });

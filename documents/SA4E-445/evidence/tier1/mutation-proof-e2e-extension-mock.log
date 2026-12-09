@@ -1,0 +1,12 @@
+=== SA4E-445 gate #31 mutation proof — the extension-runtime mock ===
+--- target: src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts ---
+--- vitest runs: pool=forks · fileParallelism=true · retry=2 (config: C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\vitest.config.ts) ---
+--- the runs use --retry=0 (CLI instrument: the config retry would MASK the timeout via a warm-cache retry) ---
+--- the batch: 120 sibling files + the target, in ONE invocation (the real pool shape) ---
+--- the verdict is TARGET-SCOPED (the unrelated sibling flakes must not decide this proof) ---
+CONTROL(unmutated)=PASS | targetFail=false | pi-workflow-adapter.e2e.test.ts (4 tests) 4149ms | Tests 1 failed | 877 passed (878)
+MUTATED=FAIL(expected) | targetFail=true | timeout=true | pi-workflow-adapter.e2e.test.ts (4 tests | 1 failed) 7892ms | Tests 2 failed | 876 passed (878)
+OK   | residue verify | src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts | before=8A04956EAC9F607513FBD3726668642512B54169F3B181301D03A554D754DE77 | after=8A04956EAC9F607513FBD3726668642512B54169F3B181301D03A554D754DE77
+PROVEN | the extension-runtime mock is what keeps src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts stable
+RESTORED=byte-exact | src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts | before=8A04956EAC9F607513FBD3726668642512B54169F3B181301D03A554D754DE77 | after=8A04956EAC9F607513FBD3726668642512B54169F3B181301D03A554D754DE77
+--- residue verify: CLEAN (0 residue) ---

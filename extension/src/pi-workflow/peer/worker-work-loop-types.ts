@@ -144,6 +144,16 @@ export interface WorkerLoopState {
    * (the ratio guard rejected the reply ⇒ the heuristic carried the trip).
    */
   compactionFoldFailed?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM4): the number of digests the LLM REALLY wrote
+   * (`source === 'llm'`) — the blind spot of the metrics is closed.
+   */
+  digestLlmSucceeded?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM4): the number of digests that fell back to the
+   * heuristic (or to the empty digest) — `source !== 'llm'`.
+   */
+  digestFallbackCount?: number;
   /** SA4E-445 FIX: the context counter the whole worker loop ended at. */
   usedTokens?: number;
 }

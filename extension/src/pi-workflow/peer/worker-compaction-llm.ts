@@ -41,8 +41,17 @@ export interface CompactionLlm {
 
 /** The output budget of the digest (the VISIBLE answer — the reasoning is extra). */
 export const MAX_DIGEST_OUTPUT_TOKENS = 600;
-/** The timeout of the digest call (the worker waits for its synthesis turn). */
-export const DIGEST_TIMEOUT_MS = 20_000;
+/**
+ * The timeout of the digest call (the worker waits for its synthesis turn).
+ *
+ * SA4E-445 Vòng 6.2 (HM4): it grew from 20.000 to 35.000 ms — the FIFO
+ * queue of the compaction serializes the side-calls, so the model may be
+ * BUSY when the digest arrives; the timeout must cover the QUEUE + the
+ * generation, otherwise a healthy digest is killed by the contention of the
+ * other workers. The signal is created INSIDE the call (the clock starts when
+ * the call REALLY starts — the waiting time is NOT billed to the timeout).
+ */
+export const DIGEST_TIMEOUT_MS = 35_000;
 /**
  * The cap of the thinking buffer sent to the LLM (the prompt stays small).
  *

@@ -94,6 +94,11 @@ debug.log
 extension/.tmp-local-tools-*/
 extension/src/__tests__/.tmp-local-tools/
 extension/src/__tests__/sa4e-356-sq1-outside/
+# SA4E-445 (round 6.2.1): the wrapper-server temp root moved OUT of
+# `extension/src/__tests__/` and is now per-pid (the shared dir was deleted by
+# one suite while another was still writing into it => ENOENT).
+extension/.tmp-wrapper-server-*/
+extension/src/__tests__/.tmp-wrapper-server/
 
 # PI agent session transcripts (SA4E-365 F-2 — SDK @earendil-works/pi-coding-agent
 # persists full messages incl. reasoning/thinking + tool results as JSONL into

@@ -54,8 +54,17 @@ function normalizePath(file: string): string {
  * WITHOUT an extension that matter are listed explicitly (`Dockerfile`,
  * `Makefile`, `LICENSE`, `README`, `CODEOWNERS`). A Windows path
  * (`C:\dir\src\a.ts:12`) is matched too (the separators are in the class).
+ *
+ * SA4E-445 Vòng 6.2.1: the path part is BOUNDED (`{1,260}`) — the class
+ * contains `.`, so an UNBOUNDED `+` lets the engine swallow the dots and then
+ * backtrack character by character at EVERY start position ⇒ O(n²) on a text
+ * that holds no dot at all (a 40.000-char reply ⇒ ~1,45 s per scan, the real
+ * cause of the slow fold of HM2-3). The bound keeps the scan linear while
+ * preserving the semantics: a path longer than 260 chars does not exist in
+ * practice (and the differential check over 53 MB of real workspace text found
+ * ZERO divergence in the citations detected).
  */
-const CITATION_RE = /([\w.@/\\-]+\.[A-Za-z][\w]*|Dockerfile|Makefile|LICENSE|README|CODEOWNERS):(\d+)/g;
+const CITATION_RE = /([\w.@/\\-]{1,260}\.[A-Za-z][\w]*|Dockerfile|Makefile|LICENSE|README|CODEOWNERS):(\d+)/g;
 
 /**
  * True when the citation names one of the files the worker REALLY read.
@@ -92,6 +101,10 @@ function citesUnknownFile(text: string, allow: ReadonlySet<string>): boolean {
  *
  * The folded text may only cite a file the worker REALLY read; a citation of
  * an unknown file is a hallucination ⇒ it is demoted, never dropped silently.
+ *
+ * SA4E-445 Vòng 6.2 (HM2): the header of the bucket is SKIPPED while the text
+ * is scanned (a second fold pass saw the header of the first one ⇒ TWO
+ * headers), and a demoted bullet is never doubled (`- - Saw fake.ts:10`).
  */
 export function enforceGrounding(folded: string, files: readonly string[]): string {
   const allow = new Set(files.map((f) => normalizePath(f)));
@@ -99,17 +112,32 @@ export function enforceGrounding(folded: string, files: readonly string[]): stri
   const open: string[] = [];
   for (const line of (folded ?? '').split(/\r?\n/)) {
     const text = line.trim();
-    if (!text) continue;
+    if (!text || text === COMPACT_OPEN_QUESTIONS_HEADER) continue;
     if (citesUnknownFile(text, allow)) open.push(text);
     else kept.push(text);
   }
-  if (open.length > 0) kept.push(COMPACT_OPEN_QUESTIONS_HEADER, ...open.map((l) => `- ${l}`));
+  if (open.length > 0) kept.push(COMPACT_OPEN_QUESTIONS_HEADER, ...open.map(toBullet));
   return kept.join('\n');
 }
 
+/** The bullet form of ONE demoted line (never `- - `). */
+function toBullet(line: string): string {
+  return line.startsWith('- ') ? line : `- ${line}`;
+}
+
+/** The output rules of ONE fold pass (the model must obey them). */
+const FOLD_OUTPUT_RULES = [
+  'Output rules:',
+  '- keep every file:line citation, symbol name and "DECISION:" line VERBATIM',
+  '- cite ONLY a file from FILES READ; anything else goes to "Open questions — NOT verified"',
+  '- no preamble, no closing remarks, at most 12 lines',
+];
+
 /** The prompt of ONE fold pass (the running summary + the next chunk). */
 export function buildFoldPrompt(summary: string | undefined, chunk: string, files: readonly string[]): string {
-  const list = files.length ? files.join(', ') : '(none)';
+  // SA4E-445 Vòng 6.2 (HM2): the file list is capped (12) — the same cap the
+  // digest prompt uses (a long list would eat the budget of the chunk).
+  const list = files.length ? files.slice(0, 12).join(', ') : '(none)';
   const prior = (summary ?? '').trim() || '(nothing folded yet)';
   return [
     'You are folding the working memory of a code-review agent into a shorter form.',
@@ -123,9 +151,6 @@ export function buildFoldPrompt(summary: string | undefined, chunk: string, file
     'NEW CHUNK:',
     chunk,
     '',
-    'Output rules:',
-    '- keep every file:line citation, symbol name and "DECISION:" line VERBATIM',
-    '- cite ONLY a file from FILES READ; anything else goes to "Open questions — NOT verified"',
-    '- no preamble, no closing remarks, at most 12 lines',
+    ...FOLD_OUTPUT_RULES,
   ].join('\n');
 }

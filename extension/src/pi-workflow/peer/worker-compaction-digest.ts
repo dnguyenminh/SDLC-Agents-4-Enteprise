@@ -15,6 +15,7 @@ import { heuristicSummary } from './worker-compaction-heuristic.js';
 import {
   summarizeWithLlm, type CompactionLlm, type DigestInput, type FoldReporter,
 } from './worker-compaction-llm.js';
+import { enqueueCompaction } from './worker-compaction-llm-queue.js';
 import { emptySummary, type CompactionSummary } from './models/compaction-summary.js';
 
 /** The worker-loop state fields the digest cache needs. */
@@ -44,6 +45,17 @@ export interface DigestCache {
    * took over). It is 0/1 per trip and it ADDS UP over the session.
    */
   compactionFoldFailed?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM4): the number of digests the LLM REALLY wrote
+   * (`source === 'llm'`). It closes the blind spot of the metrics: without it
+   * a heuristic digest looked exactly like a model-written one.
+   */
+  digestLlmSucceeded?: number;
+  /**
+   * SA4E-445 Vòng 6.2 (HM4): the number of digests that fell back to the
+   * heuristic (or to the empty digest) — `source !== 'llm'`.
+   */
+  digestFallbackCount?: number;
 }
 
 /**
@@ -72,6 +84,43 @@ function countingLlm(llm: CompactionLlm, onCall: () => void): CompactionLlm {
   };
 }
 
+/** The counters of ONE trip (the budget + the fold outcome). */
+interface TripCounters {
+  calls: number;
+  passes: number;
+  failed: number;
+}
+
+/**
+ * Build the digest INSIDE the FIFO queue (the fail-open catch lives here).
+ *
+ * SA4E-445 Vòng 6.2 (HM4): the whole compaction (the fold + the digest) is
+ * serialized ⇒ two workers never fire a 4–5K-token prompt at the same local
+ * model (the contention made 6 of the 10 workers time out).
+ */
+async function queuedDigest(
+  counted: CompactionLlm | undefined, input: DigestInput, counters: TripCounters,
+): Promise<CompactionSummary> {
+  try {
+    return await enqueueCompaction(() => buildCompactionDigest(
+      counted, input, (p, f) => { counters.passes = p; counters.failed = f ? 1 : 0; },
+    ));
+  } catch {
+    counters.failed = 1;
+    return heuristicSummary(input.thinking ?? '');
+  }
+}
+
+/** Add the counters of ONE trip to the state (the budget + the digest source). */
+function countTrip(state: DigestCache, digest: CompactionSummary, counters: TripCounters, ms: number): void {
+  state.compactionLlmCalls = (state.compactionLlmCalls ?? 0) + counters.calls;
+  state.totalCompactionMs = (state.totalCompactionMs ?? 0) + ms;
+  state.compactionFoldPasses = (state.compactionFoldPasses ?? 0) + counters.passes;
+  state.compactionFoldFailed = (state.compactionFoldFailed ?? 0) + counters.failed;
+  state.digestLlmSucceeded = (state.digestLlmSucceeded ?? 0) + (digest.source === 'llm' ? 1 : 0);
+  state.digestFallbackCount = (state.digestFallbackCount ?? 0) + (digest.source === 'llm' ? 0 : 1);
+}
+
 /**
  * Build the digest of ONE trip and COUNT the compaction calls (the budget).
  *
@@ -87,20 +136,19 @@ function countingLlm(llm: CompactionLlm, onCall: () => void): CompactionLlm {
  * too (`compactionFoldFailed`) — a rejected fold (the ratio guard) means the
  * worker carried the HEURISTIC digest, not the model-written one ⇒ the live
  * run must be able to SEE it.
+ *
+ * SA4E-445 Vòng 6.2 (HM4): the SOURCE of the digest is counted too
+ * (`digestLlmSucceeded` / `digestFallbackCount`) — the LLM digest vs the
+ * heuristic was a BLIND SPOT of the metrics.
  */
 export async function buildCountedDigest(
   llm: CompactionLlm | undefined, input: DigestInput, state: DigestCache,
 ): Promise<CompactionSummary> {
   const started = Date.now();
-  let calls = 0;
-  let passes = 0;
-  let failed = 0;
-  const counted = llm ? countingLlm(llm, () => { calls += 1; }) : undefined;
-  const digest = await buildCompactionDigest(counted, input, (p, f) => { passes = p; failed = f ? 1 : 0; });
-  state.compactionLlmCalls = (state.compactionLlmCalls ?? 0) + calls;
-  state.totalCompactionMs = (state.totalCompactionMs ?? 0) + (Date.now() - started);
-  state.compactionFoldPasses = (state.compactionFoldPasses ?? 0) + passes;
-  state.compactionFoldFailed = (state.compactionFoldFailed ?? 0) + failed;
+  const counters: TripCounters = { calls: 0, passes: 0, failed: 0 };
+  const counted = llm ? countingLlm(llm, () => { counters.calls += 1; }) : undefined;
+  const digest = await queuedDigest(counted, input, counters);
+  countTrip(state, digest, counters, Date.now() - started);
   return digest;
 }
 

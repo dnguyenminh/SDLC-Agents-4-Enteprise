@@ -12,11 +12,21 @@
  */
 import { readWorkerFindingsIndex } from '../session-host/worker-findings-index.js';
 import {
-  ALREADY_NOTED_RE, DENIAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
+  DENIAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
 } from './report-block-downgrade.js';
 
 /** A KB id cited by the report (`#655250`). */
 const KB_ID_RE = /#\d{5,}/g;
+
+/**
+ * SA4E-445 Vòng 6.2 (HM3) — the label of the UNKNOWN KB id (its idempotency).
+ *
+ * The shared `ALREADY_NOTED_RE` matches ANY system note (the "file not found"
+ * one included) ⇒ a line that already carried the file label was SKIPPED and
+ * the unknown-KB-id label was SWALLOWED. The two labels are INDEPENDENT: a
+ * line must carry BOTH of them when it deserves both.
+ */
+const UNKNOWN_KB_NOTED_RE = /\[SYSTEM-CHECK UNVERIFIED\s*[—-]\s*unknown KB id:/i;
 
 /** The real KB ids of a session (the workers' findings index). */
 export function realKbIds(sessionId: string, workspaceRoot: string): Set<string> {
@@ -55,7 +65,7 @@ export function downgradeUnknownKbIds(
   if (real.size === 0) return 0;
   let downgraded = 0;
   for (let i = 0; i < lines.length; i++) {
-    if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
+    if (!out[i]!.trim() || UNKNOWN_KB_NOTED_RE.test(out[i]!)) continue;
     if (DENIAL_RE.test(lines[i]!)) continue;
     const unknown = unknownKbIdsOf(lines[i]!, real);
     if (unknown.length === 0) continue;

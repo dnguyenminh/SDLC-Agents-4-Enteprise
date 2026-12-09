@@ -46,8 +46,17 @@ const CHATTER_RE = /^(?:let me|i'?ll|i will|i'?m going to|now i|first,?\s+i|next
  *   calls, so the SECOND sentence with a citation was scored as "no citation"
  *   (the regex started in the middle of the string). The scoring regex must
  *   NOT be global; only `matchAll` needs the global flag.
+ *
+ * SA4E-445 Vòng 6.2.1: the path part is BOUNDED (`{1,260}`) — the class
+ * contains `.`, so an UNBOUNDED `+` lets the engine swallow the dots and then
+ * backtrack character by character at EVERY start position ⇒ O(n²) on a text
+ * that holds no dot at all (a 40.000-char thinking ⇒ ~1,73 s per scan). The
+ * bound keeps the scan linear while preserving the semantics (the differential
+ * check over 53 MB of real workspace text found ZERO divergence in the
+ * citations detected). The GLOBAL twin below is built from this source ⇒ it
+ * inherits the same bound.
  */
-const CITATION_TEST_RE = /([\w.@/-]+\.(?:tsx?|jsx?|mjs|cjs|py|go|java|rb|cs|sql|ya?ml|sh)):(\d+)/;
+const CITATION_TEST_RE = /([\w.@/-]{1,260}\.(?:tsx?|jsx?|mjs|cjs|py|go|java|rb|cs|sql|ya?ml|sh)):(\d+)/;
 
 /** A `file:line` citation — the GLOBAL regex (the `matchAll` of the thinking). */
 const CITATION_RE = new RegExp(CITATION_TEST_RE.source, 'g');

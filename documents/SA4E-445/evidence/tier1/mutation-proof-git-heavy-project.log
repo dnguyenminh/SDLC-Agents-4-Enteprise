@@ -1,0 +1,13 @@
+=== SA4E-445 gate #32 mutation proof — the git-heavy vitest project ===
+--- target: src/__tests__/worktree-trust/worktree-verifier.test.ts ---
+--- vitest runs: pool=forks · fileParallelism=true · retry=2 (config: C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\vitest.config.ts) ---
+--- the runs use --retry=0 (CLI instrument: the config retry would MASK the timeout via a warm-cache retry) ---
+--- the runs are the WHOLE suite (786 files) = the real pool shape of the gate ---
+--- the verdict is TARGET-SCOPED (the unrelated sibling flakes must not decide this proof) ---
+CONTROL(unmutated)=PASS | target=src/__tests__/worktree-trust/worktree-verifier.test.ts | projects=1 | failed=0 | max=2230.3ms | threshold=5000ms | suiteExit=1
+MUTATED=FAIL(expected) | target=src/__tests__/worktree-trust/worktree-verifier.test.ts | projects=2 | failed=1 | max=7125.0ms | threshold=5000ms | suiteExit=1 | failedTests=WT-IT-17 move without repair is rejected (backlink_missing: old target gone), repair restores
+OK   | residue verify | vitest.config.ts | before=260F24FFFEB6EF5422DC1F714769E9322BE20CD4611547E79392D7937E654D5B | after=260F24FFFEB6EF5422DC1F714769E9322BE20CD4611547E79392D7937E654D5B
+PROVEN | the git-heavy project isolation is what keeps src/__tests__/worktree-trust/worktree-verifier.test.ts under the 5.000 ms timeout
+RESTORED=byte-exact | extension/vitest.config.ts | before=260F24FFFEB6EF5422DC1F714769E9322BE20CD4611547E79392D7937E654D5B | after=260F24FFFEB6EF5422DC1F714769E9322BE20CD4611547E79392D7937E654D5B
+--- residue verify: CLEAN (0 residue) ---
+EXITCODE=0

@@ -1,6 +1,6 @@
 # SA4E-445 — Vòng 6.2 compaction measurement — tag `preuat-qwen16k-r11`
 
-- Generated: 2026-12-08T06:14:50.536Z · manifest: `documents/SA4E-445/scorecards/e2e-preuat-qwen16k-r11.entry.json` · coordTabId: `1e01f7f5-3646-4a63-a5e9-95b388b1ebfc`
+- Generated: 2026-12-08T20:39:28.086Z · manifest: `documents/SA4E-445/scorecards/e2e-preuat-qwen16k-r11.entry.json` · coordTabId: `1e01f7f5-3646-4a63-a5e9-95b388b1ebfc`
 - Coordinator resolver: `auto-delegation-in-run-window` · run: hardViolations=0 · recommendation=CONVERGED
 - Fold latency budget: 10000 ms / worker
 
@@ -51,19 +51,22 @@
 - N/A (0 trip ⇒ không compaction — ĐÚNG, không phải lỗi): 7a120027, e3ebbe45
 - TỔNG: compactionLlmCalls=10 · compactionFoldPasses=0 · totalCompactionMs=180600
 - FOLD BỊ REJECT (ratio guard ⇒ trip mang heuristic digest, KHÔNG phải lỗi): 0
+- NGUỒN digest (HM4): llmOk=MISSING · fallback(heuristic)=MISSING
+- TỈ LỆ digest do LLM viết: MISSING (counter không đủ ⇒ KHÔNG giả định 0)
+- COUNTER digest THIẾU trong artifact (run TRƯỚC 6.2.1 ⇒ KHÔNG phải 0): 39553f78, f83a8952, 472adde3, 7698246f, 17114f2c, 83bba106, c14cd339, f0eb8e20, 98868078, 74f42bf4 · worker KHÔNG có artifact: 7a120027, e3ebbe45
 - MAX/worker: totalCompactionMs=20018 · worker vượt ngưỡng 10000ms: 39553f78, f83a8952, 472adde3, 7698246f, 17114f2c, 83bba106, c14cd339, f0eb8e20, 98868078, 74f42bf4
 
-|tab8|artifacts|foldPasses|foldFailed|llmCalls|totalMs|trips|
-|---|---|---|---|---|---|---|
-|39553f78|OK|0|OK|1|15812|1|
-|f83a8952|OK|0|OK|1|20018|1|
-|472adde3|OK|0|OK|1|20012|1|
-|7698246f|OK|0|OK|1|13677|1|
-|17114f2c|OK|0|OK|1|20008|1|
-|83bba106|OK|0|OK|1|20008|1|
-|c14cd339|OK|0|OK|1|19328|1|
-|7a120027|N/A (0 trip)|KHÔNG CÓ artifact|N/A|KHÔNG CÓ artifact|KHÔNG CÓ artifact|KHÔNG CÓ artifact|
-|f0eb8e20|OK|0|OK|1|20003|1|
-|98868078|OK|0|OK|1|20017|1|
-|74f42bf4|OK|0|OK|1|11717|1|
-|e3ebbe45|N/A (0 trip)|KHÔNG CÓ artifact|N/A|KHÔNG CÓ artifact|KHÔNG CÓ artifact|KHÔNG CÓ artifact|
+|tab8|artifacts|foldPasses|foldFailed|llmCalls|totalMs|trips|llmOk/fallback|
+|---|---|---|---|---|---|---|---|
+|39553f78|OK|0|OK|1|15812|1|MISSING/MISSING|
+|f83a8952|OK|0|OK|1|20018|1|MISSING/MISSING|
+|472adde3|OK|0|OK|1|20012|1|MISSING/MISSING|
+|7698246f|OK|0|OK|1|13677|1|MISSING/MISSING|
+|17114f2c|OK|0|OK|1|20008|1|MISSING/MISSING|
+|83bba106|OK|0|OK|1|20008|1|MISSING/MISSING|
+|c14cd339|OK|0|OK|1|19328|1|MISSING/MISSING|
+|7a120027|N/A (0 trip)|KHÔNG CÓ artifact|N/A|KHÔNG CÓ artifact|KHÔNG CÓ artifact|KHÔNG CÓ artifact|N/A|
+|f0eb8e20|OK|0|OK|1|20003|1|MISSING/MISSING|
+|98868078|OK|0|OK|1|20017|1|MISSING/MISSING|
+|74f42bf4|OK|0|OK|1|11717|1|MISSING/MISSING|
+|e3ebbe45|N/A (0 trip)|KHÔNG CÓ artifact|N/A|KHÔNG CÓ artifact|KHÔNG CÓ artifact|KHÔNG CÓ artifact|N/A|

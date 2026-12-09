@@ -46,15 +46,17 @@ describe('SA4E-445 Vòng 6.2 (HM2) — the fast path', () => {
   });
 
   it('(HM2-2) an over-cap thinking is FOLDED (one LLM command per pass)', async () => {
-    // SA4E-445 Vòng 6.2 (TA fix F2): the fast path is measured in TOKENS ⇒
-    // an over-cap thinking is one that exceeds the chunk budget of the REAL
-    // window (40.000 chars = 11.429 tokens > the 9.738-token budget of a
-    // 16.384-token window ⇒ 2 chunks ⇒ 2 passes).
+    // SA4E-445 Vòng 6.2 (HM2): the fast path is measured in TOKENS ⇒ an
+    // over-cap thinking is one that exceeds the chunk budget of the REAL
+    // window. SA4E-445 Vòng 6.2.1: the fold now STOPS EARLY when the summary
+    // + the pending already fit ONE chunk ⇒ a 40.000-char thinking (11.429
+    // tokens) needs only ONE pass ⇒ the input grew to 75.000 chars (21.429
+    // tokens ⇒ 3 chunks ⇒ ≥ 2 passes) to keep the meaning of the test.
     const { llm, calls } = recordingLlm((prompt) => (
       isFoldPrompt(prompt) ? '- the folded conclusion' : DIGEST_REPLY
     ));
-    const fold = await foldThinking({ llm, thinking: thinkingOf(40_000), nCtx: 16384 });
-    expect(fold.passes).toBe(2);
+    const fold = await foldThinking({ llm, thinking: thinkingOf(75_000), nCtx: 16384 });
+    expect(fold.passes).toBeGreaterThanOrEqual(2);
     expect(fold.failed).toBe(false);
     expect(calls).toHaveLength(fold.passes);
     expect(calls[0]!.disableThinking).toBe(true);
@@ -62,6 +64,13 @@ describe('SA4E-445 Vòng 6.2 (HM2) — the fast path', () => {
 });
 
 describe('SA4E-445 Vòng 6.2 (HM2) — the ratio guard', () => {
+  // SA4E-445 Vòng 6.2.1: this test runs on the DEFAULT timeout (5.000 ms).
+  // The local override that used to sit here (20.000 ms) was a WORKAROUND
+  // for the O(n²) backtracking of the citation regex (the 40.000-char reply
+  // without a dot made ONE scan cost ~1,45 s). The regex is now bounded
+  // ({1,260} in worker-compaction-fold-text.ts) ⇒ the test takes ~86 ms
+  // standalone (it needed 3.565 s before) ⇒ the workaround is GONE and the
+  // default budget of the suite applies again.
   it('(HM2-3) a fold that does NOT compress is REJECTED (the heuristic takes over)', async () => {
     const { llm, calls } = recordingLlm((prompt) => (
       isFoldPrompt(prompt) ? 'x'.repeat(40_000) : DIGEST_REPLY

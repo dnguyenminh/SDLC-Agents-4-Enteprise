@@ -20,6 +20,10 @@
  *   MT-7 — 1 trip headroom KHÔNG bị đếm đôi (record digest đi kèm không phải trip);
  *   MT-8 — cột `foldFailed` (SA4E-445 Vòng 6.2 — TA fix F9): OK / số / N/A và
  *           KHÔNG bao giờ FAIL-LOUD (một fold bị reject là chuyện bình thường).
+ *   MT-9 — Vòng 6.2.1: counter `digestLlmSucceeded`/`digestFallbackCount` ĐƯỢC
+ *           ĐỌC THẬT (bảng `llmOk/fallback` = `1/0`, totals = tổng thật);
+ *   MT-10 — Vòng 6.2.1: artifact KHÔNG có counter (run TRƯỚC 6.2.1) ⇒ `null`
+ *           + `MISSING` — TUYỆT ĐỐI KHÔNG phải 0 (0 là một con số có nghĩa).
  *
  * Fixture DÙNG CHUNG với `round62-measurement-selfcheck.mjs`
  * (`round62-measurement-fixture.mjs`) — KHÔNG nhân bản helper.
@@ -36,30 +40,48 @@ import { buildFixture, runTool, tempRoot, WORKERS } from '../../../../documents/
 let ROOT = '';
 let clean: { code: number; stdout: string; stderr: string; report: any; md: string } = { code: -1, stdout: '', stderr: '', report: null, md: '' };
 let dirty: { code: number; stdout: string; stderr: string; report: any; md: string } = { code: -1, stdout: '', stderr: '', report: null, md: '' };
+let legacy: { code: number; stdout: string; stderr: string; report: any; md: string } = { code: -1, stdout: '', stderr: '', report: null, md: '' };
 
 /** The row of ONE worker in the report. */
 function rowOf(run: { report: any }, tabId: string) {
   return (run.report?.workers ?? []).find((w: any) => w.tabId === tabId);
 }
 
+/** The specs of the 3 fixtures (the clean one, the dirty one, the legacy one). */
+function specs() {
+  return {
+    clean: {
+      tag: 'fixture-clean',
+      workers: [
+        { tabId: WORKERS.A, sec: 10, evidence: true, metrics: true, event: true, digest: true },
+        { tabId: WORKERS.B, sec: 20 },
+        { tabId: WORKERS.D, sec: 30, metrics: true, foldFailed: 1 },
+      ],
+    },
+    dirty: {
+      tag: 'fixture-dirty',
+      workers: [{ tabId: WORKERS.C, sec: 10, evidence: true }],
+    },
+    // SA4E-445 Vòng 6.2.1: the artifact of a run BEFORE 6.2.1 (no digest counter).
+    legacy: {
+      tag: 'fixture-legacy',
+      workers: [{ tabId: WORKERS.A, sec: 10, evidence: true, metrics: true, omitDigestCounters: true }],
+    },
+  };
+}
+
+/** Build ONE fixture workspace + run the REAL tool on it. */
+function runFixture(root: string, name: string, spec: unknown) {
+  const fx = buildFixture(path.join(root, name), spec as any);
+  return runTool(fx.manifest, path.join(root, `out-${name}`));
+}
+
 beforeAll(() => {
   ROOT = fs.mkdtempSync(path.join(tempRoot(), 'sa4e445-r62-meas-'));
-  const cleanSpec = {
-    tag: 'fixture-clean',
-    workers: [
-      { tabId: WORKERS.A, sec: 10, evidence: true, metrics: true, event: true, digest: true },
-      { tabId: WORKERS.B, sec: 20 },
-      { tabId: WORKERS.D, sec: 30, metrics: true, foldFailed: 1 },
-    ],
-  };
-  const dirtySpec = {
-    tag: 'fixture-dirty',
-    workers: [{ tabId: WORKERS.C, sec: 10, evidence: true }],
-  };
-  const cleanFx = buildFixture(path.join(ROOT, 'clean'), cleanSpec);
-  const dirtyFx = buildFixture(path.join(ROOT, 'dirty'), dirtySpec);
-  clean = runTool(cleanFx.manifest, path.join(ROOT, 'out-clean'));
-  dirty = runTool(dirtyFx.manifest, path.join(ROOT, 'out-dirty'));
+  const s = specs();
+  clean = runFixture(ROOT, 'clean', s.clean);
+  dirty = runFixture(ROOT, 'dirty', s.dirty);
+  legacy = runFixture(ROOT, 'legacy', s.legacy);
 });
 
 afterAll(() => {
@@ -135,5 +157,39 @@ describe('SA4E-445 Vòng 6.2 (bổ sung #2) — ngữ nghĩa đo của công c�
     // A rejected fold is NOT an error ⇒ the clean fixture still exits 0.
     expect(clean.code).toBe(0);
     expect(clean.stderr).not.toContain('FAIL-LOUD');
+  });
+
+  it('(MT-9) counter digest ĐƯỢC ĐỌC THẬT (llmOk/fallback + totals + tỉ lệ)', () => {
+    const row = rowOf(clean, WORKERS.A);
+    expect(row.metrics.digestLlmSucceeded).toBe(1);
+    expect(row.metrics.digestFallbackCount).toBe(0);
+    expect(clean.report.totals.digestLlmSucceeded).toBe(2);
+    expect(clean.report.totals.digestFallbackCount).toBe(0);
+    expect(clean.report.totals.digestLlmSucceededOverTrips).toBe(1);
+    expect(clean.report.totals.digestCountersComplete).toBe(true);
+    const foldSection = clean.md.split('## 3.')[1] ?? '';
+    const rowA = foldSection.split('\n').find((l) => l.startsWith(`|${row.tab8}|`)) ?? '';
+    expect(rowA).toContain('|1/0|');
+    expect(clean.md).toContain('llmOk=2');
+    expect(clean.md).toContain('TỈ LỆ digest do LLM viết: 1.00');
+  });
+
+  it('(MT-10) artifact KHÔNG có counter ⇒ null + MISSING — TUYỆT ĐỐI KHÔNG phải 0', () => {
+    const row = rowOf(legacy, WORKERS.A);
+    expect(row.metrics.digestLlmSucceeded).toBeNull();
+    expect(row.metrics.digestFallbackCount).toBeNull();
+    expect(legacy.report.totals.digestLlmSucceeded).toBeNull();
+    expect(legacy.report.totals.digestFallbackCount).toBeNull();
+    expect(legacy.report.totals.digestLlmSucceededOverTrips).toBeNull();
+    expect(legacy.report.totals.digestCountersMissingWorkers).toContain(row.tab8.slice(0, 8));
+    const foldSection = legacy.md.split('## 3.')[1] ?? '';
+    const rowA = foldSection.split('\n').find((l) => l.startsWith(`|${row.tab8}|`)) ?? '';
+    expect(rowA).toContain('|MISSING/MISSING|');
+    expect(legacy.md).toContain('llmOk=MISSING');
+    // The run is legit (the code BEFORE 6.2.1) ⇒ a warning, NOT an error.
+    expect(legacy.code).toBe(0);
+    expect(legacy.stderr).toContain('WARN');
+    expect(legacy.stderr).toContain('KHÔNG giả định 0');
+    expect(legacy.stderr).not.toContain('FAIL-LOUD');
   });
 });

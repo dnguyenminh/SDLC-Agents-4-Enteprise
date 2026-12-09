@@ -1,7 +1,7 @@
 {
   "schema": "sa4e-445-round62-compaction-measurement",
   "tag": "preuat-qwen16k-r11",
-  "generatedAt": "2026-12-08T06:14:50.536Z",
+  "generatedAt": "2026-12-08T20:39:28.086Z",
   "coordTabId": "1e01f7f5-3646-4a63-a5e9-95b388b1ebfc",
   "coordinatorMatchedBy": "auto-delegation-in-run-window",
   "manifest": "documents/SA4E-445/scorecards/e2e-preuat-qwen16k-r11.entry.json",
@@ -28,7 +28,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 15812,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -55,7 +57,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 20018,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -82,7 +86,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 20012,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -109,7 +115,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 13677,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -136,7 +144,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 20008,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -163,7 +173,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 20008,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -190,7 +202,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 19328,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -238,7 +252,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 20003,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -265,7 +281,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 20017,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -292,7 +310,9 @@
         "compactionFoldPasses": 0,
         "compactionLlmCalls": 1,
         "totalCompactionMs": 11717,
-        "compactionFoldFailed": 0
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": null,
+        "digestFallbackCount": null
       },
       "metricsPresent": true,
       "artifactStatus": "OK",
@@ -346,6 +366,26 @@
     "compactionLlmCalls": 10,
     "compactionFoldPasses": 0,
     "compactionFoldFailed": 0,
+    "digestLlmSucceeded": null,
+    "digestFallbackCount": null,
+    "digestLlmSucceededOverTrips": null,
+    "digestCountersMissingWorkers": [
+      "39553f78",
+      "f83a8952",
+      "472adde3",
+      "7698246f",
+      "17114f2c",
+      "83bba106",
+      "c14cd339",
+      "f0eb8e20",
+      "98868078",
+      "74f42bf4"
+    ],
+    "digestCountersNoArtifactWorkers": [
+      "7a120027",
+      "e3ebbe45"
+    ],
+    "digestCountersComplete": false,
     "totalCompactionMs": 180600,
     "maxCompactionMsPerWorker": 20018,
     "overBudgetWorkers": [

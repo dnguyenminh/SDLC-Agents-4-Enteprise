@@ -80,12 +80,27 @@ export interface SentenceSplit {
 /** The index AFTER the last complete sentence of a window (0 = none). */
 function lastSentenceBoundary(window: string): number {
   let best = 0;
-  for (const mark of ['\n\n', '\n', '. ', '! ', '? ', '.', '!', '?']) {
+  for (const mark of ['\n\n', '\n', '. ', '! ', '? ']) {
     const at = window.lastIndexOf(mark);
     if (at < 0) continue;
     best = Math.max(best, at + mark.length);
   }
-  return best;
+  return Math.max(best, terminalMarkEnd(window));
+}
+
+/**
+ * The index AFTER a terminal `.` / `!` / `?` — ONLY when the window ENDS
+ * with it (nothing follows ⇒ it IS the end of a sentence).
+ *
+ * SA4E-445 Vòng 6.2 (HM2): the bare `.` used to be searched ANYWHERE ⇒ the
+ * last dot of `ExpressionAstBuilder.ts:126` split the CITATION in two
+ * (`...ExpressionAstBuilder.` + `ts:126 ...`). A terminal mark keeps the old
+ * behaviour (the window ends with a complete sentence ⇒ it is cut there).
+ */
+function terminalMarkEnd(window: string): number {
+  const last = window.slice(-1);
+  if (last !== '.' && last !== '!' && last !== '?') return 0;
+  return window.length;
 }
 
 /**
