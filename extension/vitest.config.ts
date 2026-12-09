@@ -1,6 +1,40 @@
 import { defineConfig } from "vitest/config";
 import * as path from "path";
 
+/**
+ * SA4E-445 — the 6 suites that spawn REAL `git` (`execFileSync`) per test.
+ *
+ * Each `setup()` costs ~4 git spawns (`init`+`add`+`commit`+`worktree add`)
+ * and WT-IT-15 (`commondir_mismatch`) adds `makeRepo` => ~7 spawns per test.
+ * Standalone the file needs 651..726 ms, but inside the 23-worker pool those
+ * spawns starve for CPU/disk and WT-IT-23 was measured at 8.874 s / WT-IT-04
+ * at 8.797 s => the 5.000 ms timeout was crossed (gate #32).
+ *
+ * They therefore run in their OWN project, AFTER the parallel unit project
+ * (`sequence.groupOrder = 1`), SERIALLY (`fileParallelism: false`,
+ * `maxWorkers: 1`) — the same pattern as `backend/vitest.config.ts`
+ * (`perf-latency`). The 5.000 ms timeout is NEVER relaxed.
+ */
+const GIT_HEAVY = [
+  "src/__tests__/worktree-trust/worktree-verifier.test.ts",
+  "src/__tests__/worktree-trust/worktree-security.test.ts",
+  "src/__tests__/worktree-trust/worktree-units.test.ts",
+  "src/__tests__/worktree-trust/worktree-missing-root.test.ts",
+  "src/__tests__/base-dir-resolution.worktree.test.ts",
+  "src/__tests__/backend-local-tools.worktree.test.ts",
+];
+
+/**
+ * Excluded from EVERY project: the 3 E2E files that need a running backend
+ * (they run via `npm run test:e2e` = `vitest.e2e.config.ts`).
+ */
+const BASE_EXCLUDE = [
+  "src/__tests__/cross-process.e2e.test.ts",
+  "src/__tests__/drawio-convert.e2e.test.ts",
+  // Needs a running backend (cross-process) — runs via `npm run test:e2e`.
+  "src/__tests__/live-content-proxy.e2e.test.ts",
+];
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -10,18 +44,39 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/__tests__/**/*.test.ts"],
-    exclude: [
-      "src/__tests__/cross-process.e2e.test.ts",
-      "src/__tests__/drawio-convert.e2e.test.ts",
-      // Needs a running backend (cross-process) — runs via `npm run test:e2e`.
-      "src/__tests__/live-content-proxy.e2e.test.ts",
-    ],
+    // The root `test` block declares NO `include`/`exclude` ON PURPOSE:
+    // Vitest 4 MERGES the root include into EVERY project, so a root include
+    // would make the `git-heavy` project collect the WHOLE suite (786 files,
+    // measured) and the isolation would be lost. Each project declares its
+    // own `include`/`exclude` below.
     globals: false,
     environment: "node",
-    // E2E tests fork heavy backend processes; run files sequentially to avoid
-    // port/resource contention when multiple suites run in parallel.
-    fileParallelism: false,
+    // Run test files in parallel: a single slow file no longer serializes the
+    // whole suite (~13 min -> a fraction of that on a multi-core host).
+    //
+    // `pool: "forks"` is REQUIRED (must NOT be "threads"):
+    // `extension/src/__tests__/design-gate-no-cwd-fallback.test.ts` calls
+    // `process.chdir()`, and `process.chdir()` is NOT supported in worker
+    // threads => `pool: "threads"` makes that test FAIL with
+    // `TypeError: process.chdir() is not supported in workers`.
+    // With `forks` + `isolate: true`, every test file runs in its own Node
+    // process => `process.chdir()` and `process.env` mutations of one file
+    // cannot affect any other file.
+    //
+    // The previous comment (serial runs to avoid E2E backend-process / port
+    // contention) was STALE: the 3 E2E files (`cross-process.e2e.test.ts`,
+    // `drawio-convert.e2e.test.ts`, `live-content-proxy.e2e.test.ts`) are
+    // excluded from this unit config and run in `vitest.e2e.config.ts`, which
+    // intentionally stays serial (`fileParallelism: false`).
+    //
+    // `maxWorkers` is intentionally NOT set for the parallel `unit` project:
+    // Vitest then auto-selects `availableParallelism() - 1`, which avoids
+    // over-subscribing hosts with fewer CPUs (a hard-coded value would
+    // over-subscribe elsewhere). The `git-heavy` project overrides it with
+    // `maxWorkers: 1` (see below).
+    fileParallelism: true,
+    pool: "forks",
+    isolate: true,
     // E2E tests depend on a real backend process booting up; allow a couple of
     // retries to absorb backend startup races without masking real failures.
     retry: 2,
@@ -50,5 +105,38 @@ export default defineConfig({
         perFile: true,
       },
     },
+    // Two projects: the parallel `unit` pool (groupOrder 0) drains first,
+    // then the serial `git-heavy` pool (groupOrder 1) runs on an idle
+    // machine — the same shape as `backend/vitest.config.ts` (`perf-latency`).
+    projects: [
+      {
+        // `extends: true` => inherit every option from this root config
+        // (resolve.alias, pool, isolate, retry, coverage, ...).
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/**/__tests__/**/*.test.ts"],
+          // The 6 git-heavy files are EXCLUDED here — they run in the
+          // `git-heavy` project below, serially, without worker contention.
+          exclude: [...BASE_EXCLUDE, ...GIT_HEAVY],
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        // `extends: true` => inherit every option from this root config, then
+        // override the collection so ONLY the 6 git-heavy files are picked up.
+        extends: true,
+        test: {
+          name: "git-heavy",
+          include: GIT_HEAVY,
+          exclude: BASE_EXCLUDE,
+          // Serial + a single worker => the real `git` spawns are never
+          // starved by the parallel unit pool (the gate #32 root cause).
+          fileParallelism: false,
+          maxWorkers: 1,
+          sequence: { groupOrder: 1 },
+        },
+      },
+    ],
   },
 });
