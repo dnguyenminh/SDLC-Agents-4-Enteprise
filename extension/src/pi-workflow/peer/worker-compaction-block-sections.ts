@@ -14,86 +14,30 @@
  *                    host-verified findings so far;
  *   - `Relevant Files` = the line ranges the worker really holds (the
  *                    evidence ledger), never a fabricated path;
- *   - `Important Context` = the host-verified findings, else the digest;
+ *   - `Important Context` = the host-verified findings + the failed tool
+ *                    calls of the ledger, else the digest;
  *   - `Requirements` = the role of the worker;
  *   - `Decisions`  = the worker's OWN grounded conclusions, else the digest.
+ *
+ * SA4E-445 Vòng 6.2.2 (HM6) — THE HOST LINE IS NEVER REPLACED:
+ *   the seven sections of the digest (the LLM) are APPENDED to the grounded
+ *   host lines, never substituted for them. The ONE exception is
+ *   `Next Move`: the host line is the CONTRACT of the turn ⇒ it is the LAST
+ *   line of that section.
  */
-import { readVerifiedFindings } from './verified-findings-store.js';
-import { describeCoverage, verifiedReadFilesWithRanges } from './worker-read-coverage.js';
-import { decisionsLines, importantContextLines } from './worker-compaction-block-decisions.js';
+import {
+  filesRead, hostCoverage, hostNextMove, hostObjective, hostRequirements, hostWorkState, workerFindings,
+} from './worker-compaction-block-host.js';
+import { mergeLines, llmWorkState } from './worker-compaction-block-merge.js';
+import { groundedDecisionLines, importantContextLines } from './worker-compaction-block-decisions.js';
+import { ledgerErrorLines } from './worker-compaction-context-errors.js';
+import { MAX_COMPACTION_CHARS, sectionBudgets } from './worker-compaction-block-budget.js';
+import { sectionsOf as summarySectionsOf, type CompactionSummary } from './models/compaction-summary.js';
+import type { CompactionSections } from './models/compaction-sections.js';
 import type { BlockSection } from './worker-compaction-block-content.js';
-import type { CompactionSummary } from './models/compaction-summary.js';
 import type { VerifiedFindingRecord } from './models/structured-finding.js';
 
-/** The budget of the `Decisions` section (chars). */
-const DECISIONS_BUDGET = 600;
-/** The budget of the `Important Context` section (chars). */
-const CONTEXT_BUDGET = 400;
-
-/** SA4E-445 P5: the files a worker really read (from its evidence ledger) that EXIST on disk. *
- *
- * SA4E-445 P5: now uses the single source of truth `verifiedReadFilesWithRanges`
- * so the file list is consistent with the coverage ranges and ledger `found === true`.
- */
-export function filesRead(sessionId: string, workspaceRoot: string): string[] {
-  const ranges = verifiedReadFilesWithRanges(sessionId, workspaceRoot);
-  return ranges.map((r) => r.path);
-}
-
-/** Y2: prefer a meaningful scope/role line over greetings or wire pointers. */
-function objectiveOf(task?: string): string {
-  const lines = (task ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const meaningful = lines.find((l) => /^(?:YOUR NARROW SCOPE:|ROLE LENS:|SCOPE:|YOUR TASK|MISSION)/i.test(l));
-  const first = meaningful ?? lines.find((l) => !l.startsWith('[CLAIM-CHECK TASK POINTER]')) ?? '(the assigned review task)';
-  return first.length > 180 ? `${first.slice(0, 177)}...` : first;
-}
-
-/** The Work State lines (files read + tool calls + findings so far). */
-function workStateLines(files: string[], toolCalls: number, findings: readonly VerifiedFindingRecord[]): string[] {
-  return [
-    `Completed: ${files.length} file(s) read, ${toolCalls} tool call(s)`,
-    // SA4E-445 BB2: the old wording ("Findings so far: none") read like "there
-    // are no bugs" — the workers repeated it until they collapsed.
-    findings.length > 0
-      ? `Findings so far: ${findings.length} host-verified finding(s)`
-      : 'Submitted findings so far: 0 (review the read files below and report concrete defects or FINDINGS: 0)',
-  ];
-}
-
-/** Y2: the Next Move line — a synthesis turn must NOT be told to keep exploring. */
-function nextMoveLines(isSynthesis?: boolean): string[] {
-  return [isSynthesis
-    ? 'Write the FINAL report now using ONLY the verified files above — do NOT call any more tools.'
-    : 'Finish the remaining scope, then return the final report (do NOT re-read the files above).'];
-}
-
-/** SA4E-445 P5: the coverage lines of the files the worker already read (line-range aware). *
- *
- * SA4E-445 P5: now uses the single source of truth `verifiedReadFilesWithRanges`
- * so the coverage is consistent with the file list and ledger `found === true`.
- */
-function coverageLines(sessionId: string, workspaceRoot: string): string[] {
-  const ranges = verifiedReadFilesWithRanges(sessionId, workspaceRoot);
-  const lines: string[] = [];
-  for (const r of ranges) {
-    if (lines.length >= 6) break;
-    lines.push(describeCoverage(r.path, r.ranges, r.totalLines));
-  }
-  return lines;
-}
-
-/** The host-verified findings of THIS worker (its own findings so far). */
-export function workerFindings(sessionCtx: { sessionId: string; workspaceRoot: string; parentTabId?: string }): VerifiedFindingRecord[] {
-  const { sessionId, workspaceRoot, parentTabId } = sessionCtx;
-  if (!parentTabId) return [];
-  try {
-    return readVerifiedFindings(parentTabId, workspaceRoot).filter((f) => f.workerTabId === sessionId);
-  } catch {
-    return [];
-  }
-}
-
-/** The `Decisions` + `Important Context` sections (the content lives in `worker-compaction-block-decisions.ts`). */
+export { filesRead, workerFindings } from './worker-compaction-block-host.js';
 
 /** The input of the section builder. */
 export interface BlockSectionsInput {
@@ -116,6 +60,12 @@ export interface BlockSectionsInput {
    * digest.
    */
   thinking?: string;
+  /** SA4E-445 Vòng 6.2.2 (HM6): the budget of every section (chars). */
+  budgets?: Record<string, number>;
+  /** The REAL context counter of the worker tab (the header). */
+  contextTokens?: number;
+  /** The REAL context window of the worker tab (the header + the budget). */
+  contextWindow?: number;
 }
 
 /** The priority of a section that carries NOTHING (`(none yet)`). */
@@ -127,24 +77,52 @@ function priorityOf(base: number, lines: readonly string[]): number {
   return empty ? EMPTY_SECTION_PRIORITY : base;
 }
 
+/** The `Decisions` section (the grounded conclusions + the LLM lines). */
+function decisionsSection(
+  input: BlockSectionsInput, llm: CompactionSections, budgets: Record<string, number>,
+): string[] {
+  const host = groundedDecisionLines(
+    input.sessionId, input.workspaceRoot, input.resultText, input.thinking ?? '', budgets['Decisions'],
+  );
+  const fromLlm = llm.decisions.length ? llm.decisions : (input.summary?.decisions ?? []);
+  const merged = mergeLines(host, fromLlm);
+  return merged.length ? merged : ['(none yet)'];
+}
+
+/** The `Important Context` section (the findings + the tool errors + the LLM). */
+function contextSection(
+  input: BlockSectionsInput, findings: readonly VerifiedFindingRecord[],
+  llm: CompactionSections, budgets: Record<string, number>,
+): string[] {
+  const host = findings.length ? importantContextLines(findings, undefined, budgets['Important Context']) : [];
+  const errors = ledgerErrorLines(input.sessionId, input.workspaceRoot);
+  const fromLlm = llm.importantContext.length ? llm.importantContext : (input.summary?.context ?? []);
+  const merged = mergeLines([...host, ...errors], fromLlm);
+  return merged.length ? merged : ['(none yet)'];
+}
+
+/** The `Relevant Files` section (the ledger map; the LLM only when it is empty). */
+function filesSection(coverage: string[], files: string[], llmFiles: string[]): string[] {
+  const host = coverage.length ? coverage : files.slice(0, 6).map((f) => `${f} — read (line ranges unknown)`);
+  return mergeLines(host, host.length ? [] : llmFiles);
+}
+
 /** The sections of the block (the priority drives the drop order). */
 export function sectionsOf(input: BlockSectionsInput): BlockSection[] {
   const files = filesRead(input.sessionId, input.workspaceRoot);
   const findings = workerFindings(input);
-  const coverage = coverageLines(input.sessionId, input.workspaceRoot);
-  const context = importantContextLines(findings, input.summary);
-  const decisions = decisionsLines(input.sessionId, input.workspaceRoot, input.resultText, input.thinking ?? '', input.summary);
+  const coverage = hostCoverage(input.sessionId, input.workspaceRoot);
+  const llm = summarySectionsOf(input.summary);
+  const budgets = input.budgets ?? sectionBudgets(MAX_COMPACTION_CHARS);
+  const decisions = decisionsSection(input, llm, budgets);
+  const context = contextSection(input, findings, llm, budgets);
   return [
-    { title: 'Objective', lines: [objectiveOf(input.task)], priority: 60 },
-    { title: 'Next Move', lines: nextMoveLines(input.isSynthesis), priority: 90 },
-    { title: 'Work State', lines: workStateLines(files, input.toolCalls, findings), priority: 40 },
-    {
-      title: 'Relevant Files',
-      lines: coverage.length ? coverage : files.slice(0, 6).map((f) => `${f} — read (line ranges unknown)`),
-      priority: 75,
-    },
+    { title: 'Objective', lines: mergeLines([hostObjective(input.task)], llm.objective), priority: 60 },
+    { title: 'Next Move', lines: mergeLines(llm.nextMove, hostNextMove(input.isSynthesis)), priority: 90 },
+    { title: 'Work State', lines: mergeLines(hostWorkState(files, input.toolCalls, findings), llmWorkState(llm)), priority: 40 },
+    { title: 'Relevant Files', lines: filesSection(coverage, files, llm.relevantFiles), priority: 75 },
     { title: 'Important Context', lines: context, priority: priorityOf(85, context) },
-    { title: 'Requirements', lines: [input.role ? `${input.role} — stay in scope, cite file:line` : 'cite file:line'], priority: 30 },
+    { title: 'Requirements', lines: mergeLines([hostRequirements(input.role)], llm.requirements), priority: 30 },
     { title: 'Decisions', lines: decisions, priority: priorityOf(95, decisions) },
   ];
 }

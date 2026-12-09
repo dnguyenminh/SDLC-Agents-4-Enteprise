@@ -28,6 +28,7 @@ import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import { buildWorkerCompactionBlock, offloadThinkingToTempKb } from './worker-context-compaction-block.js';
 import { filesRead } from './worker-compaction-block-sections.js';
 import { buildCountedDigest, cacheDigest, cachedDigest } from './worker-compaction-digest.js';
+import { ledgerErrorLines, ledgerEvidenceGaps } from './worker-compaction-context-errors.js';
 import { collectThinkingBlocks } from './worker-compaction-fold-text.js';
 import { writeCompactionMetrics, type CompactionMetrics } from './worker-compaction-metrics.js';
 import { compactionReason, needsCompactionForTurn } from './worker-compaction-trip.js';
@@ -61,23 +62,27 @@ function tripsOf(state: WorkerLoopState): number {
   return needsCompactionForTurn(state) ? 1 : 0;
 }
 
-/** The digest of the CURRENT trip (computed once, then cached). */
+/**
+ * The digest of the CURRENT trip (computed once, then cached).
+ *
+ * SA4E-445 PHẦN 11 (EE6): the prompt knows the files the worker read.
+ * SA4E-445 Vòng 6.2 (HM2): the WHOLE thinking history is FOLDED, not cut,
+ *   and every LLM call of the compaction is counted on the state.
+ * SA4E-445 Vòng 6.2.2 (HM6): the failed tool calls AND the evidence gaps of
+ *   the ledger are facts the next turn must not lose ⇒ the prompt carries them.
+ */
 async function digestFor(
   state: WorkerLoopState, ctx: CompactionContext, trip: number,
 ): Promise<CompactionSummaryResult> {
   const cached = cachedDigest(state, trip);
   if (cached) return cached;
-  // SA4E-445 PHẦN 11 (EE6) — THE DIGEST KNOWS THE FILES:
-  //   the prompt used to say `FILES READ: (none)` on EVERY trip (a hard-coded
-  //   empty list), so the model summarised a context it could not see.
-  // SA4E-445 Vòng 6.2 (HM2): the WHOLE thinking history (the Temp-KB blocks
-  //   + the current one) is FOLDED instead of cut, and every LLM call of the
-  //   compaction is counted on the state (`compactionLlmCalls`).
   const digest = await buildCountedDigest(ctx.llm, {
     thinking: state.lastThinking, task: ctx.task,
     files: filesRead(ctx.sessionId, ctx.workspaceRoot), toolCalls: state.totalTools,
     thinkingBlocks: collectThinkingBlocks(ctx.sessionId, ctx.workspaceRoot),
     nCtx: ctx.nCtx,
+    toolErrors: ledgerErrorLines(ctx.sessionId, ctx.workspaceRoot),
+    evidenceGaps: ledgerEvidenceGaps(ctx.sessionId, ctx.workspaceRoot),
   }, state);
   cacheDigest(state, trip, digest);
   return digest;

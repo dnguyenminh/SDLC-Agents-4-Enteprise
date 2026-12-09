@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-12-09T20:09:26.762Z",
+  "tool": "sm-measure-hm6-blocks.mjs (READ-ONLY — đo block compaction của 1 lượt E2E theo tag)",
+  "runs": [
+    {
+      "tag": "preuat-qwen16k-r12",
+      "coordTabId": "ff90ce18-f3ad-479e-80de-0f61ba580c28",
+      "durationSec": 1334,
+      "workerCount": 12,
+      "transcripts": 11,
+      "blocks": 10,
+      "lengthChars": {
+        "min": 1404,
+        "median": 1616,
+        "max": 1648
+      },
+      "sectionCountHistogram": {
+        "4": 2,
+        "5": 2,
+        "6": 2,
+        "7": 4
+      },
+      "blocksWithAll7Sections": 4,
+      "importantContextWithErrorLines": 1,
+      "perSection": {
+        "Objective": {
+          "emptyPct": 20,
+          "noneYetPct": 0,
+          "medianBullets": 1
+        },
+        "Requirements": {
+          "emptyPct": 60,
+          "noneYetPct": 0,
+          "medianBullets": 0
+        },
+        "Decisions": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 3
+        },
+        "Work State": {
+          "emptyPct": 30,
+          "noneYetPct": 0,
+          "medianBullets": 2
+        },
+        "Next Move": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 1
+        },
+        "Relevant Files": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 3
+        },
+        "Important Context": {
+          "emptyPct": 10,
+          "noneYetPct": 30,
+          "medianBullets": 2
+        }
+      },
+      "headerCtxUsedAvgK": 7.67,
+      "headerCtxWindowAvgK": 16.4,
+      "digestAvgK": 1.39
+    },
+    {
+      "tag": "preuat-qwen16k-r15",
+      "coordTabId": "d9487b76-e141-4533-8f3b-de18b25fbc24",
+      "durationSec": 1073,
+      "workerCount": 11,
+      "transcripts": 12,
+      "blocks": 9,
+      "lengthChars": {
+        "min": 2322,
+        "median": 2797,
+        "max": 3361
+      },
+      "sectionCountHistogram": {
+        "7": 9
+      },
+      "blocksWithAll7Sections": 9,
+      "importantContextWithErrorLines": 3,
+      "perSection": {
+        "Objective": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 2
+        },
+        "Requirements": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 3
+        },
+        "Decisions": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 2
+        },
+        "Work State": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 6
+        },
+        "Next Move": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 2
+        },
+        "Relevant Files": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 3
+        },
+        "Important Context": {
+          "emptyPct": 0,
+          "noneYetPct": 0,
+          "medianBullets": 5
+        }
+      },
+      "headerCtxUsedAvgK": 7.4,
+      "headerCtxWindowAvgK": 16.4,
+      "digestAvgK": 2.68
+    }
+  ],
+  "delta": {
+    "from": "preuat-qwen16k-r12",
+    "to": "preuat-qwen16k-r15",
+    "blocks": [
+      10,
+      9
+    ],
+    "blocksWithAll7Sections": [
+      4,
+      9
+    ],
+    "medianLength": [
+      1616,
+      2797
+    ],
+    "requirementsEmptyPct": [
+      60,
+      0
+    ],
+    "importantContextNoneYetPct": [
+      30,
+      0
+    ]
+  }
+}

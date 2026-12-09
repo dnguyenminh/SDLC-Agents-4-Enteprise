@@ -119,6 +119,13 @@ describe('SA4E-445 vòng 6.2 HM4 — the compactions are SERIALIZED', () => {
   });
 
   it('(HM4-5) the timeout of the digest covers the queue + the generation', () => {
-    expect(DIGEST_TIMEOUT_MS).toBe(35_000);
+    // SA4E-445 Vòng 6.2.2 (HM6 — budget fix): 35.000 → 45.000 → 60.000 ms.
+    // The isolated measurement of the SAME server/model gave a p100 of
+    // 47,8 s ⇒ 45 s was NOT enough. 60.000 ms is the budget of the
+    // GENERATION (NOT a relaxation of a quality gate — these two constants
+    // are NOT gate criteria): the signal is still created INSIDE
+    // `digestCall`, so the timeout still bills only the GENERATION — the
+    // FIFO waiting time is NOT counted.
+    expect(DIGEST_TIMEOUT_MS).toBe(60_000);
   });
 });

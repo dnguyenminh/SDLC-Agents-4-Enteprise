@@ -59,7 +59,14 @@ describe('SA4E-445 P1 — Relevant Files excludes failed ghost reads', () => {
   it('keeps Work State and Relevant Files at the same five successful reads', () => {
     const block = buildWorkerCompactionBlock({ ...input(), summary: undefined });
     expect(block).toContain('Completed: 5 file(s) read');
-    expect(block).not.toContain('src/ghost.ts');
-    expect(block).not.toContain('size unknown; missing: none');
+    // SA4E-445 Vòng 6.2.2 (HM6): the assertion is now SCOPED to the
+    // `Relevant Files` section — the section this test is about. The ghost
+    // read now shows up in `Important Context` (requirement C: the failed
+    // tool calls of the ledger are facts the next turn must not lose).
+    const relevant = block.slice(block.indexOf('Relevant Files'));
+    const relevantSection = relevant.slice(0, relevant.indexOf('Important Context'));
+    expect(relevantSection).not.toContain('src/ghost.ts');
+    expect(relevantSection).not.toContain('size unknown; missing: none');
+    expect(block.slice(block.indexOf('Important Context'))).toContain('src/ghost.ts');
   });
 });

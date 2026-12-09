@@ -17,7 +17,8 @@
  * thinking — the places the worker reasoned about. Those are the facts a
  * next turn must not lose.
  */
-import type { CompactionSummary } from './models/compaction-summary.js';
+import { emptySummary, type CompactionSummary } from './models/compaction-summary.js';
+import { emptySections } from './models/compaction-sections.js';
 
 /** The minimum length of a sentence worth keeping. */
 const MIN_SENTENCE_CHARS = 40;
@@ -97,6 +98,11 @@ function citationsOf(thinking: string): string[] {
 /**
  * The heuristic digest (the fail-open path).
  *
+ * SA4E-445 Vòng 6.2.2 (HM6): the digest carries the SEVEN sections too —
+ * the heuristic fills `decisions` + `importantContext` and leaves the other
+ * buckets empty (MISSING ≠ 0: a bucket the heuristic could not measure is
+ * empty, never a fabricated zero).
+ *
  * @returns The digest — `source: 'heuristic'` — or an empty digest when the
  * thinking holds no conclusion-like sentence at all.
  */
@@ -110,6 +116,9 @@ export function heuristicSummary(thinking: string): CompactionSummary {
     .sort((a, b) => a.index - b.index);
   const decisions = ranked.map((s) => s.text);
   const context = citationsOf(thinking ?? '');
-  if (!decisions.length && !context.length) return { decisions: [], context: [], source: 'none' };
-  return { decisions, context, source: 'heuristic' };
+  if (!decisions.length && !context.length) return emptySummary('none');
+  return {
+    decisions, context, source: 'heuristic',
+    sections: { ...emptySections(), decisions, importantContext: context },
+  };
 }

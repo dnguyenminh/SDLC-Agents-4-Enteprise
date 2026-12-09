@@ -126,7 +126,7 @@ export const MUTATIONS_VONG621 = [
     );`]], T_HM4],
   ['HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it)',
     LLM,
-    [[`export const DIGEST_TIMEOUT_MS = 35_000;`, `export const DIGEST_TIMEOUT_MS = 20_000;`]], T_HM4],
+    [[`export const DIGEST_TIMEOUT_MS = 60_000;`, `export const DIGEST_TIMEOUT_MS = 20_000;`]], T_HM4],
   ['HM4-d the artifact does NOT merge the digest counters (the totals are lost)',
     METRICS,
     [[`    digestLlmSucceeded: base.digestLlmSucceeded + (incoming.digestLlmSucceeded ?? 0),

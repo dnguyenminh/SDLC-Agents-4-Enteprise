@@ -30,7 +30,15 @@
  *
  * The source is recorded in the digest so a reader always knows whether the
  * `Decisions` section was model-written or heuristic-selected.
+ *
+ * SA4E-445 Vòng 6.2.2 (HM6): the digest carries the SEVEN sections of the
+ * frame (`sections`) beside the two flat legacy fields (`decisions` /
+ * `context`) — the flat fields stay so the old fixtures and the old
+ * consumers keep working.
  */
+import { emptySections, type CompactionSections } from './compaction-sections.js';
+
+export { emptySections, type CompactionSections } from './compaction-sections.js';
 
 /** Where the digest came from (the reader must know). */
 export type CompactionSummarySource = 'llm' | 'heuristic' | 'none';
@@ -43,6 +51,13 @@ export interface CompactionSummary {
   context: string[];
   /** Where the digest came from. */
   source: CompactionSummarySource;
+  /**
+   * SA4E-445 Vòng 6.2.2 (HM6): the seven sections of the frame.
+   *
+   * OPTIONAL on purpose: the old fixtures (and the old callers) carry only
+   * the two flat fields — `sectionsOf` fills the gaps.
+   */
+  sections?: CompactionSections;
 }
 
 /** The prefix of the DECISIONS section of the LLM reply. */
@@ -52,85 +67,38 @@ export const SUMMARY_CONTEXT_HEADER = 'IMPORTANT CONTEXT:';
 
 /** An empty digest (the honest "nothing to say" answer). */
 export function emptySummary(source: CompactionSummarySource = 'none'): CompactionSummary {
-  return { decisions: [], context: [], source };
-}
-
-/** Split a reply into its bullet lines (the model may use `-`, `*` or a number). */
-function bulletLines(raw: string): string[] {
-  const out: string[] = [];
-  for (const line of (raw ?? '').split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t) continue;
-    const m = t.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
-    if (m) { out.push(m[1].trim()); continue; }
-    // A section may also hold plain sentences (one per line).
-    out.push(t);
-  }
-  return out.filter((l) => l.length > 0);
+  return { decisions: [], context: [], source, sections: emptySections() };
 }
 
 /**
- * A section header of the reply (`DECISIONS:` / `IMPORTANT CONTEXT:`).
+ * The NINE buckets of a digest — ALWAYS full.
  *
- * SA4E-445 PHẦN 11 (EE9) — THE ORDER-INDEPENDENT PARSE:
- *   the old parser used `indexOf` on both headers, so a reply that put
- *   `IMPORTANT CONTEXT:` FIRST lost the `DECISIONS` body (it was swallowed
- *   by the context slice). The parser now walks the lines and switches the
- *   section on the header it meets — the order does not matter. The header
- *   may also carry markdown (`## DECISIONS`, `**DECISIONS:**`).
+ * A consumer never has to write `summary.sections?.objective ?? []` (the
+ * scattered `?.` + `?? []` is how a missing section became `undefined` in a
+ * consumer). A missing section is an EMPTY array; a digest that carries no
+ * `sections` at all falls back to the two flat legacy fields.
  *
- * SA4E-445 PHẦN 12 (FF4) — A SENTENCE IS NOT A HEADER:
- *   the colon was OPTIONAL and the trailing text was captured, so a plain
- *   sentence of the `IMPORTANT CONTEXT` section ("Decisions in src/a.ts:10
- *   are not persisted.") matched the header, jumped BACK to the `decisions`
- *   section and truncated the sentence ("in src/a.ts:10 are not persisted.").
- *   A header now either ends the line or carries its text after a colon.
+ * @param summary - The digest (undefined ⇒ the empty frame).
+ * @returns The nine buckets (never `undefined`).
  */
-const SECTION_HEADER_RE = /^\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(DECISIONS|IMPORTANT CONTEXT)\s*(?::\s*(?:\*\*)?\s*(.*)|(?:\*\*)?\s*)$/i;
-
-/** The two buckets the parser fills (the sections of the digest). */
-interface SummaryBuckets {
-  decisions: string[];
-  context: string[];
-  preamble: string[];
-  section: 'decisions' | 'context' | undefined;
+export function sectionsOf(summary?: CompactionSummary): CompactionSections {
+  const s = summary?.sections;
+  return {
+    objective: s?.objective ?? [],
+    requirements: s?.requirements ?? [],
+    decisions: s?.decisions ?? summary?.decisions ?? [],
+    completed: s?.completed ?? [],
+    active: s?.active ?? [],
+    blocked: s?.blocked ?? [],
+    nextMove: s?.nextMove ?? [],
+    relevantFiles: s?.relevantFiles ?? [],
+    importantContext: s?.importantContext ?? summary?.context ?? [],
+  };
 }
 
-/** The bucket a line belongs to (the section it was written under). */
-function bucketOf(state: SummaryBuckets): string[] {
-  if (state.section === 'decisions') return state.decisions;
-  if (state.section === 'context') return state.context;
-  return state.preamble;
+/** True when the digest carries NOTHING (an empty answer is not a digest). */
+export function isEmptySections(sections: CompactionSections): boolean {
+  return Object.values(sections).every((items) => items.length === 0);
 }
 
-/**
- * Parse the LLM reply into the two digest sections.
- *
- * The reply format is FIXED (the prompt asks for it):
- *
- *     DECISIONS:
- *     - <one conclusion per line>
- *     IMPORTANT CONTEXT:
- *     - <one fact per line>
- *
- * A reply without the headers is still parsed (the whole reply becomes the
- * decisions) — a slightly-off format must not lose the content.
- */
-export function parseCompactionSummary(raw: string): { decisions: string[]; context: string[] } {
-  const text = (raw ?? '').trim();
-  if (!text) return { decisions: [], context: [] };
-  const state: SummaryBuckets = { decisions: [], context: [], preamble: [], section: undefined };
-  for (const line of text.split(/\r?\n/)) {
-    const header = line.match(SECTION_HEADER_RE);
-    if (header) {
-      state.section = header[1]!.toUpperCase() === 'DECISIONS' ? 'decisions' : 'context';
-      if (header[2]?.trim()) bucketOf(state).push(header[2].trim());
-      continue;
-    }
-    const t = line.trim();
-    if (t) bucketOf(state).push(...bulletLines(t));
-  }
-  // No header at all — the whole reply is the decisions (the old behaviour).
-  if (!state.section) return { decisions: state.preamble, context: [] };
-  return { decisions: state.decisions, context: state.context };
-}
+export { parseCompactionSummary } from './compaction-summary-parse.js';

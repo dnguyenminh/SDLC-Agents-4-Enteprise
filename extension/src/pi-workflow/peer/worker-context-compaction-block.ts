@@ -32,13 +32,21 @@
  *   - the header reports the REAL context counter and the REAL digest size;
  *   - the assembly drops WHOLE items when the budget is tight.
  *
+ * SA4E-445 Vòng 6.2.2 (HM6) — THE BUDGET IS DERIVED, NOT HARD-CODED:
+ *   the cap was a fixed 1.600 chars (the live blocks measured a median of
+ *   1.422 and a max of 1.638 ⇒ the block was squeezed). The budget now
+ *   comes from the REAL context window (`compactionBlockBudget`) and the
+ *   shares of the sections come from `sectionBudgets`.
+ *
  * (The SECTIONS live in worker-compaction-block-sections.ts — the block
  * BUILDER lives here, the TRIP publisher lives in the facade.)
  */
 import { packSections } from './worker-compaction-block-content.js';
-import { sectionsOf } from './worker-compaction-block-sections.js';
+import { sectionsOf, type BlockSectionsInput } from './worker-compaction-block-sections.js';
+import {
+  COMPACTION_HEADER_RESERVE_CHARS, compactionBlockBudget, sectionBudgets,
+} from './worker-compaction-block-budget.js';
 import { getOrCreateTempKbStore } from '../session-host/temp-kb-compaction-store.js';
-import type { CompactionSummary } from './models/compaction-summary.js';
 
 /** The header of one compaction block (the REAL context + the digest size). */
 export function compactionHeader(contextTokens?: number, contextWindow?: number, digestChars = 0): string {
@@ -48,35 +56,26 @@ export function compactionHeader(contextTokens?: number, contextWindow?: number,
   return `----------------------Compaction· ${used}/${window} ctx · ${size} digest----------------------`;
 }
 
-/** The hard cap of the digest (chars) — it competes with the context it frees. */
-export const MAX_COMPACTION_CHARS = 1600;
+/**
+ * The hard cap of the digest (chars) — it competes with the context it frees.
+ *
+ * SA4E-445 Vòng 6.2.2 (HM6): the value moved to the budget module (4.000,
+ * derived from the REAL context window) — the export stays HERE because the
+ * historical import path (`worker-context-compaction.ts`) re-exports it.
+ */
+export { MAX_COMPACTION_CHARS } from './worker-compaction-block-budget.js';
 
 /** The input of the compaction block. */
-export interface WorkerCompactionInput {
-  task?: string;
-  role?: string;
-  sessionId: string;
-  workspaceRoot: string;
-  parentTabId?: string;
-  resultText: string;
-  toolCalls: number;
-  thinking?: string;
-  isSynthesis?: boolean;
-  /** The digest (LLM or heuristic) of the current trip. */
-  summary?: CompactionSummary;
-  /** The REAL context counter of the worker tab (the header). */
-  contextTokens?: number;
-  /** The REAL context window of the worker tab (the header). */
-  contextWindow?: number;
-}
+export type WorkerCompactionInput = BlockSectionsInput;
 
-/** Build the structured compaction block (<= MAX_COMPACTION_CHARS, item boundaries). */
+/** Build the structured compaction block (<= the derived budget, item boundaries). */
 export function buildWorkerCompactionBlock(input: WorkerCompactionInput): string {
-  const sections = sectionsOf(input);
-  const body = packSections(sections, MAX_COMPACTION_CHARS - 120);
+  const budget = compactionBlockBudget(input.contextWindow);
+  const sections = sectionsOf({ ...input, budgets: sectionBudgets(budget) });
+  const body = packSections(sections, budget - COMPACTION_HEADER_RESERVE_CHARS);
   const header = compactionHeader(input.contextTokens, input.contextWindow, body.length);
-  const overflow = header.length + 1 + body.length - MAX_COMPACTION_CHARS;
-  const finalBody = overflow > 0 ? packSections(sections, MAX_COMPACTION_CHARS - header.length - 1) : body;
+  const overflow = header.length + 1 + body.length - budget;
+  const finalBody = overflow > 0 ? packSections(sections, budget - header.length - 1) : body;
   return `${compactionHeader(input.contextTokens, input.contextWindow, finalBody.length)}\n${finalBody}`;
 }
 

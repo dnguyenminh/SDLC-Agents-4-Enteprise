@@ -22,11 +22,21 @@
 import type { WorkerConclusion } from './models/worker-conclusion.js';
 import type { ConclusionVerdict } from './worker-conclusion-verify.js';
 import type { VerifiedFindingRecord } from './models/structured-finding.js';
+import { MAX_COMPACTION_CHARS, sectionBudgets } from './worker-compaction-block-budget.js';
+
+/**
+ * The default budgets of the sections (the block budget of the default window).
+ *
+ * SA4E-445 Vòng 6.2.2 (HM6): the two constants come from `sectionBudgets` —
+ * they are the shares of the block budget (4.000 chars ⇒ Decisions 1.000,
+ * Important Context 800), never a second hard-coded number.
+ */
+const DEFAULT_SECTION_BUDGETS = sectionBudgets(MAX_COMPACTION_CHARS);
 
 /** The budget of the `Decisions` section (chars). */
-export const MAX_DECISIONS_CHARS = 600;
+export const MAX_DECISIONS_CHARS = DEFAULT_SECTION_BUDGETS['Decisions'] ?? 1000;
 /** The budget of the `Important Context` section (chars). */
-export const MAX_IMPORTANT_CONTEXT_CHARS = 400;
+export const MAX_IMPORTANT_CONTEXT_CHARS = DEFAULT_SECTION_BUDGETS['Important Context'] ?? 800;
 /** The budget of ONE rendered conclusion line (chars). */
 export const MAX_CONCLUSION_LINE_CHARS = 180;
 
@@ -86,14 +96,18 @@ export function importantContextLines(findings: readonly VerifiedFindingRecord[]
 }
 
 /** The `Decisions` section of the block (the worker's OWN conclusions). */
-export function buildDecisionsSection(verdicts: readonly ConclusionVerdict[]): string {
-  const lines = packLines(decisionLines(verdicts), MAX_DECISIONS_CHARS);
+export function buildDecisionsSection(
+  verdicts: readonly ConclusionVerdict[], budget: number = MAX_DECISIONS_CHARS,
+): string {
+  const lines = packLines(decisionLines(verdicts), budget);
   return lines.length ? lines.join('\n') : '(none yet)';
 }
 
 /** The `Important Context` section of the block (the host-verified findings). */
-export function buildImportantContextSection(findings: readonly VerifiedFindingRecord[]): string {
-  const lines = packLines(importantContextLines(findings), MAX_IMPORTANT_CONTEXT_CHARS);
+export function buildImportantContextSection(
+  findings: readonly VerifiedFindingRecord[], budget: number = MAX_IMPORTANT_CONTEXT_CHARS,
+): string {
+  const lines = packLines(importantContextLines(findings), budget);
   return lines.length ? lines.join('\n') : '(none yet)';
 }
 

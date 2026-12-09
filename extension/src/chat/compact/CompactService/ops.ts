@@ -7,6 +7,7 @@
 import type { CompactMethod, CompactResult } from '../types';
 import type { ChatMessage } from '../types';
 import { MAX_SUMMARY_RATIO } from './contracts';
+import { compactionSectionSkeleton } from '../../../shared/compaction-sections.js';
 
 /**
  * SA4E-445 — LLM summarization prompt (SEC-01 fence).
@@ -15,6 +16,10 @@ import { MAX_SUMMARY_RATIO } from './contracts';
  * Work State (Completed / Active / Blocked) / Next Move / Relevant Files /
  * Important Context. Wraps history in XML tags to resist indirect prompt
  * injection.
+ *
+ * SA4E-445 Vòng 6.2.2 (HM6): the frame comes from the ONE shared source
+ * (`shared/compaction-sections.ts`) — the output is byte-identical to the
+ * hand-written skeleton it replaces.
  */
 export function buildSummarizationPromptText(serializedHistory: string): string {
   return [
@@ -22,25 +27,7 @@ export function buildSummarizationPromptText(serializedHistory: string): string 
     'Summarize the conversation below into a STRUCTURED HANDOFF using EXACTLY',
     'this markdown structure (keep section headers verbatim):',
     '',
-    '## Objective',
-    '- (what the user ultimately wants)',
-    '## Requirements',
-    '- (constraints the user stated: must / never / required / avoid)',
-    '## Decisions',
-    '- (choices made: decided / chose / will use)',
-    '## Work State',
-    '### Completed',
-    '- (work already finished)',
-    '### Active',
-    '- (work in flight / current task)',
-    '### Blocked',
-    '- (blockers / errors, or "(none)")',
-    '## Next Move',
-    '- (concrete next step)',
-    '## Relevant Files',
-    '- (file paths referenced)',
-    '## Important Context',
-    '- (critical facts, errors, decisions)',
+    ...compactionSectionSkeleton(),
     '',
     'PRESERVE: file paths, technical decisions, error root causes, open tasks, critical snippets.',
     'DO NOT INCLUDE: Secrets, API keys, tokens, passwords, redundant greetings.',

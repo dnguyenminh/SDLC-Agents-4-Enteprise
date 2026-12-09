@@ -1,0 +1,58 @@
+=== SA4E-445 Vòng 6.2.2 (HM6 — DEEP COMPACT CONTEXT) mutation proof ===
+--- target: src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts ---
+--- the runs: node node_modules/vitest/vitest.mjs run --retry=0 (cwd=extension, pool=forks) ---
+--- the verdict is TARGET-SCOPED: the failed test must NAME the target AC ---
+--- mutations: 10 (one per acceptance criterion) ---
+--- M1 | the hard cap of the block 4000 → 1600 (the old squeeze) | targetAC=(AC-12) ---
+M1 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M1 | MUTATED=FAIL(expected) | targetAC=(AC-12) | failed=2 | named=yes | failedTests=(AC-1) the budget follows the REAL context window ; (AC-12) a rich block is LONGER than the old 1.600 cap and fits the budget | exit=1
+M1 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-block-budget.ts | before=443F173B2D45FC79D3AE12FA3F010B8908CC01A1646CB33686267E6A4E62E484 | after=443F173B2D45FC79D3AE12FA3F010B8908CC01A1646CB33686267E6A4E62E484
+M1 | PROVEN
+--- M2 | the budget stops following the REAL context window | targetAC=(AC-1) ---
+M2 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M2 | MUTATED=FAIL(expected) | targetAC=(AC-1) | failed=1 | named=yes | failedTests=(AC-1) the budget follows the REAL context window | exit=1
+M2 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-block-budget.ts | before=443F173B2D45FC79D3AE12FA3F010B8908CC01A1646CB33686267E6A4E62E484 | after=443F173B2D45FC79D3AE12FA3F010B8908CC01A1646CB33686267E6A4E62E484
+M2 | PROVEN
+--- M3 | the weights are inverted (Requirements > Decisions) | targetAC=(AC-2) ---
+M3 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M3 | MUTATED=FAIL(expected) | targetAC=(AC-2) | failed=1 | named=yes | failedTests=(AC-2) the seven sections share the budget by their weight | exit=1
+M3 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-block-budget.ts | before=443F173B2D45FC79D3AE12FA3F010B8908CC01A1646CB33686267E6A4E62E484 | after=443F173B2D45FC79D3AE12FA3F010B8908CC01A1646CB33686267E6A4E62E484
+M3 | PROVEN
+--- M4 | the LLM REPLACES the host line of the Objective | targetAC=(AC-9) ---
+M4 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M4 | MUTATED=FAIL(expected) | targetAC=(AC-9) | failed=1 | named=yes | failedTests=(AC-9) the LLM lines are APPENDED and the Next Move contract is LAST | exit=1
+M4 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-block-sections.ts | before=470A78471FC3B331799AD706355A47D7C24DF03AFAA0D0FB00978AE2C465937A | after=470A78471FC3B331799AD706355A47D7C24DF03AFAA0D0FB00978AE2C465937A
+M4 | PROVEN
+--- M5 | the Next Move host contract is no longer LAST | targetAC=(AC-9) ---
+M5 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M5 | MUTATED=FAIL(expected) | targetAC=(AC-9) | failed=1 | named=yes | failedTests=(AC-9) the LLM lines are APPENDED and the Next Move contract is LAST | exit=1
+M5 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-block-sections.ts | before=470A78471FC3B331799AD706355A47D7C24DF03AFAA0D0FB00978AE2C465937A | after=470A78471FC3B331799AD706355A47D7C24DF03AFAA0D0FB00978AE2C465937A
+M5 | PROVEN
+--- M6 | the parser loses the Work State buckets | targetAC=(AC-3) ---
+M6 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M6 | MUTATED=FAIL(expected) | targetAC=(AC-3) | failed=1 | named=yes | failedTests=(AC-3) reads the NEW 7-section frame (with the Work State buckets) | exit=1
+M6 | RESTORED=byte-exact | extension/src/pi-workflow/peer/models/compaction-summary-headers.ts | before=F68F5EB15684CE7859A33C8A776D3DEF20A81901F2EF8DF394F684C6166375E7 | after=F68F5EB15684CE7859A33C8A776D3DEF20A81901F2EF8DF394F684C6166375E7
+M6 | PROVEN
+--- M7 | the parser depends on the ORDER of the legacy headers | targetAC=(AC-4) ---
+M7 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M7 | MUTATED=FAIL(expected) | targetAC=(AC-4) | failed=2 | named=yes | failedTests=(AC-4) does NOT depend on the order of the headers ; (AC-6) a plain sentence is NOT a header (the FF4 fix survives) | exit=1
+M7 | RESTORED=byte-exact | extension/src/pi-workflow/peer/models/compaction-summary-parse.ts | before=39B7EB334EE2A36F1585451D9C1B3640C24CADF12A7C1361CDBAC2867E6E74C4 | after=39B7EB334EE2A36F1585451D9C1B3640C24CADF12A7C1361CDBAC2867E6E74C4
+M7 | PROVEN
+--- M8 | the ledger error lines are never read | targetAC=(AC-10) ---
+M8 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M8 | MUTATED=FAIL(expected) | targetAC=(AC-10) | failed=2 | named=yes | failedTests=(AC-10) the failed tool calls of the ledger reach the block ; (AC-11) the error lines are capped (5 lines / 400 chars) and deduped | exit=1
+M8 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-context-errors.ts | before=B70D3E2D3E0CBD309391DB563DA9262107FA2315A3E4D74E44238CEAF953FAA0 | after=B70D3E2D3E0CBD309391DB563DA9262107FA2315A3E4D74E44238CEAF953FAA0
+M8 | PROVEN
+--- M9 | the digest prompt stops at the 2-section format | targetAC=(AC-7) ---
+M9 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M9 | MUTATED=FAIL(expected) | targetAC=(AC-7) | failed=1 | named=yes | failedTests=(AC-7) the digest prompt carries the SHARED skeleton (no copy) | exit=1
+M9 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-compaction-digest-sections.ts | before=0AEE840CE04EA27A3B9E348F2437680CC42E7A526A0C941F7FD3002D5F00CC67 | after=0AEE840CE04EA27A3B9E348F2437680CC42E7A526A0C941F7FD3002D5F00CC67
+M9 | PROVEN
+--- M10 | a missing section leaks undefined | targetAC=(AC-15) ---
+M10 | CONTROL(unmutated)=PASS | target=src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts | tests=15 | failed=0 | exit=0
+M10 | MUTATED=FAIL(expected) | targetAC=(AC-15) | failed=2 | named=yes | failedTests=(AC-10) the failed tool calls of the ledger reach the block ; (AC-15) sectionsOf ALWAYS returns the nine buckets | exit=1
+M10 | RESTORED=byte-exact | extension/src/pi-workflow/peer/models/compaction-summary.ts | before=A4AD15A81576554B858D4223EABFA5198B3B8EFE4CADF36F244AAFE5F1290ADC | after=A4AD15A81576554B858D4223EABFA5198B3B8EFE4CADF36F244AAFE5F1290ADC
+M10 | PROVEN
+10/10 PROVEN
+--- residue verify: CLEAN (0 residue) ---
+EXITCODE=0

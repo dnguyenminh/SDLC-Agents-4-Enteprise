@@ -55,7 +55,7 @@ PROVEN | HM4-b the FIFO queue is gone (the compactions run at the same time agai
 RESTORED=byte-exact | HM4-b the FIFO queue is gone (the compactions run at the same time again) | before=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E | after=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E
 CONTROL(unmutated)=PASS | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | attempt=1 | Tests 8 passed (8)
 PROVEN | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
-RESTORED=byte-exact | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | before=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869 | after=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869
+RESTORED=byte-exact | HM4-c the timeout of the digest is back to 20.000 ms (the queue kills it) | before=096967FCEE484EEF41013DA81295D48E6AA1607DED2A3E434CA1567F73551EC8 | after=096967FCEE484EEF41013DA81295D48E6AA1607DED2A3E434CA1567F73551EC8
 CONTROL(unmutated)=PASS | HM4-d the artifact does NOT merge the digest counters (the totals are lost) | attempt=1 | Tests 8 passed (8)
 PROVEN | HM4-d the artifact does NOT merge the digest counters (the totals are lost) | exit=1 | Tests 2 failed | 6 passed (8) | restored=true
 RESTORED=byte-exact | HM4-d the artifact does NOT merge the digest counters (the totals are lost) | before=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D | after=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D
@@ -72,7 +72,7 @@ OK   | extension/src/pi-workflow/peer/report-unknown-kb-ids.ts | before=8C6A7CAA
 OK   | extension/src/pi-workflow/session-host/report-write-guard.ts | before=20DF4ED9795D43BA4D7DF53DB168F11E5F5C3B1EA11ABC89D09DF01E971E73B7 | after=20DF4ED9795D43BA4D7DF53DB168F11E5F5C3B1EA11ABC89D09DF01E971E73B7
 OK   | extension/src/pi-workflow/peer/report-missing-bare-files.ts | before=4201903997F9D0FD4A5755B159486AA420CB0AD9479C4A03877F36FC3C7A0063 | after=4201903997F9D0FD4A5755B159486AA420CB0AD9479C4A03877F36FC3C7A0063
 OK   | extension/src/pi-workflow/peer/worker-compaction-digest.ts | before=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E | after=9B8056834B3F6076854051AF6B42321E4AB501F92B7E318C8383862EFE822B8E
-OK   | extension/src/pi-workflow/peer/worker-compaction-llm.ts | before=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869 | after=48A07DA8CB88D921FD23FB4FD16008073670E9AE02880D7B222595B50A6D4869
+OK   | extension/src/pi-workflow/peer/worker-compaction-llm.ts | before=096967FCEE484EEF41013DA81295D48E6AA1607DED2A3E434CA1567F73551EC8 | after=096967FCEE484EEF41013DA81295D48E6AA1607DED2A3E434CA1567F73551EC8
 OK   | extension/src/pi-workflow/peer/worker-compaction-metrics.ts | before=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D | after=D50443AE460C8C4DBACE73CB480A0D261105530304991ACA0BCCB0100C82CD6D
 --- residue verify: CLEAN (0 residue) ---
 --- round-6.2.1 mutation proof (HM1 false positives, HM2 rolling fold, HM3 sanitizer, HM4 metrics + contention, HM5 citation regex backtracking): 20/20 PROVEN ---
