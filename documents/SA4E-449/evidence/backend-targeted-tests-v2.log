@@ -1,0 +1,66 @@
+
+ RUN  v4.1.12 C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/backend
+
+{"level":30,"time":1796912365933,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"resolve-engine-adapter","msg":"[engine-adapter] Active engine: sqlite — using SqliteWasmAdapter"}
+{"level":50,"time":1796912366175,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1796912366178,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":30,"time":1796912366218,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1796912366229,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1796912366230,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e-test-0FMEh3\\.code-intel\\index.db"}
+{"level":30,"time":1796912366282,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"resolve-engine-adapter","msg":"[engine-adapter] Active engine: sqlite — using SqliteWasmAdapter"}
+{"level":50,"time":1796912366230,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1796912366288,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema up to date"}
+{"level":50,"time":1796912366179,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1796912366179,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1796912366195,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1796912366197,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1796912366197,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1796912366197,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1796912366198,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1796912366198,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1796912366209,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1796912366281,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1796912366288,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e-test-0FMEh3\\.code-intel\\index.db"}
+{"level":50,"time":1796912366295,"pid":42672,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1796912366910,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1796912366917,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":30,"time":1796912366940,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1796912366950,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1796912366951,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\ksa-mem-test-NFge3u\\index.db"}
+{"level":50,"time":1796912366951,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1796912366918,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1796912366918,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1796912366926,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1796912366927,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1796912366927,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1796912366927,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1796912366927,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1796912366927,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1796912366934,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1796912366963,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1796912366970,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1796912366971,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":30,"time":1796912366987,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1796912366992,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1796912367003,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"sync-code","service":"epoch","epochId":"epoch-sync-1796912367002","scope":"CODE_SYNC","affected":0,"msg":"Epoch triggered"}
+{"level":50,"time":1796912366992,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\ksa-mem-test-V6ESpE\\index.db"}
+{"level":50,"time":1796912366992,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1796912366972,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1796912366972,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1796912366979,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1796912366980,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1796912366980,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1796912366980,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1796912366980,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1796912366980,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1796912366984,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1796912367014,"pid":28488,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1796912370633,"pid":9904,"hostname":"WIN-LK2TQOOAELR","name":"admin-db","engine":"sqlite","msg":"[admin] SQLite (wasm) adapter connected and ready"}
+{"level":30,"time":1796912370698,"pid":9904,"hostname":"WIN-LK2TQOOAELR","name":"sync-code","service":"epoch","epochId":"epoch-sync-1796912370698","scope":"CODE_SYNC","affected":0,"msg":"Epoch triggered"}
+{"level":40,"time":1796912371859,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"checksum-service","err":{"type":"DatabaseNotConnectedError","message":"Database connection is not available","stack":"DatabaseNotConnectedError: Database connection is not available\n    at translateError (C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/backend/src/database/errors/RepositoryError.ts:57:14)\n    at FileChecksumRepository.loadAll (C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/backend/src/database/repositories/FileChecksumRepository.ts:34:13)\n    at async ChecksumService.preloadChecksums (C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/backend/src/engine/indexer/checksum-service.ts:25:14)\n    at async runFullIndex (C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/backend/src/engine/indexer/indexer-run-full.ts:59:25)\n    at async C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/backend/tests/integration/sa4e-449-indexer-status.it.test.ts:101:5\n    at async file:///C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20","name":"DatabaseNotConnectedError"},"userId":"it-user","projectId":"sa4e-449-it","msg":"[checksum] preload failed, falling back to full processing"}
+
+ Test Files  5 passed (5)
+      Tests  16 passed (16)
+   Start at  21:19:11
+   Duration  20.93s (transform 6.40s, setup 115ms, import 18.63s, tests 761ms, environment 0ms)
+

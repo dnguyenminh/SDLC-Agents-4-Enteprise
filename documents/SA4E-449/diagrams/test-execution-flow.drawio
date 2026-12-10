@@ -1,0 +1,165 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Title -->
+    <mxCell id="title" value="Test Execution Flow — SA4E-449" style="text;html=1;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+      <mxGeometry x="50" y="20" width="1000" height="40" as="geometry"/>
+    </mxCell>
+    <!-- Swimlanes -->
+    <mxCell id="lane_pbt" value="PBT" style="swimlane;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=top;strokeColor=#4CAF50;fillColor=#E8F5E9;fontColor=#2E7D32;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="50" y="80" width="180" height="600" as="geometry"/>
+    </mxCell>
+    <mxCell id="lane_ut" value="UT" style="swimlane;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=top;strokeColor=#2196F3;fillColor=#E3F2FD;fontColor=#1565C0;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="230" y="80" width="180" height="600" as="geometry"/>
+    </mxCell>
+    <mxCell id="lane_it" value="IT" style="swimlane;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=top;strokeColor=#FF9800;fillColor=#FFF3E0;fontColor=#E65100;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="410" y="80" width="180" height="600" as="geometry"/>
+    </mxCell>
+    <mxCell id="lane_e2eapi" value="E2E-API" style="swimlane;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=top;strokeColor=#9C27B0;fillColor=#F3E5F5;fontColor=#7B1FA2;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="590" y="80" width="180" height="600" as="geometry"/>
+    </mxCell>
+    <mxCell id="lane_e2eui" value="E2E-UI" style="swimlane;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=top;strokeColor=#E91E63;fillColor=#FCE4EC;fontColor=#C62828;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="770" y="80" width="180" height="600" as="geometry"/>
+    </mxCell>
+    <mxCell id="lane_sit" value="SIT" style="swimlane;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=top;strokeColor=#795548;fillColor=#EFEBE9;fontColor=#5D4037;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="950" y="80" width="180" height="600" as="geometry"/>
+    </mxCell>
+    <!-- PBT Flow -->
+    <mxCell id="pbt_start" value="Start: Code compiles&#10;fast-check available" style="ellipse;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#4CAF50;fillColor=#C8E6C9;" vertex="1" parent="1">
+      <mxGeometry x="70" y="120" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_props" value="Run property tests:&#10;• State machine transitions&#10;• Checksum validation&#10;• Retry logic invariants&#10;• Polling timeout boundaries" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#4CAF50;fillColor=#FFFFFF;" vertex="1" parent="1">
+      <mxGeometry x="70" y="190" width="140" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_gate" value="All properties pass?" style="rhombus;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#4CAF50;fillColor=#FFF9C4;" vertex="1" parent="1">
+      <mxGeometry x="70" y="330" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_pass" value="✅ PBT PASS&#10;→ Next Level" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#4CAF50;fillColor=#C8E6C9;" vertex="1" parent="1">
+      <mxGeometry x="70" y="410" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_fail" value="❌ PBT FAIL&#10;→ Fix &amp; Re-run" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#F44336;fillColor=#FFCDD2;" vertex="1" parent="1">
+      <mxGeometry x="70" y="480" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <!-- UT Flow -->
+    <mxCell id="ut_start" value="Start: Deps installed&#10;Test infra ready" style="ellipse;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#2196F3;fillColor=#BBDEFB;" vertex="1" parent="1">
+      <mxGeometry x="250" y="120" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_files" value="Run unit tests:&#10;• FileStatusRepository&#10;• ChecksumService&#10;• pollIndexProgress&#10;• syncCodeSymbols&#10;• SyncCodeDispatcher" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#2196F3;fillColor=#FFFFFF;" vertex="1" parent="1">
+      <mxGeometry x="250" y="190" width="140" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_cov" value="Coverage ≥ 90%&#10;on new code?" style="rhombus;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#2196F3;fillColor=#FFF9C4;" vertex="1" parent="1">
+      <mxGeometry x="250" y="330" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_pass" value="✅ UT PASS&#10;→ Next Level" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#2196F3;fillColor=#BBDEFB;" vertex="1" parent="1">
+      <mxGeometry x="250" y="410" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_fail" value="❌ UT FAIL&#10;→ Fix &amp; Re-run" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#F44336;fillColor=#FFCDD2;" vertex="1" parent="1">
+      <mxGeometry x="250" y="480" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <!-- IT Flow -->
+    <mxCell id="it_start" value="Start: Backend builds&#10;SQLite test DB" style="ellipse;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#FF9800;fillColor=#FFE0B2;" vertex="1" parent="1">
+      <mxGeometry x="430" y="120" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_tests" value="Run integration tests:&#10;• API contracts (6 endpoints)&#10;• DB operations (CRUD)&#10;• FileStatusRepository&#10;• Migration 011 apply/rollback&#10;• MCP tool calls" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#FF9800;fillColor=#FFFFFF;" vertex="1" parent="1">
+      <mxGeometry x="430" y="190" width="140" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_gate" value="All API tests pass?&#10;DB ops verified?" style="rhombus;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#FF9800;fillColor=#FFF9C4;" vertex="1" parent="1">
+      <mxGeometry x="430" y="330" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_pass" value="✅ IT PASS&#10;→ Next Level" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#FF9800;fillColor=#FFE0B2;" vertex="1" parent="1">
+      <mxGeometry x="430" y="410" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_fail" value="❌ IT FAIL&#10;→ Fix &amp; Re-run" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#F44336;fillColor=#FFCDD2;" vertex="1" parent="1">
+      <mxGeometry x="430" y="480" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <!-- E2E-API Flow -->
+    <mxCell id="e2eapi_start" value="Start: Server on :3000&#10;Test user exists" style="ellipse;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#9C27B0;fillColor=#E1BEE7;" vertex="1" parent="1">
+      <mxGeometry x="610" y="120" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eapi_tests" value="Run E2E-API tests:&#10;• Full indexing pipeline&#10;• Polling + sync flow&#10;• 36 file fix verification&#10;• Security endpoints (SEC-01..12)&#10;• Rate limiting" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#9C27B0;fillColor=#FFFFFF;" vertex="1" parent="1">
+      <mxGeometry x="610" y="190" width="140" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eapi_gate" value="All endpoints pass?&#10;MCP tools respond?" style="rhombus;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#9C27B0;fillColor=#FFF9C4;" vertex="1" parent="1">
+      <mxGeometry x="610" y="330" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eapi_pass" value="✅ E2E-API PASS&#10;→ Next Level" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#9C27B0;fillColor=#E1BEE7;" vertex="1" parent="1">
+      <mxGeometry x="610" y="410" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eapi_fail" value="❌ E2E-API FAIL&#10;→ Fix &amp; Re-run" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#F44336;fillColor=#FFCDD2;" vertex="1" parent="1">
+      <mxGeometry x="610" y="480" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <!-- E2E-UI Flow -->
+    <mxCell id="e2eui_start" value="Start: Extension loads&#10;Playwright ready" style="ellipse;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#E91E63;fillColor=#F8BBD0;" vertex="1" parent="1">
+      <mxGeometry x="790" y="120" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eui_tests" value="Run E2E-UI tests:&#10;• Output panel status emojis&#10;• Summary line display&#10;• Timeout/error messages&#10;• Manual sync trigger&#10;• Reload recovery" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#E91E63;fillColor=#FFFFFF;" vertex="1" parent="1">
+      <mxGeometry x="790" y="190" width="140" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eui_gate" value="UI flows pass?&#10;No visual regressions?" style="rhombus;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#E91E63;fillColor=#FFF9C4;" vertex="1" parent="1">
+      <mxGeometry x="790" y="330" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eui_pass" value="✅ E2E-UI PASS&#10;→ Next Level" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#E91E63;fillColor=#F8BBD0;" vertex="1" parent="1">
+      <mxGeometry x="790" y="410" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eui_fail" value="❌ E2E-UI FAIL&#10;→ Fix &amp; Re-run" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#F44336;fillColor=#FFCDD2;" vertex="1" parent="1">
+      <mxGeometry x="790" y="480" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <!-- SIT Flow -->
+    <mxCell id="sit_start" value="Start: All auto levels passed&#10;Test env stable" style="ellipse;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#795548;fillColor=#D7CCC8;" vertex="1" parent="1">
+      <mxGeometry x="970" y="120" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_tests" value="Manual SIT execution:&#10;• Exploratory testing&#10;• Complex UX flows&#10;• Visual/timing verification&#10;• Edge cases not automatable&#10;• Large workspace (5000+ files)" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#795548;fillColor=#FFFFFF;" vertex="1" parent="1">
+      <mxGeometry x="970" y="190" width="140" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_gate" value="No Critical/Major&#10;defects open?" style="rhombus;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#795548;fillColor=#FFF9C4;" vertex="1" parent="1">
+      <mxGeometry x="970" y="330" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_pass" value="✅ SIT PASS&#10;→ UAT Ready" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#795548;fillColor=#D7CCC8;" vertex="1" parent="1">
+      <mxGeometry x="970" y="410" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_fail" value="❌ SIT FAIL&#10;→ Defect fix cycle" style="rounded=1;html=1;fontSize=10;align=center;verticalAlign=middle;strokeColor=#F44336;fillColor=#FFCDD2;" vertex="1" parent="1">
+      <mxGeometry x="970" y="480" width="140" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Cross-level arrows -->
+    <mxCell id="arrow_pbt_ut" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#4CAF50;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="pbt_pass" target="ut_start">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_ut_it" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2196F3;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="ut_pass" target="it_start">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_it_e2eapi" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#FF9800;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="it_pass" target="e2eapi_start">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_e2eapi_e2eui" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9C27B0;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="e2eapi_pass" target="e2eui_start">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_e2eui_sit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E91E63;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="e2eui_pass" target="sit_start">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <!-- Feedback loops -->
+    <mxCell id="arrow_ut_pbt" value="Fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#F44336;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="ut_fail" target="pbt_props">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_it_ut" value="Fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#F44336;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="it_fail" target="ut_files">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_e2eapi_it" value="Fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#F44336;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="e2eapi_fail" target="it_tests">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_e2eui_e2eapi" value="Fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#F44336;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="e2eui_fail" target="e2eapi_tests">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="arrow_sit_e2eui" value="Fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#F44336;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="sit_fail" target="e2eui_tests">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <!-- Final Outcome -->
+    <mxCell id="final_pass" value="🎉 ALL LEVELS PASSED&#10;Ready for UAT / Go-Live" style="rounded=1;html=1;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;strokeColor=#4CAF50;fillColor=#C8E6C9;strokeWidth=2;" vertex="1" parent="1">
+      <mxGeometry x="50" y="550" width="1080" height="60" as="geometry"/>
+    </mxCell>
+    <!-- Entry/Exit Criteria Box -->
+    <mxCell id="criteria" value="ENTRY / EXIT CRITERIA&#10;&#10;PBT: Code compiles → All properties pass&#10;UT: Deps ready → ≥90% coverage on new code&#10;IT: Backend builds + SQLite → All API/DB tests pass&#10;E2E-API: Server running → All endpoints + MCP pass&#10;E2E-UI: Extension loads → UI flows pass&#10;SIT: Auto levels passed → No Critical/Major defects" style="rounded=1;html=1;fontSize=10;align=left;verticalAlign=top;strokeColor=#607D8B;fillColor=#ECEFF1;" vertex="1" parent="1">
+      <mxGeometry x="50" y="620" width="1080" height="120" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

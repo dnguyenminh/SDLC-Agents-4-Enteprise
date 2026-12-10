@@ -1,6 +1,6 @@
 {
   "name": "sdlc-agents-4-enterprise-monorepo",
-  "version": "1.55.21",
+  "version": "1.55.22",
   "private": true,
   "workspaces": [
     "backend",
@@ -21,7 +21,11 @@
     "node": "22.23.4"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "0.99.1"
+    "@earendil-works/pi-ai": "0.99.1",
+    "@exodus/bytes": "^1.16.0",
+    "pure-rand": "^8.4.2",
+    "ssh2": "^1.17.0",
+    "undici": "^6.29.2"
   },
   "description": "Multi-agent SDLC pipeline - 9 AI agents automate your software development workflow. BA -> SA -> DEV -> QA -> DevOps, orchestrated by Scrum Master.",
   "repository": {

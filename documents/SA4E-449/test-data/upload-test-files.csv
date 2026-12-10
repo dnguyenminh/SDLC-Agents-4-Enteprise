@@ -1,0 +1,63 @@
+test_case_id,file_path,file_content,file_size_bytes,expected_http_code,expected_error_code,description
+TC-019,../../../etc/passwd,root:x:0:0:root:/root:/bin/bash,39,400,PATH_TRAVERSAL,Path traversal attempt with Unix absolute path
+TC-019,..\..\windows\system32\config\sam,windows registry data,20,400,PATH_TRAVERSAL,Path traversal attempt with Windows absolute path
+TC-019,test.ts\0.exe,malicious content,16,400,NULL_BYTE,Null byte injection in filename
+TC-019,symlink_outside_temp.ts,content via symlink,18,400,SYMLINK_ESCAPE,Symlink pointing outside temp directory
+TC-020,small.ts,export class Small {},19,200,,Valid small file (19 bytes)
+TC-020,exact_limit.ts,// 512KB file content padded to exactly 524288 bytes,524288,200,,File at exact 512KB limit
+TC-020,over_limit.ts,// 512KB + 1 byte content,524289,413,FILE_TOO_LARGE,File 1 byte over 512KB limit
+TC-020,large_10mb.ts,// 10MB file content,10485760,413,FILE_TOO_LARGE,10MB file far exceeding limit
+TC-021,test.txt,plain text content,18,415,INVALID_CONTENT_TYPE,Wrong content-type: text/plain
+TC-021,test.json,{"valid": "json"},16,200,,Correct content-type: application/json
+TC-022,,no auth header,,401,UNAUTHORIZED,Missing Authorization header
+TC-022,,expired JWT token,,401,TOKEN_EXPIRED,Expired JWT token
+TC-023,proj-test-002,User A accessing Project B,,403,FORBIDDEN,BOLA: User A accessing Project B file-status
+TC-023,proj-test-002,User A accessing Project B,,403,FORBIDDEN,BOLA: User A accessing Project B retry-failed
+TC-023,proj-test-002,User A accessing Project B,,403,FORBIDDEN,BOLA: User A uploading to Project B
+TC-201,,missing files array,,400,INVALID_PAYLOAD,Missing required 'files' array
+TC-201,,files not array,,400,INVALID_PAYLOAD,'files' is not an array
+TC-201,,file missing path,,400,INVALID_PAYLOAD,File object missing 'path' field
+TC-201,,file missing content,,400,INVALID_PAYLOAD,File object missing 'content' field
+TC-205,,indexer not ready,,503,SERVICE_UNAVAILABLE,Code intelligence module initializing
+TC-206,,no auth on progress,,401,UNAUTHORIZED,Missing JWT on progress polling
+TC-207,,module not ready,,503,SERVICE_UNAVAILABLE,Module not ready on progress polling
+TC-208,,missing projectId,,400,BAD_REQUEST,Missing projectId query parameter
+TC-209,,no auth on file-status,,401,UNAUTHORIZED,Missing JWT on file-status query
+TC-210,,DB down,,500,INTERNAL_ERROR,Database connection failure
+TC-211,,no auth on retry,,401,UNAUTHORIZED,Missing JWT on retry-failed
+TC-212,proj-test-002,User A projectId mismatch,,403,FORBIDDEN,ProjectId in body != JWT project
+TC-213,,queryLayer unavailable,,500,QUERYLAYER_UNAVAILABLE,Indexer not initialized
+TC-214,proj-test-002,User A __projectId mismatch,,403,FORBIDDEN,MCP tool __projectId != JWT project
+TC-215,,limit: -1,,400,VALIDATION_ERROR,Invalid limit (negative)
+TC-215,,kind: invalid,,400,VALIDATION_ERROR,Invalid kind enum value
+TC-215,,__projectId: not-uuid,,400,VALIDATION_ERROR,Invalid UUID format
+TC-401,very/long/path/that/exceeds/260/characters/by/adding/many/directories/and/a/very/long/filename/at/the/end.ts,content,0,400,PATH_TOO_LONG,Path exceeds 260 char Windows limit
+TC-402,src/测试/файл/🚀.ts,export class Unicode {},25,200,,Unicode and emoji in path
+TC-402,src/my file (1).ts,export class Spaced {},22,200,,Spaces and parentheses in path
+TC-403,empty.ts,,0,200,,Empty file (0 bytes)
+TC-404,exact_512kb.ts,// padded to exactly 524288 bytes,524288,200,,Boundary: exactly 512KB
+TC-404,over_512kb.ts,// 524289 bytes,524289,413,FILE_TOO_LARGE,Boundary: 1 byte over 512KB
+TC-405,single_file.ts,export class Single {},21,200,,Batch with 1 file
+TC-406,twenty_files_batch.zip,"20 files in batch",0,200,,Batch with 20 files (max)
+TC-407,twenty_one_files_batch.zip,"21 files in batch",0,200/400,,Batch with 21 files (over max)
+TC-411,,project with 5000 files,,200,,Pagination: limit=1000 returns 1000
+TC-411,,project with 5000 files,,400/200,,Pagination: limit=1001 capped at 1000
+TC-412,,project with 5000 files,,200,,Pagination: offset=0, limit=100
+TC-412,,project with 5000 files,,200,,Pagination: offset=100, limit=100
+TC-412,,project with 5000 files,,200,,Pagination: offset=5000 returns empty
+TC-413,valid_checksum,a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456,200,,Valid 64-char hex SHA-256
+TC-413,invalid_hex_checksum,gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg,400/200,,Invalid hex characters
+TC-413,short_checksum,abc123,400/200,,Wrong length (6 chars)
+TC-414,,status: PROCESSING,,400/500,CONSTRAINT_VIOLATION,Invalid status enum value
+TC-415,,attempts: -1,,200/500,,Negative attempts (DB may accept but app prevents)
+TC-416,pending_file,,200,,PENDING: indexedAt=null, syncedAt=null
+TC-416,indexed_file,,200,,INDEXED: indexedAt=set, syncedAt=null
+TC-416,synced_file,,200,,SYNCED: both timestamps set
+TC-417,indexing_sync,,200,,Sync result: status=indexing, pending=N
+TC-417,zero_symbols_sync,,200,,Sync result: status=completed, symbolCount=0, reason=...
+TC-417,symbols_sync,,200,,Sync result: status=completed, symbolCount=N, symbols=[...]
+TC-418,early_progress,,200,,Progress: checksumStats=null (scanning phase)
+TC-418,later_progress,,200,,Progress: checksumStats populated (indexing phase)
+TC-419,,concurrent same file upload,,200,,Concurrent upsert same (user,project,path)
+TC-420,sql_injection_path,test'; DROP TABLE index_file_status; --,45,400,SQL_INJECTION,SQL injection attempt in path
+TC-420,sql_injection_content,SELECT * FROM users; --,25,200/400,SQL_INJECTION,SQL injection attempt in content

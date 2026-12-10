@@ -18,6 +18,7 @@ import type { IndexResult } from '../parsers/types.js';
 import type { ProgressPhase } from './types.js';
 import { CodeEnrichmentTaskCreator } from '../enrichment/CodeEnrichmentTaskCreator.js';
 import { ChecksumService } from './checksum-service.js';
+import { FileStatusRepository } from '../../database/repositories/FileStatusRepository.js';
 import { getSfdxStats as getSfdxStatsImpl } from './sfdx-helper.js';
 import {
   registerFilesForIndex, indexFileSymbolsTreeSitter, indexFileSymbolsRegexFallback,
@@ -142,14 +143,14 @@ export class IndexingEngine {
     return getSfdxStatsImpl(this.adapter, this.config);
   }
 
-  /** SA4E-53/78/101: batch register + symbol indexing + checksum upsert/cleanup. */
-  private async indexFiles(files: ScannedFile[], projectId: string, signal?: AbortSignal, userId?: string, checksumService?: ChecksumService, storedChecksums?: Map<string, string>): Promise<void> {
-    const { filesToIndex, skippedCount } = await registerFilesForIndex(this.batchCtx(), files, projectId, signal, storedChecksums, checksumService);
+  /** SA4E-53/78/101/449: batch register + symbol indexing + checksum upsert/cleanup + per-file status. */
+  private async indexFiles(files: ScannedFile[], projectId: string, signal?: AbortSignal, userId?: string, checksumService?: ChecksumService, storedChecksums?: Map<string, string>, fileStatusRepo?: FileStatusRepository): Promise<void> {
+    const { filesToIndex, skippedCount } = await registerFilesForIndex(this.batchCtx(), files, projectId, signal, storedChecksums, checksumService, fileStatusRepo);
     this.indexSkipped = skippedCount;
     if (signal?.aborted) return;
     const counts = this.treeSitterReady && this.treeSitterIndexer
-      ? await indexFileSymbolsTreeSitter(this.batchCtx(), filesToIndex, projectId, signal)
-      : await indexFileSymbolsRegexFallback(this.batchCtx(), filesToIndex, projectId, signal);
+      ? await indexFileSymbolsTreeSitter(this.batchCtx(), filesToIndex, projectId, signal, fileStatusRepo, userId)
+      : await indexFileSymbolsRegexFallback(this.batchCtx(), filesToIndex, projectId, signal, fileStatusRepo);
     logger.error(`[indexer] Indexed ${counts.treeSitterCount} files via tree-sitter, ${counts.regexCount} via regex fallback, ${skippedCount} unchanged`);
     // SA4E-101: upsert checksums for processed files and cleanup deleted
     if (userId && checksumService) {
@@ -176,8 +177,8 @@ export class IndexingEngine {
       indexing: this.indexing,
       emitProgress: (projectId, phase, current, total, currentFile, skipped) => this.emitProgress(projectId, phase, current, total, currentFile, skipped),
       getIndexSkipped: () => this.indexSkipped,
-      indexFiles: (files, projectId, signal, userId, checksumService, storedChecksums) =>
-        this.indexFiles(files, projectId, signal, userId, checksumService, storedChecksums),
+      indexFiles: (files, projectId, signal, userId, checksumService, storedChecksums, fileStatusRepo) =>
+        this.indexFiles(files, projectId, signal, userId, checksumService, storedChecksums, fileStatusRepo),
       registerWorkspace: (projectId, workspace, displayName) => this.registerWorkspace(projectId, workspace, displayName),
       runResolvePhases: (projectId) => this.runResolvePhases(projectId),
     };

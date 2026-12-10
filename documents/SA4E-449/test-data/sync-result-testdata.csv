@@ -1,0 +1,13 @@
+test_case_id,scenario,queryLayer_available,active_operation_status,pending_files,symbol_count,expected_status,expected_symbolCount,expected_reason,expected_symbols_present,description
+TC-005,index_complete_zero_symbols,true,idle,0,0,completed,0,"No TypeScript/Java/Pega classes or interfaces found in indexed files",false,Index complete but no symbols found
+TC-005,index_complete_with_symbols,true,idle,0,1247,completed,1247,,true,Index complete with symbols synced
+TC-110,index_still_running,true,running,150,0,indexing,,,,Sync called while index running
+TC-111,queryLayer_unavailable,false,,0,0,error,,,"QueryLayer not available",false,Indexer not initialized
+TC-214,project_mismatch,true,idle,0,1247,error,,,"Project ID mismatch: cannot sync symbols for different project",false,AUTH-03: MCP projectId != JWT project
+TC-215,invalid_limit,-1,true,idle,0,error,,,"Invalid limit",false,Zod validation: negative limit
+TC-215,invalid_kind,invalid,true,idle,0,error,,,"Invalid kind",false,Zod validation: invalid kind enum
+TC-215,invalid_projectId,not-uuid,true,idle,0,error,,,"Invalid projectId",false,Zod validation: non-UUID projectId
+TC-306,structured_response_indexing,true,running,50,,indexing,,,,Sync returns structured indexing response
+TC-306,structured_response_completed_zero,true,idle,0,completed,0,"No TypeScript/Java/Pega classes...",false,Structured response for 0 symbols
+TC-306,structured_response_completed_symbols,true,idle,0,completed,42,,true,Structured response with symbols
+TC-611,mcp_validation_project_mismatch,true,idle,0,error,,,"Project ID mismatch",false,SEC-06: MCP __projectId validated against JWT

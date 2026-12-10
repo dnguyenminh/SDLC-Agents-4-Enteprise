@@ -5,19 +5,26 @@
  */
 import * as vscode from "vscode";
 import { IndexerHttpClientLogging } from "./progress-statics";
+import { IndexPollTimeoutError } from "./errors";
 
 export class IndexerHttpClientProgress extends IndexerHttpClientLogging {
     /**
      * SA4E-99: Poll /api/index/progress until idle. Shows status bar progress.
-     * Resolves when indexing completes or times out after maxWaitMs.
+     * Resolves when indexing completes or throws IndexPollTimeoutError after maxWaitMs.
      */
-    async pollIndexProgress(token?: string, maxWaitMs = 900000): Promise<void> {
+    async pollIndexProgress(token?: string, maxWaitMs = 600000): Promise<void> {
         const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
         statusBar.show();
         try {
             const result = await this.pollLoop(statusBar, token, maxWaitMs);
-            if (result.timedOut) { IndexerHttpClientProgress.showIndexTimeout(statusBar, result.lastProgress); }
-        } catch { statusBar.dispose(); }
+            if (result.timedOut) {
+                IndexerHttpClientProgress.showIndexTimeout(statusBar, result.lastProgress);
+                throw new IndexPollTimeoutError('Index polling timed out after ' + maxWaitMs + 'ms');
+            }
+        } catch (err) {
+            statusBar.dispose();
+            throw err;
+        }
     }
 
     /** Poll loop: sleeps 2s between progress GETs; stops on terminal status or timeout. */

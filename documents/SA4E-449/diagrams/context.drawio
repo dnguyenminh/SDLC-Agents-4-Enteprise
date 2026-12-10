@@ -1,0 +1,173 @@
+<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<!-- Actor: Developer -->
+<mxCell id="actor_dev" value="Developer" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="40" y="400" width="120" height="60" as="geometry"/>
+</mxCell>
+<!-- Actor: System Admin -->
+<mxCell id="actor_admin" value="System Admin" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="40" y="550" width="120" height="60" as="geometry"/>
+</mxCell>
+<!-- System Boundary: Extension -->
+<mxCell id="boundary_ext" value="VS Code Extension" style="swimlane;startSize=30;fillColor=none;strokeColor=#1565c0;html=1;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+<mxGeometry x="200" y="40" width="500" height="700" as="geometry"/>
+</mxCell>
+<!-- Extension Components -->
+<mxCell id="ext_indexing" value="IndexingService&#10;- runIndexTasks&#10;- runCodeIndexing&#10;- runSyncIndexing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="boundary_ext">
+<mxGeometry x="30" y="60" width="220" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="ext_http" value="IndexerHttpClient&#10;- uploadSourceFiles&#10;- pollIndexProgress&#10;- syncCodeSymbols&#10;- triggerFullIndex" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="boundary_ext">
+<mxGeometry x="30" y="200" width="220" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="ext_output" value="Output Panel&#10;- Status messages&#10;- Progress bar&#10;- Error details" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="boundary_ext">
+<mxGeometry x="30" y="360" width="220" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="ext_config" value="Configuration&#10;- POLL_INTERVAL_MS: 3000&#10;- MAX_POLL_WAIT_MS: 600000&#10;- BATCH_SIZE: 20&#10;- MAX_INDEX_RETRIES: 5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="boundary_ext">
+<mxGeometry x="30" y="500" width="220" height="120" as="geometry"/>
+</mxCell>
+<!-- System Boundary: Backend -->
+<mxCell id="boundary_backend" value="Backend (Hono)" style="swimlane;startSize=30;fillColor=none;strokeColor=#6c8ebf;html=1;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+<mxGeometry x="750" y="40" width="550" height="700" as="geometry"/>
+</mxCell>
+<!-- Backend Components -->
+<mxCell id="be_routes" value="API Routes&#10;/api/index/source&#10;/api/index/full&#10;/api/index/progress&#10;/api/index/file-status (NEW)&#10;/api/index/retry-failed (NEW)&#10;/mcp (tools/call)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="30" y="60" width="240" height="140" as="geometry"/>
+</mxCell>
+<mxCell id="be_engine" value="IndexingEngine&#10;- runFullIndex&#10;- indexFiles (batch)&#10;- emitProgress (Observer)&#10;- TreeSitter/Regex parsing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="30" y="240" width="240" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="be_status" value="FileStatusRepository (NEW)&#10;- upsert (PENDING)&#10;- updateStatus (INDEXING/INDEXED/FAILED/SYNCED)&#10;- findByStatus&#10;- getSummary" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="30" y="400" width="240" height="130" as="geometry"/>
+</mxCell>
+<mxCell id="be_sync" value="Sync Code Dispatcher&#10;- handleSyncCode&#10;- QueryLayer.findSymbols&#10;- Structured response&#10;- KB write + edges" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="300" y="60" width="200" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="be_checksum" value="ChecksumService&#10;- computeChecksum&#10;- upsert/preload&#10;- cleanupDeleted (extended)&#10;- Temp file deletion" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="300" y="220" width="200" height="130" as="geometry"/>
+</mxCell>
+<mxCell id="be_temp" value="Temp Directory&#10;{indexTempDir}/&#10;  {userId}/{projectId}/&#10;    source/&#10;    batch-docs/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="300" y="390" width="200" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="be_auth" value="Auth &amp; Security&#10;- requireAuth (JWT)&#10;- requireProjectId&#10;- verifyIndexProjectBinding&#10;- requireIndexPermission" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="boundary_backend">
+<mxGeometry x="300" y="530" width="200" height="120" as="geometry"/>
+</mxCell>
+<!-- Database -->
+<mxCell id="db" value="Database (SQLite/PostgreSQL)" style="shape=mxgraph.flowchart.database;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="1350" y="200" width="250" height="350" as="geometry"/>
+</mxCell>
+<mxCell id="db_ops" value="index_operations" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="db">
+<mxGeometry x="10" y="40" width="230" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="db_files" value="index_file_status (NEW)&#10;- fileId, projectId, userId&#10;- relativePath, checksum&#10;- status, attempts, lastError&#10;- indexedAt, syncedAt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="db">
+<mxGeometry x="10" y="80" width="230" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="db_checksums" value="file_checksums&#10;- userId, projectId&#10;- filePath, fileChecksum&#10;- lastIndexedAt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="db">
+<mxGeometry x="10" y="170" width="230" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="db_code" value="code_files / code_symbols&#10;- Symbol database for query" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="db">
+<mxGeometry x="10" y="230" width="230" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="db_kb" value="knowledge_entries /&#10;knowledge_graph_edges&#10;- CODE_ENTITY entries&#10;- IMPLEMENTED_BY edges" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="db">
+<mxGeometry x="10" y="290" width="230" height="60" as="geometry"/>
+</mxCell>
+<!-- Knowledge Base -->
+<mxCell id="kb" value="Knowledge Base (Memory Module)" style="shape=mxgraph.flowchart.database;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="1350" y="580" width="250" height="150" as="geometry"/>
+</mxCell>
+<mxCell id="kb_sync" value="mem_sync_code tool&#10;- MCP JSON-RPC endpoint&#10;- SyncCodeDispatcher" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="kb">
+<mxGeometry x="10" y="40" width="230" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="kb_query" value="QueryLayer&#10;- findSymbols()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="kb">
+<mxGeometry x="10" y="100" width="230" height="40" as="geometry"/>
+</mxCell>
+<!-- Edges -->
+<!-- Extension internal -->
+<mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_ext" source="ext_indexing" target="ext_http">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_ext" source="ext_http" target="ext_output">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;dashed=1;fontSize=10;" edge="1" parent="boundary_ext" source="ext_config" target="ext_http">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<!-- Extension to Backend -->
+<mxCell id="e4" value="1. POST /api/index/source&#10;(batched, 20 files)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;" edge="1" parent="1" source="ext_http" target="be_routes">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="700" y="150" as="sourcePoint"/>
+<mxPoint x="780" y="150" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e5" value="2. POST /api/index/full" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;" edge="1" parent="1" source="ext_http" target="be_routes">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="700" y="200" as="sourcePoint"/>
+<mxPoint x="780" y="200" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e6" value="3. GET /api/index/progress&#10;(poll every 3s)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;strokeColor=#6c8ebf;" edge="1" parent="1" source="ext_http" target="be_routes">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="700" y="250" as="sourcePoint"/>
+<mxPoint x="780" y="250" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e7" value="4. POST /mcp (mem_sync_code)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;" edge="1" parent="1" source="ext_http" target="be_sync">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="700" y="300" as="sourcePoint"/>
+<mxPoint x="1050" y="120" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e8" value="5. GET /api/index/file-status" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;strokeColor=#82b366;" edge="1" parent="1" source="ext_http" target="be_status">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="700" y="350" as="sourcePoint"/>
+<mxPoint x="780" y="460" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<!-- Backend internal -->
+<mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_backend" source="be_routes" target="be_engine">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_backend" source="be_engine" target="be_status">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_backend" source="be_engine" target="be_checksum">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_backend" source="be_checksum" target="be_temp">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="boundary_backend" source="be_sync" target="be_engine">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<!-- Backend to Database -->
+<mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="1" source="be_engine" target="db_ops">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;strokeColor=#82b366;" edge="1" parent="1" source="be_status" target="db_files">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;strokeColor=#9673a6;" edge="1" parent="1" source="be_checksum" target="db_checksums">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;strokeColor=#9673a6;" edge="1" parent="1" source="be_engine" target="db_code">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;strokeColor=#9673a6;" edge="1" parent="1" source="be_sync" target="db_kb">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;strokeColor=#9673a6;" edge="1" parent="1" source="kb_sync" target="db_kb">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<!-- Developer interactions -->
+<mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="1" source="actor_dev" target="ext_indexing">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="1" source="ext_output" target="actor_dev">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;" edge="1" parent="1" source="actor_admin" target="be_temp">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

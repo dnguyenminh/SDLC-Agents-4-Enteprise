@@ -142,7 +142,7 @@ export class IndexerHttpClientUpload extends IndexerHttpClientIngest {
     ): Promise<boolean> {
         if (uploaded <= 0) { return false; }
         report.report({ message: "Running full index on uploaded files..." });
-        const full = await this.triggerFullIndex(token);
+        const full = await this.triggerFullIndexInternal(token);
         if (full.ok) {
             // SA4E-99: Poll backend progress until index + LLM enrichment complete
             this.pollIndexProgress(token).catch(() => {}); // fire-and-forget, shows status bar
@@ -171,9 +171,9 @@ export class IndexerHttpClientUpload extends IndexerHttpClientIngest {
      * failure here silently leaves the KB with 0 symbols despite a "successful" upload.
      * @returns ok=true on 2xx; otherwise ok=false with status/error/details for reporting.
      */
-    private async triggerFullIndex(
+    protected async triggerFullIndexInternal(
         token?: string,
-    ): Promise<{ ok: boolean; status: number; error: string; details?: string; action?: string }> {
+    ): Promise<{ ok: boolean; status: number; error: string; details?: string; action?: string; operationId?: string; projectId?: string }> {
         const url = `${this.backendUrl}/api/index/full`;
         let result = await this.httpPostWithDetail(url, {}, token);
         // Source upload can take minutes on large repos, so the JWT may expire before
@@ -189,6 +189,16 @@ export class IndexerHttpClientUpload extends IndexerHttpClientIngest {
             // Do NOT swallow — return the failure so uploadSourceFiles can report it.
             return { ok: false, status: result.status, error: result.error, details: result.details, action: result.action };
         }
-        return { ok: true, status: result.status || 200, error: '' };
+        // The transport returns an already-parsed JSON value; accept legacy strings too.
+        let operationId: string | undefined;
+        let projectId: string | undefined;
+        try {
+            const body = typeof result.body === 'string' ? JSON.parse(result.body) : result.body;
+            operationId = body?.operationId;
+            projectId = body?.projectId;
+        } catch {
+            // Ignore parse errors
+        }
+        return { ok: true, status: result.status || 200, error: '', operationId, projectId };
     }
 }
