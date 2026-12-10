@@ -245,6 +245,15 @@ MIT
 
 ## Changelog
 
+### v1.55.22 (2026-12-10)
+**SA4E-449 — Workspace Indexing: sync race fix + per-file status + 36 file failures**
+- 🐛 **Sync race fix** — IndexingService polls `/api/index/progress` until `status: "idle"` before calling `mem_sync_code`; no more "No code symbols found" false success
+- 🗃️ **Per-file status** — `GET /api/index/file-status` + `POST /api/index/retry-failed`; files tracked PENDING → INDEXING → INDEXED/FAILED → SYNCED, persisted across reloads
+- 🧹 **Temp file cleanup** — indexed temp files deleted transactionally; directory no longer grows unbounded
+- 📊 **Accurate reporting** — structured sync response `{status, symbolCount, reason}`; FAILED files shown with reasons instead of bare "Failed: 36"
+- 🔒 **Security hardening** — canonical `IndexPollTimeoutError` shared module (fixes `instanceof` mismatch), snake_case DTO alignment
+- 🔖 Version sync root/backend/extension → 1.55.22
+
 ### v1.55.21 (2026-11-15)
 **CI & Docs stabilization + SA4E-393 UG Writing Standard**
 - 🔧 CI dependency sync: npm install `--include=optional` removal, lockfile regeneration, ESLint 10 ↔ 9.39.5 sync, git deps allowed
