@@ -3804,7 +3804,7 @@
         "Version 1.56.0 giu nguyen; KHONG push / tag / merge main.",
         "Staging pathspec tuong minh; KHONG stage 8 file WIP SA4E-190, KHONG stage persist-restore-contract.test.ts, KHONG luu .code-intel/**, graphify-out/** hay untracked khac."
       ],
-      "run_log": "#155 (session song song) + #156 (SM: dong goi + A/B + sua khoang trong commit)",
+      "run_log": "#155 (session agent song song) + #156 (SM: dong goi + A/B + sua khoang trong commit) + #157 (SM: bookkeeping cuoi — Jira comments + KB + commit refs)",
       "ab_evidence_head_vs_patched": {
         "method": "worktree detach sach tai HEAD 62e25079 (0 file thay doi) + junction node_modules; chay sanitizeReport cua HEAD va cua ban va tren CUNG artifact; do bang checkHallucinations() that.",
         "r15_canonical": "HEAD I2=1, downgraded=0 -> BAN VA I2=0, downgraded=5 · noi dung bi xoa? KHONG · sha256(24)=016a1fc9a7cb4143c0afd99e",
@@ -3823,8 +3823,44 @@
         "measurement_note": "mainFileOf() (invariants-citations.mjs:102-110) lay file token DAU TIEN trong toan text worker => \"PegaExpressionAst.ts\" tu prose \"Files I ACTUALLY READ this session: ...\" (file chi duoc DOC, khong phai muc tieu finding) => heuristic phu \"da co trong bao cao chua\" lech giua appendix (ExprOperators.ts) va c3 (PegaExpressionAst.ts)."
       },
       "commits": [
-        "1b1537e2 — session agent song song (49 file: code + test + evidence r16) · SM verify constraint OK"
-      ]
+        "1b1537e2 — code+test SA4E-450 (49 file) · commit boi session agent SONG SONG · SM verify: 0/13 file cam, 0/8 file WIP, version 1.56.0, khong tag",
+        "256ef5d8 — SM: dong goi + prerequisite fix SA4E-372 (race + size chuan) + canonical-gate-run38.log + A/B evidence + RUN-LOG #156 (13 file)"
+      ],
+      "jira_comments": {
+        "SA4E-451": {
+          "id": "12378",
+          "role": "bang chung bo sung do lap cho bug follow-up (A/B + loai tru regression 2 phep do + root cause doc code)"
+        },
+        "SA4E-450": {
+          "id": "12379",
+          "role": "ket qua + bang chung cuoi (gate + mutation + A/B + E2E trung thuc + rui ro SA4E-451)"
+        },
+        "SA4E-445": {
+          "id": "12380",
+          "role": "release-gate 1.56.0 VAN DO do SA4E-451 — chua tuyen bo ship"
+        }
+      },
+      "knowledge_base": {
+        "entry_id": "656699",
+        "tool": "mem_ingest + mem_get read-back",
+        "type": "LESSON_LEARNED",
+        "scope": "PROJECT",
+        "content": "A/B (HEAD vs ban va tren artifact r15), mau I2 lop c3 + root cause finding-verify-run.ts:107 / finding-verify-verdict.ts:31-34, 9 bai hoc reusable (A/B la chuan thuc dung; loai tru regression 2 phep do; actor song song trong repo; race test async; size gate quet theo mtime; fail o HEAD = pre-existing; evidence tu tai tao; phan biet ticket vs pre-existing; \"verified\" = citation resolve duoc)."
+      },
+      "release_gate_1_56_0": {
+        "verdict": "CODE FAIL",
+        "criteria": "16 PASS / 3 FAIL / 0 SKIP",
+        "i2": "VIOLATED",
+        "i2_sample": "Bỏ sót verified finding #656668 (PegaExpressionAst.ts) — không có trong báo cáo cuối",
+        "hardViolations": 1,
+        "H": 58.49,
+        "deltaH": 20.15,
+        "recommendation": "ROLLBACK",
+        "metrics": "G1=100 G2=0 G3=25 G4=100 G5=31.4",
+        "blocker": "SA4E-451",
+        "ship_ready": false,
+        "note": "SA4E-450 dat muc tieu (A/B tren artifact r15 + Canonical Gate #38 FULL + mutation 21 PROVEN) NHUNG release-gate 1.56.0 VAN DO do lop loi c3 (SA4E-451). KHONG tuyen bo ship."
+      }
     }
   },
   "circuitBreaker": {},
