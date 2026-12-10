@@ -2,10 +2,10 @@
   "ticket": "SA4E-445",
   "title": "[Extension] Tong ket toan dien kien truc 16K Local LLM Resilience, Headless Swarm & Parallel Execution, Evidence Map-Reduce (VSIX 1.55.21)",
   "jiraStatus": "To Do",
-  "currentPhase": "round623_sa4e_450_sanitizer_drift_failsafe_DONE_canonical_gate37_PASS_live_e2e_preuat-qwen16k-r16_CODE_FAIL_16of19_residual_I2_tracked_in_SA4E-451_branch_sa4e_445_no_push_no_tag_no_version_bump",
+  "currentPhase": "round623_sa4e_450_sanitizer_drift_failsafe_closed_gate38_PASS_live_e2e_preuat-qwen16k-r16_CODE_FAIL_blocked_by_SA4E-451",
   "jiraStatusActual": "In Progress",
   "notes": "UAT run 2026-11-28 completed (96.9% citation OK-ratio, 113 adjusted fails). U1-U6 root causes identified and implemented; 22 new unit tests; full test suite green.",
-  "lastUpdated": "2026-12-10T16:15:07.092Z",
+  "lastUpdated": "2026-12-10T17:11:42.613Z",
   "note": "SA4E-445 — vong 4 (12/06/2026): da xac minh lai 4 muc review cua user tren code hien tai (P0-1.1 DA HET va chat hon de xuat · P0-1.2/P2-1/P2-2 CON ⇒ da va dung goc). Canonical gate #20+#21 = CAP DETERMINISTIC tren trang thai cuoi (bundle A02E8D97...3ECE, targeted 90 file/580 test, full 753 file/5819 pass + 2 skip, size 209 file/0). Case am 4aff80cd => CODE FAIL exit 1 (bat G1B). Benchmark preuat-qwen16k-r2 => CODE FAIL exit 1, CHI vi G4=82%<85% (13/14 PASS): P0-E chay that (transcript ghi thinkingLevel=off, mọi message sau cap-trip thk=0); nguyen nhân con lai cua '0 text' la CONTEXT can kiet (input 16289/16384, output=1) — han nang model 16K, khong sua duoc bang code ma khong lam yeu benchmark. => UAT r3 can MODEL MANH HON + context rong hon.",
   "note": "Ticket ban dau yeu cau review; sau do mo rong sang fix runtime defects (S1-S4), 6 toi uu Context Engineering, port TokenEconomizer (B0-B3), fix #6 (language boundary), fix #7 (agent state registry + scope ownership), fix #8 (tab-tools split), fix #9 (5 nhom gap) + dot 'fix het test fail' (RC-1/RC-2 + 10 file node:test NT-1..NT-4 + 3 bug production P-1..P-3 + 13 test FastAPI A-F + phuc hoi 16 asset upstream byte-identical a1103dcef3). Moi suite 0 failed. UAT BASELINE 2026-11-28 (do duoc, report UAT-BASELINE-2026-11-28.md): fix #1-#9 cai thien DO DUOC ve hieu nang (tool call -77,6%, thoi gian tool -85,5%, wall-clock -68,0%, CIRCUIT_BREAKER 101->2, CONTEXT_OVERFLOW 42->6) + chat luong trich dan (citation OK-ratio 77,5%->93,2%), NHUNG van 0 finding toi user o ca 2 lan chay (28/11 co finding that #642058 nhung coordinator chet truoc khi tong hop). Con 10 loi tang worker (S1-S4, L1-L6) + 5 loi tang dieu phoi (C1-C5) - uu tien S1 -> S3(+L1) -> C1/C2 -> S2/L6 -> S4 -> L2/L3 -> L4 -> L5 -> C4. Con: Developer: Reload Window -> UAT lai >=2 lan bang dung cau lenh review. DOT 2026-11-28 16:05-20:15 (phase blueprint_unified_fix_a1_b6): thuc thi TOAN BO blueprint UNIFIED-FIX-BLUEPRINT-2026-11-28.md A1..A9 + B1..B6 theo checklist Phan C (24 file production MOI + 5 file test MOI + sua 25 file production co san) - TAT CA UNCOMMITTED (git diff --cached = 0 staged, HEAD = ebfda683, git status --porcelain = 1.095 dong, KHONG git add/commit/stash/reset/checkout). VERIFY chay lai SAU toan bo refactor: extension tsc 0 error (exit 0); extension vitest src/pi-workflow 206 file / 1.627 test PASS / 0 failed; extension vitest src toan bo 619 file / 4.904 pass / 2 skipped (4.906) / 0 failed; backend tsc 0 error (exit 0); backend vitest toan bo 575 file pass + 1 skipped (576) / 4.482 pass + 22 skipped (4.504) / 0 failed; backend npm run test:node (10 file bi exclude) 160 pass / 0 fail / 48 suites / 5,830 s; size gate AST 59 file production 58/59 OK, 1 residual PRE-EXISTING backend/src/routes/rag.ts:40 createRagRoutes 34 dong (y het HEAD). ROOT CAUSE MOI phat hien trong A2: watchdog cua luot treo khong dung poll sau fire() => song dai vo han => poll lai va GIET LUOT MOI tren cung tab bang timeout thuoc luot cuu; da sua dung goc bang lease theo tab (peer/worker-watchdog-slot.ts) + fire() idempotent + guard cu tu huy (test peer-stop-watchdog.test.ts giu nguyen). SAI LECH 6 DIEM so voi blueprint da adapt theo API that va ghi minh bach. S1 VAN LA MUC MO (dieu kien chunk chua tai hien duoc: prompt that 874 token < nguong 1.024) - can UAT that. Con: build + install VSIX -> Developer: Reload Window -> UAT lai >=2 lan; do lai finding cuoi cung toi user (baseline 28/11 = 0) + CIRCUIT_BREAKER / CONTEXT_OVERFLOW / WORKER_TIMEOUT; Phan B (backend/) khong vao VSIX -> kiem chung rieng khi deploy backend. DOT 2026-11-28 20:15-21:30 (phase blueprint_unified_fix_a1_b6_reviewer_bugs_patched): reviewer doc code THAT chi ra 2 LOI LOGIC NGAM, ca 2 kiem chung DUNG va DA VA XONG - (1) filesCovered = 0 cho moi worker Round 1 vi evidence ledger chi duoc nap khi ebvMode (verifier Round 2) => da tach 2 khai niem recordEvidence (LEDGER - moi worker turn) vs ebvMode (EBV CURSOR - verifier only) o session-host/{dynamic-tool-budget,repetitive-guard-context,repetitive-tool-call-guard,repetitive-guard-doom,repetitive-guard-search,turn-executor-run}.ts + peer/evidence-ledger.ts (giu case that cua path); (2) markDead khong idempotent => deathCounts cong 2 lan cho 1 run (watchdog fire() + caller killWorkerRun) va ha cap deathKind 'crashed' -> 'rejected' => da sua markDead idempotent (ban ghi chet dau tien thang) trong file MOI peer/agent-runs-registry.ts (tach tu peer/agent-runs.ts vi file do len 204 dong > chuan 200). Test moi: worker-evidence-recording.test.ts (6 test) + agent-runs.test.ts (+1 test). Size gate: 62 -> 65 file production, 64/65 OK (residual duy nhat backend/src/routes/rag.ts:40 createRagRoutes 34 dong pre-existing). VERIFY chay lai: extension tsc 0 error (exit 0); extension vitest src/pi-workflow 207 file / 1.634 test PASS / 0 failed / 216,47 s; extension vitest src 620 file / 4.911 pass / 2 skipped (4.913) / 0 failed / 508,64 s; backend tsc 0 error (exit 0); backend vitest 575 file pass + 1 skipped (576) / 4.482 pass + 22 skipped (4.504) / 0 failed / 541,47 s; backend npm run test:node 160 pass / 0 fail / 48 suites / 10,438 s. Footprint dot nay: 25 file production MOI + 7 file test MOI + sua 40 file production co san => 65 file production da cham; test moi = 58 (57 trong 7 file moi + 1 test them vao agent-runs.test.ts). Git: TOAN BO UNCOMMITTED (HEAD ebfda683, git diff --cached = 0 staged, KHONG git add/commit/stash/reset/checkout). Con: build + install VSIX -> Developer: Reload Window -> UAT lai >=2 lan bang cau lenh baseline 28/11; doi chieu finding cuoi cung toi user (KPI = 0) + CIRCUIT_BREAKER/CONTEXT_OVERFLOW/WORKER_TIMEOUT; verify Phan B rieng khi deploy backend.",
   "phases": {
@@ -3159,7 +3159,12 @@
         "tokens": 708994,
         "worker_transcripts": 11,
         "index_rows": 11,
-        "scopes_detected": ["expression", "interactions", "tasks", "semantic"],
+        "scopes_detected": [
+          "expression",
+          "interactions",
+          "tasks",
+          "semantic"
+        ],
         "H": 39.68,
         "dH": 1.34,
         "G1": 100,
@@ -3221,7 +3226,7 @@
           "worker_transcripts": 10,
           "index_rows": 9,
           "H": 40.34,
-          "dH": 2.0,
+          "dH": 2,
           "G1": 100,
           "G2": 0,
           "G3": 25,
@@ -3707,7 +3712,7 @@
       "run_log": "#154"
     },
     "sa4e_450_sanitizer_drift_failsafe": {
-      "status": "implemented_ta_approved_canonical_gate37_PASS_live_e2e_preuat-qwen16k-r16_CODE_FAIL_residual_I2_tracked_in_SA4E-451",
+      "status": "implemented_sm_verified_canonical_gate38_PASS_live_e2e_preuat-qwen16k-r16_CODE_FAIL_due_to_SA4E-451",
       "completedAt": "2026-12-10 16:15",
       "root_cause": [
         "S1: anchor inline (ten ham trong prose) khop dai trich => anchored>0 => findDrift tra undefined => HUY phan quyet drift cua fenced code BIA.",
@@ -3728,7 +3733,9 @@
       "canonical_gate": {
         "run37": "SUMMARY: TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 · GATE_FAIL=0 · SIZE_SCAN_VIOLATIONS=0 · targeted Test Files  124 passed (124) + Tests  831 passed (831) · full Test Files  791 passed (791) + Tests  6098 passed  · bundle repo==installed SHA D0B4C075A52D7DD1612B3BF8C5A13BADD45B1C635F67A676C11B1DE05659F323",
         "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/uat/tier1/verify-tier1.ps1 -Version 1.56.0 (FULL — khong -SkipBuild, khong -SkipFullVitest)",
-        "log": "documents/SA4E-445/evidence/tier1/canonical-gate-run37.log"
+        "log": "documents/SA4E-445/evidence/tier1/canonical-gate-run38.log",
+        "run37_overwritten_warning": "Gate #37 cua SM FAIL (SIZE_SCAN_VIOLATIONS=1 — persist-restore-contract.test.ts 218 dong / 3 ham >20 SLOC, no cu bi lo khi file bi cham). File canonical-gate-run37.log sau do bi ghi de luc 21:10 bang mot lan chay gate KHAC tren cay DA va (SIZE=0, GATE_FAIL=0) => bang chung lich su cua #37 FAIL khong con tren dia. SM ghi lai tai RUN-LOG #156 + commit canonical-gate-run38.log lam bang chung thay the. KHONG rewrite history.",
+        "run": "38 — SUMMARY: TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 · GATE_FAIL=0 · SIZE_SCAN_VIOLATIONS=0 · Test Files  791 passed (791)"
       },
       "live_e2e": {
         "tag": "preuat-qwen16k-r16",
@@ -3797,7 +3804,27 @@
         "Version 1.56.0 giu nguyen; KHONG push / tag / merge main.",
         "Staging pathspec tuong minh; KHONG stage 8 file WIP SA4E-190, KHONG stage persist-restore-contract.test.ts, KHONG luu .code-intel/**, graphify-out/** hay untracked khac."
       ],
-      "run_log": "#155"
+      "run_log": "#155 (session song song) + #156 (SM: dong goi + A/B + sua khoang trong commit)",
+      "ab_evidence_head_vs_patched": {
+        "method": "worktree detach sach tai HEAD 62e25079 (0 file thay doi) + junction node_modules; chay sanitizeReport cua HEAD va cua ban va tren CUNG artifact; do bang checkHallucinations() that.",
+        "r15_canonical": "HEAD I2=1, downgraded=0 -> BAN VA I2=0, downgraded=5 · noi dung bi xoa? KHONG · sha256(24)=016a1fc9a7cb4143c0afd99e",
+        "r16_raw": "HEAD vs BAN VA byte-identical? true (shape r16 da du de loc; r16 khong tai lap shape loi cua r15) · \"PegaExpressionAst\" trong report tho = false",
+        "log": "documents/SA4E-445/evidence/tier1/sa4e-450-ab-head-vs-patched-r15-r16.log"
+      },
+      "prerequisite_fix_sa4e_372": {
+        "committed": "Co — commit bo sung (commit 1b1537e2 KHONG chua 2 file nay; SM commit them kem canonical-gate-run38.log)."
+      },
+      "remaining_blocker": {
+        "ticket": "SA4E-451",
+        "priority": "High",
+        "why": "Mau I2 con lai o r16 thuoc lop kiem (c3) — KHONG phai lop loi SA4E-450 sua (c1). SM loai tru bang 2 phep do: A/B byte-identical tren report tho r16 + report tho r16 khong co \"PegaExpressionAst\" (sanitizer khong xoa gi).",
+        "root_cause_measured": "finding-verify-run.ts:107 — verified = !noFindings && computeVerified(checks, existing, isRefutedReport(cleanText)) => \"verified\" = citation resolve duoc, KHONG phai \"claim dung\"; finding-verify-verdict.ts:31-34 — isRefutedReport = co REFUTED VA khong co CONFIRMED|CORRECTED => body REFUTED+CORRECTED (CONFIRMED=0) van verified=true => 3 consumer coi entry.verified===true la \"bug bat buoc phai co trong bao cao\".",
+        "pre_existing": "git diff HEAD cho 7 file lien quan = RONG (byte-exact voi HEAD) => PRE-EXISTING, khong do SA4E-450.",
+        "measurement_note": "mainFileOf() (invariants-citations.mjs:102-110) lay file token DAU TIEN trong toan text worker => \"PegaExpressionAst.ts\" tu prose \"Files I ACTUALLY READ this session: ...\" (file chi duoc DOC, khong phai muc tieu finding) => heuristic phu \"da co trong bao cao chua\" lech giua appendix (ExprOperators.ts) va c3 (PegaExpressionAst.ts)."
+      },
+      "commits": [
+        "1b1537e2 — session agent song song (49 file: code + test + evidence r16) · SM verify constraint OK"
+      ]
     }
   },
   "circuitBreaker": {},
