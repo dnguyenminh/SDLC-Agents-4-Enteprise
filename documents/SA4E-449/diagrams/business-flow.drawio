@@ -1,0 +1,138 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="lane_1" value="User" style="swimlane;horizontal=0;startSize=110;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=14;fontStyle=1;html=1;" vertex="1" parent="1">
+<mxGeometry x="40" y="40" width="150" height="700" as="geometry"/>
+</mxCell>
+<mxCell id="lane_2" value="Extension" style="swimlane;horizontal=0;startSize=110;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=14;fontStyle=1;html=1;" vertex="1" parent="1">
+<mxGeometry x="230" y="40" width="250" height="700" as="geometry"/>
+</mxCell>
+<mxCell id="lane_3" value="Backend API" style="swimlane;horizontal=0;startSize=110;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=14;fontStyle=1;html=1;" vertex="1" parent="1">
+<mxGeometry x="520" y="40" width="250" height="700" as="geometry"/>
+</mxCell>
+<mxCell id="lane_4" value="Index Worker" style="swimlane;horizontal=0;startSize=110;fillColor=#FFF3E0;strokeColor=#EF6C00;fontSize=14;fontStyle=1;html=1;" vertex="1" parent="1">
+<mxGeometry x="810" y="40" width="250" height="700" as="geometry"/>
+</mxCell>
+<mxCell id="lane_5" value="Knowledge Base" style="swimlane;horizontal=0;startSize=110;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=14;fontStyle=1;html=1;" vertex="1" parent="1">
+<mxGeometry x="1100" y="40" width="250" height="700" as="geometry"/>
+</mxCell>
+<mxCell id="start_1" value="" style="ellipse;fillColor=#000000;html=1;" vertex="1" parent="lane_1">
+<mxGeometry x="15" y="30" width="30" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="step_1" value="Trigger Index Workspace" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="lane_1">
+<mxGeometry x="10" y="90" width="130" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="step_2" value="runCodeIndexing\nScan workspace, extract symbols" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CE93D8;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="lane_2">
+<mxGeometry x="30" y="90" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_3" value="uploadSourceFiles\nPOST /api/index/source (batches of 20)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CE93D8;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="lane_2">
+<mxGeometry x="30" y="180" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_4" value="Write temp files\nReturn batch ACK" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="lane_3">
+<mxGeometry x="30" y="180" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_5" value="triggerFullIndex\nPOST /api/index/full" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CE93D8;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="lane_2">
+<mxGeometry x="30" y="270" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_6" value="Start async index\nReturn operationToken" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="lane_3">
+<mxGeometry x="30" y="270" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="decision_1" value="status == idle?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#F57F17;fontSize=12;" vertex="1" parent="lane_2">
+<mxGeometry x="30" y="360" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_7" value="pollIndexProgress\nGET /api/index/progress/{token}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CE93D8;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="lane_2">
+<mxGeometry x="30" y="450" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_8" value="Return {status, indexedFiles}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="lane_3">
+<mxGeometry x="30" y="450" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_9" value="runSyncIndexing\nmem_sync_code" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CE93D8;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="lane_2">
+<mxGeometry x="30" y="540" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_10" value="Query indexed symbols" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCC80;strokeColor=#EF6C00;fontSize=12;" vertex="1" parent="lane_4">
+<mxGeometry x="30" y="540" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="decision_2" value="Symbols found?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFE082;strokeColor=#F57F17;fontSize=12;" vertex="1" parent="lane_3">
+<mxGeometry x="30" y="630" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_11" value="Write symbols to KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;fontSize=12;" vertex="1" parent="lane_5">
+<mxGeometry x="30" y="540" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_12" value="Return structured result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="lane_3">
+<mxGeometry x="30" y="630" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="step_13" value="Display ✅ N symbols synced" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="lane_1">
+<mxGeometry x="10" y="630" width="130" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="step_14" value="Display ⚠️ 0 symbols: reason" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="lane_1">
+<mxGeometry x="10" y="720" width="130" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="end_1" value="" style="ellipse;fillColor=#000000;html=1;" vertex="1" parent="lane_1">
+<mxGeometry x="25" y="690" width="20" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="end_2" value="" style="ellipse;fillColor=#000000;html=1;" vertex="1" parent="lane_1">
+<mxGeometry x="25" y="780" width="20" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="edge_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="start_1" target="step_1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_1" target="step_2">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_2" target="step_3">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_3" target="step_4">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_4" target="step_5">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_5" target="step_6">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_6" target="decision_1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="decision_1" target="step_7">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_7" target="step_8">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_8" target="decision_1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="decision_1" target="step_9">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_9" target="step_10">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_10" target="decision_2">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="decision_2" target="step_11">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="decision_2" target="step_12">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_11" target="step_12">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_12" target="step_13">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_18" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_12" target="step_14">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_19" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_13" target="end_1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="edge_20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="step_14" target="end_2">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

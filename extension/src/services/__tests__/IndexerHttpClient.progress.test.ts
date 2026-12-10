@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { IndexerHttpClient } from '../IndexerHttpClient';
+import { IndexPollTimeoutError } from '../IndexerHttpClientChain/errors';
 import { httpPostJson } from '../../utils/http-client-utils';
 
 // Mock vscode
@@ -90,7 +91,8 @@ describe('IndexerHttpClient progress polling', () => {
   it('pollIndexProgress timeout reports no phantom unknown-error detail', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
     try {
-      await new IndexerHttpClient('http://localhost').pollIndexProgress(undefined, 10);
+      await expect(new IndexerHttpClient('http://localhost').pollIndexProgress(undefined, 10))
+        .rejects.toBeInstanceOf(IndexPollTimeoutError);
       const lines = channel().appendLine.mock.calls.map((c: any[]) => String(c[0]));
       const timeoutLine = lines.find((l: string) => l.includes('Index timeout'));
       expect(timeoutLine).toBeTruthy();

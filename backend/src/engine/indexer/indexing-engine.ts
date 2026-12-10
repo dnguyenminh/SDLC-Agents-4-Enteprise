@@ -4,7 +4,6 @@
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { DialectHelper } from '../../database/dialect/DialectHelper.js';
 import { EventEmitter } from 'events';
-import * as fs from 'fs';
 import pino from 'pino';
 import { AppConfig } from '../config.js';
 import { scanSingleFile, ScannedFile } from './file-scanner.js';
@@ -18,11 +17,9 @@ import type { IndexResult } from '../parsers/types.js';
 import type { ProgressPhase } from './types.js';
 import { CodeEnrichmentTaskCreator } from '../enrichment/CodeEnrichmentTaskCreator.js';
 import { ChecksumService } from './checksum-service.js';
+import { FileStatusRepository } from '../../database/repositories/FileStatusRepository.js';
 import { getSfdxStats as getSfdxStatsImpl } from './sfdx-helper.js';
-import {
-  registerFilesForIndex, indexFileSymbolsTreeSitter, indexFileSymbolsRegexFallback,
-  type FileBatchCtx,
-} from './indexer-file-batch.js';
+import { runFileIndexingBatch, type FileBatchCtx } from './indexer-file-batch.js';
 import { initTreeSitter, getTreeSitterStats } from './indexer-bootstrap.js';
 import { upsertFile, removeFileRows, type FileUpsertCtx } from './indexer-file-upsert.js';
 import { runFullIndex as runFullIndexOrchestrated, type FullIndexCtx } from './indexer-run-full.js';
@@ -142,31 +139,10 @@ export class IndexingEngine {
     return getSfdxStatsImpl(this.adapter, this.config);
   }
 
-  /** SA4E-53/78/101: batch register + symbol indexing + checksum upsert/cleanup. */
-  private async indexFiles(files: ScannedFile[], projectId: string, signal?: AbortSignal, userId?: string, checksumService?: ChecksumService, storedChecksums?: Map<string, string>): Promise<void> {
-    const { filesToIndex, skippedCount } = await registerFilesForIndex(this.batchCtx(), files, projectId, signal, storedChecksums, checksumService);
+  /** SA4E-53/78/101/449: batch register + symbol indexing + checksum upsert/cleanup + per-file status. */
+  private async indexFiles(files: ScannedFile[], projectId: string, signal?: AbortSignal, userId?: string, checksumService?: ChecksumService, storedChecksums?: Map<string, string>, fileStatusRepo?: FileStatusRepository): Promise<void> {
+    const { skippedCount } = await runFileIndexingBatch(this.batchCtx(), files, projectId, signal, userId, checksumService, storedChecksums, fileStatusRepo);
     this.indexSkipped = skippedCount;
-    if (signal?.aborted) return;
-    const counts = this.treeSitterReady && this.treeSitterIndexer
-      ? await indexFileSymbolsTreeSitter(this.batchCtx(), filesToIndex, projectId, signal)
-      : await indexFileSymbolsRegexFallback(this.batchCtx(), filesToIndex, projectId, signal);
-    logger.error(`[indexer] Indexed ${counts.treeSitterCount} files via tree-sitter, ${counts.regexCount} via regex fallback, ${skippedCount} unchanged`);
-    // SA4E-101: upsert checksums for processed files and cleanup deleted
-    if (userId && checksumService) {
-      const currentPaths = files.map(f => f.relativePath);
-      // Upsert checksums for files that were indexed
-      await Promise.allSettled(filesToIndex.map(async (file) => {
-        try {
-          const content = fs.readFileSync(file.absolutePath);
-          const checksum = checksumService.computeChecksum(content);
-          await checksumService.upsert(userId, projectId, file.relativePath, checksum);
-        } catch {
-          // non-fatal
-        }
-      }));
-      // Cleanup checksums for files no longer present
-      await checksumService.cleanupDeleted(userId, projectId, currentPaths).catch(() => undefined);
-    }
   }
 
   // ── Context builders (live state per call) ──
@@ -176,10 +152,10 @@ export class IndexingEngine {
       indexing: this.indexing,
       emitProgress: (projectId, phase, current, total, currentFile, skipped) => this.emitProgress(projectId, phase, current, total, currentFile, skipped),
       getIndexSkipped: () => this.indexSkipped,
-      indexFiles: (files, projectId, signal, userId, checksumService, storedChecksums) =>
-        this.indexFiles(files, projectId, signal, userId, checksumService, storedChecksums),
+      indexFiles: (files, projectId, signal, userId, checksumService, storedChecksums, fileStatusRepo) =>
+        this.indexFiles(files, projectId, signal, userId, checksumService, storedChecksums, fileStatusRepo),
       registerWorkspace: (projectId, workspace, displayName) => this.registerWorkspace(projectId, workspace, displayName),
-      runResolvePhases: (projectId) => this.runResolvePhases(projectId),
+      runResolvePhases: (projectId) => runResolvePhasesImpl(this.sideEffectCtx(), projectId),
     };
   }
 
@@ -191,10 +167,6 @@ export class IndexingEngine {
       emitProgress: (projectId, phase, current, total) =>
         this.emitProgress(projectId, phase, current, total),
     };
-  }
-
-  private runResolvePhases(projectId: string): Promise<void> {
-    return runResolvePhasesImpl(this.sideEffectCtx(), projectId);
   }
 
   private batchCtx(): FileBatchCtx {

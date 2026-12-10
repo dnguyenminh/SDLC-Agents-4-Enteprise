@@ -5,6 +5,7 @@
 
 import * as vscode from "vscode";
 import { IndexerHttpClient } from "../IndexerHttpClient";
+import { IndexPollTimeoutError } from "../IndexerHttpClientChain/errors";
 import type { IndexOptions, ProgressReporter } from "./types";
 import { IndexingServiceDelegates } from "./delegates";
 
@@ -72,7 +73,11 @@ export class IndexingService extends IndexingServiceDelegates {
         const isPegaProject = this.isPegaProject(root);
 
         if (options.code) {
-            await this.runCodeIndexing(root, options, report, secrets, token, results, isPegaProject);
+            const shouldContinue = await this.runCodeIndexing(root, options, report, secrets, token, results, isPegaProject);
+            if (!shouldContinue) {
+                this.hideProgress();
+                return;
+            }
         }
         if (options.documents) {
             this.showProgress("Discovering documents...");
@@ -101,7 +106,7 @@ export class IndexingService extends IndexingServiceDelegates {
         root: string, options: IndexOptions, report: ProgressReporter,
         secrets: vscode.SecretStorage | undefined, token: string | undefined,
         results: string[], isPegaProject: boolean,
-    ): Promise<void> {
+    ): Promise<boolean> {
         if (isPegaProject) {
             // Pega: download rules from server = indexing source code
             this.showProgress("Indexing Pega project rules...");
@@ -130,7 +135,34 @@ export class IndexingService extends IndexingServiceDelegates {
                 undefined,
             );
             results.push(res.summary);
+
+            // SA4E-449: After upload, trigger full index and wait for completion before sync
+            // This fixes the race condition where sync ran before indexing completed
+            if (options.sync) {
+                this.showProgress("Running full index on uploaded files...");
+                report.report({ message: "Running full index on uploaded files..." });
+                const fullIndexResult = await this.httpClient.triggerFullIndex(token);
+                if (!fullIndexResult.ok) {
+                    results.push(`❌ Full index failed: ${fullIndexResult.error}`);
+                    return false; // Don't proceed to sync
+                }
+
+                // Poll until index completes
+                this.showProgress("Waiting for index to complete...");
+                report.report({ message: "Waiting for backend index to complete..." });
+
+                try {
+                    await this.httpClient.pollIndexProgress(token, 600000); // 10 min timeout
+                } catch (pollError) {
+                    if (pollError instanceof IndexPollTimeoutError) {
+                        results.push("⚠️ Index polling timed out. Index may still be running. Run sync manually.");
+                        return false;
+                    }
+                    throw pollError;
+                }
+            }
         }
+        return true;
     }
 
     /** options.sync block — Pega KB sync or code symbol sync. */
@@ -150,7 +182,28 @@ export class IndexingService extends IndexingServiceDelegates {
             report.report({ message: "Syncing code symbols to memory..." });
             const syncResult = await this.httpClient.syncCodeSymbols();
             if (syncResult) {
-                results.push(`✅ Code symbol sync: ${syncResult}`);
+                // SA4E-449: Handle structured response from mem_sync_code
+                if (typeof syncResult === 'string' && syncResult.startsWith('{')) {
+                    try {
+                        const parsed = JSON.parse(syncResult);
+                        if (parsed.status === 'completed') {
+                            if (parsed.symbolCount > 0) {
+                                results.push(`✅ Code symbol sync: ${parsed.symbolCount} symbols synchronized`);
+                            } else {
+                                results.push(`⚠️ Sync completed but 0 symbols found: ${parsed.reason || 'No code symbols found'}`);
+                            }
+                        } else if (parsed.status === 'indexing') {
+                            results.push(`⏳ Index still running, ${parsed.pending} files pending. Sync skipped.`);
+                        } else if (parsed.status === 'error') {
+                            results.push(`❌ Code symbol sync failed: ${parsed.error}`);
+                        }
+                    } catch {
+                        // Fallback to old format
+                        results.push(`✅ Code symbol sync: ${syncResult}`);
+                    }
+                } else {
+                    results.push(`✅ Code symbol sync: ${syncResult}`);
+                }
             } else {
                 const channel = IndexerHttpClient.getIndexerOutput();
                 channel.appendLine(`Code symbol sync failed`);

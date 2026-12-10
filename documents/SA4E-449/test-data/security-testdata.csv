@@ -1,0 +1,36 @@
+test_case_id,security_finding,attack_vector,test_input,expected_behavior,severity,description
+SEC-01,Path Traversal,File upload path,../../../etc/passwd,400 Bad Request - no file written outside temp dir,High,Unix path traversal
+SEC-01,Path Traversal,File upload path,..\..\windows\system32\config\sam,400 Bad Request - no file written outside temp dir,High,Windows path traversal
+SEC-01,Path Traversal,File upload path,/absolute/path/to/file.ts,400 Bad Request - absolute paths rejected,High,Absolute path rejection
+SEC-01,Path Traversal,File upload path,path/with/../../../traversal.ts,400 Bad Request - directory traversal rejected,High,Relative path traversal
+SEC-02,Null Byte Injection,File upload path,test.ts\0.exe,400 Bad Request - null byte rejected,High,Null byte in filename
+SEC-02,Null Byte Injection,File upload path,src/file.ts\0.bat,400 Bad Request - null byte rejected,High,Null byte with extension
+SEC-03,File Size Limit,File upload content,513KB file,413 Payload Too Large - FILE_TOO_LARGE,High,1 byte over 512KB limit
+SEC-03,File Size Limit,File upload content,10MB file,413 Payload Too Large - FILE_TOO_LARGE,High,Large file rejection
+SEC-03,File Size Limit,File upload content,512KB file,200 OK - exact limit accepted,High,Boundary: exactly at limit
+SEC-04,Missing JWT,Authorization header,<none>,401 Unauthorized,High,No Authorization header
+SEC-04,Missing JWT,Authorization header,Bearer invalid_token,401 Unauthorized,High,Malformed JWT
+SEC-04,Missing JWT,Authorization header,Bearer expired_token,401 Unauthorized,High,Expired JWT
+SEC-05,Project Isolation (File Status),Query parameter,User A JWT + projectId=ProjectB,403 Forbidden - BOLA prevented,High,Cross-project file-status access
+SEC-05,Project Isolation (Retry Failed),Request body,User A JWT + projectId=ProjectB,403 Forbidden - BOLA prevented,High,Cross-project retry-failed
+SEC-05,Project Isolation (Upload),X-Project-Id header,User A JWT + X-Project-Id=ProjectB,403 Forbidden - BOLA prevented,High,Cross-project upload
+SEC-06,MCP ProjectId Validation,Tool arguments,User A JWT + __projectId=ProjectB,Error: Project ID mismatch,High,mem_sync_code cross-project prevention
+SEC-07,500 Error No Stack Trace,Error response,Trigger DB down in production,500 response without stack trace + correlation ID,High,Production error sanitization
+SEC-08,Rate Limiting Polling,Request frequency,35 rapid polls (limit 30/min),First 30: 200 OK, Next 5: 429 Too Many Requests,Medium,Polling endpoint rate limiting
+SEC-09,Graceful Shutdown Cleanup,Signal handling,SIGTERM during indexing,Temp files cleaned on restart,High,Signal handler for temp cleanup
+SEC-10,Symlink Protection,File upload path,Symlink to /etc/passwd,400 Bad Request or safe resolution,High,Symlink escape prevention
+SEC-11,Temp Dir Permissions 0700,Filesystem permissions,Backend startup,Temp dir created with drwx------ (0700),High,Secure temp directory permissions
+SEC-12,Error Path Sanitization,Error response,Parse error on /home/user/secret/project/src/auth.ts:42,Error message: "Parse error at [PATH]/src/auth.ts:42",Medium,File path sanitized in errors
+ERR-01,No Stack Trace in Production,Error handler,Any 500 error in production,No stack trace in HTTP response,High,Global error handler sanitization
+ERR-02,File Path Sanitization,Error messages,Any error with file path,Paths replaced with [PATH],Medium,Error message sanitization
+ERR-03,Typed Error Codes,Error responses,Various error conditions,Structured error codes (INDEX_PARSE_ERROR, etc.),Medium,Typed error codes for client handling
+INPUT-01,resolveSafeTargetPath Review,Path resolution,Various traversal attempts,All blocked by path safety utility,High,Critical security control verification
+INPUT-03,Zod Validation MCP Args,Tool arguments,Invalid limit/kind/projectId,Structured validation errors,Medium,MCP argument validation
+INPUT-04,Per-File Size Enforcement,File upload handler,Files > 512KB,413 with FILE_TOO_LARGE,Medium,Per-file size limit enforcement
+INPUT-06,ProjectId Header Validation,Request headers,X-Project-Id != JWT project,403 Forbidden,Medium,Header projectId validated against JWT
+CFG-01,Temp Dir Secure Permissions,Config loader,Backend startup,Temp dir 0700,High,Config ensures secure permissions
+CFG-04,Polling Config Centralized,Configuration,Config constants,Single source of truth for polling/retries,Low,Config centralization
+CFG-05,Retry Config Centralized,Configuration,Config constants,MAX_INDEX_RETRIES=5 single source,Low,Config centralization
+LOG-01,Security Event Logging,Logger,Auth failure/traversal/oversize,Logs with securityEvent=true, eventType, severity,Medium,Security event audit trail
+LOG-03,Correlation ID Propagation,MCP layer,Request with correlation ID,ID present in API → MCP → DB logs,Low,End-to-end tracing
+DEP-01,Dependency Scanning,CI pipeline,npm audit --audit-level=high,Passes (no high/critical),Medium,Automated vulnerability scanning

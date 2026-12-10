@@ -15,6 +15,7 @@ import { requireAuth } from './api-index-auth.js';
 import { getIndexConcurrencyLimit } from './api-index-concurrency.js';
 import { handleIndexSource, handleIndexDocument, handleIndexDocuments } from './api-index-handlers.js';
 import { handleIngestDocsFromTemp, handleSyncPegaRules } from './api-index-sync.js';
+import { handleFileStatus, handleRetryFailed } from './api-index-file-status.js';
 
 export {
   getIndexConcurrencyLimit, setIndexConcurrencyLimit, loadPersistedIndexLimit,
@@ -88,5 +89,19 @@ export function registerIndexRoutes(app: Hono, registry: ModuleRegistry, logger:
     const session = await requireAuth(c);
     if (!session) return c.json({ error: 'Unauthorized', details: 'Missing or invalid Authorization header', action: 'Provide valid Bearer token' }, 401);
     return handleProgress(c, registry, logger);
+  });
+
+  // SA4E-449: Per-file status query
+  app.get('/api/index/file-status', async (c) => {
+    const session = await requireAuth(c);
+    if (!session) return c.json({ error: 'Unauthorized', details: 'Missing or invalid Authorization header', action: 'Provide valid Bearer token' }, 401);
+    return handleFileStatus(c, registry, logger, session.userId);
+  });
+
+  // SA4E-449: Retry failed files
+  app.post('/api/index/retry-failed', async (c) => {
+    const session = await requireAuth(c);
+    if (!session) return c.json({ error: 'Unauthorized', details: 'Missing or invalid Authorization header', action: 'Provide valid Bearer token' }, 401);
+    return handleRetryFailed(c, registry, logger, session.userId);
   });
 }

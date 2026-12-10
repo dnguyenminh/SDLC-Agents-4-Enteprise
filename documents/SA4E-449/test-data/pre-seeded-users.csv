@@ -1,0 +1,5 @@
+id,email,name,role,project_id,created_at,description
+user-001,test1@example.com,Test User 1,ADMIN,proj-test-001,2026-12-09T00:00:00Z,Primary test user with admin access to proj-test-001
+user-002,test2@example.com,Test User 2,DEVELOPER,proj-test-002,2026-12-09T00:00:00Z,Secondary test user with developer access to proj-test-002
+user-003,test3@example.com,Test User 3,READER,proj-test-001,2026-12-09T00:00:00Z,Read-only user for proj-test-001 (for BOLA testing)
+user-004,test4@example.com,Test User 4,ADMIN,proj-test-003,2026-12-09T00:00:00Z,Admin user for separate project proj-test-003 (for isolation testing)

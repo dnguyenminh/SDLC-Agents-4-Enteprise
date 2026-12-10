@@ -21,9 +21,20 @@ export type {
   SymbolDetail,
 } from './types.js';
 
+// SA4E-449: File status types
+export type {
+  FileStatus,
+  FileStatusRecord,
+  FileStatusInsert,
+  FileStatusUpdate,
+} from './FileStatusRepository.js';
+
 // Implementations
 export { GraphRepository } from './GraphRepository.js';
 export { UserRepository } from './UserRepository.js';
 export { SymbolRepository } from './SymbolRepository.js';
 export { AuditRepository } from './AuditRepository.js';
 export { KbRepository } from './KbRepository.js';
+export { FileChecksumRepository } from './FileChecksumRepository.js';
+export { FileStatusRepository } from './FileStatusRepository.js';
+export { IndexOperationRepository } from './IndexOperationRepository.js';

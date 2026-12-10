@@ -11,6 +11,7 @@ import { ensureSa4e101Tables } from '../database/schema-registry/ensure-sa4e-101
 import { ensureSa4e300Cleanup } from '../database/schema-registry/ensure-sa4e-300.js';
 import { ensureSa4e302UniqueGraphEdges } from '../database/schema-registry/ensure-sa4e-302.js';
 import { ensureSa4e303DropUnusedTables } from '../database/schema-registry/ensure-sa4e-303.js';
+import { ensureSa4e449Tables } from '../database/schema-registry/ensure-sa4e-449.js';
 import {
   runStartupInterruptDetection,
   startInterruptDetectionScheduler,
@@ -31,6 +32,7 @@ export async function runDbBootstrap(logger: Logger): Promise<CleanupScheduler |
     await ensureEngineIndexSchema();
     await runEngineMigrations(logger);
     await ensureSa4e101Tables();
+    await ensureSa4e449Tables();
     await runStartupInterruptDetection();
     // Periodic re-arm: the boot pass above runs once, so an operation
     // killed <60s before the restart used to stay `running` forever.
@@ -44,7 +46,7 @@ export async function runDbBootstrap(logger: Logger): Promise<CleanupScheduler |
   } catch (err) {
     logger.error(
       { err },
-      '[startup] SA4E-101 persistence init failed — progress will not survive restart',
+      '[startup] SA4E-101/449 persistence init failed — progress will not survive restart',
     );
     return undefined;
   }

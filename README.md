@@ -17,7 +17,7 @@ npx sdlc-agent-4-enterprise-server
 ```bash
 cd extension
 npm ci && npm run esbuild && npx vsce package --no-dependencies
-kiro --install-extension sdlc-agents-4-enterprise-1.55.21.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.55.22.vsix
 ```
 
 ### 3. Use
@@ -65,6 +65,18 @@ MIT
 ---
 
 ## Changelog
+
+### v1.55.22 (2026-12-10)
+**SA4E-449 — Workspace Indexing: sync race fix + per-file status + 36 file failure diagnosis**
+- 🐛 **Fix sync race condition** — Extension now polls `/api/index/progress` until `status: "idle"` before calling `mem_sync_code`, eliminating "No code symbols found" false success
+- 🗃️ **Per-file persistent status** — New `index_file_status` table tracks PENDING → INDEXING → INDEXED/FAILED → SYNCED with UUID PK, unique constraint, and 4 indexes; survives extension reload
+- 🧹 **Temp file cleanup** — Transactional deletion when file reaches INDEXED status; temp directory no longer grows unbounded
+- 🔄 **Structured sync-code response** — Returns `{status: 'indexing'|'completed'|'error', symbolCount, reason?}` instead of misleading string
+- 🔁 **Retry API** — `POST /api/index/retry-failed` resets FAILED files (attempts < 5) to PENDING
+- 🔧 **New API endpoints** — `GET /api/index/file-status` (query per-file status), `POST /api/index/retry-failed`
+- 🔒 **Security hardening** — Canonical `IndexPollTimeoutError` in shared module, snake_case DTO alignment, 17 security findings reviewed (5 P1 addressed)
+- ✅ **Full test suite** — 7,172/7,183 PASS (99.85%); 8 pre-existing failures unrelated to this change
+- 🔖 **Version sync** — root/`backend`/`extension` → `1.55.22`
 
 ### v1.55.21 (2026-11-15)
 **CI & Docs stabilization + SA4E-393 UG Writing Standard**

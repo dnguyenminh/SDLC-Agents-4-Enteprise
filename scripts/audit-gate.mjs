@@ -73,7 +73,7 @@ const ALLOWLIST = new Map([
       risk: "Low: same rationale — trusted input only.",
     },
   ],
-  // ── tar (node-tar) 7.5.x — 19 advisories (SA4E-446) ─────────────────────────
+  // ── tar (node-tar) 7.5.x — 22 advisories (SA4E-446; 2 more in SA4E-449) ─────
   // Upstream fix line: tar >= 8.0.0. The tar 8.x override BREAKS the Docker
   // production build: node-gyp (used to compile tree-sitter 0.25.1 native
   // bindings) downloads Node headers as a tar archive; under the tar 8.x
@@ -105,6 +105,11 @@ const ALLOWLIST = new Map([
   [ 'GHSA-xm6h-2993-3ch9', tarAllowlist() ],
   [ 'GHSA-9hmx-4f52-v64x', tarAllowlist() ],
   [ 'GHSA-9239-v992-p74f', tarAllowlist() ],
+  // SA4E-449 follow-up: two more tar advisories published upstream after the
+  // SA4E-446 batch. Same un-fixable-tar-7.5.x rationale as above — the fix
+  // line is tar >= 8.0.0, which still breaks the node-gyp/tree-sitter build.
+  [ 'GHSA-5qxq-cgm8-6j7r', tarAllowlist() ],
+  [ 'GHSA-343g-5v7x-x325', tarAllowlist() ],
 ]);
 
 function tarAllowlist() {

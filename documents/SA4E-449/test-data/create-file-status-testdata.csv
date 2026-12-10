@@ -1,0 +1,20 @@
+test_case_id,project_id,user_id,relative_path,checksum,status,attempts,last_error,expected_http_code,expected_result,description
+TC-002,proj-test-001,user-001,src/main.ts,a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456,PENDING,0,,200,Row inserted with PENDING status,Happy path: initial upload creates PENDING
+TC-002,proj-test-001,user-001,src/services/IndexingService.ts,b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567,INDEXING,0,,200,Status updated to INDEXING,Worker picks up file
+TC-002,proj-test-001,user-001,src/main.ts,a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456,INDEXED,0,,200,Status INDEXED, indexedAt set, temp file deleted,Parse success
+TC-002,proj-test-001,user-001,src/services/IndexingService.ts,b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567,INDEXED,0,,200,Status INDEXED, indexedAt set, temp file deleted,Parse success
+TC-002,proj-test-001,user-001,src/main.ts,a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456,SYNCED,0,,200,Status SYNCED, syncedAt set,Sync completes successfully
+TC-006,proj-test-001,user-001,src/broken1.ts,c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890,FAILED,1,"Parse error: unexpected token at line 10",200,Status FAILED, attempts=1, lastError set,First failure
+TC-006,proj-test-001,user-001,src/broken1.ts,c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890,FAILED,2,"Parse error: unexpected token at line 10",200,Status FAILED, attempts=2,Second retry failure
+TC-006,proj-test-001,user-001,src/broken1.ts,c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890,FAILED,5,"Parse error: unexpected token at line 10",200,Status FAILED, attempts=5 (max reached),Max retries reached - no more retries
+TC-012,proj-test-001,user-001,src/modified.ts,d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890ab,FAILED,3,"Parse error",200,Old FAILED row preserved, new PENDING row with new checksum,Checksum mismatch on retry
+TC-012,proj-test-001,user-001,src/modified.ts,e5f6789012345678901234567890abcdef1234567890abcdef1234567890abc,PENDING,0,,200,New row with updated checksum,File content changed since failure
+TC-013,proj-test-001,user-001,src/already_synced.ts,f6789012345678901234567890abcdef1234567890abcdef1234567890abcd,SYNCED,0,,200,No transition from SYNCED,Terminal state - cannot go back to PENDING
+TC-304,proj-test-001,user-001,src/failed_retry.ts,a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456,FAILED,4,"Timeout",200,Eligible for retry (attempts < 5),Retry logic: only FAILED with attempts < 5
+TC-304,proj-test-001,user-001,src/failed_max.ts,b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567,FAILED,5,"Parse error",200,NOT eligible for retry (attempts = 5),Max retries reached
+TC-304,proj-test-001,user-001,src/indexed_file.ts,c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890,INDEXED,0,,200,NOT eligible (not FAILED),Only FAILED files retried
+TC-304,proj-test-001,user-001,src/synced_file.ts,d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890ab,SYNCED,0,,200,NOT eligible (not FAILED),SYNCED not retried
+TC-307,proj-test-001,user-001,src/checksum_mismatch.ts,e5f6789012345678901234567890abcdef1234567890abcdef1234567890abc,FAILED,2,"Error",200,Checksum validation on PENDING->INDEXING,Worker validates checksum before transition
+TC-307,proj-test-001,user-001,src/checksum_mismatch.ts,NEW_CHECKSUM_AFTER_MODIFICATION,PENDING,0,,200,New PENDING row with new checksum,Mismatch treated as new file
+TC-308,proj-test-001,user-001,src/terminal_synced.ts,f6789012345678901234567890abcdef1234567890abcdef1234567890abcd,SYNCED,0,,200,No transition allowed from SYNCED,Terminal state enforced
+TC-309,proj-test-001,user-001,src/max_retries.ts,a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456,FAILED,5,"Repeated failures",200,No 6th retry,Max attempts = 5 enforced
