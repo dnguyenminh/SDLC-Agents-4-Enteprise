@@ -34,3 +34,4 @@ CVE-2026-140252
 # tar 8.0.0 which breaks node-gyp v12.4.0 / tree-sitter native builds in the
 # production image. Tracked: SA4E-446 follow-up (SA4E-449).
 CVE-2026-140118
+CVE-2026-140119
