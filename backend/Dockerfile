@@ -215,8 +215,13 @@ RUN npm install -g npm@${NPM_VERSION} --no-audit --no-fund --loglevel=error \
   # SEC-04: upgrade Debian packages to fix CVE-2026-103111 (libpcre2-8-0 HIGH)
   # and the perl CVE set found by Trivy on 2026-10-10 (CVE-2026-13221 CRITICAL,
   # CVE-2026-42497 HIGH, CVE-2026-42496, CVE-2026-48962, CVE-2026-57432, CVE-2026-57433 — perl-base/perl-modules in node:22.23.4-slim)
+  # SA4E-449: full upgrade instead of targeted — the pinned node:22.23.4-slim
+  # digest ships deb12u3 while util-linux CVE-2026-53613 (TOCTOU in mount, HIGH)
+  # and further deb12u4 security bumps (10 HIGH total in the 2026-12-10 scan)
+  # span bsdutils/mount/util-linux/libblkid/libmount/libsmartcols/libuuid.
+  # A full upgrade keeps the runtime image at the latest Debian security state.
   && apt-get update \
-  && apt-get upgrade -y --no-install-recommends libpcre2-8-0 perl-base perl-modules-5.36 \
+  && apt-get upgrade -y \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
