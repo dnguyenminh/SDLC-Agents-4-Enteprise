@@ -8,20 +8,13 @@
  * `.then(() => true).catch(() => false)` while the source splits it over
  * two lines — the quote must still be found. The stripped text keeps the
  * offset of every character, so the original line number is never lost.
+ *
+ * SA4E-450 — the ANCHORS (the quoted spans of a finding) moved to
+ * `source-matcher-anchors.ts`: the inline anchors and the fenced anchors are
+ * now two SEPARATE verdicts (the fenced code is the evidence). The union is
+ * re-exported here so the existing callers keep working.
  */
 import * as fs from 'node:fs';
-
-/** A quoted code span — the worker's own evidence. */
-const BACKTICK_RE = /`([^`\n]{3,200})`/g;
-
-/** An ellipsis stands for the omitted middle of a quote. */
-const ELLIPSIS_RE = /\.\.\.|…/g;
-
-/** Minimum length of an evidence anchor (short spans are too generic). */
-const MIN_ANCHOR = 10;
-
-/** A file-like span (a path) — never an evidence anchor. */
-const FILE_LIKE = /\.(?:tsx|jsx|mjs|cjs|ts|js|json|md|py|go|java|rb|cs|sql|ya?ml|sh)$|[\/\\]/i;
 
 /** Max file size read for the drift check (1.5 MB). */
 const MAX_BYTES = 1_500_000;
@@ -67,6 +60,11 @@ export function lineAt(src: Source, offset: number): number {
   return lo + 1;
 }
 
+/** The lines of a file (empty when it cannot be read). */
+export function fileLines(abs: string): string[] {
+  try { return fs.readFileSync(abs, 'utf8').split(/\r?\n/); } catch { return []; }
+}
+
 /** The lines of the file that contain the anchor. */
 export function matchLines(src: Source, anchor: string): number[] {
   const needle = anchor.replace(/\s+/g, '');
@@ -82,85 +80,6 @@ export function matchLines(src: Source, anchor: string): number[] {
   return [...hits];
 }
 
-/** A span that is a path / file citation — never an evidence anchor. */
-function isPathSpan(raw: string): boolean {
-  return FILE_LIKE.test(raw) || /:\d/.test(raw);
-}
-
-/** Split a quote at its ellipsis — the longest half is the anchor. */
-function anchorParts(raw: string): string[] {
-  const parts = raw.split(ELLIPSIS_RE).map((p) => p.trim()).filter(Boolean);
-  if (parts.length <= 1) return parts;
-  return [parts.reduce((a, b) => (b.length > a.length ? b : a))];
-}
-
-/** Normalize an anchor: trim, drop trailing punctuation and call parens. */
-function normalizeAnchor(part: string): string {
-  return part.trim().replace(/[;,]+$/, '').trim().replace(/\(\)$/, '').trim();
-}
-
-/**
- * A fenced code block (``` … ```) — the worker pasted the REAL code.
- *
- * SA4E-445 live `9b9af7b5` (P0): the worker pasted the 4 cited lines into a
- * fenced block (`23: for (const input of inputs) { … }`) — the inline-backtick
- * scanner never saw them ⇒ the ONLY anchor was an ILLUSTRATIVE example
- * (`#a + #b + #a`) ⇒ the code looked fabricated ⇒ 2 real findings were wiped.
- */
-const FENCE_RE = /```[^\n]*\n([\s\S]*?)```/g;
-
-/** The line-number prefix `read_code_block` prints (`23: for (…)`). */
-const LINE_PREFIX_RE = /^\s*\d+:\s*/;
-
-/** A comment / blank line is never executable evidence. */
-const COMMENT_OR_BLANK_RE = /^\s*(?:$|\/\/|\/\*|\*|\*\/|#)/;
-
-/** The anchors of ONE fenced code block (the real code the worker pasted). */
-function fencedAnchors(text: string): string[] {
-  const out: string[] = [];
-  for (const block of text.matchAll(FENCE_RE)) {
-    for (const line of (block[1] ?? '').split('\n')) {
-      const code = line.replace(LINE_PREFIX_RE, '').trim();
-      if (code.length < MIN_ANCHOR || COMMENT_OR_BLANK_RE.test(code)) continue;
-      out.push(normalizeAnchor(code));
-    }
-  }
-  return out;
-}
-
-/**
- * The example-intro phrases that mark the NEXT backtick as an example.
- *
- * Only the CLOSE forms count (`e.g.`, `for example`, `such as`, `ví dụ`) —
- * a loose word like `example` would swallow the REAL evidence of the next
- * sentence (the fail-safe rule of this repo: a finding is NEVER downgraded).
- */
-const EXAMPLE_INTRO_NEAR_RE = /(?:e\.g\.|for\s+example|such\s+as|ví\s+dụ)\s*,?\s*$/i;
-
-/** How far back the example-intro phrase may sit from the backtick. */
-const EXAMPLE_LOOKBACK = 20;
-
-/** True when the backticked span is an ILLUSTRATIVE example (not evidence). */
-function isExampleSpan(text: string, at: number): boolean {
-  const window = text.slice(Math.max(0, at - EXAMPLE_LOOKBACK), at);
-  return EXAMPLE_INTRO_NEAR_RE.test(window);
-}
-
-/** Every evidence anchor the text quotes. */
-export function anchorsOf(text: string): string[] {
-  const out = new Set<string>();
-  for (const m of text.matchAll(BACKTICK_RE)) {
-    const raw = m[1]!.trim();
-    if (isPathSpan(raw)) continue;
-    // SA4E-445 live `9b9af7b5` (P0): an inline backtick that only illustrates
-    // (`(e.g. \`#a + #b + #a\`)`) is NOT evidence — it exists nowhere in the
-    // file ⇒ the check called the REAL finding fabricated.
-    if (isExampleSpan(text, m.index ?? 0)) continue;
-    for (const part of anchorParts(raw)) {
-      const anchor = normalizeAnchor(part);
-      if (anchor.length >= MIN_ANCHOR) out.add(anchor);
-    }
-  }
-  for (const anchor of fencedAnchors(text)) out.add(anchor);
-  return [...out];
-}
+// Re-exports from the anchor submodule (backward compatibility).
+export { anchorsOf, fencedAnchors, inlineAnchors } from './source-matcher-anchors.js';
+export type { AnchorAt } from './source-matcher-anchors.js';

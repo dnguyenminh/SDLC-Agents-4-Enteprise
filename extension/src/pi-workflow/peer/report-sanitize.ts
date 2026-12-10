@@ -32,42 +32,24 @@
  * `CÓ THẬT` was invisible to the English-only marker, a finding under a
  * SUB-heading was outside the parent block, and a report WITHOUT any verdict
  * marker (a fabricated `FP` table) escaped the check entirely. The missing-
- * citation pass (report-block-downgrade.ts) now ALWAYS runs.
+ * citation pass (report-missing-citations-pass.ts) now ALWAYS runs.
+ *
+ * SA4E-450 (the live r15 report — 4 fabricated coordinator findings):
+ * the CONFIRMED-SCOPE pass (report-confirmed-pass.ts) verifies EVERY block of
+ * a verdict-marker heading (F-01..F-04 sat under ONE `[CONFIRMED]` heading),
+ * labels the failing block IN-BAND and downgrades the shared heading.
  */
-import { verifyFinding } from './finding-verify.js';
-import { checkInjectionClaim } from './injection-claim-check.js';
-import { hasExplicitVerdict, hasVerdictMarker } from './report-verdict-marker.js';
-import { blockEnd, blockStart, downgradeBlock, downgradeMissingCitations } from './report-block-downgrade.js';
+import { hasVerdictMarker } from './report-verdict-marker.js';
+import { blockEnd, downgradeAncestors, downgradeBlock } from './report-block-downgrade.js';
+import { downgradeMissingCitations } from './report-missing-citations-pass.js';
 import { downgradeUnknownKbIds } from './report-unknown-kb-ids.js';
 import { addSystemChecks } from './report-sanitize-system-checks.js';
+import { downgradeConfirmedScopes } from './report-confirmed-pass.js';
+import { blockFailure } from './report-block-verdict.js';
 
-/** Why a block was downgraded. */
-interface BlockVerdict {
-  /** The first cited ref that does NOT verify (undefined = every ref is fine). */
-  badRef?: string;
-  /** How many citations the block carries (0 = it cites nothing at all). */
-  checks: number;
-  /** Why the cited line range does NOT contain the quoted evidence. */
-  driftReason?: string;
-}
-
-/** Verify every citation of one block against the real workspace. */
-function verifyBlock(block: string, root: string): BlockVerdict {
-  const v = verifyFinding(block, root);
-  const drift = v.checks.find((c) => c.kind === 'line' && !c.found);
-  const bad = v.checks.find((c) => !c.found && c.kind !== 'line');
-  return { badRef: bad?.ref, checks: v.checks.length, driftReason: drift?.reason };
-}
-
-/** Why the block must be downgraded (undefined = the block survives). */
-function blockFailureReason(block: string, root: string): string | undefined {
-  const verdict = verifyBlock(block, root);
-  if (verdict.badRef) return verdict.badRef;
-  const injection = checkInjectionClaim(block, root);
-  if (injection.reason) return injection.reason;
-  if (verdict.driftReason) return verdict.driftReason;
-  if (verdict.checks === 0 && hasExplicitVerdict(block)) return 'no file:symbol citation';
-  return undefined;
+/** A verdict-marker HEADING — the confirmed-scope pass owns it. */
+function isVerdictHeading(line: string): boolean {
+  return /^(#{1,6})\s/.test(line) && hasVerdictMarker(line);
 }
 
 /** Re-verify every CONFIRMED block; downgrade the ones with a bad citation. */
@@ -75,9 +57,12 @@ function downgradeMarkerBlocks(lines: readonly string[], out: string[], root: st
   let downgraded = 0;
   for (let i = 0; i < lines.length; i++) {
     if (!hasVerdictMarker(lines[i]!)) continue;
+    if (isVerdictHeading(lines[i]!)) continue; // SA4E-450: the scope pass owns it
     const end = blockEnd(lines, i);
-    const reason = blockFailureReason(lines.slice(i, end).join('\n'), root);
-    downgraded += downgradeBlock(out, i, end, reason);
+    const failure = blockFailure(lines.slice(i, end).join('\n'), root);
+    if (!failure) continue;
+    downgraded += downgradeBlock(out, i, end, failure.reason);
+    downgraded += downgradeAncestors(lines, out, i, failure.reason);
     i = end - 1;
   }
   return downgraded;
@@ -93,24 +78,46 @@ function flagSummaryHeader(text: string, downgraded: number): string {
     .join('\n');
 }
 
+/** Run every downgrade pass of the sanitizer; returns how many markers changed. */
+function runDowngradePasses(
+  lines: readonly string[], out: string[], root: string, sessionId?: string,
+): number {
+  // SA4E-445 W4: always run every pass (even without a [CONFIRMED] marker).
+  // The VERDICT-MARKER pass runs FIRST: a marker must be rewritten while the
+  // line still carries it (the system note appended later makes the line read
+  // as a negated claim — "verified: … UNVERIFIED" — never downgraded).
+  let downgraded = downgradeMarkerBlocks(lines, out, root);
+  // SA4E-450: the MISSING-FILE pass runs next — its note is the canonical
+  // label of a fabricated citation ("file not found: …"); the scope pass then
+  // labels only what is still unlabelled (a DRIFT).
+  downgraded += downgradeMissingCitations(lines, out, root);
+  // SA4E-450 S3/S4: the CONFIRMED scope (a verdict heading + every block of
+  // it) is verified block by block. It runs LAST so it never overwrites the
+  // canonical note of the missing-file pass.
+  downgraded += downgradeConfirmedScopes(lines, out, root);
+  // SA4E-445 Vòng 6.2 (HM3): a KB id that is in NO row of the session's
+  // findings index is a fabricated pointer — label the line + downgrade it.
+  downgraded += downgradeUnknownKbIds(lines, out, root, sessionId);
+  return downgraded;
+}
+
+/** The final text: the in-band system checks + the summary-header warning. */
+function finalizeText(text: string, downgraded: number, root: string, sessionId?: string): string {
+  // SA4E-445 P18 (JJ16): cross-reference scope descriptions with verified reads
+  // addSystemChecks returns the text with SYSTEM-CHECK labels added in-band;
+  // the original sentences are never removed.
+  const checked = addSystemChecks(text, root, sessionId ?? undefined);
+  return downgraded > 0 ? flagSummaryHeader(checked, downgraded) : checked;
+}
+
 /** Downgrade every verdict-marker block; returns how many markers changed. */
 export function sanitizeReport(text: string, workspaceRoot: string, sessionId?: string): { text: string; downgraded: number } {
   if (!text) return { text, downgraded: 0 };
   const lines = text.split('\n');
   const out = [...lines];
-  // SA4E-445 W4: always run both passes (even without a [CONFIRMED] marker).
-  let downgraded = downgradeMarkerBlocks(lines, out, workspaceRoot);
-  downgraded += downgradeMissingCitations(lines, out, workspaceRoot);
-  // SA4E-445 Vòng 6.2 (HM3): a KB id that is in NO row of the session's
-  // findings index is a fabricated pointer — label the line + downgrade its
-  // block (the line itself is never deleted).
-  downgraded += downgradeUnknownKbIds(lines, out, workspaceRoot, sessionId);
-  // SA4E-445 P18 (JJ16): cross-reference scope descriptions with verified reads
-  // addSystemChecks returns the text with SYSTEM-CHECK labels added in-band;
-  // the original sentences are never removed.
-  const checkedText = addSystemChecks(downgraded > 0 ? flagSummaryHeader(out.join('\n'), downgraded) : out.join('\n'), workspaceRoot, sessionId ?? undefined);
-  const finalText = downgraded > 0 ? flagSummaryHeader(checkedText, downgraded) : checkedText;
-  return { text: finalText, downgraded };
+  const downgraded = runDowngradePasses(lines, out, workspaceRoot, sessionId);
+  const body = downgraded > 0 ? flagSummaryHeader(out.join('\n'), downgraded) : out.join('\n');
+  return { text: finalizeText(body, downgraded, workspaceRoot, sessionId), downgraded };
 }
 
 // Re-export for backward compatibility

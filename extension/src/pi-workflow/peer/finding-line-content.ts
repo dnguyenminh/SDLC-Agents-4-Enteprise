@@ -7,28 +7,39 @@
  *     20 lines. (Catches "line 200-265 of a 36-line file".)
  *
  *  B. CONTENT — the cited line range must contain the evidence the finding
- *     quotes. UAT 2026-11-26 (6 worker tabs): every report that cited lines
- *     was WRONG — `indexer-http.ts:104-105` (the code is at 110),
- *     `indexer-http.ts:102-109` (112), `indexer-http.ts:111` (118),
- *     `withWorkbench.ts:41-43` (39). The file-level check only asked "does
- *     the file exist and is the line inside it?" → every drifted citation
- *     PASSED and reached the coordinator as a verified finding.
+ *     quotes. (The live UAT of 2026-11-26: every report that cited lines was
+ *     WRONG — the code had moved, the file-level check still passed it.)
  *
- * The content verdict needs POSITIVE evidence on BOTH sides:
- *   - at least one quoted span exists in the file but NOT in the cited range;
- *   - NO quoted span exists inside the cited range.
+ * SA4E-450 (the live r15 report — 4 fabricated coordinator findings):
+ *   - S1 — the FENCED code is the evidence ⇒ it is judged on its OWN;
+ *   - S2 — an ABSENCE claim is skipped ONLY when the block quotes NO fenced code;
+ *   - S3 — every block of a verdict scope is verified;
+ *   - S4 — the shared `[CONFIRMED]` heading is downgraded;
+ *   - S5 — the ESCAPE is closed: a CLAIM that owns NO anchor is never skipped
+ *     in silence (finding-claim-ownership.ts);
+ *   - S6 — the ESCAPE is closed in its other variant: a block that quotes code
+ *     but has NO claim at all ⇒ EVERY citation becomes a claim
+ *     (finding-claim-fallback.ts).
  *
  * Fail-safe rules (a legitimate finding is NEVER downgraded):
  *   - a span that is nowhere in the file is INCONCLUSIVE (never a verdict);
- *   - a finding that claims an ABSENCE ("missing test for X") is SKIPPED —
- *     the cited line is then EXPECTED not to contain X;
+ *   - an ABSENCE claim without fenced code is SKIPPED;
+ *   - a REFERENCE citation (a `Ghi chú:` note) is NEVER blamed — a block that
+ *     HAS a claim keeps the reference out of the ownership;
  *   - one correctly anchored span keeps the citation supported.
  */
-import * as fs from 'node:fs';
-import { citesOf, type Range } from './finding-citations.js';
+import { citesOf, type Cite } from './finding-citations.js';
+import { citeMarksOf, type CiteMark } from './finding-cite-marks.js';
 import { resolveCiteAbs } from './finding-cite-path.js';
-import { anchorsOf, matchLines, readSource, type Source } from './source-matcher.js';
+import { fileLines, matchLines, readSource } from './source-matcher.js';
+import { fencedAnchorsAt, inlineAnchorsAt, type AnchorAt } from './source-matcher-anchors.js';
+import { findDrift } from './finding-line-drift.js';
 import { stripCrossValidationBlock } from './worker-report-shape.js';
+import { citedLines, label } from './finding-line-range.js';
+import { effectiveClaimMarks } from './finding-claim-fallback.js';
+import { splitBlocks } from './finding-block-split.js';
+import { unbacked } from './finding-claim-unbacked.js';
+import type { LineContentCheck } from './finding-line-content-types.js';
 
 /**
  * Absence claims — the cited line is EXPECTED to lack the claimed symbol.
@@ -41,101 +52,103 @@ const ABSENCE_RE = new RegExp([
   '\\bkhông\\s+có\\s+(?:test|kiểm\\s+thử|coverage|phủ|assertion|check|validation)\\b',
 ].join('|'), 'i');
 
-/** The bound check of one cited file. */
-export interface BoundCheck {
-  /** `path:end-line` — the citation that does not fit the file. */
-  ref: string;
-  /** False when the cited line is beyond the end of the file. */
-  found: boolean;
-}
-
 /** The drift verdict of one cited file. */
-export interface LineContentCheck {
-  /** `path:start-end` — the citation that drifted. */
-  ref: string;
-  /** False when the cited range does not contain the quoted evidence. */
-  found: boolean;
-  /** Why it drifted (undefined = the citation is fine). */
-  reason?: string;
-}
-
-/** Number of lines in a file (0 when unreadable; a trailing newline is not a line). */
-function countLines(abs: string): number {
-  try {
-    const parts = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
-    if (parts.length > 0 && parts[parts.length - 1] === '') parts.pop();
-    return parts.length;
-  } catch { return 0; }
-}
-
-/** Max lines a single cited range may cover (a cited range must stay cheap). */
-const MAX_RANGE_SPAN = 2000;
-
-/** Every line number covered by the cited ranges (a huge range is clamped). */
-function citedLines(ranges: Range[]): Set<number> {
-  const out = new Set<number>();
-  for (const r of ranges) {
-    const end = Math.min(r.end, r.start + MAX_RANGE_SPAN);
-    for (let n = r.start; n <= end; n++) out.add(n);
-  }
-  return out;
-}
-
-/** `104-105` / `84,108,120` — the citation label. */
-function label(ranges: Range[]): string {
-  return ranges.map((r) => (r.start === r.end ? `${r.start}` : `${r.start}-${r.end}`)).join(',');
-}
-
-/** Y6: a line that is blank or a comment (never executable evidence). */
-function isCommentOrBlankLine(line: string): boolean {
-  return /^\s*(?:$|\/\/|\/\*|\*|\*\/|#)/.test(line);
-}
+export type { LineContentCheck } from './finding-line-content-types.js';
 
 /** The raw lines of a file (empty when unreadable). */
-function fileLines(abs: string): string[] {
-  try { return fs.readFileSync(abs, 'utf8').split(/\r?\n/); } catch { return []; }
+export { fileLines } from './source-matcher.js';
+
+/**
+ * The claim whose file HOLDS the anchor (the evidence semantics).
+ *
+ * SA4E-450 (TA F3) — the EVIDENCE belongs to the file that really contains
+ * it. The proximity alone let an INCIDENTAL mention (a second real file named
+ * in the prose or in a `**Source:**` line) steal the quote of the claim it
+ * follows ⇒ the quote was checked against the wrong file ⇒ a REAL finding was
+ * downgraded. The proximity stays the FALLBACK (the quote is nowhere ⇒ the
+ * fabrication is blamed on the nearest claim).
+ */
+function holderOf(
+  anchor: AnchorAt, marks: readonly CiteMark[], root: string, siblings: readonly string[],
+): string | undefined {
+  for (const mark of marks) {
+    if (mark.kind !== 'claim') continue;
+    const abs = resolveCiteAbs(root, mark.rel, siblings);
+    if (!abs) continue;
+    const src = readSource(abs);
+    if (!src) continue;
+    if (matchLines(src, anchor.anchor).length > 0) return mark.rel;
+  }
+  return undefined;
 }
 
-/** Y6: the reason a citation is fabricated (code exists nowhere / cited lines are comments). */
-function fabricatedReason(anchors: string[], cited: Set<number>, lines: string[], totalHits: number): string | undefined {
-  if (anchors.length === 0 || totalHits > 0) return undefined;
-  if (cited.size > 0 && [...cited].every((n) => isCommentOrBlankLine(lines[n - 1] ?? ''))) {
-    return `cited line(s) are comments/blank and do not contain \`${anchors[0]}\``;
+/**
+ * The cited file that owns an anchor (the NEAREST CLAIM citation owns it).
+ *
+ * SA4E-450 — a REFERENCE (a `Ghi chú:` note) never owns an anchor and never
+ * takes part in the proximity: a note must not steal the evidence of the
+ * claim it follows (AC-450-7d).
+ *
+ * SA4E-450 (TA F3) — the claim whose file HOLDS the anchor owns it; the
+ * proximity is the fallback for a quote that exists NOWHERE.
+ */
+function ownerOf(
+  anchor: AnchorAt, marks: readonly CiteMark[], root: string, siblings: readonly string[],
+): string | undefined {
+  const holder = holderOf(anchor, marks, root, siblings);
+  if (holder) return holder;
+  let best: CiteMark | undefined;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const mark of marks) {
+    if (mark.kind !== 'claim') continue;
+    const distance = Math.abs(mark.line - anchor.line);
+    if (distance < bestDistance) { best = mark; bestDistance = distance; }
   }
-  return `quoted code \`${anchors[0]}\` does not exist anywhere in this file`;
+  return best?.rel;
 }
 
-/** The drift verdict of one cited file (undefined = the citation is supported). */
-function findDrift(src: Source, anchors: string[], cited: Set<number>, lines: string[]): string | undefined {
-  let anchored = 0;
-  let totalHits = 0;
-  let drifted: string | undefined;
-  for (const anchor of anchors) {
-    const hits = matchLines(src, anchor);
-    if (hits.length === 0) continue;
-    totalHits += hits.length;
-    if (hits.some((h) => cited.has(h))) { anchored++; continue; }
-    drifted ??= `the cited line(s) do not contain \`${anchor}\` (found at line(s) ${hits.join(', ')})`;
-  }
-  return anchored === 0 ? (fabricatedReason(anchors, cited, lines, totalHits) ?? drifted) : undefined;
+/** The anchors that belong to ONE cited file (the code nearest to it). */
+function ownedAnchors(
+  anchors: readonly AnchorAt[], marks: readonly CiteMark[], rel: string,
+  root: string, siblings: readonly string[],
+): string[] {
+  return anchors.filter((a) => ownerOf(a, marks, root, siblings) === rel).map((a) => a.anchor);
+}
+
+/** The drift verdict of ONE cited file of a block. */
+function checkCite(
+  cite: Cite, anchors: readonly AnchorAt[], marks: readonly CiteMark[],
+  root: string, siblings: readonly string[], block: string,
+): LineContentCheck | undefined {
+  const owned = ownedAnchors(anchors, marks, cite.rel, root, siblings);
+  if (owned.length === 0) return unbacked(cite, anchors, marks, root, siblings, block);
+  const abs = resolveCiteAbs(root, cite.rel, siblings);
+  if (!abs) return undefined;
+  const src = readSource(abs);
+  if (!src) return undefined;
+  const reason = findDrift(src, owned, citedLines(cite.ranges), fileLines(abs));
+  return reason ? { ref: `${cite.rel}:${label(cite.ranges)}`, found: false, reason } : undefined;
 }
 
 /** The drift checks of ONE block (one finding). */
 function checkBlock(block: string, root: string, siblings: readonly string[]): LineContentCheck[] {
-  if (ABSENCE_RE.test(block)) return [];
+  const fenced = fencedAnchorsAt(block);
+  // SA4E-450 S2: the absence wording suppresses the check ONLY when the block
+  // quotes NO fenced code — a fenced snippet is real evidence.
+  if (fenced.length === 0 && ABSENCE_RE.test(block)) return [];
   // SA4E-445 W3: a REFUTED block is a verifier rejecting a finding — the
   // cited lines from Round 1 legitimately don't contain the claimed evidence.
   if (/\bREFUTED\b/i.test(block)) return [];
-  const anchors = anchorsOf(block);
+  // SA4E-450 S1: the fenced code is the evidence ⇒ it is judged on its own.
+  const anchors = fenced.length > 0 ? fenced : inlineAnchorsAt(block);
   if (anchors.length === 0) return [];
+  // SA4E-450 S6: a block that quotes code but has NO claim ⇒ EVERY citation
+  // becomes a claim (fail-closed) ⇒ nobody owns the anchor in silence.
+  const marks = effectiveClaimMarks(citeMarksOf(block));
   const out: LineContentCheck[] = [];
   for (const cite of citesOf(block)) {
-    const abs = resolveCiteAbs(root, cite.rel, siblings);
-    if (!abs) continue;
-    const src = readSource(abs);
-    if (!src) continue;
-    const reason = findDrift(src, anchors, citedLines(cite.ranges), fileLines(abs));
-    if (reason) out.push({ ref: `${cite.rel}:${label(cite.ranges)}`, found: false, reason });
+    const check = checkCite(cite, anchors, marks, root, siblings, block);
+    if (check) out.push(check);
   }
   return out;
 }
@@ -145,6 +158,10 @@ function checkBlock(block: string, root: string, siblings: readonly string[]): L
  *
  * The text is split into blocks (one finding per block) so a claim about a
  * missing test never suppresses — or is suppressed by — another finding.
+ *
+ * SA4E-450 (TA F2) — the split is FENCE-AWARE: a blank line INSIDE a fenced
+ * code block never cuts the evidence in two (the old split broke the fence and
+ * the fabricated code escaped the check).
  *
  * @param text - The finding text (a single finding or a whole worker report)
  * @param root - Workspace root (repo root)
@@ -156,28 +173,11 @@ export function checkLineContent(
 ): LineContentCheck[] {
   const body = stripCrossValidationBlock(text ?? '');
   if (!body.trim()) return [];
-  const blocks = body.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
+  const blocks = splitBlocks(body);
   return blocks.flatMap((b) => checkBlock(b, root, siblings));
 }
 
-/**
- * Line-aware bound checks: a cited `file:start-end` is only real when the
- * file has at least `end` lines.
- *
- * @param text - The finding text
- * @param root - Workspace root (repo root)
- * @param siblings - The files that DID resolve (a bare name is disambiguated
- *   by their folder — SA4E-445 vá 4 (P2))
- */
-export function checkLineBounds(
-  text: string, root: string, siblings: readonly string[] = [],
-): BoundCheck[] {
-  const out: BoundCheck[] = [];
-  for (const cite of citesOf(text)) {
-    const abs = resolveCiteAbs(root, cite.rel, siblings);
-    if (!abs) continue;
-    const end = Math.max(...cite.ranges.map((r) => r.end));
-    out.push({ ref: `${cite.rel}:${end}`, found: countLines(abs) >= end });
-  }
-  return out;
-}
+// The BOUNDS check moved to its own module (one concern per file) — the public
+// API of this module stays unchanged for every existing caller.
+export { checkLineBounds } from './finding-line-bounds.js';
+export type { BoundCheck } from './finding-line-bounds.js';

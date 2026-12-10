@@ -9,22 +9,11 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { REPO, readJson, mcpCall, resolveLlmConfig, resolveMcpUrl } from './live-e2e-config.mjs';
 import { assertMemGet } from './live-e2e-probe-kb.mjs';
+import { contextWindowOf } from './live-e2e-ctx-size.mjs';
 
-/** The context window of one model entry (the local servers report it variously). */
-export function contextWindowOf(entry) {
-  const args = Array.isArray(entry?.status?.args) ? entry.status.args : [];
-  const ctxArg = args.find((a) => typeof a === 'string' && a.startsWith('--ctx-size='));
-  const candidates = [
-    entry?.loaded_context_length,
-    entry?.max_context_length,
-    entry?.context_length,
-    entry?.max_model_len,
-    entry?.meta?.n_ctx,
-    ctxArg ? Number(ctxArg.split('=')[1]) : undefined,
-  ];
-  const found = candidates.find((v) => typeof v === 'number' && v > 0);
-  return found ?? undefined;
-}
+// SA4E-450 (TA F4): the context-window chain lives in its own module — the
+// probe and the extension must read the SERVED window the SAME way.
+export { contextWindowOf, parseCtxSizeArg } from './live-e2e-ctx-size.mjs';
 
 /** The model entries of `/v1/models` with their load state + window. */
 export function parseModelEntries(data) {
