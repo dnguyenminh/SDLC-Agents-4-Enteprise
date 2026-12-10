@@ -1,6 +1,7 @@
 /**
- * Indexing batch pipeline — file registration + symbol indexing (BR-18
- * extraction from indexing-engine.ts). SA4E-53/SA4E-78/SA4E-101/SA4E-449 semantics kept.
+ * Indexing batch pipeline — symbol indexing + per-run orchestration (BR-18
+ * extraction from indexing-engine.ts). File registration lives in
+ * indexer-file-register.ts. SA4E-53/SA4E-78/SA4E-101/SA4E-449 semantics kept.
  */
 
 import * as fs from 'fs';
@@ -9,12 +10,12 @@ import type { DialectHelper } from '../../database/dialect/DialectHelper.js';
 import type { AppConfig } from '../config.js';
 import type { ScannedFile } from './file-scanner.js';
 import type { TreeSitterIndexer } from '../parsers/tree-sitter-indexer.js';
-import { isFileUnchanged, indexFileSymbolsRegex } from './index-helper.js';
-import { detectModule } from './module-helper.js';
+import { indexFileSymbolsRegex } from './index-helper.js';
 import type { ProgressPhase } from './types.js';
 import { ChecksumService } from './checksum-service.js';
 import { FileStatusRepository } from '../../database/repositories/FileStatusRepository.js';
 import type pino from 'pino';
+import { registerFilesForIndex } from './indexer-file-register.js';
 
 export type EmitProgressFn = (
   projectId: string, phase: ProgressPhase, current: number, total: number,
@@ -39,56 +40,37 @@ interface FileIndexResult {
 }
 
 /**
- * Register files into DB and collect those needing symbol indexing.
- * SA4E-53: replaces prepare()+transaction() with runAsync()+transactionAsync().
- * SA4E-78: abort check at batch boundaries. SA4E-101: checksum-based skip.
- * SA4E-449: updates per-file status to INDEXING before processing.
+ * SA4E-53/78/101/449: batch register + symbol indexing + checksum upsert/cleanup.
+ * Extracted from IndexingEngine.indexFiles (BR-18 file-size split).
  */
-export async function registerFilesForIndex(
-  ctx: FileBatchCtx, files: ScannedFile[], projectId: string,
-  signal: AbortSignal | undefined, storedChecksums: Map<string, string> | undefined,
-  checksumService: ChecksumService | undefined,
+export async function runFileIndexingBatch(
+  ctx: FileBatchCtx, files: ScannedFile[], projectId: string, signal?: AbortSignal,
+  userId?: string, checksumService?: ChecksumService, storedChecksums?: Map<string, string>,
   fileStatusRepo?: FileStatusRepository,
-): Promise<{ filesToIndex: ScannedFile[]; skippedCount: number }> {
-  const { adapter, dialect, emitProgress } = ctx;
-  const filesToIndex: ScannedFile[] = [];
-  let skippedCount = 0;
-  const BATCH = 200;
-  const insertSql = adapter.getEngine() === 'sqlite'
-    ? `INSERT OR REPLACE INTO files (project_id,path,relative_path,language,module,content_hash,size_bytes,line_count,last_indexed,file_created_at,file_author,file_version) VALUES (?,?,?,?,?,?,?,?,${dialect.now()},?,?,?)`
-    : `INSERT INTO files (project_id,path,relative_path,language,module,content_hash,size_bytes,line_count,last_indexed,file_created_at,file_author,file_version) VALUES (?,?,?,?,?,?,?,?,${dialect.now()},?,?,?) ON CONFLICT (project_id, path) DO UPDATE SET content_hash=EXCLUDED.content_hash, size_bytes=EXCLUDED.size_bytes, line_count=EXCLUDED.line_count, last_indexed=EXCLUDED.last_indexed, file_created_at=EXCLUDED.file_created_at, file_author=EXCLUDED.file_author, file_version=EXCLUDED.file_version`;
-  for (let i = 0; i < files.length; i += BATCH) {
-    if (signal?.aborted) break; // SA4E-78: cooperative cancellation
-    const batch = files.slice(i, i + BATCH);
-    await adapter.transactionAsync(async () => {
-      for (const file of batch) {
-        // SA4E-101: checksum-based skip
-        if (storedChecksums && checksumService) {
-          try {
-            const content = fs.readFileSync(file.absolutePath);
-            const checksum = checksumService.computeChecksum(content);
-            if (storedChecksums.get(file.relativePath) === checksum) {
-              skippedCount++;
-              continue;
-            }
-          } catch {
-            // fall through to normal check
-          }
-        }
-        if (await isFileUnchanged(adapter, file, projectId)) { skippedCount++; continue; }
-        filesToIndex.push(file);
-        await adapter.runAsync(insertSql, [
-          projectId, file.absolutePath, file.relativePath, file.language,
-          detectModule(file.relativePath), file.contentHash, file.sizeBytes, file.lineCount,
-          file.fileCreatedAt ?? null, file.fileAuthor ?? null, file.fileVersion ?? null,
-        ]);
+): Promise<{ skippedCount: number }> {
+  const { filesToIndex, skippedCount } = await registerFilesForIndex(ctx, files, projectId, signal, storedChecksums, checksumService, fileStatusRepo);
+  if (signal?.aborted) return { skippedCount };
+  const counts = ctx.treeSitterReady && ctx.treeSitterIndexer
+    ? await indexFileSymbolsTreeSitter(ctx, filesToIndex, projectId, signal, fileStatusRepo, userId)
+    : await indexFileSymbolsRegexFallback(ctx, filesToIndex, projectId, signal, fileStatusRepo);
+  ctx.logger.error(`[indexer] Indexed ${counts.treeSitterCount} files via tree-sitter, ${counts.regexCount} via regex fallback, ${skippedCount} unchanged`);
+  // SA4E-101: upsert checksums for processed files and cleanup deleted
+  if (userId && checksumService) {
+    const currentPaths = files.map(f => f.relativePath);
+    // Upsert checksums for files that were indexed
+    await Promise.allSettled(filesToIndex.map(async (file) => {
+      try {
+        const content = fs.readFileSync(file.absolutePath);
+        const checksum = checksumService.computeChecksum(content);
+        await checksumService.upsert(userId, projectId, file.relativePath, checksum);
+      } catch {
+        // non-fatal
       }
-    });
-    const lastFile = batch[batch.length - 1]?.relativePath || '';
-    emitProgress(projectId, 'indexing', Math.min(i + BATCH, files.length), files.length, lastFile, skippedCount);
-    await new Promise<void>(resolve => setImmediate(resolve));
+    }));
+    // Cleanup checksums for files no longer present
+    await checksumService.cleanupDeleted(userId, projectId, currentPaths).catch(() => undefined);
   }
-  return { filesToIndex, skippedCount };
+  return { skippedCount };
 }
 
 /**

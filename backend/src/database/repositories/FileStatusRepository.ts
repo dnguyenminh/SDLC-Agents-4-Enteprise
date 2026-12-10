@@ -2,6 +2,9 @@
  * SA4E-449 — FileStatusRepository: PostgreSQL/SQLite CRUD for the
  * `index_file_status` table. Enforces tenant isolation on every query.
  * Implements: UC-002, UC-004, BR-02, BR-03, BR-04, BR-07, BR-08
+ *
+ * BR-18 file-size split: read-only queries live in file-status-queries.ts,
+ * shared types in file-status-types.ts (re-exported below unchanged).
  */
 
 import type { DatabaseAdapter } from '../adapters/DatabaseAdapter.js';
@@ -11,47 +14,23 @@ import { randomUUID } from 'crypto';
 import * as path from 'path';
 import * as fs from 'fs';
 import { loadConfig } from '../../config/index.js';
+import { FileStatusQueries } from './file-status-queries.js';
+import type { FileStatus, FileStatusInsert, FileStatusRecord, FileStatusUpdate } from './file-status-types.js';
 
-export type FileStatus = 'PENDING' | 'INDEXING' | 'INDEXED' | 'FAILED' | 'SYNCED';
-
-export interface FileStatusRecord {
-    id: string;
-    user_id: string;
-    project_id: string;
-    relative_path: string;
-    checksum: string;
-    status: FileStatus;
-    attempts: number;
-    last_error: string | null;
-    indexed_at: string | null;
-    synced_at: string | null;
-    created_at: string;
-    updated_at: string;
-}
-
-export interface FileStatusInsert {
-    user_id: string;
-    project_id: string;
-    relative_path: string;
-    checksum: string;
-    status?: FileStatus;
-    attempts?: number;
-    last_error?: string | null;
-    id?: string;
-}
-
-export interface FileStatusUpdate {
-    status?: FileStatus;
-    attempts?: { increment: number } | number;
-    last_error?: string | null;
-    indexed_at?: Date | null;
-    synced_at?: Date | null;
-    checksum?: string;
-    deleteTempFile?: boolean;
-}
+// Public API preserved: types stay importable from this module (BR-18 split).
+export type {
+    FileStatus,
+    FileStatusRecord,
+    FileStatusInsert,
+    FileStatusUpdate,
+} from './file-status-types.js';
 
 export class FileStatusRepository {
-    constructor(private readonly adapter: DatabaseAdapter = getDbAdapter()) {}
+    private readonly queries: FileStatusQueries;
+
+    constructor(private readonly adapter: DatabaseAdapter = getDbAdapter()) {
+        this.queries = new FileStatusQueries(adapter);
+    }
 
     /**
      * Insert or replace a file status record.
@@ -160,85 +139,24 @@ export class FileStatusRepository {
         }
     }
 
-    /**
-     * Find files by status with pagination.
-     * Used for querying FAILED files for retry, or listing all files of a status.
-     */
+    /** Find files by status with pagination (delegated to FileStatusQueries). */
     async findByStatus(projectId: string, status: FileStatus, limit = 100, offset = 0): Promise<FileStatusRecord[]> {
-        try {
-            const rows = await this.adapter.allAsync<any>(
-                `SELECT * FROM index_file_status
-                 WHERE project_id = ? AND status = ?
-                 ORDER BY updated_at DESC LIMIT ? OFFSET ?`,
-                [projectId, status, limit, offset]
-            );
-            return rows.map(mapRow);
-        } catch (err) {
-            throw translateError(err);
-        }
+        return this.queries.findByStatus(projectId, status, limit, offset);
     }
 
-    /**
-     * Get summary counts per status for a project.
-     * Used for dashboard/summary display.
-     */
+    /** Get summary counts per status for a project (delegated to FileStatusQueries). */
     async getSummary(projectId: string): Promise<Record<FileStatus, number>> {
-        try {
-            const rows = await this.adapter.allAsync<{ status: FileStatus; count: number }>(
-                `SELECT status, COUNT(*) as count FROM index_file_status
-                 WHERE project_id = ? GROUP BY status`,
-                [projectId]
-            );
-            const summary: Record<FileStatus, number> = {
-                PENDING: 0, INDEXING: 0, INDEXED: 0, FAILED: 0, SYNCED: 0
-            };
-            for (const row of rows) {
-                summary[row.status] = row.count;
-            }
-            return summary;
-        } catch (err) {
-            throw translateError(err);
-        }
+        return this.queries.getSummary(projectId);
     }
 
-    /**
-     * Find files whose relative_path is NOT in the currentFiles list.
-     * Used for orphan cleanup (files deleted from workspace but still in DB).
-     */
+    /** Find orphan rows whose relative_path is not in currentPaths (delegated). */
     async findNotIn(projectId: string, currentPaths: string[]): Promise<FileStatusRecord[]> {
-        try {
-            if (currentPaths.length === 0) {
-                const rows = await this.adapter.allAsync<any>(
-                    `SELECT * FROM index_file_status WHERE project_id = ?`,
-                    [projectId]
-                );
-                return rows.map(mapRow);
-            }
-            const placeholders = currentPaths.map(() => '?').join(',');
-            const rows = await this.adapter.allAsync<any>(
-                `SELECT * FROM index_file_status
-                 WHERE project_id = ? AND relative_path NOT IN (${placeholders})`,
-                [projectId, ...currentPaths]
-            );
-            return rows.map(mapRow);
-        } catch (err) {
-            throw translateError(err);
-        }
+        return this.queries.findNotIn(projectId, currentPaths);
     }
 
-    /**
-     * Find a single file status by project and path.
-     */
+    /** Find a single file status by project and path (delegated to FileStatusQueries). */
     async findByPath(projectId: string, relativePath: string): Promise<FileStatusRecord | null> {
-        try {
-            const row = await this.adapter.getAsync<any>(
-                `SELECT * FROM index_file_status WHERE project_id = ? AND relative_path = ?`,
-                [projectId, relativePath]
-            );
-            return row ? mapRow(row) : null;
-        } catch (err) {
-            throw translateError(err);
-        }
+        return this.queries.findByPath(projectId, relativePath);
     }
 
     /**
@@ -269,21 +187,4 @@ export class FileStatusRepository {
             throw translateError(err);
         }
     }
-}
-
-function mapRow(row: any): FileStatusRecord {
-    return {
-        id: row.id,
-        user_id: row.user_id,
-        project_id: row.project_id,
-        relative_path: row.relative_path,
-        checksum: row.checksum,
-        status: row.status,
-        attempts: row.attempts,
-        last_error: row.last_error,
-        indexed_at: row.indexed_at,
-        synced_at: row.synced_at,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-    };
 }
