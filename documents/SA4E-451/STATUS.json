@@ -107,8 +107,8 @@
     "branch": "SA4E-451",
     "baseBranch": "SA4E-445",
     "baseCommit": "6482c246",
-    "commit": ["f06176cb", "9eab2c9c", "8df0aeca", "0aa00bbe", "ff508c5e"],
-    "bookkeepingCommit": "ff508c5e — docs(SA4E-451): ghi nhan SM re-verification sau provider 429 (xem `git log --oneline SA4E-451`)",
+    "commit": ["f06176cb", "9eab2c9c", "8df0aeca", "0aa00bbe", "ff508c5e", "a4130a7b"],
+    "bookkeepingCommit": "a4130a7b — docs(SA4E-451): cap nhat STATUS sau SM re-verification (commit tiep theo cap nhat jiraComments 12387, xem `git log --oneline SA4E-451`)",
     "commitDetail": {
       "f06176cb": "fix(SA4E-451) — 26 file code + test (9 production + 15 test/helper + .sdlc-checksums.json + fix-marker-check.cjs), +2060/-163",
       "9eab2c9c": "docs(SA4E-451) — 60 file tai lieu + bang chung (documents/SA4E-451/* + documents/SA4E-445/evidence/tier1/* + scorecards r17/r18), +9217/-63"
@@ -133,7 +133,8 @@
     { "id": "12381", "createdAt": "2026-12-11T00:41:15+07:00", "topic": "Phan tich penalty/HV/deltaH + ky vong sau AC-451-1..6" },
     { "id": "12383", "createdAt": "2026-12-11T16:47:21+07:00", "topic": "Bao cao vong 3: gate #42 FULL, live E2E r18 19/19, QA VERIFY implementation v3" },
     { "id": "12385", "createdAt": "2026-12-11T17:10:00+07:00", "topic": "Dinh chinh attribution r18 (dieu kien QA #1) + bang dong 5 dieu kien verify" },
-    { "id": "12386", "createdAt": "2026-12-11T17:35:00+07:00", "topic": "Dong ticket: git refs, KB ids, transparency 429 fallback, dinh chinh dem so file" }
+    { "id": "12386", "createdAt": "2026-12-11T17:35:00+07:00", "topic": "Dong ticket: git refs, KB ids, transparency 429 fallback, dinh chinh dem so file" },
+    { "id": "12387", "createdAt": "2026-12-11T19:11:04+07:00", "topic": "SM re-verification: ticket Done/Done, quality gate pass, 3 lan invoke agent fail 429 (khong co artifact thay doi), bookkeeping commits da push" }
   ],
   "openItems": [
     { "id": "OI-4", "desc": "Can live E2E xac nhan I2=0 tren report thoi tren shape '[CONFIRMED]' section title", "owner": "devops-agent + qa-agent", "status": "deferred_after_merge" },
@@ -160,7 +161,7 @@
     { "from": "In Progress", "to": "In Review", "trigger": "code complete + commit + push branch SA4E-451", "at": "2026-12-11T17:22:00+07:00" },
     { "from": "In Review", "to": "Done", "trigger": "QA VERIFY implementation v3 PASS_WITH_OBSERVATIONS, 0 BLOCKER, 5/5 dieu kien BA, 2/2 dieu kien BAT_BUOC da dong", "at": "2026-12-11T17:30:00+07:00" }
   ],
-  "lastUpdated": "2026-12-11T12:08:05Z",
+  "lastUpdated": "2026-12-11T12:11:04Z",
   "reverification": {
     "at": "2026-12-11T12:08:05Z",
     "by": "SM",
@@ -168,6 +169,6 @@
     "jiraResolution": "Done",
     "result": "closed - tat ca phase da thuc thi deu done; testing PASS_WITH_OBSERVATIONS (0 blocker, 0 major code); deployment deferred cho release-gate SA4E-445",
     "note": "3 lan invoke sub-agent fail HTTP 429 tu provider (khong co artifact/code/test bi thay doi); SM xac minh bang MCP jira_get_issue + jira_get_comments + doc STATUS/RUN-LOG + git, KHONG tu thuc hien cong viec thuoc role agent khac",
-    "newComment": "ff508c5e"
+    "jiraComment": "12387"
   }
 }
