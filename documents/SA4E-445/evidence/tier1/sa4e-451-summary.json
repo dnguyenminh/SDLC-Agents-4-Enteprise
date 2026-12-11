@@ -1,0 +1,46 @@
+{
+  "tag": "preuat-qwen16k-r18",
+  "gate_run": "42",
+  "gate_summary": "SUMMARY: TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0",
+  "gate_fail": "GATE_FAIL=0",
+  "gate_full_vitest": "796 file / 6133 test",
+  "gate_targeted_vitest": "124 file / 832 test",
+  "gate_size_violations": "0",
+  "gate_bundle_sha": "FD23C9147AEC74760816CA5F669FEB5500C2A26BB5FB4F435A717801B9FF7640",
+  "mutation": {
+    "proven": "16/16",
+    "residue": "CLEAN (0 residue)"
+  },
+  "e2e": {
+    "verdict": "READY FOR USER UAT",
+    "pass": 19,
+    "fail": 0,
+    "skip": 0,
+    "criteria": "AC1 | duration >= 10s | PASS | 338s\nAC2 | tokens > 0 | PASS | 437153 tokens\nAC3 | >= 2 worker transcripts of THIS run | PASS | 11 worker transcript(s)\nAC4 | coordinator transcript found | PASS | 2026-12-11T08-33-20-703Z_01a2643c-433f-725a-bd2d-d020fdf215aa.jsonl\nCOORD | the scorecard measured the SAME coordinator transcript | PASS | 2026-12-11T08-33-20-703Z_01a2643c-433f-725a-bd2d-d020fdf215aa.jsonl\nG1 | G1 === 100 (delivery) | PASS | G1=100\nG1B | the coordinator report was NOT truncated (the turn produced visible text) | PASS | source=coordinator-report stop=stop chars=4635\nI1 | I1 === OK (build/test gates) | PASS | I1=OK\nI2 | I2 === OK (no hallucination) | PASS | I2=OK\nI3 | I3 === OK (no silent death) | PASS | I3=OK\nHV | hardViolations === 0 | PASS | 0\nG4 | G4 >= 85% (worker reliability) | PASS | G4=91%\nIDX | the worker-findings index is readable and non-empty | PASS | 11 row(s)\nCS | 0 cold-start 400 exceed_context_size_error | PASS | 0 transcript(s)\nKB | 0 KB integrity violations (duplicate kbId / failed ingest) | PASS | 0\nRC | 0 recall failures (ignored local copy / unresolved) | PASS | 0\nENV | 0 unrecovered env deaths | PASS | 0 (0 assistant, 0 artifact)\nDH | ΔH <= +2 | PASS | ΔH=0\nG4 | G4 >= 85% OR drop <= 10 points | PASS | G4=91% (prev 91%, drop 0)",
+    "i2": "OK",
+    "i2_samples": "MISSING (KHONG đo được — KHÔNG phải 0)",
+    "hardViolations": 0,
+    "H": 38.34,
+    "deltaH": 0,
+    "penalty": 0,
+    "metrics": {
+      "G1": 100,
+      "G2": 0,
+      "G3": 25,
+      "G4": 91,
+      "G5": 25.1
+    },
+    "duration_sec": 1659,
+    "worker_transcripts": 11,
+    "recommendation": "PROGRESS",
+    "ship_ready": false,
+    "reason": "ΔH = 0 (|ΔH| < 5, chưa đủ điều kiện nhánh khác)"
+  },
+  "jira": {
+    "SA4E-451_comment": "12383",
+    "SA4E-445_comment": "12384",
+    "SA4E-451_status": "In Progress"
+  },
+  "kb_entry": "656700",
+  "commits": []
+}

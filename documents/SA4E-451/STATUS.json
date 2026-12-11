@@ -1,0 +1,133 @@
+{
+  "ticket": "SA4E-451",
+  "title": "[Extension] Fix I2 false-positive — verifier REFUTED/CORRECTED bị publish thành 'verified finding' bắt buộc (c1/c3)",
+  "jiraIssueId": "14331",
+  "jiraIssueType": "Bug",
+  "jiraPriority": "High",
+  "jiraStatus": "In Progress",
+  "autonomyLevel": "L3",
+  "architecturePattern": "ai-agent",
+  "currentPhase": "testing",
+  "parentTicket": "SA4E-445",
+  "notes": "Bug-fix 3 vong cua cung 1 ticket. Vong 1-2 = luat DEFECT-DENIAL (chan CORRECTED phu dinh); vong 3 = luat UNANCHORED VERDICT (verdict tag [CONFIRMED] khong co neo citation). Khong chay lai Phase 1/2/3 tu dau — resume tu artifact that. KHONG co FSD/TDD rieng (bug ticket, BA caveat); TA-REVIEW-v3 la dac ta thiet ke chuan. scripts/scorecard/** la bo do DONG BANG — 0 file thay doi.",
+  "phases": {
+    "requirements": {
+      "status": "done",
+      "file": "BA-CONFIRM-amend-AC-450-8.md",
+      "version": 1,
+      "completedAt": "2026-12-11T00:00:00Z",
+      "agent": "ba-agent",
+      "verdict": "APPROVED_WITH_CONDITIONS",
+      "conditions": "C-1..C-5 (C-1..C-4 bat buoc, C-5 khuyen nghi) — QA xac nhan 5/5 THOA",
+      "kbEntry": "656848"
+    },
+    "specification": {
+      "status": "done",
+      "file": "TA-REVIEW-v3.md",
+      "version": 3,
+      "completedAt": "2026-12-11T00:00:00Z",
+      "agent": "ta-agent",
+      "verdict": "APPROVED",
+      "note": "Khong co FSD rieng cho ticket bug nay — dac ta thiet ke la TA-REVIEW-v3 (AC-451-11..18, mutation M9..M16). OI-1 da duoc BA xac nhan.",
+      "kbEntry": "656844"
+    },
+    "design": {
+      "status": "done",
+      "file": "TA-REVIEW-v3.md",
+      "version": 3,
+      "completedAt": "2026-12-11T00:00:00Z",
+      "note": "TDD khong tach rieng (bug fix tren extension da co san) — TA-REVIEW-v3 vua la dac ta vua la hop dong thiet ke cho DEV.",
+      "kbEntry": "656845"
+    },
+    "feedback_loop": {
+      "status": "done",
+      "iterations": 3,
+      "maxIterations": 5,
+      "note": "3 vong sua goc tren cung ticket: vong 1-2 luat DEFECT-DENIAL (regression nuot claim THAT — da sua lai tai goc), vong 3 luat UNANCHORED VERDICT (lop I2 c1 con lai, phat hien boi live E2E r17)."
+    },
+    "test_planning": {
+      "status": "not_applicable",
+      "note": "Bug fix khong tao STP/STC rieng; dung co so do la cua chinh ticket va 6 test levels cua canonical gate (targeted + full vitest + mutation proof + scorecard I2/G1B/G4)."
+    },
+    "implementation": {
+      "status": "done",
+      "agent": "dev-agent",
+      "completedAt": "2026-12-11T00:00:00Z",
+      "version": "1.56.0",
+      "note": "Version KHONG bump theo QA dieu kien 5. Khong sua scripts/scorecard/**. 9 file production + 15 file test/helper (24 file trong extension/src/pi-workflow/).",
+      "kbEntry": "656700"
+    },
+    "security_design_review": { "status": "skipped", "reason": "Bug fix sanitizer noi bo — khong mo rong surface API/AI goc" },
+    "security_code_review": { "status": "skipped", "reason": "Bug fix sanitizer noi bo — khong mo rong surface API/AI goc" },
+    "user_guide": { "status": "skipped", "reason": "Bug fix noi bo khong doi workflow nguoi dung — khong co deliverable UI moi" },
+    "testing": {
+      "status": "done",
+      "file": "QA-VERIFY-implementation-v3.md",
+      "version": 3,
+      "completedAt": "2026-12-11T16:47:00Z",
+      "agent": "qa-agent",
+      "verdict": "PASS_WITH_OBSERVATIONS",
+      "blockers": 0,
+      "majorsCode": 0,
+      "majorsEvidence": 1,
+      "minors": 2,
+      "observations": 4,
+      "note": "TA re-review implementation 3 lan deu fail HTTP 429 (lo ha tang provider, KHONG phai lo noi dung) — SM chuyen verify implementation sang qa-agent. QA tu chay 45/45 test, mutation 16/16 PROVEN, canonical gate GATE_FAIL=0.",
+      "kbEntry": null
+    },
+    "deployment": {
+      "status": "not_started",
+      "reason": "Deferred — phan release thuoc release-gate cua SA4E-445 (shipReady=false, recommendation=PROGRESS). Khong merge main, khong tag, khong bump version.",
+      "owner": "SA4E-445"
+    }
+  },
+  "qualityGates": {
+    "qaVerdict": "PASS_WITH_OBSERVATIONS",
+    "acMatch": "8/8 (AC-451-11..18)",
+    "baConditions": "5/5 THOA (C-1..C-5)",
+    "targetedVitest": "4 file / 45 test PASS, EXITCODE=0 (chay tu thu muc extension)",
+    "mutationProof": "16/16 PROVEN, control xanh, mutated do co ten AC, restore byte-exact, residue CLEAN, EXITCODE=0",
+    "canonicalGate": "GATE_FAIL=0 — TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0",
+    "canonicalGateDetail": "full vitest 796 file / 6133 test; size-scan 0 violation; bundle SHA repo == installed byte-exact FD23C914...7640; fix-marker 19/19 repo + 19/19 installed",
+    "frozenScorecard": "git diff -- scripts/scorecard/ = 0 dong (byte-identical)",
+    "versionUnchanged": "root package.json = 1.56.0, extension/package.json = 1.56.0",
+    "fileSize": "moi file <= 200 dong, moi ham <= 20 SLOC",
+    "liveEvidenceValid": "replay report r17 THAT qua module that: c1 1 -> 0, [UNVERIFIED]=1, note=false, fabricated=false",
+    "liveEvidenceInvalid": "live E2E r18 KHONG kich hoat luat moi (NO-OP) — I2=OK cua r18 do pass CO SAN xu ly, KHONG phai do SA4E-451"
+  },
+  "qaConditionsClosure": {
+    "1_attribution": { "type": "BAT_BUOC", "status": "closed", "closure": "Jira comment SA4E-451 — phat bieu dung: r18 shape vi pham KHONG tai phat => I2=OK do pass co san xu ly, khong phai do luat SA4E-451; bang chung live hieu luc cua ban va la replay report r17 that (c1 1->0, [UNVERIFIED]=1, khong note, khong 'fabricat')" },
+    "2_liveE2EOI4": { "type": "khuyen_nghi", "status": "open_deferred", "owner": "devops-agent + qa-agent", "trigger": "sau khi merge (theo TA-REVIEW-v3 §6.4 OI-4)", "note": "Khong chay live run moi: LLM ngau nhien co the khong sinh shape '[CONFIRMED]' tren section title nen khong dong on tap; replay r17 da la bang chung live hieu luc (module that + artifact that)." },
+    "3_f2_f3": { "type": "thong_tin", "status": "closed", "closure": "ghi nhan trong RUN-LOG.md — F-2 (vi tri cau prompt, 0 anh huong cong) + F-3 (ten test AC-451-13 over-claim, than test dung va manh hon spec)" },
+    "4_inventory": { "type": "thong_tin", "status": "closed", "closure": "inventory tong diff that cua ticket (9 file production + 15 file test/helper = 24 file trong extension/src/pi-workflow/) ghi trong RUN-LOG.md + git commit — gom 2 file vong 1-2 ngoai danh sach 8 file cua TA §6.1" },
+    "5_noVersionNoCommitEarly": { "type": "BAT_BUOC", "status": "closed", "closure": "version giu nguyen 1.56.0; khong stage/commit truoc khi dong dieu kien 1 — commit chi thuc hien SAU khi da dong dieu kien 1" }
+  },
+  "git": {
+    "branch": "SA4E-451",
+    "baseBranch": "SA4E-445",
+    "baseCommit": "6482c246",
+    "commit": null,
+    "pushed": false,
+    "mergedToMain": false,
+    "versionTag": null,
+    "mergePolicy": "L3 — KHONG auto-merge main/master; chi push feature branch. Merge cho release-gate SA4E-445 (shipReady=false)."
+  },
+  "openItems": [
+    { "id": "OI-4", "desc": "Can live E2E xac nhan I2=0 tren report thoi tren shape '[CONFIRMED]' section title", "owner": "devops-agent + qa-agent", "status": "deferred_after_merge" },
+    { "id": "OI-2", "desc": "Verdict tag khong ngoac / title-case", "owner": "SA4E-452", "status": "backlog" },
+    { "id": "OI-3", "desc": "Citation lech +3 dong", "owner": "SA4E-452", "status": "backlog" },
+    { "id": "S-4", "desc": "Coordinator khong duoc phat sinh section heading '[CONFIRMED]' rong", "owner": "SA4E-452", "status": "backlog" },
+    { "id": "F-7", "desc": "Pass CU cao buoc oan prose/table-header (render 'no file:symbol citation')", "owner": "SA4E-452", "status": "backlog" },
+    { "id": "KB-ID-COLLISION", "desc": "mem_ingest cap id trung => ghi de entry cu", "owner": "SA4E-453", "status": "backlog" }
+  ],
+  "tokenBudget": {
+    "dailyCap": 500000,
+    "usedToday": 0,
+    "lastReset": "2026-12-11T00:00:00Z",
+    "warningThreshold": 0.8,
+    "mode": "normal"
+  },
+  "circuitBreaker": {},
+  "jiraTransitions": [],
+  "lastUpdated": "2026-12-11T17:05:15.409Z"
+}

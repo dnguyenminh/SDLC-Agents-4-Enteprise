@@ -1,0 +1,42 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > A-D: report r17 THẬT — I2 sạch sau sanitize, không fabricated, không note
+  c1 BEFORE sanitize : count=1 ["CONFIRMED mà không có trích dẫn file:line"]
+  c1 AFTER  sanitize : count=0
+  downgraded=0 · note in-band=false · fabricated=false
+
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > A-D: report r17 THẬT — I2 sạch sau sanitize, không fabricated, không note 854ms
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > E: idempotent (chạy lần 2 không đổi 1 byte)
+  idempotent=true · downgraded 1=0 2=0
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > F: CONTROL — shape có neo citation GIỮ [CONFIRMED] (không trung hòa oan)
+  REAL_FENCED: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+  REAL_URL: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+  REAL_MARKED: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+  REAL_REGEX: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > G: thứ tự pass còn đúng — scope-pass vẫn chạy (MIXED_SCOPE bị hạ, downgraded > 0)
+  MIXED_SCOPE: downgraded=2 · c1=0
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > H: PROSE_SCOPE — shape "heading không citation" giờ thỏa I2 (downgraded vẫn 0)
+  PROSE_SCOPE: c1=0 · downgraded=0 · UNVERIFIED=true
+  notesOf=[] · fabricated=false · note in-band=false
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > I: ABSENCE — không có verdict ⇒ không đổi (control tuyệt đối)
+  ABSENCE: byte-identical=true · downgraded=0
+
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > E: idempotent (chạy lần 2 không đổi 1 byte) 24ms
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > F: CONTROL — shape có neo citation GIỮ [CONFIRMED] (không trung hòa oan) 10ms
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > G: thứ tự pass còn đúng — scope-pass vẫn chạy (MIXED_SCOPE bị hạ, downgraded > 0) 6ms
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > H: PROSE_SCOPE — shape "heading không citation" giờ thỏa I2 (downgraded vẫn 0) 1ms
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > I: ABSENCE — không có verdict ⇒ không đổi (control tuyệt đối) 0ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:26:42
+   Duration  3.52s (transform 901ms, setup 0ms, import 2.46s, tests 897ms, environment 0ms)
+

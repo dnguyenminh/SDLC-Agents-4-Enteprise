@@ -1,0 +1,23 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/live-attribution-r18.probe.test.ts > SA4E-451 — attribution của live E2E r18 (I2=OK / HV=0 / ΔH=0) > LIVE-PATH: đường coordinator THẬT hạ verdict không neo của r17 ⇒ I2 sạch
+  [LIVE-PATH] r17 raw      : c1=1 ["CONFIRMED mà không có trích dẫn file:line"]
+  [LIVE-PATH] r17 sanitized: c1=0 · [CONFIRMED]=0 · [UNVERIFIED]=1
+  [LIVE-PATH] note in-band=false · "fabricat"=false
+
+ ✓ ../documents/SA4E-445/evidence/tier1/live-attribution-r18.probe.test.ts > SA4E-451 — attribution của live E2E r18 (I2=OK / HV=0 / ΔH=0) > LIVE-PATH: đường coordinator THẬT hạ verdict không neo của r17 ⇒ I2 sạch 598ms
+stdout | ../documents/SA4E-445/evidence/tier1/live-attribution-r18.probe.test.ts > SA4E-451 — attribution của live E2E r18 (I2=OK / HV=0 / ΔH=0) > R18-ATTRIBUTION: run r18 KHÔNG phát sinh shape ⇒ luật KHÔNG kích hoạt (ghi nhận trung thực)
+  [R18] bytes=4731 · c1=0 · [CONFIRMED]=0 · [UNVERIFIED]=0 · bare "CONFIRMED" lines=0
+  [R18] => luật KHÔNG kích hoạt trong run này: I2=OK là do shape vi phạm KHÔNG xuất hiện, KHÔNG phải do luật xử lý.
+
+ ✓ ../documents/SA4E-445/evidence/tier1/live-attribution-r18.probe.test.ts > SA4E-451 — attribution của live E2E r18 (I2=OK / HV=0 / ΔH=0) > R18-ATTRIBUTION: run r18 KHÔNG phát sinh shape ⇒ luật KHÔNG kích hoạt (ghi nhận trung thực) 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  16:24:25
+   Duration  3.12s (transform 1.02s, setup 0ms, import 2.33s, tests 601ms, environment 0ms)
+

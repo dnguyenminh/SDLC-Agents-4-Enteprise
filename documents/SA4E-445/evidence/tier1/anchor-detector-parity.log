@@ -1,0 +1,17 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/anchor-detector-parity.probe.test.ts > SM — detector parity (luật mới vs bộ đo đóng băng) > the new detector is a SUPERSET of the frozen gate
+  forms=37 · mismatch detector MỚI vs bộ đo = 0 ⇒ EXACT PARITY
+  forms=37 · mismatch citesOf vs bộ đo = 11 ⇒ ["config/app.cfg:12","build.gradle:3","app.kt:9","x.rs:4","src/a.ts (dòng 26)","src/a.ts (dong 26)","src/a.ts (line 26)","src/a.ts (dòng ~26)","src/a.ts (dòng 12-34)","src/a.ts (line 12-34)","src/a.ts (line 12 - 34)"]
+
+ ✓ ../documents/SA4E-445/evidence/tier1/anchor-detector-parity.probe.test.ts > SM — detector parity (luật mới vs bộ đo đóng băng) > the new detector is a SUPERSET of the frozen gate 8ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:45:47
+   Duration  599ms (transform 107ms, setup 0ms, import 217ms, tests 9ms, environment 0ms)
+
