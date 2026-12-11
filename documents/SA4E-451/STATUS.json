@@ -107,8 +107,8 @@
     "branch": "SA4E-451",
     "baseBranch": "SA4E-445",
     "baseCommit": "6482c246",
-    "commit": ["f06176cb", "9eab2c9c", "8df0aeca"],
-    "bookkeepingCommit": "chính commit này (docs(SA4E-451): bookkeeping cuoi) — xem `git log --oneline SA4E-451`",
+    "commit": ["f06176cb", "9eab2c9c", "8df0aeca", "0aa00bbe", "ff508c5e"],
+    "bookkeepingCommit": "ff508c5e — docs(SA4E-451): ghi nhan SM re-verification sau provider 429 (xem `git log --oneline SA4E-451`)",
     "commitDetail": {
       "f06176cb": "fix(SA4E-451) — 26 file code + test (9 production + 15 test/helper + .sdlc-checksums.json + fix-marker-check.cjs), +2060/-163",
       "9eab2c9c": "docs(SA4E-451) — 60 file tai lieu + bang chung (documents/SA4E-451/* + documents/SA4E-445/evidence/tier1/* + scorecards r17/r18), +9217/-63"
@@ -160,5 +160,14 @@
     { "from": "In Progress", "to": "In Review", "trigger": "code complete + commit + push branch SA4E-451", "at": "2026-12-11T17:22:00+07:00" },
     { "from": "In Review", "to": "Done", "trigger": "QA VERIFY implementation v3 PASS_WITH_OBSERVATIONS, 0 BLOCKER, 5/5 dieu kien BA, 2/2 dieu kien BAT_BUOC da dong", "at": "2026-12-11T17:30:00+07:00" }
   ],
-  "lastUpdated": "2026-12-11T17:36:00Z"
+  "lastUpdated": "2026-12-11T12:08:05Z",
+  "reverification": {
+    "at": "2026-12-11T12:08:05Z",
+    "by": "SM",
+    "jiraStatus": "Done",
+    "jiraResolution": "Done",
+    "result": "closed - tat ca phase da thuc thi deu done; testing PASS_WITH_OBSERVATIONS (0 blocker, 0 major code); deployment deferred cho release-gate SA4E-445",
+    "note": "3 lan invoke sub-agent fail HTTP 429 tu provider (khong co artifact/code/test bi thay doi); SM xac minh bang MCP jira_get_issue + jira_get_comments + doc STATUS/RUN-LOG + git, KHONG tu thuc hien cong viec thuoc role agent khac",
+    "newComment": "ff508c5e"
+  }
 }
