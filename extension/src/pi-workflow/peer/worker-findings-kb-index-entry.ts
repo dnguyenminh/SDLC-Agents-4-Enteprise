@@ -9,6 +9,7 @@ import type { IngestVerdict } from './worker-findings-ingest-verdict.js';
 import { citedFilesNotInLedger } from './report-block-downgrade.js';
 import { formatCheck, type FindingVerification } from './finding-verify.js';
 import { keepVerified } from './worker-findings-verify-keep.js';
+import { isRefutedReport } from './finding-verify-verdict.js';
 
 /** Extract file:line citations from text (same logic as extractCitedFiles, keeps raw matches). */
 export function citedFilesInText(text: string): string[] {
@@ -113,6 +114,37 @@ export function entryError(
   return synthesisTruncatedError(text) ?? ledgerError(unread, declared, ledgerEntries);
 }
 
+/**
+ * SA4E-451 — the DECLARED count of a VERIFIER row is the count of the
+ * SURVIVING findings (the host-owned fact), not the raw `FINDINGS: <n>`
+ * sentinel of the verifier body.
+ *
+ * A verifier that refutes EVERY claim leaves 0 surviving findings ⇒ the row
+ * is NOT a mandatory verified finding: the `[VERIFIED FINDINGS]` block, the
+ * host appendix AND the scorecard c3 (`droppedVerifiedViolations`, which
+ * charges I2 for a `verified: true` row with `declared > 0` that the final
+ * report drops) all skip it.
+ *
+ * LIVE EVIDENCE (the live E2E `preuat-qwen16k-r16`, the worker row #656668):
+ * the verifier CONFIRMED 0 of the 2 declared findings (3 REFUTED + 2
+ * denial-style CORRECTED) ⇒ the row was published as a MANDATORY finding the
+ * coordinator had to report ⇒ I2 = VIOLATED (a false positive of the
+ * measurement — the coordinator was RIGHT to omit it).
+ *
+ * `entry.verified` is NOT touched: it stays the citation-level fact ("the
+ * cited file exists"), so `isCleanVerifier` and the 6-state scope contract
+ * keep working — the scope reaches the REFUTED state through the SHARED
+ * verdict rule (`isRefutedReport`).
+ */
+function survivingDeclared(
+  meta: WorkerFindingMeta,
+  text: string,
+  declared: number | null,
+): number | null {
+  if (!meta.verifier) return declared;
+  return isRefutedReport(text) ? 0 : declared;
+}
+
 /** Build the index-entry object (the return shape of newIndexEntry). */
 function buildIndexEntryObject(
   meta: WorkerFindingMeta,
@@ -122,13 +154,14 @@ function buildIndexEntryObject(
   verify: FindingVerification | null,
   error: string | undefined,
 ): WorkerFindingIndexEntry {
+  const declaredCount = survivingDeclared(meta, text, declared);
   const entry: WorkerFindingIndexEntry = {
     kbId: null, role: meta.role, scope: meta.scope, round: meta.round,
     verifier: meta.verifier, chars: text.length, createdAt: new Date().toISOString(),
     ...(meta.workerTabId ? { workerTabId: meta.workerTabId } : {}),
     taskKbId: meta.taskKbId ?? null,
     verifiedCount: verdict.verifiedCount,
-    ...(declared !== null ? { declaredCount: declared } : {}),
+    ...(declaredCount !== null ? { declaredCount } : {}),
     ...(error ? { error } : {}),
   };
   applyVerifyFields(entry, verify);

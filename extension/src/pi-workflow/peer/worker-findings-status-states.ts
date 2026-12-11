@@ -24,6 +24,7 @@
  */
 import type { WorkerFindingIndexEntry } from '../session-host/worker-findings-types.js';
 import { readLocalBody } from '../session-host/fallback-coordinator-findings.js';
+import { isRefutedReport } from './finding-verify-verdict.js';
 
 /** The machine-readable status of one review scope (6 states). */
 export type ScopeStatus =
@@ -62,14 +63,11 @@ export function isCleanVerifier(e: WorkerFindingIndexEntry): boolean {
  * contains the lowercase word "confirmed" ⇒ the scope was published as
  * VERIFIED. The verdict words of a report are the UPPERCASE tokens; the prose
  * is not a verdict.
+ *
+ * SA4E-451 — the rule itself lives in `finding-verify-verdict.ts` (ONE
+ * implementation): this module used to carry a SECOND copy of it, and the two
+ * copies drifted (the local one treated any CORRECTED as a surviving claim).
  */
-const VERDICT_LINE_RE = /\b(CONFIRMED|REFUTED|CORRECTED)\b/;
-/** The REFUTED token (uppercase). */
-const REFUTED_RE = /\bREFUTED\b/;
-/** The CONFIRMED token (uppercase). */
-const CONFIRMED_RE = /\bCONFIRMED\b/;
-/** The CORRECTED token (uppercase) — a corrected finding is NOT a refutation. */
-const CORRECTED_RE = /\bCORRECTED\b/;
 
 /**
  * The REFUTED conclusion of a verifier body.
@@ -80,19 +78,14 @@ const CORRECTED_RE = /\bCORRECTED\b/;
  * declared count only) stamped the scope `VERIFIED (confirmed by verifier)` —
  * the exact opposite of the verdict.
  *
- * The rule: a verdict line says REFUTED and NO verdict line says CONFIRMED
- * or CORRECTED (a report that corrected a finding keeps that finding — it is
- * not a refutation of the scope).
+ * The rule: the SHARED verdict rule decides it — a report is REFUTED when it
+ * says REFUTED and leaves NO surviving claim (a CONFIRMED claim always
+ * survives; a CORRECTED claim survives only when it is not a denial).
  */
 function refutedByBody(entry: WorkerFindingIndexEntry): boolean {
   const body = readLocalBody(entry);
   if (!body) return false;
-  const verdictLines = body.split('\n').filter((l) => VERDICT_LINE_RE.test(l));
-  if (verdictLines.length === 0) return false;
-  const hasRefuted = verdictLines.some((l) => REFUTED_RE.test(l));
-  const hasConfirmed = verdictLines.some((l) => CONFIRMED_RE.test(l));
-  const hasCorrected = verdictLines.some((l) => CORRECTED_RE.test(l));
-  return hasRefuted && !hasConfirmed && !hasCorrected;
+  return isRefutedReport(body);
 }
 
 /** The DECLARED count of a row (0 when the worker emitted no sentinel). */

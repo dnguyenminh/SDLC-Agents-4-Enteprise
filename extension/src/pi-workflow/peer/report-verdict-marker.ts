@@ -70,6 +70,19 @@ export function isZeroOrNegatedClaim(line: string): boolean {
   return ZERO_OR_NEGATED_CLAIM_RE.test(line);
 }
 
+/**
+ * Y5 (SA4E-451) — a line that DENIES a defect.
+ *
+ * The rule now lives in its OWN module (`report-verdict-denial.ts`): the
+ * denial vocabulary is the ONE rule that decides whether a `[CORRECTED]` line
+ * leaves a SURVIVING claim, and it has its own failure modes (a false positive
+ * silently DELETES a real finding) ⇒ it is measured on its own, with its own
+ * flip table, in `sa4e-451-denial-heuristic.test.ts`.
+ *
+ * The re-export keeps the 2 existing import paths working — ONE implementation.
+ */
+export * from './report-verdict-denial.js';
+
 /** True when the line carries a CONFIRMED / Verified verdict marker of any form. */
 export function hasVerdictMarker(line: string): boolean {
   if (isZeroOrNegatedClaim(line)) return false;

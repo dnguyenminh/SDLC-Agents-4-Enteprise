@@ -80,7 +80,10 @@ describe('SA4E-450 — the sanitizer drift fail-safe', () => {
     const r = sanitizeReport(PROSE_SCOPE, REPO);
     expect(r.downgraded).toBe(0);
     expect(r.text).not.toContain('no file:symbol citation');
-    expect(r.text).toContain('[CONFIRMED]');
+    expect(r.text).not.toContain('[CONFIRMED]'); // SA4E-451: NO anchor in the gate window ⇒ only the verdict is demoted
+    expect(r.text).toContain('[UNVERIFIED]');
+    expect(notesOf(r.text)).toEqual([]);
+    expect(r.text).not.toMatch(/fabricat/i);
   });
 
   it('(AC-450-4) the sanitizer is idempotent (a second run changes nothing)', () => {

@@ -13,8 +13,8 @@
  *     numeric `kbId` — a real finding (`NO FINDINGS` is not a finding);
  *   - the excerpt comes from the LOCAL copy of the findings text
  *     (`readLocalBody`) — it is NEVER invented;
- *   - an entry the report ALREADY carries (`#<kbId>` or the main file name)
- *     is NOT appended again ⇒ the guard is IDEMPOTENT;
+ *   - an entry the report ALREADY carries (`#<kbId>`, or the main file AND the
+ *     file cited in the body) is NOT appended again ⇒ the guard is IDEMPOTENT;
  *   - fail-open: any error ⇒ the original text, never a throw.
  */
 import * as path from 'node:path';
@@ -34,23 +34,27 @@ export const MAX_APPENDIX_EXCERPT_CHARS = 300;
 /** A `path/to/file.ext:line` citation. */
 const CITATION_RE = /([\w./\\-]+\.[A-Za-z][A-Za-z0-9]{0,5}):\d+/;
 
-/** A path that ends with a source extension. */
-const FILE_LIKE_RE = /\.[A-Za-z][A-Za-z0-9]{0,5}$/;
+/**
+ * A source file mentioned in a text — the c3 `SOURCE_FILE_RE` family.
+ *
+ * SA4E-451 — the appendix and the scorecard c3 MUST answer "is this finding
+ * already in the report?" with the SAME main file. The old rule (the first
+ * CITED file) and the c3 rule (the first MENTIONED file) disagreed on the
+ * live r16 row #656668 (`ExprOperators.ts` vs `PegaExpressionAst.ts`) ⇒ the
+ * appendix thought the finding was present while c3 charged I2 for dropping
+ * it. The appendix now follows c3 (the measurement is NOT changed — the
+ * scorecard scripts are immutable).
+ */
+const SOURCE_FILE_RE = /([A-Za-z0-9_@./\\-]+\.(?:tsx|jsx|mjs|cjs|ts|js|json|md|py|go|java|rb|cs|sql|ya?ml|sh))/;
+
+/** A code extension (the localPath fallback of c3). */
+const CODE_EXT_RE = /\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|rb|cs|sql|ya?ml|sh)$/i;
 
 /** True when the entry is a REAL verified finding (not `NO FINDINGS`, not unverified). */
 function isMandatoryFinding(entry: WorkerFindingIndexEntry): boolean {
   if (entry.verified !== true) return false;
   if ((entry.declaredCount ?? 0) <= 0) return false;
   return entry.kbId !== null;
-}
-
-/** The scope PATH of an entry (`role → path` / `path REVIEW` ⇒ the path). */
-function scopePath(scope: string): string {
-  const tail = (scope.split('→').pop() ?? scope).trim();
-  return tail
-    .replace(/\s*\((?:retry|verify|review)\)\s*$/i, '')
-    .replace(/\s+(?:verify|review|retry)$/i, '')
-    .trim();
 }
 
 /** The first line of the body that carries a `file.ext:line` citation. */
@@ -63,20 +67,66 @@ function firstTextLine(body: string): string | undefined {
   return body.split(/\r?\n/).find((line) => line.trim().length > 0);
 }
 
-/** The main file name of an entry (the cited file, else the scope basename). */
-function mainFileName(entry: WorkerFindingIndexEntry, body: string): string | undefined {
-  const cited = CITATION_RE.exec(citationLine(body) ?? '');
-  if (cited) return path.basename(cited[1].replace(/\\/g, '/'));
-  const scope = scopePath(entry.scope ?? '');
-  if (!FILE_LIKE_RE.test(scope)) return undefined;
-  return path.basename(scope.replace(/\\/g, '/'));
+/** The FIRST source file mentioned in a text (c3 `firstSourceFile`). */
+function firstSourceFile(text: string): string | undefined {
+  return SOURCE_FILE_RE.exec(text ?? '')?.[1];
 }
 
-/** True when the report ALREADY carries the entry (its `#id` or its main file). */
-function alreadyPresent(reportLower: string, entry: WorkerFindingIndexEntry, mainFile?: string): boolean {
+/**
+ * The main file name of an entry — the c3 `mainFileOf` semantics (ONE answer).
+ *
+ * The order is the c3 order: the finding body ⇒ the scope ⇒ the local path.
+ *
+ * @param entry - The index row
+ * @param body - The local copy of the findings text
+ */
+export function mainFileName(entry: WorkerFindingIndexEntry, body: string): string | undefined {
+  const fromBody = firstSourceFile(body);
+  if (fromBody) return path.basename(fromBody.replace(/\\/g, '/'));
+  const fromScope = firstSourceFile(entry.scope ?? '');
+  if (fromScope) return path.basename(fromScope.replace(/\\/g, '/'));
+  const local = entry.localPath ?? '';
+  if (CODE_EXT_RE.test(local)) return path.basename(local.replace(/\\/g, '/'));
+  return undefined;
+}
+
+/** The file name CITED in the body (the first citation line). */
+function citedFileName(body: string): string | undefined {
+  const cited = citationLine(body);
+  if (cited === undefined) return undefined;
+  const file = firstSourceFile(cited);
+  return file ? path.basename(file.replace(/\\/g, '/')) : undefined;
+}
+
+/**
+ * True when the report ALREADY carries the entry.
+ *
+ * SA4E-451 F3 — the MAIN FILE ALONE was too weak: the report can mention the
+ * main file of a finding while CARRYING A DIFFERENT finding (the live r16 row
+ * #656668: main `ExprOperators.ts`, citation `PegaExpressionAst.ts`) ⇒ the
+ * guard suppressed the appendix ⇒ the finding stayed invisible to the user.
+ *
+ * THE RULE: the entry is present when the report carries its `#kbId`, or when
+ * it carries BOTH the main file AND the file CITED in the body. A body with
+ * NO citation keeps the old behaviour (the main file only) — there is nothing
+ * to cross-check, and the old behaviour is the contract of SA4E-445 AC3.
+ *
+ * @param reportLower - The lower-cased report text
+ * @param entry - The index row
+ * @param mainFile - The main file of the entry (c3 order)
+ * @param body - The local copy of the findings text
+ */
+function alreadyPresent(
+  reportLower: string,
+  entry: WorkerFindingIndexEntry,
+  mainFile?: string,
+  body?: string,
+): boolean {
   if (new RegExp(`#${entry.kbId}(?!\\d)`).test(reportLower)) return true;
   if (!mainFile) return false;
-  return reportLower.includes(mainFile.toLowerCase());
+  const cited = body === undefined ? undefined : citedFileName(body);
+  if (!cited) return reportLower.includes(mainFile.toLowerCase());
+  return reportLower.includes(mainFile.toLowerCase()) && reportLower.includes(cited.toLowerCase());
 }
 
 /** The appendix line of ONE missing entry. */
@@ -92,7 +142,7 @@ function missingLines(entries: WorkerFindingIndexEntry[], reportLower: string): 
   for (const entry of entries) {
     const body = readLocalBody(entry) ?? '';
     const mainFile = mainFileName(entry, body);
-    if (alreadyPresent(reportLower, entry, mainFile)) continue;
+    if (alreadyPresent(reportLower, entry, mainFile, body)) continue;
     lines.push(appendixLine(entry, body));
   }
   return lines;

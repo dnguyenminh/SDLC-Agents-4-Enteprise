@@ -112,6 +112,7 @@ export const WORKER_SCOPE_TABLE_CONTRACT =
  */
 export const WORKER_FINDINGS_CITATION_CONTRACT =
   '[CITATION CONTRACT] every [CONFIRMED] line carries path/to/file.ts:line ON THE SAME LINE (never on the next one); '
+  + '[CONFIRMED] belongs to a finding line, never to a section title; '
   + 'the FINAL report contains ALL 100% verified:true entries (the [VERIFIED FINDINGS] block) — never drop one; '
   + 'when you cite [#ID], use ONLY the file/function that KB entry #ID really holds (recall / [VERIFIED FINDINGS]) — '
   + 'NEVER borrow the content of another #ID from memory.';

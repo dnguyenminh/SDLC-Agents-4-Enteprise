@@ -56,8 +56,11 @@ describe('SA4E-450 (TA) — a heading keeps its OWN claim', () => {
   it('(AC-450-8) the CONTROL: a heading WITHOUT a citation + pure prose never fails', () => {
     const r = sanitizeReport(PROSE_SCOPE, REPO);
     expect(r.downgraded).toBe(0);
-    expect(r.text).toContain('[CONFIRMED]');
+    expect(r.text).not.toContain('[CONFIRMED]'); // SA4E-451: NO anchor in the gate window ⇒ only the verdict is demoted
+    expect(r.text).toContain('[UNVERIFIED]');
     expect(r.text).not.toContain('no file:symbol citation');
+    expect(notesOf(r.text)).toEqual([]);
+    expect(r.text).not.toMatch(/fabricat/i);
   });
 });
 

@@ -137,6 +137,18 @@ describe('SA4E-445 Vòng 2 (mục 4a) — the coordinator directive carries the 
     expect(WORKER_FINDINGS_CITATION_CONTRACT).toContain('NEVER borrow the content of another #ID from memory');
   });
 
+  it('(AC-451-18) the citation contract forbids a verdict tag on a section title (and the budget pins hold)', () => {
+    // the live r17 report put the [CONFIRMED] tag on the SECTION TITLE and the
+    // citation 4 lines below ⇒ the gate window (the line + 2) held no anchor
+    expect(WORKER_FINDINGS_CITATION_CONTRACT).toContain('[CONFIRMED] belongs to a finding line');
+    // the budget pins of the OTHER two contracts are NOT relaxed
+    expect(WORKER_FINDINGS_VERIFY_DIRECTIVE.length).toBeLessThanOrEqual(1200);
+    expect(WORKER_SCOPE_TABLE_CONTRACT.length).toBeLessThanOrEqual(300);
+    // the new sentence lives in the CITATION contract ONLY
+    expect(WORKER_FINDINGS_VERIFY_DIRECTIVE).not.toContain('belongs to a finding line');
+    expect(WORKER_SCOPE_TABLE_CONTRACT).not.toContain('belongs to a finding line');
+  });
+
   it('the scope-table contract points at the block (the pin stays ≤300)', () => {
     expect(WORKER_SCOPE_TABLE_CONTRACT).toContain('[VERIFIED FINDINGS]');
     expect(WORKER_SCOPE_TABLE_CONTRACT.length).toBeLessThanOrEqual(300);
