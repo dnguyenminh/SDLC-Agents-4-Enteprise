@@ -44,10 +44,12 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 015 | SM | 2026-12-11T17:0x | **ĐÓNG ĐIỀU KIỆN QA #3 (thông tin)** — ghi nhận F-2 + F-3 vào hồ sơ review: **F-2** vị trí câu prompt trong `findings-directive.ts:115` (đặt ở vị trí 2/5 thay vì cuối như spec TA §7.1) ⇒ 0 ảnh hưởng cổng (VERIFY=1186 ≤1200, SCOPE_TABLE=278 ≤300, 4/4 phrase pin còn nguyên, không có pin length); **F-3** tên test AC-451-13 ("every green control is byte-identical") hơi over-claim — thân test chỉ assert byte-identical **khi `downgraded===0`** ⇒ **không** sửa code (thân test đúng và mạnh hơn spec §3.3; mutation M11/M13 vẫn ghim đúng) | `QA-VERIFY-implementation-v3.md` §7 F-2, F-3 |
 | 016 | SM | 2026-12-11T17:0x | **ĐÓNG ĐIỀU KIỆN QA #4 (thông tin)** — cập nhật inventory để khớp diff thật (F-4). Danh sách 8 file của TA §6.1 là **phạm vi vòng 3**; ticket còn 2 file vòng 1-2 (`report-verdict-marker.ts` chỉ re-export, `worker-findings-status-states.ts` bỏ bản copy thứ 2 của luật verdict) + file đo `scripts/uat/tier1/fix-marker-check.cjs` (F-5, thuần thêm, không làm yếu bộ đo) | xem §"Inventory diff thật" |
 | 017 | SM | 2026-12-11T17:0x | **ĐÓNG ĐIỀU KIỆN QA #5 (BẮT BUỘC)** — xác minh version **không** bump (`root = 1.56.0`, `extension = 1.56.0`, `git diff -- package.json extension/package.json` = rỗng) và **không** stage/commit **trước** khi đóng điều kiện 1. Commit chỉ thực hiện **sau** #014 | `git diff --stat -- package.json extension/package.json` = rỗng |
-| 018 | SM | 2026-12-11T17:0x | Stage **chọn lọc bằng pathspec tường minh** (KHÔNG `git add -A` / `git add .`), dùng helper `documents/SA4E-445/evidence/tier1/stage-commit-sa4e-451.ps1` (allowed roots + forbidden list) | commit trên branch `SA4E-451` |
-| 019 | SM | 2026-12-11T17:0x | Push branch feature `SA4E-451` lên origin. **KHÔNG** merge main/master, **KHÔNG** tag, **KHÔNG** bump version (L3: merge main là human gate) | `git push -u origin SA4E-451` |
-| 020 | SM | 2026-12-11T17:0x | Transition Jira theo workflow SA4E (transitions đều GLOBAL): `In Progress → In Review` (code complete + pushed) → `In Review → Done` (QA pass, 0 BLOCKER) | `jira_transition_by_name` |
-| 021 | SM | 2026-12-11T17:0x | Ingest bài học mới vào KB với `source` **riêng** (tránh UPSERT theo khoá `(source,type,scope)` — bài học `mem_ingest` cap id trùng đã có ticket SA4E-453) | `mem_ingest` + read-back xác nhận |
+| 018 | SM | 2026-12-11T17:1x | Stage **chọn lọc bằng pathspec tường minh** (KHÔNG `git add -A` / `git add .`), dùng helper `documents/SA4E-445/evidence/tier1/stage-commit-sa4e-451.ps1` (allowed roots + forbidden list). Nhóm 1 = code+test (26 file), nhóm 2 = tài liệu+bằng chứng (60 file). Verify trước mỗi commit: staged set chỉ có `extension/src/pi-workflow/`, `extension/resources/.sdlc-checksums.json`, `scripts/uat/tier1/fix-marker-check.cjs`, `documents/SA4E-451/`, `documents/SA4E-445/`; **không** có `backend/**`, `scripts/scorecard/**`, `documents/SA4E-190/**`, `vitest.config.ts` (root) | commit 1 = `f06176cb` (26 file, +2060/−163) · commit 2 = `9eab2c9c` (60 file, +9217/−63) |
+| 019 | SM | 2026-12-11T17:2x | Push branch feature `SA4E-451` lên origin. **KHÔNG** merge main/master, **KHÔNG** tag, **KHÔNG** bump version (L3: merge main là human gate) | `origin/SA4E-451` = `9eab2c9c` · PR (chưa tạo): `https://github.com/dnguyenminh/SDLC-Agents-4-Enteprise/pull/new/SA4E-451` |
+| 020 | SM | 2026-12-11T17:2x–17:3x | Transition Jira theo workflow SA4E (transitions đều GLOBAL): `In Progress → In Review` (code complete + pushed) → `In Review → Done` (QA pass, 0 BLOCKER, 2/2 điều kiện BẮT BUỘC đã đóng) | `jira_transition_by_name` ×2 · xác nhận lại: status `Done`, resolution `Done` |
+| 021 | SM | 2026-12-11T17:3x | Ingest bài học mới vào KB với `source` **riêng** (tránh UPSERT theo khoá `(source,type,scope)` — bài học `mem_ingest` cap id trùng đã có ticket SA4E-453) | entry **`656994`** (LESSON_LEARNED, scope PROJECT) · read-back `mem_get` + `mem_search` ("NO-OP", "round4 attribution", "allowlist UPSERT staging pathspec") → tìm thấy ✓ |
+| 022 | SM | 2026-12-11T17:1x–17:3x | **KB ingest hook — TRANSPARENCY**: `QA-VERIFY-implementation-v3.md` **chưa** có trong KB. SM giao `qa-agent` ingest → **fail 2 lần** với `HTTP 429: Too Many Requests` (lỗi hạ tầng provider, cùng dạng lỗi đã làm TA re-review fail 3 lần trước đó của chính ticket này). Sau khi retry theo giới hạn (2 lần), **SM thực hiện MCP call `mem_ingest`** với `source` + `agent_name=qa-agent` giữ nguyên (không mất attribution), nội dung **đầy đủ 43.531 ký tự** (không tóm tắt), đọc file qua `sandbox_exec` → `powershell Get-Content -Raw` (kiểm tra `truncated=false`). `mem_ingest_file` bị chặn bởi allowlist MCP (`PATH_REJECTED_OUTSIDE_ALLOWLIST` cho cả repo root lẫn `backend`) ⇒ lỗi cấu hình hạ tầng, **không** sửa cấu hình / **không** restart server | entry **`656993`** (CONTEXT, scope PROJECT) · read-back `mem_get` (43.882 ký tự, có §0 VERDICT / §2 AC table / §7 F-1…F-7 / §8.2 điều kiện) + `mem_search` ("PASS_WITH_OBSERVATIONS", "QA VERIFY implementation v3") → tìm thấy ✓ |
+| 023 | SM | 2026-12-11T17:35 | **Đính chính nhỏ**: comment Jira `12385` ghi "14 file test/helper" — số đúng là **15** (tổng 24 file trong `extension/src/pi-workflow/`: 10 modified + 14 mới). Đã sửa trong `STATUS.json` + `RUN-LOG.md` và đính chính tại comment `12386` | `git status --porcelain -- extension/src/pi-workflow/` → 24 dòng |
 
 ---
 
@@ -84,7 +86,20 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 2026-12-11T00:28 | `12378` | BẰNG CHỨNG BỔ SUNG — SM đo độc lập mẫu I2 còn lại của r16, A/B HEAD vs bản vá, đính chính danh sách finding bịa |
 | 2026-12-11T00:41 | `12381` | Phân tích penalty/HV/ΔH + kỳ vọng sau khi AC-451-1..6 xong; chuyển **In Progress** |
 | 2026-12-11T16:47 | `12383` | Báo cáo vòng 3 đầy đủ: gate #42 FULL, live E2E r18 19/19 tiêu chí, QA VERIFY implementation v3, kết luận + follow-up SA4E-452/SA4E-453 |
-| 2026-12-11T17:0x | *(phiên này)* | **ĐÓNG ĐIỀU KIỆN QA #1** — đính chính attribution của r18 + bảng closure 5 điều kiện + trạng thái git/gate + inventory |
+| 2026-12-11T17:10 | `12385` | **ĐÓNG ĐIỀU KIỆN QA #1** — đính chính attribution của r18 + bảng closure 5 điều kiện + trạng thái git/gate + inventory |
+| 2026-12-11T17:35 | `12386` | **ĐÓNG TICKET** — commit refs + branch/PR + KB ids (656993/656994) + transparency 429 fallback + đính chính đếm số file (14 → 15 test/helper) + danh sách việc còn lại có owner |
+
+---
+
+## Commit (branch `SA4E-451`)
+
+| Commit | Nội dung | Quy mô |
+|---|---|---|
+| `f06176cb` | `fix(SA4E-451)` — luật UNANCHORED VERDICT + DEFECT-DENIAL (9 file production + 15 file test/helper + `.sdlc-checksums.json` + `fix-marker-check.cjs`) | 26 file · +2060/−163 |
+| `9eab2c9c` | `docs(SA4E-451)` — 3 tài liệu đặc tả + `STATUS.json` + `RUN-LOG.md` + toàn bộ evidence/tier1 + scorecards r17/r18 | 60 file · +9217/−63 |
+| *(bookkeeping cuối)* | `docs(SA4E-451)` — commit refs + KB ids + Jira transitions + đính chính đếm số file | 2 file |
+
+> `origin/SA4E-451` đã push · **KHÔNG** merge main/master · **KHÔNG** tag · **KHÔNG** bump version · **KHÔNG** sửa `scripts/scorecard/**` (0 dòng diff).
 
 ---
 

@@ -4,10 +4,11 @@
   "jiraIssueId": "14331",
   "jiraIssueType": "Bug",
   "jiraPriority": "High",
-  "jiraStatus": "In Progress",
+  "jiraStatus": "Done",
+  "jiraResolution": "Done",
   "autonomyLevel": "L3",
   "architecturePattern": "ai-agent",
-  "currentPhase": "testing",
+  "currentPhase": "closed",
   "parentTicket": "SA4E-445",
   "notes": "Bug-fix 3 vong cua cung 1 ticket. Vong 1-2 = luat DEFECT-DENIAL (chan CORRECTED phu dinh); vong 3 = luat UNANCHORED VERDICT (verdict tag [CONFIRMED] khong co neo citation). Khong chay lai Phase 1/2/3 tu dau — resume tu artifact that. KHONG co FSD/TDD rieng (bug ticket, BA caveat); TA-REVIEW-v3 la dac ta thiet ke chuan. scripts/scorecard/** la bo do DONG BANG — 0 file thay doi.",
   "phases": {
@@ -73,7 +74,7 @@
       "minors": 2,
       "observations": 4,
       "note": "TA re-review implementation 3 lan deu fail HTTP 429 (lo ha tang provider, KHONG phai lo noi dung) — SM chuyen verify implementation sang qa-agent. QA tu chay 45/45 test, mutation 16/16 PROVEN, canonical gate GATE_FAIL=0.",
-      "kbEntry": null
+      "kbEntry": "656993"
     },
     "deployment": {
       "status": "not_started",
@@ -106,12 +107,34 @@
     "branch": "SA4E-451",
     "baseBranch": "SA4E-445",
     "baseCommit": "6482c246",
-    "commit": null,
-    "pushed": false,
+    "commit": ["f06176cb", "9eab2c9c"],
+    "bookkeepingCommit": "chính commit này (docs(SA4E-451): bookkeeping cuoi) — xem `git log --oneline SA4E-451`",
+    "commitDetail": {
+      "f06176cb": "fix(SA4E-451) — 26 file code + test (9 production + 15 test/helper + .sdlc-checksums.json + fix-marker-check.cjs), +2060/-163",
+      "9eab2c9c": "docs(SA4E-451) — 60 file tai lieu + bang chung (documents/SA4E-451/* + documents/SA4E-445/evidence/tier1/* + scorecards r17/r18), +9217/-63"
+    },
+    "pushed": true,
+    "remoteRef": "origin/SA4E-451",
+    "prUrl": "https://github.com/dnguyenminh/SDLC-Agents-4-Enteprise/pull/new/SA4E-451",
     "mergedToMain": false,
     "versionTag": null,
-    "mergePolicy": "L3 — KHONG auto-merge main/master; chi push feature branch. Merge cho release-gate SA4E-445 (shipReady=false)."
+    "mergePolicy": "L3 — KHONG auto-merge main/master; chi push feature branch. Merge cho release-gate SA4E-445 (shipReady=false, recommendation=PROGRESS)."
   },
+  "kbEntries": {
+    "656700": "Implementation summary — luat UNANCHORED VERDICT (round 3 / DEV)",
+    "656844": "TA REVIEW v3 — dac ta thiet ke (APPROVED) — ban day du",
+    "656845": "TA REVIEW v3 — pointer/index",
+    "656848": "BA-CONFIRM amend AC-450-8 — APPROVED_WITH_CONDITIONS C-1..C-5",
+    "656993": "QA VERIFY implementation v3 — PASS_WITH_OBSERVATIONS (ingest day du 43531 ky tu, read-back xac nhan)",
+    "656994": "LESSON_LEARNED round 4 — attribution/NO-OP check + mem_ingest allowlist + UPSERT source + staging pathspec + 429 fallback"
+  },
+  "jiraComments": [
+    { "id": "12378", "createdAt": "2026-12-11T00:28:22+07:00", "topic": "Bang chung bo sung — SM do doc lap mau I2 con lai cua r16" },
+    { "id": "12381", "createdAt": "2026-12-11T00:41:15+07:00", "topic": "Phan tich penalty/HV/deltaH + ky vong sau AC-451-1..6" },
+    { "id": "12383", "createdAt": "2026-12-11T16:47:21+07:00", "topic": "Bao cao vong 3: gate #42 FULL, live E2E r18 19/19, QA VERIFY implementation v3" },
+    { "id": "12385", "createdAt": "2026-12-11T17:10:00+07:00", "topic": "Dinh chinh attribution r18 (dieu kien QA #1) + bang dong 5 dieu kien verify" },
+    { "id": "12386", "createdAt": "2026-12-11T17:35:00+07:00", "topic": "Dong ticket: git refs, KB ids, transparency 429 fallback, dinh chinh dem so file" }
+  ],
   "openItems": [
     { "id": "OI-4", "desc": "Can live E2E xac nhan I2=0 tren report thoi tren shape '[CONFIRMED]' section title", "owner": "devops-agent + qa-agent", "status": "deferred_after_merge" },
     { "id": "OI-2", "desc": "Verdict tag khong ngoac / title-case", "owner": "SA4E-452", "status": "backlog" },
@@ -128,6 +151,9 @@
     "mode": "normal"
   },
   "circuitBreaker": {},
-  "jiraTransitions": [],
-  "lastUpdated": "2026-12-11T17:05:15.409Z"
+  "jiraTransitions": [
+    { "from": "In Progress", "to": "In Review", "trigger": "code complete + commit + push branch SA4E-451", "at": "2026-12-11T17:22:00+07:00" },
+    { "from": "In Review", "to": "Done", "trigger": "QA VERIFY implementation v3 PASS_WITH_OBSERVATIONS, 0 BLOCKER, 5/5 dieu kien BA, 2/2 dieu kien BAT_BUOC da dong", "at": "2026-12-11T17:30:00+07:00" }
+  ],
+  "lastUpdated": "2026-12-11T17:36:00Z"
 }
