@@ -50,6 +50,7 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 021 | SM | 2026-12-11T17:3x | Ingest bài học mới vào KB với `source` **riêng** (tránh UPSERT theo khoá `(source,type,scope)` — bài học `mem_ingest` cap id trùng đã có ticket SA4E-453) | entry **`656994`** (LESSON_LEARNED, scope PROJECT) · read-back `mem_get` + `mem_search` ("NO-OP", "round4 attribution", "allowlist UPSERT staging pathspec") → tìm thấy ✓ |
 | 022 | SM | 2026-12-11T17:1x–17:3x | **KB ingest hook — TRANSPARENCY**: `QA-VERIFY-implementation-v3.md` **chưa** có trong KB. SM giao `qa-agent` ingest → **fail 2 lần** với `HTTP 429: Too Many Requests` (lỗi hạ tầng provider, cùng dạng lỗi đã làm TA re-review fail 3 lần trước đó của chính ticket này). Sau khi retry theo giới hạn (2 lần), **SM thực hiện MCP call `mem_ingest`** với `source` + `agent_name=qa-agent` giữ nguyên (không mất attribution), nội dung **đầy đủ 43.531 ký tự** (không tóm tắt), đọc file qua `sandbox_exec` → `powershell Get-Content -Raw` (kiểm tra `truncated=false`). `mem_ingest_file` bị chặn bởi allowlist MCP (`PATH_REJECTED_OUTSIDE_ALLOWLIST` cho cả repo root lẫn `backend`) ⇒ lỗi cấu hình hạ tầng, **không** sửa cấu hình / **không** restart server | entry **`656993`** (CONTEXT, scope PROJECT) · read-back `mem_get` (43.882 ký tự, có §0 VERDICT / §2 AC table / §7 F-1…F-7 / §8.2 điều kiện) + `mem_search` ("PASS_WITH_OBSERVATIONS", "QA VERIFY implementation v3") → tìm thấy ✓ |
 | 023 | SM | 2026-12-11T17:35 | **Đính chính nhỏ**: comment Jira `12385` ghi "14 file test/helper" — số đúng là **15** (tổng 24 file trong `extension/src/pi-workflow/`: 10 modified + 14 mới). Đã sửa trong `STATUS.json` + `RUN-LOG.md` và đính chính tại comment `12386` | `git status --porcelain -- extension/src/pi-workflow/` → 24 dòng |
+| 024 | SM | 2026-12-11T18:50 | **Attach tài liệu lên Jira** (3 tài liệu narrative của ticket). ⛔ MCP server **không có** `export_docx` (đã thử 5 query `find_tools` khác nhau: chỉ có `convert_to_markdown` / `code_kb_export` / `stream_write_file` / `embed_image`) ⇒ fallback sang converter CLI `python-docx` 1.2.0 (script đặt ở **thư mục tạm**, KHÔNG đưa vào repo). Nội dung **không bị sửa** — chỉ đổi định dạng render (heading/bảng/code/list/inline style) | `BA-CONFIRM-amend-AC-450-8-v1-SA4E-451.docx` (61.174 B, 274 ¶ / 29 bảng) · `TA-REVIEW-v3-SA4E-451.docx` (68.604 B, 504 ¶ / 35 bảng) · `QA-VERIFY-implementation-v3-SA4E-451.docx` (59.812 B, 167 ¶ / 19 bảng) — attachment id `11948` / `11949` / `11950` |
 
 ---
 
@@ -97,7 +98,8 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 |---|---|---|
 | `f06176cb` | `fix(SA4E-451)` — luật UNANCHORED VERDICT + DEFECT-DENIAL (9 file production + 15 file test/helper + `.sdlc-checksums.json` + `fix-marker-check.cjs`) | 26 file · +2060/−163 |
 | `9eab2c9c` | `docs(SA4E-451)` — 3 tài liệu đặc tả + `STATUS.json` + `RUN-LOG.md` + toàn bộ evidence/tier1 + scorecards r17/r18 | 60 file · +9217/−63 |
-| *(bookkeeping cuối)* | `docs(SA4E-451)` — commit refs + KB ids + Jira transitions + đính chính đếm số file | 2 file |
+| `8df0aeca` | `docs(SA4E-451)` — bookkeeping cuối: commit refs + KB ids + Jira transitions + đính chính đếm số file | 2 file |
+| *(commit này)* | `docs(SA4E-451)` — 3 bản DOCX để attach lên Jira + cập nhật log | 5 file |
 
 > `origin/SA4E-451` đã push · **KHÔNG** merge main/master · **KHÔNG** tag · **KHÔNG** bump version · **KHÔNG** sửa `scripts/scorecard/**` (0 dòng diff).
 

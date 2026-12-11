@@ -107,7 +107,7 @@
     "branch": "SA4E-451",
     "baseBranch": "SA4E-445",
     "baseCommit": "6482c246",
-    "commit": ["f06176cb", "9eab2c9c"],
+    "commit": ["f06176cb", "9eab2c9c", "8df0aeca"],
     "bookkeepingCommit": "chính commit này (docs(SA4E-451): bookkeeping cuoi) — xem `git log --oneline SA4E-451`",
     "commitDetail": {
       "f06176cb": "fix(SA4E-451) — 26 file code + test (9 production + 15 test/helper + .sdlc-checksums.json + fix-marker-check.cjs), +2060/-163",
@@ -151,6 +151,11 @@
     "mode": "normal"
   },
   "circuitBreaker": {},
+  "jiraAttachments": [
+    { "id": "11948", "filename": "BA-CONFIRM-amend-AC-450-8-v1-SA4E-451.docx", "size": 61174, "createdAt": "2026-12-11T18:50:41+07:00" },
+    { "id": "11949", "filename": "TA-REVIEW-v3-SA4E-451.docx", "size": 68604, "createdAt": "2026-12-11T18:50:43+07:00" },
+    { "id": "11950", "filename": "QA-VERIFY-implementation-v3-SA4E-451.docx", "size": 59812, "createdAt": "2026-12-11T18:50:44+07:00" }
+  ],
   "jiraTransitions": [
     { "from": "In Progress", "to": "In Review", "trigger": "code complete + commit + push branch SA4E-451", "at": "2026-12-11T17:22:00+07:00" },
     { "from": "In Review", "to": "Done", "trigger": "QA VERIFY implementation v3 PASS_WITH_OBSERVATIONS, 0 BLOCKER, 5/5 dieu kien BA, 2/2 dieu kien BAT_BUOC da dong", "at": "2026-12-11T17:30:00+07:00" }
