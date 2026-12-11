@@ -56,6 +56,7 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 027 | SM | 2026-12-11T19:08 | **Retry cùng session `sm-agent`** sau lỗi provider lần 1 | ❌ fail — provider `HTTP 429: Too Many Requests`; không có thay đổi |
 | 028 | SM | 2026-12-11T19:08 | **Invoke `sm-agent` session mới** (`ses_d9b075d36ffeR1upX8FSauvZdk`) để tránh phụ thuộc session lỗi | ❌ fail — provider `HTTP 429: Too Many Requests`; không có thay đổi |
 | 029 | SM | 2026-12-11T19:08 | **Fallback SM verification (không thay agent, không tự viết tài liệu/code/test)**: đọc `STATUS.json` + `RUN-LOG.md`; MCP `jira_get_issue` + `jira_get_comments`; kiểm tra git branch/log/working tree; KB-first `mem_search` (ticket / personalized rules / lessons) | ✅ Ticket **đã Done/Done**; 5/5 phase thực thi đã `done`; testing `PASS_WITH_OBSERVATIONS` (0 blocker, 0 major code); deployment `deferred` cho release-gate **SA4E-445**; branch `SA4E-451` đã push, **không** merge main · **không** tag · version `1.56.0` không bump; 5 comment Jira (mới nhất `12386`) đã xử lý; **không cần** invoke specialized agent thêm |
+| 030 | SM | 2026-12-11T19:5x | **Bookkeeping cuối + AUDIT toàn vẹn (phiên SM này)**: phát hiện **phiên agent song song đã commit + push 7 commit lên branch `SA4E-451`** trong lúc ticket đang chạy ⇒ **audit thay vì stage lại**: đối chiếu manifest A+B (84 path) với commit range `6482c246..HEAD` ⇒ **0 file thiếu** (chỉ 2 file ngoài manifest: `documents/SA4E-451/{RUN-LOG,STATUS}.json`); audit ràng buộc: `scripts/scorecard/**` **0 dòng diff** · `scorecard-r0/r1/r2` **0 đổi** · `small-tier-coordinator-prompt.ts` **0 đổi** · `extension/src/__tests__/chat/**` **0 đổi** · `documents/SA4E-190` + `vitest.config.ts` (root) + `backend/**` **0 đổi** · version root + extension **1.56.0** không bump · **KHÔNG** tag · HEAD **không** phải ancestor của `main` · `git diff --check` sạch · working tree chỉ còn **8 file dirty ngoài phạm vi** (không stage). Cập nhật `documents/SA4E-445/RUN-LOG.md` **#158** (commit refs + Jira ids) + `documents/SA4E-445/STATUS.json` + `evidence/tier1/sa4e-451-summary.json` bằng script `append-runlog-158.cjs` (idempotent UPDATE — vẫn **đúng 1 dòng #158**). Sửa generator `jira-comment-sa4e-451.cjs`: bullet "**KHÔNG** push" đã **không còn đúng** ⇒ thay bằng phát biểu trung thực (push đã xảy ra do phiên song song, không force-push / không xoá branch / không merge main / không tag) + thêm **§12 trạng thái cuối** | ✅ Comment Jira **12388** (SA4E-451 — bản cuối có commit refs đầy đủ) · **12389** (SA4E-453 — ghi nhận kết quả `mem_ingest` cấp id trùng + quy trình phục hồi) · **12390** (SA4E-445 — release-gate vẫn ĐỎ, `shipReady=false`) · commit bookkeeping **LOCAL ONLY — KHÔNG push** |
 
 ---
 
@@ -94,6 +95,10 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 2026-12-11T16:47 | `12383` | Báo cáo vòng 3 đầy đủ: gate #42 FULL, live E2E r18 19/19 tiêu chí, QA VERIFY implementation v3, kết luận + follow-up SA4E-452/SA4E-453 |
 | 2026-12-11T17:10 | `12385` | **ĐÓNG ĐIỀU KIỆN QA #1** — đính chính attribution của r18 + bảng closure 5 điều kiện + trạng thái git/gate + inventory |
 | 2026-12-11T17:35 | `12386` | **ĐÓNG TICKET** — commit refs + branch/PR + KB ids (656993/656994) + transparency 429 fallback + đính chính đếm số file (14 → 15 test/helper) + danh sách việc còn lại có owner |
+| 2026-12-11T19:11 | `12387` | SM re-verification (fallback sau 3 lần invoke agent fail `HTTP 429`) — ticket Done/Done · quality gate pass · **không** có artifact/code/test nào bị thay đổi · bookkeeping commits đã push |
+| 2026-12-11T19:5x | `12388` | **BẢN CUỐI** (regenerate từ `sa4e-451-summary.json`): §1–§10 giữ nguyên · **§11 có commit refs đã đo được (7 commit)** + ghi nhận trung thực về push · **§12 trạng thái cuối** (Jira Done, chuỗi comment, hồ sơ repo, việc còn lại có owner) |
+| 2026-12-11T19:5x | `12389` | *(ticket **SA4E-453**)* — ghi nhận kết quả điều tra `mem_ingest` cấp id trùng + quy trình phục hồi (search trước / gộp entry / read-back sau) + bằng chứng đọc-lại entry `656700` (21.751 ký tự) |
+| 2026-12-11T19:5x | `12390` | *(ticket **SA4E-445**)* — release-gate: SA4E-451 Done, gate #42 PASS, E2E r18 19/19 (attribution trung thực), release-gate **vẫn ĐỎ** (`shipReady=false`, recommendation `PROGRESS`), follow-up có owner |
 
 ---
 
@@ -104,9 +109,13 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | `f06176cb` | `fix(SA4E-451)` — luật UNANCHORED VERDICT + DEFECT-DENIAL (9 file production + 15 file test/helper + `.sdlc-checksums.json` + `fix-marker-check.cjs`) | 26 file · +2060/−163 |
 | `9eab2c9c` | `docs(SA4E-451)` — 3 tài liệu đặc tả + `STATUS.json` + `RUN-LOG.md` + toàn bộ evidence/tier1 + scorecards r17/r18 | 60 file · +9217/−63 |
 | `8df0aeca` | `docs(SA4E-451)` — bookkeeping cuối: commit refs + KB ids + Jira transitions + đính chính đếm số file | 2 file |
-| *(commit này)* | `docs(SA4E-451)` — 3 bản DOCX để attach lên Jira + cập nhật log | 5 file |
+| `0aa00bbe` | `docs(SA4E-451)` — 3 bản DOCX để attach lên Jira + cập nhật log (DOCX **không** commit — `.gitignore:109`) | 2 file |
+| `ff508c5e` | `docs(SA4E-451)` — ghi nhận SM re-verification sau provider 429 | 1 file |
+| `a4130a7b` | `docs(SA4E-451)` — cập nhật STATUS sau SM re-verification | 1 file |
+| `5840e1ba` | `docs(SA4E-451)` — ghi nhận Jira comment re-verification 12387 | 1 file |
+| *(commit này — LOCAL ONLY, KHÔNG push)* | `docs(SA4E-451)` — bookkeeping cuối của phiên SM này: `documents/SA4E-445/RUN-LOG.md` **#158** (commit refs + Jira ids) + `documents/SA4E-445/STATUS.json` + `evidence/tier1/sa4e-451-summary.json` + generator/comment Jira (§11 sửa trung thực + §12) + RUN-LOG/STATUS của ticket này | 7 file |
 
-> `origin/SA4E-451` đã push · **KHÔNG** merge main/master · **KHÔNG** tag · **KHÔNG** bump version · **KHÔNG** sửa `scripts/scorecard/**` (0 dòng diff).
+> `origin/SA4E-451` đã push (7 commit — bởi **phiên agent song song**) · **KHÔNG** merge main/master · **KHÔNG** tag · **KHÔNG** bump version · **KHÔNG** sửa `scripts/scorecard/**` (0 dòng diff) · commit cuối của phiên SM này = **LOCAL ONLY (KHÔNG push)**.
 
 ---
 

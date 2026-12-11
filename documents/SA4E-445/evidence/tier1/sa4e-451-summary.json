@@ -39,8 +39,21 @@
   "jira": {
     "SA4E-451_comment": "12383",
     "SA4E-445_comment": "12384",
-    "SA4E-451_status": "In Progress"
+    "SA4E-451_status": "Done",
+    "SA4E-451_closure_comment": "12386",
+    "SA4E-451_reverify_comment": "12387",
+    "SA4E-451_final_comment": "12388",
+    "SA4E-453_comment": "12389",
+    "SA4E-445_final_comment": "12390"
   },
   "kb_entry": "656700",
-  "commits": []
+  "commits": [
+    "f06176cb",
+    "9eab2c9c",
+    "8df0aeca",
+    "0aa00bbe",
+    "ff508c5e",
+    "a4130a7b",
+    "5840e1ba"
+  ]
 }

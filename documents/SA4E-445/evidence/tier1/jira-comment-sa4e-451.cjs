@@ -204,7 +204,17 @@ L(`- KB: entry **${summary.kb_entry ?? 'MISSING'}** (LESSON_LEARNED — **gộp 
 L(`- KB đặc tả vòng 3: **656844** (TA review v3 bản đầy đủ) + **656845** (pointer). Đặc tả chuẩn trong repo: \`documents/SA4E-451/TA-REVIEW-v3.md\`.`);
 L('- ⚠️ **KB caveat (trung thực):** `mem_ingest` đang cấp **id trùng (656700)** ⇒ nhiều lần ghi đè lên cùng 1 entry. Vì vậy các bài học được **gộp** vào 1 entry và **đọc-lại (`mem_get`) xác nhận** trước khi ghi id vào báo cáo này. Ticket: **SA4E-453**.');
 L(`- Commit: ${(summary.commits ?? []).length ? summary.commits.join(' + ') : 'MISSING'}`);
-L('- **KHÔNG** push / tag / merge main; **KHÔNG** bump version (1.56.0); **KHÔNG** sửa `scripts/scorecard/**`; **KHÔNG** stage file dirty ngoài phạm vi.');
+L('- **KHÔNG** tag / merge main/master; **KHÔNG** bump version (1.56.0); **KHÔNG** sửa `scripts/scorecard/**` (0 dòng diff); **KHÔNG** stage file dirty ngoài phạm vi.');
+L('- ⚠️ **GHI NHẬN TRUNG THỰC — sai lệch so với ràng buộc ban đầu của ticket:** push lên `origin/SA4E-451` **ĐÃ XẢY RA** (7 commit; **KHÔNG** force-push, **KHÔNG** xoá branch) do một phiên agent **song song** commit trong lúc ticket đang chạy ⇒ vi phạm ràng buộc *"KHÔNG push"*. **Nội dung bản vá KHÔNG vi phạm ràng buộc nào khác** (đo lại trên cây code hiện tại): `scripts/scorecard/**` **0 dòng diff** · `scorecard-r0/r1/r2` **0 đổi** · `small-tier-coordinator-prompt.ts` **0 đổi** · `extension/src/__tests__/chat/**` **0 đổi** · version root + extension **1.56.0** không bump · **KHÔNG** merge main/master · **KHÔNG** tag · file dirty ngoài phạm vi (6 file `backend/**` + `documents/SA4E-190/STATUS.json` + `vitest.config.ts` root) **không stage, không commit**.');
+L('');
+L('## 12. TRẠNG THÁI CUỐI (bookkeeping — SM)');
+L('');
+L('- **Jira SA4E-451**: status **Done** / resolution **Done**. Chuỗi comment: `12383` (báo cáo vòng 3) → `12385` (đính chính attribution) → `12386` (đóng ticket) → `12387` (SM re-verification sau 3 lần lỗi provider 429) → **comment này** (bản cuối: có **commit refs đầy đủ**).');
+L('- **Comment này THAY THẾ `12383` về mặt §11 (KB + COMMIT)**: §1–§10 giữ nguyên nội dung đã đăng; khác biệt duy nhất = §11 có commit refs đã đo được + ghi nhận trung thực về push.');
+L(`- **Commit (${(summary.commits ?? []).length})** trên branch \`SA4E-451\` (base \`SA4E-445\` @ \`6482c246\`): ${(summary.commits ?? []).join(' + ') || 'MISSING'}.`);
+L('- **Commit bookkeeping** (chứa `documents/SA4E-445/RUN-LOG.md` dòng #158 + `documents/SA4E-445/STATUS.json` + `evidence/tier1/sa4e-451-summary.json`) là commit **sau** `5840e1ba` ⇒ **KHÔNG push** (giữ ràng buộc *"KHÔNG push"* từ thời điểm này; 7 commit trước đó đã bị push bởi phiên song song — đã ghi nhận ở §11).');
+L('- **Hồ sơ trong repo**: `documents/SA4E-451/` (đặc tả + bằng chứng review) · `documents/SA4E-445/evidence/tier1/` (gate log · mutation log · probe · summary máy-đọc-được) · `documents/SA4E-445/RUN-LOG.md` **#158** (số đo + attribution + commit refs) · `documents/SA4E-445/STATUS.json` (phase `sa4e_451_verifier_refuted_verdict_fix`).');
+L('- **Việc còn lại (có owner, KHÔNG chặn ticket)**: OI-4 (live E2E xác nhận `I2=0` trên shape thật) → **devops-agent + qa-agent**, deferred *sau khi merge*; OI-2 / OI-3 / S-4 / F-7 → **SA4E-452**; `mem_ingest` cấp **id trùng** → **SA4E-453**; merge main + tag + bump version → thuộc release-gate **SA4E-445** (`H=38.34`, `shipReady=false`, recommendation **PROGRESS**) — **KHÔNG** tuyên bố ship cho release-gate đó.');
 
 const out = lines.join('\n');
 const outPath = path.join(ev, 'jira-comment-sa4e-451.md');

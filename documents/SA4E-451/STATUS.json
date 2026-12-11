@@ -107,8 +107,9 @@
     "branch": "SA4E-451",
     "baseBranch": "SA4E-445",
     "baseCommit": "6482c246",
-    "commit": ["f06176cb", "9eab2c9c", "8df0aeca", "0aa00bbe", "ff508c5e", "a4130a7b"],
-    "bookkeepingCommit": "a4130a7b — docs(SA4E-451): cap nhat STATUS sau SM re-verification (commit tiep theo cap nhat jiraComments 12387, xem `git log --oneline SA4E-451`)",
+    "commit": ["f06176cb", "9eab2c9c", "8df0aeca", "0aa00bbe", "ff508c5e", "a4130a7b", "5840e1ba"],
+    "bookkeepingCommit": "5840e1ba — docs(SA4E-451): ghi nhan Jira comment re-verification 12387 (7 commit da push boi phien agent song song). Commit TIEP THEO (chua push) = bookkeeping SA4E-445: RUN-LOG #158 + STATUS + sa4e-451-summary + generator/comment Jira 12388/12389/12390 + cap nhat RUN-LOG/STATUS cua ticket nay — xem `git log --oneline SA4E-451`",
+    "pushDeviation": "GHI NHAN TRUNG THUC: 7 commit da push len origin/SA4E-451 boi phien agent SONG SONG trong khi ticket dang chay => lech rang buoc 'KHONG push' cua ticket. KHONG force-push, KHONG xoa branch, KHONG merge main, KHONG tag. Commit bookkeeping sau nay: LOCAL ONLY (KHONG push). Noi dung ban va khong vi pham rang buoc khac (scripts/scorecard/** 0 dong diff, scorecard-r0/r1/r2 0 doi, small-tier-coordinator-prompt.ts 0 doi, extension/src/__tests__/chat/** 0 doi, version 1.56.0 khong bump).",
     "commitDetail": {
       "f06176cb": "fix(SA4E-451) — 26 file code + test (9 production + 15 test/helper + .sdlc-checksums.json + fix-marker-check.cjs), +2060/-163",
       "9eab2c9c": "docs(SA4E-451) — 60 file tai lieu + bang chung (documents/SA4E-451/* + documents/SA4E-445/evidence/tier1/* + scorecards r17/r18), +9217/-63"
@@ -134,7 +135,10 @@
     { "id": "12383", "createdAt": "2026-12-11T16:47:21+07:00", "topic": "Bao cao vong 3: gate #42 FULL, live E2E r18 19/19, QA VERIFY implementation v3" },
     { "id": "12385", "createdAt": "2026-12-11T17:10:00+07:00", "topic": "Dinh chinh attribution r18 (dieu kien QA #1) + bang dong 5 dieu kien verify" },
     { "id": "12386", "createdAt": "2026-12-11T17:35:00+07:00", "topic": "Dong ticket: git refs, KB ids, transparency 429 fallback, dinh chinh dem so file" },
-    { "id": "12387", "createdAt": "2026-12-11T19:11:04+07:00", "topic": "SM re-verification: ticket Done/Done, quality gate pass, 3 lan invoke agent fail 429 (khong co artifact thay doi), bookkeeping commits da push" }
+    { "id": "12387", "createdAt": "2026-12-11T19:11:04+07:00", "topic": "SM re-verification: ticket Done/Done, quality gate pass, 3 lan invoke agent fail 429 (khong co artifact thay doi), bookkeeping commits da push" },
+    { "id": "12388", "createdAt": "2026-12-11T19:5x+07:00", "topic": "BAN CUOI — regenerate tu summary.json: §11 co commit refs do duoc (7 commit) + §12 trang thai cuoi + ghi nhan trung thuc ve push; thay the §11 cua 12383" },
+    { "id": "12389", "createdAt": "2026-12-11T19:5x+07:00", "issue": "SA4E-453", "topic": "Ghi nhan ket qua dieu tra mem_ingest cap id trung + quy trinh phuc hoi (search truoc / gop entry / read-back sau)" },
+    { "id": "12390", "createdAt": "2026-12-11T19:5x+07:00", "issue": "SA4E-445", "topic": "Cap nhat release-gate: SA4E-451 Done, gate #42 PASS, E2E r18 19/19 (attribution trung thuc), release-gate VAN DO, shipReady=false, follow-up co owner" }
   ],
   "openItems": [
     { "id": "OI-4", "desc": "Can live E2E xac nhan I2=0 tren report thoi tren shape '[CONFIRMED]' section title", "owner": "devops-agent + qa-agent", "status": "deferred_after_merge" },
@@ -161,7 +165,14 @@
     { "from": "In Progress", "to": "In Review", "trigger": "code complete + commit + push branch SA4E-451", "at": "2026-12-11T17:22:00+07:00" },
     { "from": "In Review", "to": "Done", "trigger": "QA VERIFY implementation v3 PASS_WITH_OBSERVATIONS, 0 BLOCKER, 5/5 dieu kien BA, 2/2 dieu kien BAT_BUOC da dong", "at": "2026-12-11T17:30:00+07:00" }
   ],
-  "lastUpdated": "2026-12-11T12:11:04Z",
+  "lastUpdated": "2026-12-11T12:55:00Z",
+  "finalBookkeeping": {
+    "at": "2026-12-11T19:5x+07:00",
+    "by": "SM",
+    "scope": "SA4E-445 RUN-LOG #158 + STATUS.json + sa4e-451-summary.json (commit refs + Jira ids do duoc) + generator/comment Jira (12388/12389/12390) + RUN-LOG/STATUS cua ticket nay",
+    "audit": "Manifest A+B (84 path) doi chieu commit range 6482c246..HEAD => 0 file thieu; chi 2 file ngoai manifest (documents/SA4E-451/{RUN-LOG,STATUS}.json cua phien song song) + 2 file bookkeeping SA4E-445. Constraint audit: scripts/scorecard/** 0 dong diff · scorecard-r0/r1/r2 0 doi · small-tier-coordinator-prompt.ts 0 doi · extension/src/__tests__/chat/** 0 doi · documents/SA4E-190 + vitest.config.ts(root) + backend/** 0 doi · version 1.56.0 · KHONG tag · HEAD khong phai ancestor cua main · git diff --check sach · 0 staged ngoai manifest",
+    "push": "KHONG push (commit nay LOCAL ONLY) — 7 commit truoc do da bi push boi phien song song (ghi nhan trung thuc)"
+  },
   "reverification": {
     "at": "2026-12-11T12:08:05Z",
     "by": "SM",
