@@ -160,7 +160,7 @@ ph.round2_ta_review = {
   findings_f1: 'F1 BLOCKER — luat denial vong 1 nuot 1 claim THAT ("no error handling") => finding hop le bi loai khoi block + appendix + VOH HINH voi scorecard (c3 bo qua declared <= 0). DO DUOC bang module THAT: pre-fix (HEAD) VERIFIED vs post-fix REFUTED => hanh vi MOI do ban va.',
   fix: 'Tach luat denial sang file MOI report-verdict-denial.ts + phan biet "co che con thieu" vs "phu dinh" + veto cua affirmation (AC-451-8/9/10).',
   ta_verdict: 'CHANGES REQUESTED (F1 + F2/F3 MAJOR + F5/F6/F7 MINOR + F8 INFO) — DA XU LY trong vong 2.',
-  out_of_scope: 'Prompt hardening (delegation-verifier-spec.ts) — GIU NGOAI SA4E-451 (de r16 -> r17 chi doi 1 bien) => follow-up ticket SA4E-452 da tao.',
+  out_of_scope: 'Prompt hardening (delegation-verifier-spec.ts) — GIU NGOAI SA4E-451 (de r16 -> r17 chi doi 1 bien) => ghi vao BACKLOG NOI BO SA4E-451 (openItems OI-2/OI-3/S-4/F-7); ticket SA4E-452 da DONG (Done/Declined — chua duoc user duyet, co the reopen).',
 };
 ph.round3_ta_review = {
   spec: 'documents/SA4E-451/TA-REVIEW-v3.md (996 dong, §0-§9) — APPROVED (thiet ke)',
@@ -204,7 +204,8 @@ ph.round3_amend_ac_450_8 = {
   c1_condition: 'C-1: amend DUNG 2 cau, KHONG xoa test, KHONG doi ten, KHONG xoa assert — chi thay assert token + them assert (gia tri ten test la DICH NEO cua mutation-proof).',
   c2_condition: 'C-2: bang chung do bang MODULE THAT tren PROSE_SCOPE — sanitizeReport(PROSE_SCOPE, REPO) => downgraded===0, notesOf===[], khong "fabricat", checkHallucinations(text, REPO).count===0 (cua dong bang). Probe: documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts (test H) + .log.',
   c4_condition: 'C-4 (dien dat requirement): (i) luat CHI ha verdict tag — KHONG ha noi dung finding, KHONG ghi nhan "fabricated", KHONG tang `downgraded`; (ii) "cu so +2" la DUNG SAI CUA CONG DO, KHONG phai tieu chuan nghiep vu — tieu chuan nghiep vu la file:line CUNG DONG theo WORKER_FINDINGS_CITATION_CONTRACT da ky; (iii) moi noi long phai di qua CONG DO (dong bang), KHONG di qua sanitizer.',
-  c5_condition: 'C-5 (khuyen nghi, khong chan merge): giu backlog OI-2 (tag CONFIRMED khong ngoac/title-case) · OI-3 (citation lech +3) · shape S-4 (coordinator KHONG duoc phat sinh section heading [CONFIRMED] khi khong co finding nao confirmed => chu "(da verify)" mau thuan nhan [UNVERIFIED]) — owner: ticket follow-up SA4E-452 (prompt hardening).',
+  c5_condition: 'C-5 (khuyen nghi, khong chan merge): giu backlog OI-2 (tag CONFIRMED khong ngoac/title-case) · OI-3 (citation lech +3) · shape S-4 (coordinator KHONG duoc phat sinh section heading [CONFIRMED] khi khong co finding nao confirmed => chu "(da verify)" mau thuan nhan [UNVERIFIED]) — owner: BACKLOG NOI BO SA4E-451 (openItems); ticket SA4E-452 da DONG (Done/Declined).',
+  ticket_hygiene: 'QUY TAC CHONG NHAN TICKET (chi thi cua user 2026-12-11): SM KHONG tao ticket Jira moi khi chua duoc user duyet; viec/loi phat hien giua ticket => ghi vao openItems cua ticket dang chay + KB + comment, KHONG mo ticket; chi mo ticket moi khi (a) user yeu cau, hoac (b) viec do CHAN release VA da duoc xin duyet truoc. SA4E-452 + SA4E-453 (tu mo, chua duoc duyet) da DONG Done/Declined — noi dung giu trong backlog noi bo SA4E-451.',
 };
 ph.sm_control_matrix = {
   probe: 'documents/SA4E-445/evidence/tier1/c1-control-matrix.probe.test.ts (+ .log) — bang do bang module THAT.',

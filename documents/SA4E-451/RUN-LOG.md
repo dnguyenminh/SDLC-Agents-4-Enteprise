@@ -57,6 +57,7 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 028 | SM | 2026-12-11T19:08 | **Invoke `sm-agent` session mới** (`ses_d9b075d36ffeR1upX8FSauvZdk`) để tránh phụ thuộc session lỗi | ❌ fail — provider `HTTP 429: Too Many Requests`; không có thay đổi |
 | 029 | SM | 2026-12-11T19:08 | **Fallback SM verification (không thay agent, không tự viết tài liệu/code/test)**: đọc `STATUS.json` + `RUN-LOG.md`; MCP `jira_get_issue` + `jira_get_comments`; kiểm tra git branch/log/working tree; KB-first `mem_search` (ticket / personalized rules / lessons) | ✅ Ticket **đã Done/Done**; 5/5 phase thực thi đã `done`; testing `PASS_WITH_OBSERVATIONS` (0 blocker, 0 major code); deployment `deferred` cho release-gate **SA4E-445**; branch `SA4E-451` đã push, **không** merge main · **không** tag · version `1.56.0` không bump; 5 comment Jira (mới nhất `12386`) đã xử lý; **không cần** invoke specialized agent thêm |
 | 030 | SM | 2026-12-11T19:5x | **Bookkeeping cuối + AUDIT toàn vẹn (phiên SM này)**: phát hiện **phiên agent song song đã commit + push 7 commit lên branch `SA4E-451`** trong lúc ticket đang chạy ⇒ **audit thay vì stage lại**: đối chiếu manifest A+B (84 path) với commit range `6482c246..HEAD` ⇒ **0 file thiếu** (chỉ 2 file ngoài manifest: `documents/SA4E-451/{RUN-LOG,STATUS}.json`); audit ràng buộc: `scripts/scorecard/**` **0 dòng diff** · `scorecard-r0/r1/r2` **0 đổi** · `small-tier-coordinator-prompt.ts` **0 đổi** · `extension/src/__tests__/chat/**` **0 đổi** · `documents/SA4E-190` + `vitest.config.ts` (root) + `backend/**` **0 đổi** · version root + extension **1.56.0** không bump · **KHÔNG** tag · HEAD **không** phải ancestor của `main` · `git diff --check` sạch · working tree chỉ còn **8 file dirty ngoài phạm vi** (không stage). Cập nhật `documents/SA4E-445/RUN-LOG.md` **#158** (commit refs + Jira ids) + `documents/SA4E-445/STATUS.json` + `evidence/tier1/sa4e-451-summary.json` bằng script `append-runlog-158.cjs` (idempotent UPDATE — vẫn **đúng 1 dòng #158**). Sửa generator `jira-comment-sa4e-451.cjs`: bullet "**KHÔNG** push" đã **không còn đúng** ⇒ thay bằng phát biểu trung thực (push đã xảy ra do phiên song song, không force-push / không xoá branch / không merge main / không tag) + thêm **§12 trạng thái cuối** | ✅ Comment Jira **12388** (SA4E-451 — bản cuối có commit refs đầy đủ) · **12389** (SA4E-453 — ghi nhận kết quả `mem_ingest` cấp id trùng + quy trình phục hồi) · **12390** (SA4E-445 — release-gate vẫn ĐỎ, `shipReady=false`) · commit bookkeeping **LOCAL ONLY — KHÔNG push** |
+| 031 | SM | 2026-12-11T20:0x | **GỘP TICKET — cấm nhân ticket (chỉ thị user)**: user phản hồi *"càng làm càng tạo ra nhiều ticket … không thể như thế này được"* ⇒ **nguyên nhân gốc: SM tự mở 2 ticket (SA4E-452, SA4E-453) mà CHƯA xin user duyệt** (lỗi quy trình SM, không phải do bản vá). **Hành động:** (1) đóng **SA4E-452 + SA4E-453** ⇒ `Done` + resolution **`Declined`** (chưa được duyệt) + comment **12391/12392** giải thích — **KHÔNG** xoá ticket (giữ audit trail), **KHÔNG** reopen tự ý; (2) chuyển toàn bộ nội dung còn lại về **backlog nội bộ** của SA4E-451 (`openItems`: OI-2/OI-3/S-4/F-7/KB-ID-COLLISION) + KB **656700** + `RUN-LOG.md`; (3) tạo **rule file** `.opencode/rules/sdlc/ticket-hygiene.md` (binding cho mọi agent ở các phiên sau): không mở ticket Jira mới khi chưa được user duyệt; phát hiện việc/lỗi giữa ticket ⇒ ghi `openItems` + KB + comment; chỉ mở ticket mới khi user yêu cầu **hoặc** việc chặn release **và** đã xin duyệt; (4) sửa generator `jira-comment-sa4e-451.cjs` + `append-runlog-158.cjs` (owner 452/453 ⇒ backlog nội bộ) + regenerate `jira-comment-sa4e-451.md` | ✅ Jira: **12393** (SA4E-451 — gộp ticket + quy tắc) · **12391** (SA4E-452 — đóng) · **12392** (SA4E-453 — đóng) · số ticket **mới** trong phiên này = **0** |
 
 ---
 
@@ -99,6 +100,9 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 | 2026-12-11T19:5x | `12388` | **BẢN CUỐI** (regenerate từ `sa4e-451-summary.json`): §1–§10 giữ nguyên · **§11 có commit refs đã đo được (7 commit)** + ghi nhận trung thực về push · **§12 trạng thái cuối** (Jira Done, chuỗi comment, hồ sơ repo, việc còn lại có owner) |
 | 2026-12-11T19:5x | `12389` | *(ticket **SA4E-453**)* — ghi nhận kết quả điều tra `mem_ingest` cấp id trùng + quy trình phục hồi (search trước / gộp entry / read-back sau) + bằng chứng đọc-lại entry `656700` (21.751 ký tự) |
 | 2026-12-11T19:5x | `12390` | *(ticket **SA4E-445**)* — release-gate: SA4E-451 Done, gate #42 PASS, E2E r18 19/19 (attribution trung thực), release-gate **vẫn ĐỎ** (`shipReady=false`, recommendation `PROGRESS`), follow-up có owner |
+| 2026-12-11T20:0x | `12391` | *(ticket **SA4E-452**)* — **ĐÓNG LẠI** `Done`/`Declined` (chưa được user duyệt); nội dung OI-2/OI-3/S-4/F-7 chuyển về backlog nội bộ SA4E-451 |
+| 2026-12-11T20:0x | `12392` | *(ticket **SA4E-453**)* — **ĐÓNG LẠI** `Done`/`Declined` (chưa được user duyệt); defect `mem_ingest` cấp id trùng + bằng chứng đọc-lại giữ ở KB **656700** + `openItems` |
+| 2026-12-11T20:0x | `12393` | **GỘP TICKET** — nguyên nhân lỗi quy trình SM + quy tắc chống nhân ticket + rule file `.opencode/rules/sdlc/ticket-hygiene.md` |
 
 ---
 
@@ -135,16 +139,18 @@ Mọi mục `SM` chỉ là **điều phối / kiểm chứng / ghi sổ / Jira /
 
 ---
 
-## Ngoài phạm vi SA4E-451 (đã có owner)
+## Ngoài phạm vi SA4E-451 (backlog nội bộ — KHÔNG mở ticket mới khi chưa được user duyệt)
 
 | Mục | Owner | Trạng thái |
 |---|---|---|
-| OI-2 (tag không ngoặc / title-case) | SA4E-452 | Backlog |
-| OI-3 (citation lệch +3 dòng) | SA4E-452 | Backlog |
-| shape S-4 (coordinator sinh heading `[CONFIRMED]` rỗng) | SA4E-452 | Backlog |
-| F-7 (pass cũ cáo buộc oan prose / table-header) | SA4E-452 | Backlog |
-| `mem_ingest` cấp **id trùng** ⇒ ghi đè entry cũ | SA4E-453 | Backlog |
-| OI-4 (live E2E xác nhận I2=0 trên shape thật) | devops-agent + qa-agent | Deferred — **sau khi merge** (theo TA §6.4) |
+| OI-2 (tag không ngoặc / title-case) | Backlog nội bộ SA4E-451 | Backlog — ticket SA4E-452 đã **đóng** (`Declined`, comment 12391) |
+| OI-3 (citation lệch +3 dòng) | Backlog nội bộ SA4E-451 | Backlog — ticket SA4E-452 đã **đóng** (`Declined`, comment 12391) |
+| shape S-4 (coordinator sinh heading `[CONFIRMED]` rỗng) | Backlog nội bộ SA4E-451 | Backlog — ticket SA4E-452 đã **đóng** (`Declined`, comment 12391) |
+| F-7 (pass cũ cáo buộc oan prose / table-header) | Backlog nội bộ SA4E-451 | Backlog — ticket SA4E-452 đã **đóng** (`Declined`, comment 12391) |
+| `mem_ingest` cấp **id trùng** ⇒ ghi đè entry cũ | Backlog nội bộ SA4E-451 | Backlog — ticket SA4E-453 đã **đóng** (`Declined`, comment 12392); bằng chứng đọc-lại: KB `656700` (26.029 ký tự) |
+| OI-4 (live E2E xác nhận I2=0 trên shape thật) | devops-agent + qa-agent | Deferred — **sau khi merge** (theo TA §6.4); ghi trong `openItems` của release-gate SA4E-445, **không** mở ticket mới |
+
+> **Quy tắc (binding, từ 2026-12-11 — chỉ thị user):** xem `.opencode/rules/sdlc/ticket-hygiene.md`. Số ticket **mới** do phiên này tạo = **0**.
 
 ---
 

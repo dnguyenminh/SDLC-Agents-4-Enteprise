@@ -138,16 +138,28 @@
     { "id": "12387", "createdAt": "2026-12-11T19:11:04+07:00", "topic": "SM re-verification: ticket Done/Done, quality gate pass, 3 lan invoke agent fail 429 (khong co artifact thay doi), bookkeeping commits da push" },
     { "id": "12388", "createdAt": "2026-12-11T19:5x+07:00", "topic": "BAN CUOI — regenerate tu summary.json: §11 co commit refs do duoc (7 commit) + §12 trang thai cuoi + ghi nhan trung thuc ve push; thay the §11 cua 12383" },
     { "id": "12389", "createdAt": "2026-12-11T19:5x+07:00", "issue": "SA4E-453", "topic": "Ghi nhan ket qua dieu tra mem_ingest cap id trung + quy trinh phuc hoi (search truoc / gop entry / read-back sau)" },
-    { "id": "12390", "createdAt": "2026-12-11T19:5x+07:00", "issue": "SA4E-445", "topic": "Cap nhat release-gate: SA4E-451 Done, gate #42 PASS, E2E r18 19/19 (attribution trung thuc), release-gate VAN DO, shipReady=false, follow-up co owner" }
+    { "id": "12390", "createdAt": "2026-12-11T19:5x+07:00", "issue": "SA4E-445", "topic": "Cap nhat release-gate: SA4E-451 Done, gate #42 PASS, E2E r18 19/19 (attribution trung thuc), release-gate VAN DO, shipReady=false, follow-up co owner" },
+    { "id": "12391", "createdAt": "2026-12-11T20:0x+07:00", "issue": "SA4E-452", "topic": "DONG LAI (Done/Declined) — ticket tu mo khi chua duoc user duyet; noi dung giu trong backlog noi bo SA4E-451" },
+    { "id": "12392", "createdAt": "2026-12-11T20:0x+07:00", "issue": "SA4E-453", "topic": "DONG LAI (Done/Declined) — ticket tu mo khi chua duoc user duyet; defect + bang chung giu trong KB 656700 + openItems" },
+    { "id": "12393", "createdAt": "2026-12-11T20:0x+07:00", "topic": "GOP TICKET: nguyen nhan luoi quy trinh SM + quy tac chong nhan ticket moi + rule file .opencode/rules/sdlc/ticket-hygiene.md" }
   ],
   "openItems": [
-    { "id": "OI-4", "desc": "Can live E2E xac nhan I2=0 tren report thoi tren shape '[CONFIRMED]' section title", "owner": "devops-agent + qa-agent", "status": "deferred_after_merge" },
-    { "id": "OI-2", "desc": "Verdict tag khong ngoac / title-case", "owner": "SA4E-452", "status": "backlog" },
-    { "id": "OI-3", "desc": "Citation lech +3 dong", "owner": "SA4E-452", "status": "backlog" },
-    { "id": "S-4", "desc": "Coordinator khong duoc phat sinh section heading '[CONFIRMED]' rong", "owner": "SA4E-452", "status": "backlog" },
-    { "id": "F-7", "desc": "Pass CU cao buoc oan prose/table-header (render 'no file:symbol citation')", "owner": "SA4E-452", "status": "backlog" },
-    { "id": "KB-ID-COLLISION", "desc": "mem_ingest cap id trung => ghi de entry cu", "owner": "SA4E-453", "status": "backlog" }
+    { "id": "OI-4", "desc": "Can live E2E xac nhan I2=0 tren report thoi tren shape '[CONFIRMED]' section title", "owner": "devops-agent + qa-agent", "status": "deferred_after_merge", "tracking": "openItems cua release-gate SA4E-445 — KHONG mo ticket moi" },
+    { "id": "OI-2", "desc": "Verdict tag khong ngoac / title-case", "owner": "backlog noi bo SA4E-451", "status": "backlog", "tracking": "ticket SA4E-452 da DONG (Done/Declined — chua duoc user duyet, comment 12391)" },
+    { "id": "OI-3", "desc": "Citation lech +3 dong", "owner": "backlog noi bo SA4E-451", "status": "backlog", "tracking": "ticket SA4E-452 da DONG (Done/Declined — chua duoc user duyet, comment 12391)" },
+    { "id": "S-4", "desc": "Coordinator khong duoc phat sinh section heading '[CONFIRMED]' rong", "owner": "backlog noi bo SA4E-451", "status": "backlog", "tracking": "ticket SA4E-452 da DONG (Done/Declined — chua duoc user duyet, comment 12391)" },
+    { "id": "F-7", "desc": "Pass CU cao buoc oan prose/table-header (render 'no file:symbol citation')", "owner": "backlog noi bo SA4E-451", "status": "backlog", "tracking": "ticket SA4E-452 da DONG (Done/Declined — chua duoc user duyet, comment 12391)" },
+    { "id": "KB-ID-COLLISION", "desc": "mem_ingest cap id trung => ghi de entry cu", "owner": "backlog noi bo SA4E-451", "status": "backlog", "tracking": "ticket SA4E-453 da DONG (Done/Declined — chua duoc user duyet, comment 12392); bang chung doc-lai: KB 656700 (26029 ky tu, PART B-H)" }
   ],
+  "ticketHygiene": {
+    "at": "2026-12-11T20:0x+07:00",
+    "trigger": "User phan hieu: 'cang lam cang tao ra nhieu ticket ... khong the nhu thay duoc'",
+    "rootCause": "SM tu mo 2 ticket (SA4E-452, SA4E-453) trong khi xu ly SA4E-451 ma CHUA xin user duyet truoc => chuoi 450 -> 451 -> 452 -> 453. Loi QUY TRINH cua SM, khong phai do ban va.",
+    "action": "SA4E-452 + SA4E-453 -> Done + resolution 'Declined' (chua duoc duyet), comment 12391/12392; noi dung giu nguyen trong backlog noi bo (openItems) + KB 656700 + comment 12389/12392",
+    "rule": "KHONG tao ticket Jira moi khi chua duoc user duyet. Viec/loi phat hien giua ticket => ghi openItems + KB + comment, KHONG mo ticket. Chi mo ticket moi khi (a) user yeu cau, hoac (b) viec do CHAN release VA da duoc xin duyet truoc.",
+    "durable": "rule file .opencode/rules/sdlc/ticket-hygiene.md (tao 2026-12-11) — ap dung cho cac phien sau",
+    "jiraComment": "12393"
+  },
   "tokenBudget": {
     "dailyCap": 500000,
     "usedToday": 0,

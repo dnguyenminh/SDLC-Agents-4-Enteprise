@@ -44,7 +44,10 @@
     "SA4E-451_reverify_comment": "12387",
     "SA4E-451_final_comment": "12388",
     "SA4E-453_comment": "12389",
-    "SA4E-445_final_comment": "12390"
+    "SA4E-445_final_comment": "12390",
+    "SA4E-452_closed": "12391",
+    "SA4E-453_closed": "12392",
+    "SA4E-451_ticket_merge": "12393"
   },
   "kb_entry": "656700",
   "commits": [
@@ -54,6 +57,7 @@
     "0aa00bbe",
     "ff508c5e",
     "a4130a7b",
-    "5840e1ba"
+    "5840e1ba",
+    "2a1befc1"
   ]
 }
