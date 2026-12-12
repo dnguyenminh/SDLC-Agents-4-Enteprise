@@ -10,33 +10,52 @@ import { enqueueContinuation } from './continuation-task.js';
 import { setSessionHostToolGate } from '../session-host/registry.js';
 import { WORKER_FINDINGS_CITATION_CONTRACT, WORKER_FINDINGS_VERIFY_DIRECTIVE, WORKER_SCOPE_TABLE_CONTRACT } from './findings-directive.js';
 import { coordinatorClosingDirective, coordinatorLanguageLine } from './coordinator-language.js';
+import { formatUnscannedDirsLine } from './delegation-unscanned-dirs.js';
+import { readUnscannedDirs } from './delegation-unscanned-dirs-store.js';
 import type { PeerBus } from './bus.js';
 import type { PeerTabManager } from './tab-types.js';
 import type { AsyncWorkerTask } from './spawn-async-types.js';
 
-/** The consolidated summary of one async round. */
-export function buildAsyncSummary(
-  ok: number, total: number, lines: string[], languageLine?: string, closingLine?: string,
-): string {
-  return (
-    `[Workers finished] ${ok}/${total} succeeded.\n${lines.join('\n')}\n\n` +
-    WORKER_FINDINGS_VERIFY_DIRECTIVE + '\n\n' +
+/** The contract parts of the async summary (the directives + the REAL gaps). */
+function summaryContracts(languageLine?: string, dirsLine?: string, closingLine?: string): string[] {
+  return [
+    WORKER_FINDINGS_VERIFY_DIRECTIVE,
     // SA4E-445 Vòng 2.5: the language line (a Vietnamese request ⇒ a
     // Vietnamese report) — the 16K coordinator ignored rule (7) of the
     // directive and wrote the r2 report in English.
-    (languageLine ? languageLine + '\n\n' : '') +
+    languageLine ?? '',
     // SA4E-445 PHẦN 16 (`II3`/`II4`): the same scope-table contract as the
     // blocking path — the coordinator COPIES the scope rows, it never
     // re-derives them from the prose.
-    WORKER_SCOPE_TABLE_CONTRACT + '\n\n' +
+    WORKER_SCOPE_TABLE_CONTRACT,
     // SA4E-445 Vòng 2 (P0): the same citation contract as the blocking path —
     // the `[CONFIRMED]` line carries its `file:line` ON THE SAME LINE and NO
     // `verified:true` entry of the index is dropped.
-    WORKER_FINDINGS_CITATION_CONTRACT +
+    WORKER_FINDINGS_CITATION_CONTRACT,
+    dirsLine ?? '',
     // SA4E-445 vá 4 (mục 4a): the CLOSING directive is the LAST line — the
     // 16K coordinator ignored the language line in the middle of the summary.
-    (closingLine ? '\n\n' + closingLine : '')
-  );
+    closingLine ?? '',
+  ];
+}
+
+/**
+ * The consolidated summary of one async round.
+ *
+ * SA4E-445 UAT-7e010c33 (U1): the UNSCANNED DIRS line is injected before the
+ * closing line — the coordinator names a REAL gap instead of inventing a
+ * service/file/migration name.
+ */
+export function buildAsyncSummary(
+  ok: number, total: number, lines: string[], languageLine?: string, closingLine?: string,
+  unscannedDirs: readonly string[] = [],
+): string {
+  const dirsLine = formatUnscannedDirsLine(unscannedDirs);
+  const parts = [
+    `[Workers finished] ${ok}/${total} succeeded.\n${lines.join('\n')}`,
+    ...summaryContracts(languageLine, dirsLine, closingLine),
+  ];
+  return parts.filter((part) => part !== '').join('\n\n');
 }
 
 /** Inject the summary as a CONTINUATION self-turn (the caller is a coordinator). */
@@ -107,6 +126,7 @@ export async function deliverSummary(
 ): Promise<void> {
   const summary = buildAsyncSummary(
     ok, tasks.length, lines, coordinatorLanguageLine(callerTabId), coordinatorClosingDirective(callerTabId),
+    readUnscannedDirs(workspaceRoot, callerTabId),
   );
   await sendSummary(callerTabId, bus, tasks, workspaceRoot, summary);
   await closeTerminalWorkers(bus, tasks, running, tabManager, workspaceRoot);

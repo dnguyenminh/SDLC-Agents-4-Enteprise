@@ -8,6 +8,7 @@
  */
 import { spawnRound } from './delegation-spawn.js';
 import { WORKER_PARALLEL_DIRECTIVE } from './findings-directive.js';
+import { formatUnscannedDirsLine } from './delegation-unscanned-dirs.js';
 import { buildInitialSpecs, type WorkerSpec } from './delegation-rounds.js';
 import { resolveWorkloadBalance, type WorkloadBalance } from './delegation-balance.js';
 import type { AutoDelegateResult, DelegateContext } from './delegation-context.js';
@@ -42,13 +43,17 @@ function backgroundSummary(
   scopeList: string,
   planSummary: string,
   directive: string,
+  unscannedDirs: readonly string[],
 ): string {
+  const dirsLine = formatUnscannedDirsLine(unscannedDirs);
+  const dirsPart = dirsLine ? `\n\n${dirsLine}` : '';
   return (
     `[AUTO-DELEGATION — background] Spawned ${workerCount} worker(s) (${scopeList}).\n\n` +
     planSummary +
     `\n\n${directive}\n\n` +
     `You will receive ONE consolidated findings summary as a message when they finish.\n\n` +
-    WORKER_PARALLEL_DIRECTIVE
+    WORKER_PARALLEL_DIRECTIVE +
+    dirsPart
   );
 }
 
@@ -69,7 +74,7 @@ export async function runBackground(
   }
   const scopeList = balance.workerScopes.join(', ') || 'none';
   return {
-    summary: backgroundSummary(workerSpecs.length, scopeList, planSummary, parentDirective(balance)),
+    summary: backgroundSummary(workerSpecs.length, scopeList, planSummary, parentDirective(balance), ctx.unscannedDirs ?? []),
     workerCount: 0,
   };
 }

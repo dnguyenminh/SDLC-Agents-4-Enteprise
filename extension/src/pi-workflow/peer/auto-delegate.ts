@@ -34,6 +34,8 @@ import { buildDelegationPlan, decomposeScopes, MAX_DELEGATION_SCOPES } from './d
 import { splitScopesBalanced } from './delegation-scopes-split.js';
 import { buildPlanSummary } from './delegation-summary.js';
 import { assignRolesToScopes } from './role-affinity.js';
+import { computeUnscannedDirs } from './delegation-unscanned-dirs.js';
+import { writeUnscannedDirs } from './delegation-unscanned-dirs-store.js';
 import { emitPlan, type AutoDelegateHooks } from './delegation-plan-emit.js';
 import type { PrefetchBridge } from './worker-scope-prefetch.js';
 import type { AutoDelegateResult, DelegateContext } from './delegation-context.js';
@@ -72,34 +74,37 @@ function callerEntryOf(bus: PeerBus, callerTabId: string): { workspaceRoot?: str
  * SA4E-445 AA6/Z4: `splitOversizedScopes` ALWAYS runs on the 16K tier — even
  * for the LLM-chosen broad roots (`backend/src`), which otherwise gave ONE
  * worker a folder with 20+ sub-modules (the worker could hold ~10 files).
+ *
+ * SA4E-445 UAT-7e010c33 (U1): the RAW scopes vs the FINAL scopes ⇒ the dirs
+ * that NOBODY scanned are known (the coordinator names a REAL gap).
  */
-function resolveScopes(
+export function resolveScopes(
   bus: PeerBus,
   callerTabId: string,
   roles: readonly string[],
   scopes?: readonly string[],
   explicitNCtx?: number,
-): { workspaceRoot: string; effectiveScopes: string[]; nCtxDetected?: number } {
+): { workspaceRoot: string; effectiveScopes: string[]; unscannedDirs: string[]; nCtxDetected?: number } {
   let workspaceRoot = '';
   let effectiveScopes: string[] = [];
+  let rawScopes: string[] = [];
   let nCtxDetected: number | undefined;
   try {
     const callerEntry = callerEntryOf(bus, callerTabId);
     workspaceRoot = callerEntry?.workspaceRoot ?? '';
-    // SA4E-445 Z1/AA6: the worker prompt must state the REAL file ceiling of
-    // the window the worker will run on (10 files on 16K, not 25). The
-    // EXPLICIT nCtx (the adapter's detected window) wins over the registry.
+    // SA4E-445 Z1/AA6: the EXPLICIT nCtx (the adapter's detected window)
+    // wins over the registry (the worker prompt states the REAL ceiling).
     const effectiveNCtx = explicitNCtx ?? callerEntry?.nCtxDetected;
     nCtxDetected = effectiveNCtx;
-    const rawScopes = scopes && scopes.length > 0 ? [...scopes] : decomposeScopes(workspaceRoot, roles.length, effectiveNCtx);
+    rawScopes = scopes && scopes.length > 0 ? [...scopes] : decomposeScopes(workspaceRoot, roles.length, effectiveNCtx);
     // SA4E-445 BB4: the scopes are expanded per root and interleaved — the
-    // old `.slice(0, 8)` let `backend/src` take 8/8 slots and cut
-    // `extension/src` + `e2e/src` out of the plan entirely.
+    // old `.slice(0, 8)` cut `extension/src` + `e2e/src` out of the plan.
     effectiveScopes = rawScopes.length > 0
       ? splitScopesBalanced(workspaceRoot, rawScopes, MAX_DELEGATION_SCOPES, effectiveNCtx)
       : [];
   } catch { /* no scopes → workers get the raw task */ }
-  return { workspaceRoot, effectiveScopes, nCtxDetected };
+  const unscannedDirs = computeUnscannedDirs(workspaceRoot, rawScopes, effectiveScopes);
+  return { workspaceRoot, effectiveScopes, unscannedDirs, nCtxDetected };
 }
 
 /** Build the role<->scope pairing + the plan (emitted to the user BEFORE spawn). */
@@ -137,10 +142,14 @@ export async function autoDelegateLargeTask(
   const tabManager = getPeerTabManager();
   if (!tabManager) return undefined;
   const bus: PeerBus = initPeerRuntime().bus;
-  const { workspaceRoot, effectiveScopes, nCtxDetected } = resolveScopes(bus, callerTabId, roles, scopes, deps?.nCtx);
+  const { workspaceRoot, effectiveScopes, nCtxDetected, unscannedDirs } = resolveScopes(bus, callerTabId, roles, scopes, deps?.nCtx);
+  // SA4E-445 UAT-7e010c33 (U4): the gaps survive the thinking cap (the
+  // grounded anchor reads them back from the session evidence).
+  writeUnscannedDirs(workspaceRoot, callerTabId, unscannedDirs);
   const { assignments, planSummary } = buildPlan(roles, effectiveScopes, task, hooks);
   const ctx: DelegateContext = {
     callerTabId, bus, tabManager, workspaceRoot, effectiveScopes, nCtxDetected,
+    ...(unscannedDirs.length > 0 ? { unscannedDirs } : {}),
     ...(deps?.mcpBridge ? { mcpBridge: deps.mcpBridge } : {}),
   };
   return mode === 'async'

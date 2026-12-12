@@ -53,4 +53,16 @@ module.exports = {
   Q6: ['pi-workflow/__tests__/sa4e-445-uat-part18-d-ls.test.ts'],
   Q7: ['pi-workflow/__tests__/sa4e-445-uat-part18-d-ls.test.ts'],
   Q8: ['pi-workflow/__tests__/sa4e-445-uat-part18-d-code-search.test.ts'],
+  // ── SA4E-445 UAT-7e010c33 (U1..U4) — the INVENTED-GAP root-cause fix ────
+  // U1 — the REAL gaps of a delegation (the UNSCANNED DIRS line): the
+  // compute + the format + the session store must be LIVE in production.
+  U1: ['pi-workflow/__tests__/sa4e-445-uat-7e010c33-controls.test.ts'],
+  // U2 — the BARE file name WITHOUT a `:line` + the path GLOB claim: both
+  // passes must be LIVE in the real sanitizer path.
+  U2: ['pi-workflow/__tests__/sa4e-445-uat-7e010c33-replay-sanitizer.test.ts'],
+  // U3 — the INVENTED symbols of a GAP section: the pass must be LIVE in the
+  // real sanitizer path.
+  U3: ['pi-workflow/__tests__/sa4e-445-uat-7e010c33-replay-sanitizer.test.ts'],
+  // U4 — the grounded anchor carries the REAL gaps (the LOWEST priority line).
+  U4: ['pi-workflow/__tests__/sa4e-445-uat-7e010c33-controls.test.ts'],
 };

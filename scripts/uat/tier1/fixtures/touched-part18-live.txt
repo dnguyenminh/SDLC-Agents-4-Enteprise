@@ -195,3 +195,14 @@ src\pi-workflow\__tests__\helpers\sa4e-445-k1-fixtures.ts
 src\pi-workflow\__tests__\helpers\sa4e-445-uat-part18-c-abort-helpers.ts
 src\pi-workflow\__tests__\helpers\sa4e-445-uat-part18-c-ingest-helpers.ts
 src\pi-workflow\__tests__\helpers\sa4e-445-uat-part18-c-read-code-block-helpers.ts
+src\pi-workflow\peer\auto-delegate.ts
+src\pi-workflow\peer\delegation-background.ts
+src\pi-workflow\peer\delegation-context.ts
+src\pi-workflow\peer\delegation-unscanned-dirs.ts
+src\pi-workflow\peer\delegation-unscanned-dirs-store.ts
+src\pi-workflow\peer\report-missing-bare-files.ts
+src\pi-workflow\peer\report-missing-citations-pass.ts
+src\pi-workflow\peer\report-missing-gap-symbols.ts
+src\pi-workflow\peer\report-missing-path-globs.ts
+src\pi-workflow\peer\report-workspace-declarations.ts
+src\pi-workflow\peer\spawn-async-report.ts

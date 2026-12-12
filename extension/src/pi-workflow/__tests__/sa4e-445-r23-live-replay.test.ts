@@ -1,33 +1,35 @@
 /**
  * SA4E-445 r23 — the LIVE REPLAY of the 5 DIRTY G4 rows.
  *
- * The live E2E `preuat-qwen16k-r23` (coordinator `669c4ab1-b666-4522-bb4f-62348e67e1bb`)
- * scored G4 = 69 % (11/16 clean). The 5 DIRTY rows had exactly THREE root causes:
+ * The live E2E `preuat-qwen16k-r23` (coordinator `669c4ab1-b666-4522-bb4f-62348e67e1bb`) scored
+ * G4 = 69 % (11/16 clean). The 5 DIRTY rows had exactly THREE root causes:
  *
- *   1. tab `1a3227ee` — "nhãn ngược: FINDINGS: 0 bị gắn UNVERIFIED".
- *      The worker shipped a VALID 11.843-char report that ended with
- *      `FINDINGS: 0`, but the text ALSO carried a literal `</think>` line
- *      (the thinking is OFF for the workers, the model still emits the tag)
- *      ⇒ `isRawThinkingText` called it a raw monologue ⇒ the host shipped
- *      `[INCOMPLETE SYNTHESIS …]` ⇒ the row was labelled UNVERIFIED with
- *      `declared = 0`.
+ *   1. tab `1a3227ee` — "nhãn ngược: FINDINGS: 0 bị gắn UNVERIFIED". The worker shipped a VALID
+ *      11.843-char report that ended with `FINDINGS: 0`, but the text ALSO carried a literal `</think>`
+ *      line (the thinking is OFF for the workers, the model still emits the tag) ⇒ `isRawThinkingText`
+ *      called it a raw monologue ⇒ the host shipped `[INCOMPLETE SYNTHESIS …]` ⇒ the row was labelled
+ *      UNVERIFIED with `declared = 0`.
  *
- *   2. tabs `47386fe1` (stop = length) and `0371e03a` (the turn was aborted by
- *      the 70 % headroom brake after SIX whole-file reads) — the verifier brief
- *      carried the WHOLE prose of the reviewer's report and told the model to
- *      "read the cited lines" without bounding the OUTPUT ⇒ the 16K worker
- *      burned its budget and the report was LOST.
+ *   2. tabs `47386fe1` (stop = length) and `0371e03a` (the turn was aborted by the 70 % headroom brake
+ *      after SIX whole-file reads) — the verifier brief carried the WHOLE prose of the reviewer's report
+ *      and told the model to "read the cited lines" without bounding the OUTPUT ⇒ the 16K worker burned
+ *      its budget and the report was LOST.
  *
- *   3. tabs `6a9cc988` / `363df108` — "sinh nhầm Verifier cho [INCOMPLETE
- *      SYNTHESIS]": the quote-matched path bypassed the dead-report guard and
- *      built the round-3 brief from the DEAD body of the round-2 verifier.
+ *   3. tabs `6a9cc988` / `363df108` — "sinh nhầm Verifier cho [INCOMPLETE SYNTHESIS]": the quote-matched
+ *      path bypassed the dead-report guard and built the round-3 brief from the DEAD body of the round-2
+ *      verifier.
  *
- * THIS SUITE replays the REAL artifacts of that run through the FIXED host and
- * asserts that every one of the 5 rows is now CLEAN by the FROZEN scorecard
- * rules (`scripts/scorecard/metrics.mjs` — read-only, never patched).
+ * THIS SUITE replays the REAL artifacts of that run through the FIXED host and asserts that every one of
+ * the 5 rows is now CLEAN by the FROZEN scorecard rules (`scripts/scorecard/metrics.mjs`, read-only).
  *
- * When the live session is gone the suite SKIPS (a missing artifact is never
- * a red proof).
+ * ROOT CAUSE OF THE HARNESS FLAKE (the fix of THIS file): `.pi/sessions/*.jsonl` is a RUNTIME ARTIFACT —
+ * the "clear ALL chat history" command (session-host/session-transcript-purge.ts → `purgeSessionTranscripts`)
+ * deletes EVERY `.jsonl` of `.pi/sessions/`. The OLD guard checked only the DIRECTORIES (`fs.existsSync(SESS)`
+ * / `fs.existsSync(TRANSCRIPTS)`), NEVER the transcript FILE it reads ⇒ after a purge the replay crashed with
+ * ENOENT instead of taking the SKIP branch it already declared. The guard is now a FILE-level one
+ * (`it.skipIf` on the exact artifact each test reads) ⇒ a missing artifact is REPORTED as skipped by vitest —
+ * never a crash, never a silent pass. The 3 root causes above are pinned DETERMINISTICALLY (no live artifact
+ * needed) by `sa4e-445-r23-g4-root-cause.test.ts`; this file only adds the LIVE proof on top of it.
  */
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
@@ -66,6 +68,35 @@ const EXPRESSION_SCOPE_2 = 'dev-agent → backend/src/modules/pega/expression#fi
   + 'backend/src/modules/pega/expression/ExprNodeValidator.ts,'
   + 'backend/src/modules/pega/expression/expressionTypes.ts,'
   + 'backend/src/modules/pega/expression/PegaExpressionEvaluator.ts';
+
+/** A live artifact ONE test reads (the transcript file / the findings file). */
+type RequiredArtifact = { kind: 'transcript' | 'findings'; tab8: string };
+
+/** The prefix / the note printed when a live artifact is gone. */
+const SKIP_PREFIX = '[SA4E-445 r23] live artifact missing';
+const SKIP_NOTE = ' — the replay is SKIPPED (the runtime artifact is purged by "clear ALL chat history";'
+  + ' the same invariants are pinned deterministically in sa4e-445-r23-g4-root-cause.test.ts)';
+
+/** True when the transcript file of a worker tab is still on disk. */
+function hasTranscript(tab8: string): boolean {
+  const name = TRANSCRIPT[tab8 as keyof typeof TRANSCRIPT];
+  if (!name) return false;
+  try { return fs.existsSync(path.join(TRANSCRIPTS, name)); } catch { return false; }
+}
+
+/** True when a findings file of a worker tab is still on disk. */
+function hasFindingsFile(tab8: string): boolean {
+  try { return fs.existsSync(FINDINGS) && fs.readdirSync(FINDINGS).some((f) => f.includes(tab8)); } catch { return false; }
+}
+
+/** The skip condition of a test: true when a required live artifact is gone (and REPORTED). */
+function skipWhenMissing(required: RequiredArtifact[]): boolean {
+  const missing = required.filter((a) => (a.kind === 'transcript' ? !hasTranscript(a.tab8) : !hasFindingsFile(a.tab8)));
+  if (!missing.length) return false;
+  const names = missing.map((a) => (a.kind === 'transcript' ? TRANSCRIPT[a.tab8 as keyof typeof TRANSCRIPT] : `findings/${a.tab8}`)).join(', ');
+  process.stdout.write(`${SKIP_PREFIX} (${names})${SKIP_NOTE}\n`);
+  return true;
+}
 
 /** The findings file of ONE worker tab (the file name carries the tab id). */
 function findingsFile(tab8: string): string {
@@ -107,11 +138,8 @@ function resultOf(body: string): ParallelWorkerResult {
 }
 
 describe('SA4E-445 r23 — the LIVE REPLAY of the 5 DIRTY G4 rows', () => {
-  it('(r23-1) tab 1a3227ee: the report is kept and the row is NOT labelled UNVERIFIED', () => {
-    if (!fs.existsSync(SESS) || !fs.existsSync(TRANSCRIPTS)) {
-      process.stdout.write('[SA4E-445 r23] live session artifact missing — the replay is SKIPPED\n');
-      return;
-    }
+  it.skipIf(skipWhenMissing([{ kind: 'transcript', tab8: '1a3227ee' }]))(
+    '(r23-1) tab 1a3227ee: the report is kept and the row is NOT labelled UNVERIFIED', () => {
     const text = lastAssistantText('1a3227ee');
     // The LIVE report carried a literal "</think>" and ended with "FINDINGS: 0".
     expect(text).toContain('</think>');
@@ -124,11 +152,8 @@ describe('SA4E-445 r23 — the LIVE REPLAY of the 5 DIRTY G4 rows', () => {
     expect(systemCheck).not.toContain('UNVERIFIED');
   });
 
-  it('(r23-2) tab 47386fe1: the NEW verifier brief bounds the reads AND the output', () => {
-    if (!fs.existsSync(SESS)) {
-      process.stdout.write('[SA4E-445 r23] live session artifact missing — the replay is SKIPPED\n');
-      return;
-    }
+  it.skipIf(skipWhenMissing([{ kind: 'transcript', tab8: '47386fe1' }, { kind: 'findings', tab8: 'f4322202' }]))(
+    '(r23-2) tab 47386fe1: the NEW verifier brief bounds the reads AND the output', () => {
     // The r1 reviewer of that family (the report the r2 verifier was built from).
     const review = fs.readFileSync(findingsFile('f4322202'), 'utf8');
     const oldBrief = review.length;
@@ -142,11 +167,8 @@ describe('SA4E-445 r23 — the LIVE REPLAY of the 5 DIRTY G4 rows', () => {
     expect(longest).toBeGreaterThan(4000);
   });
 
-  it('(r23-3) tab 0371e03a: the NEW verifier brief is SMALL (the context burn is bounded)', () => {
-    if (!fs.existsSync(SESS)) {
-      process.stdout.write('[SA4E-445 r23] live session artifact missing — the replay is SKIPPED\n');
-      return;
-    }
+  it.skipIf(skipWhenMissing([{ kind: 'findings', tab8: 'f007adbd' }]))(
+    '(r23-3) tab 0371e03a: the NEW verifier brief is SMALL (the context burn is bounded)', () => {
     const review = fs.readFileSync(findingsFile('f007adbd'), 'utf8');
     const capped = capVerifierFindings(review);
     // The LIVE brief carried the whole prose; the new one carries the cited lines only.
@@ -157,11 +179,8 @@ describe('SA4E-445 r23 — the LIVE REPLAY of the 5 DIRTY G4 rows', () => {
     expect(spec.task).toContain('at most 10 lines');
   });
 
-  it('(r23-4) tabs 6a9cc988 / 363df108: the round-3 brief carries NO dead marker', () => {
-    if (!fs.existsSync(SESS)) {
-      process.stdout.write('[SA4E-445 r23] live session artifact missing — the replay is SKIPPED\n');
-      return;
-    }
+  it.skipIf(skipWhenMissing([{ kind: 'findings', tab8: '1a3227ee' }, { kind: 'findings', tab8: '0371e03a' }]))(
+    '(r23-4) tabs 6a9cc988 / 363df108: the round-3 brief carries NO dead marker', () => {
     const scopes = [EXPRESSION_SCOPE, EXPRESSION_SCOPE_2];
     const quoteMatched = quoteMatchedScopeSet(COORD, REPO);
     for (const scope of scopes) {

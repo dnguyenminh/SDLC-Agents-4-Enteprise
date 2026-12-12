@@ -14,6 +14,7 @@
 import { readWorkerFindingsIndex } from './worker-findings-index.js';
 import { trimGroundedAnchor } from './session-findings-anchor-trim.js';
 import { readVerifiedFindings } from '../peer/verified-findings-store.js';
+import { readUnscannedDirs } from '../peer/delegation-unscanned-dirs-store.js';
 import { scopeStatus } from '../peer/worker-findings-status.js';
 import type { WorkerFindingIndexEntry } from './worker-findings-types.js';
 import type { VerifiedFindingRecord } from '../peer/models/structured-finding.js';
@@ -58,7 +59,10 @@ export function compactSessionFindingsAnchor(sessionId: string, workspaceRoot: s
   const index = readWorkerFindingsIndex(sessionId, workspaceRoot);
   const ids = validIdRows(index);
   const accepted = acceptedRows(readVerifiedFindings(sessionId, workspaceRoot));
-  if (ids.length === 0 && accepted.length === 0) return '';
+  // SA4E-445 UAT-7e010c33 (U4): the REAL gaps of the delegation (the file is
+  // absent ⇒ the anchor stays BYTE-EXACT as before).
+  const unscanned = readUnscannedDirs(workspaceRoot, sessionId);
+  if (ids.length === 0 && accepted.length === 0 && unscanned.length === 0) return '';
   const dateLine = `Session date: ${realSessionDate()}`;
-  return trimGroundedAnchor(dateLine, ids, accepted, MAX_GROUNDED_FINDINGS_CHARS);
+  return trimGroundedAnchor(dateLine, ids, accepted, MAX_GROUNDED_FINDINGS_CHARS, unscanned);
 }

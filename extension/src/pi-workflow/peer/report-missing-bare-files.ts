@@ -9,9 +9,17 @@
  * escaped the check.
  *
  * A bare citation is a file name + a line number. The lookbehind
- * `(?<![/\w.-])` drops the tail of a FULL path (`backend/src/x.ts:10` ⇒ the
- * `x.ts:10` part is preceded by `/`) so the two passes never report the same
+ * `(?<![/\w.-])` drops the tail of a FULL path (`backend/src/x.ts` ⇒ the
+ * `x.ts` part is preceded by `/`) so the two passes never report the same
  * citation twice.
+ *
+ * SA4E-445 UAT-7e010c33 (U2) — the BARE name WITHOUT a `:line`.
+ *
+ * LIVE EVIDENCE (session `7e010c33`): the gap section named
+ * `zod-version-guard.ts` — only `zod-version-guard.test.ts` exists — and the
+ * old regex (it required `:digits`) never saw it. The new check catches the
+ * bare name, NEVER the tail of a full path (the same lookbehind) and NEVER a
+ * runtime name (`node.js` is not a citation).
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -27,11 +35,37 @@ import { repoFilesOf } from './report-missing-files.js';
 const BARE_FILE_RE =
   /(?<![/\w.\\-])[A-Za-z][A-Za-z0-9_.-]*\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue):\d+/g;
 
-/** The source extensions a bare citation can carry. */
-const SOURCE_EXT_RE = /\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue)$/i;
+/**
+ * A BARE file name WITHOUT a line number (`zod-version-guard.ts`).
+ *
+ * The lookbehind `(?<![/\w.\-])` keeps the tail of a full path out (the
+ * `/` of `backend/src/x.ts`); the negative lookahead drops a name that IS
+ * followed by `:digits` (the with-line pass owns that one).
+ */
+const BARE_FILE_NO_LINE_RE =
+  /(?<![/\w.\-])[A-Za-z][A-Za-z0-9_.\-]*\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue|sql)(?![A-Za-z0-9_.\-])(?!\s*:\d)/g;
 
-/** The directories never indexed (vendored deps + build output). */
-const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist', 'coverage', 'webview-assets']);
+/**
+ * The source extensions a bare citation can carry.
+ *
+ * SA4E-445 UAT-7e010c33 (U2): `sql` joined the family — the live report
+ * named a migration file (a `.sql` claim) and the old family never saw it.
+ */
+export const SOURCE_EXT_RE = /\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|cs|svelte|vue|sql)$/i;
+
+/**
+ * The directories never indexed (vendored deps + build output).
+ *
+ * The name is prefixed on purpose: a bare `SKIP_DIRS` would collide with the
+ * local constants of 4 other production modules and would blind the
+ * dead-export gate.
+ */
+export const REPORT_SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'dist', 'coverage', 'webview-assets']);
+
+/** The runtime/framework names that are NEVER a file citation. */
+const RUNTIME_FILE_ALLOWLIST = new Set([
+  'node.js', 'next.js', 'vue.js', 'react.js', 'express.js', 'nuxt.js', 'd3.js', 'three.js', 'chart.js',
+]);
 
 /** The basename cache (one scan per workspace, refreshed after the TTL). */
 const NAME_CACHE = new Map<string, { at: number; names: Set<string> }>();
@@ -51,7 +85,7 @@ function collectNames(dir: string, out: Set<string>, depth: number): void {
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
   for (const e of entries) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) collectNames(p, out, depth + 1); }
+    if (e.isDirectory()) { if (!REPORT_SKIP_DIRS.has(e.name)) collectNames(p, out, depth + 1); }
     else if (e.isFile() && SOURCE_EXT_RE.test(e.name)) out.add(e.name);
   }
 }
@@ -88,4 +122,30 @@ export function bareFileNamesOf(line: string): string[] {
 export function missingBareFiles(line: string, root: string): string[] {
   const names = workspaceBasenames(root);
   return bareFileNamesOf(line).filter((n) => !names.has(n));
+}
+
+/**
+ * SA4E-445 UAT-7e010c33 (U2) — the BARE file names of one line that carry NO
+ * `:line` (the gap-section names of the live report).
+ */
+export function bareFileNamesWithoutLine(line: string): string[] {
+  const text = line.replace(/https?:\/\/\S+/gi, ' ');
+  const full = new Set(repoFilesOf(line).map(basenameOf));
+  const out: string[] = [];
+  for (const m of text.matchAll(BARE_FILE_NO_LINE_RE)) {
+    const name = m[0];
+    const at = m.index ?? 0;
+    if (at > 0 && text[at - 1] === '\\') continue; // the tail of a WINDOWS path
+    if (RUNTIME_FILE_ALLOWLIST.has(name.toLowerCase())) continue;
+    if (full.has(name) || out.includes(name)) continue;
+    out.push(name);
+  }
+  return out;
+}
+
+/** The bare names (NO `:line`) of one line that do NOT exist under `root`. */
+export function missingBareFilesWithoutLine(line: string, root: string): string[] {
+  const names = workspaceBasenames(root);
+  const lower = new Set([...names].map((n) => n.toLowerCase()));
+  return bareFileNamesWithoutLine(line).filter((n) => !lower.has(n.toLowerCase()));
 }

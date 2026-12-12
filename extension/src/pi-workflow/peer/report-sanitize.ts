@@ -42,6 +42,7 @@
 import { hasVerdictMarker } from './report-verdict-marker.js';
 import { blockEnd, downgradeAncestors, downgradeBlock } from './report-block-downgrade.js';
 import { downgradeMissingCitations } from './report-missing-citations-pass.js';
+import { downgradeMissingGapSymbols } from './report-missing-gap-symbols.js';
 import { downgradeUnknownKbIds } from './report-unknown-kb-ids.js';
 import { addSystemChecks } from './report-sanitize-system-checks.js';
 import { downgradeConfirmedScopes } from './report-confirmed-pass.js';
@@ -79,6 +80,18 @@ function flagSummaryHeader(text: string, downgraded: number): string {
     .join('\n');
 }
 
+/** The POINTER passes: the unknown KB id + the invented GAP symbols. */
+function downgradePointers(lines: readonly string[], out: string[], root: string, sessionId?: string): number {
+  // SA4E-445 Vòng 6.2 (HM3): a KB id that is in NO row of the session's
+  // findings index is a fabricated pointer — label the line + downgrade it.
+  let downgraded = downgradeUnknownKbIds(lines, out, root, sessionId);
+  // SA4E-445 UAT-7e010c33 (U3): the INVENTED symbols of a GAP section. The
+  // pass runs LAST so it never overwrites the canonical note of the other
+  // passes and never touches a line outside a gap section (AC-450-5).
+  downgraded += downgradeMissingGapSymbols(lines, out, root);
+  return downgraded;
+}
+
 /** Run every downgrade pass of the sanitizer; returns how many markers changed. */
 function runDowngradePasses(
   lines: readonly string[], out: string[], root: string, sessionId?: string,
@@ -96,9 +109,7 @@ function runDowngradePasses(
   // it) is verified block by block. It runs LAST so it never overwrites the
   // canonical note of the missing-file pass.
   downgraded += downgradeConfirmedScopes(lines, out, root);
-  // SA4E-445 Vòng 6.2 (HM3): a KB id that is in NO row of the session's
-  // findings index is a fabricated pointer — label the line + downgrade it.
-  downgraded += downgradeUnknownKbIds(lines, out, root, sessionId);
+  downgraded += downgradePointers(lines, out, root, sessionId);
   return downgraded;
 }
 

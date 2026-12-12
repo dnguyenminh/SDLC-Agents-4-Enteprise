@@ -33,6 +33,7 @@ import { buildVerifiedFindingsTable } from './verified-findings-table.js';
 import { readWorkerFindingsIndex } from '../session-host/worker-findings-index.js';
 import type { WorkerFindingIndexEntry } from '../session-host/worker-findings-types.js';
 import { quoteMatchedScopeSet } from './delegation-quote-matched.js';
+import { formatUnscannedDirsLine } from './delegation-unscanned-dirs.js';
 import { listScopeFiles } from './worker-scope-prefetch.js';
 import { runBudgetedRounds } from './delegation-budgeted-rounds.js';
 import type { AutoDelegateResult, DelegateContext } from './delegation-context.js';
@@ -100,6 +101,10 @@ async function runRoundLoop(
  * middle of the summary was ignored by the 16K coordinator (UAT r2): it read
  * the scope table, the citation contract and the verified findings AFTER the
  * language line and wrote the report in English.
+ *
+ * SA4E-445 UAT-7e010c33 (U1): the UNSCANNED DIRS line sits right BEFORE the
+ * closing directive — the coordinator names a REAL gap instead of inventing a
+ * service/file/migration name (the live report invented ~20 of them).
  */
 export function buildBlockingSummary(
   planSummary: string,
@@ -107,11 +112,14 @@ export function buildBlockingSummary(
   index: readonly WorkerFindingIndexEntry[],
   verifiedTable: string,
   tabId: string | undefined,
+  unscannedDirs: readonly string[] = [],
 ): string {
   const body = buildRoundsSummary(
     rounds, WORKER_FINDINGS_VERIFY_DIRECTIVE, index, coordinatorLanguageLine(tabId),
   );
-  return `${planSummary}\n\n${body}\n\n${verifiedTable}\n\n${coordinatorClosingDirective(tabId)}`;
+  const dirsLine = formatUnscannedDirsLine(unscannedDirs);
+  const dirsPart = dirsLine ? `${dirsLine}\n\n` : '';
+  return `${planSummary}\n\n${body}\n\n${verifiedTable}\n\n${dirsPart}${coordinatorClosingDirective(tabId)}`;
 }
 
 /** The BLOCKING branch result: the findings index + the fulfilled count. */
@@ -131,7 +139,7 @@ export async function runRounds(
     // SA4E-445 v2.6: the summary carries the findings INDEX only — text stays in the KB.
     summary: buildBlockingSummary(
       planSummary, rounds, readWorkerFindingsIndex(ctx.callerTabId, ctx.workspaceRoot),
-      verifiedTable, ctx.callerTabId,
+      verifiedTable, ctx.callerTabId, ctx.unscannedDirs ?? [],
     ),
     workerCount: ok,
   };

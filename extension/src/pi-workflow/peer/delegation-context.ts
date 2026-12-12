@@ -31,6 +31,12 @@ export interface DelegateContext {
    * pre-fetch fails open when the bridge is absent.
    */
   mcpBridge?: PrefetchBridge;
+  /**
+   * SA4E-445 UAT-7e010c33 (U1): the REAL code directories that NO worker
+   * covered (the gaps of the delegation). The coordinator may ONLY name a gap
+   * from this list — it must never invent a service/file/migration name.
+   */
+  unscannedDirs?: string[];
 }
 
 /** The result of one auto-delegation call (injected into the model prompt). */

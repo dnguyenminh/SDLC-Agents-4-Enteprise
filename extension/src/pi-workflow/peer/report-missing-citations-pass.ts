@@ -6,14 +6,15 @@
  * its block + its verdict-carrying ancestors are downgraded.
  *
  * SA4E-450 — the pass moved here from `report-block-downgrade.ts` (one
- * concern per file): the block boundary math and the marker downgrade stay
- * in that module, the missing-file policy lives here.
+ * concern per file): the block math + the marker downgrade stay in that
+ * module, the missing-file policy lives here.
  */
 import {
   ALREADY_NOTED_RE, DENIAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
 } from './report-block-downgrade.js';
 import { missingFileNote, missingRepoFiles, repoFilesOf } from './report-missing-files.js';
-import { missingBareFiles } from './report-missing-bare-files.js';
+import { missingBareFiles, missingBareFilesWithoutLine } from './report-missing-bare-files.js';
+import { missingPathGlobNote, missingPathGlobs } from './report-missing-path-globs.js';
 import { fileExists } from './finding-verify-scan.js';
 
 /** A markdown table row (used to replace a fabricated row instead of noting it). */
@@ -69,7 +70,47 @@ export function downgradeMissingCitations(lines: readonly string[], out: string[
     downgraded += downgradeBlock(out, start, blockEnd(lines, start), missing[0]) + downgradeAncestors(lines, out, start, missing[0]);
   }
   downgraded += downgradeBareFileCitations(lines, out, root);
+  downgraded += labelMissingBareFileNames(lines, out, root);
+  downgraded += labelMissingPathGlobs(lines, out, root);
   return downgraded;
+}
+
+/**
+ * SA4E-445 UAT-7e010c33 (U2) — the BARE file name WITHOUT a `:line`.
+ *
+ * LIVE EVIDENCE (session `7e010c33`): the gap section named
+ * `zod-version-guard.ts` (only `zod-version-guard.test.ts` exists) — the old
+ * regex required `:digits` ⇒ the name escaped EVERY pass. The label is SOFT
+ * and IN-BAND: the line is never deleted, no verdict marker is touched.
+ */
+export function labelMissingBareFileNames(lines: readonly string[], out: string[], root: string): number {
+  let labelled = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
+    if (DENIAL_RE.test(lines[i]!)) continue;
+    const missing = missingBareFilesWithoutLine(lines[i]!, root);
+    if (missing.length === 0) continue;
+    out[i] = `${out[i]} ${missingFileNote(missing)}`;
+    labelled++;
+  }
+  return labelled;
+}
+
+/**
+ * SA4E-445 UAT-7e010c33 (U2) — the path GLOB that names NO directory on disk
+ * (`db/migrations/**`). The label is SOFT and IN-BAND (never a deletion).
+ */
+export function labelMissingPathGlobs(lines: readonly string[], out: string[], root: string): number {
+  let labelled = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
+    if (DENIAL_RE.test(lines[i]!)) continue;
+    const missing = missingPathGlobs(lines[i]!, root);
+    if (missing.length === 0) continue;
+    out[i] = `${out[i]} ${missingPathGlobNote(missing)}`;
+    labelled++;
+  }
+  return labelled;
 }
 
 /**

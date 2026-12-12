@@ -81,6 +81,26 @@ const markers = [
   '\\[CONFIRMED\\]/i',
   '[UNVERIFIED]',
   'belongs to a finding line, never to a section title',
+  // ── SA4E-445 UAT-7e010c33 (U1..U4) — the INVENTED-GAP root-cause fix ────
+  // Every literal below is a FRESHNESS marker: the literal does NOT exist in
+  // the production source at the pre-fix HEAD (verified with `git grep -F`
+  // against HEAD), so its presence in the built bundle PROVES that the fix is
+  // really shipped — not merely that the bundle was rebuilt.
+  //
+  // U1 — the REAL gaps of a delegation: the UNSCANNED DIRS line tells the
+  // coordinator which directories NO worker covered, so it can only name a
+  // gap that really exists (the live report invented ~20 of them).
+  '[UNSCANNED DIRS \\u2014 REAL WORKSPACE ONLY]',
+  ' (list ONLY dirs from this line as uncovered GAPs; NEVER invent service/file/migration names not listed here).',
+  // U2 — the path GLOB claim is checked against the DISK (`db/migrations/**`
+  // names a directory that does not exist in the workspace).
+  '[SYSTEM-CHECK UNVERIFIED \\u2014 path not found: ',
+  // U3 — the INVENTED symbols of a GAP section are labelled (the 17 ghost
+  // services of the live report sat next to the ONE real one).
+  '[SYSTEM-CHECK UNVERIFIED \\u2014 symbol(s) not found in workspace: ',
+  // U4 — the REAL gaps survive the thinking cap: the grounded anchor carries
+  // the dir list as its LOWEST-priority line.
+  'UNSCANNED DIRS (real): ',
 ];
 
 const repo = scanBundleMarkers(repoBundlePath(root), 'repo', markers);
