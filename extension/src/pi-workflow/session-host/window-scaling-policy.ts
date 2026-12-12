@@ -25,6 +25,14 @@
 /** The tool-loadout profile of a context tier. */
 export type ToolLoadoutProfile = 'compact-5' | 'lean-12' | 'standard' | 'full';
 
+/** The human-readable label of a context-window tier. */
+export type WindowTierLabel =
+  | '16K tier'
+  | '32K tier'
+  | '64K tier'
+  | '128K+ tier'
+  | 'unknown tier';
+
 /** The inclusive UPPER bound of the 16K tier. */
 const TIER_16K = 16384;
 /** The inclusive UPPER bound of the 32K tier. */
@@ -42,6 +50,16 @@ const CHAT_SHARE_32K = 0.52;
 function usableWindow(nCtx: number | undefined): number | undefined {
   if (typeof nCtx !== 'number' || !Number.isFinite(nCtx) || nCtx <= 0) return undefined;
   return nCtx;
+}
+
+/** The human-readable label of the window tier (never guesses a missing size). */
+export function windowTierLabelForWindow(nCtx: number | undefined): WindowTierLabel {
+  const n = usableWindow(nCtx);
+  if (n === undefined) return 'unknown tier';
+  if (n <= TIER_16K) return '16K tier';
+  if (n <= TIER_32K) return '32K tier';
+  if (n <= TIER_64K) return '64K tier';
+  return '128K+ tier';
 }
 
 /** The max files ONE worker may inspect (10 / 17 / 31 / 40). */

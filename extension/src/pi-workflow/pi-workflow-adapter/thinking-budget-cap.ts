@@ -29,6 +29,7 @@ import {
 import {
   harnessThinkingCapOverride,
   resolveThinkingCapChars,
+  thinkingTierLabel,
   SMALL_TIER_MAX_THINKING_CHARS,
   SMALL_TIER_MAX_THINKING_TOKENS,
   type ThinkingCapOptions,
@@ -61,10 +62,23 @@ export function isThinkingBudgetExceeded(accumulatedChars: number, opts?: Thinki
   return typeof max === 'number' && accumulatedChars >= max;
 }
 
-export function buildThinkingBudgetNoticeText(exhausted: boolean): string {
+/** The neutral window description used when the tier is not the 16K tier. */
+function thinkingWindowDescription(nCtx: number | undefined): string {
+  const tier = thinkingTierLabel(nCtx);
+  return tier === 'unknown tier' ? 'tier unknown' : tier;
+}
+
+export function buildThinkingBudgetNoticeText(exhausted: boolean, nCtx?: number): string {
+  const tier = thinkingTierLabel(nCtx);
+  if (tier === '16K tier') {
+    return exhausted
+      ? '_(⏹ Thinking token budget limit reached on small context (<= 16K); stopped here. Narrow the request and retry.)_'
+      : '_(↻ Thinking token budget reached for small context — transitioning directly to tool execution…)_';
+  }
+  const description = thinkingWindowDescription(nCtx);
   return exhausted
-    ? '_(⏹ Thinking token budget limit reached on small context (<= 16K); stopped here. Narrow the request and retry.)_'
-    : '_(↻ Thinking token budget reached for small context — transitioning directly to tool execution…)_';
+    ? `_(⏹ Thinking token budget limit reached on context window (${description}); stopped here. Narrow the request and retry.)_`
+    : `_(↻ Thinking token budget reached on context window (${description}) — transitioning directly to tool execution…)_`;
 }
 
 /** SA4E-445 X8: the Coordinator's anti-fabrication lines live in `thinking-budget-coordinator.ts`. */
@@ -73,10 +87,15 @@ export function buildThinkingBudgetContinuationPrompt(
   anchor: string,
   originalTask?: string,
   ctx?: ThinkingContinuationCtx,
+  nCtx?: number,
 ): string {
   const trimmed = (anchor || '').trim();
+  const tier = thinkingTierLabel(nCtx);
+  const description = thinkingWindowDescription(nCtx);
   const lines = [
-    '[SYSTEM NOTE] Your previous turn exceeded the safe thinking token budget on small context window (<= 16K).',
+    tier === '16K tier'
+      ? '[SYSTEM NOTE] Your previous turn exceeded the safe thinking token budget on small context window (<= 16K).'
+      : `[SYSTEM NOTE] Your previous turn exceeded the safe thinking token budget on context window (${description}).`,
     'To preserve output headroom and avoid token exhaustion, prolonged thinking was interrupted. Last coherent reasoning:',
     '"""',
     trimmed.length > 0 ? trimmed : '(reasoning truncated for budget)',
@@ -93,10 +112,11 @@ export function buildThinkingBudgetContinuationPrompt(
 export function emitThinkingBudgetNotice(
   handler: StreamHandler,
   nodeId: string,
-  exhausted: boolean
+  exhausted: boolean,
+  nCtx?: number,
 ): void {
   const noticeStreamId = crypto.randomUUID() + '-thinking-budget-notice';
-  handler.emitToken(nodeId, buildThinkingBudgetNoticeText(exhausted), noticeStreamId);
+  handler.emitToken(nodeId, buildThinkingBudgetNoticeText(exhausted, nCtx), noticeStreamId);
   handler.emitComplete(nodeId, 0, noticeStreamId);
 }
 
@@ -104,10 +124,11 @@ export function emitThinkingBudgetNotice(
 function thinkingContinuation(
   monitors: { thinking: AssistantRepetitionMonitor }, streamHandler: StreamHandler,
   nodeId: string, turnStart: number, streamId: string, originalTask?: string, ctx?: ThinkingContinuationCtx,
+  nCtx?: number,
 ): { promptText: string; nextStreamId: string } {
-  emitThinkingBudgetNotice(streamHandler, nodeId, false);
+  emitThinkingBudgetNotice(streamHandler, nodeId, false, nCtx);
   return {
-    promptText: buildThinkingBudgetContinuationPrompt(monitors.thinking.uniqueTail(500), originalTask, ctx),
+    promptText: buildThinkingBudgetContinuationPrompt(monitors.thinking.uniqueTail(500), originalTask, ctx, nCtx),
     nextStreamId: crypto.randomUUID(),
   };
 }
@@ -122,10 +143,11 @@ export function handleLoopContinuation(
   streamId: string,
   originalTask?: string,
   ctx?: ThinkingContinuationCtx,
+  nCtx?: number,
 ): { promptText: string; nextStreamId: string } {
   streamHandler.emitComplete(nodeId, Date.now() - turnStart, streamId);
   if (loopReason === 'thinking_budget_exceeded') {
-    return thinkingContinuation(monitors, streamHandler, nodeId, turnStart, streamId, originalTask, ctx);
+    return thinkingContinuation(monitors, streamHandler, nodeId, turnStart, streamId, originalTask, ctx, nCtx);
   }
   emitLoopNotice(streamHandler, nodeId, loopKind, false);
   const anchor = (loopKind === 'thinking' ? monitors.thinking : monitors.answer).uniqueTail(500);
@@ -136,10 +158,11 @@ export function emitExhaustedNotice(
   streamHandler: StreamHandler,
   nodeId: string,
   loopKind: StreamLoopKind | undefined,
-  loopReason: LoopReason | undefined
+  loopReason: LoopReason | undefined,
+  nCtx?: number,
 ): void {
   if (loopReason === 'thinking_budget_exceeded') {
-    emitThinkingBudgetNotice(streamHandler, nodeId, true);
+    emitThinkingBudgetNotice(streamHandler, nodeId, true, nCtx);
   } else {
     emitLoopNotice(streamHandler, nodeId, loopKind ?? 'thinking', true);
   }

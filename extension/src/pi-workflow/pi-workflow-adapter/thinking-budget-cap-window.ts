@@ -11,7 +11,10 @@
  * setting `sdlcAgents.harness.thinkingCapChars` overrides it at EVERY tier.
  */
 import { getThinkingCapChars } from '../../config/harness-settings.js';
-import { thinkingCapCharsForWindow } from '../session-host/window-scaling-policy.js';
+import {
+  thinkingCapCharsForWindow,
+  windowTierLabelForWindow,
+} from '../session-host/window-scaling-policy.js';
 
 /** SA4E-445 X5: the thinking ceiling of the 16K tier (1.000 tokens × 4 chars). */
 export const SMALL_TIER_MAX_THINKING_TOKENS = 1000;
@@ -41,3 +44,6 @@ export function harnessThinkingCapOverride(): number {
 export function resolveThinkingCapChars(nCtx: number | undefined, override?: number): number | undefined {
   return thinkingCapCharsForWindow(nCtx, override);
 }
+
+/** The tier label of the real window — re-exported from the single policy source. */
+export const thinkingTierLabel = windowTierLabelForWindow;

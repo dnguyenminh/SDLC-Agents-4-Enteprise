@@ -66,7 +66,7 @@ function applyLoop<T extends { text?: string }>(
   if (!shouldContinueLoop(state, signal, ctx)) return 'break';
   const cont = handleLoopContinuation(
     signal.loopKind!, signal.loopReason, monitors, input.streamHandler,
-    state.nodeId, state.turnStart, state.streamId, input.originalTask, ctx,
+    state.nodeId, state.turnStart, state.streamId, input.originalTask, ctx, input.nCtx,
   );
   state.promptText = cont.promptText;
   state.continuationPrompts.push(state.promptText);
