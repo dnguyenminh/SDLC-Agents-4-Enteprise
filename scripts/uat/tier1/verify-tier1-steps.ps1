@@ -47,7 +47,8 @@ function Get-TargetedTestPatterns {
     "sa4e-445-pipeline-wiring.test.ts",   # Tầng 1.5 — wiring Real-LLM E2E Pre-UAT Gate
     "sa4e-445-uat-preuat-gate*.test.ts",  # Gói Pre-UAT Gate — root cause ESM
     "sa4e-445-uat-round5*.test.ts",       # Vòng 5 — chunk của lượt control + built-in
-    "sa4e-445-uat-round6*.test.ts"        # Vòng 6 — 5 trụ cột 16K
+    "sa4e-445-uat-round6*.test.ts",       # Vòng 6 — 5 trụ cột 16K
+    "sa4e-445-uat-7e010c33*.test.ts"      # UAT 7e010c33 — gap hallucination (UNSCANNED DIRS + anti-fabrication)
   )
 }
 

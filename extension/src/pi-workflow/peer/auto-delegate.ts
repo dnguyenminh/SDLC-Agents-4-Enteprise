@@ -31,6 +31,7 @@ import { type DelegationMode } from './delegation-spawn.js';
 import { runBackground } from './delegation-background.js';
 import { runRounds } from './delegation-blocking.js';
 import { buildDelegationPlan, decomposeScopes, MAX_DELEGATION_SCOPES } from './delegation-scopes.js';
+import { findCodeRoots } from './delegation-scopes-roots.js';
 import { splitScopesBalanced } from './delegation-scopes-split.js';
 import { buildPlanSummary } from './delegation-summary.js';
 import { assignRolesToScopes } from './role-affinity.js';
@@ -68,6 +69,27 @@ function callerEntryOf(bus: PeerBus, callerTabId: string): { workspaceRoot?: str
     .deps?.registry?.getEntry?.(callerTabId);
 }
 
+/** The dirs the gaps are measured against (the REQUESTED scopes, else the code roots). */
+function gapRootsOf(scopes: readonly string[] | undefined, workspaceRoot: string): string[] {
+  if (scopes && scopes.length > 0) return [...scopes];
+  return findCodeRoots(workspaceRoot);
+}
+
+/** The scope plan of one delegation (the balanced final list + the gap roots). */
+function planScopes(
+  workspaceRoot: string,
+  numRoles: number,
+  scopes: readonly string[] | undefined,
+  nCtx: number | undefined,
+): { effectiveScopes: string[]; gapRoots: string[] } {
+  const rawScopes = scopes && scopes.length > 0 ? [...scopes] : decomposeScopes(workspaceRoot, numRoles, nCtx);
+  const gapRoots = gapRootsOf(scopes, workspaceRoot);
+  const effectiveScopes = rawScopes.length > 0
+    ? splitScopesBalanced(workspaceRoot, rawScopes, MAX_DELEGATION_SCOPES, nCtx)
+    : [];
+  return { effectiveScopes, gapRoots };
+}
+
 /**
  * Resolve the workspace root + the effective scopes (fail-open).
  *
@@ -87,7 +109,7 @@ export function resolveScopes(
 ): { workspaceRoot: string; effectiveScopes: string[]; unscannedDirs: string[]; nCtxDetected?: number } {
   let workspaceRoot = '';
   let effectiveScopes: string[] = [];
-  let rawScopes: string[] = [];
+  let gapRoots: string[] = [];
   let nCtxDetected: number | undefined;
   try {
     const callerEntry = callerEntryOf(bus, callerTabId);
@@ -96,14 +118,11 @@ export function resolveScopes(
     // wins over the registry (the worker prompt states the REAL ceiling).
     const effectiveNCtx = explicitNCtx ?? callerEntry?.nCtxDetected;
     nCtxDetected = effectiveNCtx;
-    rawScopes = scopes && scopes.length > 0 ? [...scopes] : decomposeScopes(workspaceRoot, roles.length, effectiveNCtx);
-    // SA4E-445 BB4: the scopes are expanded per root and interleaved — the
-    // old `.slice(0, 8)` cut `extension/src` + `e2e/src` out of the plan.
-    effectiveScopes = rawScopes.length > 0
-      ? splitScopesBalanced(workspaceRoot, rawScopes, MAX_DELEGATION_SCOPES, effectiveNCtx)
-      : [];
+    const plan = planScopes(workspaceRoot, roles.length, scopes, effectiveNCtx);
+    effectiveScopes = plan.effectiveScopes;
+    gapRoots = plan.gapRoots;
   } catch { /* no scopes → workers get the raw task */ }
-  const unscannedDirs = computeUnscannedDirs(workspaceRoot, rawScopes, effectiveScopes);
+  const unscannedDirs = computeUnscannedDirs(workspaceRoot, gapRoots, effectiveScopes);
   return { workspaceRoot, effectiveScopes, unscannedDirs, nCtxDetected };
 }
 

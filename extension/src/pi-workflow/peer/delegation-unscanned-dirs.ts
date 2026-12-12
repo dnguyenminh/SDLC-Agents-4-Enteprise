@@ -16,6 +16,7 @@ import * as path from 'node:path';
 import {
   countScopeCodeFiles, isSkippedScopeDir, listScopeCodeFiles, relScopePath,
 } from './delegation-scope-files.js';
+import { parseBatchScope } from './delegation-scope-batch.js';
 
 /** The max depth of the candidate-directory walk (bounded). */
 const MAX_WALK_DEPTH = 6;
@@ -92,9 +93,21 @@ function candidateRels(workspaceRoot: string, rawScopes: readonly string[]): str
   return out;
 }
 
+/** True when the assigned scope covers the candidate directory. */
+function coversCandidate(assigned: string, rel: string): boolean {
+  const batch = parseBatchScope(assigned);
+  if (batch) {
+    // SA4E-445: a BATCH scope scanned only the FILES of its base dir ⇒ the
+    // CHILD dirs of the base dir were NOT scanned ⇒ they stay REAL gaps.
+    const dir = normalizeRel(batch.baseDir);
+    return rel === dir || isInside(dir, rel);
+  }
+  return rel === assigned || isInside(rel, assigned) || isInside(assigned, rel);
+}
+
 /** True when an assigned scope covers the candidate directory. */
 function isCovered(rel: string, assigned: readonly string[]): boolean {
-  return assigned.some((a) => a === rel || isInside(rel, a) || isInside(a, rel));
+  return assigned.some((a) => coversCandidate(a, rel));
 }
 
 /** The candidate directories that NO assigned scope covers. */

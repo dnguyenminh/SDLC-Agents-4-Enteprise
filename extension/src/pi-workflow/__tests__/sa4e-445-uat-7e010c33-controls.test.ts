@@ -12,6 +12,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { sanitizeReport } from '../peer/report-sanitize.js';
 import { computeUnscannedDirs, formatUnscannedDirsLine } from '../peer/delegation-unscanned-dirs.js';
+import { splitScopesBalanced } from '../peer/delegation-scopes-split.js';
+import { findCodeRoots } from '../peer/delegation-scopes-roots.js';
+import { resolveScopes } from '../peer/auto-delegate.js';
 import { readUnscannedDirs, writeUnscannedDirs } from '../peer/delegation-unscanned-dirs-store.js';
 import { buildBlockingSummary } from '../peer/delegation-blocking.js';
 import { buildAsyncSummary } from '../peer/spawn-async-report.js';
@@ -77,6 +80,41 @@ describe('SA4E-445 UAT-7e010c33 — the 4-scope benchmark control', () => {
     expect(line.length).toBeLessThanOrEqual(350);
     expect(line).toContain(', …');
     for (const dir of dirs) if (line.includes(dir)) expect(line).toContain(`${dir},`);
+  });
+
+  it('the benchmark split (batch scopes) covers every requested scope (no false gap)', () => {
+    const split = splitScopesBalanced(REPO, BENCHMARK_SCOPES, 8, 16384);
+    const dirs = computeUnscannedDirs(REPO, BENCHMARK_SCOPES, split);
+    expect(dirs).not.toContain('backend/src/modules/pega/semantic');
+    expect(dirs).not.toContain('backend/src/modules/pega/expression');
+    expect(dirs).not.toContain('e2e/src/screenplay/interactions');
+    expect(dirs).not.toContain('e2e/src/screenplay/tasks');
+  });
+
+  it('the open workspace reports the REAL sub-dirs (never the whole root)', () => {
+    const roots = findCodeRoots(REPO);
+    const split = splitScopesBalanced(REPO, roots, 8, 16384);
+    const dirs = computeUnscannedDirs(REPO, roots, split);
+    expect(dirs).not.toContain('extension/src');
+    expect(dirs).toContain('extension/src/pi-workflow');
+    expect(dirs).toContain('extension/src/services');
+  });
+});
+
+describe('SA4E-445 UAT-7e010c33 — the gap roots of the auto-delegation', () => {
+  it('resolveScopes without explicit scopes still reports the REAL gaps', () => {
+    const bus = { deps: { registry: { getEntry: () => ({ workspaceRoot: REPO, nCtxDetected: 16384 }) } } };
+    const out = resolveScopes(bus as never, 'tab-1', ['dev-agent', 'qa-agent'], undefined, 16384);
+    expect(out.unscannedDirs.length).toBeGreaterThan(0);
+  });
+
+  it('resolveScopes with explicit scopes measures the gaps against THOSE scopes', () => {
+    const bus = { deps: { registry: { getEntry: () => ({ workspaceRoot: REPO, nCtxDetected: 16384 }) } } };
+    const out = resolveScopes(bus as never, 'tab-3', ['dev-agent', 'qa-agent'], BENCHMARK_SCOPES, 16384);
+    expect(out.unscannedDirs.length).toBeGreaterThan(0);
+    for (const dir of out.unscannedDirs) {
+      expect(BENCHMARK_SCOPES.some((s) => dir === s || dir.startsWith(`${s}/`))).toBe(true);
+    }
   });
 });
 
