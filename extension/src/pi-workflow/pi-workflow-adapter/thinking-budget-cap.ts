@@ -14,7 +14,6 @@
  */
 import * as crypto from 'node:crypto';
 import type { StreamHandler } from '../../mcp/stream-handler.js';
-import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 import type { AssistantRepetitionMonitor } from '../assistant-repetition-monitor.js';
 import {
   buildLoopContinuationPrompt,
@@ -41,13 +40,6 @@ export { STRICT_GROUNDING_RULE };
 export type { ThinkingContinuationCtx };
 
 export type LoopReason = 'repetition' | 'thinking_budget_exceeded';
-
-/** Determines if current model context is small tier (<= 16K). */
-export function isSmallTierThinking(opts?: ThinkingCapOptions): boolean {
-  if (!opts) return false;
-  if (opts.isSmallTier === true) return true;
-  return typeof opts.nCtx === 'number' && opts.nCtx > 0 && opts.nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD;
-}
 
 /**
  * Resolves max thinking chars allowed before triggering budget warning.
