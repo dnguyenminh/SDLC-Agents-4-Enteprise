@@ -46,6 +46,7 @@ import { downgradeUnknownKbIds } from './report-unknown-kb-ids.js';
 import { addSystemChecks } from './report-sanitize-system-checks.js';
 import { downgradeConfirmedScopes } from './report-confirmed-pass.js';
 import { blockFailure } from './report-block-verdict.js';
+import { demoteUnanchoredVerdicts } from './report-verdict-anchor.js';
 
 /** A verdict-marker HEADING — the confirmed-scope pass owns it. */
 function isVerdictHeading(line: string): boolean {
@@ -117,7 +118,7 @@ export function sanitizeReport(text: string, workspaceRoot: string, sessionId?: 
   const out = [...lines];
   const downgraded = runDowngradePasses(lines, out, workspaceRoot, sessionId);
   const body = downgraded > 0 ? flagSummaryHeader(out.join('\n'), downgraded) : out.join('\n');
-  return { text: finalizeText(body, downgraded, workspaceRoot, sessionId), downgraded };
+  return { text: demoteUnanchoredVerdicts(finalizeText(body, downgraded, workspaceRoot, sessionId)), downgraded };
 }
 
 // Re-export for backward compatibility

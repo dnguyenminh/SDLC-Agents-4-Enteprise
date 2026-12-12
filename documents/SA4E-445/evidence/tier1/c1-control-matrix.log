@@ -1,0 +1,29 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-control-matrix.probe.test.ts > SM baseline — c1 control matrix (SA4E-451) > measures every report shape against the frozen invariant
+=== CONTROL MATRIX — shape vs lớp c1 của bộ đo đóng băng ===
+  REAL_FENCED            | raw c1= 0 | san c1= 0 | downgraded=0 | [CONFIRMED] còn=true
+  REAL_MARKED            | raw c1= 0 | san c1= 0 | downgraded=0 | [CONFIRMED] còn=true
+  REAL_URL               | raw c1= 0 | san c1= 0 | downgraded=0 | [CONFIRMED] còn=true
+  REAL_REGEX             | raw c1= 0 | san c1= 0 | downgraded=0 | [CONFIRMED] còn=true
+  ABSENCE                | raw c1= 0 | san c1= 0 | downgraded=0 | [CONFIRMED] còn=false
+  MIXED_SCOPE            | raw c1= 1 | san c1= 0 | downgraded=2 | [CONFIRMED] còn=false | RAW: CONFIRMED mà không có trích dẫn file:line
+  PROSE_SCOPE            | raw c1= 1 | san c1= 1 | downgraded=0 | [CONFIRMED] còn=true | RAW: CONFIRMED mà không có trích dẫn file:line | SAN: CONFIRMED mà không có trích dẫn file:line
+  r15Report (thật)       | raw c1= 1 | san c1= 0 | downgraded=5 | [CONFIRMED] còn=false | RAW: CONFIRMED mà không có trích dẫn file:line
+  r17 delivered (thật)   | raw c1= 1 | san c1= 1 | downgraded=0 | [CONFIRMED] còn=true | RAW: CONFIRMED mà không có trích dẫn file:line | SAN: CONFIRMED mà không có trích dẫn file:line
+
+=== KẾT LUẬN ===
+  c1 = MỌI dòng chứa token [CONFIRMED] phải có ≥1 citation hợp lệ trong cửa sổ "dòng đó + 2 dòng kế tiếp".
+  Shape "verdict-heading + citation ngoài cửa sổ" ⇒ c1 bắn ⇒ I2=VIOLATED ⇒ penalty 20 ⇒ HV=1.
+
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-control-matrix.probe.test.ts > SM baseline — c1 control matrix (SA4E-451) > measures every report shape against the frozen invariant 691ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:34:52
+   Duration  3.32s (transform 977ms, setup 0ms, import 2.39s, tests 692ms, environment 0ms)
+

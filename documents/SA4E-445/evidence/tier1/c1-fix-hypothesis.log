@@ -1,0 +1,29 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-hypothesis.probe.test.ts > SM — kiểm chứng giả thuyết vá lớp c1 > neutralise the unbacked heading ⇒ c1 xanh, control REAL_* giữ nguyên
+=== GIẢ THUYẾT: bỏ token [CONFIRMED] khi cửa sổ c1 không có citation ===
+  PROSE_SCOPE      | c1 trước=1 → sau=0
+  r17 delivered    | c1 trước=1 → sau=0
+  REAL_FENCED      | c1 trước=0 → sau=0
+  REAL_URL         | c1 trước=0 → sau=0
+  MIXED_SCOPE      | c1 trước=1 → sau=0
+
+=== CONTROL: các shape có citation trong cửa sổ PHẢI giữ token ===
+  REAL_FENCED: [CONFIRMED] còn = true
+  REAL_URL: [CONFIRMED] còn = true
+
+=== SANITIZER + GIẢ THUYẾT: report r17 sau sanitizer rồi trung hòa ⇒ c1? ===
+  sanitizeReport(r17).downgraded = 0 · c1 = 1
+  sanitize + neutralize ⇒ c1 = 0
+
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-hypothesis.probe.test.ts > SM — kiểm chứng giả thuyết vá lớp c1 > neutralise the unbacked heading ⇒ c1 xanh, control REAL_* giữ nguyên 533ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:35:55
+   Duration  3.03s (transform 991ms, setup 0ms, import 2.26s, tests 534ms, environment 0ms)
+

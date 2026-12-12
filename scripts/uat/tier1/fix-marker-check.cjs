@@ -54,10 +54,33 @@ const markers = [
   // timeout/deadline" was a defect by itself).
   'an await with NO timeout/deadline of its own is NOT a defect by itself',
   // NOTE (SA4E-445 r26, 2026-12-12): the former F4 marker
-  // ('an error CODE that contradicts the condition/message it reports') was
+  // (the error-CODE vs. condition/message contradiction marker) was
   // REMOVED with the lens clause it pinned — that clause was a 1-1 recipe for
   // one benchmark defect (benchmark-overfitting) and was reverted by user
   // decision. The markers cover the MECHANISM fixes only.
+  //
+  // ── SA4E-451 (round 1-3) — the I2/hallucination root-cause fix ──────────
+  // Every marker below is a FRESHNESS marker: the literal does NOT exist in
+  // the production source at the pre-fix HEAD (verified with `git grep -F`
+  // against HEAD), so its presence in the built bundle PROVES that the fix
+  // is really shipped — not merely that the bundle was rebuilt.
+  //
+  // R1 (round 1) — the appendix follows the c3 `mainFileOf` semantics
+  // (the body ⇒ the scope ⇒ the localPath), so the appendix and the frozen
+  // scorecard answer "is this finding already in the report?" the SAME way.
+  '([A-Za-z0-9_@./\\\\-]+\\.(?:tsx|jsx|mjs|cjs|ts|js|json|md|py|go|java|rb|cs|sql|ya?ml|sh))',
+  '\\.(?:tsx|jsx|mjs|cjs|ts|js|py|go|java|rb|cs|sql|ya?ml|sh)$/i',
+  // R2 (round 2) — the DEFECT-DENIAL rule of a verifier verdict line: the
+  // defect-noun family and the "no longer" exclusion (a bare "no longer
+  // crashes" is a CLAIM, never a denial).
+  'bugs?|defects?|errors?|crash(?:es)?|regressions?|failures?|problems?|issues?|violations?|null-safety',
+  '\\\\bno\\\\b(?!\\\\s+longer\\\\b)',
+  // R3 (round 3) — the UNANCHORED VERDICT rule: the marker mirrors the
+  // frozen gate (CASE-INSENSITIVE), the verdict is REPLACED (never deleted)
+  // and the prompt contract keeps [CONFIRMED] on a finding line.
+  '\\[CONFIRMED\\]/i',
+  '[UNVERIFIED]',
+  'belongs to a finding line, never to a section title',
 ];
 
 const repo = scanBundleMarkers(repoBundlePath(root), 'repo', markers);
