@@ -18,6 +18,7 @@ import { buildRetrySpec, buildVerifierSpec, buildNeutralRetrySpec } from './dele
 import { isQuoteMatchedScope, unwrapOutput } from './delegation-quote-matched.js';
 import { quoteMatchedVerifierSpec } from './delegation-quote-matched-spec.js';
 import { isVerifiableReply } from './delegation-verifiable-reply.js';
+import { strictSpotCheckSpec } from './delegation-strict-spotcheck.js';
 import type { RoundContext, WorkerSpec } from './delegation-types.js';
 import type { ParallelWorkerResult } from './types.js';
 
@@ -143,6 +144,18 @@ function handleFindings(
 }
 
 /**
+ * SA4E-454 M2: in `strict` mode only, a SENSITIVE scope with VERIFIED reads
+ * that came back clean (`FINDINGS: 0`) may get ONE independent Checker
+ * (max 2 per session). It never fires at round 1 (the neutral retry keeps
+ * its old behaviour) and never for balanced/fast (the builder reads the
+ * mode and returns undefined).
+ */
+function strictSpotCheckFor(sctx: ScopeDecisionCtx, spec: WorkerSpec, round: number, ctx: RoundContext): WorkerSpec | undefined {
+  if (sctx.signal !== 'zero' || !sctx.hasVerifiedReads) return undefined;
+  return strictSpotCheckSpec(sctx.scope, spec, round, ctx);
+}
+
+/**
  * The spec for ONE result of the current round (undefined = nothing to do).
  *
  * JJ27 + JJ32:
@@ -167,6 +180,9 @@ export function nextSpecFor(
 
   const cleanZero = handleCleanZero(sctx, spec, round);
   if (cleanZero) return cleanZero;
+
+  const spotCheck = strictSpotCheckFor(sctx, spec, round, ctx);
+  if (spotCheck) return spotCheck;
 
   const trueGap = handleTrueGap(sctx, spec, round);
   if (trueGap) return trueGap;

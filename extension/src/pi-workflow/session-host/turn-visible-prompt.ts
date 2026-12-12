@@ -15,6 +15,7 @@ import { persistDeliveredReport } from './delivered-report-store.js';
 import { appendMissingVerifiedFindings, COORDINATOR_REPORT_SOURCE } from './coordinator-verified-appendix.js';
 import { readWorkerFindingsIndex } from './worker-findings-index.js';
 import { getAgentRuns } from '../peer/agent-runs.js';
+import { applyDirectCheckerVerdicts } from '../peer/direct-turn-checker.js';
 import type { EventCollector } from '../pi-event-mapper.js';
 import type { TurnState } from './turn-executor-state.js';
 
@@ -100,6 +101,29 @@ function peerVisibleText(collector: PeerTextCollector): string {
  * SA4E-445 Vòng 2 (P0 mục 4b): the COORDINATOR report (both paths) carries the
  * host appendix of the verified findings it dropped; a PEER turn NEVER does.
  */
+/**
+ * The deterministic fallback of a TRUNCATED / empty draft (undefined = the
+ * raw text is still the best visible text).
+ *
+ * A TRUNCATED draft ("**", "---", "…") is NOT a report: the coordinator died
+ * mid-answer (`stop=length`) and the host must deliver the deterministic
+ * fallback report instead of the stub + the patched appendix (live run #5
+ * `4aff80cd`: the stub was persisted as `coordinator-report` ⇒ G1=100).
+ * A turn with NO visible text is the same case: the REASONING monologue is
+ * not a report (live run `preuat-qwen16k`: the monologue was persisted as
+ * `coordinator-report` and the user got no report at all).
+ */
+async function fallbackOrUndefined(
+  collector: EventCollector, raw: string, workspaceRoot?: string, tabId?: string,
+): Promise<string | undefined> {
+  if (!isTruncatedOrEmptyDraft(raw, collector.stopReason) || !workspaceRoot || !tabId) return undefined;
+  const delivered = await deliverFallbackCoordinatorReport(workspaceRoot, tabId);
+  if (delivered) return delivered;
+  // NO deterministic report: the turn produced nothing to deliver. The
+  // reasoning is the model's PRIVATE monologue — it is NEVER the answer.
+  return raw ? undefined : '';
+}
+
 export async function visibleTextOf(
   collector: EventCollector,
   workspaceRoot?: string,
@@ -110,21 +134,14 @@ export async function visibleTextOf(
     return sanitizeVisibleReport(peerVisibleText(collector), workspaceRoot, tabId);
   }
   const raw = reportChannelText(collector);
-  // A TRUNCATED draft ("**", "---", "…") is NOT a report: the coordinator died
-  // mid-answer (`stop=length`) and the host must deliver the deterministic
-  // fallback report instead of the stub + the patched appendix (live run #5
-  // `4aff80cd`: the stub was persisted as `coordinator-report` ⇒ G1=100).
-  // A turn with NO visible text is the same case: the REASONING monologue is
-  // not a report (live run `preuat-qwen16k`: the monologue was persisted as
-  // `coordinator-report` and the user got no report at all).
-  if (isTruncatedOrEmptyDraft(raw, collector.stopReason) && workspaceRoot && tabId) {
-    const delivered = await deliverFallbackCoordinatorReport(workspaceRoot, tabId);
-    if (delivered) return delivered;
-    // NO deterministic report: the turn produced nothing to deliver. The
-    // reasoning is the model's PRIVATE monologue — it is NEVER the answer.
-    if (!raw) return '';
-  }
-  const visible = sanitizeVisibleReport(raw, workspaceRoot, tabId);
+  const fallback = await fallbackOrUndefined(collector, raw, workspaceRoot, tabId);
+  if (fallback !== undefined) return fallback;
+  // SA4E-454 M2 (H2): the ADVERSARIAL Direct-Mode Checker runs BEFORE the
+  // sanitizer. The gate inside (`applyDirectCheckerVerdicts`) is a no-op for
+  // a peer turn / a delegated turn / fast mode / an answer without claims —
+  // every skipped path stays BYTE-IDENTICAL.
+  const checked = await applyDirectCheckerVerdicts(raw, { workspaceRoot, tabId, turnOrigin });
+  const visible = sanitizeVisibleReport(checked, workspaceRoot, tabId);
   return guardCoordinatorReport(visible, workspaceRoot, tabId);
 }
 

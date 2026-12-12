@@ -12,6 +12,7 @@ import type { LlmProvider } from '../../mcp/llm-provider';
 import { McpBridge } from '../../mcp/mcp-bridge.js';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 import { getAutoDelegateMode, type AutoDelegateMode } from '../../config/harness-settings.js';
+import { markTurnAutoDelegated } from '../peer/direct-checker-runtime.js';
 import { autoDelegateLargeTask, type AutoDelegateResult } from '../peer/auto-delegate.js';
 import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import { decideStrategy, shouldAskStrategy } from '../peer/strategy-decider.js';
@@ -129,6 +130,9 @@ export async function maybeAutoDelegate(ctx: AutoDelegateCtx, tabId: string, cha
     const autoDelegateMode = getAutoDelegateMode();
     if (!shouldDelegate(ctx, tabId, chatInput, nCtx, autoDelegateMode)) return undefined;
     ctx.autoDelegatedTabs.add(tabId);
+    // SA4E-454 M2 (H2): the Direct-Mode Checker skips a turn whose answer
+    // synthesizes the VERIFIED findings of the delegated workers.
+    markTurnAutoDelegated(tabId);
     return await executeDelegation(ctx, tabId, chatInput, nCtx);
   } catch {
     return undefined; // fail-open — never block the turn

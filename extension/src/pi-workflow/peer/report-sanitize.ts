@@ -46,6 +46,8 @@ import { downgradeMissingGapSymbols } from './report-missing-gap-symbols.js';
 import { downgradeUnknownKbIds } from './report-unknown-kb-ids.js';
 import { addSystemChecks } from './report-sanitize-system-checks.js';
 import { downgradeConfirmedScopes } from './report-confirmed-pass.js';
+import { downgradeExecutionProof } from './report-execution-proof-pass.js';
+import { downgradePartialReadClaims } from './report-coverage-proof-pass.js';
 import { blockFailure } from './report-block-verdict.js';
 import { demoteUnanchoredVerdicts } from './report-verdict-anchor.js';
 
@@ -110,6 +112,11 @@ function runDowngradePasses(
   // canonical note of the missing-file pass.
   downgraded += downgradeConfirmedScopes(lines, out, root);
   downgraded += downgradePointers(lines, out, root, sessionId);
+  // SA4E-454 M2 (H3/H4): the two EVIDENCE gates run LAST (they append a soft
+  // in-band note to the working copy and skip every line an earlier pass
+  // already labelled — the canonical notes of the other passes stay intact).
+  downgraded += downgradeExecutionProof(lines, out, root, sessionId);
+  downgraded += downgradePartialReadClaims(lines, out, root, sessionId);
   return downgraded;
 }
 

@@ -21,6 +21,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { recordToolResult, saveLedger, type LedgerEntry } from '../peer/evidence-ledger.js';
+import { isTerminalToolName, recordCommandExec } from '../peer/evidence-ledger-command.js';
 import { resultToText } from './failure-class-tracker.js';
 import type { GuardContext } from './repetitive-guard-context.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
@@ -78,6 +79,17 @@ export function recordEvidenceResultBeforeCheckpoint(
   if (!ctx.ledger) return [];
 
   const prior = [...ctx.ledger.entries];
+  // SA4E-454 M2 (H3): a TERMINAL call is recorded as a `command-exec` entry
+  // with the REAL command + exit code (the Execution Proof Gate reads it).
+  if (isTerminalToolName(toolName)) {
+    recordCommandExec(
+      ctx.ledger, toolName,
+      (args && typeof args === 'object') ? args as Record<string, unknown> : undefined,
+      e.result, failed,
+    );
+    saveLedger(ctx.ledger);
+    return prior;
+  }
   const eventObj = buildLedgerEvent(e, toolName, args, failed);
   recordToolResult(ctx.ledger, eventObj, ctx.workspaceRoot ?? '');
   saveLedger(ctx.ledger);

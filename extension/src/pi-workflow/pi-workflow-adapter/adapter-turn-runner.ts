@@ -15,6 +15,7 @@ import type { TurnImage } from '../session-host/types.js';
 import type { UserTurnToken } from '../peer/turn-busy.js';
 import { notifyPeerUserActivity } from '../peer/lifecycle.js';
 import { setCurrentTurnImages } from '../peer/runtime.js';
+import { clearTurnAutoDelegated } from '../peer/direct-checker-runtime.js';
 
 /** The explicit context of ONE queued turn (the state stays owned by the class). */
 export interface TurnRunnerCtx {
@@ -94,6 +95,8 @@ export async function runTurn(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void>
   notifyPeerUserActivity(args.originTabId);
   // SA4E-445: auto-delegation is once per USER turn — clear the tab's flag.
   ctx.autoDelegatedTabs.delete(args.originTabId);
+  // SA4E-454 M2 (H2): the checker's per-turn skip flag follows the same cycle.
+  clearTurnAutoDelegated(args.originTabId);
   if (ctx.turnInFlight) emitQueuedNotice(ctx, args.originTabId);
   const prev = ctx.turnInFlight ?? Promise.resolve();
   const exec = prev.catch(() => {}).then(() => startTurnExecution(ctx, args));

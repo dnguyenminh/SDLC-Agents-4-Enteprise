@@ -101,6 +101,29 @@ const markers = [
   // U4 — the REAL gaps survive the thinking cap: the grounded anchor carries
   // the dir list as its LOWEST-priority line.
   'UNSCANNED DIRS (real): ',
+  // ── SA4E-454 M2 — the ANTI-HALLUCINATION HARNESS v2 (bits H2/H3/H4) ──────
+  // Every literal below is a FRESHNESS marker: it exists ONLY in the M2
+  // production files (direct-claim-extractor / direct-turn-checker /
+  // report-execution-proof-pass / report-coverage-proof-pass /
+  // evidence-ledger models), so its presence in the built bundle PROVES the
+  // harness really shipped. (esbuild charset=ascii: em-dash → \u2014.)
+  //
+  // H2 — the Direct-Mode Adversarial Checker: the claim extractor ships (its
+  // unique citation regex tail), the checker spawns and applies verdicts.
+  '|ya?ml|sh|ps1|md):\\d+',
+  'You are an independent adversarial CHECKER. Workspace: ',
+  'C<number> VERDICT: CONFIRMED | REFUTED | CORRECTED',
+  '[UNVERIFIED \\u2014 CHECKER REFUTED: ',
+  '[SYSTEM-CHECK: independent checker unavailable]',
+  // H3 — the Execution Proof Gate: the `command-exec` ledger kind + the two
+  // unsupported-execution labels.
+  "'command-exec'",
+  '[SYSTEM-CHECK UNVERIFIED \\u2014 no matching build/test command executed in this session]',
+  '[SYSTEM-CHECK CONTRADICTION \\u2014 command exited with code ',
+  // H4 — the Line-Coverage Gate: the partial-read label.
+  '[SYSTEM-CHECK PARTIAL-READ \\u2014 ledger recorded ',
+  // Strict-mode spot checker (delegation-strict-spotcheck.ts).
+  'strict spot-check: independently re-verify this scope from the source',
 ];
 
 const repo = scanBundleMarkers(repoBundlePath(root), 'repo', markers);

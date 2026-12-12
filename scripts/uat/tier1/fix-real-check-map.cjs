@@ -65,4 +65,11 @@ module.exports = {
   U3: ['pi-workflow/__tests__/sa4e-445-uat-7e010c33-replay-sanitizer.test.ts'],
   // U4 — the grounded anchor carries the REAL gaps (the LOWEST priority line).
   U4: ['pi-workflow/__tests__/sa4e-445-uat-7e010c33-controls.test.ts'],
+  // ── SA4E-454 M2 — the ANTI-HALLUCINATION HARNESS v2 (bits H2/H3/H4) ──────
+  // H2 — the Direct-Mode Adversarial Checker (extractor + checker + wiring).
+  H2: ['pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts'],
+  // H3 — the Execution Proof Gate (command-exec ledger + the downgrade pass).
+  H3: ['pi-workflow/__tests__/sa4e-454-harness-m2-h3.test.ts'],
+  // H4 — the Line-Coverage Gate + the strict spot checker + the replay suite.
+  H4: ['pi-workflow/__tests__/sa4e-454-harness-m2-h4.test.ts', 'pi-workflow/__tests__/sa4e-454-harness-m2-adversarial.test.ts'],
 };
