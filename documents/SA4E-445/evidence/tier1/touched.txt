@@ -68,6 +68,8 @@ src\pi-workflow\__tests__\sa4e-445-r25-format-repair-evidence.test.ts
 src\pi-workflow\__tests__\sa4e-445-r25-lens-guards.test.ts
 src\pi-workflow\__tests__\sa4e-445-r25-tool-rejection-hints.test.ts
 src\pi-workflow\__tests__\sa4e-445-read-range-clamp.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-7e010c33-controls.test.ts
+src\pi-workflow\__tests__\sa4e-445-uat-7e010c33-replay-sanitizer.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-bb3-bb4.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-bb5-bb6.test.ts
 src\pi-workflow\__tests__\sa4e-445-uat-followup-selfrecall.test.ts
@@ -188,11 +190,14 @@ src\pi-workflow\peer\__tests__\worker-budget-findings.test.ts
 src\pi-workflow\peer\__tests__\worker-continuation-final.test.ts
 src\pi-workflow\peer\__tests__\worker-continuation-mid.test.ts
 src\pi-workflow\peer\anchor-comment-strip.ts
+src\pi-workflow\peer\auto-delegate.ts
 src\pi-workflow\peer\citation\report-citation-ledger.ts
 src\pi-workflow\peer\citation\report-citation-parse.ts
 src\pi-workflow\peer\coordinator-language.ts
+src\pi-workflow\peer\delegation-background.ts
 src\pi-workflow\peer\delegation-blocking.ts
 src\pi-workflow\peer\delegation-budgeted-rounds.ts
+src\pi-workflow\peer\delegation-context.ts
 src\pi-workflow\peer\delegation-estimate-files.ts
 src\pi-workflow\peer\delegation-estimate-split.ts
 src\pi-workflow\peer\delegation-estimate-tokens.ts
@@ -209,6 +214,8 @@ src\pi-workflow\peer\delegation-spawn.ts
 src\pi-workflow\peer\delegation-specs.ts
 src\pi-workflow\peer\delegation-summary.ts
 src\pi-workflow\peer\delegation-types.ts
+src\pi-workflow\peer\delegation-unscanned-dirs.ts
+src\pi-workflow\peer\delegation-unscanned-dirs-store.ts
 src\pi-workflow\peer\delegation-verifiable-reply.ts
 src\pi-workflow\peer\delegation-verifier-spec.ts
 src\pi-workflow\peer\dispatch-report.ts
@@ -249,6 +256,8 @@ src\pi-workflow\peer\report-confirmed-scope.ts
 src\pi-workflow\peer\report-heading-claim.ts
 src\pi-workflow\peer\report-missing-bare-files.ts
 src\pi-workflow\peer\report-missing-citations-pass.ts
+src\pi-workflow\peer\report-missing-gap-symbols.ts
+src\pi-workflow\peer\report-missing-path-globs.ts
 src\pi-workflow\peer\report-sanitize.ts
 src\pi-workflow\peer\report-sanitize-system-checks.ts
 src\pi-workflow\peer\report-system-check-paths.ts
@@ -256,6 +265,7 @@ src\pi-workflow\peer\report-unknown-kb-ids.ts
 src\pi-workflow\peer\report-verdict-anchor.ts
 src\pi-workflow\peer\report-verdict-denial.ts
 src\pi-workflow\peer\report-verdict-marker.ts
+src\pi-workflow\peer\report-workspace-declarations.ts
 src\pi-workflow\peer\role-affinity.ts
 src\pi-workflow\peer\role-guidance.ts
 src\pi-workflow\peer\role-guidance-data.ts
@@ -371,6 +381,8 @@ src\pi-workflow\session-host\session-eviction-apply.ts
 src\pi-workflow\session-host\session-eviction-budget.ts
 src\pi-workflow\session-host\session-eviction-hook.ts
 src\pi-workflow\session-host\session-evidence-purge.ts
+src\pi-workflow\session-host\session-findings-anchor.ts
+src\pi-workflow\session-host\session-findings-anchor-trim.ts
 src\pi-workflow\session-host\small-tier-coordinator-context.ts
 src\pi-workflow\session-host\temp-kb-compaction-store.ts
 src\pi-workflow\session-host\tool-feedback-extension.ts
