@@ -31,6 +31,26 @@ interface TaskRunner {
   ): Promise<void>;
 }
 
+/** Build a client double that records the upload → full-index → poll → sync sequence. */
+function createSequencedClient(events: string[]) {
+  return {
+    setOnTokenRefreshed: vi.fn(),
+    uploadSourceFiles: vi.fn(async () => {
+      events.push('upload');
+      return { uploaded: 1, errors: 0, summary: 'upload complete' };
+    }),
+    triggerFullIndex: vi.fn(async () => {
+      events.push('full-index');
+      return { ok: true, status: 200, error: '', operationId: 'op-1' };
+    }),
+    pollIndexProgress: vi.fn(async () => { events.push('poll-complete'); }),
+    syncCodeSymbols: vi.fn(async () => {
+      events.push('sync');
+      return JSON.stringify({ status: 'completed', symbolCount: 3 });
+    }),
+  };
+}
+
 describe('SA4E-449 IndexingService race regression', () => {
   let workspace: string;
   const report: ProgressReporter = { report: vi.fn() };
@@ -46,22 +66,7 @@ describe('SA4E-449 IndexingService race regression', () => {
 
   it('TQ-001 / TC-718: executes upload → full index → poll → sync in order', async () => {
     const events: string[] = [];
-    const client = {
-      setOnTokenRefreshed: vi.fn(),
-      uploadSourceFiles: vi.fn(async () => {
-        events.push('upload');
-        return { uploaded: 1, errors: 0, summary: 'upload complete' };
-      }),
-      triggerFullIndex: vi.fn(async () => {
-        events.push('full-index');
-        return { ok: true, status: 200, error: '', operationId: 'op-1' };
-      }),
-      pollIndexProgress: vi.fn(async () => { events.push('poll-complete'); }),
-      syncCodeSymbols: vi.fn(async () => {
-        events.push('sync');
-        return JSON.stringify({ status: 'completed', symbolCount: 3 });
-      }),
-    };
+    const client = createSequencedClient(events);
     const service = new IndexingService(client as any);
     const results: string[] = [];
 
