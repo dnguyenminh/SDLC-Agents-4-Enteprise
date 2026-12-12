@@ -4,10 +4,12 @@
  * SA4E-53: Uses QueryDatabaseAdapter instead of a raw Database handle.
  * Versioned step implementations (V1–V4) live in ./migration-steps.js;
  * the V5 multi-tenant step lives in ./migration-v5.js.
+ * Idempotent re-applied ensures live in ./migration-ensures.js.
  */
 
 import pino from 'pino';
-import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import type { DatabaseAdapter, QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import { ensureSa4e449Tables } from '../../database/schema-registry/ensure-sa4e-449.js';
 import { SCHEMA_V1 } from './schema.js';
 import { applyMigrationV5 } from './migration-v5.js';
 import { applyMigrationV6 } from './migration-v6.js';
@@ -19,9 +21,23 @@ import {
   applyMigration,
   applyMigrationV2,
   applyMigrationV4,
-  getExistingColumns,
   type Migration,
 } from './migration-steps.js';
+import {
+  ensureBodyEmbeddingsUpsertIndex,
+  hasTable,
+  hasV6ThroughV8Tables,
+  migrateAddFilesProvenanceColumns,
+  migrateAddMcpToolsServerColumn,
+} from './migration-ensures.js';
+
+// Backward-compatible re-exports: these helpers moved to ./migration-ensures.js
+// (file-size split) but stay importable from migrations.js.
+export {
+  ensureBodyEmbeddingsUpsertIndex,
+  migrateAddFilesProvenanceColumns,
+  migrateAddMcpToolsServerColumn,
+} from './migration-ensures.js';
 
 const logger = pino({ name: 'migrations' });
 
@@ -42,7 +58,25 @@ export async function getCurrentVersion(db: QueryDatabaseAdapter): Promise<numbe
 }
 
 /** Run all pending migrations sequentially. */
-export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: string = 'default'): Promise<void> {
+export async function runMigrations(db: DatabaseAdapter, legacyProjectId: string = 'default'): Promise<void> {
+  await applyIdempotentEnsures(db);
+
+  const current = await getCurrentVersion(db);
+  const pending = MIGRATIONS.filter(m => m.version > current);
+
+  if (pending.length === 0 && current >= 8 && await hasV6ThroughV8Tables(db)) {
+    logger.error('[migrations] Schema up to date');
+    return;
+  }
+
+  await applyPendingMigrations(db, pending, current, legacyProjectId);
+}
+
+/**
+ * Idempotent ensures re-applied on EVERY run — they must run BEFORE the
+ * versioned-migration early return so already-migrated DBs get them too.
+ */
+async function applyIdempotentEnsures(db: DatabaseAdapter): Promise<void> {
   // Idempotent memory schema execution
   await applyMemorySchema(db);
 
@@ -58,32 +92,44 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   // already-migrated DBs (the ones actually failing) get fixed too.
   await ensureBodyEmbeddingsUpsertIndex(db);
 
-  const current = await getCurrentVersion(db);
-  const pending = MIGRATIONS.filter(m => m.version > current);
+  // SA4E-449: per-file index status table. The indexer writes to it on every
+  // full-index run, so it belongs to the ENGINE schema bootstrap (not only to
+  // the server boot path) — a DB built through runMigrations (DatabaseManager,
+  // integration tests) otherwise has no index_file_status table.
+  await ensureSa4e449Schema(db);
+}
 
-  if (pending.length === 0 && current >= 8 && await hasV6ThroughV8Tables(db)) {
-    logger.error('[migrations] Schema up to date');
-    return;
-  }
+/** Apply the versioned migration steps that are still pending. */
+async function applyPendingMigrations(
+  db: DatabaseAdapter, pending: Migration[], current: number, legacyProjectId: string,
+): Promise<void> {
+  await applyPendingVersions(db, pending);
+  await applyLegacyVersions(db, current, legacyProjectId);
+  await applyV6ThroughV8(db, current);
 
+  // SA4E-336: fresh DBs create body_embeddings in the V3 block above (and V5
+  // backfills project_id) — index them once the table definitely exists.
+  await ensureBodyEmbeddingsUpsertIndex(db);
+}
+
+/** Apply the versioned schema migrations that are still pending. */
+async function applyPendingVersions(db: DatabaseAdapter, pending: Migration[]): Promise<void> {
   for (const migration of pending) {
     logger.error(`[migrations] Applying v${migration.version}: ${migration.description}`);
     await applyMigration(db, migration);
   }
+}
 
+/** Apply the V2..V5 migrations (columns / graph / memory / multi-tenant). */
+async function applyLegacyVersions(
+  db: DatabaseAdapter, current: number, legacyProjectId: string,
+): Promise<void> {
   // Always run V2 column migration (idempotent)
   if (current < 2) {
     await applyMigrationV2(db);
   }
 
-  // Run V3 graph migrations (KSA-145/153/169) — idempotent
-  if (current < 3) {
-    try {
-      await applyGraphMigrationsSync(db);
-    } catch (err) {
-      logger.error({ err }, '[migrations] V3 graph migration error (graceful):');
-    }
-  }
+  await applyGraphMigrationsIfNeeded(db, current);
 
   // Run V4 memory table recreation
   if (current < 4) {
@@ -94,7 +140,20 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   if (current < 5) {
     await applyMigrationV5(db, legacyProjectId);
   }
+}
 
+/** Run V3 graph migrations (KSA-145/153/169) — idempotent. */
+async function applyGraphMigrationsIfNeeded(db: DatabaseAdapter, current: number): Promise<void> {
+  if (current >= 3) return;
+  try {
+    await applyGraphMigrationsSync(db);
+  } catch (err) {
+    logger.error({ err }, '[migrations] V3 graph migration error (graceful):');
+  }
+}
+
+/** Run V6/V7/V8 engine migrations (16K snapshot model + agent/SSE/staged-patch). */
+async function applyV6ThroughV8(db: DatabaseAdapter, current: number): Promise<void> {
   // Run V6 16K data model (SA4E-413) — additive snapshot/revision tables
   if (current < 6 || !(await hasTable(db, 'chat_session'))) {
     await applyMigrationV6(db);
@@ -104,94 +163,24 @@ export async function runMigrations(db: QueryDatabaseAdapter, legacyProjectId: s
   if (current < 7 || !(await hasTable(db, 'agent_event'))) {
     await applyMigrationV7(db);
   }
+
   // SA4E-411 DEV-FIX-2: per-run SSE event sequence (agent_event.run_seq)
   if (current < 8 || !(await hasTable(db, 'staged_patch'))) {
     await applyMigrationV8(db);
   }
-
-  // SA4E-336: fresh DBs create body_embeddings in the V3 block above (and V5
-  // backfills project_id) — index them once the table definitely exists.
-  await ensureBodyEmbeddingsUpsertIndex(db);
 }
 
 /**
- * SA4E-42 — add the `server` scoping column to `mcp_tools` for existing DBs.
- * Uses column existence probe instead of a swallow-all catch.
- */
-export async function migrateAddMcpToolsServerColumn(db: QueryDatabaseAdapter): Promise<void> {
-  const existing = await getExistingColumns(db, 'mcp_tools');
-  if (!existing.has('server')) {
-    await db.execAsync('ALTER TABLE mcp_tools ADD COLUMN server TEXT');
-    logger.error('[migrations] SA4E-42: added mcp_tools.server column');
-  }
-  await db.execAsync('CREATE INDEX IF NOT EXISTS idx_mcp_tools_server ON mcp_tools(server)');
-}
-
-/**
- * Add file-provenance columns to `files` for existing DBs.
- * Uses column existence probe instead of a swallow-all catch.
- */
-export async function migrateAddFilesProvenanceColumns(db: QueryDatabaseAdapter): Promise<void> {
-  const existing = await getExistingColumns(db, 'files');
-  let added = 0;
-  for (const col of ['file_created_at TEXT', 'file_author TEXT', 'file_version TEXT']) {
-    const name = col.split(' ')[0];
-    if (!existing.has(name)) {
-      await db.execAsync(`ALTER TABLE files ADD COLUMN ${col}`);
-      added++;
-    }
-  }
-  if (added > 0) logger.error(`[migrations] Added ${added} provenance columns to files`);
-}
-
-/**
- * SA4E-336 — `symbol_sync_error` root-cause repair.
+ * SA4E-449 — ensure `index_file_status` exists on this engine DB.
  *
- * SQLite built `body_embeddings` with UNIQUE(symbol_id, chunk_index) (V3 DDL and
- * the graph migrator), but PegaSymbolSync.storeBodyEmbedding upserts with
- * ON CONFLICT(project_id, symbol_id, chunk_index). SQLite rejects a conflict
- * target that matches no unique index at statement prepare, so EVERY Pega rule
- * sync threw "ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE
- * constraint" and surfaced as `symbol_sync_error` in bulk-check. PostgreSQL
- * already carries this index (SA4E-104, pg-schema-ensure) — SQLite needs the
- * mirror. Safe on existing rows: (symbol_id, chunk_index) uniqueness implies the
- * wider key is unique too. Probe-based and idempotent; SQLite-only (this runner
- * is only invoked for engine === 'sqlite').
+ * Non-fatal (like applyMemorySchema) so a DDL problem never blocks the rest of
+ * the engine schema; the server bootstrap path still calls ensureSa4e449Tables()
+ * directly and therefore keeps its original fail-fast behaviour.
  */
-export async function ensureBodyEmbeddingsUpsertIndex(db: QueryDatabaseAdapter): Promise<void> {
-  const cols = await getExistingColumns(db, 'body_embeddings');
-  if (cols.size === 0) return; // table not created yet (V3 / graph migrator create it)
-  if (!cols.has('project_id')) {
-    // Table predates V5 and V5 never ran — add the scope column the upsert writes.
-    await db.execAsync(`ALTER TABLE body_embeddings ADD COLUMN project_id TEXT NOT NULL DEFAULT ''`);
-    logger.error('[migrations] SA4E-336: added body_embeddings.project_id');
+async function ensureSa4e449Schema(db: DatabaseAdapter): Promise<void> {
+  try {
+    await ensureSa4e449Tables(db);
+  } catch (err) {
+    logger.warn({ err }, '[migrations] SA4E-449: index_file_status ensure failed (graceful)');
   }
-  if (await hasBodyEmbeddingsUpsertIndex(db)) return;
-  await db.execAsync(
-    `CREATE UNIQUE INDEX IF NOT EXISTS idx_body_embeddings_upsert
-     ON body_embeddings(project_id, symbol_id, chunk_index)`,
-  );
-  logger.error('[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index');
-}
-
-async function hasTable(db: QueryDatabaseAdapter, name: string): Promise<boolean> {
-  const row = await db.getAsync<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [name]);
-  return row?.name === name;
-}
-
-async function hasV6ThroughV8Tables(db: QueryDatabaseAdapter): Promise<boolean> {
-  return (await hasTable(db, 'chat_session')) && (await hasTable(db, 'agent_event')) && (await hasTable(db, 'staged_patch'));
-}
-
-/** True when a unique index over exactly (project_id, symbol_id, chunk_index) exists. */
-async function hasBodyEmbeddingsUpsertIndex(db: QueryDatabaseAdapter): Promise<boolean> {
-  const indexes = await db.allAsync<{ name: string; unique: number }>(
-    `PRAGMA index_list('body_embeddings')`,
-  );
-  for (const idx of indexes) {
-    if (idx.unique !== 1) continue;
-    const cols = await db.allAsync<{ name: string }>(`PRAGMA index_info('${idx.name}')`);
-    if (cols.map((c) => c.name).join(',') === 'project_id,symbol_id,chunk_index') return true;
-  }
-  return false;
 }
