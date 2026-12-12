@@ -1,0 +1,15 @@
+{
+  "id": "S11",
+  "name": "coordinator KHÔNG xác định được ⇒ fail-loud",
+  "exitCode": 1,
+  "stderrMode": "error1",
+  "stderrContains": [
+    "ERROR: Không xác định được transcript coordinator cho tab eee55555-5555-4555-8555-555555555555"
+  ],
+  "stdoutContains": [],
+  "fieldValues": {},
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": false
+}

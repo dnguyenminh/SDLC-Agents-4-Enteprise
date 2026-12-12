@@ -92,6 +92,26 @@ export class PiStateStore {
     return Array.from(this.states.values());
   }
 
+  /**
+   * Clear EVERY tab's chat history + the message list of every pipeline state.
+   *
+   * SA4E-445 — the "clear all chat history" command. Both copies of the
+   * transcript must go: the PER-TAB history (what the panel shows) AND the
+   * `chatHistory` a pipeline state keeps (the legacy turn path reads it back
+   * into the tab history on the next turn — a half-clear would resurrect the
+   * old messages).
+   *
+   * @returns the tab ids that HAD a history (the caller purges their evidence).
+   */
+  clearAllChatHistory(): string[] {
+    const tabIds = Array.from(this.histories.keys());
+    this.histories.clear();
+    for (const state of this.states.values()) {
+      state.chatHistory = [];
+    }
+    return tabIds;
+  }
+
   clear(): void {
     this.states.clear();
     this.histories.clear();

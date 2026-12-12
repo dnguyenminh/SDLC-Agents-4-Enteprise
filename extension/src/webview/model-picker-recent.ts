@@ -21,12 +21,18 @@ export function createRecentModelsManager(): RecentModelsManager {
     recentModels: [],
     load() {
       try {
-        const stored = localStorage.getItem(RECENT_STORAGE_KEY);
-        if (stored) { this.recentModels = JSON.parse(stored); }
+        if (typeof localStorage !== 'undefined') {
+          const stored = localStorage.getItem(RECENT_STORAGE_KEY);
+          if (stored) { this.recentModels = JSON.parse(stored); }
+        }
       } catch { this.recentModels = []; }
     },
     save() {
-      try { localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(this.recentModels)); } catch { /* ignore */ }
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(this.recentModels));
+        }
+      } catch { /* ignore */ }
     },
     add(model: ModelItem) {
       this.recentModels = this.recentModels.filter((m) => m.id !== model.id);

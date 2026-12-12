@@ -50,16 +50,40 @@ import { ensureSessionHost, clearSessionHostCache } from '../../pi-workflow/pi-a
 
 let id = 0;
 
-/** Just-over-budget static at nCtx 16385 (medium tier, staticBudget 9118).
- * Pre-measure (~8.4k) stays under the share so the provisional flag is false;
- * the gate's SDK-base share then pushes over and ladder step 1 (compress)
- * alone brings it back — steps 2-3 never fire. */
+/**
+ * Static context fixture for STC-110/306 — the ladder must start OVER budget
+ * but ONE compression step brings it back under (steps 2-3 must never fire).
+ *
+ * Three conditions must hold at nCtx 16385 (staticBudget 9118), where
+ * C = workspacePrompt + SDK base + tool schemas ≈ 2,965 tokens and
+ * W = workspacePrompt ≈ 985 tokens:
+ *   1. RAW files + W ≤ staticBudget — the provisional `shouldCompress` flag
+ *      stays FALSE, so the gate measures the RAW assembly and the ladder
+ *      actually starts.
+ *   2. runtime(RAW files) + W + base > staticBudget — the ladder starts.
+ *   3. COMPRESSED files + C ≤ staticBudget — compression alone suffices.
+ *
+ * Sizing (measured against the real compressor + gate at nCtx 16385):
+ *   - `prose` SURVIVES compression ≈ 1,838 tokens → the part that must FIT
+ *     after step 1 (margin ≈ 4,300 tokens).
+ *   - `strippable` ("Tip:" boilerplate) is REMOVED by compressPrompt ≈ 5,040
+ *     tokens → the part that pushes the RAW measurement OVER the budget.
+ *     Boilerplate LINES are used instead of one big HTML comment on purpose:
+ *     repetitive comments tokenize ~2× denser than English lines, so the same
+ *     raw size would need to be larger to cross the runtime threshold.
+ *   - RAW total ≈ 6,878 tokens → ≈ 1,250 tokens of headroom before the
+ *     provisional flag flips (i.e. before the persona / tool schemas may grow
+ *     by ~5,000 characters).
+ *
+ * The previous fixture (500 prose lines + one HTML comment) had only 248
+ * tokens of headroom on condition 1 and 28 tokens on condition 3 — adding
+ * ~115 tokens to DEV.md (SA4E-445 v2.11) was enough to fire step 2 and break
+ * STC-110. The new sizing keeps the same test intent but tolerates persona
+ * growth of ~1,250 tokens.
+ */
 function compressibleStatic(): void {
-  const prose = 'Governance prose line that survives compression.\n'.repeat(500);
-  const strippable = [
-    `<!--${' note'.repeat(1000)} -->`,
-    'Tip: boilerplate line to strip\n'.repeat(65),
-  ].join('\n');
+  const prose = 'Governance prose line that survives compression.\n'.repeat(150);
+  const strippable = 'Tip: boilerplate line to strip\n'.repeat(650);
   mocks.contextFiles.length = 0;
   mocks.contextFiles.push({ path: '/ws/guide.md', content: `${prose}\n${strippable}` });
 }

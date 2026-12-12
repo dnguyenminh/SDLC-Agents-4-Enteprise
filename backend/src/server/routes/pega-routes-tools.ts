@@ -6,6 +6,7 @@ import type { Hono } from 'hono';
 import type { PegaDetectProjectRequest } from '../../modules/pega/models.js';
 import { PegaProjectDetector } from '../../modules/pega/PegaProjectDetector.js';
 import { BulkCheckRequestSchema } from '../../modules/pega/pegaBulkCheckSchema.js';
+import { isAllowedPegaEndpoint } from '../../modules/pega/pega-endpoint-allowlist.js';
 import type { PegaEnv, PegaRouteContext } from './pega-routes-context.js';
 
 export function registerPegaToolRoutes(app: Hono<PegaEnv>, ctx: PegaRouteContext): void {
@@ -131,6 +132,11 @@ export function registerPegaToolRoutes(app: Hono<PegaEnv>, ctx: PegaRouteContext
           message: 'pegaEndpoint (or PEGA_ENDPOINT env) is required.' } }, 400);
       }
 
+      // SEC-17: credentials only ever go to the admin-configured Pega origin (default deny).
+      if (!isAllowedPegaEndpoint(pegaEndpoint)) {
+        return c.json({ data: null, error: { code: 'ENDPOINT_NOT_ALLOWED',
+          message: 'pegaEndpoint is not an allowed Pega endpoint.' } }, 403);
+      }
       const { PegaRuleFetcherService } = await import('../../modules/pega/PegaRuleFetcherService.js');
       const fetcher = new PegaRuleFetcherService();
       const res = await fetcher.fetchRule({
@@ -145,8 +151,9 @@ export function registerPegaToolRoutes(app: Hono<PegaEnv>, ctx: PegaRouteContext
 
       return c.json({ data: res, error: null });
     } catch (err: any) {
+      // SEC-17: details stay in the server log; err.message may expose internal hosts/ports.
       logger.error({ err }, 'pega/fetch-rule failed');
-      return c.json({ data: null, error: { code: 'INTERNAL_ERROR', message: err.message } }, 500);
+      return c.json({ data: null, error: { code: 'INTERNAL_ERROR', message: 'Failed to fetch rule.' } }, 500);
     }
   });
 }

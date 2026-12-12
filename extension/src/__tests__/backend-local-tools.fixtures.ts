@@ -2,9 +2,39 @@
  * Shared fixtures for backend-local-tools tests (SA4E-356).
  * Extracted from backend-local-tools.test.ts so each test file stays ≤200 lines.
  */
+import * as fs from 'fs';
 import * as path from 'path';
 
-export const TMP_DIR = path.join(__dirname, '.tmp-local-tools');
+/** The extension root (the vitest cwd = the mocked workspace root). */
+const EXT_ROOT = path.resolve(__dirname, '..', '..');
+
+/**
+ * The temp root of the backend-local-tools tests.
+ *
+ * SA4E-445 vá 4 (P2 #3 — follow-up): the dir used to live INSIDE the source
+ * tree (`extension/src/__tests__/.tmp-local-tools`) ⇒ every test run wrote
+ * `.md`/`.txt`/`.bin` files into `extension/src/`, and the files whose cleanup
+ * path is skipped (the symlink case returns early) LEAKED them into the repo —
+ * the 3 rác files came back on every full `vitest` run.
+ *
+ * The root cause is the LOCATION + the missing cleanup, so the fix is both:
+ *   - the dir now lives in the EXTENSION ROOT (inside the workspace, because
+ *     the PathResolver only resolves paths INSIDE the workspace) but OUTSIDE
+ *     `src/` ⇒ the source tree stays clean;
+ *   - the name carries the pid ⇒ parallel vitest workers never share a root;
+ *   - `cleanTmpDir()` removes it (every suite that uses it calls it).
+ */
+export const TMP_DIR = path.join(EXT_ROOT, `.tmp-local-tools-${process.pid}`);
+
+/** Create the temp root (idempotent). */
+export function ensureTmpDir(): void {
+  if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true });
+}
+
+/** Remove the temp root (idempotent) — the cleanup of the suites that use it. */
+export function cleanTmpDir(): void {
+  if (fs.existsSync(TMP_DIR)) fs.rmSync(TMP_DIR, { recursive: true, force: true });
+}
 
 /** The three tool schemas seeded into Base64ProxyService.detectFromToolList. */
 export const BASE64_DETECT_TOOLS = [

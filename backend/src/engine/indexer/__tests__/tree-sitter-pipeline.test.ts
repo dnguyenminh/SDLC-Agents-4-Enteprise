@@ -8,102 +8,38 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as os from 'os';
-import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { DatabaseManager } from '../../db/database-manager.js';
+import { WasmDbSyncAdapter } from '../../../database/adapters/wasm/WasmDbSyncAdapter.js';
 import { SqliteDbAdapter } from '../../../modules/memory/task-queue/SqliteDbAdapter.js';
 import { IndexingEngine } from '../indexing-engine.js';
 import { AppConfig } from '../../config.js';
+import { createWorkspaceFixture, buildTestConfig } from './tree-sitter-pipeline.fixtures.js';
 
 describe('KSA-145: Tree-sitter Pipeline Integration', () => {
   let tmpDir: string;
   let dbPath: string;
-  let db: SqliteAdapter;
+  let db: WasmDbSyncAdapter;
   let dbManager: DatabaseManager;
   let config: AppConfig;
 
-  before(() => {
-    // Create temp workspace with test files
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksa145-test-'));
-    const srcDir = path.join(tmpDir, 'src', 'example');
-    fs.mkdirSync(srcDir, { recursive: true });
-
-    // Write a TypeScript file
-    fs.writeFileSync(path.join(srcDir, 'service.ts'), [
-      'export class UserService {',
-      '  private db: Database;',
-      '',
-      '  constructor(db: Database) {',
-      '    this.db = db;',
-      '  }',
-      '',
-      '  async getUser(id: string): Promise<User> {',
-      '    return this.db.findById(id);',
-      '  }',
-      '',
-      '  async createUser(data: CreateUserDto): Promise<User> {',
-      '    const user = new User(data);',
-      '    return this.db.save(user);',
-      '  }',
-      '}',
-      '',
-      'export interface User {',
-      '  id: string;',
-      '  name: string;',
-      '  email: string;',
-      '}',
-      '',
-      'export function validateEmail(email: string): boolean {',
-      '  return email.includes("@");',
-      '}',
-    ].join('\n'));
-
-    // Write a Python file
-    fs.writeFileSync(path.join(srcDir, 'utils.py'), [
-      'class DataProcessor:',
-      '    def __init__(self, config):',
-      '        self.config = config',
-      '',
-      '    def process(self, data):',
-      '        return self._transform(data)',
-      '',
-      'def helper_function(x, y):',
-      '    return x + y',
-    ].join('\n'));
+  before(async () => {
+    tmpDir = createWorkspaceFixture().tmpDir;
 
     // Setup database
     dbPath = path.join(tmpDir, '.code-intel', 'index.db');
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     dbManager = new DatabaseManager(dbPath);
-    dbManager.initialize();
+    // DatabaseManager.initialize() is async (wasm module init + migrations) —
+    // it MUST be awaited, otherwise the wasm connection is not ready yet and
+    // getDb() throws "SQLite (wasm) not connected".
+    await dbManager.initialize();
     db = dbManager.getDb();
 
-    config = {
-      port: 0,
-      host: '127.0.0.1',
-      onnxModelPath: '',
-      logLevel: 'info' as const,
-      projectId: 'test',
-      dataDir: tmpDir,
-      sqliteDbPath: dbPath,
-      orchestrationConfigPath: path.join(tmpDir, '.code-intel', 'orchestration.json'),
-      workspace: tmpDir,
-      indexTempDir: path.join(tmpDir, 'CodeIntel'),
-      viewerPort: 0,
-      dbPath,
-      configPath: path.join(tmpDir, '.code-intel', 'config.json'),
-      watchEnabled: false,
-      watchDebounceMs: 500,
-      ollamaUrl: null,
-      ollamaModel: 'nomic-embed-text',
-      excludePatterns: ['node_modules', '.git', '.code-intel'],
-      includeExtensions: ['.ts', '.tsx', '.js', '.py', '.kt', '.java', '.go', '.rs'],
-      maxFileSize: 512_000,
-    };
+    config = buildTestConfig(tmpDir, dbPath);
   });
 
   after(async () => {
-    if (dbManager) dbManager.close();
+    if (dbManager) await dbManager.close();
     if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 

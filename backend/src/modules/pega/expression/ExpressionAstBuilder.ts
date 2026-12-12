@@ -19,6 +19,7 @@ import {
   Constant, ConstantType, Placeholder,
 } from './expressionNodes.js';
 import type { ExprNode, PageParam, Subscript as SubscriptNode } from './expressionTypes.js';
+import { unquoteString } from './expressionStrings.js';
 
 type AstResult = ExprNode | SubscriptNode;
 
@@ -26,10 +27,6 @@ const UNARY_OPERATORS: Readonly<Record<string, string>> = {
   '.NOT.': '!',
   '.ISNULL': 'ISNULL',
 };
-
-function unquote(text: string): string {
-  return text.length >= 2 ? text.slice(1, -1) : text;
-}
 
 /** ANTLR visitor producing JSON-serializable expression nodes. */
 export class ExpressionAstBuilder extends PegaExprVisitor<AstResult> {
@@ -130,11 +127,11 @@ export class ExpressionAstBuilder extends PegaExprVisitor<AstResult> {
   };
   visitStringConst = (ctx: StringConstContext): AstResult => {
     const raw = ctx.STRING().getText();
-    return Constant(ConstantType.STRING, unquote(raw), raw);
+    return Constant(ConstantType.STRING, unquoteString(raw), raw);
   };
   visitCharConst = (ctx: CharConstContext): AstResult => {
     const raw = ctx.CHAR().getText();
-    return Constant(ConstantType.CHAR, unquote(raw), raw);
+    return Constant(ConstantType.CHAR, unquoteString(raw), raw);
   };
   visitTrueConst = (_ctx: TrueConstContext): AstResult => Constant(ConstantType.TRUE, true, 'true');
   visitFalseConst = (_ctx: FalseConstContext): AstResult => Constant(ConstantType.FALSE, false, 'false');

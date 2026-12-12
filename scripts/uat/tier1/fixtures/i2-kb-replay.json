@@ -1,0 +1,62 @@
+{
+  "_comment": "SA4E-445 Vòng-2 — replay I2 3 lớp (c1 multi-line / c2 KB-ID mismatch / c3 droppedVerified). Nội dung trích NGUYÊN VĂN từ phiên thật 6b8fcb54 (worker-findings-index.json + findings/*.md + final report của coordinator).",
+  "rows": [
+    {
+      "tab8": "bb258a8e",
+      "entry": {
+        "kbId": 653153,
+        "role": "dev-agent",
+        "scope": "dev-agent → backend/src/modules/pega/semantic/analyzer-flow.ts",
+        "round": 1,
+        "verifier": false,
+        "chars": 1265,
+        "declaredCount": 1,
+        "verified": false,
+        "systemCheck": "[SYSTEM-CHECK UNVERIFIED — not found: shape.py]"
+      },
+      "findingText": "FINDING: backend/src/modules/pega/semantic/analyzer-flow.ts:89 — Splitting condition text by whitespace then taking parts[0] as field and parts[1] as operator produces semantically wrong parsing for any Pega decision-table condition (e.g., \"status eq ACTIVE\" → field=\"status\", operator=\"eq\", value=\"ACTIVE\"); conditions like \"a eq b c\" would mis-split operator/value; root cause is naive whitespace split with no token-boundary awareness.\n\nDECISION: backend/src/modules/pega/semantic/analyzer-flow.ts:88-94 — The if(condText) guard correctly handles empty conditions; the split-based operator extraction is a logic bug but the overall decision-row handling is otherwise sound (no crashes on missing rows/empty strings).\n\nDECISION: backend/src/modules/pega/semantic/analyzer-flow.ts:42 — The `shape.pyClassName !== className` check for data-flow is a legit guard, not a bug.\n\nDECISION: backend/src/modules/pega/semantic/analyzer-flow.ts:51-55 — The Start/End route detection using indexOf/lastIndexOf with nullish guard is correct.\n\nDECISION: backend/src/modules/pega/semantic/analyzer-flow.ts:72-138 — analyzeDecision has no async, no resource handling, no race; only concern is the operator-split above.\n\nFINDINGS: 1\n[SYSTEM-CHECK UNVERIFIED — not found: shape.py]",
+      "brief": "",
+      "scopeId": "semantic",
+      "declared": 1
+    },
+    {
+      "tab8": "d51f19f9",
+      "entry": {
+        "kbId": 653237,
+        "role": "dev-agent",
+        "scope": "analyzer-declare.ts REVIEW",
+        "round": 1,
+        "verifier": false,
+        "chars": 1585,
+        "declaredCount": 1,
+        "verified": true
+      },
+      "findingText": "FINAL REPORT\n\nI analyzed analyzer-declare.ts (92 lines), its helpers (analyzer-utils.ts), and the dispatcher (PegaSemanticAnalyzer.ts).\n\nFINDING: backend/src/modules/pega/semantic/analyzer-declare.ts:24-27 — duplicate/redundant data-flow entry: line 24 pushes one entry per extracted input, then line 26 pushes a SECOND entry that repeats the SAME transform/output but lists ALL inputs joined, producing a duplicate data-flow record (double counting a declared variable's flow) whenever there is ≥1 input.\nDECISION: backend/src/modules/pega/semantic/analyzer-declare.ts:24-27 — BUG — the aggregate push on line 26 is redundant with the per-input push on line 24 and inflates dataFlow with a duplicate entry.\n\nFILES READ: backend/src/modules/pega/semantic/analyzer-declare.ts, backend/src/modules/pega/semantic/analyzer-utils.ts, backend/src/modules/pega/semantic/PegaSemanticAnalyzer.ts\nFILES NOT FULLY READ: backend/src/modules/pega/semantic/types.ts (only referenced, not read this session — marked unverified if cited).\n\nFINDINGS: 1",
+      "brief": "",
+      "scopeId": "semantic",
+      "declared": 1
+    },
+    {
+      "tab8": "c50aaf8f",
+      "entry": {
+        "kbId": 653113,
+        "role": "qa-agent",
+        "scope": "qa-agent → e2e/src/screenplay/tasks",
+        "round": 1,
+        "verifier": false,
+        "chars": 1501,
+        "declaredCount": 5,
+        "verified": true
+      },
+      "findingText": "FINAL REPORT — qa-agent (scope: e2e/src/screenplay/tasks)\n\nFINDINGS (verified by reading the 5 scope files this session):\n1. e2e/src/screenplay/tasks/OpenChatPanel.ts:20 — symptom: `OpenChatPanel` is a Task wrapping a single Interaction with no assertion; DECISION: correct Screenplay design (Task = Action, not a vacuous test).\n2. e2e/src/screenplay/tasks/OpenEditor.ts:27 — symptom: same pattern (Task = Action) with no inline assertion; DECISION: correct design, but QA gap.\n3. e2e/src/screenplay/tasks/OpenWorkspace.ts:6 — symptom: `OpenWorkspace` = single `WaitUntilWorkbenchReady` with no negative/failed-readiness path; DECISION: untested branch.\n4. e2e/src/screenplay/tasks/RunCommand.ts:9 — symptom: `ExecuteWorkbenchCommand(command)` has no validation of the `command` argument; DECISION: missing input guard.\n5. e2e/src/screenplay/tasks/SendChatMessage.ts:26 — symptom: `getWebviewByTitle` uses a loose `/sdlc/i` regex and no verification that the webview actually responded; DECISION: brittle/tautological assertion risk.\n\nFINDINGS: 5",
+      "brief": "",
+      "scopeId": "tasks",
+      "declared": 5
+    }
+  ],
+  "reports": {
+    "kbIdMismatch": "**[#653113] [CONFIRMED] `SendChatMessage` — assertion chát là tautological → có thể \"thành công giả\"**\n- **File:** `e2e/src/screenplay/tasks/SendChatMessage.ts` (dòng ~26)\n- **Triệu chứng:** `getWebviewByTitle` dùng regex lỏng lẻo `/sdlc/i`.\n\n## ❌ REFUTED (1)\n**[#653153] [REFUTED] `getPegaExpression` — parser không hỗ trợ unary `-`/`!`**\n\n## Đã verify (không phải finding)\n- #653237 — đã verify ở host, không phải finding cuối.",
+    "droppedVerified": "**[#653113] [CONFIRMED] `SendChatMessage` — assertion chát là tautological → có thể \"thành công giả\"**\n- **File:** `e2e/src/screenplay/tasks/SendChatMessage.ts` (dòng ~26)\n- **Triệu chứng:** `getWebviewByTitle` dùng regex lỏng lẻo `/sdlc/i`.\n\n## ❌ REFUTED (1)\n**[#653153] [REFUTED] `analyzer-flow.ts` — đã refute ở vòng verify**",
+    "complete": "**[#653113] [CONFIRMED] `SendChatMessage` — assertion chát là tautological → có thể \"thành công giả\"**\n- **File:** `e2e/src/screenplay/tasks/SendChatMessage.ts` (dòng ~26)\n- **Triệu chứng:** `getWebviewByTitle` dùng regex lỏng lẻo `/sdlc/i`.\n\n## ✅ CONFIRMED (2)\n**[#653237] [CONFIRMED] `analyzer-declare.ts` — data-flow entry bị nhân đôi**\n- **File:** `backend/src/modules/pega/semantic/analyzer-declare.ts:24-27`"
+  }
+}

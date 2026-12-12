@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { batchEvict, EVICTION_AGE_WEIGHT, EVICTION_REFERENCE_CREDIT, evictionScore, tombstoneTokens, type HistoryMessage } from '../eviction.js';
+import { batchEvict, historyMessageFromToolResult, EVICTION_AGE_WEIGHT, EVICTION_REFERENCE_CREDIT, evictionScore, tombstoneTokens, type HistoryMessage } from '../eviction.js';
 import { parseScratchpad, referencedEvidenceIds, renderScratchpad } from '../scratchpad.js';
 import { estimateTokens } from '../../agent-tools/tool-context.js';
 
@@ -55,18 +55,18 @@ describe('SA4E-428 scratchpad + eviction under budget pressure', () => {
     // budget 1000 → trigger > 750, drain to ≤ 700
     const messages = [
       toolMessage('tc-old-big', 4000, 5), // 1000 tok, score 2000 → evicted first
-      toolMessage('ch-keep', 2400, 4), // 600 tok but referenced by scratchpad
+      // 600 tok, built through the REAL mapping: ToolResult.evidenceIds → message.evidenceIds
+      historyMessageFromToolResult('call-keep', { dsl: 'x'.repeat(2400), evidenceIds: ['abc'] }, 4),
       toolMessage('tc-mid', 1200, 2), // 300 tok, score 700
       toolMessage('tc-fresh', 320, 0), // 80 tok, score 80
     ];
-    messages[1].toolCallId = 'abc'; // matches evidence:abc exemption
     const exempt = referencedEvidenceIds(SCRATCHPAD);
     const result = batchEvict(messages, { tokenBudget: 1000, exemptEvidenceIds: exempt });
 
     expect(result.batchTriggered).toBe(true);
     expect(result.evictedToolCallIds[0]).toBe('tc-old-big'); // highest score first
-    expect(result.exemptedToolCallIds).toContain('abc');
-    expect(result.evictedToolCallIds).not.toContain('abc'); // referenced → never evicted
+    expect(result.exemptedToolCallIds).toContain('call-keep');
+    expect(result.evictedToolCallIds).not.toContain('call-keep'); // evidence:abc referenced → never evicted
     expect(result.tokensAfter).toBeLessThanOrEqual(700); // target reached
     expect(result.tokensAfter).toBeLessThan(result.tokensBefore);
     // tombstone preserves every evicted tool_call_id in place
@@ -77,11 +77,24 @@ describe('SA4E-428 scratchpad + eviction under budget pressure', () => {
       expect(estimateTokens(row.content)).toBe(tombstoneTokens(id));
     }
     // the exempt row is byte-identical to the input
-    expect(result.messages.find((m) => m.toolCallId === 'abc')).toMatchObject({ content: messages[1].content });
+    expect(result.messages.find((m) => m.toolCallId === 'call-keep')).toMatchObject({ content: messages[1].content });
+  });
+
+  it('shared tool_call_id (assistant call + tool result) and non-tool roles: only the tool result is tombstoned', () => {
+    const messages: HistoryMessage[] = [
+      { toolCallId: 'tc-9', role: 'user', content: 'u'.repeat(2000), ageTurns: 9 },
+      { toolCallId: 'tc-9', role: 'assistant', content: 'a'.repeat(2000), ageTurns: 9 },
+      historyMessageFromToolResult('tc-9', { dsl: 'x'.repeat(2000), evidenceIds: ['zzz'] }, 9),
+    ];
+    const result = batchEvict(messages, { tokenBudget: 700, exemptEvidenceIds: referencedEvidenceIds(SCRATCHPAD) });
+    expect(result.messages[0].evicted).toBeUndefined();
+    expect(result.messages[1].evicted).toBeUndefined();
+    expect(result.messages[2].evicted).toBe(true);
+    expect(result.messages[2].toolCallId).toBe('tc-9');
   });
 
   it('no pressure → no eviction even with a scratchpad exemption set', () => {
-    const messages = [toolMessage('abc', 40, 1), toolMessage('t2', 40, 0)];
+    const messages = [toolMessage('call-keep', 40, 1, { evidenceIds: ['abc'] }), toolMessage('t2', 40, 0)];
     const result = batchEvict(messages, { tokenBudget: 1000, exemptEvidenceIds: referencedEvidenceIds(SCRATCHPAD) });
     expect(result.batchTriggered).toBe(false);
     expect(result.evictedToolCallIds).toEqual([]);

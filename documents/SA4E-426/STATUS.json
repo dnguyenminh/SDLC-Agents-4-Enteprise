@@ -29,5 +29,16 @@
     "http_400_envelope": "pass - middleware test 400/200"
   },
   "regression": "463 files / 3660 tests pass (+2 skipped)",
-  "evidence": ["backend/src/engine/api/__tests__/pinned-snapshot-guard.test.ts"]
+  "evidence": [
+    "backend/src/engine/api/__tests__/pinned-snapshot-guard.test.ts"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

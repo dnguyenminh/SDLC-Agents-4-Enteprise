@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { verifyAccessJwt } from '../admin/db/jwt.js';
 import { HeuristicIntentClassifier } from '../rag/query-router.js';
 import { SemanticCache } from '../rag/semantic-cache.js';
 import { AsyncQueueMock } from '../rag/async-queue.js';
@@ -15,10 +16,24 @@ const ingestSchema = z.object({
   doc_id: z.string().uuid().optional()
 });
 
-function jwtStub(c:any){
-  const h=c.req.header('authorization')||'';
-  if(!h.startsWith('Bearer ')) return c.json({error:'ERR_AUTH'},401);
-  // stub validation
+/** 401 response for a missing or invalid bearer token. */
+function unauthorized(c: any) {
+  return c.json({ error: 'ERR_AUTH' }, 401);
+}
+
+/**
+ * Verify the bearer credential with the backend's real JWT verifier
+ * (admin/db/jwt.ts): signature, expiry and the mandatory sub/sid claims are
+ * all checked. A token that merely looks like "Bearer <something>" is
+ * rejected. Returns null when the request may proceed, else the 401 response.
+ */
+function requireAccessJwt(c: any) {
+  const header = c.req.header('authorization') || '';
+  if (!header.startsWith('Bearer ')) return unauthorized(c);
+  const token = header.slice('Bearer '.length).trim();
+  if (!token) return unauthorized(c);
+  const result = verifyAccessJwt(token);
+  if (!result.ok) return unauthorized(c);
   return null;
 }
 
@@ -30,7 +45,7 @@ export function createRagRoutes(){
   const builder=new SummaryTreeBuilder();
 
   app.post('/api/rag/query', async c=>{
-    const auth=jwtStub(c); if(auth) return auth;
+    const auth=requireAccessJwt(c); if(auth) return auth;
     const body=await c.req.json().catch(()=>null);
     const parsed=querySchema.safeParse(body);
     if(!parsed.success) return c.json({error:'ERR_VALIDATION'},400);
@@ -46,7 +61,7 @@ export function createRagRoutes(){
   });
 
   app.post('/api/rag/ingest', async c=>{
-    const auth=jwtStub(c); if(auth) return auth;
+    const auth=requireAccessJwt(c); if(auth) return auth;
     const body=await c.req.json().catch(()=>null);
     const parsed=ingestSchema.safeParse(body);
     if(!parsed.success) return c.json({error:'ERR_VALIDATION'},400);

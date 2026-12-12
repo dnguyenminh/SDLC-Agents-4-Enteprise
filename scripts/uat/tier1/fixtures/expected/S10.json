@@ -1,0 +1,15 @@
+{
+  "id": "S10",
+  "name": "thiếu coordTabId",
+  "exitCode": 1,
+  "stderrMode": "error1",
+  "stderrContains": [
+    "ERROR: Usage: node scripts/uat-scorecard.mjs"
+  ],
+  "stdoutContains": [],
+  "fieldValues": {},
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": false
+}

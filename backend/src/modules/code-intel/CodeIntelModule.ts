@@ -12,7 +12,9 @@ import { DatabaseManager } from '../../engine/db/database-manager.js';
 import { IndexingEngine } from '../../engine/indexer/indexing-engine.js';
 import { QueryLayer } from '../../engine/query/query-layer.js';
 import { loadConfig } from '../../engine/config.js';
+import { getEngineWorkspacePath } from '../../config/index.js';
 import { resolveEngineAdapter } from '../../database/factory/resolveEngineAdapter.js';
+import { ensureEngineV6Pg } from '../../database/schema-registry/ensure-engine-v6-pg.js';
 import { CODE_INTEL_TOOL_DEFINITIONS, dispatchCodeIntelTool } from '../../engine/tools/register-tools.js';
 import { withErrorHandling, withTextResult } from '../../tool-router/ToolHandlerDecorators.js';
 import { OnboardingService } from './onboarding/OnboardingService.js';
@@ -20,12 +22,13 @@ import { OnboardingToolHandler } from './onboarding/OnboardingToolHandler.js';
 import { ONBOARDING_TOOL_DEFINITIONS } from './onboarding/definitions.js';
 import { getSharedPathResolver } from '../../shared/path-resolver-provider.js';
 import type { MultiWorktreePathResolver } from '../../shared/multi-worktree-path-resolver.js';
-// SA4E-420 — 4 core agent tools (search_symbols, get_file_skeleton, read_code_block, query_call_graph)
+// SA4E-420 — core agent tools (search_symbols, get_file_skeleton, query_call_graph). SA4E-445: read_code_block is client-side (extension).
 import { SnapshotRetrievalService } from '../../engine/retrieval/snapshot-retrieval.js';
 import { CoreAgentTools } from '../../engine/agent-tools/core-tools.js';
 import { CORE_AGENT_TOOL_DEFINITIONS } from '../../engine/agent-tools/mcp-tool-definitions.js';
 import { createCoreAgentToolHandlers } from '../../engine/agent-tools/mcp-tool-handlers.js';
-import { createWorkspaceSourceLoader, unavailableQueryEmbedder } from '../../engine/agent-tools/workspace-source-loader.js';
+import { createWorkspaceSourceLoader } from '../../engine/agent-tools/workspace-source-loader.js';
+import { createEngineEmbedder } from '../../engine/chunking/async-embedder.js';
 
 export class CodeIntelModule implements IModule {
   readonly name = 'codeIntel';
@@ -53,7 +56,10 @@ export class CodeIntelModule implements IModule {
     this.logger.info('Initializing code intelligence module');
     try {
       const config = loadConfig();
-      this.workspace = config.workspace;
+      // SA4E-445: the ENGINE workspace is the REPO ROOT (the code being indexed),
+      // not the backend package. Otherwise `backend/src/...` resolves to
+      // `backend/backend/src/...` → PATH_OUTSIDE_WORKSPACE (SYMLINK_ESCAPE).
+      this.workspace = getEngineWorkspacePath();
       // SA4E-394 — BR-13: shared resolver created once per process (index.ts
       // installs it at boot; this is a no-op getter in production).
       this.pathResolver = getSharedPathResolver(this.logger);
@@ -61,11 +67,13 @@ export class CodeIntelModule implements IModule {
       // Resolve adapter — only opens SQLite file when engine is sqlite
       this.adapter = await resolveEngineAdapter(config.dataDir, config.dbPath);
 
-      // For SQLite: also initialize DatabaseManager (runs schema migrations, WAL mode, etc.)
-      // For PostgreSQL: schema is managed via scripts/run-migrations.ts
+      // For SQLite: initialize DatabaseManager (runs V1..V8 migrations).
+      // For PostgreSQL: ensure 16K V6/V7/V8 schema idempotently.
       if (this.adapter.getEngine() === 'sqlite') {
         this.dbManager = new DatabaseManager(config.dbPath, config.projectId);
         await this.dbManager.initialize();
+      } else if (this.adapter.getEngine() === 'postgresql') {
+        await ensureEngineV6Pg(this.adapter);
       }
 
       this.queryLayer = new QueryLayer(this.adapter);
@@ -120,11 +128,12 @@ export class CodeIntelModule implements IModule {
     return handlers;
   }
 
-  /** Wire CoreAgentTools to the shared adapter (single DB, no parallel registry). */
+  /** Wire CoreAgentTools + get_repo_map to the shared adapter & real EmbeddingService. */
   private buildCoreAgentHandlers(): Map<string, ToolHandler> {
     const retrieval = new SnapshotRetrievalService(this.adapter);
+    const embedder = createEngineEmbedder();
     const tools = new CoreAgentTools(
-      this.adapter, retrieval, unavailableQueryEmbedder, createWorkspaceSourceLoader(this.workspace),
+      this.adapter, retrieval, embedder.embedFn, createWorkspaceSourceLoader(this.workspace), () => embedder.toEmbedModel(),
     );
     return createCoreAgentToolHandlers(this.adapter, retrieval, tools);
   }

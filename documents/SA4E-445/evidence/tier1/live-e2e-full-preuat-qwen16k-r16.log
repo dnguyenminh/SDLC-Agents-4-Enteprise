@@ -1,0 +1,61 @@
+[live-e2e] mode=full coordTabId=925b6ff4-df55-43fd-8d80-f682f34d6884 model=qwen-text timeout=50min
+(node:26784) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.live-e2e.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  20:39:12
+   Duration  1355.73s (transform 4.77s, setup 0ms, import 14.63s, tests 1340.89s, environment 0ms)
+
+──────────────────────────────────────────────────────────────────────────────
+SA4E-445 SCORECARD  tag=preuat-qwen16k-r16  coord=925b6ff4-df55-43fd-8d80-f682f34d6884
+──────────────────────────────────────────────────────────────────────────────
+Thành phần            m đo        d_i      w_i*d_i
+G1                   100         0         0        
+G2                   0           100       25       
+G3                   25          66.7      13.34    
+G4                   100         0         0        
+G5                   31.4        1         0.15     
+G3  m=25  metScopes=1/4  userMetScopes=0/4
+──────────────────────────────────────────────────────────────────────────────
+Tổng thành phần: 38.49   P_hard: 20   rawH: 58.49   H(s): 58.49
+ΔH: 20.15   Khuyến nghị: ROLLBACK — ΔH = 20.15 > +2 (tệ đi)
+Bất biến: I1=OK I2=VIOLATED I3=OK
+──────────────────────────────────────────────────────────────────────────────
+Wrote C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-445\scorecards\e2e-preuat-qwen16k-r16.json
+──────────────────────────────────────────────────────────────────────────────
+SA4E-445 LIVE E2E GATE — CODE FAIL
+coordTabId=925b6ff4-df55-43fd-8d80-f682f34d6884  mode=full  scorecard=documents\SA4E-445\scorecards\e2e-preuat-qwen16k-r16.json
+──────────────────────────────────────────────────────────────────────────────
+[ANTI-CHEAT]
+  PASS  AC1 duration >= 10s — 292s
+  PASS  AC2 tokens > 0 — 540145 tokens
+  PASS  AC3 >= 2 worker transcripts of THIS run — 11 worker transcript(s)
+  PASS  AC4 coordinator transcript found — 2026-12-10T13-39-28-443Z_01a2602e-2c3a-77bf-80cc-d44cad28924e.jsonl
+[HARD GATE]
+  PASS  COORD the scorecard measured the SAME coordinator transcript — 2026-12-10T13-39-28-443Z_01a2602e-2c3a-77bf-80cc-d44cad28924e.jsonl
+  PASS  G1  G1 === 100 (delivery) — G1=100
+  PASS  G1B the coordinator report was NOT truncated (the turn produced visible text) — source=coordinator-report stop=stop chars=4925
+  PASS  I1  I1 === OK (build/test gates) — I1=OK
+  FAIL  I2  I2 === OK (no hallucination) — I2=VIOLATED
+  PASS  I3  I3 === OK (no silent death) — I3=OK
+  FAIL  HV  hardViolations === 0 — 1
+  PASS  G4  G4 >= 85% (worker reliability) — G4=100%
+  PASS  IDX the worker-findings index is readable and non-empty — 11 row(s)
+  PASS  CS  0 cold-start 400 exceed_context_size_error — 0 transcript(s)
+  PASS  KB  0 KB integrity violations (duplicate kbId / failed ingest) — 0
+  PASS  RC  0 recall failures (ignored local copy / unresolved) — 0
+  PASS  ENV 0 unrecovered env deaths — 0 (0 assistant, 0 artifact)
+[REGRESSION]
+  FAIL  DH  ΔH <= +2 — ΔH=20.15
+  PASS  G4  G4 >= 85% OR drop <= 10 points — G4=100% (prev 91%, drop -9)
+──────────────────────────────────────────────────────────────────────────────
+H(s)=58.49  ΔH=20.15  G1=100  G4=100
+──────────────────────────────────────────────────────────────────────────────
+FAIL: the Pre-UAT gate rejected the run (exit=1 — 1=CODE FAIL, 2=ENV INVALID)

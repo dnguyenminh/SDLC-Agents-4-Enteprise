@@ -1,0 +1,84 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > A-D: report r17 THẬT — I2 sạch sau sanitize, không fabricated, không note
+  c1 BEFORE sanitize : count=1 ["CONFIRMED mà không có trích dẫn file:line"]
+  c1 AFTER  sanitize : count=1
+  downgraded=0 · note in-band=false · fabricated=false
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > E: idempotent (chạy lần 2 không đổi 1 byte)
+  idempotent=true · downgraded 1=0 2=0
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > F: CONTROL — shape có neo citation GIỮ [CONFIRMED] (không trung hòa oan)
+  REAL_FENCED: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+  REAL_URL: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+  REAL_MARKED: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+  REAL_REGEX: giữ [CONFIRMED]=true · downgraded=0 · c1=0
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > G: thứ tự pass còn đúng — scope-pass vẫn chạy (MIXED_SCOPE bị hạ, downgraded > 0)
+  MIXED_SCOPE: downgraded=2 · c1=0
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > H: PROSE_SCOPE — shape "heading không citation" giờ thỏa I2 (downgraded vẫn 0)
+  PROSE_SCOPE: c1=1 · downgraded=0 · UNVERIFIED=false
+
+stdout | ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > I: ABSENCE — không có verdict ⇒ không đổi (control tuyệt đối)
+  ABSENCE: byte-identical=true · downgraded=0
+
+ × ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > A-D: report r17 THẬT — I2 sạch sau sanitize, không fabricated, không note 347ms
+   → expected 1 to be +0 // Object.is equality
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > E: idempotent (chạy lần 2 không đổi 1 byte) 26ms
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > F: CONTROL — shape có neo citation GIỮ [CONFIRMED] (không trung hòa oan) 9ms
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > G: thứ tự pass còn đúng — scope-pass vẫn chạy (MIXED_SCOPE bị hạ, downgraded > 0) 5ms
+ × ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > H: PROSE_SCOPE — shape "heading không citation" giờ thỏa I2 (downgraded vẫn 0) 1ms
+   → expected 1 to be +0 // Object.is equality
+ ✓ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > I: ABSENCE — không có verdict ⇒ không đổi (control tuyệt đối) 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > A-D: report r17 THẬT — I2 sạch sau sanitize, không fabricated, không note
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts:61:25
+     59|
+     60|     expect(before.count).toBeGreaterThan(0);   // report THẬT đang vi …
+     61|     expect(after.count).toBe(0);               // HỢP ĐỒNG: sau saniti…
+       |                         ^
+     62|     expect(out.downgraded).toBe(0);            // KHÔNG tăng bộ đếm (n…
+     63|     expect(out.text).not.toContain(NOTE);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts > SM verify — vòng 3: luật UNANCHORED VERDICT (lớp I2 c1) > H: PROSE_SCOPE — shape "heading không citation" giờ thỏa I2 (downgraded vẫn 0)
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ ../documents/SA4E-445/evidence/tier1/c1-fix-verification.probe.test.ts:99:55
+     97|     const out = sanitizeReport(textOf(PROSE_SCOPE), REPO);
+     98|     console.log(`  PROSE_SCOPE: c1=${checkHallucinations(out.text, REP…
+     99|     expect(checkHallucinations(out.text, REPO).count).toBe(0);
+       |                                                       ^
+    100|     expect(out.downgraded).toBe(0);
+    101|     expect(out.text).not.toContain(NOTE);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  14:09:02
+   Duration  2.63s (transform 857ms, setup 0ms, import 2.11s, tests 390ms, environment 0ms)
+

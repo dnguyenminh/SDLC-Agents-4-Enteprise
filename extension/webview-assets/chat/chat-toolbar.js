@@ -22,12 +22,12 @@
 
   // === Cancel / Stop ===
   cancelBtn.addEventListener("click", function () {
-    vscode.postMessage({ type: "chat:cancelStream" });
+    vscode.postMessage({ type: "chat:cancelStream", tabId: S.activeTabId });
     S.setWorking(false);
   });
 
   stopBtn.addEventListener("click", function () {
-    vscode.postMessage({ type: "chat:cancelStream" });
+    vscode.postMessage({ type: "chat:cancelStream", tabId: S.activeTabId });
     S.setWorking(false);
   });
 

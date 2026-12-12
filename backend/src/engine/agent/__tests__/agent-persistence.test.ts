@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { applyMigrationV6 } from '../../db/migration-v6.js';
+import { applyMigrationV8 } from '../../db/migration-v8.js';
 import { AgentPersistenceService } from '../agent-persistence.js';
 import { AgentEventLog } from '../agent-event-log.js';
 
@@ -24,6 +25,7 @@ describe('SA4E-416 agent persistence', () => {
        INSERT INTO schema_version (version) VALUES (5);`,
     );
     await applyMigrationV6(adapter as any);
+  await applyMigrationV8(adapter as any);
     adapter.exec(`
       INSERT INTO repository (id, project_id, origin_url, display_name) VALUES ('r1', '${P}', 'https://x.git', 'repo');
       INSERT INTO git_commit (id, project_id, repository_id, commit_sha) VALUES ('c1', '${P}', 'r1', 'sha-1');

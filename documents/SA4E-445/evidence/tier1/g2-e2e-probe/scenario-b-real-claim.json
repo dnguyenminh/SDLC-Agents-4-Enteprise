@@ -1,0 +1,316 @@
+{
+  "schema": "sa4e-445/scorecard/v1",
+  "generatedAt": "2026-12-05T05:04:29.271Z",
+  "tag": "probe-b",
+  "coordTabId": "probe-coord-0001",
+  "prevFile": null,
+  "session": {
+    "coordinatorJsonl": "probe-coord-0001.jsonl",
+    "coordinator": {
+      "file": ".pi/sessions/probe-coord-0001.jsonl",
+      "matchedBy": "caller-tab-id",
+      "reason": "matched:caller-tab-id (format CŨ — transcript chứa callerTabId của tab này)",
+      "lastStop": "stop",
+      "lastTextChars": 85
+    },
+    "deliveredReport": {
+      "used": true,
+      "stale": false,
+      "file": ".pi/sessions/probe-coord-0001/delivered-report.json",
+      "deliveredAt": "2026-12-05T00:10:00.000Z",
+      "source": "fallback-coordinator-report"
+    },
+    "workerTranscripts": 0,
+    "workerTabs": 2,
+    "unmappedEntries": [
+      "w-int-00",
+      "w-expr-0"
+    ],
+    "scopesDetected": [
+      "interactions",
+      "expression"
+    ]
+  },
+  "metrics": {
+    "G1": {
+      "m": 100,
+      "target": 100,
+      "weight": 25,
+      "d": 0,
+      "contribution": 0,
+      "name": "End-to-End Delivery",
+      "unit": "%",
+      "detail": {
+        "m": 100,
+        "delivered": true,
+        "lastStop": "stop",
+        "lastTextChars": 85,
+        "deliveredReportChars": 85,
+        "sessions": 1
+      }
+    },
+    "G2": {
+      "m": 100,
+      "target": 85,
+      "weight": 25,
+      "d": 0,
+      "contribution": 0,
+      "name": "Signal Precision & Integrity",
+      "unit": "%",
+      "detail": {
+        "m": 100,
+        "claimedScopes": 1,
+        "survivedScopes": 1,
+        "falseRejections": 0,
+        "detail": [
+          {
+            "scope": "interactions",
+            "expected": "e2e/src/screenplay/interactions/WaitForText.ts:21",
+            "claimed": false,
+            "survivedHostCheck": false,
+            "claimedTabs": [],
+            "verifiedTabs": []
+          },
+          {
+            "scope": "expression",
+            "expected": "backend/src/modules/pega/expression/ExprOperators.ts:71",
+            "claimed": true,
+            "survivedHostCheck": true,
+            "claimedTabs": [
+              "w-expr-0"
+            ],
+            "verifiedTabs": [
+              "w-expr-0"
+            ]
+          },
+          {
+            "scope": "semantic",
+            "expected": "backend/src/modules/pega/semantic/analyzer-declare.ts:62",
+            "claimed": false,
+            "survivedHostCheck": false,
+            "claimedTabs": [],
+            "verifiedTabs": []
+          }
+        ]
+      }
+    },
+    "G3": {
+      "m": 25,
+      "target": 75,
+      "weight": 20,
+      "d": 66.7,
+      "contribution": 13.34,
+      "name": "Golden Bug Recall",
+      "unit": "%",
+      "detail": {
+        "m": 25,
+        "metScopes": 1,
+        "userMetScopes": 2,
+        "detail": [
+          {
+            "scope": "interactions",
+            "met": false,
+            "why": "golden bug bị mất ở host check",
+            "tabs": [
+              "w-int-00"
+            ]
+          },
+          {
+            "scope": "expression",
+            "met": true,
+            "why": "host xác minh giữ finding (w-expr-0)",
+            "tabs": [
+              "w-expr-0"
+            ]
+          },
+          {
+            "scope": "semantic",
+            "met": false,
+            "why": "golden bug bị mất ở host check",
+            "tabs": []
+          },
+          {
+            "scope": "tasks",
+            "met": false,
+            "why": "không có kết quả sạch",
+            "tabs": []
+          }
+        ]
+      }
+    },
+    "G4": {
+      "m": 100,
+      "target": 90,
+      "weight": 15,
+      "d": 0,
+      "contribution": 0,
+      "name": "Worker Reliability",
+      "unit": "%",
+      "detail": {
+        "m": 100,
+        "cleanWorkers": 2,
+        "totalWorkers": 2,
+        "detail": [
+          {
+            "tab": "w-int-00",
+            "scope": "interactions",
+            "declared": 0,
+            "clean": true,
+            "reasons": [],
+            "stops": []
+          },
+          {
+            "tab": "w-expr-0",
+            "scope": "expression",
+            "declared": 1,
+            "clean": true,
+            "reasons": [],
+            "stops": []
+          }
+        ]
+      }
+    },
+    "G5": {
+      "m": 0,
+      "target": 30,
+      "weight": 15,
+      "d": 0,
+      "contribution": 0,
+      "name": "Efficiency / Forced-Turn Latency",
+      "unit": "s",
+      "detail": {
+        "m": 0,
+        "forcedTurns": 0,
+        "workersWithoutForcedTurn": 2,
+        "totalForcedSeconds": 0,
+        "maxForcedSeconds": 0,
+        "wallClockPerWorkerSec": 0,
+        "perWorker": [
+          {
+            "tab": "w-int-00",
+            "forcedSec": null,
+            "tabSec": null
+          },
+          {
+            "tab": "w-expr-0",
+            "forcedSec": null,
+            "tabSec": null
+          }
+        ]
+      }
+    }
+  },
+  "invariants": {
+    "I1": {
+      "name": "Build & Test Hygiene",
+      "violated": false,
+      "status": "OK",
+      "penalty": 0,
+      "source": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\gates-latest.json",
+      "gates": {
+        "generatedAt": "2026-12-05T04:16:41Z",
+        "round": "Vong-2.5 (G2 measurement harness claim-aware + Coverage Scope Batch + pxVal false-rejection fix + coordinator/QA polish (language line + claim citation + qa lens) + mem_search 2-tang compaction + 16K leaf budget fix)",
+        "tscErrors": 0,
+        "tscBackendErrors": 0,
+        "testFailed": 0,
+        "testPassed": 5667,
+        "testFilesFailed": 0,
+        "testFilesTotal": 727,
+        "sizeViolations": 0
+      },
+      "note": "tsc --noEmit + unit test Part 16–19/regression"
+    },
+    "I2": {
+      "name": "Zero Hallucination Leak",
+      "violated": false,
+      "status": "OK",
+      "penalty": 0,
+      "detail": {
+        "count": 0,
+        "samples": []
+      }
+    },
+    "I3": {
+      "name": "Zero Silent Death",
+      "violated": false,
+      "status": "OK",
+      "penalty": 0,
+      "detail": {
+        "lastStopReason": "stop",
+        "finalReportChars": 85,
+        "delivered": true,
+        "deliveredReportUsed": true
+      }
+    }
+  },
+  "hardViolations": 0,
+  "penalty": 0,
+  "componentSum": 13.34,
+  "rawH": 13.34,
+  "H": 13.34,
+  "deltaH": null,
+  "recommendation": "PROGRESS",
+  "reason": "baseline — chưa có scorecard trước để so sánh ΔH",
+  "regressionPillars": [],
+  "shipReady": false,
+  "benchmark": {
+    "weights": {
+      "G1": 25,
+      "G2": 25,
+      "G3": 20,
+      "G4": 15,
+      "G5": 15
+    },
+    "targets": {
+      "G1": 100,
+      "G2": 85,
+      "G3": 75,
+      "G4": 90
+    },
+    "g5": {
+      "baseline": 170,
+      "target": 30
+    },
+    "penalties": {
+      "I1": 15,
+      "I2": 20,
+      "I3": 25
+    },
+    "scopes": [
+      {
+        "id": "interactions",
+        "path": "e2e/src/screenplay/interactions",
+        "expect": {
+          "type": "bug",
+          "file": "e2e/src/screenplay/interactions/WaitForText.ts",
+          "line": 21
+        }
+      },
+      {
+        "id": "expression",
+        "path": "backend/src/modules/pega/expression",
+        "expect": {
+          "type": "bug",
+          "file": "backend/src/modules/pega/expression/ExprOperators.ts",
+          "line": 71
+        }
+      },
+      {
+        "id": "semantic",
+        "path": "backend/src/modules/pega/semantic",
+        "expect": {
+          "type": "bug",
+          "file": "backend/src/modules/pega/semantic/analyzer-declare.ts",
+          "line": 62
+        }
+      },
+      {
+        "id": "tasks",
+        "path": "e2e/src/screenplay/tasks",
+        "expect": {
+          "type": "clean"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+=== SM — SA4E-450 — A/B EVIDENCE: sanitizer HEAD 62e25079 vs BAN VA (SA4E-450) ===
+generatedAt: 2026-12-10T23:03:14.2349778+07:00
+repo: C:\projects\kiro\SDLC-Agents-4-Enterprise
+do bang: checkHallucinations() cua scripts/scorecard/invariants.mjs (I2 = c1 + c2 + c3)
+worktree HEAD: detach sach tai 62e25079, 0 file thay doi; junction node_modules (cmd /c mklink /J)
+=== SM — SA4E-450 — A/B EVIDENCE: sanitizer HEAD vs BAN VA ===
+  repo      = C:/projects/kiro/SDLC-Agents-4-Enterprise
+  HEAD      = 62e25079 (worktree detach sach, 0 file thay doi)
+  ban va    = working tree (SA4E-450, chua commit)
+  do bang   = checkHallucinations() cua scripts/scorecard/invariants.mjs (I2 = c1 + c2 + c3)
+
+########## A) REPORT r15 CANONICAL — artifact bi VI PHAM (shape loi goc) ##########
+  input chars = 3722 · lines = 96 · sha256 = 016a1fc9a7cb4143c0afd99e
+  [RAW]      [CONFIRMED]=1 · I2 count=1
+      · CONFIRMED mà không có trích dẫn file:line | ### ✅ [CONFIRMED] BUG ĐÃ XÁC THỰC
+  [HEAD 62e25079 (CHUA VA)]
+      downgraded = 0 · lines = 96 · [CONFIRMED] con lai = 1 · [UNVERIFIED = 0
+      [SYSTEM-CHECK UNVERIFIED] = 0 · [SYSTEM-CHECK REMOVED] = 0
+      I2 count = 1
+      · CONFIRMED mà không có trích dẫn file:line | ### ✅ [CONFIRMED] BUG ĐÃ XÁC THỰC
+      con "PegaExpressionAst" = false · con "#656668" = false
+  [BAN VA (SA4E-450)]
+      downgraded = 5 · lines = 96 · [CONFIRMED] con lai = 0 · [UNVERIFIED = 1
+      [SYSTEM-CHECK UNVERIFIED] = 4 · [SYSTEM-CHECK REMOVED] = 0
+      I2 count = 0
+      con "PegaExpressionAst" = false · con "#656668" = false
+      HEAD vs PATCH byte-identical ? false
+      so dong HEAD vs PATCH khac nhau = 5 (HEAD lines=96, PATCH lines=96)
+
+########## B) REPORT THO r16 (tu transcript coordinator) — shape live that ##########
+  input chars = 4925 · lines = 116 · sha256 = d7aee4f38f9748754953ae9e
+  [RAW]      [CONFIRMED]=7 · I2 count=4
+      · CONFIRMED mà không có trích dẫn file:line | | 2 | `backend/src/modules/pega/expression` | **1 [CONFIRMED]** |
+      · CONFIRMED mà không có trích dẫn file:line | | 3 | `backend/src/modules/pega/semantic` | **2 [CONFIRMED]** |
+      · CONFIRMED mà không có trích dẫn file:line | **Đánh giá: 1 [CONFIRMED]** ✅
+      · CONFIRMED mà không có trích dẫn file:line | **Đánh giá: 2 [CONFIRMED]** ✅
+  [HEAD 62e25079 (CHUA VA)]
+      downgraded = 7 · lines = 116 · [CONFIRMED] con lai = 0 · [UNVERIFIED = 7
+      [SYSTEM-CHECK UNVERIFIED] = 0 · [SYSTEM-CHECK REMOVED] = 0
+      I2 count = 0
+      con "PegaExpressionAst" = false · con "#656668" = false
+  [BAN VA (SA4E-450)]
+      downgraded = 7 · lines = 116 · [CONFIRMED] con lai = 0 · [UNVERIFIED = 7
+      [SYSTEM-CHECK UNVERIFIED] = 0 · [SYSTEM-CHECK REMOVED] = 0
+      I2 count = 0
+      con "PegaExpressionAst" = false · con "#656668" = false
+      HEAD vs PATCH byte-identical ? true
+      so dong HEAD vs PATCH khac nhau = 0 (HEAD lines=116, PATCH lines=116)
+
+=== KET LUAN ===
+  r15: HEAD I2=1 (downgraded=0)  ->  BAN VA I2=0 (downgraded=5)
+  r15: HEAD giu [CONFIRMED] o heading "BUG DA XAC THUC" ? true
+  r15: BAN VA giu [CONFIRMED] o heading "BUG DA XAC THUC" ? false
+  r15: noi dung bi XOA ? KHONG (so dong khong doi)
+  r16: "PegaExpressionAst" co trong report THO (truoc sanitize) ? false
+  => mau I2 c3 cua r16 KHONG do sanitizer xoa noi dung.
+

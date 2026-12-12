@@ -5,8 +5,6 @@
  * injected mock gateway. All state dies with the host (BR-12).
  */
 import { ToolApprovalGate } from '../../chat/engine/ToolApprovalGate.js';
-import { createPeerTurnApprovalHandler } from './approval.js';
-import { PEER_APPROVAL_TIMEOUT_MS } from './constants.js';
 import { PeerBus } from './bus.js';
 import { dispatchPeerTurn } from './dispatch.js';
 import { AntiLoopGuards } from './guards.js';
@@ -14,20 +12,18 @@ import { PeerRegistry } from './registry.js';
 import { sessionHostGateway, resetSessionHostGatewayContext, setSessionHostGatewayContext } from './session-gateway.js';
 import { PeerTaskManager } from './task-manager.js';
 import { PeerThreadStore } from './threads.js';
-import type { PeerInboundEvent, PeerProviderContext, PeerRegistryRegistration, PeerSessionGateway, PeerToolApprovalHandler, PeerToolApprovalRequest, PeerTurnSettledEvent } from './types.js';
+import { wireCoordinatorGate } from './coordinator-gate-wiring.js';
+import { PeerApprovalWiring } from './runtime-bootstrap.js';
+import type { PeerRuntime, PeerRuntimeParts } from './runtime-types.js';
+import type { PeerTabManager } from './tab-types.js';
+import type { PeerThinkingLiveEvent } from './models/peer-thinking-event.js';
+import type { PeerInboundEvent, PeerProgressEvent, PeerProviderContext, PeerRegistryRegistration, PeerReplyEnvelopeEvent, PeerSessionGateway, PeerToolApprovalHandler, PeerToolApprovalRequest, PeerToolLiveEvent, PeerTurnSettledEvent } from './types.js';
+import type { PeerContextEvent } from './types-events.js';
 
-export interface PeerRuntime {
-  bus: PeerBus;
-  registry: PeerRegistry;
-  guards: AntiLoopGuards;
-  threads: PeerThreadStore;
-  tasks: PeerTaskManager;
-  /** S-02: runtime-owned gate — the webview resolves peer approvals here. */
-  approvalGate: ToolApprovalGate;
-  dispose(): void;
-}
+export type { PeerRuntime } from './runtime-types.js';
 
 let runtime: PeerRuntime | undefined;
+let peerTabManagerInstance: PeerTabManager | undefined;
 
 /**
  * SA4E-391 multimodal: per-tab "images attached to the CURRENT user turn".
@@ -53,22 +49,30 @@ export function getCurrentTurnImages(tabId: string): import('../session-host/typ
 /** Idempotent accessor — initializes with the real session-host gateway. */
 export function initPeerRuntime(gateway: PeerSessionGateway = sessionHostGateway): PeerRuntime {
   if (runtime) return runtime;
+  const approval = new PeerApprovalWiring();
+  const parts = createRuntimeParts(gateway, approval);
+  approval.attach(parts.bus);
+  const unwireGate = wireCoordinatorGate(parts.registry); // SA4E-445 coordinator gate
+  parts.bus.on('peer:deregistered', (e: { tabId: string }) => approval.rejectForTab(e.tabId));
+  runtime = {
+    ...parts,
+    approvalGate: approval.approvalGate,
+    tabManager: peerTabManagerInstance,
+    dispose: () => {
+      unwireGate();
+      parts.bus.dispose();
+      approval.approvalGate.dispose();
+    },
+  };
+  return runtime;
+}
+
+/** Build the runtime collaborators (registry, guards, threads, tasks, bus). */
+function createRuntimeParts(gateway: PeerSessionGateway, approval: PeerApprovalWiring): PeerRuntimeParts {
   const registry = new PeerRegistry();
   const guards = new AntiLoopGuards();
   const threads = new PeerThreadStore();
   const tasks = new PeerTaskManager();
-  // S-02 (d): 30s auto-deny (was 120s silent stall) — bounded pending window,
-  // the webview sets the label from the forwarded event so the user is never
-  // left with an invisible approval. Fail-closed on timeout stays as designed.
-  const approvalGate = new ToolApprovalGate({ timeoutMs: PEER_APPROVAL_TIMEOUT_MS });
-  let busRef: PeerBus | undefined;
-  const approval = createPeerTurnApprovalHandler(approvalGate, (req) => {
-    busRef?.emit('peer:approval-pending', {
-      tabId: req.tabId,
-      toolName: req.toolName,
-      toolUseId: req.toolUseId,
-    });
-  });
   const bus: PeerBus = new PeerBus({
     registry,
     guards,
@@ -76,22 +80,19 @@ export function initPeerRuntime(gateway: PeerSessionGateway = sessionHostGateway
     threads,
     gateway,
     dispatch: (tabId: string): Promise<void> => dispatchPeerTurn(bus, tabId),
-    approval,
+    approval: approval.approval,
   });
-  busRef = bus;
-  runtime = {
-    bus,
-    registry,
-    guards,
-    threads,
-    tasks,
-    approvalGate,
-    dispose: () => {
-      bus.dispose();
-      approvalGate.dispose();
-    },
-  };
-  return runtime;
+  return { bus, registry, guards, threads, tasks };
+}
+
+/** Accessor / Mutator for the global PeerTabManager (wired to ConversationManager). */
+export function setPeerTabManager(tabManager: PeerTabManager | undefined): void {
+  peerTabManagerInstance = tabManager;
+  if (runtime) runtime.tabManager = tabManager;
+}
+
+export function getPeerTabManager(): PeerTabManager | undefined {
+  return peerTabManagerInstance ?? runtime?.tabManager;
 }
 
 /** Test/diagnostic + wiring accessor — the live runtime or not-initialized. */
@@ -142,6 +143,40 @@ export function onPeerTurnSettled(listener: (event: PeerTurnSettledEvent) => voi
   return () => bus.off('peer:turn-settled', listener);
 }
 
+/** UI-bridge subscription to `peer:progress` (background/headless worker status notifications). */
+export function onPeerProgress(listener: (event: PeerProgressEvent) => void): () => void {
+  const bus = initPeerRuntime().bus;
+  bus.on('peer:progress', listener);
+  return () => bus.off('peer:progress', listener);
+}
+
+/** A4: UI-bridge subscription to `peer:thinking-live` (worker reasoning → tab transcript). */
+export function onPeerThinkingLive(listener: (event: PeerThinkingLiveEvent) => void): () => void {
+  const bus = initPeerRuntime().bus;
+  bus.on('peer:thinking-live', listener);
+  return () => bus.off('peer:thinking-live', listener);
+}
+/** SA4E-445: UI-bridge subscription to `peer:tool-live` (worker tool activity → tab transcript). */
+export function onPeerToolLive(listener: (event: PeerToolLiveEvent) => void): () => void {
+  const bus = initPeerRuntime().bus;
+  bus.on('peer:tool-live', listener);
+  return () => bus.off('peer:tool-live', listener);
+}
+
+/** SA4E-445 FIX: UI-bridge subscription to `peer:context` (the WORKER tab gauge). */
+export function onPeerContext(listener: (event: PeerContextEvent) => void): () => void {
+  const bus = initPeerRuntime().bus;
+  bus.on('peer:context', listener);
+  return () => bus.off('peer:context', listener);
+}
+
+/** SA4E-445 Z5: UI-bridge subscription to `peer:reply-envelope` (the inbound claim-check envelope). */
+export function onPeerReplyEnvelope(listener: (event: PeerReplyEnvelopeEvent) => void): () => void {
+  const bus = initPeerRuntime().bus;
+  bus.on('peer:reply-envelope', listener);
+  return () => bus.off('peer:reply-envelope', listener);
+}
+
 /** Registers a tab's identity + session-creation inputs (idempotent, I-1). */
 export function ensurePeerRuntimeForTab(
   meta: PeerRegistryRegistration & { tabId: string },
@@ -157,5 +192,6 @@ export function ensurePeerRuntimeForTab(
 export function resetPeerRuntime(): void {
   runtime?.dispose();
   runtime = undefined;
+  peerTabManagerInstance = undefined;
   resetSessionHostGatewayContext();
 }

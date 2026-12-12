@@ -1,0 +1,12 @@
+scripts/scorecard/session.mjs
+scripts/scorecard/metrics.mjs
+scripts/scorecard/claim.mjs
+scripts/uat/tier1/g2-measurement-check.cjs
+scripts/uat/tier1/g2-measurement-fixtures.cjs
+scripts/uat/tier1/g2-regression-proof.cjs
+scripts/uat/tier1/verify-tier1-files.ps1
+documents/SA4E-445/evidence/tier1/g2-e2e-probe.cjs
+documents/SA4E-445/evidence/tier1/ac-check-vong25.cjs
+documents/SA4E-445/evidence/tier1/ac-check-vong25-lens-mem.cjs
+documents/SA4E-445/evidence/tier1/append-runlog-128.cjs
+documents/SA4E-445/evidence/tier1/append-runlog-129.cjs

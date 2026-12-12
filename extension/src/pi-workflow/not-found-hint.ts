@@ -9,6 +9,7 @@
 import type { AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
 import { getWorkspaceLayoutText } from './workspace-info-tool.js';
 import { suggestExistingPaths } from './path-suggestion.js';
+import { formatListing, listNearestExistingDir } from './parent-dir-listing.js';
 
 export const NOT_FOUND_PATTERNS = /ENOENT|no such file|not found|does not exist|ENOTDIR|EISDIR/i;
 const FILE_NOT_DIR_PATTERNS = /not a directory|illegal operation on a directory/i;
@@ -38,8 +39,10 @@ export function buildNotFoundHint(workspaceRoot: string, message: string): strin
     suggestions.length > 0
       ? `\nDid you mean (existing paths, best match first):\n${suggestions.map((s) => `- ${s}`).join('\n')}\n`
       : '\n';
+  const listing = missing ? `${formatListing(listNearestExistingDir(workspaceRoot, missing))}\n` : '';
   return (
     `${message}\n\n[HINT] That path does not exist.${didYouMean}` +
+    listing +
     `${getWorkspaceLayoutText(workspaceRoot)}\n` +
     `Re-list the PARENT folder and copy exact names — never guess deeper nested paths.`
   );

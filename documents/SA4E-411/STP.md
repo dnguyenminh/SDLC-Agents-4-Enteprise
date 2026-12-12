@@ -382,15 +382,15 @@ New → Open → In Progress → Fixed → Ready for Retest → Verified → Clo
 | Gate | Command | Scope | Threshold | Blocking |
 |------|---------|-------|-----------|----------|
 | Build | `npm run build` | root (backend + extension) | exit 0 | Yes |
-| Unit Test | `npm test` | root | exit 0 (backend 500f/3825p/19s; ext 443f/3469p/6s) | Yes |
-| AC Suite | `npm run test:ac` | backend (16) + extension (1) | < 10s, exit 0 | Yes |
-| Token/Eviction | `npm run test:token` | backend (1) + extension (1) | pass | Yes |
-| Regression | `npm run test:regression` | backend 11f/63t + ext 20f/155t | pass | Yes |
+| Unit Test | `npm test` | root | exit 0 (backend 531f/4160p/21s; ext 466f/3654p/2s, 2026-11-17) | Yes |
+| AC Suite | `npm run test:ac` | backend (17) + extension (2) | < 10s, exit 0 | Yes |
+| Token/Eviction | `npm run test:token` | backend (5) + extension (9) | pass | Yes |
+| Regression | `npm run test:regression` | backend 13f/98t (96p+2s) + ext 20f/155t | pass | Yes |
 
 ### 10.2 Gate Enforcement
 
 - All gates run in CI on every PR and merge to main
-- `npm run test:ac` must complete < 10s (measured 1.6–1.7s backend + ~0.5s extension)
+- `npm run test:ac` must complete < 10s (re-measured 2026-11-17: vitest 1.7–1.8s backend + ~0.4s extension; wall clock 3.4s warm)
 - `npm run test:token` validates tier budgets, escalation order, role-scope, tool cap
 - `npm run test:regression` composes: SM E2E, F12, SA4E-155 enrichment, context budget, F2 indexer, F4 context, role boundaries
 

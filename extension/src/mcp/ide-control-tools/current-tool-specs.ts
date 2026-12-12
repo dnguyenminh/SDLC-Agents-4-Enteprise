@@ -6,6 +6,7 @@
  */
 import * as path from "path";
 import * as os from "os";
+import * as vscode from "vscode";
 import type { IdeToolSpec } from "./types";
 
 export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
@@ -14,12 +15,11 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
     description:
       "Execute a VSCode command by ID in the current IDE instance (no restart needed).",
     handler: async (_, args) => {
-      const vscode = require("vscode");
       const commandId = String(args.commandId ?? "");
       if (!commandId) throw new Error("commandId is required");
       const cmdArgs = Array.isArray(args.args) ? args.args : [];
-      await vscode.commands.executeCommand(commandId, ...cmdArgs);
-      return { executed: true, commandId };
+      const result = await vscode.commands.executeCommand(commandId, ...cmdArgs);
+      return result !== undefined ? { executed: true, commandId, result } : { executed: true, commandId };
     },
     inputSchema: {
       type: "object",
@@ -35,7 +35,6 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
     description:
       "Open a file in the editor of the current IDE instance.",
     handler: async (_, a) => {
-      const vscode = require("vscode");
       const filePath = String(a.path ?? "");
       if (!filePath) throw new Error("path is required");
       const uri = vscode.Uri.file(filePath);
@@ -55,7 +54,6 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
     name: "ide_current_getActiveTab",
     description: "Get the title and path of the currently active editor tab.",
     handler: async () => {
-      const vscode = require("vscode");
       const editor = vscode.window.activeTextEditor;
       if (!editor) return { activeTab: null };
       return {
@@ -70,7 +68,6 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
     name: "ide_current_getWorkspace",
     description: "Get the workspace folders of the current IDE instance.",
     handler: async () => {
-      const vscode = require("vscode");
       const folders = vscode.workspace.workspaceFolders ?? [];
       return folders.map((f: any) => ({ name: f.name, uri: f.uri.fsPath }));
     },
@@ -80,7 +77,6 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
     name: "ide_current_getSelection",
     description: "Get the current text selection in the active editor.",
     handler: async () => {
-      const vscode = require("vscode");
       const editor = vscode.window.activeTextEditor;
       if (!editor) return { selection: null };
       const sel = editor.selection;
@@ -96,9 +92,8 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
   {
     name: "ide_current_getSelectionText",
     description: "Get the selected text in the active editor (alias for ide_current_getSelection).",
-    handler: async (_, args) => {
+    handler: async (_, _args) => {
       // alias
-      const vscode = require("vscode");
       const editor = vscode.window.activeTextEditor;
       if (!editor) return { text: "" };
       return { text: editor.document.getText(editor.selection) };
@@ -110,13 +105,12 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
     description:
       "Run a VSCode task by name.",
     handler: async (_, args) => {
-      const vscode = require("vscode");
       const taskName = String(args.taskName ?? "");
       if (!taskName) throw new Error("taskName is required");
       const tasks = await vscode.tasks.fetchTasks();
       const task = tasks.find((t: any) => t.name === taskName);
       if (!task) throw new Error(`Task "${taskName}" not found`);
-      const execution = await vscode.tasks.executeTask(task);
+      await vscode.tasks.executeTask(task);
       return { started: true, taskName };
     },
     inputSchema: {
@@ -135,14 +129,19 @@ export const CURRENT_IDE_TOOL_SPECS: IdeToolSpec[] = [
 ];
 
 /**
- * OS-level screenshot of the current IDE window. Kept byte-identical to the
- * original inline handler — including its unused locals (execFileSync,
- * outPath, ps, spawnSync, r) and the per-branch re-computed timestamped
- * file paths (multiple Date.now() calls are intentional, do not clean up).
+ * OS-level screenshot of the current IDE window.
+ * BUG-UAT-15521-SHOT (found during 1.55.21 UAT):
+ *  - The Windows branch used to run a DPI-unaware PowerShell, so
+ *    Screen.PrimaryScreen.Bounds reported scaled logical units and
+ *    CopyFromScreen clipped the bottom/right of the physical screen —
+ *    exactly where the IDE status bar and notification toasts render.
+ *    SetProcessDPIAware is now called first so Bounds/CopyFromScreen work
+ *    in physical pixels and the full screen is captured.
+ *  - The old code evaluated Date.now() three times (unused command string,
+ *    saved file name, returned path), so the returned path never matched
+ *    the saved file. A single outPath is now shared by both.
  */
 async function captureOsScreenshot(): Promise<unknown> {
-  const { execFileSync } = require("child_process");
-  const outPath = path.join(os.tmpdir(), `ide-screenshot-${Date.now()}.png`);
   if (process.platform === "win32") {
     return captureWindowsScreenshot();
   } else if (process.platform === "darwin") {
@@ -153,11 +152,25 @@ async function captureOsScreenshot(): Promise<unknown> {
 }
 
 function captureWindowsScreenshot(): { path: string } {
-  // PowerShell screenshot (full screen)
-  const ps = `Add-Type -AssemblyName System.Windows.Forms; $bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height); $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0,0,0,0,$bmp.Size); $bmp.Save('${path.join(os.tmpdir(), `ide-screenshot-${Date.now()}.png`)}'); $bmp.Dispose(); $g.Dispose()`;
+  const outPath = path.join(os.tmpdir(), `ide-screenshot-${Date.now()}.png`);
+  const ps = [
+    "Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public sealed class DpiFix { [DllImport(\"user32.dll\")] public static extern bool SetProcessDPIAware(); }'",
+    "[DpiFix]::SetProcessDPIAware() | Out-Null",
+    "Add-Type -AssemblyName System.Windows.Forms",
+    "Add-Type -AssemblyName System.Drawing",
+    "$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds",
+    "$bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)",
+    "$g = [System.Drawing.Graphics]::FromImage($bmp)",
+    "$g.CopyFromScreen(0,0,0,0,$bmp.Size)",
+    `$bmp.Save('${outPath}')`,
+    "$bmp.Dispose(); $g.Dispose()",
+  ].join("; ");
   const { spawnSync } = require("child_process");
-  const r = require("child_process").spawnSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms; $bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height); $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0,0,0,0,$bmp.Size); $bmp.Save('${path.join(os.tmpdir(), `ide-screenshot-${Date.now()}.png`)}'); $bmp.Dispose(); $g.Dispose()`], { encoding: "utf-8", timeout: 30000 });
-  return { path: path.join(os.tmpdir(), `ide-screenshot-${Date.now()}.png`) };
+  const r = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf-8", timeout: 30000 });
+  if (r.error || (typeof r.status === "number" && r.status !== 0)) {
+    throw new Error(`ide_current_screenshot failed: ${(r.error && r.error.message) || (r.stderr || "").slice(0, 200)}`);
+  }
+  return { path: outPath };
 }
 
 function captureMacScreenshot(): { path: string } {

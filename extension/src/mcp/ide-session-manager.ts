@@ -22,6 +22,7 @@ import {
   validatePort,
   validateTimeoutSeconds,
 } from "./ide-launch-helpers";
+import { buildCleanSpawnEnv, buildLaunchArgs, findMatchingFrame } from "./ide-cdp-helpers";
 
 // Error type extracted to ide-launch-helpers.ts (BR-18) — re-exported so
 // public symbols stay at this path.
@@ -54,6 +55,7 @@ export class IdeSessionManager {
     userDataDir?: string,
     remoteDebuggingPort?: number,
     timeoutSeconds?: number,
+    workspacePath?: string,
   ): Promise<IdeSession> {
     const binary = resolveBinary(ide, ideBinaryPath);
     const profileDir =
@@ -69,18 +71,10 @@ export class IdeSessionManager {
 
     const timeoutSec = validateTimeoutSeconds(timeoutSeconds);
     const timeoutMs = timeoutSec * 1000;
-
-    const debuggingPortArg = remoteDebuggingPort !== undefined
-      ? remoteDebuggingPort
-      : 0;
-
-    const child = spawn(binary, [
-      `--remote-debugging-port=${debuggingPortArg}`,
-      `--remote-debugging-address=127.0.0.1`,
-      `--user-data-dir=${profileDir}`,
-      "--no-first-run",
-      "--disable-gpu",
-    ], { detached: false, stdio: "ignore" });
+    const debuggingPortArg = remoteDebuggingPort !== undefined ? remoteDebuggingPort : 0;
+    const args = buildLaunchArgs(debuggingPortArg, profileDir, workspacePath);
+    const spawnEnv = buildCleanSpawnEnv(process.env);
+    const child = spawn(binary, args, { detached: false, stdio: "ignore", env: spawnEnv });
 
     try {
       const port = await waitForDevtoolsPort(profileDir, {
@@ -148,8 +142,12 @@ export class IdeSessionManager {
     return page.screenshot({ encoding: "base64" });
   }
 
-  async evaluate(sessionId: string, script: string): Promise<unknown> {
+  async evaluate(sessionId: string, script: string, frameUrlPattern?: string): Promise<unknown> {
     const page = await this.getWorkbenchPage(sessionId);
+    if (typeof frameUrlPattern === "string" && frameUrlPattern.trim()) {
+      const targetFrame = findMatchingFrame(page, frameUrlPattern.trim());
+      return targetFrame.evaluate(script);
+    }
     return page.evaluate(script);
   }
 

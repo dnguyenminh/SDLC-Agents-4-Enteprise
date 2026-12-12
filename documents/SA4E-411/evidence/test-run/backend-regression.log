@@ -1,0 +1,108 @@
+npm notice run sdlc-agent-4-enterprise-server@1.55.21 test:regression
+npm notice run vitest run src/engine/regression src/engine/db/__tests__/migration-v7.test.ts
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+(node:36004) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":30,"time":1794868267137,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267162,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267178,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267191,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267199,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267206,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267213,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267221,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267227,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267236,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267241,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267246,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267250,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267256,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267263,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267269,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267275,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267280,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267288,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267294,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267300,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267306,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267312,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267321,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267325,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267331,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267339,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267346,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868267182,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267184,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267252,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267258,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267265,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267271,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267277,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267282,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267291,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267296,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267302,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267309,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267316,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267327,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267334,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267342,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868267348,"pid":36004,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+(node:55836) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":50,"time":1794868268009,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1794868268014,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":30,"time":1794868268041,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1794868268048,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868268051,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868268054,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1794868268055,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1794868268071,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1794868268094,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1794868268109,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1794868268125,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1794868268015,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1794868268015,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1794868268025,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1794868268026,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1794868268026,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1794868268026,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1794868268026,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1794868268027,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1794868268034,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1794868268071,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1794868268072,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1794868268072,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1794868268076,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1794868268076,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1794868268077,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1794868268077,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1794868268077,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1794868268077,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1794868268081,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1794868268109,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1794868268109,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1794868268109,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1794868268113,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1794868268113,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1794868268113,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1794868268113,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1794868268113,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1794868268113,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1794868268116,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":30,"time":1794868268088,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868268121,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868268083,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1794868268118,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1794868268090,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868268123,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1794868268094,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868268125,"pid":55836,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  05:31:06
+   Duration  1.54s (transform 238ms, setup 36ms, import 732ms, tests 429ms, environment 0ms)
+

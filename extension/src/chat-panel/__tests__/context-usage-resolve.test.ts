@@ -9,8 +9,14 @@ import type { PiWorkflowAdapter } from "../../pi-workflow";
 import {
   resolveMaxTokensFromEngine,
   resolveMaxTokens,
+  countMcpToolTokens,
+  ensureMcpToolTokens,
+  finishSavedStateUsage,
+  BASELINE_MCP_TOOL_CHARS,
+  BASELINE_MCP_TOOL_TOKENS,
   type ContextUsageDeps,
 } from "../chat-panel-provider/context-usage";
+import { ContextUsageTracker } from "../context-usage-tracker";
 import { CountedFlags } from "../chat-panel-provider/counted-flags";
 
 function engineOf(stub: Partial<PiWorkflowAdapter>): PiWorkflowAdapter {
@@ -26,6 +32,18 @@ function depsFrom(e: PiWorkflowAdapter): ContextUsageDeps {
     getFlags: () => new CountedFlags(),
     getCompactor: () => { throw new Error("compactor not needed by the resolver"); },
     sendToWebview: () => undefined,
+  };
+}
+
+function fullDeps(e: PiWorkflowAdapter, tracker: ContextUsageTracker, sent: any[] = []): ContextUsageDeps {
+  return {
+    getOrCreateEngine: () => e,
+    peekEngine: () => e,
+    getTabId: () => "tab-1",
+    getTracker: () => tracker,
+    getFlags: () => new CountedFlags(),
+    getCompactor: () => ({} as any),
+    sendToWebview: (msg) => { sent.push(msg); },
   };
 }
 
@@ -101,5 +119,71 @@ describe("resolveMaxTokens(deps)", () => {
   it("returns undefined when the deps engine has no window at all", () => {
     const e = engineOf({});
     expect(resolveMaxTokens(depsFrom(e))).toBeUndefined();
+  });
+});
+
+describe("MCP Tool Token Counting & Baseline Fallback", () => {
+  it("counts real tool tokens when listAvailableTools returns tools", async () => {
+    const tracker = new ContextUsageTracker(16384);
+    const engine = engineOf({
+      listAvailableTools: async () => [
+        { name: "search_symbols", description: "Search symbol definitions", inputSchema: { type: "object" } },
+      ],
+    });
+    const deps = fullDeps(engine, tracker);
+    await countMcpToolTokens(deps, "tab-1");
+    const payload = tracker.getUsagePayload("tab-1");
+    expect(payload.mcpTools.tokens).toBeGreaterThan(0);
+    expect(payload.mcpTools.tokens).not.toBe(BASELINE_MCP_TOOL_TOKENS);
+  });
+
+  it("applies baseline fallback (1,850 tokens) when listAvailableTools returns empty array", async () => {
+    const tracker = new ContextUsageTracker(16384);
+    const engine = engineOf({
+      listAvailableTools: async () => [],
+    });
+    const deps = fullDeps(engine, tracker);
+    await countMcpToolTokens(deps, "tab-1");
+    const payload = tracker.getUsagePayload("tab-1");
+    expect(payload.mcpTools.tokens).toBe(BASELINE_MCP_TOOL_TOKENS);
+    expect(payload.mcpTools.percentage).toBe(11); // 1850 / 16384 ≈ 11%
+  });
+
+  it("applies baseline fallback when listAvailableTools throws error", async () => {
+    const tracker = new ContextUsageTracker(16384);
+    const engine = engineOf({
+      listAvailableTools: async () => { throw new Error("McpBridge not ready"); },
+    });
+    const deps = fullDeps(engine, tracker);
+    await countMcpToolTokens(deps, "tab-1");
+    const payload = tracker.getUsagePayload("tab-1");
+    expect(payload.mcpTools.tokens).toBe(BASELINE_MCP_TOOL_TOKENS);
+    expect(payload.mcpTools.percentage).toBe(11);
+  });
+
+  it("ensureMcpToolTokens does not double-count if tokens already exist", () => {
+    const tracker = new ContextUsageTracker(16384);
+    tracker.addToolTokens("tab-1", "custom_tool: description {}");
+    const initialTokens = tracker.getUsagePayload("tab-1").mcpTools.tokens;
+    expect(initialTokens).toBeGreaterThan(0);
+
+    const deps = fullDeps(engineOf({}), tracker);
+    ensureMcpToolTokens(deps, "tab-1");
+    expect(tracker.getUsagePayload("tab-1").mcpTools.tokens).toBe(initialTokens);
+  });
+
+  it("finishSavedStateUsage automatically adds tool tokens if mcpTools is 0", () => {
+    const tracker = new ContextUsageTracker(16384);
+    tracker.updateFromMessages("tab-1", [{ content: "Hello" }]);
+    expect(tracker.getUsagePayload("tab-1").mcpTools.tokens).toBe(0);
+
+    const sent: any[] = [];
+    const deps = fullDeps(engineOf({}), tracker, sent);
+    finishSavedStateUsage(deps, "tab-1");
+
+    expect(tracker.getUsagePayload("tab-1").mcpTools.tokens).toBe(BASELINE_MCP_TOOL_TOKENS);
+    expect(sent.length).toBe(1);
+    expect(sent[0].type).toBe("tab:contextUpdate");
+    expect(sent[0].payload.breakdown.mcpTools).toBe(11);
   });
 });

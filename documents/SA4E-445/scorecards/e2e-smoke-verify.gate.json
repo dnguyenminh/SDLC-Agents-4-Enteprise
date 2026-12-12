@@ -1,0 +1,128 @@
+{
+  "verdict": "READY FOR USER UAT",
+  "coordTabId": "072df63b-d102-48f2-9b61-309f5d42c902",
+  "mode": "smoke",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-smoke-verify.json",
+  "H": 45,
+  "deltaH": null,
+  "G1": 100,
+  "G4": 50,
+  "matchedBy": "auto-delegation-in-run-window",
+  "tokens": 199516,
+  "durationSec": 86,
+  "workerTranscripts": 2,
+  "groups": [
+    {
+      "title": "ANTI-CHEAT",
+      "criteria": [
+        {
+          "id": "AC1",
+          "label": "duration >= 10s",
+          "pass": true,
+          "detail": "86s"
+        },
+        {
+          "id": "AC2",
+          "label": "tokens > 0",
+          "pass": true,
+          "detail": "199516 tokens"
+        },
+        {
+          "id": "AC3",
+          "label": ">= 2 worker transcripts of THIS run",
+          "pass": true,
+          "detail": "2 worker transcript(s)"
+        },
+        {
+          "id": "AC4",
+          "label": "coordinator transcript found",
+          "pass": true,
+          "detail": "2026-12-05T20-26-22-550Z_01a247e2-e7d4-7539-a9a4-5d50a424e6b9.jsonl"
+        }
+      ]
+    },
+    {
+      "title": "HARD GATE",
+      "criteria": [
+        {
+          "id": "COORD",
+          "label": "the scorecard measured the SAME coordinator transcript",
+          "pass": true,
+          "detail": "2026-12-05T20-26-22-550Z_01a247e2-e7d4-7539-a9a4-5d50a424e6b9.jsonl"
+        },
+        {
+          "id": "G1",
+          "label": "G1 === 100 (delivery)",
+          "pass": true,
+          "detail": "G1=100"
+        },
+        {
+          "id": "I1",
+          "label": "I1 === OK (build/test gates)",
+          "pass": true,
+          "detail": "I1=OK"
+        },
+        {
+          "id": "I2",
+          "label": "I2 === OK (no hallucination)",
+          "pass": true,
+          "detail": "I2=OK"
+        },
+        {
+          "id": "I3",
+          "label": "I3 === OK (no silent death)",
+          "pass": true,
+          "detail": "I3=OK"
+        },
+        {
+          "id": "HV",
+          "label": "hardViolations === 0",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "id": "IDX",
+          "label": "the worker-findings index is readable and non-empty",
+          "pass": true,
+          "detail": "2 row(s)"
+        },
+        {
+          "id": "CS",
+          "label": "0 cold-start 400 exceed_context_size_error",
+          "pass": true,
+          "detail": "0 transcript(s)"
+        },
+        {
+          "id": "KB",
+          "label": "0 KB integrity violations (duplicate kbId / failed ingest)",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "id": "RC",
+          "label": "0 recall failures (ignored local copy / unresolved)",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "id": "ENV",
+          "label": "0 unrecovered env deaths",
+          "pass": true,
+          "detail": "0 (0 assistant, 0 artifact)"
+        }
+      ]
+    },
+    {
+      "title": "REGRESSION",
+      "criteria": [
+        {
+          "id": "REG",
+          "label": "regression vs --prev (full mode only)",
+          "pass": true,
+          "detail": "SKIPPED — not applicable",
+          "skipped": true
+        }
+      ]
+    }
+  ]
+}

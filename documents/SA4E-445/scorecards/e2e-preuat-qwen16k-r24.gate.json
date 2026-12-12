@@ -1,0 +1,145 @@
+{
+  "verdict": "CODE FAIL",
+  "coordTabId": "c64dbedd-7285-475c-80e4-81c1c987fc36",
+  "mode": "full",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-preuat-qwen16k-r24.json",
+  "H": 45,
+  "deltaH": 34.84,
+  "G1": 100,
+  "G4": 93,
+  "matchedBy": "auto-delegation-in-run-window",
+  "tokens": 871259,
+  "durationSec": 322,
+  "workerTranscripts": 15,
+  "groups": [
+    {
+      "title": "ANTI-CHEAT",
+      "criteria": [
+        {
+          "id": "AC1",
+          "label": "duration >= 10s",
+          "pass": true,
+          "detail": "322s"
+        },
+        {
+          "id": "AC2",
+          "label": "tokens > 0",
+          "pass": true,
+          "detail": "871259 tokens"
+        },
+        {
+          "id": "AC3",
+          "label": ">= 2 worker transcripts of THIS run",
+          "pass": true,
+          "detail": "15 worker transcript(s)"
+        },
+        {
+          "id": "AC4",
+          "label": "coordinator transcript found",
+          "pass": true,
+          "detail": "2026-12-11T22-05-47-250Z_01a26724-1371-7773-9ef3-9dab6096a729.jsonl"
+        }
+      ]
+    },
+    {
+      "title": "HARD GATE",
+      "criteria": [
+        {
+          "id": "COORD",
+          "label": "the scorecard measured the SAME coordinator transcript",
+          "pass": true,
+          "detail": "2026-12-11T22-05-47-250Z_01a26724-1371-7773-9ef3-9dab6096a729.jsonl"
+        },
+        {
+          "id": "G1",
+          "label": "G1 === 100 (delivery)",
+          "pass": true,
+          "detail": "G1=100"
+        },
+        {
+          "id": "G1B",
+          "label": "the coordinator report was NOT truncated (the turn produced visible text)",
+          "pass": true,
+          "detail": "source=fallback-coordinator-report stop=aborted chars=0"
+        },
+        {
+          "id": "I1",
+          "label": "I1 === OK (build/test gates)",
+          "pass": true,
+          "detail": "I1=OK"
+        },
+        {
+          "id": "I2",
+          "label": "I2 === OK (no hallucination)",
+          "pass": true,
+          "detail": "I2=OK"
+        },
+        {
+          "id": "I3",
+          "label": "I3 === OK (no silent death)",
+          "pass": true,
+          "detail": "I3=OK"
+        },
+        {
+          "id": "HV",
+          "label": "hardViolations === 0",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "id": "G4",
+          "label": "G4 >= 85% (worker reliability)",
+          "pass": true,
+          "detail": "G4=93%"
+        },
+        {
+          "id": "IDX",
+          "label": "the worker-findings index is readable and non-empty",
+          "pass": true,
+          "detail": "15 row(s)"
+        },
+        {
+          "id": "CS",
+          "label": "0 cold-start 400 exceed_context_size_error",
+          "pass": true,
+          "detail": "0 transcript(s)"
+        },
+        {
+          "id": "KB",
+          "label": "0 KB integrity violations (duplicate kbId / failed ingest)",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "id": "RC",
+          "label": "0 recall failures (ignored local copy / unresolved)",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "id": "ENV",
+          "label": "0 unrecovered env deaths",
+          "pass": true,
+          "detail": "0 (0 assistant, 0 artifact)"
+        }
+      ]
+    },
+    {
+      "title": "REGRESSION",
+      "criteria": [
+        {
+          "id": "DH",
+          "label": "ΔH <= +2",
+          "pass": false,
+          "detail": "ΔH=34.84"
+        },
+        {
+          "id": "G4",
+          "label": "G4 >= 85% OR drop <= 10 points",
+          "pass": true,
+          "detail": "G4=93% (prev 69%, drop -24)"
+        }
+      ]
+    }
+  ]
+}

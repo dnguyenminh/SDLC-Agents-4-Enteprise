@@ -59,7 +59,8 @@ export function parseScratchpad(text: string): Scratchpad {
   const missing = SECTIONS.filter((s) => sectionValue(body, s) === null);
   if (missing.length > 0) throw new ScratchpadError(`missing sections: ${missing.join(', ')}`);
   const goal = sectionValue(body, 'Goal') ?? '';
-  if (goal.split(/[.!?]/).filter((s) => s.trim()).length > 1) {
+  // A sentence ends at .!? followed by whitespace/end, so "foo.ts" or "v1.2" stay one sentence.
+  if (goal.split(/[.!?]+(?:\s+|$)/).filter((s) => s.trim()).length > 1) {
     throw new ScratchpadError('Goal must be a single sentence');
   }
   return {

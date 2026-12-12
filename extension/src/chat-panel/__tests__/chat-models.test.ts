@@ -141,6 +141,28 @@ describe("fetchGatewayModels (BUG 2)", () => {
     ]);
   });
 
+  it("carries LM Studio 0.3.x max_context_length and loaded_context_length", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            data: [
+              { id: "lmstudio-loaded", object: "model", loaded_context_length: 16384 },
+              { id: "lmstudio-max", object: "model", max_context_length: 32768 },
+            ],
+          }),
+      })
+    );
+
+    const models = await fetchGatewayModels("http://127.0.0.1:1234/v1");
+    expect(models).toEqual([
+      { id: "lmstudio-loaded", name: "lmstudio-loaded", contextWindow: 16384 },
+      { id: "lmstudio-max", name: "lmstudio-max", contextWindow: 32768 },
+    ]);
+  });
+
   it("returns null when the gateway responds non-OK", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: () => Promise.resolve({}) }));
     expect(await fetchGatewayModels("http://127.0.0.1:8990/anthropic")).toBeNull();

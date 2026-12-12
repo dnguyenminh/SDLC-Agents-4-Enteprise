@@ -11,7 +11,7 @@ import type {
   SearchResult, SymbolInfo, ModuleInfo, IndexStatus, LocateRow,
 } from './query-utils.js';
 import { MODULE_COLUMNS, SYMBOL_COLUMNS, sanitizeLikeQuery } from './query-utils.js';
-import { searchCode } from './query-search.js';
+import { searchCode, findSymbolsByPathPrefix } from './query-search.js';
 
 export type {
   SearchResult, SymbolInfo, ModuleInfo, IndexStatus, LocateRow,
@@ -28,6 +28,11 @@ export class QueryLayer {
    */
   async searchCode(projectId: string | undefined, query: string, limit = 20): Promise<SearchResult[]> {
     return searchCode(this.adapter, projectId, query, limit);
+  }
+
+  /** SA4E-445 v2.11 — symbols under a module PATH prefix (NOT an FTS query). */
+  async findSymbolsByPathPrefix(projectId: string | undefined, prefix: string, limit = 50): Promise<SymbolInfo[]> {
+    return findSymbolsByPathPrefix(this.adapter, projectId, prefix, limit);
   }
 
   /** Lookup symbols by exact name or prefix, scoped to one tenant. */

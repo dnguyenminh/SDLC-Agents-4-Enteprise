@@ -1,0 +1,130 @@
+{
+  "schema": "sa4e-445-round61-coverage",
+  "tag": "preuat-qwen16k-r6",
+  "generatedAt": "2026-12-07T15:08:32.680Z",
+  "coordTabId": "b4aba449-02d9-42f8-87e6-8127ea7a8346",
+  "coordinatorMatchedBy": "auto-delegation-in-run-window",
+  "coordinatorTranscript": "2026-12-07T12-32-35-399Z_01a2507d-dc45-727c-9de8-9dcc105fb46e.jsonl",
+  "coverage": {
+    "workerCount": 11,
+    "abortedCount": 6,
+    "abortedWithForcedTurnCount": 4,
+    "abortedCoveragePct": 67,
+    "violations": [
+      {
+        "tabId": "e6cded5a-0f2b-47b1-8ff7-0458143c4067",
+        "transcript": "2026-12-07T12-33-12-946Z_01a2507e-6ef2-727c-9de8-9dd114826168.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "aborted"
+      },
+      {
+        "tabId": "8cc054a9-4c1a-4a71-8fd2-5bb95b67499c",
+        "transcript": "2026-12-07T12-36-24-263Z_01a25081-5a47-727c-9de8-9dd46f794cc0.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "aborted"
+      }
+    ],
+    "abortedRows": [
+      {
+        "tabId": "95ecb4cc-bb18-4751-a083-a484d3b39699",
+        "transcript": "2026-12-07T12-33-12-933Z_01a2507e-6ee5-727c-9de8-9dce9df895b9.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "stop",
+        "forcedTurn": true,
+        "incomplete": false
+      },
+      {
+        "tabId": "e6cded5a-0f2b-47b1-8ff7-0458143c4067",
+        "transcript": "2026-12-07T12-33-12-946Z_01a2507e-6ef2-727c-9de8-9dd114826168.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "aborted",
+        "forcedTurn": false,
+        "incomplete": true
+      },
+      {
+        "tabId": "8cc054a9-4c1a-4a71-8fd2-5bb95b67499c",
+        "transcript": "2026-12-07T12-36-24-263Z_01a25081-5a47-727c-9de8-9dd46f794cc0.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "aborted",
+        "forcedTurn": false,
+        "incomplete": true
+      },
+      {
+        "tabId": "dba9d655-2b3a-47cc-8f79-d36f9dd0ec7e",
+        "transcript": "2026-12-07T12-38-38-862Z_01a25083-680e-727c-9de8-9dd91fcd8c06.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "stop",
+        "forcedTurn": true,
+        "incomplete": false
+      },
+      {
+        "tabId": "28e7054f-5c8b-4b2b-b4bc-bcdd9f4c1fd4",
+        "transcript": "2026-12-07T12-43-11-276Z_01a25087-902c-727c-9de8-9ddef661c6ed.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "stop",
+        "forcedTurn": true,
+        "incomplete": false
+      },
+      {
+        "tabId": "27a695b3-a8ed-430d-ae4c-b228674b89ff",
+        "transcript": "2026-12-07T12-45-56-140Z_01a2508a-142c-727c-9de8-9de2e106e399.jsonl",
+        "workingStop": "aborted",
+        "lastStop": "stop",
+        "forcedTurn": true,
+        "incomplete": false
+      }
+    ]
+  },
+  "coordinatorReasoning": {
+    "assistantTurnCount": 2,
+    "thinkingCharsTotal": 4000,
+    "finalTurn": {
+      "i": 1,
+      "timestamp": "2026-12-07T12:49:06.223Z",
+      "stopReason": "stop",
+      "thinkingLevel": "off",
+      "thinkingChars": 0,
+      "textChars": 3138,
+      "reasoningTokens": 0
+    },
+    "finalTurnThinkingChars": 0,
+    "finalTurnThinkingLevel": "off",
+    "finalTurnStopReason": "stop",
+    "turnsWithReasoning": 1,
+    "maxThinkingCharsInATurn": 4000,
+    "turns": [
+      {
+        "i": 0,
+        "timestamp": "2026-12-07T12:48:26.698Z",
+        "stopReason": "aborted",
+        "thinkingLevel": "medium",
+        "thinkingChars": 4000,
+        "textChars": 0,
+        "reasoningTokens": null
+      },
+      {
+        "i": 1,
+        "timestamp": "2026-12-07T12:49:06.223Z",
+        "stopReason": "stop",
+        "thinkingLevel": "off",
+        "thinkingChars": 0,
+        "textChars": 3138,
+        "reasoningTokens": 0
+      }
+    ]
+  },
+  "thinkingLevelEvents": [
+    {
+      "timestamp": "2026-12-07T12:32:55.274Z",
+      "thinkingLevel": "medium"
+    },
+    {
+      "timestamp": "2026-12-07T12:48:28.300Z",
+      "thinkingLevel": "off"
+    },
+    {
+      "timestamp": "2026-12-07T12:49:06.315Z",
+      "thinkingLevel": "medium"
+    }
+  ]
+}

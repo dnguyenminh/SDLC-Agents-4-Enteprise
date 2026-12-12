@@ -45,17 +45,18 @@ describe('Session loadout — SA4E-367 bridge names under governance (UT-08/09/1
     }
   });
 
-  // STC: UT-09 — role filter (AC-5): BA drops code_*, QA keeps it, absent role
+  // STC: UT-09 — role filter (AC-5): DEV drops jira_* (SA4E-445 v2.7: every role now
+  // keeps code_*), QA keeps it, absent role
   // fails open (full pool — BR-07 SA4E-355 behavior preserved).
-  it('UT-09: role filter — BA drops code_search, QA keeps it, absent role keeps the full pool', () => {
+  it('UT-09: role filter — DEV drops jira_get_issue, QA keeps it, absent role keeps the full pool', () => {
     const loadoutFor = (role?: string): string[] =>
       buildSessionToolLoadout({
         role, schemaTokenCap: cap, mcpTools: nameTools([...BRIDGE_TOOL_NAMES]),
       }).loadout;
-    const ba = loadoutFor('BA');
-    expect(ba).not.toContain('code_search'); // prefix code_ ∉ ROLE_TOOL_PREFIXES.BA
-    expect(ba).toEqual(expect.arrayContaining(['jira_get_issue', 'mem_search', 'mem_ingest']));
-    expect(loadoutFor('QA')).toContain('code_search'); // ROLE_TOOL_PREFIXES.QA has code_
+    const dev = loadoutFor('DEV');
+    expect(dev).not.toContain('jira_get_issue'); // prefix jira_ ∉ ROLE_TOOL_PREFIXES.DEV
+    expect(dev).toEqual(expect.arrayContaining(['code_search', 'mem_search', 'mem_ingest']));
+    expect(loadoutFor('QA')).toContain('jira_get_issue'); // ROLE_TOOL_PREFIXES.QA has jira_
     expect(loadoutFor(undefined)).toEqual(expect.arrayContaining([...BRIDGE_TOOL_NAMES]));
   });
 
@@ -81,12 +82,12 @@ describe('Session path — SA4E-367 discovery-pair routing (AC-3/AC-5)', () => {
 
   // AC-3 wiring split: default build (no options) ⇒ dynamic set empty, so the
   // host routes discoveryTools: [] — byte-identical to today's call (W-2).
-  it('default wiring split: 4 concrete, 0 dynamic — discoveryTools stays []', () => {
+  it('default wiring split: 5 concrete, 0 dynamic — discoveryTools stays []', () => {
     const bridge = new McpBridge(runningManager());
     const built = buildMcpBridgeAgentTools(bridge); // wiring passes NO options
     const dynamic = built.map((t) => t.name).filter(isDiscoveryTool);
     const concrete = built.map((t) => t.name).filter((n) => !isDiscoveryTool(n));
-    expect(concrete.sort()).toEqual(['code_search', 'jira_get_issue', 'mem_ingest', 'mem_search']);
+    expect(concrete.sort()).toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_ingest', 'mem_search']);
     expect(dynamic).toEqual([]);
     const loadout = buildSessionToolLoadout({
       role: 'SM', schemaTokenCap: cap, discoveryTools: nameTools(dynamic), mcpTools: nameTools(concrete),
@@ -97,19 +98,19 @@ describe('Session path — SA4E-367 discovery-pair routing (AC-3/AC-5)', () => {
   // AC-5: opted-in pair via discoveryTools survives the role filter that drops
   // code_search from mcpTools (filterByRole drops prefix-less names for known
   // roles — hence the never-dropped discoveryTools routing, §3.7).
-  it("opted-in pair survives the BA role filter via discoveryTools (AC-5)", () => {
+  it("opted-in pair survives the DEV role filter via discoveryTools (AC-5)", () => {
     const bridge = new McpBridge(runningManager());
     const built = buildMcpBridgeAgentTools(bridge, { allowDynamicChaining: true });
-    expect(built).toHaveLength(6);
+    expect(built).toHaveLength(7);
     const dynamic = built.map((t) => t.name).filter(isDiscoveryTool);
     const concrete = built.map((t) => t.name).filter((n) => !isDiscoveryTool(n));
     expect(dynamic.sort()).toEqual(['execute_dynamic_tool', 'find_tools']);
     const loadout = buildSessionToolLoadout({
-      role: 'BA', schemaTokenCap: cap,
+      role: 'DEV', schemaTokenCap: cap,
       discoveryTools: nameTools(dynamic),
       mcpTools: nameTools(concrete),
     });
-    expect(loadout.loadout).not.toContain('code_search'); // BA drops code_ from mcpTools
+    expect(loadout.loadout).not.toContain('jira_get_issue'); // DEV drops jira_ from mcpTools
     for (const name of DISCOVERY_PAIR) expect(loadout.loadout).toContain(name); // pair never dropped
     expect(loadout.schemaTokens).toBeLessThanOrEqual(cap); // gate-measured (N-1)
   });

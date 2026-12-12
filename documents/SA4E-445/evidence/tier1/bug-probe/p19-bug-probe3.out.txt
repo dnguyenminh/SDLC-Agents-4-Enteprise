@@ -1,0 +1,110 @@
+===== A. COORDINATOR USER MSG #4 — FULL TEXT (6966 chars) =====
+phối hợp team review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks
+
+[AUTO-DELEGATION] Plan (already shown to the user):
+- qa-agent → e2e/src/screenplay/interactions
+- dev-agent → backend/src/modules/pega/expression/pega-expr/astBuilder.ts
+- qa-agent → backend/src/modules/pega/semantic/analyzer-activity.ts
+- qa-agent → e2e/src/screenplay/tasks
+- qa-agent → backend/src/modules/pega/expression/pega-expr/exprEmit.ts
+- dev-agent → backend/src/modules/pega/semantic/analyzer-declare.ts
+- qa-agent → backend/src/modules/pega/expression/pega-expr/generated/PegaExprLexer.d.ts
+- dev-agent → backend/src/modules/pega/semantic/analyzer-flow.ts
+
+[AUTO-DELEGATION] Divide-and-conquer: 1 round(s), 8 worker run(s).
+Session date: 2026-12-03
+
+YOU COORDINATE (small context): do NOT explore or read files yourself (ls / find / read / grep / code_search locked). (0) Prefer [HOST-VERIFIED STRUCTURED FINDINGS], else worker_findings_recall (1 q/call). (1) [CONFIRMED] ONLY with [HOST-VERIFIED] or [SYSTEM-CHECK VERIFIED]; a "not found" row = MISSING file = FALSE — REFUTE and DROP it. (2) No peer_send into a [tab:xxxxxxxx, finished] tab. (3) No verified finding → INSUFFICIENT VERIFIED DATA + UNVERIFIED / GAP; FAILED/GAP = gaps — list honestly; NEVER invent paths/lines/IDs/dates. (4) SCOPE OF A "NO RELEVANT FINDINGS" ANSWER: your question; never recalled = "NOT RECALLED" (recall: "Entry begins: …"). (5) Cite FULL relative paths, never a bare name; ROUND CONFLICT (no shared file) = CONFLICT for human investigation, never "superseded". (6) Use the SESSION DATE from the header, NEVER invent one. (7) Write the FINAL report in the EXACT language of the ORIGINAL USER REQUEST (Vietnamese if it is); tag findings [CONFIRMED]/[REFUTED]/[CORRECTED] + #id, list gaps; critical gap? spawn ONE narrow worker via peer_spawn_parallel. (8) SCOPE TABLE: COPY the ROUND scope lines; NEVER re-describe a finding; UNVERIFIED ≠ gap candidate.
+
+[SCOPE TABLE] one row per scope — scope | declared | STATUS | verified — copy verbatim. VERIFIED = a verify round ran (recall its verdict) · UNVERIFIED = findings exist, unchecked · GAP = no finding · NO FINDINGS = reviewed, nothing found.
+
+## ROUND 1 — 8 worker(s)
+- qa-agent → e2e/src/screenplay/interactions — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- dev-agent → backend/src/modules/pega/expression/pega-expr/astBuilder.ts — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- qa-agent → backend/src/modules/pega/semantic/analyzer-activity.ts — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- qa-agent → e2e/src/screenplay/tasks — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- qa-agent → backend/src/modules/pega/expression/pega-expr/exprEmit.ts — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- dev-agent → backend/src/modules/pega/semantic/analyzer-declare.ts — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- qa-agent → backend/src/modules/pega/expression/pega-expr/generated/PegaExprLexer.d.ts — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+- dev-agent → backend/src/modules/pega/semantic/analyzer-flow.ts — DEAD (attempt 1): no result
+  · The agent died — its tab is closed and its scope is free. You may RECREATE it ONCE with a narrowed scope (the death budget stops a loop).
+
+[HOST-VERIFIED STRUCTURED FINDINGS]
+- F-01 — qa-agent — e2e/src/screenplay/tasks — MEDIUM — e2e/src/screenplay/tasks/SendChatMessage.ts:26-31 — The interaction opens the chat webview (line 27) and immediately queries the textarea (`.chat-textarea`) and send button (line 30-31) with no wait for the webview content to finish rendering. This is a race condition that will intermittently throw "element not found" / fail the test even when the flow is correct, producing flaky e2e runs. — Unlike OpenWorkspace (which wraps WaitUntilWorkbenchReady), SendChatMessage performs no readiness wait after chatWebview.open(). The DOM elements inside the freshly-opened webview are queried synchronously, so the interaction is not resilient to webview load timing.
+- F-02 — qa-agent — e2e/src/screenplay/tasks — MEDIUM — e2e/src/screenplay/tasks/OpenEditor.ts:20-22 — After triggering the workbench open-file command (line 20), the interaction immediately calls setText (line 21) and confirm() (line 22) without waiting for the InputBox to render. This races against the InputBox appearing, so the e2e test intermittently fails with "no such element" even when the file-open flow works, making the test flaky. — The low-level interaction performs no readiness wait for the workbench InputBox after executeCommand, unlike the workspace-open path (WaitUntilWorkbenchReady). setText/confirm run before the InputBox is guaranteed to be present.
+- F-03 — qa-agent — e2e/src/screenplay/tasks — LOW — e2e/src/screenplay/tasks/SendChatMessage.ts:14-16 — The chat webview is located by a loose substring regex /sdlc/i (line 14) rather than an exact title match. If the workspace hosts any other webview whose title contains "sdlc" (e.g. "SDLC Docs", "SDLC Logs"), getWebviewByTitle returns the wrong webview, and the subsequent `.chat-textarea` / `.send-button` selectors (lines 15-16) may not exist there, causing a wrong-context interaction or a spurious failure. — Using a case-insensitive substring match instead of an anchored/exact title lookup makes the webview selection ambiguous when more than one "sdlc"-bearing webview is open.
+- F-04 — qa-agent — e2e/src/screenplay/tasks — LOW — e2e/src/screenplay/tasks/OpenChatPanel.ts:14-16 — After executing the openAgenticChat command (line 15), the interaction performs no confirmation that the chat panel actually appeared (no wait for the webview/panel, no assertion). Combined with the SendChatMessage race (F-01), a caller could immediately try to send a message before the panel is up, causing intermittent "panel not found" failures. — The Task is a pure action with no readiness check; unlike OpenWorkspace (WaitUntilWorkbenchReady), OpenChatPanel does not wait for the resulting panel to render before the next interaction runs.
+
+----- so dong DEAD / no result trong msg nay -----
+L13: [AUTO-DELEGATION] Divide-and-conquer: 1 round(s), 8 worker run(s).
+L16: YOU COORDINATE (small context): do NOT explore or read files yourself (ls / find / read / grep / code_search locked). (0) Prefer [HOST-VERIFIED STRUCTURED FINDINGS], else worker_findings_recall (1 q/call). (1) [CONFIRMED] ONLY with [HOST-VERIFIED] or [SYSTEM-CHECK VERIFIED]; a "not found" row = MISSING file = FALSE — REFUTE and DROP it. (2) No peer_send into a [tab:xxxxxxxx, finished] tab. (3) No verified finding → INSUFFICIENT VERIFIED DATA + UNVERIFIED / GAP; FAILED/GAP = gaps — list honestly; NEVER invent paths/lines/IDs/dates. (4) SCOPE OF A "NO RELEVANT FINDINGS" ANSWER: your question; never recalled = "NOT RECALLED" (recall: "Entry begins: …"). (5) Cite FULL relative paths, never a bare name; ROUND CONFLICT (no shared file) = CONFLICT for human investigation, never "superseded". (6) Use the SESSION DATE from the header, NEVER invent one. (7) Write the FINAL report in the EXACT language of the ORIGINAL USER REQUEST (Vietnamese if it is); tag findings [CONFIRMED]/[REFUTED]/[CORRECTED] + #id, list gaps; critical gap? spawn ONE narrow worker via peer_spawn_parallel. (8) SCOPE TABLE: COPY the ROUND scope lines; NEVER re-describe a finding; UNVERIFIED ≠ gap candidate.
+L20: ## ROUND 1 — 8 worker(s)
+L21: - qa-agent → e2e/src/screenplay/interactions — DEAD (attempt 1): no result
+L23: - dev-agent → backend/src/modules/pega/expression/pega-expr/astBuilder.ts — DEAD (attempt 1): no result
+L25: - qa-agent → backend/src/modules/pega/semantic/analyzer-activity.ts — DEAD (attempt 1): no result
+L27: - qa-agent → e2e/src/screenplay/tasks — DEAD (attempt 1): no result
+L29: - qa-agent → backend/src/modules/pega/expression/pega-expr/exprEmit.ts — DEAD (attempt 1): no result
+L31: - dev-agent → backend/src/modules/pega/semantic/analyzer-declare.ts — DEAD (attempt 1): no result
+L33: - qa-agent → backend/src/modules/pega/expression/pega-expr/generated/PegaExprLexer.d.ts — DEAD (attempt 1): no result
+L35: - dev-agent → backend/src/modules/pega/semantic/analyzer-flow.ts — DEAD (attempt 1): no result
+L39: - F-01 — qa-agent — e2e/src/screenplay/tasks — MEDIUM — e2e/src/screenplay/tasks/SendChatMessage.ts:26-31 — The interaction opens the chat webview (line 27) and immediately queries the textarea (`.chat-textarea`) and send button (line 30-31) with no wait for the webview content to finish rendering. This is a race condition that will intermittently throw "element not found" / fail the test even when the flow is correct, producing flaky e2e runs. — Unlike OpenWorkspace (which wraps WaitUntilWorkbenchReady), SendChatMessage performs no readiness wait after chatWebview.open(). The DOM elements inside the freshly-opened webview are queried synchronously, so the interaction is not resilient to webview load timing.
+L40: - F-02 — qa-agent — e2e/src/screenplay/tasks — MEDIUM — e2e/src/screenplay/tasks/OpenEditor.ts:20-22 — After triggering the workbench open-file command (line 20), the interaction immediately calls setText (line 21) and confirm() (line 22) without waiting for the InputBox to render. This races against the InputBox appearing, so the e2e test intermittently fails with "no such element" even when the file-open flow works, making the test flaky. — The low-level interaction performs no readiness wait for the workbench InputBox after executeCommand, unlike the workspace-open path (WaitUntilWorkbenchReady). setText/confirm run before the InputBox is guaranteed to be present.
+L41: - F-03 — qa-agent — e2e/src/screenplay/tasks — LOW — e2e/src/screenplay/tasks/SendChatMessage.ts:14-16 — The chat webview is located by a loose substring regex /sdlc/i (line 14) rather than an exact title match. If the workspace hosts any other webview whose title contains "sdlc" (e.g. "SDLC Docs", "SDLC Logs"), getWebviewByTitle returns the wrong webview, and the subsequent `.chat-textarea` / `.send-button` selectors (lines 15-16) may not exist there, causing a wrong-context interaction or a spurious failure. — Using a case-insensitive substring match instead of an anchored/exact title lookup makes the webview selection ambiguous when more than one "sdlc"-bearing webview is open.
+L42: - F-04 — qa-agent — e2e/src/screenplay/tasks — LOW — e2e/src/screenplay/tasks/OpenChatPanel.ts:14-16 — After executing the openAgenticChat command (line 15), the interaction performs no confirmation that the chat panel actually appeared (no wait for the webview/panel, no assertion). Combined with the SendChatMessage race (F-01), a caller could immediately try to send a message before the panel is up, causing intermittent "panel not found" failures. — The Task is a pure action with no readiness check; unlike OpenWorkspace (WaitUntilWorkbenchReady), OpenChatPanel does not wait for the resulting panel to render before the next interaction runs.
+
+===== B. SCOPE CUA 2 WORKER CHET =====
+
+--- 2026-12-03T21-00-06-844Z_01a23db5-133c-739d-8b38-a0102230a962.jsonl (len=3709) ---
+--- [DELEGATED TASK from your coordinator — execute this now] ---
+from coordinator tab: d3d9cd16-07d1-497d-9343-f9125231c3c9 | agent: /sm-agent phối hợp team r… | role: 
+taskId: t-41ab76b3-98d1-4eb2-8edd-2833f6ce5441 | sent: 2026-12-03T21:00:06.718Z
+You are a sub-agent spawned to do this. Execute it NOW using your tools, then report
+concrete findings (file:line) IN ENGLISH — your reply is an internal protocol artifact, the coordinator localises it. Do NOT stop at a plan.
+Coordinator d3d9cd16-07d1-497d-9343-f9125231c3c9: return findings in your final reply. peer_send(<id>, ...) is Accepted only while idle (if busy, self-serve or use a helper). Never ask the user.
+--- begin task ---
+phối hợp team review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks
+
+You are the dev-agent.
+
+
+MISSING 2026-12-03T21-00-06-867Z_01a23db5-1353-739d-8b38-a0102230a962.jsonl
+
+===== C. peer-worker-debug.log — cac dong 2026-12-03 20:5x-21:2x =====
+  2026-12-03T21:04:02.602Z role=dev-agent textLen=1289 toolCalls=6 stop=stop :: FINDINGS: 0 I read `backend/src/modules/pega/expression/pega-expr/astBuilder.ts` (lines 1–198) and cross-checked the constructor signatures in `backend/src/modules/pega/expression/pega-expr/nodes.ts` 
+  2026-12-03T21:07:06.093Z role=qa-agent textLen=2296 toolCalls=10 stop=stop :: FINAL REPORT CONCLUSIONS: FINDING: backend/src/modules/pega/semantic/analyzer-activity.ts:91 — For guarded steps, ConditionSummary.value is hardcoded to `true` (same at line 162); the actual when-cond
+  2026-12-03T21:09:06.719Z role=qa-agent textLen=1311 toolCalls=13 stop=stop :: --- FINDING: e2e/src/screenplay/tasks/SendChatMessage.ts:27 — the interaction opens the chat webview but immediately queries `.chat-textarea`/`.send-button` with no readiness wait, causing flaky "elem
+  2026-12-03T21:14:23.716Z role=qa-agent textLen=2456 toolCalls=9 stop=stop :: CONCLUSIONS: FINDING: backend/src/modules/pega/expression/pega-expr/exprEmit.ts:100 — `default: return ""` in `exprToString` renders any AST node whose `kind` is unhandled as an empty string, silently
+  2026-12-03T21:17:29.990Z role=qa-agent textLen=1396 toolCalls=7 stop=stop :: FINDINGS: 0 The only file within my narrow scope that I actually read with a tool this session is `backend/src/modules/pega/expression/pega-expr/generated/PegaExprLexer.d.ts` (lines 1–12). It is a 12-
+  2026-12-03T21:18:09.724Z role=dev-agent textLen=1583 toolCalls=6 stop=stop :: CONCLUSIONS: DECISION: backend/src/modules/pega/semantic/analyzer-declare.ts:11 — `className` defaults to `''` when `json.pyClassName` is undefined; harmless (field is optional in `SemanticAnalysis`),
+  2026-12-03T21:22:06.305Z role=dev-agent textLen=1450 toolCalls=5 stop=stop :: FINDINGS: 0 I read `backend/src/modules/pega/semantic/analyzer-flow.ts` (lines 1–139, full file) and cross-checked `backend/src/modules/pega/semantic/types.ts` (interface `SemanticAnalysis`, lines 33–
+
+===== D. ExprOperators.ts co ton tai? =====
+  astBuilder.ts  7752 B  199 lines
+  exprEmit.ts  4921 B  139 lines
+node:fs:624
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: EISDIR: illegal operation on a directory, read
+    at Object.readFileSync (node:fs:624:20)
+    at Object.<anonymous> (C:\Users\ASUS\AppData\Local\Temp\opencode\p19-bug-probe3.cjs:48:20)
+    at Module._compile (node:internal/modules/cjs/loader:1968:14)
+    at Object..js (node:internal/modules/cjs/loader:2108:10)
+    at Module.load (node:internal/modules/cjs/loader:1690:32)
+    at Module._load (node:internal/modules/cjs/loader:1480:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -4068,
+  code: 'EISDIR',
+  syscall: 'read'
+}
+
+Node.js v26.13.1

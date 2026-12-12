@@ -71,24 +71,49 @@ function timestamp() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
 }
 
-/** Dump Postgres with `pg_dump -Fc` and validate the PGDMP magic before writing. */
+/**
+ * Dump Postgres with `pg_dump -Fc` into the container's /tmp, `docker cp` it out,
+ * then validate the PGDMP magic on the copied file.
+ *
+ * History: this used to buffer the whole archive through spawnSync stdout with a
+ * 512 MB maxBuffer. Once sa4e_db's dump grew past 512 MB (custom-format archive
+ * reached 2.27 GB), spawnSync killed the child (status=null) and EVERY backup
+ * failed silently-by-exit-code — the 2026-12-05 incident found backend/backups
+ * empty since 2026-11-23. Dumping to a file inside the container removes the
+ * buffer ceiling entirely (INCIDENT-2026-12-05-PG-VOLUME).
+ */
 function dumpPostgres(target, outFile) {
-  const r = run(
-    'docker',
-    ['exec', target.container, 'pg_dump', '-U', target.user, '-F', 'c', target.db],
-    { maxBuffer: 512 * 1024 * 1024 },
-  );
-  if (r.status !== 0) {
-    const err = String(r.stderr ?? '').trim() || `exit code ${r.status}`;
+  const tmpInContainer = `/tmp/${path.basename(outFile)}`;
+  const dump = run('docker', [
+    'exec', target.container, 'pg_dump', '-U', target.user, '-F', 'c',
+    '-f', tmpInContainer, target.db,
+  ]);
+  if (dump.status !== 0) {
+    const err = String(dump.stderr ?? '').trim() || `exit code ${dump.status}`;
     throw new Error(`pg_dump failed for ${target.container}: ${err}`);
   }
-  const buf = r.stdout;
-  if (!Buffer.isBuffer(buf) || buf.length === 0) throw new Error('pg_dump produced no output');
-  if (buf.subarray(0, 5).toString('latin1') !== 'PGDMP') {
-    throw new Error('pg_dump output is not a valid custom-format archive (missing PGDMP magic)');
+  const cp = run('docker', ['cp', `${target.container}:${tmpInContainer}`, outFile]);
+  if (cp.status !== 0) {
+    const err = String(cp.stderr ?? '').trim() || `exit code ${cp.status}`;
+    throw new Error(`docker cp failed for ${target.container}: ${err}`);
   }
-  fs.writeFileSync(outFile, buf);
-  return buf.length;
+  const rm = run('docker', ['exec', target.container, 'rm', '-f', tmpInContainer]);
+  if (rm.status !== 0) {
+    console.warn(`[backup] WARNING — could not remove ${tmpInContainer} in ${target.container}`);
+  }
+  const size = fs.statSync(outFile).size;
+  if (size === 0) throw new Error('pg_dump produced an empty archive');
+  const fd = fs.openSync(outFile, 'r');
+  try {
+    const magic = Buffer.alloc(5);
+    fs.readSync(fd, magic, 0, 5, 0);
+    if (magic.toString('latin1') !== 'PGDMP') {
+      throw new Error('pg_dump output is not a valid custom-format archive (missing PGDMP magic)');
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return size;
 }
 
 /** Copy the SQLite db + its -wal/-shm sidecars so a restore is crash-consistent. */

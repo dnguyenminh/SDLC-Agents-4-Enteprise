@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 vi.mock('vscode', () => ({
   workspace: {
     workspaceFolders: [{ uri: { fsPath: process.cwd() } }]
@@ -8,13 +8,21 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { executeLocalTool } from '../backend-local-tools';
-import { TMP_DIR } from './backend-local-tools.fixtures';
+import { TMP_DIR, ensureTmpDir, cleanTmpDir } from './backend-local-tools.fixtures';
+
+// SA4E-445 vá 4 (P2 #3 — follow-up): the file-level cleanup (NOT a describe-level
+// one) — this file has TWO sibling suites and the second one creates the temp
+// root again, so a describe-level `afterAll` ran too early ⇒ the root leaked
+// into the repo.
+afterAll(() => {
+  cleanTmpDir();
+});
 
 describe('stream_write_file SA4E-356 envelopes (STC IT-01, IT-07, UT-14)', () => {
   // STC: IT-01 — write + append via absolute paths (handler runs in
   // cwd_fallback under vitest; workspace-relative is unit-covered).
   beforeAll(() => {
-    if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true });
+    ensureTmpDir();
   });
 
   it('INT-1: writes and appends with preserved success text', async () => {
@@ -91,7 +99,7 @@ describe('stream_write_file SA4E-356 envelopes (STC IT-01, IT-07, UT-14)', () =>
 
 describe('embed_image SA4E-356 (STC IT-02, IT-09, UT-13)', () => {
   beforeAll(() => {
-    if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true });
+    ensureTmpDir();
   });
 
   // STC: IT-02 — baseDir fix: refs resolve against dirname(RESOLVED input).
@@ -129,39 +137,8 @@ describe('embed_image SA4E-356 (STC IT-02, IT-09, UT-13)', () => {
     expect(r.content[0].text).toContain('PATH_NO_WORKSPACE:');
   });
 
-  // STC: UT-13 — per-ref containment at unit level (fail-closed skip).
-  // PROOF shape: the outside refs point at REAL files outside the root — a
-  // skip then proves containment (not a missing-file skip).
-  it('T-SEC01: outside refs are skipped verbatim, in-root refs embedded', async () => {
-    const caseDir = path.join(TMP_DIR, 'sec01');
-    const imgDir = path.join(caseDir, 'img');
-    fs.mkdirSync(imgDir, { recursive: true });
-    fs.writeFileSync(path.join(imgDir, 'a.png'), Buffer.from('inner'));
-    // Real files OUTSIDE the root (TMP_DIR): absolute + relative-escape.
-    const outsideAbs = path.join(os.tmpdir(), 'sa4e-356-sec01-outside.png');
-    fs.writeFileSync(outsideAbs, Buffer.from('outside'));
-    const escapeName = 'sa4e-356-sec01-escape.png';
-    const escapeAbs = path.join(path.dirname(TMP_DIR), escapeName);
-    fs.writeFileSync(escapeAbs, Buffer.from('escape'));
-    try {
-      const md = [
-        '![ok](./img/a.png)',
-        `![abs](${outsideAbs})`,
-        `![esc](../../${escapeName})`,
-        '![missing](./img/not-here.png)',
-      ].join('\n');
-      const { embedMarkdownImages } = await import('../backend-local-tools');
-      const { output, embedded, skipped } = embedMarkdownImages(md, caseDir, TMP_DIR);
-      expect(embedded).toBe(1);
-      expect(skipped).toBe(3);
-      expect(output).toContain(`![abs](${outsideAbs})`);
-      expect(output).toContain(`![esc](../../${escapeName})`);
-      expect(output).toContain('data:image/png;base64,');
-    } finally {
-      fs.unlinkSync(outsideAbs);
-      fs.unlinkSync(escapeAbs);
-    }
-  });
+  // STC: UT-13 (per-ref containment) moved to
+  // `backend-local-tools.containment.test.ts` (SA4E-445 vá 4 — size gate).
 
   // STC: IT-09 — same expectation at tool level with a malicious markdown.
   // Handler root here is process.cwd() (fallback; TMP_DIR sits inside it), so

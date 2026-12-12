@@ -1,0 +1,152 @@
+=== SA4E-450 SANITIZER DRIFT FAIL-SAFE mutation proof ===
+--- target: src/pi-workflow/__tests__/sa4e-450-sanitizer-drift-failsafe.test.ts ---
+--- target: src/pi-workflow/__tests__/sa4e-450-sanitizer-scope-failsafe.test.ts ---
+--- target: src/pi-workflow/__tests__/sa4e-450-uat-preflight-probe-window.test.ts ---
+--- the runs: node node_modules/vitest/vitest.mjs run --retry=0 (cwd=extension) ---
+--- the verdict is TARGET-SCOPED: the failed test must NAME the target AC ---
+--- mutations: 21 (one per rule of the fail-safe) ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-line-content.ts=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/anchor-comment-strip.ts=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/report-confirmed-pass.ts=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-line-drift.ts=F49EB68460362A9EEC965BCF289435ABE96C5FA7E2F81DEB2798F94F2D46719B ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/report-confirmed-scope.ts=1AC8493A6DAAB21BB6C3E8413461CA92E5EB65E3FF897A3FF06F0F3B445A38E4 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/report-missing-citations-pass.ts=002913B716D4B1C5CE79532EAB6F6518124E5B4AE84E6FF0F5AB80BF3E3AFADA ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-claim-ownership.ts=DDC6E9A6DF4D070CB4FBB6AF2B2EA02B4F3931AB0855B46010AE6BC6262D2123 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-claim-fallback.ts=A9126A2E9C819055154BFBB4E4D44A84D7F463D3EF8D83FD4D65604A5C7FF796 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/report-heading-claim.ts=41E03B78E4D1DEE1361CF56F89892E04C8D3A58F4E11897BE894BDDED8885BC2 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-block-split.ts=4452644C9576724A8C0F8FB4F2CE2F6218A99271149EAD69491CEE6E36ED85D9 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/source-matcher-fences.ts=258CBDE81B6BC45B13485D4E86AB31D6C692E2C236B9D0E546A4300630C8A2A8 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-claim-subject.ts=417F4662066C602A077E593834EA5693826ABCCBDFF51732F2BE84682398935C ---
+--- source SHA-256 (before): scripts/uat/live-e2e-ctx-size.mjs=2C6E3C15F39177C6C824ECA9D6AF361CDFB379101A05E49DA5D8D3F3426EF5D0 ---
+--- source SHA-256 (current, every source of the ticket) ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-line-content.ts=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-line-bounds.ts=39AE82F1CE85D08A44D86C7CBEAE24A2CE04EC2EA7F724455D276BE8CDFFDAF2 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-line-range.ts=A1A03EF20C343D4639ADE5126798530AD5FD449A5FB6426A27F5038C231BC417 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-line-drift.ts=F49EB68460362A9EEC965BCF289435ABE96C5FA7E2F81DEB2798F94F2D46719B ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-block-split.ts=4452644C9576724A8C0F8FB4F2CE2F6218A99271149EAD69491CEE6E36ED85D9 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-cite-marks.ts=E758A5918761694690ACCDC71713A4EBC01BFA9D83FEFA9CCFCF70E139A756D1 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-cite-claims.ts=716CCABDFA5EE7E583418FB8074660B1B5D022465E9514DC45387A162970109E ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-claim-ownership.ts=DDC6E9A6DF4D070CB4FBB6AF2B2EA02B4F3931AB0855B46010AE6BC6262D2123 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-claim-fallback.ts=A9126A2E9C819055154BFBB4E4D44A84D7F463D3EF8D83FD4D65604A5C7FF796 ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-claim-subject.ts=417F4662066C602A077E593834EA5693826ABCCBDFF51732F2BE84682398935C ---
+--- source SHA-256: extension/src/pi-workflow/peer/anchor-comment-strip.ts=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673 ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-confirmed-pass.ts=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96 ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-confirmed-scope.ts=1AC8493A6DAAB21BB6C3E8413461CA92E5EB65E3FF897A3FF06F0F3B445A38E4 ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-heading-claim.ts=41E03B78E4D1DEE1361CF56F89892E04C8D3A58F4E11897BE894BDDED8885BC2 ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-missing-citations-pass.ts=002913B716D4B1C5CE79532EAB6F6518124E5B4AE84E6FF0F5AB80BF3E3AFADA ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-block-verdict.ts=10D7C998C6FEE50544D552EC2B78F175D88D24C8734AADE42C49FD2212FCA62C ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-block-downgrade.ts=D625E58F526D82948B21CD56FDE17418C85A23B5CBB843FCFBFFFE201F2B057B ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-sanitize.ts=3F3CAE7F98CD34A6552CAEE9DDA13D82227DC6069C95512C06E7BB504567161D ---
+--- source SHA-256: extension/src/pi-workflow/peer/source-matcher.ts=922C4085A097D1298D43DDFBE95ABCC0AC1E2179ABDA21C2D3C173425041166F ---
+--- source SHA-256: extension/src/pi-workflow/peer/source-matcher-anchors.ts=370A249D5FD00E46C6C21101CD2B84EF54ECC0AEEF8092BBFB20197EF0E11E38 ---
+--- source SHA-256: extension/src/pi-workflow/peer/source-matcher-fences.ts=258CBDE81B6BC45B13485D4E86AB31D6C692E2C236B9D0E546A4300630C8A2A8 ---
+--- source SHA-256: scripts/uat/live-e2e-ctx-size.mjs=2C6E3C15F39177C6C824ECA9D6AF361CDFB379101A05E49DA5D8D3F3426EF5D0 ---
+--- source SHA-256: scripts/uat/live-e2e-probe.mjs=D71C511DB5A2A15B614FADAF94B12ABF3DB7C7FDE4C1802F13139EA5AED829AC ---
+--- M1 | S1 is reverted: the fenced code is no longer the evidence (the inline anchor wins) | targetAC=(AC-450-1) ---
+M1 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M1 | MUTATED=FAIL(expected) | targetAC=(AC-450-1) | failed=11 | named=yes | failedTests=(AC-450-1) the fenced code is judged alone: an inline anchor cannot cancel the drift ; (AC-450-2) the absence wording no longer suppresses a fenced drift ; (AC-450-3) every block of the confirmed scope is verified and labelled ; (AC-450-3) a drift in a sub-block downgrades the shared heading, never a sibling ; (AC-450-6) a real citation that shares the scope is never labelled ; (AC-450-7) the escape is closed: a claim that owns no anchor is never skipped in silence ; (AC-450-7e) the escape is closed: a block whose citations are all notes is never skipped ; (AC-450-1b) a blank line INSIDE the fence never cuts the evidence in two ; (AC-450-1b) an UNCLOSED fence at EOF is evidence too ; (AC-450-1b) the CONTROL: the same fence without a blank line ; (AC-450-7h) the MIRROR of the escape stays RED (the subject must be backed) | exit=1
+M1 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-line-content.ts | before=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 | after=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2
+M1 | PROVEN
+--- M2 | S1 is reverted: the trailing `// L86` marker of the worker is NOT stripped | targetAC=(AC-450-5) ---
+M2 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M2 | MUTATED=FAIL(expected) | targetAC=(AC-450-5) | failed=1 | named=yes | failedTests=(AC-450-5) a REAL finding is never downgraded | exit=1
+M2 | RESTORED=byte-exact | extension/src/pi-workflow/peer/anchor-comment-strip.ts | before=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673 | after=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673
+M2 | PROVEN
+--- M3 | S1 is reverted: the stripper is not literal-aware (the `//` of a URL is cut as a comment) | targetAC=(AC-450-5) ---
+M3 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M3 | MUTATED=FAIL(expected) | targetAC=(AC-450-5) | failed=1 | named=yes | failedTests=(AC-450-5) a REAL finding is never downgraded | exit=1
+M3 | RESTORED=byte-exact | extension/src/pi-workflow/peer/anchor-comment-strip.ts | before=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673 | after=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673
+M3 | PROVEN
+--- M4 | S2 is reverted: the ABSENCE wording switches the check off even with fenced code | targetAC=(AC-450-2) ---
+M4 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M4 | MUTATED=FAIL(expected) | targetAC=(AC-450-2) | failed=3 | named=yes | failedTests=(AC-450-2) the absence wording no longer suppresses a fenced drift ; (AC-450-3) every block of the confirmed scope is verified and labelled ; (AC-450-6) a real citation that shares the scope is never labelled | exit=1
+M4 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-line-content.ts | before=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 | after=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2
+M4 | PROVEN
+--- M5 | S2 is reverted: the ABSENCE wording is switched off entirely (it never skips the check) | targetAC=(AC-450-2) ---
+M5 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M5 | MUTATED=FAIL(expected) | targetAC=(AC-450-2) | failed=1 | named=yes | failedTests=(AC-450-2) the absence wording no longer suppresses a fenced drift | exit=1
+M5 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-line-content.ts | before=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 | after=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2
+M5 | PROVEN
+--- M6 | S3 is reverted: only the FIRST block of the confirmed scope is verified | targetAC=(AC-450-3) ---
+M6 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M6 | MUTATED=FAIL(expected) | targetAC=(AC-450-3) | failed=3 | named=yes | failedTests=(AC-450-3) every block of the confirmed scope is verified and labelled ; (AC-450-3) a drift in a sub-block downgrades the shared heading, never a sibling ; (AC-450-6) a real citation that shares the scope is never labelled | exit=1
+M6 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-confirmed-pass.ts | before=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96 | after=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96
+M6 | PROVEN
+--- M7 | S4 is reverted: the verdict-carrying ANCESTORS of a failing block are not downgraded | targetAC=(AC-450-3) ---
+M7 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M7 | MUTATED=FAIL(expected) | targetAC=(AC-450-3) | failed=1 | named=yes | failedTests=(AC-450-3) a drift in a sub-block downgrades the shared heading, never a sibling | exit=1
+M7 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-confirmed-pass.ts | before=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96 | after=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96
+M7 | PROVEN
+--- M8 | the PROXIMITY fallback is off: an anchor that exists NOWHERE falls back to the FIRST citation | targetAC=(AC-450-6) ---
+M8 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M8 | MUTATED=FAIL(expected) | targetAC=(AC-450-6) | failed=1 | named=yes | failedTests=(AC-450-6) a real citation that shares the scope is never labelled | exit=1
+M8 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-line-content.ts | before=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 | after=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2
+M8 | PROVEN
+--- M9 | the FABRICATION verdict is suppressed: a quote that exists nowhere is inconclusive | targetAC=(AC-450-1) ---
+M9 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M9 | MUTATED=FAIL(expected) | targetAC=(AC-450-1) | failed=9 | named=yes | failedTests=(AC-450-1) the fenced code is judged alone: an inline anchor cannot cancel the drift ; (AC-450-2) the absence wording no longer suppresses a fenced drift ; (AC-450-3) every block of the confirmed scope is verified and labelled ; (AC-450-3) a drift in a sub-block downgrades the shared heading, never a sibling ; (AC-450-6) a real citation that shares the scope is never labelled ; (AC-450-1) F-03 is verified too (it repeats the F-01 quote) ; (AC-450-1b) a blank line INSIDE the fence never cuts the evidence in two ; (AC-450-1b) an UNCLOSED fence at EOF is evidence too ; (AC-450-1b) the CONTROL: the same fence without a blank line | exit=1
+M9 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-line-drift.ts | before=F49EB68460362A9EEC965BCF289435ABE96C5FA7E2F81DEB2798F94F2D46719B | after=F49EB68460362A9EEC965BCF289435ABE96C5FA7E2F81DEB2798F94F2D46719B
+M9 | PROVEN
+--- M10 | S3 is weakened: the scope is not split into sub-blocks (one label for four findings) | targetAC=(AC-450-3) ---
+M10 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M10 | MUTATED=FAIL(expected) | targetAC=(AC-450-3) | failed=2 | named=yes | failedTests=(AC-450-3) every block of the confirmed scope is verified and labelled ; (AC-450-6) a real citation that shares the scope is never labelled | exit=1
+M10 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-confirmed-scope.ts | before=1AC8493A6DAAB21BB6C3E8413461CA92E5EB65E3FF897A3FF06F0F3B445A38E4 | after=1AC8493A6DAAB21BB6C3E8413461CA92E5EB65E3FF897A3FF06F0F3B445A38E4
+M10 | PROVEN
+--- M11 | the idempotency guard is removed: the canonical note is written twice | targetAC=(AC-450-4) ---
+M11 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M11 | MUTATED=FAIL(expected) | targetAC=(AC-450-4) | failed=1 | named=yes | failedTests=(AC-450-4) the sanitizer is idempotent (a second run changes nothing) | exit=1
+M11 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-missing-citations-pass.ts | before=002913B716D4B1C5CE79532EAB6F6518124E5B4AE84E6FF0F5AB80BF3E3AFADA | after=002913B716D4B1C5CE79532EAB6F6518124E5B4AE84E6FF0F5AB80BF3E3AFADA
+M11 | PROVEN
+--- M12 | the in-band note loses its bracket (the gate can no longer read it) | targetAC=(AC-450-3) ---
+M12 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M12 | MUTATED=FAIL(expected) | targetAC=(AC-450-3) | failed=6 | named=yes | failedTests=(AC-450-3) every block of the confirmed scope is verified and labelled ; (AC-450-3) a drift in a sub-block downgrades the shared heading, never a sibling ; (AC-450-6) a real citation that shares the scope is never labelled ; (AC-450-7) the escape is closed: a claim that owns no anchor is never skipped in silence ; (AC-450-7e) the escape is closed: a block whose citations are all notes is never skipped ; (AC-450-8) a heading with its own citation is verified as its own claim | exit=1
+M12 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-confirmed-pass.ts | before=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96 | after=48075C94E81A682CD75E51A29F2235B75A0D53F8D65314EEF28B9C51F1F12B96
+M12 | PROVEN
+--- M13 | S5 is reverted: the UNBACKED CLAIM rule is off (a claim that owns no anchor is skipped in silence) | targetAC=(AC-450-7) ---
+M13 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M13 | MUTATED=FAIL(expected) | targetAC=(AC-450-7) | failed=2 | named=yes | failedTests=(AC-450-7) the escape is closed: a claim that owns no anchor is never skipped in silence ; (AC-450-7h) the MIRROR of the escape stays RED (the subject must be backed) | exit=1
+M13 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-claim-ownership.ts | before=DDC6E9A6DF4D070CB4FBB6AF2B2EA02B4F3931AB0855B46010AE6BC6262D2123 | after=DDC6E9A6DF4D070CB4FBB6AF2B2EA02B4F3931AB0855B46010AE6BC6262D2123
+M13 | PROVEN
+--- M14 | the char-class fix is reverted: `endOfClass` returns the index AFTER the `]` (the closing `/` is swallowed) | targetAC=(AC-450-5) ---
+M14 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M14 | MUTATED=FAIL(expected) | targetAC=(AC-450-5) | failed=1 | named=yes | failedTests=(AC-450-5) a REAL finding is never downgraded | exit=1
+M14 | RESTORED=byte-exact | extension/src/pi-workflow/peer/anchor-comment-strip.ts | before=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673 | after=5AA9D444B67E36613F58370D35700EDEAA0A27D5307B39685107EAFB19033673
+M14 | PROVEN
+--- M15 | S6 is reverted: the FAIL-CLOSED FALLBACK is off (a block whose citations are all notes has no subject ⇒ nobody owns the anchor) | targetAC=(AC-450-7e) ---
+M15 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M15 | MUTATED=FAIL(expected) | targetAC=(AC-450-7e) | failed=1 | named=yes | failedTests=(AC-450-7e) the escape is closed: a block whose citations are all notes is never skipped | exit=1
+M15 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-claim-fallback.ts | before=A9126A2E9C819055154BFBB4E4D44A84D7F463D3EF8D83FD4D65604A5C7FF796 | after=A9126A2E9C819055154BFBB4E4D44A84D7F463D3EF8D83FD4D65604A5C7FF796
+M15 | PROVEN
+--- M16 | F1 is reverted: the heading's OWN claim is not verified (a heading that cites a real file with a WRONG range stays CONFIRMED) | targetAC=(AC-450-8) ---
+M16 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M16 | MUTATED=FAIL(expected) | targetAC=(AC-450-8) | failed=1 | named=yes | failedTests=(AC-450-8) a heading with its own citation is verified as its own claim | exit=1
+M16 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-heading-claim.ts | before=41E03B78E4D1DEE1361CF56F89892E04C8D3A58F4E11897BE894BDDED8885BC2 | after=41E03B78E4D1DEE1361CF56F89892E04C8D3A58F4E11897BE894BDDED8885BC2
+M16 | PROVEN
+--- M17 | F2 is reverted: a blank line INSIDE a fence cuts the evidence in two (the broken fence falls back to the inline anchor) | targetAC=(AC-450-1b) ---
+M17 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M17 | MUTATED=FAIL(expected) | targetAC=(AC-450-1b) | failed=1 | named=yes | failedTests=(AC-450-1b) a blank line INSIDE the fence never cuts the evidence in two | exit=1
+M17 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-block-split.ts | before=4452644C9576724A8C0F8FB4F2CE2F6218A99271149EAD69491CEE6E36ED85D9 | after=4452644C9576724A8C0F8FB4F2CE2F6218A99271149EAD69491CEE6E36ED85D9
+M17 | PROVEN
+--- M18 | F2 is reverted: an UNCLOSED fence at EOF is not an evidence region (the pasted code is never judged) | targetAC=(AC-450-1b) ---
+M18 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M18 | MUTATED=FAIL(expected) | targetAC=(AC-450-1b) | failed=1 | named=yes | failedTests=(AC-450-1b) an UNCLOSED fence at EOF is evidence too | exit=1
+M18 | RESTORED=byte-exact | extension/src/pi-workflow/peer/source-matcher-fences.ts | before=258CBDE81B6BC45B13485D4E86AB31D6C692E2C236B9D0E546A4300630C8A2A8 | after=258CBDE81B6BC45B13485D4E86AB31D6C692E2C236B9D0E546A4300630C8A2A8
+M18 | PROVEN
+--- M19 | F3 is reverted: the SUBJECT rule is off (the escape opens again — a claim that owns no anchor is skipped in silence) | targetAC=(AC-450-7h) ---
+M19 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M19 | MUTATED=FAIL(expected) | targetAC=(AC-450-7h) | failed=2 | named=yes | failedTests=(AC-450-7) the escape is closed: a claim that owns no anchor is never skipped in silence ; (AC-450-7h) the MIRROR of the escape stays RED (the subject must be backed) | exit=1
+M19 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-claim-subject.ts | before=417F4662066C602A077E593834EA5693826ABCCBDFF51732F2BE84682398935C | after=417F4662066C602A077E593834EA5693826ABCCBDFF51732F2BE84682398935C
+M19 | PROVEN
+--- M20 | F3 is reverted: the EVIDENCE ownership is off (an incidental mention of a second real file steals the quote ⇒ a REAL finding is downgraded) | targetAC=(AC-450-7h) ---
+M20 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M20 | MUTATED=FAIL(expected) | targetAC=(AC-450-7h) | failed=1 | named=yes | failedTests=(AC-450-7h) an incidental mention of a second real file never blames a REAL finding | exit=1
+M20 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-line-content.ts | before=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2 | after=C6C713A10F17EF6B5130FBA61B13F30AA57A1764EF141DC1AE07739D6CE7AFE2
+M20 | PROVEN
+--- M21 | F4 is reverted: the `--ctx-size` launch arg is parsed with `Number` (the probe drifts from the extension) | targetAC=(AC-11) ---
+M21 | CONTROL(unmutated)=PASS | targets=3 | tests=35 | failed=0 | exit=0
+M21 | MUTATED=FAIL(expected) | targetAC=(AC-11) | failed=1 | named=yes | failedTests=(AC-11) the launch arg is parsed exactly like the extension (parseInt, first valid) | exit=1
+M21 | RESTORED=byte-exact | scripts/uat/live-e2e-ctx-size.mjs | before=2C6E3C15F39177C6C824ECA9D6AF361CDFB379101A05E49DA5D8D3F3426EF5D0 | after=2C6E3C15F39177C6C824ECA9D6AF361CDFB379101A05E49DA5D8D3F3426EF5D0
+M21 | PROVEN
+21/21 PROVEN
+--- residue verify: CLEAN (0 residue) ---
+EXITCODE=0

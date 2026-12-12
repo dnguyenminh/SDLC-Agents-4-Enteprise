@@ -48,6 +48,7 @@ import { tryBuildTombstone, pinnedUserUnitIndex, tombstoneUnitIndex } from './tr
 
 export { flattenContent } from './transcript-compaction/messages.js';
 export { TOMBSTONE_MARKER } from './transcript-compaction/tombstone.js';
+export { stripHistoricalThinking, stripHistoricalThinkingWithCount } from './transcript-compaction/thinking-stripper.js';
 
 /**
  * Compacts the transcript to fit `budgetTokens` (non-system part): walks

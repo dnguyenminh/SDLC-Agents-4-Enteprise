@@ -2,7 +2,10 @@
  * SA4E-369 — shared peer test harness. Mock session gateway (TDD §11.3: no
  * network, no model calls); every suite builds fresh singletons (I-9).
  */
-import { vi } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterAll, vi } from 'vitest';
 import { PeerBus } from '../../pi-workflow/peer/bus.js';
 import { dispatchPeerTurn } from '../../pi-workflow/peer/dispatch.js';
 import { AntiLoopGuards } from '../../pi-workflow/peer/guards.js';
@@ -15,6 +18,25 @@ import type {
   PeerSessionRequest,
   PeerToolApprovalHandler,
 } from '../../pi-workflow/peer/types.js';
+
+/**
+ * Hermetic workspace root for the peer suites.
+ *
+ * The POSIX literal '/ws' is NOT a fake path: on Windows it resolves to the
+ * real drive root (C:\ws) and on POSIX to /ws.  The session-evidence store
+ * persists its records under <workspaceRoot>/.pi/sessions and re-loads them
+ * on the next construction, so a shared absolute root leaked evidence
+ * between runs — the 'Test Bug' count grew with every suite run until the
+ * cleanup assertions failed.  A unique temp dir per test file keeps every
+ * suite hermetic; it is removed when the file finishes.
+ */
+export const TEST_WORKSPACE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'peer-test-ws-'));
+
+afterAll(() => {
+  try {
+    fs.rmSync(TEST_WORKSPACE_ROOT, { recursive: true, force: true });
+  } catch { /* best-effort temp cleanup */ }
+});
 
 export const TAB_A = 'tab-a';
 export const TAB_B = 'tab-b';
@@ -40,7 +62,7 @@ export interface PeerHarness {
 export function metaFor(tabId: string, overrides?: Partial<PeerRegistryRegistration>): PeerRegistryRegistration & { tabId: string } {
   return {
     tabId,
-    workspaceRoot: '/ws',
+    workspaceRoot: TEST_WORKSPACE_ROOT,
     providerId: 'test-provider',
     configuredModelId: 'test-model',
     activeAgentId: `agent-${tabId}`,
@@ -67,10 +89,15 @@ export function makeHarness(opts?: {
   const evictCalls: Array<[string, string]> = [];
   const wrappedPrompts: string[] = [];
   const turnOriginOpts: Array<{ turnOrigin?: string } | undefined> = [];
-  const capturingTurn = async (text: string, opts2?: { turnOrigin?: string }) => {
+  const capturingTurn = async (
+    text: string,
+    opts2?: { turnOrigin?: string },
+    onToolEvent?: (e: unknown) => void,
+    onThinking?: (t: string) => void,
+  ) => {
     wrappedPrompts.push(text);
     turnOriginOpts.push(opts2);
-    return (promptTurn as (t: string, o?: unknown) => Promise<{ text: string }>)(text, opts2);
+    return (promptTurn as (t: string, o?: unknown, ev?: unknown, th?: unknown) => Promise<{ text: string }>)(text, opts2, onToolEvent, onThinking);
   };
   const gateway: PeerSessionGateway = {
     ensureSessionHost: async (req) => {

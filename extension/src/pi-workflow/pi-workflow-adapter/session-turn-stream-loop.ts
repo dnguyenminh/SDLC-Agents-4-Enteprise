@@ -1,195 +1,183 @@
 /**
- * CHAT-LOOP-CONT — the bounded stream-loop auto-continuation loop for the
- * session turn path (mechanics: ../stream-loop-continuation.ts).
+ * CHAT-LOOP-CONT & BATCH-CONT — bounded stream-loop and batch-continuation
+ * attempt loop for the session turn path.
+ * Supports loop recovery, thinking budget enforcement, batch & synthesis turns.
  *
- * Drives `host.promptTurn` in a bounded attempt loop. EVERY attempt wraps the
- * token/thinking callbacks with an AssistantRepetitionMonitor; on a trip the
- * degenerate run is aborted (via `abortActiveSession`), the truncated stream
- * is closed, a visible notice is streamed, and the NEXT attempt re-prompts
- * the SAME session with an anchor on the last coherent reasoning. When the
- * continuation budget is exhausted the turn ends with a visible stop notice —
- * the caller decides how to finish (non-streaming fallback + final complete).
- *
- * Extracted from adapter-session-turns.ts (BR-18 file-size split) so the
- * adapter keeps the timeout/budget-error handling at its own boundary.
+ * SA4E-445 PHẦN 11 (EE10) — the file is a FACADE:
+ *   - stream-loop-turn-state.ts       (the state + the guard factory),
+ *   - stream-loop-turn-callbacks.ts   (the prose/tool/thinking callbacks),
+ *   - stream-loop-turn-errors.ts      (the error → outcome resolution),
+ *   - stream-loop-continuation.ts     (the loop + the batch continuations).
+ * The repo standard keeps every file inside 200 lines AND every function
+ * inside 20 lines — the loop was 352 lines with a 269-line function.
  */
-import * as crypto from 'node:crypto';
 import { AssistantRepetitionMonitor } from '../assistant-repetition-monitor.js';
+import { isTrippedResult, type TripResultLike } from '../turn-trip.js';
 import {
-  buildLoopContinuationPrompt,
-  buildLoopNoticeText,
-  type StreamLoopKind,
-} from '../stream-loop-continuation.js';
-import type { StreamHandler } from '../../mcp/stream-handler.js';
+  createTimeoutRace,
+  type LoopPromptTurnFn,
+  type StreamLoopTurnInput,
+  type StreamLoopOutcome,
+} from './session-turn-types.js';
+import {
+  createStreamLoopState, makeGuardFactory, recordLast, type TurnGuard,
+} from './stream-loop-turn-state.js';
+import {
+  createTurnCallbacks, type TurnMonitors, type TurnSignal,
+} from './stream-loop-turn-callbacks.js';
+import { resolveTurnError } from './stream-loop-turn-errors.js';
+import {
+  applyBatchContinuation, applyLoopContinuation, MAX_COORDINATOR_THINKING_CAPS,
+} from './stream-loop-continuation.js';
+import { finishLoop } from './stream-loop-recovery.js';
 
-/** Minimal promptTurn shape this loop drives (structural — host type not imported). */
-export type LoopPromptTurnFn = (
-  text: string,
-  onToken?: (t: string) => void,
-  onToolEvent?: (e: never) => void,
-  onThinking?: (t: string) => void,
-  opts?: unknown
-) => Promise<unknown>;
+export type { LoopPromptTurnFn, StreamLoopTurnInput, StreamLoopOutcome };
+export { checkBatchBudgetOrHeadroomTrip } from './headroom-trip-detector.js';
+export { isAbortError, isContextExhaustionError } from './stream-loop-turn-errors.js';
+export { MAX_COORDINATOR_THINKING_CAPS };
 
-export interface StreamLoopTurnInput<T> {
-  /** The session host's promptTurn (same host = same transcript). */
-  promptTurn: LoopPromptTurnFn;
-  /** Stream sink — token/thinking/complete all carry the attempt's streamId. */
-  streamHandler: StreamHandler;
-  /** Stream node id (default 'pi', matching the adapter's convention). */
-  nodeId?: string;
-  /** The user's prompt (attempt 1; continuation prompts are derived). */
-  initialPrompt: string;
-  /** Stream identity of attempt 1 (caller-generated, one per turn). */
-  firstStreamId: string;
-  /** Opaque promptTurn options for attempt 1 ONLY (images ride the user prompt). */
-  firstAttemptOpts?: unknown;
-  /** Continuation budget (normalized by the caller). */
-  maxContinues: number;
-  /** Wall-clock backstop per attempt (<= 0 disables — the product default). */
-  timeoutMs: number;
-  /** Live tool-event forwarder (adapter stamps the origin tab). */
-  onToolEvent: (e: unknown) => void;
-  /** Abort the in-flight run (session.abort) — settles promptTurn. */
-  abortActiveSession: () => void;
-}
-
-export type StreamLoopOutcome<T> =
-  | { kind: 'timeout'; /** Stream identity of the attempt the timeout claimed. */
-      interruptedStreamId: string }
-  | {
-      kind: 'done';
-      /** Final attempt's promptTurn result. */
-      res: T | undefined;
-      /** Whether the FINAL attempt streamed at least one answer token. */
-      sawToken: boolean;
-      /** Stream identity of the final attempt (callers complete with it). */
-      finalStreamId: string;
-      /** Continuation prompts issued (for the caller's history mirror). */
-      continuationPrompts: string[];
-      /** Every loop kind encountered, in order (observability/tests). */
-      loopKinds: StreamLoopKind[];
-    };
+/** The outcome of ONE turn of the loop. */
+type TurnOutcome<T extends { text?: string }> =
+  | { kind: 'done'; result: StreamLoopOutcome<T> }
+  | { kind: 'continue' }
+  | { kind: 'break' }
+  | { kind: 'timeout' };
 
 /**
- * Run the bounded attempt loop. Never throws for stream loops; a per-attempt
- * wall-clock timeout resolves as `{ kind: 'timeout' }` (the caller owns the
- * timeout UX — identical to the previous inline branch).
+ * JJ29 — the latch that carries the last-continuation decision across turns.
+ *
+ * `shouldContinueLoop` decides at the END of turn N (right after the thinking
+ * cap tripped) that the next turn must NOT abort on the budget — but the
+ * per-turn signal dies with turn N. The loop owns ONE latch: the decision is
+ * read off the signal after the turn and seeds the next turn's signal, so the
+ * thinking callback of turn N+1 honours it BEFORE it can abort.
  */
-export async function runStreamLoopTurn<T extends { text?: string }>(
-  input: StreamLoopTurnInput<T>
-): Promise<StreamLoopOutcome<T>> {
-  const nodeId = input.nodeId ?? 'pi';
-  const turnStart = Date.now();
-  let promptText = input.initialPrompt;
-  let streamId = input.firstStreamId;
-  let attemptOpts: unknown = input.firstAttemptOpts;
-  let continuesLeft = Math.max(0, Math.floor(input.maxContinues));
-  const continuationPrompts: string[] = [];
-  const loopKinds: StreamLoopKind[] = [];
-  let lastRes: T | undefined;
-  let lastSawToken = false;
+interface CapLatch { abortOnCap: boolean }
 
-  for (;;) {
-    const thinkingMonitor = new AssistantRepetitionMonitor();
-    const answerMonitor = new AssistantRepetitionMonitor();
-    let loopKind: StreamLoopKind | undefined;
-    let sawToken = false;
-    let live = true;
-
-    const promptPromise = input.promptTurn(
-      promptText,
-      (token) => {
-        if (!live) return;
-        sawToken = true;
-        input.streamHandler.emitToken(nodeId, token, streamId);
-        if (!loopKind && answerMonitor.push(token)) {
-          loopKind = 'answer';
-          live = false; // stop forwarding the degenerate run's events
-          input.abortActiveSession(); // settles promptTurn; decision after the await
-        }
-      },
-      (e) => {
-        if (!live) return;
-        input.onToolEvent(e);
-      },
-      (token) => {
-        if (!live) return;
-        input.streamHandler.emitThinking(nodeId, token, streamId);
-        if (!loopKind && thinkingMonitor.push(token)) {
-          loopKind = 'thinking';
-          live = false;
-          input.abortActiveSession();
-        }
-      },
-      attemptOpts
-    );
-
-    let res: T | undefined;
-    try {
-      if (input.timeoutMs > 0) {
-        const timeout = new Promise<never>((_, reject) => {
-          const t = setTimeout(
-            () => reject(new Error(`PI_SESSION_TIMEOUT after ${input.timeoutMs}ms`)),
-            input.timeoutMs
-          );
-          (t as unknown as { unref?: () => void }).unref?.();
-        });
-        res = (await Promise.race([promptPromise, timeout])) as T;
-      } else {
-        res = (await promptPromise) as T;
-      }
-    } catch (err) {
-      live = false;
-      if ((err as Error).message.startsWith('PI_SESSION_TIMEOUT')) {
-        return { kind: 'timeout', interruptedStreamId: streamId };
-      }
-      throw err;
-    }
-
-    if (!loopKind) {
-      return { kind: 'done', res, sawToken, finalStreamId: streamId, continuationPrompts, loopKinds };
-    }
-    lastRes = res;
-    lastSawToken = sawToken;
-    loopKinds.push(loopKind);
-    if (continuesLeft <= 0) break; // exhausted — caller emits the visible stop notice
-
-    // Close the truncated stream so the webview settles the partial block,
-    // surface WHAT happened (never silent), then re-prompt the SAME session
-    // anchored on the last coherent point of the degenerated surface.
-    continuesLeft--;
-    input.streamHandler.emitComplete(nodeId, Date.now() - turnStart, streamId);
-    emitLoopNotice(input.streamHandler, nodeId, loopKind, false);
-    const anchor = (loopKind === 'thinking' ? thinkingMonitor : answerMonitor).uniqueTail(500);
-    promptText = buildLoopContinuationPrompt(loopKind, anchor);
-    continuationPrompts.push(promptText);
-    attemptOpts = undefined; // images ride the user prompt only
-    streamId = crypto.randomUUID(); // fresh stream identity for the continuation
-  }
-
-  // Continuation budget exhausted on a loop — the caller finishes the turn;
-  // the final visible notice is emitted here so it always precedes the close.
-  // The FINAL attempt's partial result still flows back (never dropped).
-  emitLoopNotice(input.streamHandler, nodeId, loopKinds[loopKinds.length - 1] ?? 'thinking', true);
+/** The signal + the monitors of ONE turn (the repetition detection). */
+function newTurnSignal(cap?: CapLatch): TurnSignal {
   return {
-    kind: 'done',
-    res: lastRes,
-    sawToken: lastSawToken,
-    finalStreamId: streamId,
-    continuationPrompts,
-    loopKinds,
+    loopKind: undefined, loopReason: undefined, capped: false,
+    abortOnCap: cap?.abortOnCap, turnThinkingChars: 0, sawToken: false, live: true,
   };
 }
 
-/** Stream a tiny self-contained notice stream (one token + its complete). */
-function emitLoopNotice(
-  handler: StreamHandler,
-  nodeId: string,
-  kind: StreamLoopKind,
-  exhausted: boolean
-): void {
-  const noticeStreamId = crypto.randomUUID() + '-loop-notice';
-  handler.emitToken(nodeId, buildLoopNoticeText(kind, exhausted), noticeStreamId);
-  handler.emitComplete(nodeId, 0, noticeStreamId);
+/** JJ29: carry the last-continuation no-abort decision to the NEXT turn. */
+function latchCapDecision(signal: TurnSignal, cap: CapLatch): void {
+  if (signal.abortOnCap === false) cap.abortOnCap = false;
+}
+
+/** The repetition monitors of ONE turn. */
+function newTurnMonitors(): TurnMonitors {
+  return { thinking: new AssistantRepetitionMonitor(), answer: new AssistantRepetitionMonitor() };
+}
+
+/** The result of ONE prompt turn (the timeout race + the error resolution). */
+async function resolveTurnResult<T extends { text?: string }>(
+  input: StreamLoopTurnInput<T>,
+  state: ReturnType<typeof createStreamLoopState<T>>,
+  signal: TurnSignal,
+  promptPromise: Promise<unknown>,
+): Promise<{ kind: 'result'; res: T } | { kind: 'break'; res: T } | { kind: 'timeout' } | { kind: 'throw'; err: unknown }> {
+  try {
+    return { kind: 'result', res: (await createTimeoutRace(promptPromise, input.timeoutMs)) as T };
+  } catch (err) {
+    const outcome = resolveTurnError<T>(input, err, state, signal);
+    if (outcome.kind === 'throw') return { kind: 'throw', err };
+    return outcome;
+  }
+}
+
+/** The DONE outcome of ONE turn (the report of the turn). */
+function doneOutcome<T extends { text?: string }>(
+  state: ReturnType<typeof createStreamLoopState<T>>, res: T, signal: TurnSignal,
+): StreamLoopOutcome<T> {
+  return {
+    kind: 'done', res, sawToken: signal.sawToken, finalStreamId: state.streamId,
+    continuationPrompts: state.continuationPrompts, loopKinds: state.loopKinds,
+    batchCount: state.batchIndex, thinkingChars: signal.turnThinkingChars,
+  };
+}
+
+/** The guard tripped with no pending continuation — the loop exits. */
+function guardTripBreak<T extends { text?: string }>(
+  state: ReturnType<typeof createStreamLoopState<T>>, signal: TurnSignal, res: T | undefined,
+): TurnOutcome<T> | undefined {
+  if (state.guard.isTripped() && !signal.loopKind) {
+    recordLast(state, res, signal.sawToken, signal.turnThinkingChars);
+    return { kind: 'break' };
+  }
+  return undefined;
+}
+
+/** What the loop does with the result of ONE turn. */
+function afterTurnResult<T extends { text?: string }>(
+  input: StreamLoopTurnInput<T>,
+  state: ReturnType<typeof createStreamLoopState<T>>,
+  signal: TurnSignal,
+  monitors: TurnMonitors,
+  res: T | undefined,
+  makeGuard: () => TurnGuard,
+): TurnOutcome<T> {
+  // SA4E-445 V7: if the turn guard is already tripped (circuit-breaker) and
+  // there is NO repetition continuation pending, NEVER continue into a new
+  // loop iteration — break to recovery. A pending `loopKind` continues with a
+  // FRESH guard, so it is safe.
+  const guardBreak = guardTripBreak(state, signal, res);
+  if (guardBreak) return guardBreak;
+  if (signal.loopKind) {
+    const cont = applyLoopContinuation(state, input, res, signal, monitors, makeGuard);
+    return { kind: cont === 'continue' ? 'continue' : 'break' };
+  }
+  if (applyBatchContinuation(state, input, res, makeGuard)) return { kind: 'continue' };
+  // SA4E-445 S2: a guard-tripped turn ALWAYS exits through the recovery
+  // path. The old condition also required "no token streamed OR text starts
+  // with ⚠️" — false for every trip that happened after prose (the warning
+  // is APPENDED), which returned `done` and silently skipped recovery.
+  if (isTrippedResult(res as TripResultLike | undefined)) {
+    recordLast(state, res, signal.sawToken, signal.turnThinkingChars);
+    return { kind: 'break' };
+  }
+  return { kind: 'done', result: doneOutcome(state, res as T, signal) };
+}
+
+/** Run ONE turn of the loop (the prompt + the outcome). */
+async function runOneTurn<T extends { text?: string }>(
+  input: StreamLoopTurnInput<T>,
+  state: ReturnType<typeof createStreamLoopState<T>>,
+  makeGuard: () => TurnGuard,
+  cap: CapLatch,
+): Promise<TurnOutcome<T>> {
+  const signal = newTurnSignal(cap);
+  const monitors = newTurnMonitors();
+  const callbacks = createTurnCallbacks(input, state, signal, monitors);
+  const promptPromise = input.promptTurn(
+    state.promptText, callbacks.onToken, callbacks.onToolEvent, callbacks.onThinking, state.attemptOpts,
+  );
+  const resolved = await resolveTurnResult(input, state, signal, promptPromise);
+  if (resolved.kind === 'timeout') return { kind: 'timeout' };
+  if (resolved.kind === 'throw') throw resolved.err;
+  if (resolved.kind === 'break') {
+    recordLast(state, resolved.res, signal.sawToken, signal.turnThinkingChars);
+    return { kind: 'break' };
+  }
+  const outcome = afterTurnResult(input, state, signal, monitors, resolved.res, makeGuard);
+  latchCapDecision(signal, cap);
+  return outcome;
+}
+
+/** The bounded stream-loop turn (the batch + the synthesis continuations). */
+export async function runStreamLoopTurn<T extends { text?: string }>(
+  input: StreamLoopTurnInput<T>
+): Promise<StreamLoopOutcome<T>> {
+  const makeGuard = makeGuardFactory(input);
+  const state = createStreamLoopState(input, makeGuard);
+  const cap: CapLatch = { abortOnCap: true };
+  for (;;) {
+    const outcome = await runOneTurn(input, state, makeGuard, cap);
+    if (outcome.kind === 'timeout') return { kind: 'timeout', interruptedStreamId: state.streamId };
+    if (outcome.kind === 'done') return outcome.result;
+    if (outcome.kind === 'break') break;
+  }
+  return finishLoop(input, state);
 }

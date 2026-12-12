@@ -80,6 +80,15 @@ export function extractApexCalls(
   }
 }
 
+/**
+ * Locate the `implements ...` clause of a class declaration.
+ * tree-sitter-apex names that node `interfaces` (verified against the vendored
+ * grammar); `super_interfaces` is the Java-style spelling kept as a fallback.
+ */
+function findImplementsClause(node: SyntaxNode): SyntaxNode | null {
+  return getNamedChild(node, 'interfaces') ?? getNamedChild(node, 'super_interfaces');
+}
+
 export function extractApexInheritance(
   node: SyntaxNode, source: string, filePath: string,
   className: string, relationships: ExtractedRelationship[],
@@ -96,7 +105,7 @@ export function extractApexInheritance(
       });
     }
   }
-  const interfaces = getNamedChild(node, 'super_interfaces');
+  const interfaces = findImplementsClause(node);
   if (interfaces) {
     const typeList = getNamedChild(interfaces, 'type_list');
     if (typeList) {

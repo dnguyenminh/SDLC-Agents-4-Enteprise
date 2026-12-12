@@ -1,0 +1,5 @@
+PROVEN | M13a chunk decision: a host control turn is chunked again | exit=1 | Tests 3 failed | 7 passed (10) | restored=true
+PROVEN | M13b chunk decision: the reasoning-off / synthesis turn is chunked | exit=1 | Tests 2 failed | 8 passed (10) | restored=true
+PROVEN | M13c chunked path: the wasted synthesis call is back | exit=1 | Tests 2 failed | 8 passed (10) | restored=true
+PROVEN | M14 citations: a runtime built-in is a workspace symbol again | exit=1 | Tests 2 failed | 1 passed (3) | restored=true
+--- round-5 mutation proof: 4/4 PROVEN ---

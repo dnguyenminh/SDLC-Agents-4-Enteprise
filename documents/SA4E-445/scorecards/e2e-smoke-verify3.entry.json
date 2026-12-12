@@ -1,0 +1,29 @@
+{
+  "schema": "sa4e-445-live-e2e",
+  "mode": "smoke",
+  "coordTabId": "c6b68f6d-728c-4ac0-a199-63fb8477645b",
+  "workspaceRoot": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "llm": {
+    "provider": "lmstudio",
+    "baseUrl": "http://localhost:1234/v1",
+    "model": "prism-ml/Bonsai-8B-gguf:Q1_0"
+  },
+  "prompt": "/sm-agent phối hợp team review đúng 2 scope sau và tìm bug thật: e2e/src/screenplay/interactions, e2e/src/screenplay/tasks",
+  "startedAt": "2026-12-05T21:03:30.825Z",
+  "finishedAt": "2026-12-05T21:04:46.358Z",
+  "durationSec": 76,
+  "timedOut": false,
+  "workerTabIds": [
+    "d3a29d16-a1dd-42dd-bb14-94b23ec5393a",
+    "87362a4a-9f4c-439c-aaf0-e622df9c0aeb",
+    "21b194e9-0810-4136-a113-e30b14246ecb",
+    "07975127-05ef-4303-afd4-c3e3e24165d0"
+  ],
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-smoke-verify3.progress.jsonl",
+  "progressLines": 18,
+  "finalTextChars": 363,
+  "errorCount": 0,
+  "ok": true,
+  "workerCount": 4
+}

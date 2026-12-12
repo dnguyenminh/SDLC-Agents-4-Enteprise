@@ -1,0 +1,81 @@
+/** Session context hook wiring and effective worker history budgets. */
+import type { Message } from '@earendil-works/pi-ai';
+import type { InlineExtension } from '@earendil-works/pi-coding-agent';
+import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
+import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget.js';
+import type { EvidenceCompactionResult, EvidenceCompactorOptions } from '../transcript-compaction/evidence-compactor.js';
+import { stripHistoricalThinking } from '../transcript-compaction/thinking-stripper.js';
+import { applySessionContextEviction, normalizeSessionEvictionOptions } from './session-eviction-apply.js';
+
+export { stripHistoricalThinking };
+export { applySessionContextEviction, resetAssistantUsageOnClone } from './session-eviction-apply.js';
+export { memSafeThresholdTokens } from './session-eviction-apply.js';
+export const SESSION_EVICTION_EXTENSION_NAME = 'sa4e-session-evidence-eviction';
+export const SMALL_TIER_HISTORY_BUDGET_CAP = 5500;
+
+export interface SessionEvictionHookOptions extends EvidenceCompactorOptions {
+  historyBudgetTokens: number;
+  nCtx?: number;
+  onEvicted?: (result: EvidenceCompactionResult) => void;
+  sessionId?: string;
+  workspaceRoot?: string;
+  getExemptEvidenceIds?: () => ReadonlySet<string>;
+  retainThinkingDigest?: boolean;
+}
+
+const MIN_STATIC_FLOOR = 2000;
+
+export function resolveEffectiveHistoryBudget(
+  budget: ContextBudget, isPeerWorker = false, estimatedStaticTokens?: number,
+): number {
+  if (!isPeerWorker) {
+    return budget.nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD
+      ? Math.min(budget.historyBudget, SMALL_TIER_HISTORY_BUDGET_CAP)
+      : budget.historyBudget;
+  }
+  if (!Number.isFinite(estimatedStaticTokens)) return budget.historyBudget;
+  const usable = usableTokensOf(budget);
+  const maximum = Math.max(1, usable - MIN_STATIC_FLOOR);
+  const minimum = Math.min(budget.historyBudget, maximum);
+  const reclaimed = usable - Math.max(0, estimatedStaticTokens!);
+  return Math.min(maximum, Math.max(minimum, reclaimed));
+}
+
+export function disableCompactionInMemory<T extends object>(settingsManager: T): T {
+  return new Proxy(settingsManager, {
+    get(target, prop, receiver) {
+      if (prop === 'getCompactionEnabled') return () => false;
+      if (prop === 'getCompactionSettings') {
+        return (...args: unknown[]) => {
+          const origFn = Reflect.get(target, 'getCompactionSettings', target);
+          const base = typeof origFn === 'function' ? origFn.apply(target, args) : {};
+          return { ...(base && typeof base === 'object' ? base : {}), enabled: false };
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
+
+export function createSessionEvictionExtension(options: number | SessionEvictionHookOptions): InlineExtension {
+  const opts = normalizeSessionEvictionOptions(options);
+  return {
+    name: SESSION_EVICTION_EXTENSION_NAME,
+    hidden: true,
+    factory: (pi) => {
+      pi.on('context', (event) => {
+        const applied = applySessionContextEviction(event.messages as unknown as ReadonlyArray<Message>, opts);
+        const result = applied.result;
+        const compacted = Boolean(result && (result.evictedCount > 0 || (result.prunedCount ?? 0) > 0 || (result.truncatedCount ?? 0) > 0))
+          // SA4E-445 Vòng 2.5: the mem budget pass also changes the messages.
+          || Boolean(applied.memCompactedCount && applied.memCompactedCount > 0);
+        const stripped = Boolean(applied.thinkingStrippedCount && applied.thinkingStrippedCount > 0);
+        const resolved = Boolean(applied.resolvedErrorsCompacted && applied.resolvedErrorsCompacted > 0);
+        const usageReset = Boolean(applied.usageResetCount && applied.usageResetCount > 0);
+        if (!compacted && !usageReset && !stripped && !resolved) return undefined;
+        return { messages: applied.messages as unknown as typeof event.messages };
+      });
+    },
+  };
+}

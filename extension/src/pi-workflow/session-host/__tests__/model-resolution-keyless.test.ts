@@ -136,6 +136,7 @@ describe('createModelRuntime — cloud providers unchanged (regression guard)', 
 
   it('CLOUD-01: anthropic + key + baseUrl → real key seeded, config-level registerProvider, NO native gateway', async () => {
     makeRuntime([{ id: 'claude-sonnet-4' }]);
+    mocks.fetchGatewayModels.mockResolvedValue(null); // V5: no models from API → fallback
 
     const { model } = await createModelRuntime(piCoding, {
       workspaceRoot: '/ws',
@@ -146,9 +147,13 @@ describe('createModelRuntime — cloud providers unchanged (regression guard)', 
     } as Parameters<typeof createModelRuntime>[1]);
 
     expect(mocks.runtime.setRuntimeApiKey).toHaveBeenCalledWith('anthropic', 'sk-ant');
+    // SA4E-445 V5: fetchGatewayModels is now ALWAYS called when baseUrl is set
+    // (to get real contextWindow from LLM API). When it returns models,
+    // registerNativeProvider is used; when it fails/returns null, falls back
+    // to registerProvider. In this test, fetchGatewayModels mock returns null
+    // (default), so registerProvider is called as before.
     expect(mocks.runtime.registerProvider).toHaveBeenCalledWith('anthropic', { baseUrl: 'https://gw.example.com' });
     expect(mocks.runtime.registerNativeProvider).not.toHaveBeenCalled();
-    expect(mocks.fetchGatewayModels).not.toHaveBeenCalled();
     expect((model as { id: string }).id).toBe('claude-sonnet-4');
   });
 

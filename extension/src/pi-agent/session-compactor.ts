@@ -1,12 +1,24 @@
 import { logger } from '../logger';
 import { BudgetCalculator } from '../mcp/context-budget';
-import { formatSummaryMessage, Summarizer } from './summarizer';
+import { formatSummaryMessage, Summarizer, buildSummarizationPrompt, type CompactionSummary } from './summarizer';
+import { chunkTranscript, ingestContextHistory, logIngestOutcome, type ContextChunk } from '../chat/compact/context-recall.js';
+import { writeContextHistoryIndex } from '../pi-workflow/session-host/context-history-index.js';
 
 export {
   formatSummaryMessage,
   Summarizer,
+  buildSummarizationPrompt,
   sanitizeSummaryField,
+  type CompactionSummary,
 } from './summarizer';
+
+/** SA4E-445 — LLM provider for high-quality structured compaction (DIP). */
+export interface LlmCompactionProvider {
+  chat(messages: Array<{ role: string; content: string }>, options?: { maxTokens?: number }): Promise<string>;
+}
+
+/** SA4E-445 — LLM summarization tuning. */
+const LLM_SUMMARY_MAX_TOKENS = 900;
 
 export const COMPACT_USAGE_THRESHOLD = 0.95;
 export const WARN_USAGE_THRESHOLD = 0.85;
@@ -29,12 +41,6 @@ export interface SessionMessage {
  * Use {@link normalizeUsageToFraction} in the wiring adapter when the only
  * signal available is a percentage.
  */
-
-export interface CompactionSummary {
-  intent: string;
-  toolsUsed: string[];
-  lastResponse: string;
-}
 
 export type CompactionAction = 'compact' | 'warn' | 'none';
 
@@ -87,10 +93,27 @@ export class SessionMonitor {
   }
 }
 
+export interface SessionCompactorOptions {
+  /** SA4E-445 — workspace root for the per-session index file. */
+  workspaceRoot?: string;
+}
+
 export class SessionCompactor {
   private readonly summarizer = new Summarizer();
 
-  compact(session: CompactableSession): CompactionResult {
+  constructor(
+    private readonly llm?: LlmCompactionProvider,
+    private readonly opts: SessionCompactorOptions = {},
+  ) {}
+
+  /** SA4E-445 — set the session id for the next compact call (per-tab). */
+  setSessionId(sessionId: string): void {
+    this.currentSessionId = sessionId;
+  }
+
+  private currentSessionId?: string;
+
+  async compact(session: CompactableSession): Promise<CompactionResult> {
     const started = performance.now();
     const action = SessionMonitor.shouldCompact(session.usage);
     if (action !== 'compact') {
@@ -103,7 +126,9 @@ export class SessionCompactor {
       return SessionCompactor.noopResult(session, action, started);
     }
     try {
-      return this.compactNow(session, started);
+      const result = await this.compactNow(session, started);
+      await this.ingestCompactedHistory(session, result);
+      return result;
     } catch (err) {
       logger.warn('COMPACT_FAIL - truncating session', {
         modelId: session.modelId,
@@ -113,8 +138,36 @@ export class SessionCompactor {
     }
   }
 
-  private compactNow(session: CompactableSession, started: number): CompactionResult {
-    const summary = this.summarizer.summarize(session.messages, session.summary);
+  /**
+   * SA4E-445 — ingest the DISCARDED messages into the KB so the model can
+   * recall them on demand (context_recall tool). Best-effort: KB failure is
+   * logged, never blocks compaction.
+   */
+  private async ingestCompactedHistory(session: CompactableSession, result: CompactionResult): Promise<void> {
+    const sessionId = this.currentSessionId;
+    if (!sessionId || !this.opts.workspaceRoot) return;
+    // The compacted result keeps only [summary, last N]; everything else is discarded.
+    // Ingest the ORIGINAL messages (pre-compact) so recall can pull any of them back.
+    const chunks = chunkTranscript(session.messages, 8);
+    if (chunks.length === 0) return;
+    const results = await ingestContextHistory(sessionId, chunks);
+    writeContextHistoryIndex(
+      sessionId,
+      this.opts.workspaceRoot,
+      results.map((r) => ({
+        kbId: r.kbId,
+        chunkIndex: r.chunkIndex,
+        messageCount: chunks[r.chunkIndex]?.messageCount ?? 0,
+        chars: chunks[r.chunkIndex]?.text.length ?? 0,
+        createdAt: new Date().toISOString(),
+        ...(r.error ? { error: r.error } : {}),
+      })),
+    );
+    logIngestOutcome(sessionId, results);
+  }
+
+  private async compactNow(session: CompactableSession, started: number): Promise<CompactionResult> {
+    const summary = await this.buildSummary(session);
     const originalTokens = SessionCompactor.countTokens(session.messages);
     const kept: SessionMessage[] = [
       formatSummaryMessage(summary),
@@ -132,6 +185,24 @@ export class SessionCompactor {
       qualityScore: SessionCompactor.qualityScore(summary, session),
       truncated: false,
     };
+  }
+
+  /**
+   * SA4E-445 — prefer an LLM-generated structured handoff; fall back to the
+   * heuristic summarizer when no LLM is wired or the call fails.
+   */
+  private async buildSummary(session: CompactableSession): Promise<CompactionSummary> {
+    const base = this.summarizer.summarize(session.messages, session.summary);
+    if (!this.llm) return base;
+    try {
+      const prompt = buildSummarizationPrompt(session.messages);
+      const raw = await this.llm.chat([{ role: 'user', content: prompt }], { maxTokens: LLM_SUMMARY_MAX_TOKENS });
+      const trimmed = (raw ?? '').trim();
+      if (trimmed.length > 0) return { ...base, llmSummary: trimmed };
+    } catch (err) {
+      logger.warn('COMPACT_LLM_FAILED - falling back to heuristic summary', { error: (err as Error).message });
+    }
+    return base;
   }
 
   static countTokens(messages: SessionMessage[]): number {

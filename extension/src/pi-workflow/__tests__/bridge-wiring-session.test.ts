@@ -21,6 +21,7 @@ import {
   sessionOpts,
   mocks,
 } from './bridge-wiring-session-mocks.js';
+import { COORDINATOR_ALLOW_TOOLS } from '../peer/constants.js';
 
 describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () => {
   beforeEach(() => {
@@ -30,6 +31,8 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
   });
 
   // STC: UT-06 — customTools: 2 existing + 4 bridge; allowlist contains the 4 names.
+  // Large window: this suite asserts the BRIDGE WIRING (all concrete tools), not
+  // the small-tier MCP restriction (covered by small-tier-code-intel-loadout).
   it('UT-06: customTools carry 2 existing + 4 bridge tools; allowlist includes bridge names', async () => {
     const host = await ensureSessionHost({
       tabId: 'tab-s1',
@@ -37,6 +40,7 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
       providerId: 'anthropic',
       apiKey: 'k',
       configuredModelId: 'm',
+      nCtxDetected: 128000,
       mcpBridge: new McpBridge(runningManager()),
     });
     const opts = sessionOpts();
@@ -54,6 +58,29 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
     // the allowlist alongside the 4 concrete bridge names.
     expect(pairToolsIn(opts.customTools)).toHaveLength(2);
     for (const name of DISCOVERY_PAIR) expect(opts.tools ?? []).toContain(name);
+    host.dispose();
+  });
+
+  // SA4E-445: engine tools (read/grep/find/ls/code_search/…) are SDK built-ins
+  // with no per-call seam — the host shrinks the SDK ACTIVE tool set while the
+  // tab awaits its spawned children, then restores the original allowlist.
+  it('SA4E-445: setCoordinatorGate removes DENY_SET from the active set and restores it', async () => {
+    const host = await ensureSessionHost({
+      tabId: 'tab-gate',
+      workspaceRoot: 'C:/ws/sa4e445-gate',
+      providerId: 'anthropic',
+      apiKey: 'k',
+      configuredModelId: 'm',
+      nCtxDetected: 128000,
+      mcpBridge: new McpBridge(runningManager()),
+    });
+    const allowlist = sessionOpts().tools ?? [];
+    host.setCoordinatorGate?.(true);
+    expect(mocks.session.setActiveToolsByName.mock.calls.at(-1)?.[0]).toEqual(
+      allowlist.filter((n) => COORDINATOR_ALLOW_TOOLS.has(n)),
+    );
+    host.setCoordinatorGate?.(false);
+    expect(mocks.session.setActiveToolsByName.mock.calls.at(-1)?.[0]).toEqual(allowlist);
     host.dispose();
   });
 
@@ -86,6 +113,7 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
     const hostA = await ensureSessionHost({
       tabId: 'tab-it3a',
       workspaceRoot: 'C:/ws/sa4e367-it3a', providerId: 'p', apiKey: 'k',
+      nCtxDetected: 128000,
       mcpBridge: new McpBridge(runningManager()),
     });
     expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(4);
@@ -94,11 +122,12 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
     // Case B — undefined bridge: session still created, zero bridge entries.
     clearSessionHostCache();
     mocks.sessionOpts = undefined;
-    const hostB = await ensureSessionHost({ tabId: 'tab-it3b', workspaceRoot: 'C:/ws/sa4e367-it3b', providerId: 'p', apiKey: 'k' });
+    const hostB = await ensureSessionHost({ tabId: 'tab-it3b', workspaceRoot: 'C:/ws/sa4e367-it3b', providerId: 'p', apiKey: 'k', nCtxDetected: 128000 });
     expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(0);
-    // SA4E-369 D4 + SA4E-370 D1: peer_list/peer_send/peer_status now auto-register
-    // in every tab (3 peer tools + get_workspace_info + read_method = 5).
-    expect(sessionOpts().customTools).toHaveLength(5); // degraded, never crashed (W-1)
+    // SA4E-369 D4 + SA4E-370 D1 + SA4E-424 + SA4E-445: peer tools auto-register in every
+    // tab (incl. worker_findings_recall + peer_wait + context_recall + peer_agents + ask_human [F7])
+  // + get_workspace_info + read_method + read_code_block + sandbox_exec = 15.
+    expect(sessionOpts().customTools).toHaveLength(15); // degraded, never crashed (W-1)
     hostB.dispose();
 
     // Case C — foreign object (not a McpBridge instance): type-guard blocks it.

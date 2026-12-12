@@ -186,7 +186,7 @@ Stakeholder confirms engine store = SQLite embedded per-workspace; PostgreSQL re
 **Phase 4 — Validation (SA4E-427..429):**  
 **Step 15:** 17 AC tests execute: re-index same commit (AC-01), dual embedding models (AC-02), pinned commit chat (AC-03), rename tracking (AC-04), delete file query (AC-05), merge commit parents (AC-06), snapshot ownership DB-enforced (AC-07), vector isolation (AC-08), filtered exact cosine (AC-09), semantic re-run on dependency change (AC-10), dependency failure isolation (AC-11), agent restart resume (AC-12), patch stale-base rejection (AC-13), working tree unchanged pre-approval (AC-14), sandbox escape/network (AC-15), SSE replay (AC-16), real tokenizer budget (AC-17).  
 **Step 16:** Token/eviction integration tests verify tier budgets, escalation order, role-scope reduction, tool schema token cap.  
-**Step 17:** SA4E regression suite runs: `npm run build` + `npm test` green; backend 500 files/3825 passed; extension 443 files/3469 passed; role boundaries enforced.
+**Step 17:** SA4E regression suite runs: `npm run build` + `npm test` green; backend 531 files/4160 passed/21 skipped; extension 466 files/3654 passed/2 skipped (re-verified 2026-11-17); role boundaries enforced.
 
 ---
 
@@ -626,8 +626,8 @@ Stakeholder confirms engine store = SQLite embedded per-workspace; PostgreSQL re
 **Requirement Details:**
 
 1. 17 AC tests implemented as automated test suite:
-   - Backend: 16 tests across 3 test files (`acceptance-ac01-08.test.ts`, `acceptance-ac09-12.test.ts`, `acceptance-ac13-16.test.ts`)
-   - Extension: 1 test (`acceptance-ac17.test.ts`)
+   - Backend: 17 tests across 3 test files (re-verified 2026-11-17; `acceptance-ac01-08.test.ts`, `acceptance-ac09-12.test.ts`, `acceptance-ac13-16.test.ts`)
+   - Extension: 2 tests (`acceptance-ac17.test.ts`, re-verified 2026-11-17)
 2. Shared test fixture for consistent setup
 3. AC coverage mapping:
 
@@ -677,7 +677,7 @@ Stakeholder confirms engine store = SQLite embedded per-workspace; PostgreSQL re
 
 **Acceptance Criteria:**
 
-1. `npm run test:token` exit 0 (backend 1 + ext 1 integration test files)
+1. `npm run test:token` exit 0 (backend 1 file/5 tests + ext 1 file/9 tests, re-verified 2026-11-17)
 2. Real tier budgets measured and verified
 3. Escalation order: SYSTEM→CRITICAL→HIGH→MEDIUM→LOW confirmed
 4. Role-scope reduction triggers at budget thresholds
@@ -693,8 +693,8 @@ Stakeholder confirms engine store = SQLite embedded per-workspace; PostgreSQL re
 
 **Requirement Details:**
 
-1. Backend regression tests: 3 files, 11 files, 63 tests
-2. Extension regression tests: 9 files, 20 files, 155 tests
+1. Backend regression tests: 13 files, 98 tests (96 passed + 2 skipped), re-verified 2026-11-17 (earlier snapshot at commit 04f1f077: 11 files/63 tests; the set is a test area, not a fixed count)
+2. Extension regression tests: 20 files, 155 tests (155 passed)
 3. Coverage areas:
    - SM full pipeline (orchestration, agent coordination)
    - F12 (feature)
@@ -708,8 +708,8 @@ Stakeholder confirms engine store = SQLite embedded per-workspace; PostgreSQL re
 **Acceptance Criteria:**
 
 1. AC-18: `npm run build` exit 0 + `npm test` exit 0
-2. Backend: 500 files / 3825 passed / 19 skipped
-3. Extension: 443 files / 3469 passed / 6 skipped
+2. Backend: 531 files / 4160 passed / 21 skipped (re-verified 2026-11-17)
+3. Extension: 466 files / 3654 passed / 2 skipped (re-verified 2026-11-17)
 4. `npm run test:regression` exit 0
 5. No role boundary violations detected
 6. All existing SA4E functionality preserved

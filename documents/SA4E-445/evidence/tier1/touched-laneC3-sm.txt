@@ -1,0 +1,15 @@
+..\scripts\scorecard\invariants.mjs
+..\scripts\scorecard\invariants-citations.mjs
+..\scripts\scorecard\cli.mjs
+..\scripts\scorecard\output.mjs
+..\scripts\scorecard\metrics.mjs
+..\scripts\scorecard\benchmark.mjs
+..\scripts\scorecard\decision.mjs
+..\scripts\scorecard\coordinator.mjs
+..\scripts\scorecard\delivered-report.mjs
+..\scripts\scorecard\session.mjs
+..\scripts\scorecard\scorecard.mjs
+..\scripts\scorecard\transcript.mjs
+..\scripts\scorecard\json-io.mjs
+..\scripts\scorecard\paths.mjs
+..\scripts\scorecard\util.mjs

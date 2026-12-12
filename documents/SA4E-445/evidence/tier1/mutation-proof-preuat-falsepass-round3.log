@@ -1,0 +1,5 @@
+PROVEN | M7 host: a reasoning-only turn delivers the REASONING monologue as the report | exit=1 | Tests 7 failed | 8 passed (15) | restored=true
+PROVEN | M8 host: the cut-off error preempts the deterministic delivery | exit=1 | Tests 1 failed | 14 passed (15) | restored=true
+PROVEN | M9 gate: G1B never fails on a report with 0 visible text | exit=1 | Tests 1 failed | 14 passed (15) | restored=true
+PROVEN | M10 host: the visible text falls back to the monologue when there is no report | exit=1 | Tests 1 failed | 14 passed (15) | restored=true
+--- round-3 mutation proof: 4/4 PROVEN ---

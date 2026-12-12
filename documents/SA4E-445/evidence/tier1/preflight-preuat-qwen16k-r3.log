@@ -1,0 +1,10 @@
+=== SA4E-445 LIVE E2E PREFLIGHT ===
+LLM URL      : http://localhost:1234/v1
+modelId      : qwen-text
+MCP URL      : http://127.0.0.1:9183/mcp
+toolCount    : 19
+bundleSha    : 85276DA45F64478DA051E7D473E8CDADF735EAEE2EEB6303AD2E3F7831C627ED
+nCtx         : 16384
+loadedModels : qwen-text
+memGetId     : 619975
+PREFLIGHT: OK

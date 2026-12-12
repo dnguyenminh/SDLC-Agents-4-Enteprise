@@ -1,6 +1,6 @@
 {
   "name": "sdlc-agent-4-enterprise-server",
-  "version": "1.55.22",
+  "version": "1.56.0",
   "description": "Code Intelligence MCP Server — multi-agent SDLC pipeline with semantic memory, code graph, and draw.io integration",
   "main": "dist/index.js",
   "bin": {
@@ -14,7 +14,11 @@
     "prepublishOnly": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:node": "node --import tsx --test src/engine/graph/__tests__/graph-services.test.ts src/engine/parsers/languages/__tests__/apex-parser.test.ts src/engine/parsers/languages/__tests__/go-parser.test.ts src/engine/parsers/languages/__tests__/java-parser.test.ts src/engine/parsers/languages/__tests__/lwc-js-fields.test.ts src/engine/parsers/languages/__tests__/python-parser.test.ts src/engine/parsers/languages/__tests__/rust-parser.test.ts src/engine/parsers/languages/__tests__/salesforce-meta-parser.test.ts src/engine/parsers/languages/__tests__/salesforce-meta-parser.part2.test.ts src/engine/indexer/__tests__/tree-sitter-pipeline.test.ts",
     "test:unit": "vitest run src/",
+    "test:ac": "vitest run src/engine/acceptance src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts src/server/routes/__tests__/engine-routes.it.test.ts src/server/routes/__tests__/engine-agent-routes.it.test.ts src/server/routes/__tests__/engine-patch-routes.it.test.ts src/server/routes/__tests__/engine-sse-live.it.test.ts src/server/routes/__tests__/incremental-snapshot.it.test.ts src/server/routes/__tests__/legacy-pin-guard.it.test.ts src/engine/db/__tests__/migration-v6-v8-pg.it.test.ts",
+    "test:regression": "vitest run src/engine/regression/__tests__ src/engine/db/__tests__/migration-v7.test.ts src/engine/db/__tests__/migration-startup-wiring.test.ts src/engine/agent-tools/__tests__/mcp-tool-prevalidation.test.ts src/engine/indexer/__tests__/file-scanner.test.ts src/engine/indexer/__tests__/checksum-service.test.ts src/engine/indexer/__tests__/index-operation-manager.test.ts src/engine/indexer/__tests__/indexer-prune.test.ts src/engine/indexer/__tests__/path-safety.test.ts src/engine/context/__tests__/ai-context-service.test.ts src/engine/enrichment/__tests__/enrichment-e2e.flow.test.ts src/engine/pipeline/__tests__ src/sa4e-190/__tests__",
+    "test:token": "vitest run src/engine/scratchpad/__tests__/token-eviction.integration.test.ts",
     "test:integration": "vitest run tests/integration/",
     "test:contract": "vitest run tests/contract/",
     "test:e2e-api": "vitest run --config vitest.e2e.config.ts",
@@ -50,7 +54,6 @@
     "node": "22.23.4"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "^1.8.0",
     "@hono/node-server": "^2.1.6",
     "@huggingface/transformers": "4.3.1",
     "@modelcontextprotocol/sdk": "^1.32.1",
@@ -78,6 +81,7 @@
     "sql.js": "^1.14.2",
     "sqlite3": "^6.0.1",
     "tree-sitter": "^0.25.1",
+    "undici": "6.29.1",
     "web-tree-sitter": "^0.26.9",
     "zod": "4.6.6"
   },
@@ -94,7 +98,8 @@
     "typescript": "^5.5.0",
     "typescript-eslint": "^8.36.0",
     "vitest": "^4.1.9",
-    "vitest-mock-extended": "^5.1.1"
+    "vitest-mock-extended": "^5.1.1",
+    "yaml": "^2.8.3"
   },
   "directories": {
     "test": "tests"

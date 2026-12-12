@@ -96,6 +96,14 @@ export class BackendSettingsHandler {
       .update("mcp.enabled", enabled, vscode.ConfigurationTarget.Workspace);
   }
 
+  /** SA4E-445: persist the max parent↔subagent recursion depth. */
+  async setPeerMaxDepth(depth: number): Promise<void> {
+    const clamped = Math.min(10, Math.max(1, Math.floor(depth)));
+    await vscode.workspace.getConfiguration("sdlcAgents")
+      .update("peer.maxDepth", clamped, vscode.ConfigurationTarget.Workspace);
+    this.postMessage({ type: "peerMaxDepthSaved", success: true, depth: clamped });
+  }
+
   /** Restart the local MCP wrapper server via command. */
   async restartMcpServer(): Promise<void> {
     try {

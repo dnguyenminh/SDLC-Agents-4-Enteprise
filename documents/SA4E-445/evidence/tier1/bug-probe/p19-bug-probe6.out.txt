@@ -1,0 +1,58 @@
+
+=========== 2026-12-04T00-16-01-478Z_01a23e68-6fc6-7379-80c5-85b7e7c98903.jsonl (WORKER) firstUserLen=4696
+   scope=e2e/src/screenplay/interactions
+   2026-12-04T00:16:16.147Z stop=toolUse err="" text=96 think=306
+   2026-12-04T00:17:25.497Z stop=aborted err="Request was aborted" text=0 think=7694
+   2026-12-04T00:18:25.599Z stop=aborted err="Request was aborted" text=0 think=3605
+   2026-12-04T00:18:40.129Z stop=stop err="" text=1364 think=0
+
+=========== 2026-12-04T00-16-01-510Z_01a23e68-6fe5-7379-80c5-85b9b3852dc0.jsonl (WORKER) firstUserLen=3709
+   scope=backend/src/modules/pega/expression/pega-expr/astBuilder.ts
+   2026-12-04T00:16:08.971Z stop=toolUse err="" text=78 think=158
+   2026-12-04T00:16:13.742Z stop=toolUse err="" text=75 think=94
+   2026-12-04T00:16:19.231Z stop=toolUse err="" text=41 think=34
+   2026-12-04T00:16:22.891Z stop=toolUse err="" text=0 think=25
+   2026-12-04T00:16:39.629Z stop=toolUse err="" text=113 think=1482
+   2026-12-04T00:16:51.381Z stop=toolUse err="" text=52 think=1025
+   2026-12-04T00:17:05.776Z stop=toolUse err="" text=71 think=1078
+   2026-12-04T00:18:09.748Z stop=aborted err="Request was aborted" text=0 think=4106
+   2026-12-04T00:19:08.299Z stop=aborted err="Request was aborted" text=0 think=3600
+   2026-12-04T00:19:33.311Z stop=stop err="" text=1281 think=0
+
+=========== 2026-12-04T00-18-40-466Z_01a23e6a-dcd2-7379-80c5-85baf059786a.jsonl (WORKER) firstUserLen=3835
+   scope=backend/src/modules/pega/semantic/analyzer-activity.ts
+   2026-12-04T00:18:54.641Z stop=toolUse err="" text=87 think=417
+   2026-12-04T00:19:06.874Z stop=toolUse err="" text=70 think=214
+   2026-12-04T00:19:18.389Z stop=toolUse err="" text=54 think=56
+   2026-12-04T00:19:27.121Z stop=toolUse err="" text=51 think=77
+   2026-12-04T00:19:34.140Z stop=toolUse err="" text=67 think=66
+   2026-12-04T00:20:41.335Z stop=aborted err="Request was aborted" text=0 think=7171
+   2026-12-04T00:21:23.374Z stop=aborted err="Request was aborted" text=0 think=3600
+   2026-12-04T00:21:58.350Z stop=stop err="" text=1947 think=0
+
+=========== 2026-12-04T00-19-34-121Z_01a23e6b-ae69-7379-80c5-85bce43f4715.jsonl (WORKER) firstUserLen=4733
+   scope=e2e/src/screenplay/tasks
+   2026-12-04T00:19:48.567Z stop=toolUse err="" text=100 think=697
+   2026-12-04T00:19:56.200Z stop=toolUse err="" text=40 think=41
+   2026-12-04T00:21:00.210Z stop=aborted err="Request was aborted" text=0 think=7266
+   2026-12-04T00:21:49.157Z stop=aborted err="Request was aborted" text=0 think=3603
+   2026-12-04T00:22:07.493Z stop=stop err="" text=1501 think=0
+
+=========== 2026-12-04T00-21-58-953Z_01a23e6d-e429-7379-80c5-85bf4b86afe0.jsonl (WORKER) firstUserLen=3838
+   scope=backend/src/modules/pega/expression/pega-expr/exprEmit.ts
+   2026-12-04T00:22:11.166Z stop=toolUse err="" text=105 think=521
+   2026-12-04T00:22:16.257Z stop=toolUse err="" text=61 think=50
+   2026-12-04T00:22:58.809Z stop=toolUse err="" text=98 think=4239
+   2026-12-04T00:23:08.810Z stop=toolUse err="" text=81 think=339
+   2026-12-04T00:23:34.999Z stop=toolUse err="" text=82 think=2487
+   2026-12-04T00:23:35.072Z stop=error err="This operation was aborted" text=0 think=0
+   2026-12-04T00:25:01.019Z stop=aborted err="Request was aborted" text=0 think=3604
+
+=========== 2026-12-04T00-22-07-866Z_01a23e6e-06fa-7379-80c5-85c186584966.jsonl (WORKER) firstUserLen=3703
+   scope=backend/src/modules/pega/semantic/analyzer-declare.ts
+   2026-12-04T00:22:19.871Z stop=toolUse err="" text=91 think=576
+   2026-12-04T00:22:24.567Z stop=toolUse err="" text=65 think=110
+   2026-12-04T00:22:49.983Z stop=toolUse err="" text=123 think=2293
+   2026-12-04T00:23:17.280Z stop=toolUse err="" text=98 think=2281
+   2026-12-04T00:24:27.413Z stop=aborted err="Request was aborted" text=0 think=2741
+   2026-12-04T00:25:20.096Z stop=aborted err="Request was aborted" text=0 think=3600

@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { applyMigrationV6 } from '../../db/migration-v6.js';
+import { applyMigrationV8 } from '../../db/migration-v8.js';
 import { AgentPersistenceService } from '../agent-persistence.js';
 import { PayloadTooLargeError } from '../agent-event-log.js';
 import { loadRunState } from '../agent-state-recovery.js';
@@ -46,6 +47,7 @@ describe('SA4E-425 SSE durable event log & replay', () => {
        INSERT INTO schema_version (version) VALUES (5);`,
     );
     await applyMigrationV6(adapter as any);
+  await applyMigrationV8(adapter as any);
     adapter.exec(`
       INSERT INTO repository (id, project_id, origin_url, display_name) VALUES ('r1', '${P}', 'https://x.git', 'repo');
       INSERT INTO git_commit (id, project_id, repository_id, commit_sha) VALUES ('c1', '${P}', 'r1', 'sha-1');
@@ -75,9 +77,9 @@ describe('SA4E-425 SSE durable event log & replay', () => {
   });
 
   it('frame format + Last-Event-ID parsing', () => {
-    expect(formatSseFrame({ id: 7, agent_run_id: 'r', type: 'X', payload_json: '{"a":1}', created_at: '' }))
+    expect(formatSseFrame({ run_seq: 7, type: 'X', payload_json: '{"a":1}' }))
       .toBe('id: 7\nevent: X\ndata: {"a":1}\n\n');
-    expect(formatSseFrame({ id: 8, agent_run_id: 'r', type: 'Y', payload_json: null, created_at: '' }))
+    expect(formatSseFrame({ run_seq: 8, type: 'Y', payload_json: null }))
       .toBe('id: 8\nevent: Y\ndata: null\n\n');
     expect(parseLastEventId('42')).toBe(42);
     expect(parseLastEventId(undefined)).toBe(0);
@@ -89,20 +91,20 @@ describe('SA4E-425 SSE durable event log & replay', () => {
   it('Last-Event-ID replay returns exactly the later sequence (AC)', async () => {
     for (let i = 0; i < 5; i++) await transport.publish(runId, P, 'STEP_STATUS', { step: i });
     // seed: STATE_TRANSITION (1) + RUN_STARTED (2); publishes are 3..7
-    const all = await transport.replay(runId, 0);
+    const all = await transport.replay(runId, P, 0);
     expect(frameIds(all)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    const later = await transport.replay(runId, 3);
+    const later = await transport.replay(runId, P, 3);
     expect(frameIds(later)).toEqual([4, 5, 6, 7]);
-    expect(await transport.replay(runId, 3)).toEqual(later); // deterministic replay
-    expect(await transport.cursor(runId)).toBe(7);
+    expect(await transport.replay(runId, P, 3)).toEqual(later); // deterministic replay
+    expect(await transport.cursor(runId, P)).toBe(7);
   });
 
   it('reconnect: 0 duplicates, 0 missing across a disconnect', async () => {
     for (let i = 0; i < 5; i++) await transport.publish(runId, P, 'TOOL_EXECUTED', { executionId: `x${i}` });
-    const delivered = await transport.replay(runId, 0);
+    const delivered = await transport.replay(runId, P, 0);
     const firstConnection = delivered.slice(0, 3); // client saw ids 1..3, then dropped
     const lastSeen = frameIds(firstConnection).at(-1)!;
-    const reconnected = await transport.replay(runId, parseLastEventId(String(lastSeen)));
+    const reconnected = await transport.replay(runId, P, parseLastEventId(String(lastSeen)));
     const combined = [...firstConnection, ...reconnected];
     const ids = frameIds(combined);
     expect(new Set(ids).size).toBe(ids.length); // 0 duplicates
@@ -112,8 +114,8 @@ describe('SA4E-425 SSE durable event log & replay', () => {
   it('gap in the durable log → SseGapError (fail loud, never silent loss)', async () => {
     for (let i = 0; i < 4; i++) await transport.publish(runId, P, 'STEP_STATUS', { step: i });
     await adapter.runAsync(`DELETE FROM agent_event WHERE id = 3`);
-    await expect(transport.replay(runId, 0)).rejects.toBeInstanceOf(SseGapError);
-    await expect(transport.replay(runId, 0)).rejects.toThrow(/missing event ids \[3\]/);
+    await expect(transport.replay(runId, P, 0)).rejects.toBeInstanceOf(SseGapError);
+    await expect(transport.replay(runId, P, 0)).rejects.toThrow(/missing event ids \[3\]/);
   });
 
   it('retention policy: env-configurable, prunes oldest prefix, replay stays gapless', async () => {
@@ -131,7 +133,7 @@ describe('SA4E-425 SSE durable event log & replay', () => {
     for (let i = 0; i < 8; i++) await transport.publish(runId, P, 'STEP_STATUS', { step: i });
     const deleted = await pruneEventLog(adapter as any, { enabled: true, maxEventsPerRun: 4 });
     expect(deleted).toBe(6);
-    const remaining = await transport.replay(runId, 0);
+    const remaining = await transport.replay(runId, P, 0);
     expect(remaining).toHaveLength(4);
     expect(frameIds(remaining)).toEqual([7, 8, 9, 10]); // newest prefix kept
     // age-based: backdate the oldest remaining rows → pruned, still contiguous
@@ -142,7 +144,7 @@ describe('SA4E-425 SSE durable event log & replay', () => {
       new Date('2026-11-09T00:00:00Z'),
     );
     expect(ageDeleted).toBe(2);
-    expect(frameIds(await transport.replay(runId, 0))).toEqual([9, 10]);
+    expect(frameIds(await transport.replay(runId, P, 0))).toEqual([9, 10]);
   });
 
   it('integration: transitions/tools/evidence/approvals all replay in durable order', async () => {
@@ -159,13 +161,13 @@ describe('SA4E-425 SSE durable event log & replay', () => {
       'STATE_TRANSITION', 'TOOL_EXECUTED', 'RETRIEVAL_EVIDENCE', 'APPROVAL_REQUESTED', 'APPROVAL_DECIDED',
     ]));
     // agent_state_transition table ↔ STATE_TRANSITION events, same order
-    const transitionPayloads = (await transport.replay(runId, 0))
+    const transitionPayloads = (await transport.replay(runId, P, 0))
       .map(frameData)
       .filter((d) => d && typeof d === 'object' && 'oldState' in d);
     expect(transitionPayloads.map((d) => `${d.oldState}→${d.newState}`))
       .toEqual(['CREATED→RUNNING', 'RUNNING→WAITING_APPROVAL']);
     expect(transitionPayloads).toHaveLength(state.transitions.length);
     // the SSE replay carries the full durable sequence, in id order
-    expect(frameIds(await transport.replay(runId, 0))).toEqual(state.events.map((e) => e.id));
+    expect(frameIds(await transport.replay(runId, P, 0))).toEqual(state.events.map((e) => e.run_seq));
   });
 });

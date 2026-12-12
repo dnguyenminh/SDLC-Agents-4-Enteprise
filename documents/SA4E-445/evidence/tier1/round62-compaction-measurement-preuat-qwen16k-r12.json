@@ -1,0 +1,402 @@
+{
+  "schema": "sa4e-445-round62-compaction-measurement",
+  "tag": "preuat-qwen16k-r12",
+  "generatedAt": "2026-12-08T20:38:53.904Z",
+  "coordTabId": "ff90ce18-f3ad-479e-80de-0f61ba580c28",
+  "coordinatorMatchedBy": "auto-delegation-in-run-window",
+  "manifest": "documents/SA4E-445/scorecards/e2e-preuat-qwen16k-r12.entry.json",
+  "run": {
+    "hardViolations": 0,
+    "recommendation": "PROGRESS"
+  },
+  "foldBudgetMs": 10000,
+  "workers": [
+    {
+      "tabId": "fdb090a7-27be-48bb-b99e-3426bda9ec94",
+      "tab8": "fdb090a7",
+      "transcriptFile": "2026-12-08T19-40-50-641Z_01a2572c-4c51-7543-97fa-4518e8375f3b.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 21135,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "0a13cd7c-ca2d-4eec-8baa-eed45e86ef8d",
+      "tab8": "0a13cd7c",
+      "transcriptFile": "2026-12-08T19-40-50-626Z_01a2572c-4c41-7543-97fa-4516a61d3b55.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 34355,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "97d08718-18c3-4f2a-8b81-1c8aadf83a19",
+      "tab8": "97d08718",
+      "transcriptFile": "2026-12-08T19-43-36-938Z_01a2572e-d5ea-7543-97fa-451ac35e0f61.jsonl",
+      "tripsFromEvidence": 1,
+      "tripsFromStops": 0,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 19514,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "821a08a5-1ae5-4029-96cd-85499486d74a",
+      "tab8": "821a08a5",
+      "transcriptFile": "2026-12-08T19-43-57-697Z_01a2572f-2701-7543-97fa-451cf680f3fe.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 22101,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "33213d50-d943-4ded-8a51-f35360cc6403",
+      "tab8": "33213d50",
+      "transcriptFile": "2026-12-08T19-46-18-741Z_01a25731-4df5-7543-97fa-451f5fad53bc.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 24632,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "ee1bf18e-9d16-43c8-8533-a1f89860f93c",
+      "tab8": "ee1bf18e",
+      "transcriptFile": "2026-12-08T19-47-05-300Z_01a25732-03d4-7543-97fa-45206a4daee9.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 29438,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "cde732f2-426e-4935-ad68-8fc11d419593",
+      "tab8": "cde732f2",
+      "transcriptFile": "2026-12-08T19-49-55-179Z_01a25734-9b6b-7543-97fa-4523ecbcd57f.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 14379,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "d926112d-b5c7-487e-9cc7-8074ff5d5d59",
+      "tab8": "d926112d",
+      "transcriptFile": "2026-12-08T19-50-19-211Z_01a25734-f94b-7543-97fa-45257824b836.jsonl",
+      "tripsFromEvidence": 1,
+      "tripsFromStops": 0,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 12662,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "f3ebc638-6006-4b55-854c-b1aa3376fa2b",
+      "tab8": "f3ebc638",
+      "transcriptFile": "2026-12-08T19-52-59-099Z_01a25737-69db-7543-97fa-452809f8a9c3.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 13972,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "3b191da0-40cb-43d9-8aa8-93f16d778798",
+      "tab8": "3b191da0",
+      "transcriptFile": "2026-12-08T19-52-59-087Z_01a25737-69cf-7543-97fa-452784f4f011.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 28166,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "1ef94f7d-3494-4636-913d-85217ec30890",
+      "tab8": "1ef94f7d",
+      "transcriptFile": "2026-12-08T19-56-42-040Z_01a2573a-d0b8-7543-97fa-452ac420de83.jsonl",
+      "tripsFromEvidence": 1,
+      "tripsFromStops": 0,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 26060,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    },
+    {
+      "tabId": "24689148-92ee-4356-9ae0-2d9319f6fd9f",
+      "tab8": "24689148",
+      "transcriptFile": "2026-12-08T19-56-48-164Z_01a2573a-e8a4-7543-97fa-452d3706472c.jsonl",
+      "tripsFromEvidence": 1,
+      "tripsFromStops": 0,
+      "trips": 1,
+      "tripsSource": "artifact",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 1,
+      "metrics": {
+        "trips": 1,
+        "compactionFoldPasses": 0,
+        "compactionLlmCalls": 1,
+        "totalCompactionMs": 24549,
+        "compactionFoldFailed": 0,
+        "digestLlmSucceeded": 1,
+        "digestFallbackCount": 0
+      },
+      "metricsPresent": true,
+      "artifactStatus": "OK",
+      "verdict": "MISSING",
+      "verdictBlocks": "1:1 OK",
+      "notes": [
+        "runtime KHÔNG ghi event `context-compaction` vào transcript (bus → webview) ⇒ verdict dựa trên BLOCK"
+      ]
+    }
+  ],
+  "totals": {
+    "workerCount": 12,
+    "workersWithMetrics": 12,
+    "workersWithoutMetrics": [],
+    "allWorkersHaveMetrics": true,
+    "metricsComplete": true,
+    "workersWithTripsMissingMetrics": [],
+    "workersNoTripsNoMetrics": [],
+    "trips": 12,
+    "events": 0,
+    "eventsStarted": 0,
+    "eventsEnded": 0,
+    "digestInjected": 12,
+    "compactionLlmCalls": 12,
+    "compactionFoldPasses": 0,
+    "compactionFoldFailed": 0,
+    "digestLlmSucceeded": 12,
+    "digestFallbackCount": 0,
+    "digestLlmSucceededOverTrips": 1,
+    "digestCountersMissingWorkers": [],
+    "digestCountersNoArtifactWorkers": [],
+    "digestCountersComplete": true,
+    "totalCompactionMs": 270963,
+    "maxCompactionMsPerWorker": 34355,
+    "overBudgetWorkers": [
+      "fdb090a7",
+      "0a13cd7c",
+      "97d08718",
+      "821a08a5",
+      "33213d50",
+      "ee1bf18e",
+      "cde732f2",
+      "d926112d",
+      "f3ebc638",
+      "3b191da0",
+      "1ef94f7d",
+      "24689148"
+    ]
+  }
+}

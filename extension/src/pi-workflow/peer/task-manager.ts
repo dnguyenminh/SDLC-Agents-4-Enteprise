@@ -8,21 +8,22 @@
 import { EventEmitter } from 'node:events';
 import { POST_TERMINAL_RETENTION_MS } from './constants.js';
 import { PEER_MESSAGES, peerError } from './errors.js';
+import { BlockingWaiterRegistry, resultOf } from './task-manager-waiter.js';
 import type { PeerError, PeerTask, PeerTaskState, SendResult } from './types.js';
 
 const TERMINAL_STATES: ReadonlySet<PeerTaskState> = new Set(['completed', 'failed', 'cancelled']);
 
-interface BlockingWaiter {
-  taskId: string;
-  settle: (result: SendResult) => void;
-  timer: NodeJS.Timeout;
-}
-
 export class PeerTaskManager {
   private readonly tasks = new Map<string, PeerTask>();
-  private readonly waiters = new Map<string, BlockingWaiter>();
+  private readonly waiters: BlockingWaiterRegistry;
   private readonly retention = new Set<NodeJS.Timeout>();
+  /** SA4E-445: tasks waiting for their spawned children (worker-as-coordinator). */
+  private readonly awaiting = new Set<string>();
   readonly events = new EventEmitter();
+
+  constructor() {
+    this.waiters = new BlockingWaiterRegistry(this.events, this.tasks);
+  }
 
   /** Stores a pre-validated task (bus created it AFTER guards passed, I-7). */
   create(task: PeerTask): PeerTask {
@@ -44,6 +45,18 @@ export class PeerTaskManager {
     task.state = 'running';
     task.startedAt = new Date().toISOString();
     this.publish(task);
+  }
+
+  /** SA4E-445: mark a task as waiting for its spawned children (stays running). */
+  setAwaitingChildren(taskId: string): void { this.awaiting.add(taskId); }
+  isAwaitingChildren(taskId: string): boolean { return this.awaiting.has(taskId); }
+
+  /** SA4E-445: the queued/running task addressed TO a tab (the tab's current task). */
+  runningTaskFor(tabId: string): string | undefined {
+    for (const t of this.tasks.values()) {
+      if (t.toTabId === tabId && (t.state === 'queued' || t.state === 'running')) return t.taskId;
+    }
+    return undefined;
   }
 
   setCompleted(taskId: string, reply: string): void {
@@ -72,32 +85,15 @@ export class PeerTaskManager {
    * Blocking waiter: settled by exactly one `task:<id>` event or the timeout.
    * Timeout resolves with a PEER_006 error — the task itself is NOT touched
    * and stays pollable (BR-13, TDD §5.4 "not a task state").
+   * SA4E-445 v2.7: timeoutMs <= 0 (NO_TIMEOUT) waits until the task is terminal.
    */
   awaitTerminal(taskId: string, timeoutMs: number): Promise<SendResult> {
     const task = this.tasks.get(taskId);
     if (!task) {
       return Promise.resolve({ taskId, state: 'failed', error: peerError('PEER_008', PEER_MESSAGES.PEER_008(taskId)) });
     }
-    if (TERMINAL_STATES.has(task.state)) return Promise.resolve(this.resultOf(task));
-    return new Promise<SendResult>((resolve) => {
-      let settled = false;
-      const settle = (result: SendResult): void => {
-        if (settled) return;
-        settled = true;
-        if (timer) clearTimeout(timer);
-        this.waiters.delete(taskId);
-        this.events.off(`task:${taskId}`, listener);
-        resolve(result);
-      };
-      const listener = (t: PeerTask): void => settle(this.resultOf(t));
-      const timer = setTimeout(
-        () => settle({ taskId, state: this.tasks.get(taskId)?.state ?? task.state, error: peerError('PEER_006', PEER_MESSAGES.PEER_006(taskId), { timeoutMs }) }),
-        timeoutMs,
-      );
-      if (timer.unref) timer.unref();
-      this.waiters.set(taskId, { taskId, settle, timer });
-      this.events.once(`task:${taskId}`, listener);
-    });
+    if (TERMINAL_STATES.has(task.state)) return Promise.resolve(resultOf(task));
+    return this.waiters.wait(taskId, task, timeoutMs);
   }
 
   /** I-8/PEER_009: cancel every QUEUED task targeted at tabId (running tasks are untouched). */
@@ -109,15 +105,32 @@ export class PeerTaskManager {
     }
   }
 
+  /** Group C: true when `from` has a queued/running task addressed to `to`. */
+  hasActiveTask(fromTabId: string, toTabId: string): boolean {
+    return this.latestActiveTaskId(fromTabId, toTabId) !== undefined;
+  }
+
+  /** Group C: newest queued/running task id of the (from, to) pair. */
+  latestActiveTaskId(fromTabId: string, toTabId: string): string | undefined {
+    let found: string | undefined;
+    for (const t of this.tasks.values()) {
+      if (t.fromTabId === fromTabId && t.toTabId === toTabId && (t.state === 'queued' || t.state === 'running')) found = t.taskId;
+    }
+    return found;
+  }
+
+  /** Group C: targets of BLOCKING tasks from `tabId` still queued/running (wait-graph edges). */
+  activeEdgesFrom(tabId: string): string[] {
+    const out: string[] = [];
+    for (const t of this.tasks.values()) {
+      if (t.fromTabId === tabId && t.mode === 'blocking' && (t.state === 'queued' || t.state === 'running')) out.push(t.toTabId);
+    }
+    return out;
+  }
+
   /** §6.5 teardown: reject ALL waiters descriptively; clear retention timers. */
   disposeAll(): void {
-    for (const waiter of this.waiters.values()) {
-      waiter.settle({
-        taskId: waiter.taskId,
-        state: this.tasks.get(waiter.taskId)?.state ?? 'running',
-        error: peerError('PEER_003', PEER_MESSAGES.TEARDOWN()),
-      });
-    }
+    this.waiters.disposeAll();
     for (const timer of this.retention) clearTimeout(timer);
     this.retention.clear();
     this.events.removeAllListeners();
@@ -128,6 +141,7 @@ export class PeerTaskManager {
     if (!task || TERMINAL_STATES.has(task.state)) return; // no transition FROM terminal (PBT-06)
     apply(task);
     task.completedAt = new Date().toISOString();
+    this.awaiting.delete(taskId);
     this.publish(task);
     this.scheduleRetention(taskId);
   }
@@ -147,14 +161,5 @@ export class PeerTaskManager {
     const timer = setTimeout(() => this.tasks.delete(taskId), POST_TERMINAL_RETENTION_MS);
     if (timer.unref) timer.unref();
     this.retention.add(timer);
-  }
-
-  private resultOf(task: PeerTask): SendResult {
-    return {
-      taskId: task.taskId,
-      state: task.state,
-      reply: task.reply,
-      error: task.error,
-    };
   }
 }

@@ -6,7 +6,7 @@
 
 import type { AsyncDatabaseAdapter } from './AsyncDatabaseAdapter.js';
 import type { DatabaseEngine, RunResult } from './DatabaseAdapter.js';
-import { translatePlaceholders } from './pg-sql-utils.js';
+import { restoreCamelCaseKeys, restoreCamelCaseRows, translatePlaceholders } from './pg-sql-utils.js';
 
 export interface PostgresAsyncConfig {
   host: string;
@@ -54,12 +54,12 @@ export class PostgresAsyncAdapter implements AsyncDatabaseAdapter {
 
   async get<T = unknown>(sql: string, params?: unknown[]): Promise<T | undefined> {
     const r = await this.pool.query(this.translateParams(sql), params);
-    return r.rows[0] as T | undefined;
+    return restoreCamelCaseKeys(r.rows[0] as T | undefined, sql) as T | undefined;
   }
 
   async all<T = unknown>(sql: string, params?: unknown[]): Promise<T[]> {
     const r = await this.pool.query(this.translateParams(sql), params);
-    return r.rows as T[];
+    return restoreCamelCaseRows(r.rows as T[], sql);
   }
 
   async exec(sql: string): Promise<void> {

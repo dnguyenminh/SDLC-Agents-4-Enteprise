@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -9,6 +10,22 @@ from pydantic import ValidationError
 from api.v1.ppt.endpoints.presentation import generate_presentation_sync
 from models.generate_presentation_request import GeneratePresentationRequest
 from models.presentation_and_path import PresentationPathAndEditPath
+
+
+class FakeRequest:
+    """Minimal stand-in for Starlette's ``Request``.
+
+    ``generate_presentation_sync`` reads the incoming cookie / authorization
+    header off the HTTP request to build the export cookie header, so the fake
+    only needs ``headers``, ``cookies`` and ``state``.
+    """
+
+    def __init__(self, cookie_header: str = ""):
+        self.headers: dict[str, str] = {}
+        self.cookies: dict[str, str] = {}
+        self.state = SimpleNamespace()
+        if cookie_header:
+            self.headers["cookie"] = cookie_header
 
 
 class FakeAsyncSession:
@@ -34,6 +51,7 @@ class TestPresentationGenerationAPI:
             export_as="pdf",
             template="general",
         )
+        request_http = FakeRequest(cookie_header="session=export-token")
         response_payload = PresentationPathAndEditPath(
             presentation_id=uuid.uuid4(),
             path="/tmp/exports/test.pdf",
@@ -45,11 +63,20 @@ class TestPresentationGenerationAPI:
             new=AsyncMock(return_value=response_payload),
         ) as mock_handler:
             response = asyncio.run(
-                generate_presentation_sync(request, sql_session=FakeAsyncSession())
+                generate_presentation_sync(
+                    request_http=request_http,
+                    request=request,
+                    sql_session=FakeAsyncSession(),
+                )
             )
 
         assert response == response_payload
         mock_handler.assert_awaited_once()
+        # The HTTP request must be threaded through to the export handler.
+        assert (
+            mock_handler.await_args.kwargs["export_cookie_header"]
+            == "session=export-token"
+        )
 
     def test_generate_presentation_export_as_pptx(self):
         request = GeneratePresentationRequest(
@@ -59,6 +86,7 @@ class TestPresentationGenerationAPI:
             export_as="pptx",
             template="general",
         )
+        request_http = FakeRequest(cookie_header="session=export-token")
         response_payload = PresentationPathAndEditPath(
             presentation_id=uuid.uuid4(),
             path="/tmp/exports/test.pptx",
@@ -70,11 +98,20 @@ class TestPresentationGenerationAPI:
             new=AsyncMock(return_value=response_payload),
         ) as mock_handler:
             response = asyncio.run(
-                generate_presentation_sync(request, sql_session=FakeAsyncSession())
+                generate_presentation_sync(
+                    request_http=request_http,
+                    request=request,
+                    sql_session=FakeAsyncSession(),
+                )
             )
 
         assert response == response_payload
         mock_handler.assert_awaited_once()
+        # The HTTP request must be threaded through to the export handler.
+        assert (
+            mock_handler.await_args.kwargs["export_cookie_header"]
+            == "session=export-token"
+        )
 
     def test_generate_presentation_with_no_content(self):
         with pytest.raises(ValidationError):
@@ -98,7 +135,11 @@ class TestPresentationGenerationAPI:
 
         with pytest.raises(HTTPException) as exc:
             asyncio.run(
-                generate_presentation_sync(request, sql_session=FakeAsyncSession())
+                generate_presentation_sync(
+                    request_http=FakeRequest(),
+                    request=request,
+                    sql_session=FakeAsyncSession(),
+                )
             )
 
         assert exc.value.status_code == 400

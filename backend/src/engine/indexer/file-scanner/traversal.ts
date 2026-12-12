@@ -13,7 +13,9 @@ import type { ScannedFile } from '../file-scanner.js';
 import { detectLanguage, getExtension } from './languages.js';
 
 export function hashContent(content: string): string {
-  return crypto.createHash('sha256').update(content).digest('hex').slice(0, 16);
+  // SA4E-445: full sha256 (not truncated) so checksum comparison can never
+  // conflate a changed file with an unchanged one (collision-safe freshness).
+  return crypto.createHash('sha256').update(content).digest('hex');
 }
 
 export function traverseDirectory(

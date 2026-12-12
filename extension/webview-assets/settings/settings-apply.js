@@ -18,6 +18,7 @@
   var backendUrlInput = SS.backendUrlInput;
   var mcpPortInput = SS.mcpPortInput;
   var enableMcpChk = SS.enableMcpChk;
+  var peerMaxDepthInput = SS.peerMaxDepthInput;
   var allowInsecureChk = SS.allowInsecureChk;
   var allowInsecureWarning = SS.allowInsecureWarning;
   var pegaEndpointInput = SS.pegaEndpointInput;
@@ -73,6 +74,10 @@
     }
     if (msg.enableMcpServer !== undefined) {
       enableMcpChk.checked = msg.enableMcpServer;
+    }
+    // SA4E-445 — agent delegation max depth
+    if (peerMaxDepthInput && msg.peerMaxDepth !== undefined) {
+      peerMaxDepthInput.value = String(msg.peerMaxDepth);
     }
     // SA4E-320 — restore HTTPS bypass checkbox + warning visibility
     if (msg.allowInsecureRemote !== undefined) {

@@ -12,13 +12,16 @@ import { exportConversationToFile, copyMessageEntryToClipboard } from "./convers
 import {
   autoResolveSkillContext,
   isPlainChat,
+  resolveAutoSkillContextWindow,
   resolveSkillContext,
   type SkillContextItem,
 } from "./message-handler/skill-context";
 import { resolveWorkspaceContext } from "./message-handler/workspace-context";
 import { handlePeerTabClosed, registerPeerTabIdentity, renamePeerTabIdentity } from "../pi-workflow/peer/lifecycle";
+import { purgeSessionEvidence } from "../pi-workflow/session-host/session-evidence-store.js";
 import { wirePeerApprovalBridge, tryResolvePeerApproval } from "./peer-approval-bridge";
 import { wirePeerInboundBridge } from "./peer-inbound-bridge";
+import { markPeerCancelled } from "../pi-workflow/peer/peer-cancel";
 
 export class MessageHandler {
   private currentModel: string = "auto";
@@ -33,7 +36,7 @@ export class MessageHandler {
     private readonly onApplyCode?: (code: string, filePath?: string) => void,
     private readonly onInsertCode?: (code: string) => void,
     private readonly onSetModel?: (model: string) => void,
-    private readonly onTurnComplete?: () => void,
+    private readonly onTurnComplete?: () => void | Promise<void>,
     private readonly onReady?: () => void
   ) {
     // S-02(b): one bridge per handler — peer pending events reach the SAME chat:toolApprovalPending loop.
@@ -53,26 +56,36 @@ export class MessageHandler {
         await this.handleReady();
         break;
       case "chat:userMessage":
-        await this.handleUserMessage((msg as any).text, (msg as any).context);
+        await this.handleUserMessage((msg as any).text, (msg as any).context, (msg as any).tabId);
         break;
       case "chat:approvalAction":
         await this.handleApproval(msg.decision, msg.feedback);
         break;
-      case "chat:cancelStream":
-        this.getEngine().cancel();
-        this.sendToWebview({ type: "chat:workingStatus", working: false });
+      case "chat:cancelStream": {
+        const tabId = (msg as any).tabId;
+        if (tabId) markPeerCancelled(tabId); // so the coordinator sees CANCELLED, not UNKNOWN
+        this.getEngine().cancel(tabId);
+        this.sendToWebview({ type: "chat:workingStatus", working: false, tabId });
         this.sendToWebview({ type: "chat:streamComplete", streamId: "cancelled", nodeId: "user", finalContent: "Cancelled by user", metadata: {} } as any);
         break;
+      }
       case "chat:resumePipeline":
         this.sendToWebview({ type: "chat:workingStatus", working: true, label: "Resuming..." });
         try {
           await this.getEngine().resume(msg.threadId);
+          await this.getEngine().resumeEngineRunForThread(msg.threadId, msg.runId);
         } finally {
           this.sendToWebview({ type: "chat:workingStatus", working: false });
         }
         break;
-      case "chat:clearHistory": break;
-      case "chat:startFresh": break;
+      case "chat:clearHistory":
+      case "chat:startFresh": {
+        const tabId = (msg as any).tabId || this.getEngine().getActiveTabId();
+        if (tabId && typeof (this.getEngine() as any).clearChat === 'function') {
+          await (this.getEngine() as any).clearChat(tabId);
+        }
+        break;
+      }
       case "chat:graphNodeClick":
         this.handleNodeClick(msg.nodeId);
         break;
@@ -114,9 +127,14 @@ export class MessageHandler {
         if (this.onTurnComplete) { this.onTurnComplete(); }
         break;
       // S-01(2): I-8 single cleanup point (deregister + PEER_009 + threads + guards + evict).
-      case "tab:close":
-        handlePeerTabClosed((msg as any).payload?.tabId);
+      case "tab:close": {
+        const tabId = (msg as any).payload?.tabId;
+        handlePeerTabClosed(tabId);
+        if (tabId) {
+          void purgeSessionEvidence(tabId, this.workspaceRoot, (this.getEngine() as any)?.mcpBridge);
+        }
         break;
+      }
       // SA4E-369 round-5 UAT: the registry identity follows the display name
       // (agent-less tabs); agent-driven tabs keep the agent identity.
       case "tab:rename":
@@ -165,9 +183,11 @@ export class MessageHandler {
     this.sendToWebview({ type: "chat:graphUpdate", nodes });
   }
 
-  private async handleUserMessage(text: string, context?: Array<{ type: string; label: string; path?: string; content?: string }>): Promise<void> {
+  private async handleUserMessage(text: string, context?: Array<{ type: string; label: string; path?: string; content?: string }>, tabId?: string): Promise<void> {
+    const engine = this.getEngine();
     const skillCtx: SkillContextItem[] = resolveSkillContext(this.workspaceRoot, text);
-    const autoCtx = isPlainChat(text) ? autoResolveSkillContext(this.workspaceRoot, text) : [];
+    const contextWindow = isPlainChat(text) ? await resolveAutoSkillContextWindow(engine) : undefined;
+    const autoCtx = isPlainChat(text) ? autoResolveSkillContext(this.workspaceRoot, text, { contextWindow }) : [];
     const mergedSkills = [...skillCtx];
     for (const a of autoCtx) {
       if (!mergedSkills.some(e => e.label === a.label)) mergedSkills.push(a);
@@ -192,7 +212,7 @@ export class MessageHandler {
       // Hooks must never break main execution, but failures must be visible.
       debugLog(`[MessageHandler] promptSubmit hook error (non-fatal): ${(hookErr as Error).message}`);
     }
-    await routeUserMessage(finalText, enrichedText, this.getEngine, this.sendToWebview, this.onTurnComplete);
+    await routeUserMessage(finalText, enrichedText, this.getEngine, this.sendToWebview, this.onTurnComplete, undefined, undefined, tabId);
   }
 
   private async handleApproval(decision: string, feedback?: string): Promise<void> {

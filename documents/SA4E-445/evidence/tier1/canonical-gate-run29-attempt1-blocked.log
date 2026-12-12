@@ -1,0 +1,392 @@
+REPO_ROOT=C:\projects\kiro\SDLC-Agents-4-Enterprise
+EVIDENCE=C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-445\evidence\tier1
+
+=== 1/10 tsc extension (npx tsc -p ./ --noEmit) ===
+TSC_EXTENSION_EXIT=0
+
+=== 2/10 tsc backend (npx tsc --noEmit) ===
+TSC_BACKEND_EXIT=0
+
+=== 3/10 targeted vitest (Part 16-19 + KK11 + Part19) ===
+targeted files: 117
+The command line is too long.
+VITEST_TARGETED_EXIT=1
+
+=== 4/10 full extension vitest (regression) ===
+[Security] Malformed backend URL: "not a valid url"
+
+·······················································································································································································································································································································································································································································································································stdout | src/pi-agent/__tests__/session-factory.integration.test.ts > PiSessionFactory integration > uses resolver output as cwd
+{"level":"info","msg":"Creating Pi session with cwd: /fallback","timestamp":"2026-12-08T04:24:53.087Z"}
+
+stderr | src/chat-panel/__tests__/chat-state-manager.e2e.test.ts > ChatStateManager E2E - SA4E-189 > agents directory exists and contains .md files
+Agents dir not present in test env, skipping
+
+stderr | src/chat-panel/__tests__/chat-state-manager.e2e.test.ts > ChatStateManager E2E - SA4E-189 > steering files are discoverable recursively
+Steering dir not present, skipping
+
+·················································································································································································································································
+
+ Test Files  780 passed (780)
+      Tests  6001 passed | 2 skipped (6003)
+   Start at  11:12:07
+   Duration  784.64s (transform 26.13s, setup 0ms, import 376.89s, tests 194.58s, environment 25.02s)
+
+VITEST_FULL_EXIT=0
+
+=== 5/10 size gate (Vong-1 touched extension/src files) ===
+touched files: 283
+OK   ../scripts/uat/live-e2e-config.mjs: 100 lines | long fns: none
+OK   ../scripts/uat/live-e2e-error-patterns.mjs: 42 lines | long fns: none
+OK   ../scripts/uat/live-e2e-gate-checks.mjs: 181 lines | long fns: none
+OK   ../scripts/uat/live-e2e-gate-criteria.mjs: 130 lines | long fns: none
+OK   ../scripts/uat/live-e2e-gate-criterion.mjs: 9 lines | long fns: none
+OK   ../scripts/uat/live-e2e-gate-report.mjs: 65 lines | long fns: none
+OK   ../scripts/uat/live-e2e-gate.mjs: 135 lines | long fns: none
+OK   ../scripts/uat/live-e2e-preflight.mjs: 46 lines | long fns: none
+OK   ../scripts/uat/live-e2e-probe-kb.mjs: 36 lines | long fns: none
+OK   ../scripts/uat/live-e2e-probe.mjs: 188 lines | long fns: none
+OK   ../scripts/uat/live-e2e-recall-check.mjs: 97 lines | long fns: none
+OK   ../scripts/uat/live-e2e-run-scope.mjs: 78 lines | long fns: none
+OK   ../scripts/uat/tier2-live-e2e-gate-run.mjs: 51 lines | long fns: none
+OK   ../scripts/uat/tier2-live-llm-e2e.mjs: 175 lines | long fns: none
+OK   src/__tests__/backend-local-tools.containment.test.ts: 90 lines | long fns: none
+OK   src/__tests__/backend-local-tools.envelopes.test.ts: 167 lines | long fns: none
+OK   src/__tests__/backend-local-tools.fixtures.ts: 113 lines | long fns: none
+OK   src/__tests__/backend-local-tools.provider.test.ts: 65 lines | long fns: none
+OK   src/__tests__/backend-local-tools.symlink.test.ts: 147 lines | long fns: none
+OK   src/mcp/llm-provider.ts: 98 lines | long fns: none
+OK   src/mcp/providers/__tests__/openai-provider.disable-thinking.test.ts: 137 lines | long fns: none
+OK   src/mcp/providers/__tests__/openai-provider.local-host.test.ts: 145 lines | long fns: none
+OK   src/mcp/providers/index.ts: 133 lines | long fns: none
+OK   src/mcp/providers/openai-helpers.ts: 134 lines | long fns: none
+OK   src/mcp/providers/openai-local-host.ts: 60 lines | long fns: none
+OK   src/mcp/providers/openai-provider.ts: 196 lines | long fns: none
+OK   src/pi-workflow/__tests__/helpers/sa4e-445-bb-fixtures.ts: 169 lines | long fns: none
+OK   src/pi-workflow/__tests__/helpers/sa4e-445-uat-fp3-fixtures.ts: 52 lines | long fns: none
+OK   src/pi-workflow/__tests__/helpers/sa4e-445-uat-part18-fix-g-fixtures.ts: 111 lines | long fns: none
+OK   src/pi-workflow/__tests__/helpers/sa4e-445-wiring-fixtures.ts: 110 lines | long fns: none
+OK   src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.mock.ts: 66 lines | long fns: none
+OK   src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts: 160 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-blueprint-part-a.test.ts: 168 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-blueprint-part-a2.test.ts: 195 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-doom-loop-compaction.test.ts: 180 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-pipeline-wiring.test.ts: 132 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-read-range-clamp.test.ts: 126 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-bb3-bb4.test.ts: 90 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-bb5-bb6.test.ts: 59 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-followup-selfrecall-failopen.test.ts: 52 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-followup-selfrecall-store.test.ts: 95 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-followup-selfrecall.test.ts: 138 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-live9b9af7b5-fix1-kb-source.test.ts: 62 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-live9b9af7b5-fix2-mem-get-fallback.test.ts: 102 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-live9b9af7b5-fix3-context-selfheal.test.ts: 157 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-live9b9af7b5-fix4-verify-anchors.test.ts: 93 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-c-ingest.test.ts: 69 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-c-recall.test.ts: 87 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-f-thinking-cap.test.ts: 192 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-f-findings-ingest.test.ts: 200 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-g-explore-cap.test.ts: 142 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk11.test.ts: 87 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk2.test.ts: 200 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk3.test.ts: 143 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-kk4.test.ts: 178 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-4a-prompt-summary-index.test.ts: 153 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts: 180 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts: 199 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk3-dedupe-ledger.test.ts: 66 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk3-kk4.test.ts: 194 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk6-skip-synthesis.test.ts: 117 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-scope-exhaustion.test.ts: 149 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-scope-split.test.ts: 139 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-verified-appendix.test.ts: 155 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-checks.test.ts: 166 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-coord.test.ts: 132 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-esm-import.test.ts: 52 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts: 138 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts: 186 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3-gate.test.ts: 108 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts: 95 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round4.test.ts: 179 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-progress-scan.test.ts: 76 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round5-builtin-symbols.test.ts: 65 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round5-chunk-continuation.test.ts: 136 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar1-chat-budget.test.ts: 133 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read-a2.test.ts: 156 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read.test.ts: 133 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts: 138 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts: 177 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a4.test.ts: 169 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts: 140 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt.test.ts: 164 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar4-format-repair.test.ts: 156 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a.test.ts: 110 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts: 116 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger.test.ts: 100 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round61-disable-thinking-seams.test.ts: 141 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round61-worker-aborted-forced-turn.test.ts: 135 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-compaction-metrics.test.ts: 165 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-hm1-compaction-before-forced-turn.test.ts: 149 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-hm2-fixtures.ts: 51 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-hm2-rolling-fold-budget.test.ts: 114 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-hm2-rolling-fold.test.ts: 120 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-measurement-tool.test.ts: 140 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-sanitizer-bare-file-kb-id.test.ts: 160 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-ta-fold-caps.test.ts: 112 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-round62-ta-grounding.test.ts: 65 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-citation.test.ts: 58 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-m5.test.ts: 95 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check.test.ts: 164 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-bug1-citations.test.ts: 65 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-bug2-verdict.test.ts: 116 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-bug3-roles.test.ts: 57 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-coordinator-polish.test.ts: 196 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-coverage-batch.test.ts: 174 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-fix1-headroom.test.ts: 94 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-fix2-scope-wiring.test.ts: 54 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-fix3-verdict-tokens.test.ts: 109 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-fix4-sibling-lines.test.ts: 56 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-budget-order.test.ts: 162 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-compaction.test.ts: 121 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-tool-feedback.test.ts: 92 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-scope-format.test.ts: 67 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-vong25-ac-fixtures.ts: 49 lines | long fns: none
+OK   src/pi-workflow/__tests__/sa4e-445-vong25-mem-fixtures.ts: 49 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-entry.test.ts: 50 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-manifest.ts: 61 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-phases.ts: 47 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-progress.ts: 86 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-prompt.ts: 31 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-runtime.ts: 142 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-server-manager.ts: 72 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-tab-manager.ts: 35 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-watcher-scan.ts: 97 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-watcher-types.ts: 15 lines | long fns: none
+OK   src/pi-workflow/live-e2e/live-e2e-watcher.ts: 198 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/auto-delegate-report.test.ts: 101 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/auto-delegate-scopes.test.ts: 159 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/auto-delegate.test.ts: 198 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/finding-citations-example-token.test.ts: 104 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/helpers/sa4e-445-uat-part18-worker-helpers.ts: 72 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/helpers/sa4e-445-worker-budget-fixtures.ts: 24 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/peer-parallel.helpers.ts: 159 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/peer-parallel.test.ts: 94 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-budget-enforcement.test.ts: 157 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-budget-findings.test.ts: 122 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-continuation-final.test.ts: 86 lines | long fns: none
+OK   src/pi-workflow/peer/__tests__/worker-continuation-mid.test.ts: 94 lines | long fns: none
+OK   src/pi-workflow/peer/citation/report-citation-ledger.ts: 147 lines | long fns: none
+OK   src/pi-workflow/peer/citation/report-citation-parse.ts: 120 lines | long fns: none
+OK   src/pi-workflow/peer/coordinator-language.ts: 98 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-blocking.ts: 141 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-budgeted-rounds.ts: 91 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-estimate-files.ts: 10 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-estimate-split.ts: 85 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-estimate-tokens.ts: 87 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-next-spec.ts: 198 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-batch.ts: 140 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-files.ts: 97 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-single-file.ts: 62 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scope-units.ts: 94 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scopes-plan.ts: 87 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-scopes-split.ts: 147 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-spawn.ts: 125 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-specs.ts: 169 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-summary.ts: 152 lines | long fns: none
+OK   src/pi-workflow/peer/delegation-verifier-spec.ts: 88 lines | long fns: none
+OK   src/pi-workflow/peer/dispatch-report.ts: 63 lines | long fns: none
+OK   src/pi-workflow/peer/dispatch-turn-settle.ts: 133 lines | long fns: none
+OK   src/pi-workflow/peer/evidence-ledger.ts: 187 lines | long fns: none
+OK   src/pi-workflow/peer/finding-citations-builtins.ts: 47 lines | long fns: none
+OK   src/pi-workflow/peer/finding-citations-example.ts: 99 lines | long fns: none
+OK   src/pi-workflow/peer/finding-citations.ts: 160 lines | long fns: none
+OK   src/pi-workflow/peer/finding-cite-path.ts: 35 lines | long fns: none
+OK   src/pi-workflow/peer/finding-line-content.ts: 184 lines | long fns: none
+OK   src/pi-workflow/peer/finding-verify-run.ts: 192 lines | long fns: none
+OK   src/pi-workflow/peer/finding-verify-scan.ts: 166 lines | long fns: none
+OK   src/pi-workflow/peer/finding-verify-verdict.ts: 61 lines | long fns: none
+OK   src/pi-workflow/peer/findings-directive.ts: 156 lines | long fns: none
+OK   src/pi-workflow/peer/models/role-keywords.ts: 127 lines | long fns: none
+OK   src/pi-workflow/peer/report-block-downgrade.ts: 185 lines | long fns: none
+OK   src/pi-workflow/peer/report-missing-bare-files.ts: 86 lines | long fns: none
+OK   src/pi-workflow/peer/report-sanitize.ts: 117 lines | long fns: none
+OK   src/pi-workflow/peer/report-unknown-kb-ids.ts: 68 lines | long fns: none
+OK   src/pi-workflow/peer/role-affinity.ts: 114 lines | long fns: none
+OK   src/pi-workflow/peer/role-guidance-data.ts: 104 lines | long fns: none
+OK   src/pi-workflow/peer/role-guidance.ts: 49 lines | long fns: none
+OK   src/pi-workflow/peer/session-gateway-executor.ts: 112 lines | long fns: none
+OK   src/pi-workflow/peer/session-gateway-state.ts: 87 lines | long fns: none
+OK   src/pi-workflow/peer/small-tier-coordinator-prompt.ts: 134 lines | long fns: none
+OK   src/pi-workflow/peer/source-matcher.ts: 167 lines | long fns: none
+OK   src/pi-workflow/peer/spawn-async-report.ts: 114 lines | long fns: none
+OK   src/pi-workflow/peer/spawn-parallel-join.ts: 35 lines | long fns: none
+OK   src/pi-workflow/peer/spawn-parallel.ts: 189 lines | long fns: none
+OK   src/pi-workflow/peer/subagent-prompt.ts: 109 lines | long fns: none
+OK   src/pi-workflow/peer/verified-findings-block.ts: 114 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-digest.ts: 125 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-fold-assemble.ts: 45 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-fold-budget.ts: 105 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-fold-text.ts: 132 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-llm.ts: 189 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-metrics.ts: 90 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-rolling-fold.ts: 183 lines | long fns: none
+OK   src/pi-workflow/peer/worker-compaction-trip.ts: 84 lines | long fns: none
+OK   src/pi-workflow/peer/worker-context-compaction.ts: 190 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-index-entry.ts: 155 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-ingest.ts: 142 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-store-entry.ts: 161 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-kb-text.ts: 67 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-local-copy.ts: 81 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-recall-body.ts: 82 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-recall-entry.ts: 153 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-status-states.ts: 164 lines | long fns: none
+OK   src/pi-workflow/peer/worker-findings-verify-keep.ts: 55 lines | long fns: none
+OK   src/pi-workflow/peer/worker-forced-turn.ts: 199 lines | long fns: none
+OK   src/pi-workflow/peer/worker-scope-prefetch-list.ts: 88 lines | long fns: none
+OK   src/pi-workflow/peer/worker-scope-prefetch.ts: 140 lines | long fns: none
+OK   src/pi-workflow/peer/worker-synthesis-turn.ts: 153 lines | long fns: none
+OK   src/pi-workflow/peer/worker-thinking-cap.ts: 192 lines | long fns: none
+OK   src/pi-workflow/peer/worker-work-loop-policy.ts: 117 lines | long fns: none
+OK   src/pi-workflow/peer/worker-work-loop-run.ts: 173 lines | long fns: none
+OK   src/pi-workflow/peer/worker-work-loop-state.ts: 81 lines | long fns: none
+OK   src/pi-workflow/peer/worker-work-loop-types.ts: 150 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-agent-prefix.ts: 45 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-auto-delegate.ts: 122 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-errors.ts: 94 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-host.ts: 65 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-result.ts: 35 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-stream.ts: 142 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turn-types.ts: 72 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-session-turns.ts: 191 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-turn-runner.ts: 106 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/adapter-workspace-shape.ts: 67 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/coordinator-fallback-recovery.ts: 90 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/interrupted-turn-summary.ts: 186 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/stream-loop-continuation.ts: 131 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/stream-loop-recovery.ts: 121 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/stream-loop-should-continue.ts: 86 lines | long fns: none
+OK   src/pi-workflow/pi-workflow-adapter/thinking-budget-cap.ts: 192 lines | long fns: none
+OK   src/pi-workflow/session-host/coordinator-fallback-delivery.ts: 37 lines | long fns: none
+OK   src/pi-workflow/session-host/coordinator-report-channel.ts: 84 lines | long fns: none
+OK   src/pi-workflow/session-host/coordinator-verified-appendix.ts: 123 lines | long fns: none
+OK   src/pi-workflow/session-host/create-host-context.ts: 190 lines | long fns: none
+OK   src/pi-workflow/session-host/create-host-surface.ts: 86 lines | long fns: none
+OK   src/pi-workflow/session-host/delivered-report-store.ts: 91 lines | long fns: none
+OK   src/pi-workflow/session-host/draft-truncation.ts: 64 lines | long fns: none
+OK   src/pi-workflow/session-host/fallback-coordinator-findings.ts: 168 lines | long fns: none
+OK   src/pi-workflow/session-host/fallback-coordinator-report.ts: 63 lines | long fns: none
+OK   src/pi-workflow/session-host/fallback-coordinator-sections.ts: 126 lines | long fns: none
+OK   src/pi-workflow/session-host/host-custom-tools.ts: 71 lines | long fns: none
+OK   src/pi-workflow/session-host/host-findings-recall.ts: 53 lines | long fns: none
+OK   src/pi-workflow/session-host/host-loader-extensions.ts: 72 lines | long fns: none
+OK   src/pi-workflow/session-host/host-resources.ts: 192 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-budget.ts: 95 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-chat-tokens.ts: 65 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-compaction.ts: 169 lines | long fns: none
+OK   src/pi-workflow/session-host/mem-search-offload.ts: 72 lines | long fns: none
+OK   src/pi-workflow/session-host/models/tool-feedback.ts: 91 lines | long fns: none
+OK   src/pi-workflow/session-host/peer-approval.ts: 162 lines | long fns: none
+OK   src/pi-workflow/session-host/prompt-error.ts: 113 lines | long fns: none
+OK   src/pi-workflow/session-host/repetitive-guard-covered-tracker.ts: 74 lines | long fns: none
+OK   src/pi-workflow/session-host/repetitive-guard-observers.ts: 109 lines | long fns: none
+OK   src/pi-workflow/session-host/repetitive-guard-reads.ts: 199 lines | long fns: none
+OK   src/pi-workflow/session-host/repetitive-guard-state.ts: 153 lines | long fns: none
+OK   src/pi-workflow/session-host/report-write-guard.ts: 186 lines | long fns: none
+OK   src/pi-workflow/session-host/session-eviction-apply.ts: 108 lines | long fns: none
+OK   src/pi-workflow/session-host/session-eviction-budget.ts: 176 lines | long fns: none
+OK   src/pi-workflow/session-host/session-eviction-hook.ts: 82 lines | long fns: none
+OK   src/pi-workflow/session-host/session-evidence-purge.ts: 115 lines | long fns: none
+OK   src/pi-workflow/session-host/small-tier-coordinator-context.ts: 94 lines | long fns: none
+OK   src/pi-workflow/session-host/temp-kb-compaction-store.ts: 183 lines | long fns: none
+OK   src/pi-workflow/session-host/tool-feedback-extension.ts: 200 lines | long fns: none
+OK   src/pi-workflow/session-host/tool-feedback-headroom.ts: 75 lines | long fns: none
+OK   src/pi-workflow/session-host/tool-feedback-scope.ts: 86 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-chunk-decision.ts: 86 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-chunked.ts: 91 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-executor-chain.ts: 46 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-executor-run.ts: 162 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-executor.ts: 42 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-pump-session.ts: 193 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-pump.ts: 115 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-report-sanitize.ts: 37 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-thinking-level.ts: 63 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-truncated-empty-recovery.ts: 50 lines | long fns: none
+OK   src/pi-workflow/session-host/turn-visible-prompt.ts: 150 lines | long fns: none
+OK   src/pi-workflow/session-host/types-turn.ts: 103 lines | long fns: none
+OK   src/pi-workflow/session-host/types.ts: 191 lines | long fns: none
+OK   src/pi-workflow/transcript-compaction/mem-budget-compactor.ts: 164 lines | long fns: none
+OK   src/pi-workflow/transcript-compaction/mem-budget-model.ts: 69 lines | long fns: none
+OK   src/pi-workflow/types/pi-workflow-state.ts: 39 lines | long fns: none
+OK   src/test/mocks/vscode-config.ts: 42 lines | long fns: none
+OK   src/test/mocks/vscode.ts: 199 lines | long fns: none
+--- total files: 283, violations: 0 ---
+SIZE_SCAN_VIOLATIONS=0
+
+=== 6/10 npm run package:prod ===
+   ├─ package.json [26.04 KB]
+   ├─ readme.md [44.5 KB]
+   ├─ tsconfig.live-e2e.json [0.28 KB]
+   ├─ dist/ (1 file) [1.46 MB]
+   ├─ out/ (1 file) [20.97 MB]
+   ├─ resources/ (596 files) [5.77 MB]
+   ├─ src/ (8 files) [5.29 KB]
+   └─ webview-assets/ (62 files) [2.25 MB]
+
+=> Run vsce ls --tree to see all included files.
+
+ DONE  Packaged: C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\sdlc-agents-4-enterprise-1.56.0.vsix (677 files, 9.35 MB)
+PACKAGE_EXIT=0
+
+=== 7/10 kiro --install-extension --force ===
+Installing extensions...
+Extension 'sdlc-agents-4-enterprise-1.56.0.vsix' was successfully installed.
+(node:29440) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Kiro --trace-deprecation ...` to show where the warning was created)
+INSTALL_EXIT=0
+
+=== 8/10 SHA-256 compare (repo vs installed bundle) ===
+=== SHA-256 compare (repo vs installed) ===
+repo      : C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\out\extension.js
+installed : C:\Users\ASUS\.kiro\extensions\dnguyenminh.sdlc-agents-4-enterprise-1.56.0\out\extension.js
+repo      SHA-256 : 19F393E50B4FCC205AB8F6BBEB653399EBEEE4FEC62B073DE830FD91B54148B2
+installed SHA-256 : 19F393E50B4FCC205AB8F6BBEB653399EBEEE4FEC62B073DE830FD91B54148B2
+repo size        : 21989670
+installed size   : 21989670
+RESULT: MATCH (byte-exact)
+HASH_EXIT=0
+
+=== 9/10 PHAND-18 markers + fix marker + mutation residue ===
+installed: 17/17 markers found | bytes=21989670
+
+SUMMARY repo=17/17 installed=17/17
+installed: 12/12 markers found | bytes=21989670
+
+SUMMARY repo=12/12 installed=12/12
+=== mutation residue in production code ===
+count: 0
+MARKER_EXIT=0 FIX_MARKER_EXIT=0 RESIDUE_EXIT=0
+
+=== 10/10 dead export scan + fix-real wiring check ===
+=== PHAND-18 touched files: exported symbol with ZERO production use ===
+count: 0
+Q8 | tests=1 missing=0 symbols=6 LIVE=1 DEAD=0 UNDEF=5 OK
+    UNDEF(not a prod export): describe, it, expect, beforeEach, afterEach
+
+items=53 fully-wired=53 with-dead=0 
+DEAD_EXPORT_EXIT=0 FIX_REAL_EXIT=0
+
+SUMMARY: TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=1 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0
+
+=== 11/11 regenerate gates-latest.json (I1 evidence) ===
+gates-latest.json: {
+  "generatedAt": "2026-12-08T04:27:05Z",
+  "round": "Vong-2.5 (G2 measurement harness claim-aware + Coverage Scope Batch + pxVal false-rejection fix + coordinator/QA polish (language line + claim citation + qa lens) + mem_search 2-tang compaction + 16K leaf budget fix + va 4 BUG AN: mem headroom transcript + scope label wiring + verdict tokens + sibling line bounds) + GOI VA 4 LOI HA TANG P0/P1 (live 9b9af7b5: kbId trung do slug cut + mem_get fallback localPath + race learnNCtx self-heal 1 lan + leaf prompt 16K + false fabricated + giu verifiedCount)",
+  "tscErrors": 0,
+  "tscBackendErrors": 0,
+  "testFailed": 0,
+  "testPassed": 6001,
+  "testFilesFailed": 0,
+  "testFilesTotal": 780,
+  "sizeViolations": 0
+}
+NOTE: gates-latest.partial.json (partial run trước) đã bị thay thế bởi gates-latest.json đầy đủ
+GATE_FAIL=1

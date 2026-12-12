@@ -1,0 +1,7 @@
+PROVEN | M1 host: a truncated draft is NOT treated as empty | exit=1 | Tests 3 failed | 10 passed (13) | restored=true
+PROVEN | M2 detector: the dead-stop signal is ignored | exit=1 | Tests 1 failed | 12 passed (13) | restored=true
+PROVEN | M3 gate: G1B never fails on a truncated coordinator report | exit=1 | Tests 1 failed | 12 passed (13) | restored=true
+PROVEN | M4 gate: the hard gate does NOT check G4 | exit=1 | Tests 2 failed | 11 passed (13) | restored=true
+PROVEN | M5 sentinel: ANY "FINDINGS: 0" line declares a no-findings report | exit=1 | Tests 2 failed | 6 passed (8) | restored=true
+PROVEN | M6 runner: the E2E runner does NOT run the gate | exit=1 | Tests 3 failed | 5 passed (8) | restored=true
+--- round-2 mutation proof: 6/6 PROVEN ---

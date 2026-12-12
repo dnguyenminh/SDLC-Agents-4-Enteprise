@@ -1,0 +1,11 @@
+npm notice run sdlc-agent-4-enterprise-server@1.55.21 test:token
+npm notice run vitest run src/engine/scratchpad/__tests__/token-eviction.integration.test.ts
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  05:31:05
+   Duration  341ms (transform 54ms, setup 30ms, import 92ms, tests 5ms, environment 0ms)
+

@@ -5,6 +5,8 @@ import { buildBackendAuthHeaders } from '../utils/backend-auth-headers.js';
 import { debugLog, debugError } from '../debug-logger.js';
 import type { RemoteCheckpointerStore } from './checkpointer-adapter.js';
 import type { PipelineState } from './types/pi-workflow-state.js';
+import { ThreadStateSchema } from './session-host/thread-state.js';
+import { forkThread } from './session-host/thread-fork.js';
 
 export const PipelineStateSchema = z.object({
   ticketKey: z.string().min(1),
@@ -17,6 +19,8 @@ export const PipelineStateSchema = z.object({
   })).optional(),
   agentOutputs: z.record(z.string(), z.unknown()).optional(),
   errors: z.array(z.object({ code: z.string(), message: z.string() })).optional(),
+  /** SA4E-411 P0-1: in-flight execution state folded into the checkpoint. */
+  threadState: ThreadStateSchema.optional(),
 }).passthrough();
 
 export interface KbRemoteCheckpointerStoreOptions {
@@ -118,5 +122,19 @@ export class KbRemoteCheckpointerStore implements RemoteCheckpointerStore {
       debugError(`[KbRemoteCheckpointerStore] saveCheckpoint failed for thread ${threadId} (status=${(err as any).status ?? 'n/a'})`, err as Error);
       debugLog('[KbRemoteCheckpointerStore] checkpoint save skipped (fail-open)');
     }
+  }
+
+  /**
+   * SA4E-445 (12-Factor F12) — fork a thread at `uptoSeq` messages.
+   * Loads the source checkpoint, copies the prefix into a NEW thread id and
+   * persists it. Returns the new thread id (undefined when the source is gone).
+   */
+  async forkThread(threadId: string, uptoSeq: number): Promise<string | undefined> {
+    const source = await this.getCheckpoint(threadId);
+    if (!source) return undefined;
+    const { newThreadId, prefix } = forkThread(source, uptoSeq);
+    await this.saveCheckpoint(newThreadId, prefix);
+    debugLog(`[KbRemoteCheckpointerStore] thread ${threadId} forked → ${newThreadId} (upto ${uptoSeq})`);
+    return newThreadId;
   }
 }

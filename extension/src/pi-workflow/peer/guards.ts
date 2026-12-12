@@ -29,24 +29,42 @@ export class AntiLoopGuards {
       return { pass: true, commit: () => this.commitUser(pairKey) };
     }
     const chain = this.pairs.get(pairKey)?.pingpongTurns ?? 0;
-    if (chain >= MAX_PINGPONG_TURNS) {
-      return {
-        pass: false,
-        error: peerError('PEER_004', PEER_MESSAGES.PEER_004(pairKey, MAX_PINGPONG_TURNS), {
-          pair: pairKey,
-          cap: MAX_PINGPONG_TURNS,
-        }),
-      };
-    }
-    if (window.length >= RATE_LIMIT_MAX) {
-      return {
-        pass: false,
-        error: peerError('PEER_005', PEER_MESSAGES.PEER_005_RATE(to), { tabId: to, count: window.length }),
-      };
-    }
+    const rejection = this.rejection(pairKey, to, chain, window);
+    if (rejection) return rejection;
     return {
       pass: true,
       commit: () => this.commitAgent(pairKey, chain, window),
+    };
+  }
+
+  /** The rejection verdict of the agent path (null when the send may pass). */
+  private rejection(
+    pairKey: string,
+    to: string,
+    chain: number,
+    window: number[],
+  ): GuardVerdict | null {
+    if (chain >= MAX_PINGPONG_TURNS) return this.pingPongRejection(pairKey);
+    if (window.length >= RATE_LIMIT_MAX) return this.rateRejection(to, window.length);
+    return null;
+  }
+
+  /** The PEER_004 verdict (the ping-pong chain hit its cap). */
+  private pingPongRejection(pairKey: string): GuardVerdict {
+    return {
+      pass: false,
+      error: peerError('PEER_004', PEER_MESSAGES.PEER_004(pairKey, MAX_PINGPONG_TURNS), {
+        pair: pairKey,
+        cap: MAX_PINGPONG_TURNS,
+      }),
+    };
+  }
+
+  /** The PEER_005 verdict (the rolling window hit its cap). */
+  private rateRejection(to: string, count: number): GuardVerdict {
+    return {
+      pass: false,
+      error: peerError('PEER_005', PEER_MESSAGES.PEER_005_RATE(to), { tabId: to, count }),
     };
   }
 

@@ -40,7 +40,7 @@ export class PegaRuleFetcherService {
         const headers: Record<string, string> = { Accept: 'application/json' };
         if (authHeader) headers['Authorization'] = authHeader;
 
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, { headers, redirect: 'manual' }); // SEC-17: never replay Authorization to a redirect target
         if (res.ok) {
           const json = (await res.json()) as Record<string, unknown>;
           if (json && (json.pxObjClass || json.pzInsKey || json.pyRuleName) && !json.error && json.pyHTTPResponseCode !== '404' && json.pyHTTPResponseCode !== 404) {
@@ -60,6 +60,7 @@ export class PegaRuleFetcherService {
         const res = await fetch(url, {
           method: 'POST',
           headers,
+          redirect: 'manual', // SEC-17
           body: JSON.stringify({
             ruleJson: JSON.stringify({
               RequestClass: pxObjClass,
@@ -134,6 +135,7 @@ export class PegaRuleFetcherService {
     const ruleUrl = `${base}/PRServlet?pyActivity=pzGetRuleXML&pzInsKey=${encodeURIComponent(insKey)}`;
     const resRule = await fetch(ruleUrl, {
       headers: { Cookie: this.sessionCookies },
+      redirect: 'manual', // SEC-17: session cookie must not follow redirects
     });
 
     if (resRule.ok) {

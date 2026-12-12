@@ -1,3 +1,5 @@
+npm notice run sdlc-agents-4-enterprise@1.55.21 test:token
+npm notice run vitest run acceptance-ac17 token-eviction.integration
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
 Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
@@ -9,4 +11,3 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
       Tests  13 passed (13)
    Start at  21:19:11
    Duration  6.25s (transform 596ms, setup 0ms, import 1.12s, tests 4.05s, environment 0ms)
-

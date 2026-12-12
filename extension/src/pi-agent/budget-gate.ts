@@ -161,24 +161,29 @@ export function measureStaticAssembly(input: {
   toolSchemaTokens: number;
   /**
    * SA4E-422: REAL tokenizer count of (context files + workspace prompt) from
-   * the runtime endpoint. Used only for the untransformed measurement
-   * (`compress === false`) — compressed/dropped variants change the content so
-   * their counts fall back to estimates. `undefined` → estimates (fail-open).
+   * the runtime endpoint. Used for untransformed measurements (`compress === false`)
+   * or when `runtimeStaticMatchesCompress === true` (small-tier initial pass where
+   * the caller already compressed the payload before calling `/tokenize`).
+   * `undefined` → estimates (fail-open).
    */
   runtimeStaticTokens?: number;
+  /** True when `runtimeStaticTokens` was measured on the compressed payload (DEFECT-LIVE-03). */
+  runtimeStaticMatchesCompress?: boolean;
 }): GateAssembly {
   const fileTokens = input.contextFiles.reduce(
     (sum, f) => sum + estimateTokenCount(input.compress ? compressPrompt(f.content) : f.content),
     0
   );
   const basePromptTokens = BudgetCalculator.estimateTokens(DEFAULT_SYSTEM_PROMPT_CHARS);
-  const staticTokens =
-    !input.compress && input.runtimeStaticTokens !== undefined
-      ? input.runtimeStaticTokens + basePromptTokens + input.toolSchemaTokens
-      : fileTokens +
-        estimateTokenCount(input.workspacePrompt) +
-        basePromptTokens +
-        input.toolSchemaTokens;
+  const useRuntime =
+    input.runtimeStaticTokens !== undefined &&
+    (!input.compress || input.runtimeStaticMatchesCompress === true);
+  const staticTokens = useRuntime
+    ? input.runtimeStaticTokens! + basePromptTokens + input.toolSchemaTokens
+    : fileTokens +
+      estimateTokenCount(input.workspacePrompt) +
+      basePromptTokens +
+      input.toolSchemaTokens;
   return { staticTokens };
 }
 

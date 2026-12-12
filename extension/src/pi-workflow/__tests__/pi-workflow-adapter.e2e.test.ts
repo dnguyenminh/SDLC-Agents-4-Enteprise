@@ -24,6 +24,59 @@ vi.mock('vscode', () => ({
   window: { createOutputChannel: () => ({ appendLine: vi.fn(), dispose: vi.fn() }) },
 }));
 
+// SA4E-445 gate #31: the REAL extension loader imports + loads the third-party
+// pi.dev ESM extensions (@juicesharp/rpiv-*, @cortexkit/aft-pi) on its FIRST
+// call => ~4.85s paid by whichever test runs first in the process. That left the
+// 5s per-test timeout with ~150ms of headroom, which the parallel workers of the
+// full suite exhausted => 1 timeout (gate #31 FAIL).
+// The extension runtime is NOT the subject of this file: the REAL builtin model
+// registry of `@earendil-works/pi-coding-agent` stays UNMOCKED (that is the
+// point of the "real builtin registry" case), only the pi.dev extension loader
+// is stubbed — the same pattern as every sibling adapter test.
+vi.mock('../pi-extension-runtime.js', () => ({
+  getPiExtensionEntries: vi.fn(() => []),
+  getPiExtensionAgentTools: vi.fn(async () => ({ tools: [] as unknown[], loaded: [], skipped: [] })),
+  clearPiExtensionRuntimeCache: vi.fn(),
+}));
+
+/** The 'pi' tokens among the stream-handler spy calls (joined into one string). */
+function joinPiTokens(calls: any[][]): string {
+  return calls
+    .filter(c => c[0] === 'pi')
+    .map(c => c[1] as string)
+    .join('');
+}
+
+/** The chat messages captured by the onEvent mock. */
+function collectChatMessages(onEventMock: ReturnType<typeof vi.fn>): ChatExtToWebviewMessage[] {
+  return onEventMock.mock.calls.map((c: any[]) => c[0] as ChatExtToWebviewMessage);
+}
+
+/** The chat:error messages captured by the onEvent mock. */
+function collectChatErrors(onEventMock: ReturnType<typeof vi.fn>): ChatExtToWebviewMessage[] {
+  return collectChatMessages(onEventMock).filter(m => (m as { type?: string }).type === 'chat:error');
+}
+
+/** The chat:workingStatus messages captured by the onEvent mock. */
+function collectWorkingStatus(onEventMock: ReturnType<typeof vi.fn>): ChatExtToWebviewMessage[] {
+  return collectChatMessages(onEventMock).filter(m => (m as { type?: string }).type === 'chat:workingStatus');
+}
+
+/** Fire two overlapping invokeChat calls — the 2nd starts before the 1st resolves. */
+async function runOverlappingTurns(adapter: PiWorkflowAdapter): Promise<void> {
+  const t1 = adapter.invokeChat('First message');
+  const t2 = adapter.invokeChat('Second message');
+  await Promise.all([t1, t2]);
+}
+
+/** Prime the faux model with exactly 2 responses — one per queued turn. */
+function primeTwoTurnResponses(faux: ReturnType<typeof fauxProvider>): void {
+  faux.setResponses([
+    fauxAssistantMessage('turn one response'),
+    fauxAssistantMessage('turn two response'),
+  ]);
+}
+
 describe('PiWorkflowAdapter e2e — invokeChat through the full chat path (SA4E-289 FIX D)', () => {
   let adapter: PiWorkflowAdapter;
   let models: MutableModels;
@@ -118,31 +171,19 @@ describe('PiWorkflowAdapter e2e — invokeChat through the full chat path (SA4E-
     mockConfigValues['llm.provider'] = 'faux';
     mockConfigValues['llm.model'] = 'faux-1';
     // Override the beforeEach response queue — exactly 2 responses for 2 queued turns.
-    faux.setResponses([
-      fauxAssistantMessage('turn one response'),
-      fauxAssistantMessage('turn two response'),
-    ]);
+    primeTwoTurnResponses(faux);
     const emitSpy = vi.spyOn(adapter.getStreamHandler(), 'emitToken');
 
-    // Fire the second invokeChat while the first turn is still running (no await in between).
-    const t1 = adapter.invokeChat('First message');
-    const t2 = adapter.invokeChat('Second message');
+    await runOverlappingTurns(adapter);
 
-    await Promise.all([t1, t2]);
-
-    const emitted = emitSpy.mock.calls
-      .filter(c => c[0] === 'pi')
-      .map(c => c[1] as string)
-      .join('');
     // Both turns' outputs actually arrived (queued, not dropped)
+    const emitted = joinPiTokens(emitSpy.mock.calls);
     expect(emitted).toContain('turn one response');
     expect(emitted).toContain('turn two response');
-
-    const allMsgs = onEventMock.mock.calls.map((c: any[]) => c[0] as ChatExtToWebviewMessage);
     // No crash / no raw "already processing" leak to the UI
-    const errors = allMsgs.filter(m => (m as { type?: string }).type === 'chat:error');
+    const errors = collectChatErrors(onEventMock);
     expect(errors.filter(e => String(e.message).includes('already processing'))).toEqual([]);
     // UI was told we're busy (workingStatus) at least once
-    expect(allMsgs.filter(m => (m as { type?: string }).type === 'chat:workingStatus').length).toBeGreaterThan(0);
+    expect(collectWorkingStatus(onEventMock).length).toBeGreaterThan(0);
   });
 });

@@ -101,11 +101,11 @@ export function chunkFile(input: FileChunkInput): ASTCodeChunk[] {
     type: ASTCodeChunk['type'],
     skeleton: string,
     body: string,
-    parentName: string | null,
+    pathPrefix: string | null,
   ): ASTCodeChunk => {
     const sig = sym.signature ?? `${sym.kind} ${sym.name}`;
     return {
-      id: parentName ? `${parentName}#${sym.name}` : sym.name,
+      id: pathPrefix ? `${pathPrefix}#${sym.name}` : sym.name,
       fp: input.filePath,
       type,
       name: sym.name,
@@ -126,28 +126,27 @@ export function chunkFile(input: FileChunkInput): ASTCodeChunk[] {
     };
   };
 
-  for (const sym of topLevel) {
+  const visited = new Set<string>(); // cycle guard for corrupt parent links
+  /** Depth-first over the WHOLE tree; `prefix` = ancestor path so ids stay unique ("A#B#c"). */
+  const emit = (sym: ChunkSymbolInput, prefix: string | null): void => {
+    if (visited.has(sym.id)) return;
+    visited.add(sym.id);
+    const children = childrenOf.get(sym.id) ?? [];
     if (sym.isExternal) {
       // External libs: signature-only, no body (AC).
-      chunks.push(mkChunk(sym, 'EXTERNAL_SIGNATURE', `${sym.kind} ${sym.name};`, '', null));
-      continue;
+      chunks.push(mkChunk(sym, 'EXTERNAL_SIGNATURE', `${sym.kind} ${sym.name};`, '', prefix));
+      return;
     }
     if (isContainer(sym.kind)) {
-      const children = childrenOf.get(sym.id) ?? [];
-      const skeleton = renderSkeleton(sym, children);
-      chunks.push(mkChunk(sym, 'SKELETON', skeleton, '', null));
-      for (const child of children) {
-        if (child.isExternal) continue;
-        const body = child.endLine >= child.startLine ? bodySlice(child.startLine, child.endLine) : '';
-        chunks.push(mkChunk(child, 'BODY', '', body, sym.name));
-      }
-      continue;
+      chunks.push(mkChunk(sym, 'SKELETON', renderSkeleton(sym, children), '', prefix));
+    } else {
+      const body = sym.endLine >= sym.startLine ? bodySlice(sym.startLine, sym.endLine) : '';
+      chunks.push(mkChunk(sym, 'BODY', '', body, prefix));
     }
-    // top-level function/variable: own body chunk
-    const body = sym.endLine >= sym.startLine ? bodySlice(sym.startLine, sym.endLine) : '';
-    chunks.push(mkChunk(sym, 'BODY', '', body, null));
-  }
-  return chunks;
+    const childPrefix = prefix ? `${prefix}#${sym.name}` : sym.name;
+    for (const child of children) if (!child.isExternal) emit(child, childPrefix);
+  };
+  for (const sym of topLevel) emit(sym, null);  return chunks;
 }
 
 /**

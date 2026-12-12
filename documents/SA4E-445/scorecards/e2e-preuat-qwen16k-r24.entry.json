@@ -1,0 +1,40 @@
+{
+  "schema": "sa4e-445-live-e2e",
+  "mode": "full",
+  "coordTabId": "c64dbedd-7285-475c-80e4-81c1c987fc36",
+  "workspaceRoot": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "llm": {
+    "provider": "lmstudio",
+    "baseUrl": "http://127.0.0.1:1234/v1",
+    "model": "qwen-text"
+  },
+  "prompt": "/sm-agent phối hợp team review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks",
+  "startedAt": "2026-12-11T22:05:46.586Z",
+  "finishedAt": "2026-12-11T22:26:53.089Z",
+  "durationSec": 1267,
+  "timedOut": false,
+  "workerTabIds": [
+    "b3b8c556-5ab1-4cb7-be22-f263056670df",
+    "abd92d08-052c-4269-ba87-7c99538583a1",
+    "74d8dbb4-33a4-4a86-9a13-a9755c3a965a",
+    "34cff0e0-487c-473c-ae50-a5fc1621a9dc",
+    "e698fab5-ced8-4856-b5a5-f4456f7cc67c",
+    "6f759099-27bc-472e-91a6-ff7d46543d5d",
+    "fce1f615-9356-4bc9-bc8a-7d9e77cd541c",
+    "74bf0713-85eb-43ca-8665-86e682723366",
+    "c070b672-841e-4247-bc96-8ec9fabc313a",
+    "bd6e1bbd-ee3b-46e4-ae06-82d3f457bcde",
+    "1e546cfc-47eb-48c9-a38b-3d8794db31d7",
+    "87223ebf-b260-44cd-b660-c3cd1d09293c",
+    "0f8608db-43bb-4cf1-868f-fee41fe844e5",
+    "38734bc2-6c23-45db-bdc0-b9478dfa6850",
+    "6c2beeed-2aeb-4472-99ff-08e7943a4cd3"
+  ],
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-qwen16k-r24.progress.jsonl",
+  "progressLines": 88,
+  "finalTextChars": 12876,
+  "errorCount": 0,
+  "ok": true,
+  "workerCount": 15
+}

@@ -1,0 +1,57 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.vitest.config.ts:4:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | ../documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.probe.test.ts > SM probe — I2 r17 (the second root cause) > measures
+=== Q1 — bộ đo scorecard (ĐÓNG BĂNG) trên report THẬT ===
+  r16: count=1
+      reason="Bỏ sót verified finding #656668 (PegaExpressionAst.ts) — không có trong báo cáo cuối" line="PegaExpressionAst.ts"
+  r17: count=1
+      reason="CONFIRMED mà không có trích dẫn file:line" line="## ✅ [CONFIRMED] FINDINGS (đã verify)"
+
+=== Q1b — dòng verdict trong report r17 (+ cửa sổ 5 dòng) ===
+  L29: ## ✅ [CONFIRMED] FINDINGS (đã verify)
+      +1: 
+      +2: **Không có finding nào được CONFIRMED.**
+      +3: 
+      +4: - **#656769** (analyzer-flow.ts:89-96 — compound condition bug): **REFUTED** — citation không khớp với code thực tế, `conditions[]` không tồn at file này (SYSTEM-CHECK UNVERIFIED).
+
+=== Q1c — CÁC LỚP C1 / C2 / C3 RIÊNG (rows THẬT của scorecard) ===
+  c3 (dropped verified) của r17 = 0
+  c3 của r16 (để so) = 1
+      Bỏ sót verified finding #656668 (PegaExpressionAst.ts) — không có trong báo cáo cuối
+
+=== Q1d — CENSUS rows (view của scorecard: entry.verified + row.declared) ===
+  r16: rows=11 · verified=true&declared>0 = 3
+      kbId=656642 verified=true declared=1 · report nhắc #656642? true
+      kbId=656668 verified=true declared=2 · report nhắc #656668? false
+      kbId=656694 verified=true declared=2 · report nhắc #656694? true
+  r17: rows=10 · verified=true&declared>0 = 2
+      kbId=656769 verified=true declared=1 · report nhắc #656769? true
+      kbId=656807 verified=true declared=1 · report nhắc #656807? true
+
+=== Q2 — sanitizer của extension trên report r17 THẬT ===
+  downgraded = 0
+  dòng [CONFIRMED] còn lại sau sanitizer = 1
+      ## ✅ [CONFIRMED] FINDINGS (đã verify)
+  report sau sanitizer === report trước sanitizer ? true
+
+=== Q3 — hợp đồng SA4E-450 (AC-450-8) trên fixture PROSE_SCOPE ===
+  downgraded = 0  (SA4E-450 yêu cầu === 0)
+  còn [CONFIRMED] ? true  (SA4E-450 yêu cầu true)
+      ### ✅ [CONFIRMED] BUG ĐÃ XÁC THỰC
+      
+      Đã kiểm tra toàn bộ phạm vi, không phát hiện vấn đề nào.
+
+=== Q3b — PROSE_SCOPE (fixture ĐÃ CÓ TRONG HEAD) có bị bộ đo bắn không? ===
+  count=1  CONFIRMED mà không có trích dẫn file:line
+
+ ✓ ../documents/SA4E-445/evidence/tier1/i2-r17-rootcause-probe.probe.test.ts > SM probe — I2 r17 (the second root cause) > measures 802ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:18:42
+   Duration  3.58s (transform 1.05s, setup 0ms, import 2.56s, tests 804ms, environment 0ms)
+

@@ -10,6 +10,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { applyMigrationV6 } from '../../db/migration-v6.js';
+import { applyMigrationV8 } from '../../db/migration-v8.js';
 import { AgentPersistenceService } from '../../agent/agent-persistence.js';
 import { PatchProtocol, sha256Hex } from '../patch-protocol.js';
 import { StagedPatchWorkflow, workingTreeFingerprint } from '../staged-patch.js';
@@ -36,6 +37,7 @@ describe('SA4E-424 staged patch workflow (AC #14 + approval gating)', () => {
        INSERT INTO schema_version (version) VALUES (5);`,
     );
     await applyMigrationV6(adapter as any);
+  await applyMigrationV8(adapter as any);
     adapter.exec(`
       INSERT INTO repository (id, project_id, origin_url, display_name) VALUES ('r1', '${P}', 'https://x.git', 'repo');
       INSERT INTO git_commit (id, project_id, repository_id, commit_sha) VALUES ('c1', '${P}', 'r1', 'sha-1');
@@ -86,7 +88,7 @@ describe('SA4E-424 staged patch workflow (AC #14 + approval gating)', () => {
     const appr = adapter.get<any>(`SELECT decision FROM approval_request WHERE id = ?`, [record.approvalId]);
     expect(appr.decision).toBe('PENDING');
     // apply is blocked before approval
-    const outcome = await workflow.applyAfterApproval(runId, P, record, makePatch());
+    const outcome = await workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P);
     expect(outcome.applied).toBe(false);
     expect(outcome.rejected).toBe('NOT_APPROVED');
     const stillIntact = await workingTreeFingerprint(io, [realFile]);
@@ -96,8 +98,8 @@ describe('SA4E-424 staged patch workflow (AC #14 + approval gating)', () => {
   it('full lifecycle: stage → approve → apply → tree updated, change_set APPLIED', async () => {
     const before = await workingTreeFingerprint(io, [realFile]);
     const record = await workflow.stage(runId, P, 'c1', makePatch());
-    await persistence.decideApproval(record.approvalId, runId, P, 'APPROVED', 'reviewer1');
-    const outcome = await workflow.applyAfterApproval(runId, P, record, makePatch());
+    await persistence.decideApproval(record.approvalId!, runId, P, 'APPROVED', 'reviewer1');
+    const outcome = await workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P);
     expect(outcome.applied).toBe(true);
     expect(outcome.newHash).toBe(sha256Hex(NEXT));
     expect(fs.readFileSync(realFile, 'utf8')).toBe(NEXT);
@@ -108,10 +110,10 @@ describe('SA4E-424 staged patch workflow (AC #14 + approval gating)', () => {
 
   it('stale-base at APPLY time (drift during approval wait) → tree untouched, change_set stays OPEN', async () => {
     const record = await workflow.stage(runId, P, 'c1', makePatch());
-    await persistence.decideApproval(record.approvalId, runId, P, 'APPROVED', 'reviewer1');
+    await persistence.decideApproval(record.approvalId!, runId, P, 'APPROVED', 'reviewer1');
     // tree drifts AFTER approval (someone else edited the file)
     fs.writeFileSync(realFile, 'const drifted = 9;\n', 'utf8');
-    const outcome = await workflow.applyAfterApproval(runId, P, record, makePatch());
+    const outcome = await workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P);
     expect(outcome.applied).toBe(false);
     expect(outcome.rejected).toBe('STALE_BASE');
     expect(fs.readFileSync(realFile, 'utf8')).toBe('const drifted = 9;\n');
@@ -121,32 +123,32 @@ describe('SA4E-424 staged patch workflow (AC #14 + approval gating)', () => {
 
   it('ALREADY_APPLIED: double-apply rejected', async () => {
     const record = await workflow.stage(runId, P, 'c1', makePatch());
-    await persistence.decideApproval(record.approvalId, runId, P, 'APPROVED', 'reviewer1');
-    const first = await workflow.applyAfterApproval(runId, P, record, makePatch());
+    await persistence.decideApproval(record.approvalId!, runId, P, 'APPROVED', 'reviewer1');
+    const first = await workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P);
     expect(first.applied).toBe(true);
-    const second = await workflow.applyAfterApproval(runId, P, record, makePatch());
+    const second = await workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P);
     expect(second.rejected).toBe('ALREADY_APPLIED');
   });
 
-  it('invalid patch still stages a record (audit trail) but valid=false; REJECTED decision blocks apply', async () => {
+  it('SEC-03: an invalid patch yields NO approval request; only an audit change_set (DISCARDED) + failed validation run', async () => {
     const record = await workflow.stage(runId, P, 'c1', makePatch({ filePath: '../escape.ts' }));
     expect(record.valid).toBe(false);
     expect(record.rejection).toBe('PATH_INVALID');
-    const exec = adapter.get<any>(`SELECT exit_code FROM execution_run WHERE id = ?`, [record.executionRunId]);
+    expect(record.approvalId).toBeNull();
+    const exec = adapter.get<any>(`SELECT exit_code, log_ref FROM execution_run WHERE id = ?`, [record.executionRunId]);
     expect(exec.exit_code).toBe(1); // validation outcome recorded
-    await persistence.decideApproval(record.approvalId, runId, P, 'APPROVED', 'reviewer1');
-    const outcome = await workflow.applyAfterApproval(runId, P, record, makePatch({ filePath: '../escape.ts' }));
-    expect(outcome.applied).toBe(false);
-    expect(['PATH_INVALID', 'SYMLINK_ESCAPE_FORBIDDEN']).toContain(outcome.rejected);
+    expect(exec.log_ref).toBe('PATH_INVALID'); // reason is auditable
+    expect(adapter.get<any>(`SELECT COUNT(*) AS n FROM approval_request WHERE proposed_changeset_id = ?`, [record.changeSetId]).n).toBe(0);
+    expect(adapter.get<any>(`SELECT status FROM change_set WHERE id = ?`, [record.changeSetId]).status).toBe('DISCARDED');
+    expect(adapter.get<any>(`SELECT COUNT(*) AS n FROM staged_patch WHERE change_set_id = ?`, [record.changeSetId]).n).toBe(0);
   });
-
   it('discard() marks DISCARDED and blocks later apply even when approved', async () => {
     const record = await workflow.stage(runId, P, 'c1', makePatch());
     await workflow.discard(record, runId, P, 'superseded by rebase');
     const cs = adapter.get<any>(`SELECT status FROM change_set WHERE id = ?`, [record.changeSetId]);
     expect(cs.status).toBe('DISCARDED');
-    await persistence.decideApproval(record.approvalId, runId, P, 'APPROVED', 'reviewer1');
-    const outcome = await workflow.applyAfterApproval(runId, P, record, makePatch());
+    await persistence.decideApproval(record.approvalId!, runId, P, 'APPROVED', 'reviewer1');
+    const outcome = await workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P);
     expect(outcome.applied).toBe(false);
     expect(outcome.rejected).toBe('DISCARDED'); // workflow-level block honors discard
     expect(fs.readFileSync(realFile, 'utf8')).toBe(ORIGINAL); // tree untouched
@@ -158,7 +160,7 @@ describe('SA4E-424 staged patch workflow (AC #14 + approval gating)', () => {
     io.workspaceRoot = workspaceRoot;
     const drifted = makePatch({ originalContentHash: sha256Hex('drifted') });
     const r1 = await workflow.stage(runId, P, 'c1', drifted);
-    audit.push({ check: 'stale-base rejection', pass: r1.rejection === 'STALE_BASE' || r1.valid });
+    audit.push({ check: 'stale-base rejection', pass: r1.rejection === 'STALE_BASE' });
     // 2. path traversal
     const r2 = await workflow.stage(runId, P, 'c1', makePatch({ filePath: '../x.ts' }));
     audit.push({ check: 'path traversal rejection', pass: r2.rejection === 'PATH_INVALID' });

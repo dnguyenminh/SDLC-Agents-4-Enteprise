@@ -48,7 +48,10 @@ export function buildReadFilter(ctx: ProjectContext, tableAlias?: string): Scope
   conditions.push(`(${p}scope = 'SHARED' AND EXISTS (SELECT 1 FROM kb_shared_grants g WHERE g.project_id = ?))`);
   params.push(ctx.projectId);
 
-  return { clause: conditions.join(' OR '), params };
+  // SA4E-445: parenthesize the OR-group — callers AND it with other filters
+  // (archived, expiry, tier, type); unwrapped, `x AND a OR b` let PROJECT/SHARED
+  // rows bypass every other clause.
+  return { clause: `(${conditions.join(' OR ')})`, params };
 }
 
 /**

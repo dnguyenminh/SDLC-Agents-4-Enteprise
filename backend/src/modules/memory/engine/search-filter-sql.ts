@@ -1,0 +1,103 @@
+/**
+ * SA4E-445 — SQL builder for KB search filters (type exclusion, source
+ * prefix, tags, module). Dialect-portable: plain LIKE with an explicit '!'
+ * escape character works the same on SQLite, PostgreSQL and MySQL.
+ */
+import { DEFAULT_EXCLUDED_TYPES, type SearchFilters } from '../search-filters.js';
+
+/** WHERE fragments + their positional params. */
+export interface FilterSql {
+  clauses: string[];
+  params: unknown[];
+}
+
+/** Escape LIKE wildcards with '!' (paired with ESCAPE '!'). */
+function escapeLike(value: string): string {
+  return value.replace(/[!%_]/g, (c) => `!${c}`);
+}
+
+/** Column reference with optional table alias. */
+function col(alias: string | undefined, name: string): string {
+  return alias ? `${alias}.${name}` : name;
+}
+
+/** Exact-tag match against comma-separated storage ("a,b,c"). */
+function tagClause(tagsCol: string, tag: string, out: FilterSql): void {
+  const t = escapeLike(tag);
+  out.clauses.push(
+    `(${tagsCol} = ? OR ${tagsCol} LIKE ? ESCAPE '!' OR ${tagsCol} LIKE ? ESCAPE '!' OR ${tagsCol} LIKE ? ESCAPE '!')`,
+  );
+  out.params.push(tag, `${t},%`, `%,${t}`, `%,${t},%`);
+}
+
+/**
+ * SA4E-445 v2.11 — module filter clause (prefix semantics over `module:<path>` tags).
+ *
+ * The KB stores the module as a `module:<path>` tag. A query path is a
+ * PREFIX: "backend" must match tags "module:backend", "module:backend/src",
+ * "module:backend/src/admin" — but NOT "module:backendx".
+ *
+ * {@link moduleTagPatterns} is the SINGLE SOURCE OF TRUTH for those LIKE
+ * patterns — `mem_search` (below) and `get_module_context`'s KB-card pull
+ * both consume it, so the two retrieval paths cannot drift apart.
+ *
+ * Six patterns cover every position of the tag inside the comma-separated
+ * string, with either a `/` (deeper path) or a boundary (comma / start / end)
+ * after the queried prefix:
+ *
+ *   1. `module:<p>/%`   start, deeper path
+ *   2. `module:<p>,%`   start, exact then comma
+ *   3. `%,module:<p>/%` mid/end, deeper path
+ *   4. `%,module:<p>,%` mid, exact then comma
+ *   5. `%,module:<p>`   end, exact (no trailing comma)
+ *   6. `module:<p>`     sole tag (no commas at all)
+ */
+export function moduleTagPatterns(modulePath: string): string[] {
+  const p = escapeLike(modulePath);
+  return [
+    `module:${p}/%`,
+    `module:${p},%`,
+    `%,module:${p}/%`,
+    `%,module:${p},%`,
+    `%,module:${p}`,
+    `module:${p}`,
+  ];
+}
+
+/** Adds the module filter clause (using the canonical patterns) to the filter. */
+function moduleClause(tagsCol: string, modulePath: string, out: FilterSql): void {
+  const patterns = moduleTagPatterns(modulePath);
+  out.clauses.push(
+    `(${patterns.map(() => `${tagsCol} LIKE ? ESCAPE '!'`).join(' OR ')})`,
+  );
+  out.params.push(...patterns);
+}
+
+/**
+ * Build filter clauses for knowledge_entries.
+ * When no explicit type is requested, session-scoped types (WORKER_FINDING)
+ * are excluded so they never add noise to normal searches.
+ * @param explicitType - Type the caller asked for (disables default exclusion)
+ * @param filters - Optional source-prefix / tags / module narrowing
+ * @param alias - Table alias (e.g. 'ke') or undefined for bare columns
+ */
+export function buildFilterSql(
+  explicitType: string | undefined,
+  filters: SearchFilters | undefined,
+  alias?: string,
+): FilterSql {
+  const out: FilterSql = { clauses: [], params: [] };
+  if (!explicitType && DEFAULT_EXCLUDED_TYPES.length > 0) {
+    // NULL-safe: a bare NOT IN would also drop legacy rows with type = NULL.
+    const typeCol = col(alias, 'type');
+    out.clauses.push(`(${typeCol} IS NULL OR ${typeCol} NOT IN (${DEFAULT_EXCLUDED_TYPES.map(() => '?').join(', ')}))`);
+    out.params.push(...DEFAULT_EXCLUDED_TYPES);
+  }
+  if (filters?.sourcePrefix) {
+    out.clauses.push(`${col(alias, 'source')} LIKE ? ESCAPE '!'`);
+    out.params.push(`${escapeLike(filters.sourcePrefix)}%`);
+  }
+  for (const tag of filters?.tags ?? []) tagClause(col(alias, 'tags'), tag, out);
+  if (filters?.module) moduleClause(col(alias, 'tags'), filters.module, out);
+  return out;
+}

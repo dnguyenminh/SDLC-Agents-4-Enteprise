@@ -10,6 +10,10 @@ import {
   buildLoopNoticeText,
   normalizeStreamLoopMaxContinues,
   DEFAULT_STREAM_LOOP_MAX_CONTINUES,
+  buildBatchNoticeText,
+  buildBatchContinuationPrompt,
+  normalizeBatchContinuationMax,
+  DEFAULT_BATCH_CONTINUATION_MAX,
 } from '../stream-loop-continuation.js';
 
 describe('buildLoopContinuationPrompt (CHAT-LOOP-CONT)', () => {
@@ -19,12 +23,16 @@ describe('buildLoopContinuationPrompt (CHAT-LOOP-CONT)', () => {
     expect(prompt).toContain('repetition loop');
     expect(prompt).toContain('analyzing the peer runtime Map lifecycle');
     expect(prompt).toContain('Do NOT repeat that reasoning');
-    expect(prompt).toContain('final answer');
+    expect(prompt).not.toContain('give your final answer');
+    expect(prompt).toContain('Do NOT summarize or stop prematurely');
+    expect(prompt).toContain('STOP looking for them immediately');
+    expect(prompt).toContain('run compiler/test diagnostics via shell/sandbox_exec');
   });
 
   it('works for the answer surface too', () => {
     const prompt = buildLoopContinuationPrompt('answer', 'the answer so far said X');
     expect(prompt).toContain('Do NOT repeat that answer');
+    expect(prompt).toContain('Do NOT summarize or stop prematurely');
     expect(prompt).toContain('the answer so far said X');
   });
 
@@ -58,5 +66,27 @@ describe('normalizeStreamLoopMaxContinues', () => {
     expect(normalizeStreamLoopMaxContinues(0)).toBe(0);
     expect(normalizeStreamLoopMaxContinues(2)).toBe(2);
     expect(normalizeStreamLoopMaxContinues(99)).toBe(5);
+  });
+});
+
+describe('batch-continuation helpers', () => {
+  it('normalizes batch continuation max with default and ceiling', () => {
+    expect(normalizeBatchContinuationMax(undefined)).toBe(DEFAULT_BATCH_CONTINUATION_MAX);
+    expect(normalizeBatchContinuationMax(-1)).toBe(DEFAULT_BATCH_CONTINUATION_MAX);
+    expect(normalizeBatchContinuationMax(3)).toBe(3);
+    expect(normalizeBatchContinuationMax(20)).toBe(8);
+  });
+
+  it('builds checkpoint notice text', () => {
+    expect(buildBatchNoticeText()).toBe('_(📦 Batch exploration checkpoint — saving evidence & continuing next batch…)_');
+  });
+
+  it('builds batch continuation prompt with accumulated evidence and instructions', () => {
+    const prompt = buildBatchContinuationPrompt('Found defect in parser.ts', 1, 5);
+    expect(prompt).toContain('[SYSTEM NOTE: BATCH CONTINUATION] [Batch 2 of 5]');
+    expect(prompt).toContain('Accumulated Evidence So Far');
+    expect(prompt).toContain('Found defect in parser.ts');
+    expect(prompt).toContain('Do NOT stop or terminate the analysis yet');
+    expect(prompt).toContain('scanning the REMAINING unscanned areas of the workspace');
   });
 });

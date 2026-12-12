@@ -13,7 +13,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { ConversationManager } from '../../chat-panel/conversation-manager';
 import { wirePeerTabLifecycle } from '../../pi-workflow/peer/lifecycle.js';
 import { peekPeerRuntime, resetPeerRuntime } from '../../pi-workflow/peer/runtime.js';
-import { flushTurn, makeHarness, metaFor, TAB_A, TAB_B } from './helpers';
+import { flushTurn, makeHarness, metaFor, TAB_A, TAB_B, TEST_WORKSPACE_ROOT } from './helpers';
 import { normalizedPairKey } from '../../pi-workflow/peer/threads.js';
 
 /**
@@ -70,7 +70,7 @@ describe('SA4E-369 S-01 — wiring → harness I-8 cleanup (acceptance 1)', () =
     expect(h.registry.size).toBe(1); // TAB_B deregistered
     expect(h.guards.pairState(pair)).toBeUndefined(); // guard chain released
     expect(h.guards.rateWindow(TAB_B)).toEqual([]); // rate window released
-    expect(h.evictCalls).toContainEqual(['/ws', TAB_B]); // gateway.evict (zombie host gone)
+    expect(h.evictCalls).toContainEqual([TEST_WORKSPACE_ROOT, TAB_B]); // gateway.evict (zombie host gone)
     expect(h.threads.snapshot(pair)).toHaveLength(0); // threads dropped
   });
 

@@ -1,40 +1,20 @@
 /**
  * SA4E-414 — SnapshotIndexPipeline: ordered, gated, language-isolated
  * indexing pipeline over an immutable code_index_snapshot (16K Doc §9).
- *
- * Failure semantics:
- *  - A REGISTERED single stage throwing (or returning FAILED) is a HARD
- *    failure → remaining stages aborted, snapshot = FAILED (all-or-nothing).
- *  - A stage without a registered handler is SKIPPED (capability not wired in
- *    this deployment) — recorded, never blocks the rest (graceful degradation).
- *  - Language-scoped failure in E/F is soft: recorded in coverage, other
- *    languages continue; snapshot publishes READY with capability metadata.
- *
- * Stage J is owned by this orchestrator: it flips snapshot status exactly once
- * (BUILDING → READY|FAILED) — the atomic publication boundary.
+ * Stage J is owned by this orchestrator: flips BUILDING → READY|FAILED once.
  */
 
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import pino from 'pino';
 import {
-  capabilityFor,
-  PER_LANGUAGE_STAGES,
-  PIPELINE_STAGES,
-  type LanguageCoverage,
-  type PipelineHandlers,
-  type PipelineRunResult,
-  type PipelineStage,
-  type PipelineStageContext,
-  type StageHandler,
-  type StageOutcome,
+  capabilityFor, PER_LANGUAGE_STAGES, PIPELINE_STAGES,
+  type LanguageCoverage, type PipelineHandlers, type PipelineRunResult,
+  type PipelineStage, type PipelineStageContext, type StageHandler, type StageOutcome,
 } from './pipeline-types.js';
 
 const logger = pino({ name: 'index-pipeline' });
 
-interface LangState {
-  E?: StageOutcome;
-  F?: StageOutcome;
-}
+interface LangState { E?: StageOutcome; F?: StageOutcome; }
 
 export class SnapshotIndexPipeline {
   private readonly langState = new Map<string, LangState>();
@@ -167,34 +147,54 @@ export class SnapshotIndexPipeline {
     return rows;
   }
 
+  /**
+   * Stage J. The orchestrator is the ONLY writer of the final status:
+   * custom J handlers are a publication hook (verify/copy/notify); a FAILED or
+   * thrown outcome fails the snapshot, an OK outcome lets us flip READY.
+   */
   private async publish(result: PipelineRunResult, coverage: LanguageCoverage[]): Promise<void> {
     const jBinding = this.handlers.J_ATOMIC_PUBLISH;
-    if (jBinding?.kind === 'single') {
-      const outcome = await this.runSingle('J_ATOMIC_PUBLISH', jBinding.handler);
-      this.stageOutcomes.J_ATOMIC_PUBLISH = outcome;
-      if (outcome.status === 'FAILED') logger.error('[pipeline] custom publication failed');
-      return;
+    let outcome: StageOutcome = { status: 'OK' };
+    if (!this.hardFailure && jBinding?.kind === 'single') {
+      outcome = await this.runSingle('J_ATOMIC_PUBLISH', jBinding.handler);
+      if (outcome.status === 'FAILED') {
+        logger.error('[pipeline] custom publication failed');
+        this.hardFailure = outcome;
+        result.snapshotStatus = 'FAILED';
+      }
     }
-    this.stageOutcomes.J_ATOMIC_PUBLISH = { status: 'OK' };
+    this.stageOutcomes.J_ATOMIC_PUBLISH = outcome;
     const diagnostics = JSON.stringify({ stages: this.stageOutcomes, coverage });
-    if (result.snapshotStatus === 'READY') {
-      const manifest = JSON.stringify({ coverage });
-      await this.db.runAsync(
-        `UPDATE code_index_snapshot SET status = 'READY', toolchain_manifest = ?, diagnostics = ? WHERE id = ?`,
-        [manifest, diagnostics, this.target.snapshotId],
-      );
-    } else {
-      await this.db.runAsync(
-        `UPDATE code_index_snapshot SET status = 'FAILED', diagnostics = ? WHERE id = ?`,
-        [diagnostics, this.target.snapshotId],
-      );
+    const manifest = JSON.stringify({ coverage });
+    await this.finalize(result.snapshotStatus, manifest, diagnostics);
+  }
+
+  /** Single guarded flip BUILDING → READY|FAILED; conflict = someone else touched it. */
+  private async finalize(status: 'READY' | 'FAILED', manifest: string, diagnostics: string): Promise<void> {
+    const sql = status === 'READY'
+      ? `UPDATE code_index_snapshot SET status = ?, toolchain_manifest = ?, diagnostics = ? WHERE id = ? AND status = 'BUILDING'`
+      : `UPDATE code_index_snapshot SET status = ?, diagnostics = ? WHERE id = ? AND status = 'BUILDING'`;
+    const params = status === 'READY'
+      ? [status, manifest, diagnostics, this.target.snapshotId]
+      : [status, diagnostics, this.target.snapshotId];
+    const res = await this.db.runAsync(sql, params);
+    if (res.changes > 0) return;
+    const row = await this.db.getAsync<{ status: string }>(
+      `SELECT status FROM code_index_snapshot WHERE id = ?`, [this.target.snapshotId]);
+    if (row?.status !== status) {
+      throw new Error(`SNAPSHOT_PUBLISH_CONFLICT: ${this.target.snapshotId} is ${row?.status ?? 'missing'}, expected BUILDING`);
     }
   }
 
+  /** PENDING|FAILED → BUILDING only; READY/SUPERSEDED snapshots are immutable (SEC-09). */
   private async markSnapshot(status: 'BUILDING'): Promise<void> {
-    await this.db.runAsync(
-      `UPDATE code_index_snapshot SET status = ? WHERE id = ?`,
+    const res = await this.db.runAsync(
+      `UPDATE code_index_snapshot SET status = ? WHERE id = ? AND status IN ('PENDING','FAILED')`,
       [status, this.target.snapshotId],
     );
+    if (res.changes > 0) return;
+    const row = await this.db.getAsync<{ status: string }>(
+      `SELECT status FROM code_index_snapshot WHERE id = ?`, [this.target.snapshotId]);
+    throw new Error(`SNAPSHOT_NOT_RUNNABLE: ${this.target.snapshotId} is ${row?.status ?? 'missing'} (needs PENDING or FAILED)`);
   }
 }

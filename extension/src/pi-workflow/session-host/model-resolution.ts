@@ -73,25 +73,31 @@ async function seedModelRuntime(modelRuntime: ModelRuntime, opts: SessionHostOpt
  */
 async function registerGateway(modelRuntime: ModelRuntime, opts: SessionHostOptions, keyless: boolean): Promise<void> {
   if (!opts.baseUrl) return;
+  const authHeader = opts.apiKey ? `Bearer ${opts.apiKey}` : undefined;
+  // SA4E-445 V5: ALWAYS try fetchGatewayModels (GET /v1/models) to get the
+  // real contextWindow from the LLM API — not just for keyless providers.
+  let realModels: Awaited<ReturnType<typeof fetchGatewayModels>> = null;
+  try {
+    realModels = await fetchGatewayModels(opts.baseUrl, authHeader);
+  } catch { /* endpoint may not support /v1/models — fall through */ }
+  if (realModels && realModels.length > 0) {
+    const gateway = await createGatewayProvider(opts.providerId, opts.baseUrl, opts.apiKey, realModels);
+    modelRuntime.registerNativeProvider(gateway as never);
+    debugLog(`[PiSessionHost] gateway '${opts.providerId}' registered with ${realModels.length} real models from LLM API (${opts.baseUrl})`);
+    return;
+  }
   if (!keyless) {
     try {
       modelRuntime.registerProvider(opts.providerId, { baseUrl: opts.baseUrl } as never);
-      debugLog(`[PiSessionHost] gateway registered for '${opts.providerId}'`);
+      debugLog(`[PiSessionHost] gateway registered for '${opts.providerId}' (static fallback)`);
     } catch (err) {
       debugLog(`[PiSessionHost] gateway register skipped: ${(err as Error).message}`);
     }
     return;
   }
-  const authHeader = opts.apiKey ? `Bearer ${opts.apiKey}` : undefined;
-  const realModels = await fetchGatewayModels(opts.baseUrl, authHeader);
-  if (!realModels || realModels.length === 0) {
-    throw new Error(
-      `PI_MODEL_UNRESOLVED: gateway '${opts.baseUrl}' listed no models (session path; legacy fallback applies)`
-    );
-  }
-  const gateway = await createGatewayProvider(opts.providerId, opts.baseUrl, opts.apiKey, realModels);
-  modelRuntime.registerNativeProvider(gateway as never);
-  debugLog(`[PiSessionHost] keyless gateway '${opts.providerId}' registered with ${realModels.length} real models (${opts.baseUrl})`);
+  throw new Error(
+    `PI_MODEL_UNRESOLVED: gateway '${opts.baseUrl}' listed no models (session path; legacy fallback applies)`
+  );
 }
 
 /**

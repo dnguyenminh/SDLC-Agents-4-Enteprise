@@ -1,0 +1,28 @@
+──────────────────────────────────────────────────────────────────────────────
+SA4E-445 LIVE E2E GATE — CODE FAIL
+coordTabId=4aff80cd-3871-4927-89cf-8b3b8d3d78ac  mode=smoke  scorecard=documents\SA4E-445\scorecards\e2e-negative-4aff80cd-fp4.json
+──────────────────────────────────────────────────────────────────────────────
+[ANTI-CHEAT]
+  PASS  AC1 duration >= 10s — 110s
+  PASS  AC2 tokens > 0 — 345858 tokens
+  PASS  AC3 >= 2 worker transcripts of THIS run — 4 worker transcript(s)
+  PASS  AC4 coordinator transcript found — 2026-12-05T23-34-41-163Z_01a2488f-4f0a-7771-8083-0d9052bdebfa.jsonl
+[HARD GATE]
+  PASS  COORD the scorecard measured the SAME coordinator transcript — 2026-12-05T23-34-41-163Z_01a2488f-4f0a-7771-8083-0d9052bdebfa.jsonl
+  PASS  G1  G1 === 100 (delivery) — G1=100
+  FAIL  G1B the coordinator report was NOT truncated (the turn produced visible text) — source=coordinator-report stop=length chars=2
+  PASS  I1  I1 === OK (build/test gates) — I1=OK
+  PASS  I2  I2 === OK (no hallucination) — I2=OK
+  PASS  I3  I3 === OK (no silent death) — I3=OK
+  PASS  HV  hardViolations === 0 — 0
+  PASS  G4  G4 >= 85% (worker reliability) — G4=100%
+  PASS  IDX the worker-findings index is readable and non-empty — 4 row(s)
+  PASS  CS  0 cold-start 400 exceed_context_size_error — 0 transcript(s)
+  PASS  KB  0 KB integrity violations (duplicate kbId / failed ingest) — 0
+  PASS  RC  0 recall failures (ignored local copy / unresolved) — 0
+  PASS  ENV 0 unrecovered env deaths — 0 (0 assistant, 0 artifact)
+[REGRESSION]
+  SKIP  REG regression vs --prev (full mode only) — SKIPPED — not applicable
+──────────────────────────────────────────────────────────────────────────────
+H(s)=45  ΔH=n/a  G1=100  G4=100
+──────────────────────────────────────────────────────────────────────────────

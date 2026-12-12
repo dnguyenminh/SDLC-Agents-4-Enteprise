@@ -17,11 +17,22 @@
       "backend/src/engine/retrieval/__tests__/graph-traversal.test.ts"
     ],
     "paths_snapshot_enforced": [
-      "pinOrThrow", "resolveActiveSnapshot", "symbolByName", "lexicalSearch",
-      "vectorSearch", "relationshipsOf", "graphFrom", "discoverCategory", "hybridSearch"
+      "pinOrThrow",
+      "resolveActiveSnapshot",
+      "symbolByName",
+      "lexicalSearch",
+      "vectorSearch",
+      "relationshipsOf",
+      "graphFrom",
+      "discoverCategory",
+      "hybridSearch"
     ],
     "evidence_separation": "direct (PROVEN) vs inferred (HEURISTIC/none)",
-    "categories": ["build", "config", "test"],
+    "categories": [
+      "build",
+      "config",
+      "test"
+    ],
     "vector_benchmark": "SQLite MVP = exact cosine scan; HNSW chi ap dung pgvector upgrade path (ADR-001); khong gia dinh single HNSW + WHERE"
   },
   "acceptance_criteria": {
@@ -33,5 +44,16 @@
     "vector_benchmark_documented": "pass - trong code + STATUS"
   },
   "regression": "446 files / 3566 tests pass",
-  "evidence": ["backend/src/engine/retrieval/__tests__/"]
+  "evidence": [
+    "backend/src/engine/retrieval/__tests__/"
+  ],
+  "jira_verify_attempt": {
+    "at": "2026-11-17T08:30:00+07:00",
+    "requested": "In Review -> QA Test via transition 'Verify' (user approved, TA APPROVED)",
+    "result": "NOT EXECUTED - transition 'Verify' not available",
+    "jira_status_before": "In Review",
+    "jira_status_after": "In Review",
+    "available_transitions": "11 To Do | 21 In Progress | 31 In Review | 41 Done",
+    "reason": "SA4E uses simplified global workflow; no 'Verify' transition and no 'QA Test' status. No substitute transition used per user instruction."
+  }
 }

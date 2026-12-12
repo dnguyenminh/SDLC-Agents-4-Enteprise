@@ -1,0 +1,17 @@
+{
+  "schema": "sa4e-445-live-e2e-run",
+  "mode": "smoke",
+  "tag": "smoke-verify3",
+  "coordTabId": "c6b68f6d-728c-4ac0-a199-63fb8477645b",
+  "startedAt": "2026-12-05T21:03:30.825Z",
+  "finishedAt": "2026-12-05T21:04:46.358Z",
+  "durationSec": 76,
+  "vitestExitCode": 0,
+  "timedOut": false,
+  "workerCount": 4,
+  "llm": "prism-ml/Bonsai-8B-gguf:Q1_0",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-smoke-verify3.json",
+  "entryManifest": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-smoke-verify3.entry.json",
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-smoke-verify3.progress.jsonl"
+}

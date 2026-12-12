@@ -1,0 +1,14 @@
+=== SA4E-451 bundle freshness (round-3 fix) ===
+VERSION=1.56.0
+repo      SHA-256 : FD23C9147AEC74760816CA5F669FEB5500C2A26BB5FB4F435A717801B9FF7640
+installed SHA-256 : FD23C9147AEC74760816CA5F669FEB5500C2A26BB5FB4F435A717801B9FF7640
+byte-exact match   : True
+  R1-c3-source-file-re       repo=True  installed=True   (R1 — the appendix follows the c3 mainFileOf semantics)
+  R1-code-ext-re             repo=True  installed=True   (R1 — the localPath fallback of the c3 order)
+  R2-defect-noun-family      repo=True  installed=True   (R2 — the DEFECT-DENIAL rule)
+  R2-no-longer-exclusion     repo=True  installed=True   (R2 — a bare "no longer" is a CLAIM, never a denial)
+  R3-marker-case-insensitive repo=True  installed=True   (R3 — the marker mirrors the gate (case-insensitive))
+  R3-replacement             repo=True  installed=True   (R3 — the verdict is REPLACED (never deleted))
+  R3-prompt-contract         repo=True  installed=True   (R3 — the prompt keeps [CONFIRMED] on a finding line)
+MARKERS_FAILED=0
+BUNDLE_FRESHNESS_EXIT=0

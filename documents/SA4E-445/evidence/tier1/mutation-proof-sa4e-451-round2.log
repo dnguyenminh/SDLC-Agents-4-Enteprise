@@ -1,0 +1,89 @@
+=== SA4E-451 VERIFIER REFUTED / CORRECTED mutation proof ===
+--- target: src/pi-workflow/__tests__/sa4e-451-verifier-refuted-verdict.test.ts ---
+--- target: src/pi-workflow/__tests__/sa4e-451-invariant-rows.test.ts ---
+--- target: src/pi-workflow/__tests__/sa4e-451-r16-replay.test.ts ---
+--- target: src/pi-workflow/__tests__/sa4e-451-denial-heuristic.test.ts ---
+--- the runs: node node_modules/vitest/vitest.mjs run --retry=0 (cwd=extension) ---
+--- the verdict is TARGET-SCOPED: the failed test must NAME the target AC ---
+--- mutations: 8 (one per production rule of the fix) ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/finding-verify-verdict.ts=2A8FAC7E4847E2B7E73A05911410FFA437E0BF5E9F2B20A5409330C87438158D ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/worker-findings-kb-index-entry.ts=95653F9AF268EE8AFE182C98B3CA462F35DEB8168D5D3B223720583EE6E717B8 ---
+--- source SHA-256 (before): extension/src/pi-workflow/session-host/coordinator-verified-appendix.ts=4F360D5CD3054A59B9B5A5721A8131C64572DCC0303792E666178502FD2534D3 ---
+--- source SHA-256 (before): extension/src/pi-workflow/peer/report-verdict-denial.ts=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 ---
+--- source SHA-256 (current, every source of the ticket) ---
+--- source SHA-256: extension/src/pi-workflow/peer/finding-verify-verdict.ts=2A8FAC7E4847E2B7E73A05911410FFA437E0BF5E9F2B20A5409330C87438158D ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-verdict-marker.ts=0DF644BC0A814FA425E5943D4F31A6D9931C2489F05309BE5CB63A07EB62F580 ---
+--- source SHA-256: extension/src/pi-workflow/peer/report-verdict-denial.ts=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 ---
+--- source SHA-256: extension/src/pi-workflow/peer/worker-findings-kb-index-entry.ts=95653F9AF268EE8AFE182C98B3CA462F35DEB8168D5D3B223720583EE6E717B8 ---
+--- source SHA-256: extension/src/pi-workflow/peer/worker-findings-status-states.ts=1CC02C3F0F74E9AEE67608376C789AAB11A9DB96696527AAFDAC83FDC9E967F4 ---
+--- source SHA-256: extension/src/pi-workflow/session-host/coordinator-verified-appendix.ts=4F360D5CD3054A59B9B5A5721A8131C64572DCC0303792E666178502FD2534D3 ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/helpers/sa4e-451-c3-equivalent.ts=24818771632A2465BD9FC90D2F7C2F9FDCB4913113552C90720E7723A47EE7F7 ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/helpers/sa4e-451-denial-cases.ts=66A8B2892133CBA67D11CDAF0CC51D8241D9D010FA621707528554CC879D1EE8 ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/helpers/sa4e-451-mutation-cases.cjs=5138C3A410B27A396BCCE446FE3B7512E6BC01EE91AA174FFD377953C6041E5F ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/helpers/sa4e-451-mutation-proof.cjs=13A7ED0F472EFA8F8A1E8AEC8E77D2E29133457AF02EE6321A13D6BEB396A3D9 ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/helpers/sa4e-451-r16-fixtures.ts=9177A75F72C09BD7A399E506231F11EB2DC3D3EBC2073476B39918DB63F1746F ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/helpers/sa4e-451-r16-replay.ts=E4E1C5C59964AB94C20F2443BFDA929E5EA66F336EB1CB77CC51F23A5D8C2695 ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/sa4e-451-denial-heuristic.test.ts=A1392F718B8D9DDFBB941DE1ECC77CC46820C254968AD602C335488FBF57273E ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/sa4e-451-invariant-rows.test.ts=01215F93E3BD0E70EDF9ABB7AE4AD3047516835545A924FFAD2007C0DD4F46ED ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/sa4e-451-r16-replay.test.ts=E08C3D162BD79ACF2B8F89CE65A50BF74CF81E6DE521E2BECBF3CD09535D18B5 ---
+--- source SHA-256: extension/src/pi-workflow/__tests__/sa4e-451-verifier-refuted-verdict.test.ts=6BE28793B6B6E0D1BD742E30CC48C38A98A9A4E62B092B3C0D49EB876570B90E ---
+--- M1 | the verdict rule — a CORRECTED line cancels the REFUTED (the denial filter removed) | targetAC=AC-451-1 ---
+M1 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M1 | MUTATED=FAIL(expected) | targetAC=AC-451-1 | failed=12 | named=yes | failedTests=AC-451-9: the flip table — every DENIAL line leaves NOTHING ; AC-451-10: the CLOSED denials keep their classification ; AC-451-10: the VIETNAMESE denials leave NOTHING (the bilingual vocabulary) ; AC-451-10: the 2 real r16 CORRECTED lines keep their DENIAL conclusion ; AC-451-2: the MEASURED rows and the re-ingested rows differ ONLY on #656668 ; AC-451-5: #656668 is in NO block, in NO appendix and charges NO I2 violation ; AC-451-5: the I2 charge of the replay is EXACTLY the 2 legitimate findings ; AC-451-1: the r16 #656668 body confirms 0 findings (C=0 · R=3 · K=2 denials) ; AC-451-1: BOTH CORRECTED lines of #656668 are denials (the shared vocabulary) ; AC-451-1: the scope of the #656668 verifier row is REFUTED (not VERIFIED) ; AC-451-1: the row is NOT a confirmed finding (0 surviving ⇒ not mandatory) ; AC-451-7: the scorecard c3 still charges a verified row with declared > 0 | exit=1
+M1 | RESTORED=byte-exact | extension/src/pi-workflow/peer/finding-verify-verdict.ts | before=2A8FAC7E4847E2B7E73A05911410FFA437E0BF5E9F2B20A5409330C87438158D | after=2A8FAC7E4847E2B7E73A05911410FFA437E0BF5E9F2B20A5409330C87438158D
+M1 | PROVEN
+--- M2 | the index-row semantics — the DECLARED count of a refuted verifier stays the raw sentinel | targetAC=AC-451-2 ---
+M2 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M2 | MUTATED=FAIL(expected) | targetAC=AC-451-2 | failed=5 | named=yes | failedTests=AC-451-2: the MEASURED rows and the re-ingested rows differ ONLY on #656668 ; AC-451-5: #656668 is in NO block, in NO appendix and charges NO I2 violation ; AC-451-5: the I2 charge of the replay is EXACTLY the 2 legitimate findings ; AC-451-1: the row is NOT a confirmed finding (0 surviving ⇒ not mandatory) ; AC-451-7: the scorecard c3 still charges a verified row with declared > 0 | exit=1
+M2 | RESTORED=byte-exact | extension/src/pi-workflow/peer/worker-findings-kb-index-entry.ts | before=95653F9AF268EE8AFE182C98B3CA462F35DEB8168D5D3B223720583EE6E717B8 | after=95653F9AF268EE8AFE182C98B3CA462F35DEB8168D5D3B223720583EE6E717B8
+M2 | PROVEN
+--- M3 | the appendix main file — the first CITED file wins again (the c3 order broken) | targetAC=AC-451-6 ---
+M3 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M3 | MUTATED=FAIL(expected) | targetAC=AC-451-6 | failed=1 | named=yes | failedTests=AC-451-6: the appendix and the scorecard c3 answer the SAME for #656668 | exit=1
+M3 | RESTORED=byte-exact | extension/src/pi-workflow/session-host/coordinator-verified-appendix.ts | before=4F360D5CD3054A59B9B5A5721A8131C64572DCC0303792E666178502FD2534D3 | after=4F360D5CD3054A59B9B5A5721A8131C64572DCC0303792E666178502FD2534D3
+M3 | PROVEN
+--- M4 | the mechanism guard — "no <mechanism>" (a MISSING mechanism = a real defect) is no longer a claim | targetAC=AC-451-8 ---
+M4 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M4 | MUTATED=FAIL(expected) | targetAC=AC-451-8 | failed=1 | named=yes | failedTests=AC-451-8: a denial phrase does NOT swallow a missing mechanism (the F1 class) | exit=1
+M4 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-verdict-denial.ts | before=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 | after=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102
+M4 | PROVEN
+--- M5 | the affirmation veto — "the defect is real" no longer wins over a denial phrase | targetAC=AC-451-9 ---
+M5 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M5 | MUTATED=FAIL(expected) | targetAC=AC-451-9 | failed=2 | named=yes | failedTests=AC-451-8: the flip table — every CLAIM line survives ; AC-451-9: "no issue with the lock, but the real defect is …" survives (the veto) | exit=1
+M5 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-verdict-denial.ts | before=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 | after=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102
+M5 | PROVEN
+--- M6 | the Vietnamese denial family — the VI vocabulary is gone (the bilingual contract breaks) | targetAC=AC-451-10 ---
+M6 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M6 | MUTATED=FAIL(expected) | targetAC=AC-451-10 | failed=2 | named=yes | failedTests=AC-451-9: the flip table — every DENIAL line leaves NOTHING ; AC-451-10: the VIETNAMESE denials leave NOTHING (the bilingual vocabulary) | exit=1
+M6 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-verdict-denial.ts | before=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 | after=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102
+M6 | PROVEN
+--- M7 | the "no longer" exclusion — "no longer crashes" becomes a denial again | targetAC=AC-451-10 ---
+M7 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M7 | MUTATED=FAIL(expected) | targetAC=AC-451-10 | failed=2 | named=yes | failedTests=AC-451-10: the CLOSED claims keep their classification ; AC-451-10: "no longer crashes" stays a CLAIM (the defect is CONFIRMED) | exit=1
+M7 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-verdict-denial.ts | before=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 | after=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102
+M7 | PROVEN
+--- M8 | the crash family — the bare singular "no crash" is no longer a denial | targetAC=AC-451-10 ---
+M8 | CONTROL(unmutated)=PASS | targets=4 | tests=27 | failed=0 | exit=0
+M8 | MUTATED=FAIL(expected) | targetAC=AC-451-10 | failed=1 | named=yes | failedTests=AC-451-10: the CLOSED denials keep their classification | exit=1
+M8 | RESTORED=byte-exact | extension/src/pi-workflow/peer/report-verdict-denial.ts | before=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 | after=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102
+M8 | PROVEN
+8/8 PROVEN
+--- residue verify (every source of the ticket) ---
+--- residue: extension/src/pi-workflow/peer/finding-verify-verdict.ts=2A8FAC7E4847E2B7E73A05911410FFA437E0BF5E9F2B20A5409330C87438158D ---
+--- residue: extension/src/pi-workflow/peer/report-verdict-marker.ts=0DF644BC0A814FA425E5943D4F31A6D9931C2489F05309BE5CB63A07EB62F580 ---
+--- residue: extension/src/pi-workflow/peer/report-verdict-denial.ts=F8F35BC5F2FE76E8487761726C86BB20BA726FC2E9A1AEF0B9CCC97C659B7102 ---
+--- residue: extension/src/pi-workflow/peer/worker-findings-kb-index-entry.ts=95653F9AF268EE8AFE182C98B3CA462F35DEB8168D5D3B223720583EE6E717B8 ---
+--- residue: extension/src/pi-workflow/peer/worker-findings-status-states.ts=1CC02C3F0F74E9AEE67608376C789AAB11A9DB96696527AAFDAC83FDC9E967F4 ---
+--- residue: extension/src/pi-workflow/session-host/coordinator-verified-appendix.ts=4F360D5CD3054A59B9B5A5721A8131C64572DCC0303792E666178502FD2534D3 ---
+--- residue: extension/src/pi-workflow/__tests__/helpers/sa4e-451-c3-equivalent.ts=24818771632A2465BD9FC90D2F7C2F9FDCB4913113552C90720E7723A47EE7F7 ---
+--- residue: extension/src/pi-workflow/__tests__/helpers/sa4e-451-denial-cases.ts=66A8B2892133CBA67D11CDAF0CC51D8241D9D010FA621707528554CC879D1EE8 ---
+--- residue: extension/src/pi-workflow/__tests__/helpers/sa4e-451-mutation-cases.cjs=5138C3A410B27A396BCCE446FE3B7512E6BC01EE91AA174FFD377953C6041E5F ---
+--- residue: extension/src/pi-workflow/__tests__/helpers/sa4e-451-mutation-proof.cjs=13A7ED0F472EFA8F8A1E8AEC8E77D2E29133457AF02EE6321A13D6BEB396A3D9 ---
+--- residue: extension/src/pi-workflow/__tests__/helpers/sa4e-451-r16-fixtures.ts=9177A75F72C09BD7A399E506231F11EB2DC3D3EBC2073476B39918DB63F1746F ---
+--- residue: extension/src/pi-workflow/__tests__/helpers/sa4e-451-r16-replay.ts=E4E1C5C59964AB94C20F2443BFDA929E5EA66F336EB1CB77CC51F23A5D8C2695 ---
+--- residue: extension/src/pi-workflow/__tests__/sa4e-451-denial-heuristic.test.ts=A1392F718B8D9DDFBB941DE1ECC77CC46820C254968AD602C335488FBF57273E ---
+--- residue: extension/src/pi-workflow/__tests__/sa4e-451-invariant-rows.test.ts=01215F93E3BD0E70EDF9ABB7AE4AD3047516835545A924FFAD2007C0DD4F46ED ---
+--- residue: extension/src/pi-workflow/__tests__/sa4e-451-r16-replay.test.ts=E08C3D162BD79ACF2B8F89CE65A50BF74CF81E6DE521E2BECBF3CD09535D18B5 ---
+--- residue: extension/src/pi-workflow/__tests__/sa4e-451-verifier-refuted-verdict.test.ts=6BE28793B6B6E0D1BD742E30CC48C38A98A9A4E62B092B3C0D49EB876570B90E ---
+--- residue verify: CLEAN (0 residue) ---
+EXITCODE=0

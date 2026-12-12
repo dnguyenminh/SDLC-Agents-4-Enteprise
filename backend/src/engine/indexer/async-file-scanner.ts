@@ -112,7 +112,7 @@ async function processFile(
       relativePath: relPath,
       language,
       contentHash: crypto.createHash('sha256')
-        .update(content).digest('hex').slice(0, 16),
+        .update(content).digest('hex'),
       sizeBytes: stat.size,
       lineCount: content.split('\n').length,
       fileCreatedAt: meta.fileCreatedAt || stat.birthtime?.toISOString(),

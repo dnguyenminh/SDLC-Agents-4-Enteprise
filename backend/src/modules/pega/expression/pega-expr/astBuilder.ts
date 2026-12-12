@@ -17,15 +17,10 @@ import {
 import type {
   ExprNode, ReferenceNode, RefSegmentNode, SubscriptNode, KeyedPageParam,
 } from "./nodes.js";
+import { unquoteString } from "../expressionStrings.js";
 
 /** ANTLR parse-tree context node — untyped generated-code boundary. */
 type Ctx = any;
-
-/** Strip surrounding quotes from a STRING/CHAR lexeme and keep the inner text. */
-function unquote(text: string): string {
-  if (text.length >= 2) return text.slice(1, -1);
-  return text;
-}
 
 export class AstBuilder extends PegaExprVisitor {
   /* ---- entry / passthrough ---- */
@@ -184,11 +179,11 @@ export class AstBuilder extends PegaExprVisitor {
   }
   visitStringConst(ctx: Ctx): ExprNode {
     const raw: string = ctx.STRING().getText();
-    return Constant(ConstantType.STRING, unquote(raw), raw);
+    return Constant(ConstantType.STRING, unquoteString(raw), raw);
   }
   visitCharConst(ctx: Ctx): ExprNode {
     const raw: string = ctx.CHAR().getText();
-    return Constant(ConstantType.CHAR, unquote(raw), raw);
+    return Constant(ConstantType.CHAR, unquoteString(raw), raw);
   }
   visitTrueConst(_ctx: Ctx): ExprNode {
     return Constant(ConstantType.TRUE, true, "true");

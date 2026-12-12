@@ -30,6 +30,12 @@ export interface HistoryMessage {
   content: string;
   /** turns since the message was appended (0 = current turn). */
   ageTurns: number;
+  /**
+   * Evidence IDs (ToolResult.evidenceIds) carried by this TOOL message. The
+   * scratchpad references evidence IDs, NOT tool_call_ids, so exemption is
+   * resolved through this mapping (see historyMessageFromToolResult).
+   */
+  evidenceIds?: string[];
   /** referenced in the model's last thought → protective −1000 credit. */
   referencedInLastThought?: boolean;
   /** code artifact currently in use (e.g. last read_code_block) — never evict. */
@@ -62,14 +68,25 @@ export function evictionScore(msg: HistoryMessage, exempt: boolean): number {
   return msg.ageTurns * EVICTION_AGE_WEIGHT + estimateTokens(msg.content) - referenced;
 }
 
+/**
+ * Only TOOL results are evictable (§8): user/assistant turns are never
+ * tombstoned. Within tool messages: in-use code, already-evicted entries and
+ * entries whose evidence IDs the scratchpad references are exempt.
+ */
 function isExempt(msg: HistoryMessage, opts: EvictionOptions): boolean {
-  if (msg.inUse) return true;
-  if (msg.evicted) return true;
+  if (msg.role !== 'tool' || msg.inUse || msg.evicted) return true;
   const exemptIds = opts.exemptEvidenceIds;
-  if (exemptIds && (exemptIds.has(msg.toolCallId) || exemptIds.has(`tool_call_id:${msg.toolCallId}`))) return true;
-  return false;
+  return !!exemptIds && (msg.evidenceIds ?? []).some((id) => exemptIds.has(id));
 }
 
+/** Build a history message for a tool result, carrying its evidence IDs. */
+export function historyMessageFromToolResult(
+  toolCallId: string,
+  result: { dsl: string; evidenceIds: string[] },
+  ageTurns = 0,
+): HistoryMessage {
+  return { toolCallId, role: 'tool', content: result.dsl, ageTurns, evidenceIds: [...result.evidenceIds] };
+}
 function totalTokens(messages: HistoryMessage[]): number {
   return messages.reduce(
     (sum, m) => sum + (m.evicted ? tombstoneTokens(m.toolCallId) : estimateTokens(m.content)),
@@ -90,7 +107,7 @@ export function batchEvict(messages: HistoryMessage[], opts: EvictionOptions): E
   const threshold = opts.threshold ?? EVICTION_THRESHOLD;
   const target = opts.target ?? EVICTION_TARGET;
   const tokensBefore = totalTokens(messages);
-  const exempted = messages.filter((m) => isExempt(m, opts)).map((m) => m.toolCallId);
+  const exempted = messages.filter((m) => m.role === 'tool' && isExempt(m, opts)).map((m) => m.toolCallId);
 
   if (tokensBefore <= opts.tokenBudget * threshold) {
     return {
@@ -103,19 +120,19 @@ export function batchEvict(messages: HistoryMessage[], opts: EvictionOptions): E
     };
   }
 
+  // Rank by message INDEX: tool_call_id is shared with the assistant message that issued the call.
   const ranked = messages
-    .filter((m) => !isExempt(m, opts))
-    .map((m) => ({ msg: m, score: evictionScore(m, false) }))
+    .map((msg, idx) => ({ msg, idx }))
+    .filter(({ msg }) => !isExempt(msg, opts))
+    .map(({ msg, idx }) => ({ msg, idx, score: evictionScore(msg, false) }))
     .sort((a, b) => b.score - a.score);
 
   const out = [...messages];
   const evictedToolCallIds: string[] = [];
   let current = tokensBefore;
   const targetTokens = opts.tokenBudget * target;
-  for (const { msg } of ranked) {
+  for (const { msg, idx } of ranked) {
     if (current <= targetTokens) break;
-    const idx = out.findIndex((m) => m.toolCallId === msg.toolCallId && !m.evicted);
-    if (idx === -1) continue;
     const before = estimateTokens(out[idx].content);
     out[idx] = tombstone(out[idx]);
     current -= before - tombstoneTokens(msg.toolCallId);

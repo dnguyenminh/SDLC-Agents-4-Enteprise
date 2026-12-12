@@ -61,3 +61,30 @@ export function getDetectedContextWindowHelper(
   }
   return state.detectedWindow;
 }
+
+/**
+ * SA4E-445 — parse the REAL context window from a provider
+ * exceed_context_size_error message (the provider is ground truth; probes and
+ * config can be stale/wrong — UAT: assumed 16384 while the server enforced
+ * 8960, so every verifier request died with "11482 > 8960").
+ *
+ * Recognized shapes:
+ *   exceed_context_size_error: 11482 > 8960
+ *   "n_ctx": 8960
+ *   available context size (8960 tokens)
+ *   This model's maximum context length is 8960 tokens
+ */
+export function parseExceedContextWindow(errMessage: string): number | undefined {
+  const patterns = [
+    /n_ctx["\s:]+(\d+)/i,
+    /available context size \((\d+) tokens\)/i,
+    /maximum context length is (\d+) tokens/i,
+    />\s*(\d+)\s*$/m,
+  ];
+  for (const re of patterns) {
+    const m = errMessage.match(re);
+    const val = m?.[1] ? Number.parseInt(m[1], 10) : NaN;
+    if (Number.isFinite(val) && val > 0) return val;
+  }
+  return undefined;
+}

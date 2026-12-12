@@ -19,6 +19,7 @@ import {
 import { runMigrations } from '../engine/db/migrations.js';
 import { runGraphMigrations } from '../engine/graph/migrator.js';
 import { ensurePostgresIndexSchema } from '../database/migration/pg-schema-ensure.js';
+import { ensureEngineV6Pg } from '../database/schema-registry/ensure-engine-v6-pg.js';
 import { CleanupScheduler } from '../engine/indexer/cleanup-scheduler.js';
 import type { Logger } from 'pino';
 
@@ -62,6 +63,7 @@ async function runEngineMigrations(logger: Logger): Promise<void> {
     await rebuildPendingTasksWithoutFk(adapter, logger);
   } else if (engine === 'postgresql') {
     await ensurePostgresIndexSchema(adapter);
+    await ensureEngineV6Pg(adapter);
   }
 }
 

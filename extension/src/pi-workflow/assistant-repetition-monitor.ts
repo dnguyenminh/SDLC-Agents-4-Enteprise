@@ -7,12 +7,10 @@
  * block-perseveration scan (splitCompletedBlocks) can never see this: a
  * paragraph with no blank line is a single block and it never "repeats".
  *
- * Detection is pure and cheap: keep a bounded tail of the streamed text, and
- * on every push count how many times the LAST `unitChars` characters occur in
- * the tail. A model legitimately repeating a 64-char fragment 20+ times inside
- * a 20 KB window is not producing new content — that is degeneration, and the
- * turn should be stopped (partial output + stop note) instead of burning
- * minutes of generation.
+ * Short cycle fix: local models also degenerate into short cycles (1-8 chars,
+ * e.g. ".\n\n", ".\n", ". ", ")\n") repeating consecutively >= 15 times.
+ * Short cycle detection trips immediately within ~20-80 chars instead of
+ * requiring 1280+ chars. Pure newlines or whitespace are explicitly ignored.
  */
 export interface RepetitionMonitorOptions {
   /** Max chars of streamed text kept for matching (default 20_000). */
@@ -21,22 +19,94 @@ export interface RepetitionMonitorOptions {
   unitChars?: number;
   /** Occurrences of the probe in the window that count as degeneration (default 20). */
   minRepeats?: number;
+  /** Occurrences of word-length units (L >= 3) that count as short cycle degeneration (default 5). */
+  minWordRepeats?: number;
 }
 
 export const DEFAULT_REPETITION_WINDOW_CHARS = 20_000;
 export const DEFAULT_REPETITION_UNIT_CHARS = 64;
 export const DEFAULT_REPETITION_MIN_REPEATS = 20;
 
+const BORDER_CHARS = new Set(['─', '━', '═', '-', '=', '_', '~', '*', '#', ' ', '\t']);
+
+function isIgnoredBorder(unit: string): boolean {
+  if (unit.includes('\n')) return false;
+  for (let i = 0; i < unit.length; i++) {
+    if (!BORDER_CHARS.has(unit[i])) return false;
+  }
+  return true;
+}
+
+function isIgnoredCycle(unit: string, L: number): boolean {
+  if (isIgnoredBorder(unit)) return true;
+  // Ignore units consisting purely of whitespace, newlines, carriage returns, or tabs.
+  // Consecutive newlines or blank lines must NEVER be treated as a degenerate generation loop.
+  if (/^[\r\n\s]+$/.test(unit)) return true;
+  // Unit must contain at least one visible non-whitespace char.
+  if (!/[^\r\n\s]/.test(unit)) return true;
+  if (L === 1 && /[a-zA-Z0-9]/.test(unit)) return true;
+  if (/^[a-zA-Z0-9]$/.test(unit[0]) && unit.split('').every((c) => c === unit[0])) return true;
+  return false;
+}
+
+function fundamentalLength(unit: string): number {
+  for (let subLen = 1; subLen <= 2; subLen++) {
+    if (unit.length > subLen && unit.length % subLen === 0) {
+      if (unit.slice(0, subLen).repeat(unit.length / subLen) === unit) return subLen;
+    }
+  }
+  return unit.length;
+}
+
+export const DEFAULT_SHORT_CYCLE_MIN_REPEATS = 15;
+export const DEFAULT_WORD_CYCLE_MIN_REPEATS = 5;
+
+/**
+ * Finds if tail ends with a short cycle of length L (1..maxCycleLen) repeating >= threshold times.
+ * Dynamically scales threshold: units with fundamental L >= 3 use minWordRepeats (default 5),
+ * while short units with L = 1..2 use minRepeats (default 15) to prevent false-positives on punctuation.
+ * Returns the cycle unit string, or null if none found.
+ */
+export function findShortCycleUnit(
+  tail: string,
+  minRepeats = DEFAULT_SHORT_CYCLE_MIN_REPEATS,
+  maxCycleLen = 8,
+  minWordRepeats = DEFAULT_WORD_CYCLE_MIN_REPEATS
+): string | null {
+  const maxNeeded = maxCycleLen * Math.max(minRepeats, minWordRepeats);
+  const text = tail.length > Math.max(200, maxNeeded) ? tail.slice(-Math.max(200, maxNeeded)) : tail;
+  for (let L = 1; L <= maxCycleLen; L++) {
+    const unit = text.slice(-L);
+    if (isIgnoredCycle(unit, L)) continue;
+    const requiredRepeats = fundamentalLength(unit) >= 3 ? minWordRepeats : minRepeats;
+    if (text.length < L * requiredRepeats) continue;
+    if (text.endsWith(unit.repeat(requiredRepeats))) return unit;
+  }
+  return null;
+}
+
+/** Returns true if tail contains a short cycle (1-8 chars) repeating >= dynamic threshold times consecutively. */
+export function detectShortCycle(
+  tail: string,
+  minRepeats = DEFAULT_SHORT_CYCLE_MIN_REPEATS,
+  maxCycleLen = 8,
+  minWordRepeats = DEFAULT_WORD_CYCLE_MIN_REPEATS
+): boolean {
+  return findShortCycleUnit(tail, minRepeats, maxCycleLen, minWordRepeats) !== null;
+}
+
 export class AssistantRepetitionMonitor {
   private buffer = '';
   private readonly windowChars: number;
   private readonly unitChars: number;
   private readonly minRepeats: number;
+  private readonly minWordRepeats: number;
 
   constructor(options: RepetitionMonitorOptions = {}) {
     this.windowChars = clampInt(options.windowChars, 1_000, 200_000, DEFAULT_REPETITION_WINDOW_CHARS);
     this.unitChars = clampInt(options.unitChars, 16, 512, DEFAULT_REPETITION_UNIT_CHARS);
     this.minRepeats = clampInt(options.minRepeats, 3, 500, DEFAULT_REPETITION_MIN_REPEATS);
+    this.minWordRepeats = clampInt(options.minWordRepeats, 2, 50, DEFAULT_WORD_CYCLE_MIN_REPEATS);
   }
 
   /** Feed one streamed text delta; true = degeneration detected (trip once). */
@@ -46,12 +116,14 @@ export class AssistantRepetitionMonitor {
     if (this.buffer.length > this.windowChars) {
       this.buffer = this.buffer.slice(-this.windowChars);
     }
+    if (detectShortCycle(this.buffer, DEFAULT_SHORT_CYCLE_MIN_REPEATS, 8, this.minWordRepeats)) return true;
     if (this.buffer.length < this.unitChars * this.minRepeats) return false;
+    return this.detectLongRepetition();
+  }
+
+  private detectLongRepetition(): boolean {
     const probe = this.buffer.slice(-this.unitChars);
-    // Non-overlapping occurrences: a single long run of one character (a wide
-    // ASCII border) counts once per probe-length, not once per offset — this
-    // keeps legit table/border output safe while real degeneration (hundreds
-    // of identical fragments) is still caught immediately.
+    if (!/[^\r\n\s]/.test(probe)) return false;
     let count = 0;
     let from = 0;
     for (;;) {
@@ -66,27 +138,40 @@ export class AssistantRepetitionMonitor {
 
   /**
    * CHAT-LOOP-CONT: the text BEFORE the degenerate tail — the "last coherent
-   * point" anchor for the auto-continuation prompt. Walks backwards over the
-   * trailing run of end-to-end (non-overlapping) probe occurrences and returns
-   * the text preceding that run, clamped to `maxChars` from its end. A benign
-   * earlier use of the same fragment survives (the walk stops at the first
-   * occurrence that is not end-adjacent to the run).
+   * point" anchor for the auto-continuation prompt.
    */
   uniqueTail(maxChars = 500): string {
-    if (this.buffer.length < this.unitChars) return this.buffer;
+    const longTail = this.extractLongProbeTail(maxChars);
+    if (longTail !== null) return longTail;
+    const shortUnit = findShortCycleUnit(this.buffer, DEFAULT_SHORT_CYCLE_MIN_REPEATS, 8, this.minWordRepeats);
+    if (shortUnit) return this.extractShortCycleTail(shortUnit, maxChars);
+    return this.buffer.length > maxChars ? this.buffer.slice(-maxChars) : this.buffer;
+  }
+
+  private extractShortCycleTail(shortUnit: string, maxChars: number): string {
+    const L = shortUnit.length;
+    let runStart = this.buffer.length - L;
+    while (runStart >= L && this.buffer.slice(runStart - L, runStart) === shortUnit) {
+      runStart -= L;
+    }
+    const tail = this.buffer.slice(0, runStart);
+    return tail.length > maxChars ? tail.slice(-maxChars) : tail;
+  }
+
+  private extractLongProbeTail(maxChars: number): string | null {
+    if (this.buffer.length < this.unitChars) return null;
     const probe = this.buffer.slice(-this.unitChars);
-    let runStart = this.buffer.length - probe.length; // the final occurrence starts here
+    let runStart = this.buffer.length - probe.length;
     let runLength = 1;
     let searchEnd = runStart - 1;
     while (searchEnd >= 0) {
       const at = this.buffer.lastIndexOf(probe, searchEnd);
-      if (at === -1 || at + probe.length !== runStart) break; // trailing run ends here
+      if (at === -1 || at + probe.length !== runStart) break;
       runStart = at;
       runLength++;
       searchEnd = at - 1;
     }
-    // A lone trailing occurrence is not a loop — keep the whole buffer.
-    if (runLength < 2) return this.buffer.length > maxChars ? this.buffer.slice(-maxChars) : this.buffer;
+    if (runLength < 2) return null;
     const tail = this.buffer.slice(0, runStart);
     return tail.length > maxChars ? tail.slice(-maxChars) : tail;
   }

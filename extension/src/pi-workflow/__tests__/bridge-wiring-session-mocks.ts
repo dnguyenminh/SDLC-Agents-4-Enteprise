@@ -23,6 +23,7 @@ const { mocks } = vi.hoisted(() => {
       return subscribed;
     },
     session: {
+      setActiveToolsByName: vi.fn(),
       subscribe: (listener: (e: unknown) => void) => {
         subscribed++;
         mocks.listener = listener;

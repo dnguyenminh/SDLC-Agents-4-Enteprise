@@ -59,23 +59,59 @@ export interface CommandVector {
   args: string[];
 }
 
+/**
+ * SEC-04: executables the runner may spawn (bare names only). Anything else
+ * (bash, sh, curl, powershell, absolute/relative paths …) is refused.
+ * SA4E-445: `npx` added so `npx tsc --noEmit` / `npx vitest` work — package
+ * downloads (`-p`/`--package`) and `-c`/`--call` stay forbidden below.
+ */
+export const ALLOWED_EXECUTABLES: ReadonlySet<string> = new Set([
+  'npm', 'npx', 'node', 'python', 'python3', 'mvn', 'gradle', 'git',
+]);
+
+/** Per-executable flags/subcommands that turn an allowed tool into arbitrary code execution. */
+const FORBIDDEN_ARGS: Record<string, RegExp> = {
+  node: /^(-e|-p|--eval|--print|--eval=.*|--print=.*|--input-type(=.*)?|-r|--require(=.*)?)$/,
+  python: /^(-[A-Za-z]*c[A-Za-z]*|--command)$/,
+  python3: /^(-[A-Za-z]*c[A-Za-z]*|--command)$/,
+  git: /^(-c|--exec-path(=.*)?|--upload-pack(=.*)?|--receive-pack(=.*)?|--config-env(=.*)?)$/,
+  npm: /^(exec|x|-c|--call(=.*)?|init|create)$/,
+  // npx: allow running LOCAL binaries (`npx tsc`, `npx vitest`), but block
+  // ad-hoc package installs (`-p`/`--package`) and `-c`/`--call`.
+  npx: /^(-p|--package(=.*)?|-c|--call(=.*)?)$/,
+};
+
+/** Normalise "npm.cmd" / "git.exe" to "npm" / "git"; paths are never accepted. */
+function executableName(executable: string): string {
+  if (/[\\/]/.test(executable)) {
+    throw new SandboxViolationError('EXECUTABLE_NOT_ALLOWED', `path not accepted: ${executable}`);
+  }
+  return executable.toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
+}
+
+function assertExecutableAllowed(executable: string, args: string[]): void {
+  const name = executableName(executable);
+  if (!ALLOWED_EXECUTABLES.has(name)) {
+    throw new SandboxViolationError('EXECUTABLE_NOT_ALLOWED', executable);
+  }
+  const bad = FORBIDDEN_ARGS[name];
+  const hit = bad ? args.find((a) => bad.test(a)) : undefined;
+  if (hit !== undefined) throw new SandboxViolationError('DANGEROUS_ARG_FORBIDDEN', `${name} ${hit}`);
+}
+
 export function buildArgVector(executable: string, args: string[], pathLikeFrom?: number): CommandVector {
   if (SHELL_METACHARS.test(executable)) {
     throw new SandboxViolationError('SHELL_METACHARS_FORBIDDEN', executable);
   }
-  const vector: string[] = [];
+  assertExecutableAllowed(executable, args);
   args.forEach((arg, i) => {
     if (SHELL_METACHARS.test(arg)) {
       throw new SandboxViolationError('SHELL_METACHARS_FORBIDDEN', `arg[${i}]=${arg}`);
     }
-    vector.push(arg);
   });
-  if (pathLikeFrom !== undefined) {
-    return { executable, args: [...vector.slice(0, pathLikeFrom), '--', ...vector.slice(pathLikeFrom)] };
-  }
-  return { executable, args: vector };
+  if (pathLikeFrom === undefined) return { executable, args: [...args] };
+  return { executable, args: [...args.slice(0, pathLikeFrom), '--', ...args.slice(pathLikeFrom)] };
 }
-
 /** Container resource limits — the runner MUST apply all of them (rootless). */
 export interface ContainerLimits {
   rootless: boolean;

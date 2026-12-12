@@ -1,0 +1,56 @@
+npm notice run sdlc-agent-4-enterprise-server@1.55.21 test:ac
+npm notice run vitest run src/engine/acceptance
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+(node:36052) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":30,"time":1794868263556,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868263564,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":40,"time":1794868263671,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"index-pipeline","err":{"type":"Error","message":"no JDK toolchain","stack":"Error: no JDK toolchain\n    at java (C:/projects/kiro/SDLC-Agents-4-Enterprise/backend/src/engine/acceptance/__tests__/acceptance-ac09-12.test.ts:114:37)\n    at SnapshotIndexPipeline.runPerLanguage (C:/projects/kiro/SDLC-Agents-4-Enterprise/backend/src/engine/pipeline/index-pipeline.ts:122:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"},"stage":"E_DEPENDENCY_RESOLUTION","language":"java","msg":"[pipeline] language-scoped failure"}
+{"level":30,"time":1794868263663,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868263669,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868263678,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868263664,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868263670,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868263679,"pid":36052,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+(node:22544) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":30,"time":1794868264104,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264112,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264130,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264140,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264154,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264161,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264168,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264182,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264193,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264132,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264142,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264155,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264162,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264169,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264183,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264194,"pid":22544,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+(node:57196) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":30,"time":1794868264607,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264614,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264663,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"patch-protocol","file":"src/auth.ts","newHash":"e901f9967ee7","msg":"[patch-protocol] applied atomically"}
+{"level":30,"time":1794868264664,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"staged-patch","runId":"96959d1a-5904-4637-a81c-ea5174124121","file":"src/auth.ts","valid":true,"msg":"[staged-patch] staged"}
+{"level":30,"time":1794868264712,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"sse-stream","deleted":8,"msg":"[sse] retention pruned oldest prefix"}
+{"level":30,"time":1794868264642,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264683,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264692,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264703,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1794868264644,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264684,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264694,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264704,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1794868264667,"pid":57196,"hostname":"WIN-LK2TQOOAELR","name":"patch-protocol","file":"src/auth.ts","newHash":"e901f9967ee7","msg":"[patch-protocol] applied atomically"}
+
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+   Start at  05:31:02
+   Duration  1.79s (transform 243ms, setup 38ms, import 836ms, tests 451ms, environment 0ms)
+

@@ -1,0 +1,11 @@
+=== SA4E-445 round-6.1 mutation proof (fixes A1, A2, B1, B2) — 4 mutations ===
+PROVEN | A1 peer visible text: the pre-tool narration is the report again | exit=1 | Tests 3 failed | 7 passed (10) | restored=true
+PROVEN | A2 worker synthesis: an aborted worker does NOT synthesize | exit=1 | Tests 3 failed | 7 passed (10) | restored=true
+PROVEN | B1 recovery summary: the reasoning stays ON | exit=1 | Tests 2 failed | 6 passed (8) | restored=true
+PROVEN | B2 batch continuation: the reasoning-off flag is dropped again | exit=1 | Tests 1 failed | 7 passed (8) | restored=true
+OK   | extension/src/pi-workflow/session-host/turn-visible-prompt.ts | before=E512E21D48AC5A77736016F36D4D06DBBED2F469EA5FEC8AA9AC82AA63BB3AC1 | after=E512E21D48AC5A77736016F36D4D06DBBED2F469EA5FEC8AA9AC82AA63BB3AC1
+OK   | extension/src/pi-workflow/peer/worker-work-loop-run.ts | before=98BB77C0F4E7C6FACC6ACED6999E7EAF9C6B8A57475AB532522801CE9857591C | after=98BB77C0F4E7C6FACC6ACED6999E7EAF9C6B8A57475AB532522801CE9857591C
+OK   | extension/src/pi-workflow/pi-workflow-adapter/interrupted-turn-summary.ts | before=D7149855B4FB6A31E6157C8E1B3A65128E4A3CB69135B5B51936B0DCF7E4C1BD | after=D7149855B4FB6A31E6157C8E1B3A65128E4A3CB69135B5B51936B0DCF7E4C1BD
+OK   | extension/src/pi-workflow/pi-workflow-adapter/stream-loop-continuation.ts | before=E781C8CE0E667E36A029D2AC2CA69114335F32EE809453EB06BB725B52A9BAAE | after=E781C8CE0E667E36A029D2AC2CA69114335F32EE809453EB06BB725B52A9BAAE
+--- residue verify: CLEAN (0 residue) ---
+--- round-6.1 mutation proof (A1, A2, B1, B2): 4/4 PROVEN ---

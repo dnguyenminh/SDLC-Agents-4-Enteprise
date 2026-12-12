@@ -7,15 +7,27 @@
 import type { CompactMethod, CompactResult } from '../types';
 import type { ChatMessage } from '../types';
 import { MAX_SUMMARY_RATIO } from './contracts';
+import { compactionSectionSkeleton } from '../../../shared/compaction-sections.js';
 
 /**
- * Build LLM prompt with delimiter fence (SEC-01).
- * Wraps history in XML tags to resist indirect prompt injection.
+ * SA4E-445 — LLM summarization prompt (SEC-01 fence).
+ * Instructs the model to emit an opencode-style STRUCTURED HANDOFF so the
+ * compacted context stays navigable: Objective / Requirements / Decisions /
+ * Work State (Completed / Active / Blocked) / Next Move / Relevant Files /
+ * Important Context. Wraps history in XML tags to resist indirect prompt
+ * injection.
+ *
+ * SA4E-445 Vòng 6.2.2 (HM6): the frame comes from the ONE shared source
+ * (`shared/compaction-sections.ts`) — the output is byte-identical to the
+ * hand-written skeleton it replaces.
  */
 export function buildSummarizationPromptText(serializedHistory: string): string {
   return [
     'You are a conversation summarizer for a code assistant.',
-    'Summarize the conversation below into a structured format.',
+    'Summarize the conversation below into a STRUCTURED HANDOFF using EXACTLY',
+    'this markdown structure (keep section headers verbatim):',
+    '',
+    ...compactionSectionSkeleton(),
     '',
     'PRESERVE: file paths, technical decisions, error root causes, open tasks, critical snippets.',
     'DO NOT INCLUDE: Secrets, API keys, tokens, passwords, redundant greetings.',

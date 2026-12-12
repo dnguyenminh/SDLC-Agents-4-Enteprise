@@ -7,6 +7,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { ConversationTab, TabMessage } from "./conversation-types";
 import type { PeerTabLifecycleBinder } from "../pi-workflow/peer/lifecycle";
+import { purgeSessionEvidence } from "../pi-workflow/session-host/session-evidence-store.js";
 
 /** SA4E-369: tab lifecycle listeners (registry wiring — TDD §6.1). */
 export type TabCreatedListener = (tab: ConversationTab) => void;
@@ -19,9 +20,11 @@ export class ConversationManager {
   private tabCounter: number = 0;
   private readonly tabCreatedListeners: TabCreatedListener[] = [];
   private readonly tabClosedListeners: TabClosedListener[] = [];
+  public workspaceRoot?: string;
 
-  constructor(maxTabs: number = 10) {
+  constructor(maxTabs: number = 10, workspaceRoot?: string) {
     this.maxTabs = maxTabs;
+    this.workspaceRoot = workspaceRoot;
     // Create initial tab
     this.createTab();
   }
@@ -70,36 +73,40 @@ export class ConversationManager {
     }
   }
 
-  createTab(): ConversationTab {
-    if (this.tabs.size >= this.maxTabs) {
+  createTab(customName?: string, headless: boolean = false, initialMaxTokens?: number): ConversationTab {
+    const visibleCount = Array.from(this.tabs.values()).filter((t) => !t.headless).length;
+    if (!headless && visibleCount >= this.maxTabs) {
       throw new Error(`Maximum ${this.maxTabs} tabs reached`);
     }
 
     this.tabCounter++;
     const tab: ConversationTab = {
       id: uuidv4(),
-      name: `Chat ${this.tabCounter}`,
+      name: customName?.trim() || `Chat ${this.tabCounter}`,
       messages: [],
       tokenCount: 0,
       // Transient placeholder — immediately overwritten by the resolved model's
       // real context window (getModelContextWindow) via syncResolvedWindowIfAny.
-      maxTokens: 128000, // SA4E-369: never the real source; last-resort only
-      isActive: true,
+      maxTokens: typeof initialMaxTokens === 'number' && initialMaxTokens > 0 ? initialMaxTokens : 128000,
+      isActive: !headless,
       createdAt: new Date().toISOString(),
       scrollPosition: 0,
       draftMessage: "",
+      headless,
     };
 
-    // Deactivate current active tab
-    if (this.activeTabId) {
-      const current = this.tabs.get(this.activeTabId);
-      if (current) {
-        current.isActive = false;
+    // Deactivate current active tab only if new tab is visible
+    if (!headless) {
+      if (this.activeTabId) {
+        const current = this.tabs.get(this.activeTabId);
+        if (current) {
+          current.isActive = false;
+        }
       }
+      this.activeTabId = tab.id;
     }
 
     this.tabs.set(tab.id, tab);
-    this.activeTabId = tab.id;
     this.emitCreated(tab);
     return tab;
   }
@@ -123,24 +130,22 @@ export class ConversationManager {
     return target;
   }
 
+  private resolveNeighborTab(closedId: string): ConversationTab | null {
+    const tabIds = Array.from(this.tabs.keys());
+    const idx = tabIds.indexOf(closedId);
+    const newIdx = idx > 0 ? idx - 1 : idx + 1;
+    const newActiveId = tabIds[newIdx];
+    return this.tabs.get(newActiveId) || null;
+  }
+
   closeTab(tabId: string): { closedTab: ConversationTab; newActiveTab: ConversationTab | null } {
-    if (this.tabs.size <= 1) {
-      throw new Error("Cannot close the last tab");
-    }
-
+    if (this.tabs.size <= 1) throw new Error("Cannot close the last tab");
     const closedTab = this.tabs.get(tabId);
-    if (!closedTab) {
-      throw new Error(`Tab ${tabId} not found`);
-    }
+    if (!closedTab) throw new Error(`Tab ${tabId} not found`);
 
-    // Determine new active tab (prefer left neighbor, fallback right)
     let newActiveTab: ConversationTab | null = null;
     if (closedTab.isActive) {
-      const tabIds = Array.from(this.tabs.keys());
-      const idx = tabIds.indexOf(tabId);
-      const newIdx = idx > 0 ? idx - 1 : idx + 1;
-      const newActiveId = tabIds[newIdx];
-      newActiveTab = this.tabs.get(newActiveId) || null;
+      newActiveTab = this.resolveNeighborTab(tabId);
       if (newActiveTab) {
         newActiveTab.isActive = true;
         this.activeTabId = newActiveTab.id;
@@ -149,6 +154,7 @@ export class ConversationManager {
 
     this.tabs.delete(tabId);
     this.emitClosed(tabId);
+    try { void purgeSessionEvidence(tabId, this.workspaceRoot); } catch {}
     return { closedTab, newActiveTab };
   }
 
@@ -216,6 +222,10 @@ export class ConversationManager {
     return Array.from(this.tabs.values());
   }
 
+  getVisibleTabs(): ConversationTab[] {
+    return Array.from(this.tabs.values()).filter((t) => !t.headless);
+  }
+
   getTabCount(): number {
     return this.tabs.size;
   }
@@ -225,7 +235,8 @@ export class ConversationManager {
   }
 
   canCreateTab(): boolean {
-    return this.tabs.size < this.maxTabs;
+    const visibleCount = Array.from(this.tabs.values()).filter((t) => !t.headless).length;
+    return visibleCount < this.maxTabs;
   }
 
   hasMessages(tabId: string): boolean {

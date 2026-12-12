@@ -8,7 +8,7 @@ import type { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js'
 import { SnapshotIndexPipeline } from '../../pipeline/index-pipeline.js';
 import { SnapshotRetrievalService } from '../../retrieval/snapshot-retrieval.js';
 import { AgentPersistenceService } from '../../agent/agent-persistence.js';
-import { loadRunState, summarizeForResume } from '../../agent/agent-state-recovery.js';
+import { loadRunState, summarizeRunState } from '../../agent/agent-state-recovery.js';
 import { vec, makeAcceptanceDb, P } from './ac-fixtures.js';
 
 const TARGET = (snapshotId: string) => ({ projectId: P, repositoryId: 'r1', commitId: 'c1', snapshotId });
@@ -25,18 +25,61 @@ describe('SA4E-427 acceptance criteria 09–12', () => {
     if (adapter.isConnected()) await adapter.disconnect();
   });
 
-  it('AC-09 filtered recall + result-count on the multi-snapshot dataset', async () => {
-    const query = vec(1, 0, 0, 0);
-    const groundTruth = await retrieval.vectorSearch('S1', 'local-minilm', '1.0', query, 10);
-    expect(groundTruth.map((h) => h.chunkId)).toEqual(['ch1', 'ch1b']); // filter applied first
-    const top2 = await retrieval.vectorSearch('S1', 'local-minilm', '1.0', query, 2);
-    const recallAt2 = top2.filter((h) => groundTruth.some((g) => g.chunkId === h.chunkId)).length / 2;
-    expect(recallAt2).toBe(1); // exact SQLite scan → 100% recall on the pinned set
-    expect(top2).toHaveLength(2);
-    expect(await retrieval.vectorSearch('S1', 'local-minilm', '1.0', query, 1)).toHaveLength(1);
-    // count per snapshot is exact (multi-snapshot dataset)
-    const count = async (snapshotId: string) =>
-      (await retrieval.vectorSearch(snapshotId, 'local-minilm', '1.0', query, 10)).length;
+  /** Deterministic PRNG (mulberry32) so the dataset and the verdict are reproducible. */
+  function prng(seed: number): () => number {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const DIM = 16;
+  const randomVector = (rnd: () => number): number[] => Array.from({ length: DIM }, () => rnd() * 2 - 1);
+  /** Independent oracle: exact cosine top-k over the vectors WE generated (never reads the system's results). */
+  function bruteForceTopK(vectors: Map<string, number[]>, query: number[], k: number): string[] {
+    const norm = (v: number[]) => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+    const cos = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0) / (norm(a) * norm(b));
+    return [...vectors.entries()].map(([id, v]) => ({ id, score: cos(v, query) }))
+      .sort((x, y) => y.score - x.score || x.id.localeCompare(y.id)).slice(0, k).map((e) => e.id);
+  }
+  function seedSnapshotVectors(snapshotId: string, setId: string, prefix: string, vectors: Map<string, number[]>): void {
+    adapter.exec(`INSERT INTO embedding_set (id, project_id, code_index_snapshot_id, model_key, model_version, dimensions,
+      preprocessing_version, tokenizer_version, chunker_version) VALUES ('${setId}', '${P}', '${snapshotId}', 'm16', '1', ${DIM}, 'p', 't', 'c')`);
+    let i = 0;
+    for (const [id, v] of vectors) {
+      adapter.exec(`INSERT INTO code_chunk (id, project_id, snapshot_id, symbol_id, sfr_id, chunk_index, start_line, end_line)
+        VALUES ('${id}', '${P}', '${snapshotId}', NULL, 'f1', ${i++}, 1, 2)`);
+      adapter.run(`INSERT INTO code_embedding (project_id, embedding_set_id, chunk_id, embedding) VALUES (?, ?, ?, ?)`,
+        [P, setId, id, Buffer.from(new Float32Array(v).buffer)]);
+    }
+    void prefix;
+  }
+  it('AC-09 recall@10 against an independent exact brute-force oracle, snapshot filter applied first', async () => {
+    const rnd = prng(20261109);
+    const target = new Map<string, number[]>(Array.from({ length: 300 }, (_, i) => [`t${i}`, randomVector(rnd)] as [string, number[]]));
+    const queries = Array.from({ length: 20 }, () => randomVector(rnd));
+    // distractor snapshot: contains the EXACT query vectors (cosine 1.0) — must never leak into S7 results
+    const distractors = new Map<string, number[]>(queries.map((q, i) => [`d${i}`, q] as [string, number[]]));
+    seedSnapshotVectors('S7', 'es-ac09-t', 't', target);
+    seedSnapshotVectors('S8', 'es-ac09-d', 'd', distractors);
+    adapter.exec("UPDATE code_index_snapshot SET status = 'READY' WHERE id IN ('S7', 'S8')");
+    const K = 10;
+    let hits = 0;
+    for (const q of queries) {
+      const got = (await retrieval.vectorSearch('S7', 'm16', '1', Buffer.from(new Float32Array(q).buffer), K)).map((h) => h.chunkId);
+      const truth = bruteForceTopK(target, q, K);
+      hits += got.filter((id) => truth.includes(id)).length;
+      expect(got.some((id) => id.startsWith('d')), 'cross-snapshot leak').toBe(false);
+      expect(got).toHaveLength(K);
+    }
+    const recall = hits / (queries.length * K);
+    expect(recall).toBeGreaterThanOrEqual(0.99); // exact scan (ADR-001): any miss is a real defect, 0.99 leaves float32 tie slack
+    // result counts per snapshot (multi-snapshot dataset)
+    const count = async (s: string, model = 'local-minilm', ver = '1.0') =>
+      (await retrieval.vectorSearch(s, model, ver, vec(1, 0, 0, 0), 500)).length;
     expect({ S1: await count('S1'), S2: await count('S2'), S3: await count('S3'), S5: await count('S5') })
       .toEqual({ S1: 2, S2: 1, S3: 1, S5: 1 });
   });
@@ -97,7 +140,7 @@ describe('SA4E-427 acceptance criteria 09–12', () => {
     await svc1.setStepStatus(s0, runId, P, 'DONE');
     const approvalId = await svc1.requestApproval(runId, P, 'write_file', 'src/auth.ts');
     const state = await loadRunState(adapter as any, runId);
-    const summary = summarizeForResume(state);
+    const summary = summarizeRunState(state);
     expect(summary).toMatchObject({ objective: 'fix payment retry', planStatus: 'APPROVED', nextStepId: s1, nextStepIndex: 1 });
     expect(summary.pendingApprovalIds).toEqual([approvalId]);
     // a FRESH service instance resumes without in-memory state

@@ -16,6 +16,7 @@ import pino from 'pino';
 import type { DatabaseAdapter } from '../adapters/DatabaseAdapter.js';
 import { ensurePostgresIndexSchema } from '../migration/pg-schema-ensure.js';
 import { ensurePostgresMemorySchema } from './ensure-postgres-memory.js';
+import { ensureEngineV6Pg } from './ensure-engine-v6-pg.js';
 
 const logger = pino({ name: 'pg-schema' });
 
@@ -48,4 +49,5 @@ export async function ensurePostgresSchema(adapter: DatabaseAdapter): Promise<vo
   await ensurePostgresMemorySchema(adapter);
   await ensureMcpToolsTable(adapter);
   await ensurePostgresIndexSchema(adapter);
+  await ensureEngineV6Pg(adapter);
 }

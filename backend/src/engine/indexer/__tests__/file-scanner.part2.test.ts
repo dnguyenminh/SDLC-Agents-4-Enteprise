@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createHash } from 'node:crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -34,24 +35,12 @@ function write(rel: string, content: string): string {
 
 function baseConfig(): AppConfig {
   return {
-    port: 48721,
-    host: '0.0.0.0',
-    onnxModelPath: 'models/model.onnx',
-    logLevel: 'info',
-    viewerPort: 3202,
-    watchEnabled: true,
-    watchDebounceMs: 500,
-    ollamaUrl: null,
-    ollamaModel: 'nomic-embed-text',
-    maxFileSize: 1_000_000,
-    projectId: 'test-project',
-    workspace: dir,
-    indexTempDir: path.join(os.tmpdir(), 'CodeIntel'),
-    dbPath: 'index.db',
-    configPath: path.join(dir, '.code-intel', 'config.json'),
-    dataDir: '.code-intel',
-    sqliteDbPath: 'index.db',
-    orchestrationConfigPath: 'orchestration.json',
+    port: 48721, host: '0.0.0.0', onnxModelPath: 'models/model.onnx', logLevel: 'info',
+    viewerPort: 3202, watchEnabled: true, watchDebounceMs: 500, ollamaUrl: null,
+    ollamaModel: 'nomic-embed-text', maxFileSize: 1_000_000, projectId: 'test-project',
+    workspace: dir, indexTempDir: path.join(os.tmpdir(), 'CodeIntel'), dbPath: 'index.db',
+    configPath: path.join(dir, '.code-intel', 'config.json'), dataDir: '.code-intel',
+    sqliteDbPath: 'index.db', orchestrationConfigPath: 'orchestration.json',
     excludePatterns: ['node_modules', '.git'],
     includeExtensions: ['.ts', '.js', '.py', '.java', '.yml', '.gradle.kts'],
   };
@@ -61,17 +50,33 @@ function config(overrides: Partial<AppConfig> = {}): AppConfig {
   return { ...baseConfig(), ...overrides };
 }
 
+/**
+ * SA4E-445: the indexer stores the FULL sha256 hex digest of the file content
+ * (64 chars) — never a truncated 16-char prefix — because the Safe Write Path
+ * compares that stored content_hash against a freshly computed sha256Hex(file).
+ */
+function fullSha256(content: string): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+
 describe('scanWorkspace', () => {
   it('returns scanned files with hashes and normalized relative paths', () => {
-    write('a.ts', 'export const a = 1;');
-    write('lib/b.js', 'export default 1;');
-    write('lib/deep/c.py', 'x = 1');
+    const sources: Record<string, string> = {
+      'a.ts': 'export const a = 1;',
+      'lib/b.js': 'export default 1;',
+      'lib/deep/c.py': 'x = 1',
+    };
+    for (const [rel, content] of Object.entries(sources)) write(rel, content);
 
     const results = scanWorkspace(config());
     expect(results).toHaveLength(3);
     const rels = results.map(r => r.relativePath).sort();
     expect(rels).toEqual(['a.ts', 'lib/b.js', 'lib/deep/c.py']);
-    expect(results.every(r => r.contentHash.length === 16)).toBe(true);
+    // SA4E-445: every stored hash is the FULL sha256 hex digest of that file.
+    for (const r of results) {
+      expect(r.contentHash).toBe(fullSha256(sources[r.relativePath]));
+      expect(r.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    }
   });
 
   it('respects .gitignore patterns', () => {

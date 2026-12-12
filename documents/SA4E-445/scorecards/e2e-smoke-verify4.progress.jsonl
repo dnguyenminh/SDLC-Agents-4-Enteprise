@@ -1,0 +1,24 @@
+{"at":"2026-12-05T21:58:55.157Z","kind":"start","detail":"smoke — model=prism-ml/Bonsai-8B-gguf:Q1_0 mcp=http://127.0.0.1:9183/mcp"}
+{"at":"2026-12-05T21:59:28.238Z","kind":"worker:spawn","detail":"task brief 7a12ac52-r1.md"}
+{"at":"2026-12-05T21:59:28.239Z","kind":"worker:spawn","detail":"task brief b60aaa14-r1.md"}
+{"at":"2026-12-05T21:59:40.279Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:41.782Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:43.281Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:44.787Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:47.793Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:49.301Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:50.806Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:52.305Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-05T21-59-26-569Z_01a24838-1c69-70cc-9cad-332d424224f6.jsonl"}}
+{"at":"2026-12-05T21:59:53.808Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-interactions-r1-b60aaa14.md (300 bytes)"}
+{"at":"2026-12-05T21:59:53.809Z","kind":"kb:ingest","detail":"kbId=653686 scope=\"qa-agent → e2e/src/screenplay/interactions\" r1 verifiedCount=0","meta":{"kbId":653686,"scope":"qa-agent → e2e/src/screenplay/interactions","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T22:00:02.869Z","kind":"worker:spawn","detail":"task brief a3b4370a-r2.md"}
+{"at":"2026-12-05T22:00:02.871Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-tasks-r1-7a12ac52.md (1279 bytes)"}
+{"at":"2026-12-05T22:00:02.873Z","kind":"kb:ingest","detail":"kbId=653688 scope=\"qa-agent → e2e/src/screenplay/tasks\" r1 verifiedCount=0","meta":{"kbId":653688,"scope":"qa-agent → e2e/src/screenplay/tasks","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T22:00:10.628Z","kind":"status","detail":"busy — ⚡ Auto-delegated to 3 worker(s) — Reviewing multiple scopes with specific focus on finding bugs requires focused workers on each scope. — synthesizing…"}
+{"at":"2026-12-05T22:00:11.668Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-tasks-verify-r2-a3b4370a.md (402 bytes)"}
+{"at":"2026-12-05T22:00:11.670Z","kind":"kb:ingest","detail":"kbId=653690 scope=\"qa-agent → e2e/src/screenplay/tasks (verify)\" r2 verifiedCount=0","meta":{"kbId":653690,"scope":"qa-agent → e2e/src/screenplay/tasks (verify)","round":2,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-05T22:00:11.677Z","kind":"phase","detail":"delegate: 31s"}
+{"at":"2026-12-05T22:00:11.678Z","kind":"phase","detail":"work: 44s"}
+{"at":"2026-12-05T22:00:11.679Z","kind":"phase","detail":"ingest: 0s"}
+{"at":"2026-12-05T22:00:11.680Z","kind":"phase","detail":"synthesize: 0s"}
+{"at":"2026-12-05T22:00:11.683Z","kind":"done","detail":"manifest=C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-smoke-verify4.entry.json workers=3 finalChars=165"}

@@ -3,7 +3,9 @@ import * as path from 'path';
 import { logger } from '../logger';
 import { detectModelTier, type ModelTier } from './model-tier';
 import { compressPrompt } from './prompt-compressor';
+import { withLanguagePolicy } from './language-policy';
 import { readTemplateFile } from './prompt-template-scan';
+import { normalizeAgentRole } from './role-normalize';
 import { RoleScopeFilter } from './role-scope';
 import type { PromptTemplateService } from './prompt-template.service';
 
@@ -39,9 +41,20 @@ export class ValidationError extends Error {
 }
 
 export function validateAgentRole(role: unknown): asserts role is AgentRole {
-  if (typeof role !== 'string' || !ALLOWED_ROLES.includes(role as AgentRole)) {
-    throw new ValidationError(`Invalid agentRole '${role}'. Allowed: ${ALLOWED_ROLES.join(', ')}`);
+  if (resolveAgentRole(role) === null) {
+    throw new ValidationError(`Invalid agentRole '${String(role)}'. Allowed: ${ALLOWED_ROLES.join(', ')}`);
   }
+}
+
+/**
+ * SA4E-445 item 2 — resolve a role id onto its canonical AgentRole.
+ * `'dev-agent' | 'dev' | 'DEV'` → `'DEV'`; `'devops-agent'` → `'DevOps'`.
+ * Returns null for genuinely foreign roles (fail-open callers keep BR-07).
+ */
+export function resolveAgentRole(role: unknown): AgentRole | null {
+  if (typeof role !== 'string') return null;
+  const canonical = normalizeAgentRole(role) as AgentRole;
+  return ALLOWED_ROLES.includes(canonical) ? canonical : null;
 }
 
 export function validatePromptMode(mode: unknown): asserts mode is PromptMode {
@@ -61,14 +74,33 @@ export interface ConfiguredResourceLoaderOptions extends ResourceLoaderBaseOptio
   skillsOverride?: (skills: unknown[]) => unknown[];
 }
 
-const PROMPTS_DIR = path.join(__dirname, 'prompts');
+/**
+ * SA4E-445 — resolve the role-prompt directory.
+ *
+ * `tsc` compiles to out/pi-agent/ but the prompts ship under
+ * src/pi-agent/prompts/ (see .vscodeignore). Without this fallback
+ * getSystemPromptForRole() always missed the files and returned
+ * DEFAULT_AGENT_PROMPT, so prompts/*.md were dead code.
+ */
+function resolvePromptsDir(): string {
+  const bundled = path.join(__dirname, 'prompts');
+  if (fs.existsSync(bundled)) return bundled;
+  const source = path.join(__dirname, '..', '..', 'src', 'pi-agent', 'prompts');
+  return fs.existsSync(source) ? source : bundled;
+}
+
+const PROMPTS_DIR = resolvePromptsDir();
 
 export function getSystemPromptForRole(role: AgentRole): string {
   const filePath = path.join(PROMPTS_DIR, `${role}.md`);
   try {
     if (fs.existsSync(filePath)) {
       const content = fs.readFileSync(filePath, 'utf-8').trim();
-      return content || DEFAULT_AGENT_PROMPT;
+      // SA4E-445 fix #6: the role prompt carries the LANGUAGE POLICY (internal
+      // layer = English, presentation layer = the user's language). Applied
+      // HERE — the single choke point both `selectPrompt` and the session host
+      // read from — so no caller can miss it.
+      return content ? withLanguagePolicy(content) : DEFAULT_AGENT_PROMPT;
     }
   } catch (err) {
     logger.warn('Failed to load role prompt from file, falling back to default', { role, error: err });
@@ -113,9 +145,8 @@ export interface SelectPromptOptions {
 }
 
 function rolePromptFor(role: string): string {
-  if (ALLOWED_ROLES.includes(role as AgentRole)) {
-    return getSystemPromptForRole(role as AgentRole);
-  }
+  const canonical = resolveAgentRole(role);
+  if (canonical) return getSystemPromptForRole(canonical);
   logger.warn(`ROLE_MISMATCH '${role}' → default prompt`);
   return DEFAULT_AGENT_PROMPT;
 }
@@ -195,15 +226,19 @@ export function buildResourceLoaderOptions(
   skillsFilter?: 'all' | 'phase',
   modelId?: string
 ): ConfiguredResourceLoaderOptions {
-  validateAgentRole(agentRole);
+  // SA4E-445 item 2: role ids (`dev-agent`) resolve to their canonical key.
+  const canonical = resolveAgentRole(agentRole);
+  if (canonical === null) {
+    throw new ValidationError(`Invalid agentRole '${agentRole}'. Allowed: ${ALLOWED_ROLES.join(', ')}`);
+  }
   validatePromptMode(promptMode);
 
   const options: ConfiguredResourceLoaderOptions = {
     cwd: base.cwd,
     agentDir: base.agentDir,
   };
-  applyPromptOverride(options, agentRole as AgentRole, promptMode as PromptMode, modelId);
-  applySkillsOverride(options, agentRole as AgentRole, skillsFilter);
+  applyPromptOverride(options, canonical, promptMode as PromptMode, modelId);
+  applySkillsOverride(options, canonical, skillsFilter);
   return options;
 }
 

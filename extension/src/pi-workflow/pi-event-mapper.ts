@@ -6,11 +6,17 @@ export interface EventCollector {
   chunks: PiStreamChunk[];
   toolCalls: ToolCall[];
   text: string;
+  /** SA4E-445 Y7: text emitted AFTER the last tool call (the final answer only). */
+  finalStepText?: string;
   /** SA4E-THINKING: accumulated reasoning text (rendered in ThinkingBlock, not part of the answer). */
   thinking?: string;
   errorMessage?: string;
   /** CHAT-LOOP-CONT: stopReason from the terminal assistant message ("length" = output token limit cut). */
   stopReason?: string;
+  /** SA4E-445 S2: structured guard-trip marker (never infer a trip from `text`). */
+  tripped?: boolean;
+  /** SA4E-445 S2: which guard stopped the turn. */
+  tripReason?: import('./turn-trip.js').TurnTripReason;
 }
 
 /**
@@ -123,6 +129,7 @@ export function mapAgentEvent(event: AgentEvent, collector: EventCollector): voi
     const ame = event.assistantMessageEvent;
     if (ame && ame.type === 'text_delta' && ame.delta) {
       collector.text += ame.delta;
+      collector.finalStepText = (collector.finalStepText ?? '') + ame.delta;
       collector.chunks.push({ type: 'text', content: ame.delta });
       return;
     }
@@ -136,6 +143,9 @@ export function mapAgentEvent(event: AgentEvent, collector: EventCollector): voi
     return;
   }
   if (event.type === 'tool_execution_start') {
+    // SA4E-445 Y7: a new tool call starts a new step — drop the prior narration
+    // so finalStepText holds ONLY the text after the LAST tool call.
+    collector.finalStepText = '';
     const tc: ToolCall = {
       id: event.toolCallId,
       name: event.toolName,
@@ -153,13 +163,16 @@ export function mapAgentEvent(event: AgentEvent, collector: EventCollector): voi
   // failed the whole turn (PI_EXECUTION_ERROR + spurious model-fallback
   // check). Genuine turn-fatal errors surface via agent.state.errorMessage.
   if (event.type === 'message_end') {
-    // CHAT-LOOP-CONT: the terminal assistant message carries stopReason —
-    // "length" = OUTPUT token limit (silent cut); "stop" = normal completion.
-    // This is the ONLY event carrying the final assistant message with stopReason.
-    // (The `done` stream event from the LLM is NOT forwarded via message_update.)
-    const msg = event.message as import('@earendil-works/pi-ai').AssistantMessage;
-    if (msg && msg.stopReason) {
+    // CHAT-LOOP-CONT + DEFECT-CHAT16K-06: capture terminal stopReason & errorMessage
+    // so provider errors (e.g. HTTP 400 exceed_context_size_error) are never swallowed.
+    const msg = event.message as { role?: string; stopReason?: string; errorMessage?: unknown } | undefined;
+    if (msg?.stopReason) {
       collector.stopReason = msg.stopReason;
+    }
+    if (msg && (!msg.role || msg.role === 'assistant')) {
+      collector.errorMessage = typeof msg.errorMessage === 'string' && msg.errorMessage.trim()
+        ? msg.errorMessage.trim()
+        : undefined;
     }
     return;
   }

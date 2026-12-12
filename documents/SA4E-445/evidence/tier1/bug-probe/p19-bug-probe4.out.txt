@@ -1,0 +1,80 @@
+===== A. SCOPE 2 WORKER CHET =====
+
+--- 2026-12-03T21-00-06-844Z_01a23db5-133c-739d-8b38-a0102230a962.jsonl (len=3709) ---
+--- begin task ---
+phối hợp team review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks
+
+You are the dev-agent.
+
+YOUR NARROW SCOPE: "backend/src/modules/pega/expression/pega-expr/astBuilder.ts" — review ONLY this area. Do NOT explore outside it.
+
+ROLE LENS (dev-agent) — Find: concrete bugs: logic errors, null/edge cases, unhandled errors, race conditions, resource leaks, code-standard breaks (swallowed catch, oversize file/function). A finding is valid only if it gives a reproducible symptom (input -> wrong output/exception) and the root-cause line. Report only findings you verified by reading the cited lines this session; mark the rest "unverified". Before each tool call write ONE short sentence: what you look for and why.
+TOOLS: MANDATORY TOOL ORDER: (0) If a [PRE-FETCHED MODULE CONTEXT] block is present, start from its REAL FILES list — do NOT call ls to rediscover those paths; (1) Check prior knowledge first with mem_search, and locate code with code_search (symbols → file:line) or get_curated_context (code + KB in one call); (2) Read 1–2 targeted ranges per turn 
+
+--- 2026-12-03T21-00-06-867Z_01a23db5-1353-739d-8b38-a0135a8b4a2a.jsonl (len=4696) ---
+--- begin task ---
+phối hợp team review đúng 4 scope sau và tìm bug thật: e2e/src/screenplay/interactions, backend/src/modules/pega/expression, backend/src/modules/pega/semantic, e2e/src/screenplay/tasks
+
+You are the qa-agent.
+
+YOUR NARROW SCOPE: "e2e/src/screenplay/interactions" — review ONLY this area. Do NOT explore outside it.
+
+ROLE LENS (qa-agent) — Find: test coverage and spec gaps: untested branches, flaky tests, assertions that cannot fail, missing negative cases, requirements without a test. A finding is valid only if it names the unprotected behavior with file:line, or the test whose assertion is vacuous. In Screenplay the Task is the ACTION and the Question is the ASSERTION — a Task without an assertion is CORRECT design, NEVER a "vacuous test" finding. Report only findings you verified by reading the cited lines this session; mark the rest "unverified". Before each tool call write ONE short sentence: what you look for and why.
+TOOLS: MANDATORY TOOL ORDER: (0) If a [PRE-FETCHED MODULE CONTEXT] block is present, start from its REAL FILES list — do NOT call ls to rediscover those paths; (1) Check prior knowledge first with mem_search, and locate code with code_search (symb
+
+===== B. backend/src/modules/pega/expression (recursive) =====
+      ExpressionAstBuilder.ts  (143 lines)
+      expressionNodes.ts  (107 lines)
+      ExpressionParser.ts  (66 lines)
+      expressionStrings.ts  (58 lines)
+      expressionTypes.ts  (122 lines)
+      ExprFunctionName.ts  (11 lines)
+      ExprNodeEvaluator.ts  (108 lines)
+      ExprNodeValidator.ts  (91 lines)
+      ExprOperators.ts  (93 lines)
+      ExprReferenceResolver.ts  (44 lines)
+      generated/
+    PegaExprLexer.ts  (245 lines)
+    PegaExprListener.ts  (523 lines)
+    PegaExprParser.ts  (2603 lines)
+    PegaExprVisitor.ts  (332 lines)
+      grammar/
+    PegaExpr.g4  (169 lines)
+      pega-expr/
+    astBuilder.ts  (199 lines)
+    exprEmit.ts  (139 lines)
+    generated/
+  PegaExpr.interp  (98 lines)
+  PegaExpr.tokens  (68 lines)
+  PegaExprLexer.d.ts  (13 lines)
+  PegaExprLexer.interp  (137 lines)
+  PegaExprLexer.js  (176 lines)
+  PegaExprLexer.tokens  (68 lines)
+  PegaExprListener.js  (405 lines)
+  PegaExprParser.d.ts  (14 lines)
+  PegaExprParser.js  (3381 lines)
+  PegaExprVisitor.d.ts  (12 lines)
+  PegaExprVisitor.js  (274 lines)
+    nodes.ts  (232 lines)
+    parser.ts  (122 lines)
+      PegaClipboardContext.ts  (144 lines)
+      PegaConstraintEvaluator.ts  (84 lines)
+      PegaExpressionAst.ts  (127 lines)
+      PegaExpressionEvaluator.ts  (67 lines)
+      PegaWhenEvaluator.ts  (64 lines)
+      __tests__/
+    expressionEmit.ts  (74 lines)
+    ExpressionParser.test.ts  (219 lines)
+    PegaBuiltinFunctions.test.ts  (57 lines)
+
+===== C. e2e/src/screenplay/interactions (recursive) =====
+      WaitForText.ts  (33 lines)
+      WaitUntilWorkbenchReady.ts  (28 lines)
+      withWorkbench.ts  (48 lines)
+
+===== D. e2e/src/screenplay/tasks (recursive) =====
+      OpenChatPanel.ts  (23 lines)
+      OpenEditor.ts  (30 lines)
+      OpenWorkspace.ts  (10 lines)
+      RunCommand.ts  (21 lines)
+      SendChatMessage.ts  (42 lines)

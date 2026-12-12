@@ -7,11 +7,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
 import { applyMigrationV6 } from '../../db/migration-v6.js';
+import { applyMigrationV8 } from '../../db/migration-v8.js';
 import { AgentPersistenceService } from '../agent-persistence.js';
 import { AgentEventLog } from '../agent-event-log.js';
 import {
   loadRunState,
-  summarizeForResume,
+  summarizeRunState,
   verifyEventContiguity,
 } from '../agent-state-recovery.js';
 
@@ -28,6 +29,7 @@ describe('SA4E-423 agent state recovery', () => {
        INSERT INTO schema_version (version) VALUES (5);`,
     );
     await applyMigrationV6(adapter as any);
+  await applyMigrationV8(adapter as any);
     adapter.exec(`
       INSERT INTO repository (id, project_id, origin_url, display_name) VALUES ('r1', '${P}', 'https://x.git', 'repo');
       INSERT INTO git_commit (id, project_id, repository_id, commit_sha) VALUES ('c1', '${P}', 'r1', 'sha-1');
@@ -45,11 +47,11 @@ describe('SA4E-423 agent state recovery', () => {
     const runId = await svc.createRun(sessionId, P);
     const planId = await svc.savePlan(runId, P, 'implement payment retry', 'retry tests pass');
     await svc.setPlanStatus(planId, P, runId, 'APPROVED');
-    const steps = [
-      await svc.addStep(runId, P, planId, 0, { inputRef: 'ref:snapshot:S1' }),
-      await svc.addStep(runId, P, planId, 1, { dependencyIds: ['s0'] }),
-      await svc.addStep(runId, P, planId, 2, { dependencyIds: ['s1'] }),
-    ];
+    // dependencyIds reference the REAL step ids (summarize honours dependencies)
+    const s0 = await svc.addStep(runId, P, planId, 0, { inputRef: 'ref:snapshot:S1' });
+    const s1 = await svc.addStep(runId, P, planId, 1, { dependencyIds: [s0] });
+    const s2 = await svc.addStep(runId, P, planId, 2, { dependencyIds: [s1] });
+    const steps = [s0, s1, s2];
     await svc.setStepStatus(steps[0], runId, P, 'DONE');
     await svc.setStepStatus(steps[1], runId, P, 'RUNNING');
     await svc.recordEvidence(runId, P, 'S1', 'where is retry logic', ['ch1'], 0.9);
@@ -67,7 +69,7 @@ describe('SA4E-423 agent state recovery', () => {
     // "restart" — a FRESH service instance over the SAME database
     const svc2 = new AgentPersistenceService(adapter as any);
     const state = await loadRunState(adapter as any, runId);
-    const summary = summarizeForResume(state);
+    const summary = summarizeRunState(state);
 
     // plan persisted
     expect(summary.objective).toBe('implement payment retry');
@@ -137,7 +139,7 @@ describe('SA4E-423 agent state recovery', () => {
     expect(state.run).toBeNull();
     expect(state.session).toBeNull();
     expect(state.steps).toHaveLength(0);
-    const summary = summarizeForResume(state);
+    const summary = summarizeRunState(state);
     expect(summary.stepsTotal).toBe(0);
     expect(summary.nextStepId).toBeNull();
   });

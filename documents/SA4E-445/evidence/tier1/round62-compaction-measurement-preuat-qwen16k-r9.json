@@ -1,0 +1,244 @@
+{
+  "schema": "sa4e-445-round62-compaction-measurement",
+  "tag": "preuat-qwen16k-r9",
+  "generatedAt": "2026-12-08T02:18:22.445Z",
+  "coordTabId": "ec855414-cc8d-4814-9038-b8902c8d80b8",
+  "coordinatorMatchedBy": "auto-delegation-in-run-window",
+  "manifest": "documents/SA4E-445/scorecards/e2e-preuat-qwen16k-r9.entry.json",
+  "run": {
+    "hardViolations": 0,
+    "recommendation": "PROGRESS"
+  },
+  "foldBudgetMs": 10000,
+  "workers": [
+    {
+      "tabId": "effc59c2-3808-4697-9c4b-de33d17f5f1e",
+      "tab8": "effc59c2",
+      "transcriptFile": "2026-12-07T20-28-31-770Z_01a25231-989a-73ce-a0be-78e9c58fc6e8.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "a7cf90ea-209f-4194-9dc2-aec3d04100ba",
+      "tab8": "a7cf90ea",
+      "transcriptFile": "2026-12-07T20-28-31-788Z_01a25231-98ac-73ce-a0be-78eb03147577.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "24980a55-110a-4a07-ac4a-ff4992ab3843",
+      "tab8": "24980a55",
+      "transcriptFile": "2026-12-07T20-31-04-717Z_01a25233-ee0d-73ce-a0be-78ed6e6dafdb.jsonl",
+      "tripsFromEvidence": 1,
+      "tripsFromStops": 0,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "b53f7c6b-d40d-4420-acb1-e915b21d83a3",
+      "tab8": "b53f7c6b",
+      "transcriptFile": "2026-12-07T20-31-53-792Z_01a25234-adc0-73ce-a0be-78efe541a9b9.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "01d45a4c-d195-4b5b-af03-9af6f5792254",
+      "tab8": "01d45a4c",
+      "transcriptFile": "2026-12-07T20-33-56-851Z_01a25236-8e73-73ce-a0be-78f03ff95a02.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 0,
+      "trips": 0,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "N/A (0 trip)",
+      "verdict": "n/a",
+      "verdictBlocks": "n/a",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "bc91bb46-ab42-47b7-9495-2c159866e46f",
+      "tab8": "bc91bb46",
+      "transcriptFile": "2026-12-07T20-34-39-035Z_01a25237-333b-73ce-a0be-78f21380e8ac.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "86b1fa41-178b-434d-a8db-cac5273a4cb2",
+      "tab8": "86b1fa41",
+      "transcriptFile": "2026-12-07T20-36-42-041Z_01a25239-13b8-73ce-a0be-78f5df87562d.jsonl",
+      "tripsFromEvidence": 1,
+      "tripsFromStops": 0,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "1998a515-d13c-4a04-856b-a58cd72aa08e",
+      "tab8": "1998a515",
+      "transcriptFile": "2026-12-07T20-37-39-782Z_01a25239-f546-73ce-a0be-78f709b0b37e.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    },
+    {
+      "tabId": "c82439f2-abf2-473a-8cca-42a0e42848d8",
+      "tab8": "c82439f2",
+      "transcriptFile": "2026-12-07T20-39-53-689Z_01a2523c-0059-73ce-a0be-78f9b7dd7a44.jsonl",
+      "tripsFromEvidence": 0,
+      "tripsFromStops": 1,
+      "trips": 1,
+      "tripsSource": "proxy",
+      "events": 0,
+      "eventsStarted": 0,
+      "eventsEnded": 0,
+      "digestInjected": 0,
+      "metrics": null,
+      "metricsPresent": false,
+      "artifactStatus": "MISSING (có trip!)",
+      "verdict": "MISSING",
+      "verdictBlocks": "MISSING",
+      "notes": [
+        "trips = PROXY (không có artifact) — có thể thổi phồng vì turn bị cắt không có thinking"
+      ]
+    }
+  ],
+  "totals": {
+    "workerCount": 9,
+    "workersWithMetrics": 0,
+    "workersWithoutMetrics": [
+      "effc59c2",
+      "a7cf90ea",
+      "24980a55",
+      "b53f7c6b",
+      "01d45a4c",
+      "bc91bb46",
+      "86b1fa41",
+      "1998a515",
+      "c82439f2"
+    ],
+    "allWorkersHaveMetrics": false,
+    "metricsComplete": false,
+    "workersWithTripsMissingMetrics": [
+      "effc59c2",
+      "a7cf90ea",
+      "24980a55",
+      "b53f7c6b",
+      "bc91bb46",
+      "86b1fa41",
+      "1998a515",
+      "c82439f2"
+    ],
+    "workersNoTripsNoMetrics": [
+      "01d45a4c"
+    ],
+    "trips": 8,
+    "events": 0,
+    "eventsStarted": 0,
+    "eventsEnded": 0,
+    "digestInjected": 0,
+    "compactionLlmCalls": 0,
+    "compactionFoldPasses": 0,
+    "totalCompactionMs": 0,
+    "maxCompactionMsPerWorker": 0,
+    "overBudgetWorkers": []
+  }
+}

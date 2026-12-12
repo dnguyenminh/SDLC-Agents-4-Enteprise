@@ -105,7 +105,9 @@ describe('Context governance turn-1 integration (SA4E-355 Task 7)', () => {
   });
 
   it('STC-012: WARN proceeds — session created and PI_GATE_WARN logged', async () => {
-    const host = await turn1Host(10000, [{ path: '/ws/big.md', content: 'x'.repeat(20000) }]);
+    // 32k window + a context file sized to land in the 85-95% WARN band
+    // (static budget 19,668 → ~17,500 static tokens).
+    const host = await turn1Host(32768, [{ path: '/ws/big.md', content: 'x'.repeat(100000) }]);
     const decision = loggedInfo('PI_GATE_DECISION');
     expect(decision?.decision).toBe('WARN');
     expect((logger.warn as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])).toContain('PI_GATE_WARN');

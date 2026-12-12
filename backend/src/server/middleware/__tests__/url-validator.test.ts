@@ -69,9 +69,9 @@ describe('validateExternalUrl', () => {
     expect(validateExternalUrl('http://[::1]/').valid).toBe(false);
   });
 
-  it('does not treat bracketed fc/fd IPv6 hostnames as private (no match)', () => {
-    expect(validateExternalUrl('http://[fd00::1]/').valid).toBe(true);
-    expect(validateExternalUrl('http://[fc00::1]/').valid).toBe(true);
+  it('blocks bracketed fc00::/7 (ULA) IPv6 hostnames (SEC-13 r2: previously a bypass)', () => {
+    expect(validateExternalUrl('http://[fd00::1]/').valid).toBe(false);
+    expect(validateExternalUrl('http://[fc00::1]/').valid).toBe(false);
   });
 
   it('blocks cloud metadata service IPs', () => {

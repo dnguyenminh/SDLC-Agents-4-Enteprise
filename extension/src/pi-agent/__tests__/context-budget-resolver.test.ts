@@ -193,4 +193,30 @@ describe('resolveContextBudget', () => {
       historyBudget: 17474,
     });
   });
+
+  // SA4E-445 (UAT 02:10 / 23:00): worker nCtx resolution.
+  // - Worker on a KNOWN model (qwen-text → 16K registry) trusts the registry
+  //   window (fix #1: workers inherit the coordinator's real model, not 'auto').
+  // - The API-detected window is authoritative for ALL sessions (no cap).
+  it('SA4E-445: worker uses the API window (no registry override, no cap)', () => {
+    // qwen-text registry = 16384, but the API probe says 8960 → API wins.
+    const worker = resolveContextBudget({ modelId: 'qwen-text', nCtxDetected: 8960, isPeerWorker: true });
+    expect(worker.nCtx).toBe(8960); // API value, NOT the hardcoded registry 16384
+  });
+
+  it('SA4E-445: worker on an UNKNOWN model is NOT capped (API value used as-is)', () => {
+    const worker = resolveContextBudget({ modelId: 'auto', nCtxDetected: 16384, isPeerWorker: true });
+    expect(worker.nCtx).toBe(16384); // no cap
+    expect(worker).toEqual({
+      nCtx: 16384,
+      reserveOutput: 2000, // 'auto' has no registry → MIN_RESERVE_TOKENS
+      safetyMargin: 1311, // ceil(16384 × 0.08)
+      staticBudget: 9151, // floor(13073 × 0.70)
+      historyBudget: 3922, // 13073 - 9151
+    });
+
+    // A worker whose API window is already small is untouched.
+    const smallWorker = resolveContextBudget({ modelId: 'auto', nCtxDetected: 4096, isPeerWorker: true });
+    expect(smallWorker.nCtx).toBe(4096);
+  });
 });

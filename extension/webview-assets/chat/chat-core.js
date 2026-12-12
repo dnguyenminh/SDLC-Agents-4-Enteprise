@@ -73,6 +73,13 @@
   var defaultTabId = crypto.randomUUID();
   S.tabs = [{ id: defaultTabId, name: "Chat 1", messages: [], tokenCount: 0, maxTokens: 128000 }];
   S.activeTabId = defaultTabId;
+  // SA4E-445 UI: per-tab running state (tabId → bool) so the working bar only
+  // reflects the VIEWED tab and background tabs get their own running badge.
+  S.tabRunning = {};
+  S.tabLabel = {};
+  // SA4E-445 UI: the tab whose turn the (single) working bar represents, so the
+  // label names it and Cancel targets the RIGHT tab (not just the active one).
+  S.workingTabId = null;
   S.tabCounter = 1;
   S.MAX_TABS = 10;
   S.lastThreshold = "safe";

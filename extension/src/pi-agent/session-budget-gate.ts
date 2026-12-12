@@ -91,12 +91,14 @@ function remeasure(
   toolSchemaTokens: number
 ): GateAssembly {
   const kept = dropHalf ? dropLowPriorityFiles(files) : files;
+  const useRuntime = compress === Boolean(input.shouldCompress) && !dropHalf;
   return measureStaticAssembly({
     contextFiles: kept,
     compress,
     workspacePrompt: input.workspacePrompt,
     toolSchemaTokens,
-    runtimeStaticTokens: !compress && !dropHalf ? input.runtimeStaticCount : undefined,
+    runtimeStaticTokens: useRuntime ? input.runtimeStaticCount : undefined,
+    runtimeStaticMatchesCompress: useRuntime && compress,
   });
 }
 

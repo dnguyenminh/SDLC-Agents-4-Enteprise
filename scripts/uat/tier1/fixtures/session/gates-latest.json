@@ -1,0 +1,10 @@
+{
+  "generatedAt": "2026-12-04T09:00:00.000Z",
+  "round": "fixture (Lane A) — synthetic gates, KHÔNG phải bằng chứng build thật",
+  "tscErrors": 2,
+  "tscBackendErrors": 1,
+  "testFailed": 1,
+  "testPassed": 0,
+  "testFilesFailed": 1,
+  "testFilesTotal": 12
+}

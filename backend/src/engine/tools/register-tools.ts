@@ -30,6 +30,9 @@ import { CODE_SEARCH_BY_TAG_DEFINITION, handleCodeSearchByTag } from './code-sea
 import { CODE_ENRICHMENT_STATS_DEFINITION, handleCodeEnrichmentStats } from './code-enrichment-stats.js';
 import { CODE_LOCATE_TOOL_DEFINITION, handleCodeLocate } from './code-locate.js';
 import { CODE_EXTRACT_TOOL_DEFINITION, handleCodeExtract } from './code-extract.js';
+import { handleCodeFileMeta, CODE_FILE_META_TOOL_DEFINITION } from './code-file-meta.js';
+import { MODULE_CONTEXT_TOOL_DEFINITION, handleGetModuleContext } from './module-context-tool.js';
+import { validateOutputString } from './tool-output-schemas.js';
 import type { MultiWorktreePathResolver } from '../../shared/multi-worktree-path-resolver.js';
 import { baseDirSchemaProperties } from '../../shared/base-dir-schema.js';
 
@@ -91,6 +94,8 @@ export const CODE_INTEL_TOOL_DEFINITIONS = [
   CODE_ENRICHMENT_STATS_DEFINITION,
   CODE_LOCATE_TOOL_DEFINITION,
   CODE_EXTRACT_TOOL_DEFINITION,
+  CODE_FILE_META_TOOL_DEFINITION,
+  MODULE_CONTEXT_TOOL_DEFINITION,
 ];
 
 /** Context bag injected into every code-intel tool handler. */
@@ -113,6 +118,11 @@ function p(v: string | Promise<string> | Promise<string | null> | null | undefin
   if (v == null) return Promise.resolve(fallback);
   if (typeof v === 'string') return Promise.resolve(v);
   return v.then(r => r ?? fallback);
+}
+
+/** Wrap a JSON-string handler with output-schema validation (12-Factor P1-1). */
+function withOutputValidation(name: string, run: () => Promise<string>): Promise<string> {
+  return run().then((raw) => validateOutputString(name, raw));
 }
 
 /**
@@ -154,6 +164,9 @@ const TOOL_HANDLER_REGISTRY: Record<string, CodeIntelHandlerFn> = {
   code_enrichment_stats: (a, ctx) => p(handleCodeEnrichmentStats(ctx.adapter, ctx.projectId)),
   code_symbol_locate:  (a, ctx) => p(handleCodeLocate(a, ctx.queryLayer, ctx.projectId)),
   code_extract_signatures: (a, ctx) => p(handleCodeExtract(a, ctx.workspace)),
+  code_file_meta:     (a, ctx) => p(handleCodeFileMeta(a, ctx.adapter, ctx.projectId)),
+  get_module_context: (a, ctx) => withOutputValidation('get_module_context',
+    () => p(handleGetModuleContext(a, ctx.adapter, ctx.queryLayer, ctx.workspace, ctx.projectId))),
 };
 
 /**

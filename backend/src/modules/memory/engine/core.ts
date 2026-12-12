@@ -18,6 +18,8 @@ import type { CompositeScoreOptions } from '../evolution/models.js';
 import { CompositeScorer } from '../evolution/CompositeScorer.js';
 import { searchPegaSymbols, mergeDedupResults } from './pega-search.js';
 import { MemoryEngineScopeTools } from './MemoryEngineScopeTools.js';
+import type { SearchFilters } from '../search-filters.js';
+import { buildFilterSql } from './search-filter-sql.js';
 
 export class MemoryEngine extends MemoryEngineScopeTools {
   private compositeScorer: CompositeScorer;
@@ -32,11 +34,13 @@ export class MemoryEngine extends MemoryEngineScopeTools {
 
   // ─── FTS Search ───────────────────────────────────────────────────
 
-  async findFiltered(tier?: string, type?: string, limit = 20, scopeCtx?: ScopeContext): Promise<KnowledgeEntry[]> {
+  async findFiltered(tier?: string, type?: string, limit = 20, scopeCtx?: ScopeContext, filters?: SearchFilters): Promise<KnowledgeEntry[]> {
     const clauses: string[] = ['archived = 0'];
     const params: unknown[] = [];
     if (tier) { clauses.push('tier = ?'); params.push(tier); }
     if (type) { clauses.push('type = ?'); params.push(type); }
+    const extra = buildFilterSql(type, filters);
+    clauses.push(...extra.clauses); params.push(...extra.params);
     if (scopeCtx) {
       clauses.push(this.buildScopeClause(scopeCtx));
       params.push(...this.buildScopeParams(scopeCtx));
@@ -49,7 +53,8 @@ export class MemoryEngine extends MemoryEngineScopeTools {
     );
   }
 
-  async search(query: string, limit = 10, tier?: string, type?: string, scopeCtx?: ScopeContext): Promise<SearchResult[]> {
+  /** FTS search. No explicit type → WORKER_FINDING excluded; filters narrow by source prefix/tags. */
+  async search(query: string, limit = 10, tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters): Promise<SearchResult[]> {
     const clauses: string[] = [
       'ke.archived = 0',
       this.dialect.expiryCheck('ke.expires_at'),
@@ -57,12 +62,16 @@ export class MemoryEngine extends MemoryEngineScopeTools {
     const params: unknown[] = [];
     if (tier) { clauses.push('ke.tier = ?'); params.push(tier); }
     if (type) { clauses.push('ke.type = ?'); params.push(type); }
+    const extra = buildFilterSql(type, filters, 'ke');
+    clauses.push(...extra.clauses); params.push(...extra.params);
     if (scopeCtx) {
       clauses.push(this.buildScopeClause(scopeCtx, 'ke'));
       params.push(...this.buildScopeParams(scopeCtx));
     }
 
-    const legacyResults = await this.searchByEngine(query, clauses, params, limit, tier, type, scopeCtx);
+    const legacyResults = await this.searchByEngine(query, clauses, params, limit, tier, type, scopeCtx, filters);
+    // Pega symbols are not knowledge entries — skip them for narrowed searches.
+    if (type || filters?.sourcePrefix || filters?.tags?.length) return legacyResults;
 
     // SA4E-171: Dual-read — also search symbols_fts for Pega rules
     const pegaResults = await searchPegaSymbols(this.adapter, query, limit, scopeCtx);
@@ -72,11 +81,11 @@ export class MemoryEngine extends MemoryEngineScopeTools {
   /** Engine-specific FTS query dispatch (sqlite / postgresql / mysql fallback). */
   private async searchByEngine(
     query: string, clauses: string[], params: unknown[], limit: number,
-    tier?: string, type?: string, scopeCtx?: ScopeContext,
+    tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters,
   ): Promise<SearchResult[]> {
     const engine = this.adapter.getEngine();
     if (engine === 'sqlite') return this.searchSqlite(query, clauses, params, limit);
-    if (engine === 'postgresql') return this.searchPostgres(query, clauses, params, limit, tier, type, scopeCtx);
+    if (engine === 'postgresql') return this.searchPostgres(query, clauses, params, limit, tier, type, scopeCtx, filters);
     return this.searchMysql(query, clauses, params, limit);
   }
 
@@ -100,11 +109,11 @@ export class MemoryEngine extends MemoryEngineScopeTools {
 
   private async searchPostgres(
     query: string, clauses: string[], params: unknown[], limit: number,
-    tier?: string, type?: string, scopeCtx?: ScopeContext,
+    tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters,
   ): Promise<SearchResult[]> {
     const sanitized = query.replace(/[^\w\s*":.]/g, ' ').trim();
     if (!sanitized) {
-      const filtered = await this.findFiltered(tier, type, limit, scopeCtx);
+      const filtered = await this.findFiltered(tier, type, limit, scopeCtx, filters);
       return filtered.map(e => ({ entry: e, score: 0, matchType: 'all' }));
     }
     const sql = `SELECT ke.*, ts_rank(ke.tsvector_content, plainto_tsquery('english', ?)) as rank

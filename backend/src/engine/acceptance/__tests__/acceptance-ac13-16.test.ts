@@ -74,10 +74,10 @@ describe('SA4E-427 acceptance criteria 13–16', () => {
     const record = await workflow.stage(runId, P, 'c1', patch);
     expect(record.valid).toBe(true);
     expect(await fingerprint()).toBe(before); // staging does not touch the tree
-    await expect(workflow.applyAfterApproval(runId, P, record, patch)).resolves.toMatchObject({ rejected: 'NOT_APPROVED' });
+    await expect(workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P)).resolves.toMatchObject({ rejected: 'NOT_APPROVED' });
     expect(await fingerprint()).toBe(before); // blocked apply leaves the tree intact
     await svc.decideApproval(record.approvalId, runId, P, 'APPROVED', 'reviewer1');
-    await expect(workflow.applyAfterApproval(runId, P, record, patch)).resolves.toMatchObject({ applied: true });
+    await expect(workflow.applyAfterApproval(record.changeSetId, record.approvalId!, P)).resolves.toMatchObject({ applied: true });
     expect(await fingerprint()).not.toBe(before); // only the approved apply changes it
     fs.rmSync(root, { recursive: true, force: true });
   });
@@ -103,15 +103,38 @@ describe('SA4E-427 acceptance criteria 13–16', () => {
     const runId = await svc.createRun(sessionId, P);
     const transport = new SseEventTransport(adapter as any);
     for (let i = 0; i < 5; i++) await transport.publish(runId, P, 'TOOL_EXECUTED', { executionId: `x${i}` });
-    const delivered = await transport.replay(runId, 0);
+    const delivered = await transport.replay(runId, P, 0);
     const ids = delivered.map((f) => Number.parseInt(f.split('\n')[0].replace('id: ', ''), 10));
     expect(ids).toEqual([1, 2, 3, 4, 5, 6, 7]); // 2 seed events + 5 published
     const firstConnection = delivered.slice(0, 3);
     const lastSeen = Number.parseInt(firstConnection[2].split('\n')[0].replace('id: ', ''), 10);
-    const reconnected = await transport.replay(runId, parseLastEventId(String(lastSeen)));
+    const reconnected = await transport.replay(runId, P, parseLastEventId(String(lastSeen)));
     const combined = [...firstConnection, ...reconnected];
     const combinedIds = combined.map((f) => Number.parseInt(f.split('\n')[0].replace('id: ', ''), 10));
     expect(new Set(combinedIds).size).toBe(combinedIds.length); // 0 duplicates
     expect(combinedIds).toEqual(ids); // 0 missing
+  });
+
+  it('AC-16 (multi-run) two runs appending interleaved: each replays gapless; pruned cursor is refused', async () => {
+    const svc = new AgentPersistenceService(adapter as any);
+    const sessionId = await svc.createSession(P, 'r1', 'c1', 'S1');
+    const runA = await svc.createRun(sessionId, P);
+    const runB = await svc.createRun(sessionId, P);
+    const transport = new SseEventTransport(adapter as any);
+    for (let i = 0; i < 4; i++) {
+      await transport.publish(runA, P, 'TOOL_EXECUTED', { n: i });
+      await transport.publish(runB, P, 'TOOL_EXECUTED', { n: i });
+    }
+    const seq = (frames: string[]) => frames.map((f) => Number.parseInt(f.split('\n')[0].replace('id: ', ''), 10));
+    const a = seq(await transport.replay(runA, P, 0));
+    const b = seq(await transport.replay(runB, P, 0));
+    expect(a).toEqual([1, 2, 3, 4, 5, 6]); // 2 seed + 4 published, per-run numbering despite interleaving
+    expect(b).toEqual([1, 2, 3, 4, 5, 6]);
+    // reconnect from the middle: exactly the tail, once
+    expect(seq(await transport.replay(runA, P, 3))).toEqual([4, 5, 6]);
+    // retention drops the oldest prefix; a client whose cursor is already gone must be told, not silently skipped
+    await transport.runRetention({ enabled: true, maxEventsPerRun: 2 });
+    expect(seq(await transport.replay(runB, P, 0))).toEqual([5, 6]);
+    await expect(transport.replay(runB, P, 1)).rejects.toMatchObject({ reason: 'CURSOR_PRUNED' });
   });
 });

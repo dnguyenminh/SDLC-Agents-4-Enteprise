@@ -11,7 +11,7 @@
 | Any single AC test | **< 2 s** | A slow AC indicates real IO or an accidental full-repo scan |
 | Backend full regression | informational | Track drift vs. 463 files / 3,660 tests baseline |
 
-## 2. Measured Baselines
+## 2. Measured Baselines (baseline lịch sử, đo ngày 2026-11-09; số liệu hiện tại ở cuối file)
 
 ### 2.1 Backend AC suite (`backend/src/engine/acceptance/`)
 
@@ -50,7 +50,7 @@ the 2 s per-test target.
 The tokenizer is injected via `fetchFn`, so no network is involved; the measured number
 (4200) is a synthetic exact count that flows through the real budget-gate path.
 
-## 3. Full Regression Snapshots
+## 3. Full Regression Snapshots (baseline lịch sử tại thời điểm ticket SA4E-427, không phải số hiện tại)
 
 | Suite | Files | Tests | Notes |
 |---|---|---|---|
@@ -61,6 +61,15 @@ The tokenizer is injected via `fetchFn`, so no network is involved; the measured
 
 > The “after 427” figures were measured in the same commit as this document; see
 > `STATUS.json → regression`.
+
+### 3.1 Số liệu hiện tại (re-verified 2026-11-17, không thay thế baseline lịch sử ở trên)
+| Suite | Files | Tests | Notes |
+|---|---|---|---|
+| Backend `npm run test:ac` | 3 | 17 passed (8 + 4 + 5 per file) | vitest 1.7-1.8 s |
+| Extension `npm run test:ac` | 1 | 2 passed | vitest 0.4 s |
+| Root `npm run test:ac` wall clock | - | - | 3.4 s (warm, 2 runs); 11.3 s on first cold run, above the 10 s target once |
+| Backend full | 531 (530 passed, 1 skipped) | 4160 passed / 0 failed / 21 skipped | 227.6 s |
+| Extension full | 466 | 3654 passed / 0 failed / 2 skipped | 521.9 s |
 
 ## 4. Reproduce
 

@@ -96,7 +96,7 @@ export class RepositoryMapService {
       const from = fileBySymbol.get(r.from_symbol_id);
       const to = fileBySymbol.get(r.to_symbol_id);
       if (!from || !to) continue;
-      edges.push({ fromFile: from.relative_path, toFile: to.relative_path, symbolName: from.name });
+      edges.push({ fromFile: from.relative_path, toFile: to.relative_path, symbolName: to.name }); // TARGET symbol terms (16K Doc §6), not the caller's
     }
 
     const graph = buildFileGraph({ symbolNamesByFile, edges, query: opts.query });

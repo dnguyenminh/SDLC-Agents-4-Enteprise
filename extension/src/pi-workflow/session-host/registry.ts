@@ -5,7 +5,7 @@
  * independent history, token accounting, and compaction (BR-05, F01).
  */
 import { createHost } from './create-host.js';
-import type { SessionHost, SessionHostOptions } from './types.js';
+import type { EngineSessionPin, SessionHost, SessionHostOptions } from './types.js';
 
 const hosts = new Map<string, Promise<SessionHost>>();
 
@@ -21,7 +21,9 @@ function validateTabId(tabId: string): void {
   }
 }
 
-/** Cached per workspaceRoot+tabId; 30s ensure timeout so turns never hang. */
+/** Cached per workspaceRoot+tabId; 60s ensure timeout so turns never hang.
+ *  SA4E-445: 30s was too tight for 2-3 concurrent peer workers on a 16K
+ *  local model (session creation + model load) → PI_SESSION_TIMEOUT → PEER_007. */
 export function ensureSessionHost(opts: SessionHostOptions & { tabId: string }): Promise<SessionHost> {
   validateTabId(opts.tabId);
   const key = sessionKey(opts.workspaceRoot || '(default)', opts.tabId);
@@ -30,7 +32,7 @@ export function ensureSessionHost(opts: SessionHostOptions & { tabId: string }):
   const job = Promise.race([
     createHost(opts),
     new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('PI_SESSION_TIMEOUT: AgentSession ensure >30s')), 30_000)
+      setTimeout(() => reject(new Error('PI_SESSION_TIMEOUT: AgentSession ensure >60s')), 60_000)
     ),
   ]);
   hosts.set(key, job);
@@ -40,8 +42,19 @@ export function ensureSessionHost(opts: SessionHostOptions & { tabId: string }):
   return job;
 }
 
-/** Evict a cached session host for a tab (used on agent switch / tab close). */
-export function evictSessionHost(workspaceRoot: string, tabId: string): void {
+/** Evict a cached session host for a tab (used on agent switch / tab close / context recovery). */
+export function evictSessionHost(workspaceRoot: string, tabId?: string): void {
+  if (tabId === undefined) {
+    const actualTabId = workspaceRoot;
+    validateTabId(actualTabId);
+    for (const k of hosts.keys()) {
+      if (k.endsWith(`+${actualTabId}`)) {
+        hosts.delete(k);
+      }
+    }
+    hosts.delete(sessionKey('(default)', actualTabId));
+    return;
+  }
   validateTabId(tabId);
   const key = sessionKey(workspaceRoot || '(default)', tabId);
   hosts.delete(key);
@@ -62,6 +75,39 @@ export async function abortSessionHost(workspaceRoot: string, tabId: string): Pr
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * SA4E-445 coordinator gate: shrink/restore the ACTIVE tool set of a tab's
+ * cached host while it awaits its spawned children. Best-effort: a tab with no
+ * host yet (or an older host without the method) is a no-op.
+ */
+export async function setSessionHostToolGate(
+  workspaceRoot: string,
+  tabId: string,
+  closed: boolean,
+): Promise<boolean> {
+  if (!tabId || tabId === 'default') return false;
+  const hit = hosts.get(sessionKey(workspaceRoot || '(default)', tabId));
+  if (!hit) return false;
+  try {
+    (await hit).setCoordinatorGate?.(closed);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Inspect a cached host's pinned engine session without creating a new host. */
+export async function getSessionHostEnginePin(workspaceRoot: string, tabId: string): Promise<EngineSessionPin | undefined> {
+  if (!tabId || tabId === 'default') return undefined;
+  const hit = hosts.get(sessionKey(workspaceRoot || '(default)', tabId));
+  if (!hit) return undefined;
+  try {
+    return (await hit).getEnginePin?.();
+  } catch {
+    return undefined;
   }
 }
 

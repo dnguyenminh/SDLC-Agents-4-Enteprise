@@ -11,7 +11,7 @@ import { PeerBus } from '../bus.js';
 import { dispatchPeerTurn } from '../dispatch.js';
 import { initPeerRuntime, peekPeerRuntime, resetPeerRuntime } from '../runtime.js';
 import { wirePeerInboundBridge } from '../../../chat-panel/peer-inbound-bridge.js';
-import type { PeerInboundEvent, PeerTurnSettledEvent } from '../types.js';
+import type { PeerInboundEvent, PeerToolLiveEvent, PeerTurnSettledEvent } from '../types.js';
 import { makeHarness, metaFor, TAB_A, TAB_B, flushTurn } from '../../../__tests__/peer/helpers.js';
 
 vi.mock('vscode', () => ({}));
@@ -76,6 +76,33 @@ describe('peer:turn-settled — reply/failure rows (AC4)', () => {
   });
 });
 
+// SA4E-445 regression: dispatch must WIRE the worker's tool-event callback
+// through to the bus — without it the tab transcript showed 0 tool calls.
+describe('peer:tool-live — worker tool activity (SA4E-445)', () => {
+  it('DISPATCH-TOOL-01: promptTurn tool events are emitted on the bus with the worker tabId', async () => {
+    const seen: PeerToolLiveEvent[] = [];
+    const h = makeHarness({
+      promptTurn: vi.fn(async (_text: string, _opts?: unknown, onToolEvent?: (e: unknown) => void) => {
+        onToolEvent?.({ phase: 'start', id: 'tc-9', name: 'read', args: { path: 'a.ts' } });
+        onToolEvent?.({ phase: 'end', id: 'tc-9', name: 'read', result: 'contents' });
+        return { text: 'done' };
+      }),
+    });
+    h.bus.on('peer:tool-live', (e: PeerToolLiveEvent) => seen.push(e));
+    h.registry.register(TAB_A, metaFor(TAB_A));
+    h.registry.register(TAB_B, metaFor(TAB_B));
+
+    await h.bus.send(TAB_A, TAB_B, 'review the file', 'blocking', 'agent');
+    await flushTurn();
+
+    expect(seen).toHaveLength(2);
+    expect(seen[0].tabId).toBe(TAB_B);
+    expect(seen[0].event.phase).toBe('start');
+    expect(seen[1].event.phase).toBe('end');
+    expect(seen[1].event.result).toBe('contents');
+  });
+});
+
 describe('peer-inbound-bridge — bus → webview forwarding (AC4)', () => {
   beforeEach(() => {
     resetPeerRuntime();
@@ -111,5 +138,79 @@ describe('peer-inbound-bridge — bus → webview forwarding (AC4)', () => {
 
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  // SA4E-445 regression: worker turns ran REAL tools but the tab transcript
+  // showed only task + reply ("0 tool calls" in exports) — the dispatch loop
+  // never forwarded tool events and the bridge never subscribed to them.
+  it('BRIDGE-03: forwards peer:tool-live as chat:toolCall/toolCallUpdate stamped with the worker tab', () => {
+    initPeerRuntime();
+    const sendToWebview = vi.fn();
+    wirePeerInboundBridge(sendToWebview);
+
+    const bus = peekPeerRuntime()!.bus as PeerBus;
+    bus.emit('peer:tool-live', {
+      tabId: 't-worker',
+      event: { phase: 'start', id: 'tc-1', name: 'grep_search', args: { query: 'foo' } },
+    } as PeerToolLiveEvent);
+    bus.emit('peer:tool-live', {
+      tabId: 't-worker',
+      event: { phase: 'end', id: 'tc-1', name: 'grep_search', isError: false, result: '3 matches' },
+    } as PeerToolLiveEvent);
+
+    expect(sendToWebview).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      type: 'chat:toolCall',
+      originTabId: 't-worker',
+      toolCall: expect.objectContaining({ id: 'tc-1', name: 'grep_search', status: 'running' }),
+    }));
+    expect(sendToWebview).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      type: 'chat:toolCallUpdate',
+      originTabId: 't-worker',
+      id: 'tc-1',
+      status: 'completed',
+      result: '3 matches',
+    }));
+  });
+});
+
+// A4: worker thinking → bus `peer:thinking-live` → webview `chat:streamChunk{thinking}`.
+describe('peer:thinking-live — worker reasoning (A4)', () => {
+  beforeEach(() => {
+    resetPeerRuntime();
+  });
+  it('DISPATCH-THINK-01: onThinking deltas reach the bus coalesced, stamped with the worker tabId', async () => {
+    const seen: Array<{ tabId: string; text: string }> = [];
+    const h = makeHarness({
+      promptTurn: vi.fn(async (_t: string, _o?: unknown, _tool?: unknown, onThinking?: (t: string) => void) => {
+        onThinking?.('I need to ');
+        onThinking?.('read the config.');
+        return { text: 'done' };
+      }),
+    });
+    h.bus.on('peer:thinking-live', (e: { tabId: string; text: string }) => seen.push(e));
+    h.registry.register(TAB_A, metaFor(TAB_A));
+    h.registry.register(TAB_B, metaFor(TAB_B));
+    await h.bus.send(TAB_A, TAB_B, 'review the file', 'blocking', 'agent');
+    await flushTurn();
+    expect(seen.map((e) => e.text).join('')).toBe('I need to read the config.');
+    expect(seen.every((e) => e.tabId === TAB_B)).toBe(true);
+  });
+  it('BRIDGE-04: peer:thinking-live → chat:streamChunk thinking stamped with originTabId', () => {
+    initPeerRuntime();
+    const sendToWebview = vi.fn();
+    wirePeerInboundBridge(sendToWebview);
+    const bus = peekPeerRuntime()!.bus as PeerBus;
+    bus.emit('peer:thinking-live', { tabId: 't-worker', text: 'checking e2e/src' });
+    expect(sendToWebview).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'chat:streamChunk', eventType: 'thinking', content: 'checking e2e/src', originTabId: 't-worker',
+    }));
+  });
+  it('BRIDGE-05: malformed thinking payload is rejected (zod) and not forwarded', () => {
+    initPeerRuntime();
+    const sendToWebview = vi.fn();
+    wirePeerInboundBridge(sendToWebview);
+    const bus = peekPeerRuntime()!.bus as PeerBus;
+    bus.emit('peer:thinking-live', { tabId: '', text: 'x' });
+    expect(sendToWebview).not.toHaveBeenCalled();
   });
 });

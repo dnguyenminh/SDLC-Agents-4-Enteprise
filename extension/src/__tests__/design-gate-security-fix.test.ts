@@ -26,13 +26,23 @@ afterAll(() => {
 
 describe("SEC-F01 resolveSourceRoot message", () => {
   it("does not leak absolute path or workspace root for non-existent paths", () => {
-    const r = resolveSourceRoot("..\\..\\escape", ws);
+    const r = resolveSourceRoot("src\\missing", ws);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.message).not.toContain(ws);
       expect(r.message).not.toContain(tmp);
       expect(r.message).toContain("PATH_NOT_FOUND");
       expect(r.message).toContain("source_path does not exist");
+    }
+  });
+  it("rejects a non-existent path escaping the workspace as OUTSIDE_WORKSPACE without leaking paths", () => {
+    // Containment is checked before existence: no existence oracle outside the workspace.
+    const r = resolveSourceRoot("..\\..\\escape", ws);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.message).not.toContain(ws);
+      expect(r.message).not.toContain(tmp);
+      expect(r.message).toContain("PATH_REJECTED_OUTSIDE_WORKSPACE");
     }
   });
 });

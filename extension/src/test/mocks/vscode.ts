@@ -2,6 +2,7 @@
  * Mock vscode module for unit testing outside the extension host.
  * Provides stubs for commonly used VS Code APIs.
  */
+import { configGet } from "./vscode-config";
 
 export class EventEmitter<T> {
   private listeners: Array<(e: T) => void> = [];
@@ -184,8 +185,8 @@ export const workspace = {
   // Workspace Trust — default trusted so existing tests are unaffected; the
   // SA4E-323 trust-gate tests override this to false to exercise the guard.
   isTrusted: true,
-  getConfiguration: () => ({
-    get: () => undefined,
+  getConfiguration: (section?: string) => ({
+    get: (key: string, defaultValue?: unknown) => configGet(section, key, defaultValue),
     update: () => Promise.resolve(),
   }),
 };
@@ -193,7 +194,5 @@ export const workspace = {
 export class Disposable {
   constructor(private callOnDispose: () => void) {}
   dispose(): void { this.callOnDispose(); }
-  static from(...disposables: { dispose(): void }[]): Disposable {
-    return new Disposable(() => disposables.forEach(d => d.dispose()));
-  }
+  static from(...ds: { dispose(): void }[]): Disposable { return new Disposable(() => ds.forEach(d => d.dispose())); }
 }

@@ -1,0 +1,61 @@
+=== SA4E-445 Vòng 6.2.2 (HM7 — SERVED WINDOW DETECTION) mutation proof ===
+--- target: src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts ---
+--- the runs: node node_modules/vitest/vitest.mjs run --retry=0 (cwd=extension, pool=forks) ---
+--- the verdict is TARGET-SCOPED: the failed test must NAME the target AC ---
+--- mutations: 10 (one per branch of the served-window priority) ---
+--- source SHA-256 (before): extension/src/mcp/providers/openai-model-detect.ts=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F ---
+--- source SHA-256 (before): extension/src/chat-panel/chat-models-gateway.ts=B5A6DA62E9F8E123F6ABF3C3E6475F9B7B3DFA58A5F0035DD96DE309D7A5C18F ---
+--- source SHA-256 (before): extension/src/chat-panel/chat-models-catalog.ts=F97823CD907FE85B710D0477B5A843C9F7D3B182C281E8E8EA783CB5DB2ED297 ---
+--- M1 | the priority is reverted (context_length wins over meta.n_ctx) | targetAC=(AC-1) ---
+M1 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M1 | MUTATED=FAIL(expected) | targetAC=(AC-1) | failed=2 | named=yes | failedTests=(AC-1) the llama.cpp served window (meta.n_ctx) wins over context_length (n_ctx_train) ; (AC-8) loaded > max > meta.n_ctx > context_length > max_model_len | exit=1
+M1 | RESTORED=byte-exact | extension/src/mcp/providers/openai-model-detect.ts | before=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F | after=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F
+M1 | PROVEN
+--- M2 | the meta.n_ctx branch is dropped | targetAC=(AC-1) ---
+M2 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M2 | MUTATED=FAIL(expected) | targetAC=(AC-1) | failed=2 | named=yes | failedTests=(AC-1) the llama.cpp served window (meta.n_ctx) wins over context_length (n_ctx_train) ; (AC-8) loaded > max > meta.n_ctx > context_length > max_model_len | exit=1
+M2 | RESTORED=byte-exact | extension/src/mcp/providers/openai-model-detect.ts | before=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F | after=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F
+M2 | PROVEN
+--- M3 | meta.n_ctx is read as meta.n_ctx_train (the TRAIN window) | targetAC=(AC-1) ---
+M3 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M3 | MUTATED=FAIL(expected) | targetAC=(AC-1) | failed=2 | named=yes | failedTests=(AC-1) the llama.cpp served window (meta.n_ctx) wins over context_length (n_ctx_train) ; (AC-8) loaded > max > meta.n_ctx > context_length > max_model_len | exit=1
+M3 | RESTORED=byte-exact | extension/src/mcp/providers/openai-model-detect.ts | before=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F | after=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F
+M3 | PROVEN
+--- M4 | the LM Studio loaded_context_length branch is dropped | targetAC=(AC-2) ---
+M4 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M4 | MUTATED=FAIL(expected) | targetAC=(AC-2) | failed=2 | named=yes | failedTests=(AC-2) the LM Studio loaded_context_length still wins (no regression) ; (AC-8) loaded > max > meta.n_ctx > context_length > max_model_len | exit=1
+M4 | RESTORED=byte-exact | extension/src/mcp/providers/openai-model-detect.ts | before=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F | after=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F
+M4 | PROVEN
+--- M5 | the --ctx-size launch-arg fallback is dropped | targetAC=(AC-5) ---
+M5 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M5 | MUTATED=FAIL(expected) | targetAC=(AC-5) | failed=1 | named=yes | failedTests=(AC-5) the --ctx-size launch arg is the LAST fallback (the whole KV pool) | exit=1
+M5 | RESTORED=byte-exact | extension/src/mcp/providers/openai-model-detect.ts | before=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F | after=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F
+M5 | PROVEN
+--- M6 | the window is hardcoded to 16384 | targetAC=(AC-3) ---
+M6 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M6 | MUTATED=FAIL(expected) | targetAC=(AC-3) | failed=4 | named=yes | failedTests=(AC-3) a lone context_length (vLLM / OpenRouter) is still returned ; (AC-4) a payload without any window signal stays undefined ; (AC-5) the --ctx-size launch arg is the LAST fallback (the whole KV pool) ; (AC-8) loaded > max > meta.n_ctx > context_length > max_model_len | exit=1
+M6 | RESTORED=byte-exact | extension/src/mcp/providers/openai-model-detect.ts | before=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F | after=34FC5A351A7C2274E0B241F5A57EC264212BA7BEF4180D628AAB71A17241634F
+M6 | PROVEN
+--- M7 | the webview priority is reverted (context_length wins over meta.n_ctx) | targetAC=(AC-6) ---
+M7 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M7 | MUTATED=FAIL(expected) | targetAC=(AC-6) | failed=1 | named=yes | failedTests=(AC-6) the webview catalog shows the served window (meta.n_ctx over context_length) | exit=1
+M7 | RESTORED=byte-exact | extension/src/chat-panel/chat-models-gateway.ts | before=B5A6DA62E9F8E123F6ABF3C3E6475F9B7B3DFA58A5F0035DD96DE309D7A5C18F | after=B5A6DA62E9F8E123F6ABF3C3E6475F9B7B3DFA58A5F0035DD96DE309D7A5C18F
+M7 | PROVEN
+--- M8 | the webview meta.n_ctx branch is dropped | targetAC=(AC-6) ---
+M8 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M8 | MUTATED=FAIL(expected) | targetAC=(AC-6) | failed=1 | named=yes | failedTests=(AC-6) the webview catalog shows the served window (meta.n_ctx over context_length) | exit=1
+M8 | RESTORED=byte-exact | extension/src/chat-panel/chat-models-gateway.ts | before=B5A6DA62E9F8E123F6ABF3C3E6475F9B7B3DFA58A5F0035DD96DE309D7A5C18F | after=B5A6DA62E9F8E123F6ABF3C3E6475F9B7B3DFA58A5F0035DD96DE309D7A5C18F
+M8 | PROVEN
+--- M9 | the anthropic model claude-opus-4-6 is dropped from the static catalog | targetAC=(AC-9) ---
+M9 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M9 | MUTATED=FAIL(expected) | targetAC=(AC-9) | failed=1 | named=yes | failedTests=(AC-9) AVAILABLE_MODELS carries EXACTLY the HEAD model ids per provider | exit=1
+M9 | RESTORED=byte-exact | extension/src/chat-panel/chat-models-catalog.ts | before=F97823CD907FE85B710D0477B5A843C9F7D3B182C281E8E8EA783CB5DB2ED297 | after=F97823CD907FE85B710D0477B5A843C9F7D3B182C281E8E8EA783CB5DB2ED297
+M9 | PROVEN
+--- M10 | the ollama display name DeepSeek Coder v2 is re-cased (v2 -> V2) | targetAC=(AC-9) ---
+M10 | CONTROL(unmutated)=PASS | target=src/mcp/providers/__tests__/sa4e-445-uat-round622-hm7-served-window.test.ts | tests=12 | failed=0 | exit=0
+M10 | MUTATED=FAIL(expected) | targetAC=(AC-9) | failed=1 | named=yes | failedTests=(AC-9) AVAILABLE_MODELS carries EXACTLY the HEAD model ids per provider | exit=1
+M10 | RESTORED=byte-exact | extension/src/chat-panel/chat-models-catalog.ts | before=F97823CD907FE85B710D0477B5A843C9F7D3B182C281E8E8EA783CB5DB2ED297 | after=F97823CD907FE85B710D0477B5A843C9F7D3B182C281E8E8EA783CB5DB2ED297
+M10 | PROVEN
+10/10 PROVEN
+--- residue verify: CLEAN (0 residue) ---
+EXITCODE=0

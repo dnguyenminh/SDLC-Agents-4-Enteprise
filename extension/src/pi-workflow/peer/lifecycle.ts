@@ -8,9 +8,11 @@
  * (register / handleTabClosed / notifyUserActivity) and never breaks the chat
  * flow (fail-safe: peer errors are swallowed here, chat keeps working).
  */
-import { ensurePeerRuntimeForTab, peekPeerRuntime } from './runtime.js';
-import { capabilitiesForModel, mergeCapabilities, VISION_CAPABILITY } from './model-capabilities.js';
+import { peekPeerRuntime } from './runtime.js';
+import { bootstrapMeta, registerPeerTabIdentity } from './lifecycle-identity.js';
 import type { PeerRegistryRegistration } from './types.js';
+
+export { registerPeerTabIdentity, renamePeerTabIdentity, updatePeerTabModel } from './lifecycle-identity.js';
 
 /** Structural source — ConversationManager satisfies this via its listeners. */
 export interface PeerTabLifecycleSource {
@@ -46,54 +48,6 @@ export interface PeerTabLifecycleBinder {
   wiring: (source: PeerTabLifecycleSource) => unknown;
 }
 
-/** Registration meta for a tab with no session host yet — upgraded on first
- * real host creation (peer-approval.ts ensurePeerIdentity, I-1 idempotent). */
-function bootstrapMeta(tabId: string, name: string, workspaceRoot: string | undefined): PeerRegistryRegistration & { tabId: string } {
-  return {
-    tabId,
-    workspaceRoot: workspaceRoot ?? '',
-    providerId: '',
-    configuredModelId: '',
-    activeAgentId: '',
-    agentName: name,
-    role: '',
-    capabilities: [],
-    model: 'auto',
-    status: 'idle',
-  };
-}
-
-/** (1) tab-opened/switch → peer runtime ensured + registry identity registered (I-1).
- * Identity-stomp guard (manual UAT round-5: peer_list showed agentName = raw
- * tabId UUIDs — "không thể hiểu được, nó là tab nào"): a NAMELESS bootstrap
- * (tab:switch re-ensure) must never overwrite an identity that already
- * carries a real name (tab display name from onTabCreated, or agent metadata
- * from host creation). A NAMED registration still upgrades a UUID fallback. */
-export function registerPeerTabIdentity(tabId: string, workspaceRoot?: string, agentName?: string): void {
-  if (!tabId || tabId === 'default') return;
-  try {
-    const existing = peekPeerRuntime()?.registry.getEntry(tabId);
-    if (existing) {
-      const incoming = (agentName ?? '').trim();
-      // Upgradable placeholder identities: the raw tabId fallback (nameless
-      // tab:switch bootstrap) and the agent-less 'Chat' placeholder stamped
-      // by ensurePeerIdentity when a host was created without an agent.
-      // A REAL identity (selected agent metadata) is never touched.
-      const isPlaceholder =
-        existing.agentName === tabId ||
-        (existing.agentName === 'Chat' && !existing.activeAgentId);
-      if (!(incoming && incoming !== tabId && isPlaceholder)) {
-        return; // real identity known — never stomp it with a UUID bootstrap
-      }
-      // Preserve a non-empty existing root — an upgrade triggered by a
-      // name-only sync (no root in scope) must not blank the session key.
-      ensurePeerRuntimeForTab(bootstrapMeta(tabId, incoming, workspaceRoot || existing.workspaceRoot || undefined));
-      return;
-    }
-    ensurePeerRuntimeForTab(bootstrapMeta(tabId, agentName ?? tabId, workspaceRoot));
-  } catch { /* registration must never break tab creation */ }
-}
-
 /**
  * Round-6 (manual UAT: "Không thấy tên của tab" — peer_list still showed raw
  * UUIDs): the ConversationManager→peer lifecycle binding exists only in
@@ -104,59 +58,45 @@ export function registerPeerTabIdentity(tabId: string, workspaceRoot?: string, a
  * guarded: upgrades UUID fallbacks, never stomps real/agent identities.
  */
 export function syncPeerTabNames(
-  tabs: ReadonlyArray<{ id?: unknown; name?: unknown }>,
+  tabs: ReadonlyArray<{ id?: unknown; name?: unknown; archived?: unknown }>,
   workspaceRoot?: string
 ): void {
+  const live = new Set<string>();
   for (const t of tabs ?? []) {
-    const id = t && typeof (t as { id?: unknown }).id === 'string' ? (t as { id: string }).id : '';
-    const name = t && typeof (t as { name?: unknown }).name === 'string' ? (t as { name: string }).name : '';
-    if (!id || !id.trim() || !name.trim()) continue;
+    const id = t && typeof t.id === 'string' ? t.id : '';
+    if (!id.trim()) continue;
+    if (t.archived === true) {
+      closeArchivedPeerTab(id); // soft-closed in the webview ⇒ closed for peers
+      continue;
+    }
+    live.add(id);
+    const name = typeof t.name === 'string' ? t.name : '';
+    if (!name.trim()) continue;
+    peekPeerRuntime()?.registry.revive(id); // webview shows it un-archived: authoritative
     registerPeerTabIdentity(id, workspaceRoot, name);
   }
+  reconcileAbsentPeerTabs(live);
 }
-
-/** (1b) tab-renamed → the registry identity follows the display name. Tabs
- * with a selected agent keep the AGENT name as their peer identity (UG §2.3);
- * agent-less tabs ARE their display name. */
-export function renamePeerTabIdentity(tabId: string, name: string): void {
-  if (!tabId || tabId === 'default') return;
-  const trimmed = (name ?? '').trim();
-  if (!trimmed) return;
-  try {
-    const rt = peekPeerRuntime();
-    if (!rt) return;
-    const existing = rt.registry.getEntry(tabId);
-    if (!existing || existing.activeAgentId) return; // absent or agent-driven identity
-    rt.registry.register(tabId, { ...existing, agentName: trimmed.substring(0, 30) });
-  } catch { /* rename must never break the tab flow */ }
+/** Webview reports the tab archived: tombstone + full I-8 cleanup if registered. */
+function closeArchivedPeerTab(tabId: string): void {
+  const rt = peekPeerRuntime();
+  if (!rt) return;
+  if (rt.registry.has(tabId)) handlePeerTabClosed(tabId);
+  else rt.registry.markClosed(tabId);
 }
-
 /**
- * SA4E-391: update a tab's advertised MODEL + model-derived capabilities the
- * moment the user picks a model — so a tab becomes "vision" in peer_list
- * immediately, WITHOUT having to run a turn first. Model-derived tags
- * (e.g. 'vision') are recomputed from the new model id and merged with the
- * agent-declared (non-model) tags already on the entry. No-op if the tab has
- * no registry entry yet (a brand-new tab registers on create/switch/restore).
+ * The webview tab set is the authority for user tabs: a registered tab it no
+ * longer has (reload / restore / state replaced) is closed. Peer-spawned
+ * workers are exempt (headless ones never exist in the webview; visible ones
+ * may not have reached it yet). An empty set never wipes the registry.
  */
-export function updatePeerTabModel(tabId: string, modelId: string): void {
-  if (!tabId || tabId === 'default' || !modelId) return;
-  try {
-    const rt = peekPeerRuntime();
-    if (!rt) return;
-    const existing = rt.registry.getEntry(tabId);
-    if (!existing) return;
-    const modelTags = capabilitiesForModel(modelId);
-    // Keep the agent-declared tags (those NOT produced by the model detector),
-    // then merge the freshly computed model tags for the new model.
-    const agentTags = existing.capabilities.filter((c) => !capabilitiesForModel(modelId).includes(c) && c !== VISION_CAPABILITY);
-    rt.registry.register(tabId, {
-      ...existing,
-      model: modelId,
-      configuredModelId: modelId,
-      capabilities: mergeCapabilities(agentTags, modelTags),
-    });
-  } catch { /* model update must never break the model picker */ }
+function reconcileAbsentPeerTabs(live: ReadonlySet<string>): void {
+  const rt = peekPeerRuntime();
+  if (!rt || live.size === 0) return;
+  for (const id of rt.registry.ids()) {
+    if (live.has(id) || rt.registry.getEntry(id)?.spawnedByPeer) continue;
+    handlePeerTabClosed(id);
+  }
 }
 
 /** (2) tab-closed → bus.handleTabClosed — the I-8 SINGLE cleanup point. */

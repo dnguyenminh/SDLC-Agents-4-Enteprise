@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -13,6 +14,22 @@ from models.presentation_structure_model import PresentationStructureModel
 from models.sql.presentation import PresentationModel
 from templates.presentation_layout import PresentationLayoutModel, SlideLayoutModel
 from tests.conftest import FakeAsyncSession
+
+
+class FakeRequest:
+    """Minimal stand-in for Starlette's ``Request``.
+
+    The presentation endpoints read the incoming cookie / authorization header
+    off the HTTP request, so the fake only needs ``headers``, ``cookies`` and
+    ``state``.
+    """
+
+    def __init__(self, cookie_header: str = ""):
+        self.headers: dict[str, str] = {}
+        self.cookies: dict[str, str] = {}
+        self.state = SimpleNamespace()
+        if cookie_header:
+            self.headers["cookie"] = cookie_header
 
 
 def _run(coro):
@@ -179,6 +196,7 @@ def test_generate_presentation_sync_rejects_invalid_slide_count(fake_async_sessi
     with pytest.raises(HTTPException) as exc:
         _run(
             presentation_endpoint.generate_presentation_sync(
+                request_http=FakeRequest(),
                 request=request,
                 sql_session=fake_async_session,
             )

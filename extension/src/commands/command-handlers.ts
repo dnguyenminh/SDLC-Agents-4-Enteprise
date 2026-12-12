@@ -1,4 +1,5 @@
 import { getSetting } from "../config/settings-migration";
+import { getWorkspaceRoot } from "./workspace-root";
 /**
  * command-handlers — implementation of the non-LLM VS Code command handlers.
  * Extracted from CommandRegistrar (BR-18); registerCommands stays there and
@@ -8,8 +9,7 @@ import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs";
 import {
-  injectAll, injectSelective, safeUpdate, checkStatus,
-  getVersionReport
+  injectAll, injectSelective, safeUpdate
 } from "../injector";
 import { promptIndexAfterInject } from "../indexer";
 import { IServerManager } from "../types/server-types";
@@ -21,10 +21,9 @@ import { KiroTreeViewProvider } from "../sidebar/tree-view-provider";
 import { showUserError } from "../utils/panel-utils";
 import { writeJsonFile } from "../utils/mcp-config-file";
 
-export function getWorkspaceRoot(): string | undefined {
-  const folders = vscode.workspace.workspaceFolders;
-  return folders && folders.length > 0 ? folders[0].uri.fsPath : undefined;
-}
+// getWorkspaceRoot moved to ./workspace-root (BUG-SA4E-431 refactor: lets
+// lightweight handlers depend on it without this module's heavy import graph).
+export { getWorkspaceRoot } from "./workspace-root";
 
 export async function handleLogin(context: vscode.ExtensionContext, authManager?: AuthManager, treeProvider?: KiroTreeViewProvider): Promise<void> {
   if (!authManager) { vscode.window.showErrorMessage("Auth manager not initialized."); return; }
@@ -83,18 +82,6 @@ export async function handleUpdate(context: vscode.ExtensionContext): Promise<vo
   if (!root) { return; }
   const injected = await safeUpdate(root, context.extensionPath);
   if (injected.length > 0) { vscode.window.showInformationMessage(`✅ Updated ${injected.length} components`); }
-}
-
-export async function handleStatus(context: vscode.ExtensionContext): Promise<void> {
-  const root = getWorkspaceRoot();
-  if (!root) { return; }
-  const status = checkStatus(root);
-  const lines = Object.entries(status).map(([id, exists]) => `${exists ? "✅" : "❌"} ${id}`);
-  const action = await vscode.window.showInformationMessage(`SDLC Status:\n${lines.join("\n")}`, "Show File Versions", "Inject Missing", "Close");
-  if (action === "Show File Versions") {
-    const ch = vscode.window.createOutputChannel("SDLC File Versions"); ch.show();
-    ch.appendLine(getVersionReport(root, context.extensionPath));
-  } else if (action === "Inject Missing") { vscode.commands.executeCommand("sdlcAgents.injectSelective"); }
 }
 
 export async function handleOpenKbBrowser(mcpManager?: IServerManager): Promise<void> {

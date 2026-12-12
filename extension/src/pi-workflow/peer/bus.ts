@@ -6,15 +6,14 @@
  * zero-state rejection (I-7); deregister is the single cleanup point (I-8).
  */
 import { EventEmitter } from 'node:events';
-import { v4 as uuidv4 } from 'uuid';
 import { logger } from '../../logger.js';
-import { BLOCKING_TIMEOUT_MS, INBOUND_QUEUE_CAP, PEER_MESSAGE_MAX_CHARS } from './constants.js';
+import { BLOCKING_TIMEOUT_MS, PEER_MESSAGE_MAX_CHARS } from './constants.js';
 import { PEER_MESSAGES, peerError } from './errors.js';
 import { messageContainsForgedMarkers } from './envelope.js';
+import { assertQueueCapacity, createInboundEvent, createPeerTask } from './bus-send.js';
 import type { PeerRegistry } from './registry.js';
 import type {
   PeerError,
-  PeerInboundEvent,
   PeerRegistryEntry,
   PeerSessionGateway,
   PeerStatusResult,
@@ -23,6 +22,7 @@ import type {
   PeerToolApprovalHandler,
   SendResult,
 } from './types.js';
+import { teardownTabResources } from './tab-teardown.js';
 
 export interface PeerBusDeps {
   registry: PeerRegistry;
@@ -37,7 +37,7 @@ export interface PeerBusDeps {
 }
 
 export class PeerBus extends EventEmitter {
-  private readonly inboundQueues = new Map<string, string[]>();
+  readonly inboundQueues = new Map<string, string[]>();
   private readonly busyTabs = new Set<string>();
   private disposed = false;
 
@@ -65,11 +65,19 @@ export class PeerBus extends EventEmitter {
   }
 
   /** UC-2/UC-3: peer_send — Tick 1 atomic, delivery on the next tick (§5.3). */
-  async send(fromTabId: string, targetTabId: string, message: string, mode: PeerTaskMode, origin: 'agent' | 'user', images?: import('../session-host/types.js').TurnImage[]): Promise<SendResult> {
-    const task = this.beginSend(fromTabId, targetTabId, message, mode, origin, images);
-    logger.info('peer send accepted', { taskId: task.taskId, fromTabId, toTabId: targetTabId, mode });
+  async send(fromTabId: string, targetTabId: string, message: string, mode: PeerTaskMode, origin: 'agent' | 'user', images?: import('../session-host/types.js').TurnImage[], admit?: () => void, timeoutMs?: number, taskRef?: import('./bus-send.js').PeerTaskRef): Promise<SendResult> {
+    const task = this.beginSend(fromTabId, this.resolveTarget(targetTabId), message, mode, origin, images, admit, taskRef);
+    logger.info('peer send accepted', { taskId: task.taskId, fromTabId, toTabId: this.resolveTarget(targetTabId), mode });
     if (mode === 'async') return { taskId: task.taskId, state: 'queued' };
-    return this.deps.tasks.awaitTerminal(task.taskId, BLOCKING_TIMEOUT_MS);
+    return this.deps.tasks.awaitTerminal(task.taskId, timeoutMs ?? BLOCKING_TIMEOUT_MS);
+  }
+
+  /**
+   * SA4E-445 AA4 — resolve the target tab id (exact id OR unique >=8-char
+   * prefix — the coordinator only knows the short id shown in the prompt).
+   */
+  private resolveTarget(targetTabId: string): string {
+    return this.deps.registry.resolveTabId(targetTabId) ?? targetTabId;
   }
 
   /** BR-9: user message resets the guard chain of every pair the tab belongs to. */
@@ -77,20 +85,9 @@ export class PeerBus extends EventEmitter {
     this.deps.guards.resetPairsInvolving(tabId);
   }
 
-  /** I-8 single cleanup point: registry + queued tasks + threads + guards + host evict. */
+  /** I-8 single cleanup point (delegates to tab-teardown.ts). */
   handleTabClosed(tabId: string): void {
-    const workspaceRoot = this.deps.registry.getEntry(tabId)?.workspaceRoot;
-    this.deps.registry.deregister(tabId); // fires peer:deregistered AFTER Map.delete (I-3)
-    this.deps.tasks.cancelQueuedFor(tabId, (taskId) => peerError('PEER_009', PEER_MESSAGES.PEER_009(taskId)));
-    this.inboundQueues.delete(tabId);
-    this.deps.threads.dropThreadsInvolving(tabId);
-    this.deps.guards.releaseTab(tabId);
-    if (workspaceRoot) {
-      try {
-        this.deps.gateway.evictSessionHost(workspaceRoot, tabId);
-      } catch { /* host may not exist — nothing to evict */ }
-    }
-    logger.info('peer tab closed', { tabId });
+    teardownTabResources(this, tabId);
   }
 
   /** §6.5 teardown: reject all waiters, cancel queued tasks, clear all maps. */
@@ -105,43 +102,28 @@ export class PeerBus extends EventEmitter {
 
   // --- Tick 1 (§5.3) — NO await between check and commit (I-2, I-7) ---
 
-  private beginSend(fromTabId: string, targetTabId: string, message: string, mode: PeerTaskMode, origin: 'agent' | 'user', images?: import('../session-host/types.js').TurnImage[]): PeerTask {
+  private beginSend(fromTabId: string, targetTabId: string, message: string, mode: PeerTaskMode, origin: 'agent' | 'user', images?: import('../session-host/types.js').TurnImage[], admit?: () => void, taskRef?: import('./bus-send.js').PeerTaskRef): PeerTask {
     this.assertSendable(fromTabId, targetTabId, message);
+    admit?.(); // C3 receiver admission (sync, zero-state throw)
     const verdict = this.deps.guards.evaluate(fromTabId, targetTabId, origin);
     if (!verdict.pass) throw verdict.error; // PEER_004/005 — zero state (I-2)
     const queue = this.inboundQueues.get(targetTabId) ?? [];
-    if (queue.length >= INBOUND_QUEUE_CAP) {
-      throw peerError('PEER_005', PEER_MESSAGES.PEER_005_QUEUE(targetTabId, INBOUND_QUEUE_CAP), { tabId: targetTabId, cap: INBOUND_QUEUE_CAP });
-    }
+    assertQueueCapacity(queue, targetTabId);
     verdict.commit(); // guards commit only after every rejection point passed
-    const task: PeerTask = {
-      taskId: `t-${uuidv4()}`,
-      fromTabId,
-      toTabId: targetTabId,
-      message,
-      // SA4E-391 multimodal: forward the sender's turn images to the peer.
-      ...(images && images.length > 0 ? { images } : {}),
-      mode,
-      state: 'queued',
-      turnOrigin: 'peer',
-      createdAt: new Date().toISOString(),
-    };
+    const task = createPeerTask(fromTabId, targetTabId, message, mode, images, taskRef);
     this.deps.tasks.create(task);
     queue.push(task.taskId);
     this.inboundQueues.set(targetTabId, queue);
-    const sender = this.deps.registry.getEntry(fromTabId);
-    const event: PeerInboundEvent = {
-      tabId: targetTabId,
-      fromTabId,
-      taskId: task.taskId,
-      agentName: sender?.agentName ?? 'unknown',
-      // AC4: receiving-tab transcript preview — first line of the task,
-      // capped at 140 chars (the full prompt stays in the task/thread store).
-      preview: message.split('\n')[0]?.slice(0, 140) ?? '',
-    };
-    this.emit('peer:inbound', event);
+    this.emitInbound(fromTabId, targetTabId, task, message);
     setImmediate(() => void this.deps.dispatch(targetTabId)); // delivery exits the tick
     return task;
+  }
+
+  /** Emits the receiving-tab preview event of an accepted task. */
+  private emitInbound(fromTabId: string, targetTabId: string, task: PeerTask, message: string): void {
+    const sender = this.deps.registry.getEntry(fromTabId);
+    const event = createInboundEvent(fromTabId, targetTabId, task.taskId, message, sender?.agentName ?? 'unknown', task.taskKbId, task.uiPreview);
+    this.emit('peer:inbound', event);
   }
 
   /** Validation order (TDD §3.3): exists → not self → size ≤ MAX. Zero state. */
@@ -184,6 +166,7 @@ export class PeerBus extends EventEmitter {
     return this.busyTabs.has(tabId);
   }
 
+  queuedCount(tabId: string): number { return this.inboundQueues.get(tabId)?.length ?? 0; } // C3: queued tasks reserve the tab
   isDisposed(): boolean {
     return this.disposed;
   }

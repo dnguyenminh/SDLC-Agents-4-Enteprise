@@ -14,12 +14,22 @@ import {
 // ============================================================
 
 describe('Password Hashing', () => {
-  it('hashPassword returns salt:hash format', () => {
+  /**
+   * SA4E-445 / B4 — the stored format is now VERSIONED:
+   * `pbkdf2-sha512:<iterations>:<salt-hex>:<hash-hex>`.
+   * The iteration count is part of the value so the cost can be raised
+   * without invalidating the hashes that are already stored. The legacy
+   * 2-part `salt:hash` format is still VERIFIED (10 000 iterations) —
+   * see `password.b4.test.ts`.
+   */
+  it('hashPassword returns the versioned pbkdf2-sha512 format', () => {
     const hashed = hashPassword('testPassword123');
-    expect(hashed).toContain(':');
-    const [salt, hash] = hashed.split(':');
-    expect(salt.length).toBe(32);
-    expect(hash.length).toBe(128);
+    const parts = hashed.split(':');
+    expect(parts.length).toBe(4);
+    expect(parts[0]).toBe('pbkdf2-sha512');
+    expect(Number(parts[1])).toBeGreaterThanOrEqual(10000);
+    expect(parts[2]!.length).toBe(32);
+    expect(parts[3]!.length).toBe(128);
   });
 
   it('hashPassword produces different hashes for same password', () => {

@@ -15,7 +15,27 @@ import * as path from 'path';
 import { WrapperServer, WrapperServerDeps } from '../services/WrapperServer';
 import { Base64ProxyService } from '../services/Base64ProxyService';
 
-export const TMP_DIR = path.join(__dirname, '.tmp-wrapper-server');
+/** The extension root (the vitest cwd = the mocked workspace root). */
+const EXT_ROOT = path.resolve(__dirname, '..', '..');
+
+/**
+ * The temp root of the wrapper-server tests.
+ *
+ * SA4E-445 (round 6.2.1): the dir used to be SHARED by every suite that
+ * imports this helper (`extension/src/__tests__/.tmp-wrapper-server`) => 13
+ * test files created it in `beforeAll`/`beforeEach` and DELETED it in
+ * `afterEach`/`afterAll` => file A removed the dir while file B was still
+ * writing into it => ENOENT (`FS_ERROR: Failed to resolve parent dir`
+ * instead of `FS_ERROR: Failed to read file`).
+ * The root cause is the SHARED dir, so the fix mirrors the precedent of
+ * `backend-local-tools.fixtures.ts`:
+ *   - the dir lives in the EXTENSION ROOT (inside the workspace, because the
+ *     PathResolver only resolves paths INSIDE the workspace - `os.tmpdir()`
+ *     was tried and rejected) but OUTSIDE `src/` => the source tree stays clean;
+ *   - the name carries the pid => parallel vitest workers never share a root;
+ *   - `cleanTmpDir()` removes it (every suite that uses it calls it).
+ */
+export const TMP_DIR = path.join(EXT_ROOT, `.tmp-wrapper-server-${process.pid}`);
 
 /** Minimal mock for vscode.OutputChannel */
 export function createMockOutputChannel() {
@@ -52,6 +72,14 @@ export interface MockDeps extends WrapperServerDeps {
   restCallToolMock: { calls: Array<{ name: string; args: any }>; result: any };
 }
 
+/** The restCallTool stub: record the call args, return the canned result. */
+function recordRestCallTool(restCallToolMock: { calls: Array<{ name: string; args: any }>; result: any }) {
+  return async (name: string, args: Record<string, unknown>) => {
+    restCallToolMock.calls.push({ name, args });
+    return restCallToolMock.result;
+  };
+}
+
 /** Create WrapperServer with mocked deps */
 export function createTestServer(overrides?: Partial<MockDeps>): { server: WrapperServer; deps: MockDeps } {
   const restGetToolsMock = { tools: [...TOOL_SCHEMAS] };
@@ -64,10 +92,7 @@ export function createTestServer(overrides?: Partial<MockDeps>): { server: Wrapp
     outputChannel: createMockOutputChannel(),
     base64Proxy,
     restGetTools: async () => restGetToolsMock.tools,
-    restCallTool: async (name: string, args: Record<string, unknown>) => {
-      restCallToolMock.calls.push({ name, args });
-      return restCallToolMock.result;
-    },
+    restCallTool: recordRestCallTool(restCallToolMock),
     restGetToolsMock,
     restCallToolMock,
     ...overrides,

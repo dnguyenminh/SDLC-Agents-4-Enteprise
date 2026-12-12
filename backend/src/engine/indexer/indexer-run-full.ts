@@ -13,6 +13,8 @@ import { FileChecksumRepository } from '../../database/repositories/FileChecksum
 import { FileStatusRepository } from '../../database/repositories/FileStatusRepository.js';
 import { ScannedFile } from './file-scanner.js';
 import { logSfdxStats } from './sfdx-helper.js';
+import { pruneDeletedFiles } from './indexer-prune.js';
+import { buildSnapshotFromIndex } from '../pipeline/snapshot-index-bridge.js';
 import type pino from 'pino';
 
 export type EmitProgressFn = (
@@ -68,6 +70,10 @@ export async function runFullIndex(
     if (signal?.aborted) { ctx.emitProgress(projectId, 'cancelled', 0, 0); return; }
 
     ctx.logger.error(`[indexer] Found ${files.length} files to index`);
+    // SA4E-411: prune the files deleted from the workspace BEFORE the per-file
+    // status is initialized (else a deleted file keeps a PENDING row).
+    await pruneDeletedFiles(ctx.adapter, projectId, files, ctx.logger);
+    if (signal?.aborted) { ctx.emitProgress(projectId, 'cancelled', 0, 0); return; }
 
     // SA4E-449: Initialize per-file status to PENDING for all discovered files
     for (const file of files) {
@@ -87,6 +93,7 @@ export async function runFullIndex(
     await ctx.indexFiles(files, projectId, signal, userId, checksumService, storedChecksums, fileStatusRepo);
     if (signal?.aborted) { ctx.emitProgress(projectId, 'cancelled', 0, 0); return; }
     await ctx.runResolvePhases(projectId);
+    await publishSnapshotNonFatal(ctx, projectId, workspace, displayName);
     logSfdxStats(ctx.adapter, ctx.config, ctx.logger);
     // Awaited (was fire-and-forget): refresh last_seen at successful completion.
     await ctx.registerWorkspace(projectId, workspace, displayName);
@@ -95,5 +102,17 @@ export async function runFullIndex(
     ctx.logger.error('[indexer] Full index complete');
   } finally {
     ctx.indexing.delete(projectId);
+  }
+}
+
+/** SA4E-411 Gap #1: project F2 index into immutable V6 READY snapshot (non-fatal). */
+async function publishSnapshotNonFatal(
+  ctx: FullIndexCtx, projectId: string, workspace: string, displayName?: string,
+): Promise<void> {
+  try {
+    const snap = await buildSnapshotFromIndex(ctx.adapter, { projectId, workspace, displayName });
+    ctx.logger.info({ snapshotId: snap.snapshotId, status: snap.status, skipped: snap.skipped }, '[indexer] V6 snapshot published');
+  } catch (err) {
+    ctx.logger.warn({ err, projectId }, '[indexer] V6 snapshot bridge skipped (non-fatal)');
   }
 }

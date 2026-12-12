@@ -6,6 +6,7 @@ import { getSetting } from "../config/settings-migration";
 
 import * as vscode from "vscode";
 import { ChatPanelProvider } from "../chat-panel/chat-panel-provider";
+import type { ProgrammaticChatOptions, ProgrammaticChatResult } from "../chat-panel/chat-panel-provider/programmatic-chat";
 import { llmSecretKey, legacyLlmSecretKey } from "../config/llm-secret-keys";
 
 export function registerLlmCommands(
@@ -24,7 +25,27 @@ export function registerLlmCommands(
     vscode.commands.registerCommand("sdlcAgents.testLanguageModels", () => testLanguageModels()),
     vscode.commands.registerCommand("sdlcAgents.setLlmApiKey", () => handleSetLlmApiKey(context)),
     vscode.commands.registerCommand("sdlcAgents.clearLlmApiKey", () => handleClearLlmApiKey(context)),
+    vscode.commands.registerCommand(
+      "sdlcAgents.sendChatPrompt",
+      (text: string, optionsJson?: unknown) => handleSendChatPrompt(chatPanelProvider, text, optionsJson),
+    ),
+    vscode.commands.registerCommand("sdlcAgents.getChatDiagnostics", () => chatPanelProvider.getChatDiagnostics()),
   );
+}
+
+function parsePromptOptions(optionsJson?: unknown): ProgrammaticChatOptions | undefined {
+  if (!optionsJson) return undefined;
+  if (typeof optionsJson === "object") return optionsJson as ProgrammaticChatOptions;
+  if (typeof optionsJson !== "string") return undefined;
+  return JSON.parse(optionsJson) as ProgrammaticChatOptions;
+}
+
+function handleSendChatPrompt(
+  chatPanelProvider: ChatPanelProvider,
+  text: string,
+  optionsJson?: unknown,
+): Promise<ProgrammaticChatResult> {
+  return chatPanelProvider.submitProgrammaticPrompt(String(text ?? ""), parsePromptOptions(optionsJson));
 }
 
 async function testLanguageModels(): Promise<void> {

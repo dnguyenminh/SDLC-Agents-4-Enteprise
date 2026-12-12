@@ -1,0 +1,96 @@
+----------------------Compaction· 170.8K in · 5.5K out----------------------
+Objective
+- Port repo microsoft/TokenEconomizer sang TypeScript/NodeJS (KHÔNG Python) + tích hợp vào extension SDLC Chat; ticket SA4E-445 — phần port đã xong từ lâu.
+- Đợt hiện tại: đọc documents/SA4E-445/UAT-FOLLOWUP-FIX-BLUEPRINT-2026-11-29.md và thực thi toàn bộ 6 giải pháp U1..U6 theo checklist cuối file, viết unit test mới trong sa4e-445-uat-followup.test.ts, rồi chạy tsc + vitest để verify.
+Requirements
+- TypeScript/NodeJS, KHÔNG Python cho phần port; ticket SA4E-445; mọi thay đổi code uncommitted (HEAD ebfda683).
+- Chuẩn repo: ≤200 dòng/file, ≤20 dòng/hàm cho PRODUCTION code; tách file (KHÔNG nới chuẩn); SOLID; tiếng Việt (user) / English (code).
+- Blueprint: No workaround — sửa đúng root cause; KHÔNG git stash/checkout/reset; KHÔNG xoá/skip test cũ; No Test Downgrade — unit test revert-proof cho cả U1..U6.
+- Verify bắt buộc: cd extension && npx tsc -p ./ --noEmit · cd extension && npx vitest run src/pi-workflow (blueprint yêu cầu đúng 2 lệnh này).
+- Báo cáo 1 lần cuối, đầy đủ; mọi claim có bằng chứng thật; nếu sai phải tự sửa + ghi minh bạch.
+- Role-boundary: SM sở hữu STATUS.json + RUN-LOG.md → delegate sm-agent; security-agent CHỈ report, KHÔNG fix code.
+Decisions
+- Loop-constraints: security-agent đã viết SECURITY-REPORT.md 3 lần ⇒ KHÔNG launch re-review #4.
+- Framing "pre-existing" → "đã tìm ra root cause → đã sửa" (RC-1/RC-2 + FastAPI A–F + node:test NT-1…NT-4 + 3 bug production P-1…P-3).
+- VSIX không chứa backend ⇒ Phần B (B1–B6) KHÔNG đo được bằng run UAT này — phải verify riêng khi deploy backend.
+- Sửa nhận xét sai: user bác bỏ framing "LLM chết → coordinator kẹt". Đo thật: llama-server PID 34404 chạy liên tục từ 25/11, port 1234 LISTENING, HTTP 200 lúc 17:00Z, transcript có message 16:47:05.155Z ⇒ LLM không chết; nguyên nhân thật = approval gate của extension (L8).
+- Root cause L8 đã chốt (4 mắt xích): READ_ONLY_PEER_TOOLS thiếu read · PEER_APPROVAL_TIMEOUT_MS = 0 · worker tự sinh bypass gate (opts.isPeerWorker) còn coordinator thì không · coordinator không watchdog + working:false không có try/finally.
+- KB server tái sử dụng ID ⇒ gộp 1 entry chứa cả 3 bài học (id=621037).
+- Xoá chat history: xoá chat-state.json + 14 transcript .pi/sessions/*.jsonl; giữ per-tab working memory, .pi/sessions-backup-*, .pi/economizer, .pi/mcp.json. Backup tại C:\Users\ASUS\AppData\Local\Temp\opencode\chat-history-backup-20261128-220022\.
+- UAT monitoring: dùng lại bộ script UAT sẵn có trong temp; monitor tự viết uat-watch-2811e.cjs (ngưỡng idle 5′).
+- U5 refinement (tự quyết, khác blueprint một chút): effectiveScope(scope, title, task?, role?) — fallback title.trim() CHỈ khi title khác role; title chỉ là role (vd dev-agent) ⇒ trả '' để hai worker cùng role khác task không bị chặn nhầm DUPLICATE_SCOPE. Lý do: test cũ blocking-spawn-timeout.test.ts (2 spawn cùng title mặc định dev-agent) fail với skipped thay vì running nếu dùng fallback title vô điều kiện.
+Work State
+Completed
+- Toàn bộ A1..A9 + B1..B6 (§17 FIX-REPORT) + RC-1/RC-2 + FastAPI A–F + NT-1…NT-4 + P-1…P-3 — hoàn tất, đã verify (trước đợt này).
+- Tách file trước đó: peer/agent-runs.ts 204→41+181 · dynamic-tool-budget.ts · turn-executor-run.ts.
+- Test cũ: worker-evidence-recording.test.ts (6 test) + agent-runs.test.ts (+1). Tổng đợt trước: 7 file test MỚI / 58 test.
+- VERIFY đợt trước (đo thật): extension tsc exit 0 · vitest run src/pi-workflow 207 file / 1.634 test / 0 failed · vitest run src 620 file / 4.911 pass | 2 skip · backend tsc exit 0 · backend vitest 4.482 pass | 22 skip · npm run test:node 160 pass · size gate 64/65 OK (residual rag.ts).
+- Tài liệu: FIX-REPORT.md §17.12 · ISSUE.md Phần R.9 · STATUS.json phase blueprint_unified_fix_a1_b6_reviewer_bugs_patched · RUN-LOG.md #108.
+- KB: 1 entry gộp id=621037, verify bằng mem_search.
+- Build + deploy: npm run package:prod ⇒ extension/sdlc-agents-4-enterprise-1.55.21.vsix (691 files, 9.34 MB); kiro --install-extension ... --force exit 0; bundle cài SHA-256 DDAF0B8DC8C5EEDAEC9A0915C370C71A8AC61E2C29E28DB868CD5867C049E0CB khớp byte-for-byte với repo build.
+- Run UAT tối 28/11 đã kết thúc (16:52:07Z). Số liệu cuối:
+- 10 tab (1 coordinator 14f89969 + 9 worker), 1.576 message, 992 tool call, telemetry fail 71 + hidden fail 42 = adjusted fail 113; tool duration 2.428,9 s; max single tool 1.230.080 ms; wall-clock 6.064 s.
+- Citation OK-ratio 96,9 % (617 OK / 637; FILE_MISSING 16, WEAK_LINE 4) — tốt nhất 3 kỳ.
+- Markers: DUPLICATE_SCOPE 1 · DEATH 1 · STILL_RUNNING 5 · CIRCUIT_BREAKER 5 · LATE_RESULT 1 · BUDGET_EXHAUSTED 3 · CONTEXT_OVERFLOW 1 (chỉ là literal trong source ⇒ 0 thật).
+- peer_spawn_parallel 1 lần blocking 1.230.080 ms (20,5′); worker_findings_recall 5 lần / 89,0 s (1 lần lỗi PEER_010 maxChars); peer_wait 1 lần / 0,007 s (trả PEER_008).
+- 5 worker có marker FINDINGS: (0/3/5/3/2) ⇒ 13 finding được khai; 4/9 worker reply chỉ có narration.
+- filesCovered > 0 cho 8/8 worker (5/12/16/21/27/32/13/10) — A6 đạt (baseline 2/8).
+- Finding cuối tới user: msg233 len 2.193 — CÓ nhưng HỎNG: cắt cụt tại token function requireMMMMMMM, không đóng code-fence; 2 finding top gắn "CÓ THẬT" nhưng trích backend/src/modules/code-intel/rag.ts:389 và extension/src/webview/OpenEditor.tsx:87 — cả hai FILE_MISSING (file thật: backend/src/routes/rag.ts, e2e/src/screenplay/tasks/OpenEditor.ts).
+- Kiểm chứng từng finding trên source thật: dev-agent 4/5 BỊA; qa-agent 1/3 đúng (#2 đúng, #1 sai file, #3 sai file); qa verify bắt đúng 2/3 nhưng false-negative (bỏ sót vacuous thật ở tasks.test.ts:119) + sai số dòng; wave-3 1/2 GIẢ (security-headers.ts có tồn tại 37 dòng); security-agent FINDINGS: 0 hợp lệ.
+- Phân loại lại read fail: 41 fail = 28 ENOENT thật + 8 lỗi GIẢ (file chứa literal ENOENT) + 2 guard notice + 3 Offset N is beyond end of file.
+- ĐÃ VIẾT XONG documents/SA4E-445/UAT-RUN-REPORT-2026-11-28.md (~10 mục: verdict 11 hạng mục Q1–Q11 · KPI 3 kỳ · bảng 13 finding + 4 narration với verdict TRUE/FALSE/PARTIAL · phân tích msg233 · 9 root cause L1–L9 · ưu tiên fix · phụ lục + lệnh tái lập · mục mở).
+- Đã đọc xong blueprint UAT-FOLLOWUP-FIX-BLUEPRINT-2026-11-29.md (266 dòng, 6 giải pháp U1–U6 + checklist).
+- Đã sửa xong code U1–U6 (chi tiết ở dưới); extension tsc -p ./ --noEmit exit 0 sau khi sửa.
+Active
+- Viết extension/src/pi-workflow/__tests__/sa4e-445-uat-followup.test.ts cover đủ 6 giải pháp theo checklist (chưa tạo file).
+- Chạy lại npx vitest run src/pi-workflow sau khi sửa effectiveScope để xác nhận test cũ blocking-spawn-timeout.test.ts pass trở lại và không còn regression khác.
+Blocked
+- Residual: R-1 openai_spec.json thiếu 8 optional field · R-2 env Python drift · R-3 upstream mode export · R-4 simple_auth.py 370 dòng · R-6 fastmcp API drift · R-7 rag.ts 34 dòng pre-existing · 7 hàm >20 dòng y hệt HEAD.
+- SECURITY-REPORT.md L-4/E-6 còn nội dung lỗi thời ⇒ KHÔNG tự sửa (thuộc security-agent), correction ở FIX-REPORT §15.8 + ISSUE.md Phần 4 M + STATUS.json.
+- mem_ingest_file bị chặn PATH_REJECTED_OUTSIDE_ALLOWLIST (workspace root server = …\backend).
+- KB server tái sử dụng ID ⇒ ingest nhiều entry cùng lúc sẽ đè nhau.
+- Chưa cập nhật STATUS.json / RUN-LOG.md cho đợt UAT + đợt U1–U6 (phải delegate sm-agent).
+Next Move
+1. Tạo extension/src/pi-workflow/__tests__/sa4e-445-uat-followup.test.ts với các test revert-proof:
+- U1: settleRunningWorker → finishWorkerRun khi fulfilled / killWorkerRun khi rejected; settleRunningWorkers song song (spy awaitTerminal đếm maxConcurrent = 2); peer_wait/peer_status fallback archivedStatusOf khi task đã bị xoá khỏi PeerTaskManager.
+- U2: promptOf không chèn [PLANNING NUDGE] khi historyTokens > 0, khi getAgentRuns().list({parentTabId}) có run, hoặc turnOriginTag === 'peer'; vẫn chèn khi first-turn large task.
+- U3: READ_ONLY_PEER_TOOLS chứa read, read_code_block, ls, find, grep, code_search, mem_search, worker_findings_recall, peer_agents, peer_wait; collector GAP (narration-only reply) KHÔNG gọi bus.send.
+- U4: EnoentFeedback.afterRead không đánh dấu miss khi read thành công file chứa literal ENOENT (2 lần đọc + guardRead không block); read_code_block JSON FILE_NOT_FOUND + [REAL LISTING] → isError: true.
+- U5: resolveAgentPersona('security-audit', tmpWs) → persona security-agent; claimWorkerScope/claimSingleScope suy diễn scope từ title/task.
+- U6: sanitizeReport hạ cấp CÓ THẬT + CONFIRMED khi trích file không tồn tại (backend/src/modules/code-intel/rag.ts:389, extension/src/webview/OpenEditor.tsx:87), gắn [SYSTEM-CHECK UNVERIFIED — file not found: …], hạ cấp cả heading cha.
+2. Chạy cd extension && npx tsc -p ./ --noEmit + npx vitest run src/pi-workflow; sửa tới khi 0 fail, không nới test.
+3. Ingest bài học vào KB (mem_ingest, 1 entry, type=LESSON_LEARNED, source=SA4E-445).
+4. Delegate sm-agent cập nhật documents/SA4E-445/STATUS.json + RUN-LOG.md cho đợt UAT + đợt U1–U6.
+5. Báo user 1 lần cuối: kết quả U1–U6, số test mới, verify output, danh sách file đã sửa.
+Relevant Files
+- documents/SA4E-445/UAT-FOLLOWUP-FIX-BLUEPRINT-2026-11-29.md: spec U1–U6 + checklist verify (nguồn yêu cầu hiện tại).
+- extension/src/pi-workflow/peer/delegation-settle.ts: U1 — đã sửa (finishWorkerRun/killWorkerRun + Promise.all).
+- extension/src/pi-workflow/peer/peer-task-id.ts: U1 — đã sửa (findRunByTaskOrTab, archivedStatusOf).
+- extension/src/pi-workflow/peer/peer-tools-wait.ts + peer-tools-status.ts: U1 — đã sửa fallback archivedStatusOf.
+- extension/src/pi-workflow/peer/constants.ts: U1 — POST_TERMINAL_RETENTION_MS = 30 * 60_000.
+- extension/src/pi-workflow/session-host/turn-executor-run.ts: U2 (promptOf exported, shouldNudge, hasDelegatedRuns) + U6 (visibleTextOf sanitize + chunkedTurn).
+- extension/src/pi-workflow/session-host/turn-executor-state.ts: U2 — thêm tabId vào TurnState.
+- extension/src/pi-workflow/session-host/turn-report-sanitize.ts: U6 — module MỚI sanitizeVisibleReport.
+- extension/src/pi-workflow/peer/approval-read-only-tools.ts: U3 — đã mở rộng lên 19 tool read-only.
+- extension/src/pi-workflow/peer/expired-worker-collector.ts: U3 — GAP chỉ emitProgress, không bus.send.
+- extension/src/pi-workflow/session-host/tool-feedback-enoent.ts: U4 — isEnoentResult + afterRead trả isError: true cho [REAL LISTING].
+- extension/src/pi-workflow/peer/agent-persona.ts: U5 — normalizeRoleAlias + personaFileOf.
+- extension/src/pi-workflow/peer/spawn-claim.ts: U5 — effectiveScope + claimResult (đã sửa để title==role ⇒ scope rỗng).
+- extension/src/pi-workflow/peer/report-sanitize.ts + report-verdict-marker.ts (MỚI) + report-missing-files.ts (MỚI): U6 — VI marker + pass citation.
+- extension/src/pi-workflow/peer/__tests__/blocking-spawn-timeout.test.ts: test cũ từng fail expected 'skipped' to be 'running'; đã sửa nguyên nhân ở effectiveScope, cần chạy lại xác nhận.
+Important Context
+- MCP code-intel chạy ở http://127.0.0.1:9183/mcp (tools: mem_search, mem_ingest, mem_ingest_file, code_search, find_tools, execute_dynamic_tool, design_gate_run…). mem_get không có.
+- Node 26 trên Windows: execFileSync('npm',...) → ENOENT ⇒ dùng command string + shell:true; edit tool hay fail match Unicode tiếng Việt ⇒ dùng anchor ASCII-only.
+- Shell scanner chặn payload dài nhúng trong command ⇒ ghi nội dung ra file rồi đọc bằng Get-Content/[System.IO.File]::ReadAllText.
+- kiro CLI: C:\Users\ASUS\AppData\Local\Programs\Kiro\bin\kiro.cmd (antigravity/cursor CLI không có). Extension cài ở C:\Users\ASUS\.kiro\extensions\.
+- Git state: 0 staged, HEAD ebfda683750dd7651375906a2b2473e3f573298e, git status --porcelain ~1.100 dòng; KHÔNG git add/commit/stash/reset/checkout; WIP có sẵn phải giữ nguyên.
+- Bundle cũ 87EB99627E41B4D79BAEE1E10DA30F57D443B39BF52E7B15471E7B480F0805B1; bundle mới đã deploy DDAF0B8DC8C5EEDAEC9A0915C370C71A8AC61E2C29E28DB868CD5867C049E0CB.
+- LLM = LM Studio local http://localhost:1234/v1, sdlcAgents.llm.model = qwen-vl; worker thực tế chạy qwen-text (Ornith-1.5-9B-GGUF); provider ép nCtx = 16384.
+- LLM hạ tầng: llama-server PID 34404 (start 25/11 16:37) giữ port 1234; PID 69628 llama-server start 28/11 13:30 (port khác). Script ping: C:\Users\ASUS\AppData\Local\Temp\opencode\llm-ping.cjs.
+- Helper scripts trong C:\Users\ASUS\AppData\Local\Temp\opencode\: tabs-report.cjs, dump-tab.cjs, dump-msg.cjs, dump-replies.cjs, dump-all-replies.cjs, check-read-tool.cjs, check-read-offset.cjs, check-read-falsepos.cjs, dump-msg233.cjs, llm-ping.cjs, uat-watch-2811e.cjs (+ 4 file output uat-watch-2811e-*.txt).
+- Transcript coordinator: .pi/sessions/2026-11-28T15-06-01-591Z_01a222b1-19f7-71c1-b721-3004488405ba.jsonl (217 dòng; đuôi = toolCall 1IfoTuCx1dwaKedU3mA6q5Xzlc83dbyH không toolResult). Transcript worker wave-5: 2026-11-28T16-20-34-561Z_01a222f5-5a7d-71c1-b721-30179869bc80.jsonl.
+- 9 peer-reply đầy đủ: C:\Users\ASUS\AppData\Local\Temp\opencode\replies\*.txt.
+- Log bằng chứng approval: C:\Users\ASUS\AppData\Roaming\Kiro\logs\20261126T211133\window1\exthost\output_logging_20261128T220438\3-SDLC Agents Debug.log (chat:toolApproval 16:46:56.600, đóng băng saveChatState sau 16:47:05.720).
+- uat-watch-2811e-uat-analyzer.txt (markers/KPI), -adjusted-fail.txt (113 fail, 42 hidden), -finding-quality.txt (637 cite / 96,9 %), -worker-ledger.txt (8 worker, duplicateScopes 4×scope rỗng).
+- extension/tsconfig.json exclude src/**/__tests__ ⇒ tsc không check test; test chạy qua vitest transform.
+- Kết quả chạy npx vitest run src/pi-workflow sau khi sửa U1–U6 (trước khi fix effectiveScope): 206 passed / 1 failed — chỉ blocking-spawn-timeout.test.ts fail expected 'skipped' to be 'running'; nguyên nhân = effectiveScope fallback title 'dev-agent' trùng role ⇒ đã sửa; chưa chạy lại toàn bộ.

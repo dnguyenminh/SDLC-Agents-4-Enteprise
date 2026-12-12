@@ -67,15 +67,16 @@ describe('SA4E-421 batch eviction at 75% budget', () => {
   });
 
   it('exempts scratchpad-referenced evidence IDs (AC)', () => {
-    const messages = [msg('ch1', 2000, 9), msg('other', 2000, 9)];
+    // The scratchpad names EVIDENCE ids; the message carries them via evidenceIds (TA-REVIEW-B 421#5).
+    const messages = [msg('call-1', 2000, 9, { evidenceIds: ['ch1'] }), msg('other', 2000, 9)];
     const r = batchEvict(messages, {
       tokenBudget: 800,
       exemptEvidenceIds: new Set(['ch1']),
     });
-    expect(r.exemptedToolCallIds).toContain('ch1');
-    expect(r.evictedToolCallIds).not.toContain('ch1'); // referenced by scratchpad → kept
+    expect(r.exemptedToolCallIds).toContain('call-1');
+    expect(r.evictedToolCallIds).not.toContain('call-1'); // referenced by scratchpad → kept
     expect(r.evictedToolCallIds).toContain('other');
-    const kept = r.messages.find((m) => m.toolCallId === 'ch1')!;
+    const kept = r.messages.find((m) => m.toolCallId === 'call-1')!;
     expect(kept.evicted).toBeUndefined();
   });
 
@@ -88,15 +89,11 @@ describe('SA4E-421 batch eviction at 75% budget', () => {
 
   it('referenced-in-last-thought gets −1000 credit (evicted later than unreferenced peer)', () => {
     const messages = [msg('hot', 800, 3, { referencedInLastThought: true }), msg('cold', 800, 3), msg('tiny', 8, 0)];
-    // beyond-75% only slightly: budget 900 → threshold 675; evict until ≤630
-    const r = batchEvict(messages, { tokenBudget: 900 });
-    // cold (score 800) evicted before hot (score -200)
-    const coldIdx = r.evictedToolCallIds.indexOf('cold');
-    if (r.evictedToolCallIds.includes('hot')) {
-      expect(coldIdx).toBeLessThan(r.evictedToolCallIds.indexOf('hot'));
-    }
+    // total 402 tok > 375 (75% of 500): exactly the highest-score message must go
+    const r = batchEvict(messages, { tokenBudget: 500 });
+    expect(r.evictedToolCallIds).toEqual(['cold']); // score 800 vs hot −200: unconditional assertion
+    expect(r.messages.find((m) => m.toolCallId === 'hot')?.evicted).toBeUndefined();
   });
-
   it('all-exempt history: nothing evictable, tokens unchanged', () => {
     const messages = [msg('a', 2000, 9, { inUse: true }), msg('b', 2000, 9, { inUse: true })];
     const r = batchEvict(messages, { tokenBudget: 500 });

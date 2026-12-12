@@ -10,7 +10,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import * as path from 'path';
 import * as fs from 'fs';
+import { fileURLToPath } from 'url';
 import SalesforceMetaParser from '../salesforce-meta-parser.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const FIXTURES_DIR = path.resolve(__dirname, 'fixtures/salesforce-meta');
 

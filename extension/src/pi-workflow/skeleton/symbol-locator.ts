@@ -10,8 +10,18 @@ import { parseSearchText, dedupeCandidates } from '../../pi-agent/context-retrie
 import type { McpCaller } from '../../pi-agent/context-retrieval/search-provider.js';
 import type { RetrievalConfig, SearchCandidate } from '../../pi-agent/context-retrieval/types.js';
 import { DEFAULT_RETRIEVAL_CONFIG } from '../../pi-agent/context-retrieval/types.js';
+import { z } from 'zod';
 import { logger } from '../../logger.js';
 import type { FallbackFile, LocateResponse } from './skeleton-types.js';
+
+/** Result of a single-file indexed-hash lookup (SA4E-445 read_code_block freshness). */
+/** code_file_meta reply (validated - McpBridge returns untrusted JSON text). */
+export const FileMetaResultSchema = z.object({
+  found: z.boolean(),
+  content_hash: z.string().nullable(),
+  line_count: z.number().nullable(),
+});
+export type FileMetaResult = z.infer<typeof FileMetaResultSchema>;
 
 /** DI port (TDD §4.6) — consumed by ReadMethodTool and SkeletonProvider. */
 export interface SymbolLocator {
@@ -23,6 +33,8 @@ export interface SymbolLocator {
   fetchSymbolCorpus(): Promise<SearchCandidate[]>;
   /** code_index_status {reindex:true} delegate — true on success. */
   reindex(): Promise<boolean>;
+  /** SA4E-445: code_file_meta — latest indexed content_hash + line_count (null on failure). */
+  fileMeta(filePath: string): Promise<FileMetaResult | null>;
 }
 
 /** Name-prefix buckets for the batched corpus query (TDD Q1). */
@@ -96,6 +108,21 @@ export class McpSymbolLocator implements SymbolLocator {
     } catch (err) {
       logger.warn('PI_SKELETON_REINDEX_DELEGATE_FAILED', { error: (err as Error).message });
       return false;
+    }
+  }
+
+  /** SA4E-445: latest indexed content_hash + line_count (null on any failure). */
+  async fileMeta(filePath: string): Promise<FileMetaResult | null> {
+    try {
+      const text = await this.callWithRetry('code_file_meta', { file_path: filePath });
+      // Validate: an unexpected shape is "unknown" (null), never "not indexed".
+      const parsed = FileMetaResultSchema.safeParse(JSON.parse(text));
+      if (parsed.success) return parsed.data;
+      logger.warn('PI_FILE_META_INVALID', { filePath, error: parsed.error.message });
+      return null;
+    } catch (err) {
+      logger.warn('PI_FILE_META_FAILED', { filePath, error: (err as Error).message });
+      return null;
     }
   }
 

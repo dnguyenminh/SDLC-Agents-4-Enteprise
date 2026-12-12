@@ -1,0 +1,15 @@
+{
+  "id": "S6",
+  "name": "tab sai",
+  "exitCode": 1,
+  "stderrMode": "error1",
+  "stderrContains": [
+    "ERROR: Không thấy session dir"
+  ],
+  "stdoutContains": [],
+  "fieldValues": {},
+  "basenameValues": {},
+  "goldenCompare": false,
+  "goldenFile": null,
+  "outFileCreated": false
+}

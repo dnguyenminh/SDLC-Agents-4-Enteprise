@@ -80,6 +80,7 @@ export class SettingsMessageHandler {
       case "testBackendConnection": await this.backend.testBackend(msg.url); return true;
       case "setMcpServerPort": await this.backend.setMcpPort(msg.port); return true;
       case "setEnableMcpServer": await this.backend.setEnableMcp(msg.enabled); return true;
+      case "setPeerMaxDepth": await this.backend.setPeerMaxDepth(msg.depth); return true;
       case "restartMcpServer": await this.backend.restartMcpServer(); return true;
       default: return false;
     }

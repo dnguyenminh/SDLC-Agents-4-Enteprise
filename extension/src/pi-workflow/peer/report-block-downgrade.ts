@@ -1,0 +1,83 @@
+/**
+ * SA4E-445 — the BLOCK-level downgrade pass of the report sanitizer.
+ *
+ * A report is a tree of markdown blocks (heading → next heading/rule). This
+ * module owns the block boundary math and the two marker downgrades:
+ *   1. downgradeBlock — rewrite every verdict marker of one block;
+ *   2. downgradeAncestors — rewrite the verdict-carrying headings ABOVE it.
+ *
+ * SA4E-450 — the MISSING-FILE pass (the note + the fabricated-row removal)
+ * moved to `report-missing-citations-pass.ts` (one concern per file); the
+ * shared constants stay here because every pass imports them.
+ *
+ * Re-exports from the citation submodule for backward compatibility.
+ */
+import { downgradeLine, hasVerdictMarker } from './report-verdict-marker.js';
+
+// Re-exports from citation submodule for backward compatibility
+export { citedFilesNotInLedger } from './citation/report-citation-parse.js';
+export { downgradeUnreadCitations } from './citation/report-citation-ledger.js';
+export { reportFilesNotInLedger } from './citation/report-citation-ledger.js';
+
+  /**
+ * A block boundary: a markdown heading or a horizontal rule. Everything from a
+ * marker line up to the next boundary belongs to the SAME finding.
+   */
+const BLOCK_BOUNDARY = /^\s*(?:#{1,6}\s|---+|\*\*\*+|___+)/;
+
+/** Index of the line that ends the block starting at `from` (exclusive). */
+export function blockEnd(lines: readonly string[], from: number): number {
+  let end = from + 1;
+  while (end < lines.length && !BLOCK_BOUNDARY.test(lines[end]!)) end++;
+  return end;
+}
+
+/** Index of the line that STARTS the block containing `from`. */
+export function blockStart(lines: readonly string[], from: number): number {
+  let start = from;
+  while (start > 0 && !BLOCK_BOUNDARY.test(lines[start]!)) start--;
+  return start;
+}
+
+/** Indices of the ancestor headings (above `from`) that carry a verdict marker. */
+function ancestorVerdicts(lines: readonly string[], from: number): number[] {
+  const out: number[] = [];
+  let level = 7;
+  for (let j = from - 1; j >= 0; j--) {
+    const h = /^(#{1,6})\s/.exec(lines[j]!);
+    if (!h) continue;
+    const lvl = h[1]!.length;
+    if (lvl >= level) continue; // a sibling / deeper heading is not an ancestor
+    level = lvl;
+    if (hasVerdictMarker(lines[j]!)) out.push(j);
+  }
+  return out;
+}
+
+/** Downgrade every verdict marker of the block; returns how many were changed. */
+export function downgradeBlock(out: string[], from: number, end: number, reason?: string): number {
+  if (!reason) return 0;
+  let downgraded = 0;
+  for (let j = from; j < end; j++) {
+    if (!hasVerdictMarker(out[j]!)) continue;
+    out[j] = downgradeLine(out[j]!, reason);
+    downgraded++;
+  }
+  return downgraded;
+}
+
+/** Downgrade the verdict-carrying ANCESTOR headings of one block. */
+export function downgradeAncestors(lines: readonly string[], out: string[], start: number, reason: string): number {
+  let downgraded = 0;
+  for (const j of ancestorVerdicts(lines, start)) {
+    if (!hasVerdictMarker(out[j]!)) continue;
+    out[j] = downgradeLine(out[j]!, reason);
+    downgraded++;
+  }
+  return downgraded;
+}
+
+/** A line that explicitly DENIES the file exists (a negative finding, not a fabrication). */
+export const DENIAL_RE = /\b(?:REFUTED|does not exist|not exist|không tồn tại|failed\s+ENOENT|ENOENT|did not read|could not (?:open|read)|not accessible|OUT_OF_SCOPE)\b/i;
+/** SA4E-445 X4: a line already carrying a system note (idempotency). */
+export const ALREADY_NOTED_RE = /\[SYSTEM-CHECK\s*[:]?\s*(?:UNVERIFIED|REMOVED|not read this session)\b/i;

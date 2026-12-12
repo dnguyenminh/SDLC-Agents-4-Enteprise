@@ -8,7 +8,7 @@
 
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, parser, grammarAvailable } from './java-parser.fixtures.js';
+import { setup, parser, grammarAvailable, parseFixture } from './java-parser.fixtures.js';
 import { registerAnnotationsCases } from './java-parser.annotations.cases.js';
 
 describe('JavaParser', () => {

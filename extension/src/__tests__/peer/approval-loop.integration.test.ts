@@ -103,8 +103,8 @@ describe('SA4E-369 S-02 — peer approval loop reaches a human (acceptance 2)', 
     expect(status.error?.code).toBe('PEER_003'); // terminal, curated — no internals
   });
 
-  // STC: TC-603 — timeout variant: fail-closed, bounded wall-clock.
-  it('AC-S02c: no human answer → gate TIMEOUT auto-deny (fail-closed, bounded)', async () => {
+  // Explicit-timeout gates (not the peer runtime gate) still fail closed.
+  it('AC-S02c: a gate built WITH an explicit timeout still auto-denies (fail-closed, bounded)', async () => {
     const gate = new ToolApprovalGate({ timeoutMs: 60 }); // real gate, real timer — bounded to 60ms
     const runTiny = toolCallHandler({ current: 'peer' }, createPeerTurnApprovalHandler(gate));
     const started = Date.now();
@@ -113,9 +113,9 @@ describe('SA4E-369 S-02 — peer approval loop reaches a human (acceptance 2)', 
     expect(Date.now() - started).toBeGreaterThanOrEqual(55); // the wall-clock bound WORKS
   });
 
-  // S-02 (d): the 120s silent stall is now a bounded 30s window.
-  it('AC-S02d: production gate constants — 30s window (was 120s silent stall)', () => {
-    expect(PEER_APPROVAL_TIMEOUT_MS).toBe(30_000);
+  // B3 (user decision): the peer gate never auto-rejects.
+  it('AC-S02d: production gate constants — no timeout (waits for the user)', () => {
+    expect(PEER_APPROVAL_TIMEOUT_MS).toBe(0);
     // The runtime-owned gate exists and resolves through the bridge session.
     const gate = getPeerApprovalGate();
     expect(gate).toBeInstanceOf(ToolApprovalGate);

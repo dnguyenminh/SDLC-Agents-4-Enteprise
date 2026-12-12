@@ -7,7 +7,10 @@
 import { Parser, Language } from 'web-tree-sitter';
 import * as fs from 'fs';
 import * as path from 'path';
+import { fileURLToPath } from 'url';
 import GoParser from '../go-parser.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const FIXTURES_DIR = path.resolve(__dirname, 'fixtures');
 

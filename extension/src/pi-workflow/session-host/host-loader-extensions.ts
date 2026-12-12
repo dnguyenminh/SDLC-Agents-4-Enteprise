@@ -1,0 +1,71 @@
+/** Extension-factory assembly for the session resource loader. */
+import {
+  createSessionEvictionExtension, memSafeThresholdTokens, resolveEffectiveHistoryBudget,
+} from './session-eviction-hook.js';
+import { createToolFeedbackExtension } from './tool-feedback-extension.js';
+import { getAgentRuns } from '../peer/agent-runs.js';
+import { DEFAULT_TOOL_CALL_BUDGET, estimateStringTokens } from './dynamic-tool-budget.js';
+import { createSmallContextPayloadExtension, SMALL_PAYLOAD_CONTEXT_LIMIT } from './payload-max-tokens-floor.js';
+import { createCostLedgerExtension } from '../economizer/cost-ledger-extension.js';
+import { createLoopJudgeExtension } from '../economizer/loop-judge-extension.js';
+import { createManualExtension } from '../economizer/manual-extension.js';
+import { createToolEvidenceExtension } from '../economizer/tool-evidence-extension.js';
+import { createJudgeRunner, safeJudgeRunner } from '../economizer/judge-runner.js';
+import type { HostResourceLoaderParams } from './host-resources.js';
+
+function buildEconomizerExtensions(p: HostResourceLoaderParams): unknown[] {
+  const workspaceRoot = p.opts.workspaceRoot, sessionId = p.opts.tabId || 'session';
+  const role = p.opts.role || 'unknown';
+  const judgeRunner = safeJudgeRunner(createJudgeRunner(p.judgeModels, p.judgeModel as never));
+  return [
+    createCostLedgerExtension({ workspaceRoot, sessionId, role }),
+    createLoopJudgeExtension({ workspaceRoot, sessionId, role, judgeRunner, maxTurns: DEFAULT_TOOL_CALL_BUDGET }),
+    createManualExtension({ workspaceRoot, role }), createToolEvidenceExtension({ workspaceRoot, role }),
+  ];
+}
+
+function estimatedStaticTokensOf(p: HostResourceLoaderParams, preamble?: string): number | undefined {
+  if (p.opts.isPeerWorker !== true) return undefined;
+  return estimateStringTokens(`${preamble ?? ''}\n${p.workspacePrompt}`) + (p.toolSchemaTokens ?? 0);
+}
+
+function payloadExtensions(p: HostResourceLoaderParams): unknown[] {
+  if (p.budget.nCtx > SMALL_PAYLOAD_CONTEXT_LIMIT) return [];
+  return [createSmallContextPayloadExtension({
+    contextWindow: p.budget.nCtx,
+    modelMaxTokens: p.modelMaxTokens ?? Math.max(p.budget.reserveOutput, Math.floor(p.budget.nCtx * 0.25)),
+  })];
+}
+
+/**
+ * The tool-feedback extension of the session.
+ *
+ * SA4E-445 vá 4: the dynamic `mem_search` compaction needs the threshold of
+ * the tier — the payload gives way ONLY when the chat + the payload cross it.
+ */
+function toolFeedbackExtension(p: HostResourceLoaderParams, safeThresholdTokens: number): unknown {
+  return createToolFeedbackExtension({
+    workspaceRoot: p.opts.workspaceRoot, isWorker: p.opts.isPeerWorker === true,
+    assignedScope: p.opts.isPeerWorker ? getAgentRuns().getByTab(p.opts.tabId ?? '')?.scope : undefined,
+    // SA4E-445 Vòng 2.5: the tab id is the temp-KB key of the offloaded
+    // `mem_search` payload (the evidence survives the compaction).
+    sessionId: p.opts.tabId,
+    safeThresholdTokens,
+  });
+}
+
+export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble?: string): unknown[] {
+  const historyBudgetTokens = resolveEffectiveHistoryBudget(
+    p.budget, p.opts.isPeerWorker, estimatedStaticTokensOf(p, leafPreamble),
+  );
+  const evictionOpts = {
+    historyBudgetTokens, nCtx: p.budget.nCtx,
+    sessionId: p.opts.tabId, workspaceRoot: p.opts.workspaceRoot,
+  };
+  return [
+    ...(p.peerExtensionFactories as never[]),
+    createSessionEvictionExtension(evictionOpts),
+    toolFeedbackExtension(p, memSafeThresholdTokens(evictionOpts)),
+    ...buildEconomizerExtensions(p), ...payloadExtensions(p),
+  ];
+}
