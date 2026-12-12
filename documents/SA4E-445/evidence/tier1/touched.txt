@@ -47,6 +47,11 @@ src\pi-workflow\__tests__\helpers\sa4e-450-fixtures.ts
 src\pi-workflow\__tests__\helpers\sa4e-450-real-fixtures.ts
 src\pi-workflow\__tests__\helpers\sa4e-450-report-helpers.ts
 src\pi-workflow\__tests__\helpers\sa4e-450-ta-fixtures.ts
+src\pi-workflow\__tests__\helpers\sa4e-451-c3-equivalent.ts
+src\pi-workflow\__tests__\helpers\sa4e-451-denial-cases.ts
+src\pi-workflow\__tests__\helpers\sa4e-451-r16-fixtures.ts
+src\pi-workflow\__tests__\helpers\sa4e-451-r16-replay.ts
+src\pi-workflow\__tests__\helpers\sa4e-451-r17-fixture.ts
 src\pi-workflow\__tests__\pi-agent-session-host.auto-chunk.mock.ts
 src\pi-workflow\__tests__\pi-agent-session-host.auto-chunk.test.ts
 src\pi-workflow\__tests__\pi-workflow-adapter.e2e.test.ts
@@ -153,6 +158,11 @@ src\pi-workflow\__tests__\sa4e-445-vong25-mem-fixtures.ts
 src\pi-workflow\__tests__\sa4e-450-sanitizer-drift-failsafe.test.ts
 src\pi-workflow\__tests__\sa4e-450-sanitizer-scope-failsafe.test.ts
 src\pi-workflow\__tests__\sa4e-450-uat-preflight-probe-window.test.ts
+src\pi-workflow\__tests__\sa4e-451-denial-heuristic.test.ts
+src\pi-workflow\__tests__\sa4e-451-invariant-rows.test.ts
+src\pi-workflow\__tests__\sa4e-451-r16-replay.test.ts
+src\pi-workflow\__tests__\sa4e-451-unanchored-verdict.test.ts
+src\pi-workflow\__tests__\sa4e-451-verifier-refuted-verdict.test.ts
 src\pi-workflow\live-e2e\live-e2e-entry.test.ts
 src\pi-workflow\live-e2e\live-e2e-manifest.ts
 src\pi-workflow\live-e2e\live-e2e-phases.ts
@@ -243,6 +253,8 @@ src\pi-workflow\peer\report-sanitize.ts
 src\pi-workflow\peer\report-sanitize-system-checks.ts
 src\pi-workflow\peer\report-system-check-paths.ts
 src\pi-workflow\peer\report-unknown-kb-ids.ts
+src\pi-workflow\peer\report-verdict-anchor.ts
+src\pi-workflow\peer\report-verdict-denial.ts
 src\pi-workflow\peer\report-verdict-marker.ts
 src\pi-workflow\peer\role-affinity.ts
 src\pi-workflow\peer\role-guidance.ts
