@@ -23,12 +23,13 @@
  *     NOT be clamped by the mem threshold (the 5.500 clamp evicted the worker
  *     file right after Turn 1 — the dupRead 1..5 of the UAT r3).
  *
- * At the 16K tier the CHAT budget is `min(historyBudgetTokens, 8.500)`; at the
- * bigger tiers it stays the history budget (the old behaviour).
+ * At the 16K tier the CHAT budget is `min(historyBudgetTokens, 8.500)`; the
+ * 32K tier caps it at `floor(nCtx × 0.52)` and the 64K+/128K+ tiers keep the
+ * history budget (SA4E-454 — the cap SCALES with the window, the 16384 cliff
+ * is gone; the ≤16384 tier is byte-exact).
  */
 import type { Message } from '@earendil-works/pi-ai';
 import { logger } from '../../logger.js';
-import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 import { evictToolResultsByScore, type EvidenceCompactionResult } from '../transcript-compaction/evidence-compactor.js';
 import {
   chatTokensOfTranscript, compactMemResultsToBudget, compactMemResultsToShape, memTokensOf,
@@ -39,6 +40,7 @@ import { getExemptEvidenceIds } from './session-evidence-store.js';
 import { markEvictedReads } from './evicted-reads-tracker.js';
 import { offloadEvictedToolsToTempKb } from '../transcript-compaction/thinking-compactor.js';
 import type { SessionEvictionHookOptions } from './session-eviction-hook.js';
+import { chatEvictionCapForWindow } from './window-scaling-policy.js';
 
 /** The chat never shrinks below this (the worker keeps a working context). */
 const MIN_CHAT_BUDGET_TOKENS = 512;
@@ -93,13 +95,19 @@ function notifyEviction(result: EvidenceCompactionResult, opts: SessionEvictionH
  * after Turn 1 (the 75% trigger fired at 4.125 tokens). At the small tier the
  * chat budget is `min(historyBudgetTokens, 8.500)`; at the bigger tiers it
  * stays the history budget (the behaviour before Trụ cột 1).
+ *
+ * SA4E-454: the cap SCALES with the window (`chatEvictionCapForWindow`):
+ * 16K → `min(hist, 8.500)`, 32K → `min(hist, floor(nCtx×0.52))`, 64K+/128K+
+ * → the history budget. The `max(512, min(budget, cap))` FORM is unchanged,
+ * so the 16K tier stays byte-exact.
  */
 export function chatEvictionBudgetTokens(opts: SessionEvictionHookOptions): number {
   const budget = opts.historyBudgetTokens;
   const nCtx = opts.nCtx;
-  // The tier check mirrors `memSafeThresholdTokens` (ONE tier for both budgets).
-  const small = typeof nCtx === 'number' && Number.isFinite(nCtx) && nCtx > 0 && nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD;
-  const cap = small ? WORKER_16K_CHAT_BUDGET_CAP : budget;
+  // An UNKNOWN window keeps the OLD behaviour (the history budget, no cap) —
+  // the cap can only be scaled against a KNOWN capacity.
+  const knownWindow = typeof nCtx === 'number' && Number.isFinite(nCtx) && nCtx > 0;
+  const cap = knownWindow ? chatEvictionCapForWindow(nCtx, budget) : budget;
   return Math.max(MIN_CHAT_BUDGET_TOKENS, Math.min(budget, cap));
 }
 

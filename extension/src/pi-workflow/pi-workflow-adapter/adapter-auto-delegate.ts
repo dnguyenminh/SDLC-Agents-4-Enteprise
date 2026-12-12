@@ -11,6 +11,7 @@ import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol'
 import type { LlmProvider } from '../../mcp/llm-provider';
 import { McpBridge } from '../../mcp/mcp-bridge.js';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
+import { getAutoDelegateMode, type AutoDelegateMode } from '../../config/harness-settings.js';
 import { autoDelegateLargeTask, type AutoDelegateResult } from '../peer/auto-delegate.js';
 import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import { decideStrategy, shouldAskStrategy } from '../peer/strategy-decider.js';
@@ -37,16 +38,22 @@ interface DelegationPlan {
 }
 
 /**
- * The physical guardrails (small tier, once per turn, non-trivial message).
+ * The physical guardrails (real session, once per turn, non-trivial message).
  * The model (same provider) picks DIRECT or DELEGATE; fail-open on error.
+ *
+ * SA4E-454: the `autoDelegateMode` (the user setting) and the raw task are
+ * forwarded — the mode lifts the 16384 cliff, the task feeds the deterministic
+ * intent gate above the small tier.
  */
-function shouldDelegate(ctx: AutoDelegateCtx, tabId: string, chatInput: string, nCtx: number | undefined): boolean {
+function shouldDelegate(ctx: AutoDelegateCtx, tabId: string, chatInput: string, nCtx: number | undefined, autoDelegateMode: AutoDelegateMode): boolean {
   return shouldAskStrategy({
     isRealSession: true,
     nCtx,
     smallTierThreshold: SMALL_CONTEXT_WINDOW_THRESHOLD,
     alreadyDelegated: ctx.autoDelegatedTabs.has(tabId),
     taskLength: chatInput.trim().length,
+    autoDelegateMode,
+    task: chatInput,
   });
 }
 
@@ -92,6 +99,17 @@ function emitDelegationStatus(ctx: AutoDelegateCtx, tabId: string, plan: Delegat
   }
 }
 
+/** Run the delegation (the plan → the workers → the status notice). */
+async function executeDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput: string, nCtx: number | undefined): Promise<string | undefined> {
+  const provider = ctx.llmProvider;
+  if (!provider) return undefined;
+  const plan = await planDelegation(ctx, provider, chatInput);
+  if (!plan) return undefined;
+  const result = await runDelegation(ctx, tabId, chatInput, plan, nCtx);
+  if (result) emitDelegationStatus(ctx, tabId, plan, result);
+  return result?.summary;
+}
+
 /**
  * Auto-delegate a large task to headless workers on the small tier.
  * Model-agnostic: does not depend on the model calling peer_spawn_parallel.
@@ -106,15 +124,12 @@ export async function maybeAutoDelegate(ctx: AutoDelegateCtx, tabId: string, cha
     // Only in a real session (tests use a plain object bridge).
     if (!(ctx.mcpBridge instanceof McpBridge)) return undefined;
     const nCtx = ctx.getDetectedContextWindow();
-    if (!shouldDelegate(ctx, tabId, chatInput, nCtx)) return undefined;
+    // SA4E-454: the mode is read ONCE per turn (never inside a loop) and it
+    // fails open to `auto` outside the VS Code host.
+    const autoDelegateMode = getAutoDelegateMode();
+    if (!shouldDelegate(ctx, tabId, chatInput, nCtx, autoDelegateMode)) return undefined;
     ctx.autoDelegatedTabs.add(tabId);
-    const provider = ctx.llmProvider;
-    if (!provider) return undefined;
-    const plan = await planDelegation(ctx, provider, chatInput);
-    if (!plan) return undefined;
-    const result = await runDelegation(ctx, tabId, chatInput, plan, nCtx);
-    if (result) emitDelegationStatus(ctx, tabId, plan, result);
-    return result?.summary;
+    return await executeDelegation(ctx, tabId, chatInput, nCtx);
   } catch {
     return undefined; // fail-open — never block the turn
   }

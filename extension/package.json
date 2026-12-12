@@ -257,6 +257,23 @@
           "maximum": 10,
           "description": "Max recursion depth for parent↔subagent delegation. 1 = workers only (no sub-workers), 2 = workers can spawn sub-workers, etc. Bounds the delegation tree. Applies to newly spawned tabs."
         },
+        "sdlcAgents.harness.autoDelegate": {
+          "type": "string",
+          "enum": ["auto", "always", "off"],
+          "default": "auto",
+          "markdownDescription": "Auto-delegation mode of the Harness v2 (Doer → Checker).\n\n- `auto`: activates the multi-worker Doer/Checker whenever the task carries a coordination / review / audit / multi-scope intent — at **every** context window (`nCtx`), including 32K / 64K / 128K.\n- `always`: always enables auto-delegation (the strategy decider then picks DIRECT vs DELEGATE) — at **every** `nCtx`.\n- `off`: disables auto-delegation (the model can still call `peer_spawn_parallel` itself)."
+        },
+        "sdlcAgents.harness.verificationMode": {
+          "type": "string",
+          "enum": ["fast", "balanced", "strict"],
+          "default": "balanced",
+          "markdownDescription": "Verification depth of the Harness v2 (3 anti-hallucination gates).\n\n- `fast`: Gate 1 (Doer evidence on disk) + Gate 3 (deterministic host gate).\n- `balanced`: `fast` + Gate 2 (adversarial fresh-context Checker) for every delegation AND for Direct Mode claims about a bug/fix.\n- `strict`: `balanced` + a spot-check of the `NO FINDINGS` claims in a high-risk scope."
+        },
+        "sdlcAgents.harness.thinkingCapChars": {
+          "type": "number",
+          "default": 0,
+          "markdownDescription": "The ceiling of the thinking budget, in characters.\n\n`0` = automatic, scaled by the context window (16K → 4.000, 32K → 8.000, 64K → 14.000, ≥128K → no cap). A positive value = the user-specified ceiling (it wins at every tier)."
+        },
         "sdlcAgents.backend.healthCheckInterval": {
           "type": "number",
           "default": 30000,

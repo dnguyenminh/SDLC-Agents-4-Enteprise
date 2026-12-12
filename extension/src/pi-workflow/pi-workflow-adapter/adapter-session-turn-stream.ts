@@ -17,6 +17,7 @@ import type { SessionHost, SessionTurnResult } from '../session-host/types.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import { getSetting } from '../../config/settings-migration.js';
 import { DEFAULT_STREAM_LOOP_MAX_CONTINUES, normalizeStreamLoopMaxContinues } from '../stream-loop-continuation.js';
+import { harnessThinkingCapOverride } from './thinking-budget-cap-window.js';
 import { runStreamLoopTurn, type LoopPromptTurnFn } from './session-turn-stream-loop.js';
 import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-types.js';
@@ -64,6 +65,9 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     sessionId: tabId,
     workspaceRoot: ctx.workspaceRoot,
     nCtx: ctx.getDetectedContextWindow(),
+    // SA4E-454: the user override of the thinking ceiling is read ONCE per
+    // turn (the per-token loop must never touch the VS Code configuration).
+    thinkingCapChars: harnessThinkingCapOverride(),
     originalTask: args.chatInput,
   };
 }

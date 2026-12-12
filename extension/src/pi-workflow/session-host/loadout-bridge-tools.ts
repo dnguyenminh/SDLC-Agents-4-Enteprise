@@ -1,0 +1,61 @@
+/**
+ * SA4E-454 — the tool RESOLVERS of the session loadout.
+ *
+ * Split out of `loadout.ts` so that file stays inside the repo standard
+ * (≤200 lines/file). The behaviour is UNCHANGED — only the file boundary moved.
+ */
+import type { AgentTool } from '@earendil-works/pi-agent-core';
+import { McpBridge } from '../../mcp/mcp-bridge';
+import { buildMcpBridgeAgentTools, buildMcpBridgeAgentToolsLive } from '../../pi-agent/extensions/mcp-bridge-extension';
+import { debugLog } from '../../debug-logger';
+import { getPiExtensionAgentTools } from '../pi-extension-runtime.js';
+import type { EngineSessionPin, SessionHostOptions } from './types.js';
+
+/** The raw shell tools (hidden when the engine pin is active). */
+const RAW_SHELL_TOOLS = new Set(['bash', 'powershell']);
+
+/** The names of the extension tools (empty when they are skipped). */
+export async function resolveExtensionToolNames(
+  workspaceRoot: string,
+  hasEngineRun: boolean,
+  skipExtensionTools: boolean,
+): Promise<string[]> {
+  if (skipExtensionTools) return [];
+  try {
+    const ext = await getPiExtensionAgentTools(workspaceRoot);
+    if (ext.loaded.length > 0 || ext.skipped.length > 0) {
+      debugLog(`[PiSessionHost] extensions: loaded=${ext.loaded.length} skipped=${ext.skipped.length}`);
+    }
+    return ext.tools.map((t) => t.name).filter((n) => !hasEngineRun || !RAW_SHELL_TOOLS.has(n));
+  } catch (err) {
+    debugLog(`[PiSessionHost] extension names skipped: ${(err as Error).message}`);
+    return [];
+  }
+}
+
+/** The MCP bridge tools of the session (live first, static fallback). */
+export async function resolveBridgeTools(
+  opts: SessionHostOptions,
+  getEnginePin?: () => EngineSessionPin | undefined,
+  contextLength?: number,
+): Promise<AgentTool[]> {
+  if (!(opts.mcpBridge instanceof McpBridge)) {
+    debugLog('[PiSessionHost] mcp bridge absent — bridge tools omitted (degraded)');
+    return [];
+  }
+  const bridge = opts.mcpBridge;
+  // SA4E-445: contextLength lets read_code_block scale its window to the model.
+  const bridgeOpts = { allowDynamicChaining: true, getEnginePin, contextLength };
+  let tools = await buildMcpBridgeAgentToolsLive(bridge, bridgeOpts);
+  for (let attempt = 0; attempt < 3 && tools.length === 0 && bridge.isAvailable(); attempt++) {
+    await new Promise((r) => setTimeout(r, 400));
+    tools = await buildMcpBridgeAgentToolsLive(bridge, bridgeOpts);
+  }
+  if (tools.length > 0) {
+    debugLog(`[PiSessionHost] mcp live tools: ${tools.length} from tools/list`);
+    return tools;
+  }
+  const fallback = buildMcpBridgeAgentTools(bridge, bridgeOpts);
+  debugLog(`[PiSessionHost] mcp live tools unavailable — static fallback: ${fallback.length}`);
+  return fallback;
+}

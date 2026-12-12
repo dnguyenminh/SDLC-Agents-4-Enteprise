@@ -1,0 +1,94 @@
+/**
+ * SA4E-454 — the CONTINUOUS window-scaling policy (the removal of the 16384 cliff).
+ *
+ * THE ROOT CAUSE: `SMALL_CONTEXT_WINDOW_THRESHOLD = 16384` was a BINARY switch
+ * in a dozen production files. One token above it the whole harness flipped
+ * (auto-delegation off, the thinking cap gone, the scope split gone, the loadout
+ * wide open, the persona uncompressed) — the 32K/64K/128K models were punished
+ * for being BIGGER than the 16K ones.
+ *
+ * THE FIX: `nCtx` only SCALES the continuous parameters (the width of a scope,
+ * the reasoning budget, the eviction cap, the tool loadout) — it NEVER turns a
+ * mechanism (Doer → Checker) on or off. This module is the SINGLE SOURCE OF
+ * TRUTH for that table (RFC §3.2) and every tier keeps its old byte-exact
+ * value below (or at) 16384 ⇒ zero regression on the 16K tier.
+ *
+ * | parameter            | ≤16384 | 16385..32768 | 32769..65536 | ≥65537 |
+ * |----------------------|--------|--------------|---------------|--------|
+ * | workerMaxFiles       | 10     | 17           | 31            | 40     |
+ * | scopeSplitThreshold  | 30     | 35           | 60            | 80     |
+ * | thinkingCapChars     | 4000   | 8000         | 14000         | none   |
+ * | chatEvictionCap      | min(h, 8500) | min(h, floor(nCtx×0.52)) | h | h |
+ * | toolLoadoutProfile   | compact-5 | lean-12   | standard      | full   |
+ */
+
+/** The tool-loadout profile of a context tier. */
+export type ToolLoadoutProfile = 'compact-5' | 'lean-12' | 'standard' | 'full';
+
+/** The inclusive UPPER bound of the 16K tier. */
+const TIER_16K = 16384;
+/** The inclusive UPPER bound of the 32K tier. */
+const TIER_32K = 32768;
+/** The inclusive UPPER bound of the 64K tier. */
+const TIER_64K = 65536;
+
+/** The chat-eviction cap of the 16K tier (the old WORKER_16K_CHAT_BUDGET_CAP). */
+const CHAT_CAP_16K = 8500;
+
+/** The share of the window the chat may keep at the 32K tier. */
+const CHAT_SHARE_32K = 0.52;
+
+/** A usable context window (finite and positive) — else `undefined`. */
+function usableWindow(nCtx: number | undefined): number | undefined {
+  if (typeof nCtx !== 'number' || !Number.isFinite(nCtx) || nCtx <= 0) return undefined;
+  return nCtx;
+}
+
+/** The max files ONE worker may inspect (10 / 17 / 31 / 40). */
+export function workerMaxFilesForWindow(nCtx: number | undefined): number {
+  const n = usableWindow(nCtx);
+  if (n === undefined || n <= TIER_16K) return 10;
+  if (n <= TIER_32K) return 17;
+  if (n <= TIER_64K) return 31;
+  return 40;
+}
+
+/** The file count above which a scope is split (30 / 35 / 60 / 80). */
+export function scopeSplitThresholdForWindow(nCtx: number | undefined): number {
+  const n = usableWindow(nCtx);
+  if (n === undefined || n <= TIER_16K) return 30;
+  if (n <= TIER_32K) return 35;
+  if (n <= TIER_64K) return 60;
+  return 80;
+}
+
+/**
+ * The thinking ceiling (in characters) of ONE turn.
+ * A positive `override` (the user setting) wins at EVERY tier; `0`/undefined
+ * means "auto" ⇒ the tier value. The top tier (≥65537) is NOT capped.
+ */
+export function thinkingCapCharsForWindow(nCtx: number | undefined, override?: number): number | undefined {
+  if (typeof override === 'number' && Number.isFinite(override) && override > 0) return override;
+  const n = usableWindow(nCtx);
+  if (n === undefined || n <= TIER_16K) return 4000;
+  if (n <= TIER_32K) return 8000;
+  if (n <= TIER_64K) return 14000;
+  return undefined;
+}
+
+/** The cap of the CHAT eviction budget (the history budget at the big tiers). */
+export function chatEvictionCapForWindow(nCtx: number | undefined, historyBudget: number): number {
+  const n = usableWindow(nCtx);
+  if (n === undefined || n <= TIER_16K) return Math.min(historyBudget, CHAT_CAP_16K);
+  if (n <= TIER_32K) return Math.min(historyBudget, Math.floor(n * CHAT_SHARE_32K));
+  return historyBudget;
+}
+
+/** The tool-loadout profile of the window (compact-5 / lean-12 / standard / full). */
+export function toolLoadoutProfileForWindow(nCtx: number | undefined): ToolLoadoutProfile {
+  const n = usableWindow(nCtx);
+  if (n === undefined || n <= TIER_16K) return 'compact-5';
+  if (n <= TIER_32K) return 'lean-12';
+  if (n <= TIER_64K) return 'standard';
+  return 'full';
+}
