@@ -83,3 +83,6 @@ export function matchLines(src: Source, anchor: string): number[] {
 // Re-exports from the anchor submodule (backward compatibility).
 export { anchorsOf, fencedAnchors, inlineAnchors } from './source-matcher-anchors.js';
 export type { AnchorAt } from './source-matcher-anchors.js';
+
+// The SHORTHAND-tolerant match (a semantic quote of the cited line).
+export { identifiersOf, matchesShorthand } from './source-matcher-subsequence.js';

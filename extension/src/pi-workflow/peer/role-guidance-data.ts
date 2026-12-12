@@ -26,6 +26,14 @@ export const ROLE_GUIDANCE: Readonly<Record<string, RoleGuidance>> = {
   },
   'dev-agent': {
     role: 'dev-agent',
+    // SA4E-445 (final, r26) — THE ROLE LENS STAYS GENERAL.
+    // The r25 (F4) wording added TWO clauses that were a 1-1 recipe for ONE
+    // benchmark defect each ("the error CODE must contradict the condition/
+    // message it reports", "a key-prefix list that swallows the object's own
+    // metadata keys"). That is benchmark-overfitting: it leaks the expected
+    // answer into the prompt instead of describing the ROLE ⇒ REVERTED
+    // (2026-12-12, user decision). The lens below is the general role
+    // description; no clause encodes a benchmark answer.
     find: 'concrete bugs: logic errors, null/edge cases, unhandled errors, race conditions, resource leaks, code-standard breaks (swallowed catch, oversize file/function)',
     readFirst: 'prior bug patterns via mem_search, then the functions in scope via code_search + read_code_block, then their callers via grep',
     validFinding: 'it gives a reproducible symptom (input -> wrong output/exception) and the root-cause line',
@@ -35,20 +43,29 @@ export const ROLE_GUIDANCE: Readonly<Record<string, RoleGuidance>> = {
     // SA4E-445 Vòng 2.5 (Lane 4): the QA RUNTIME-CHECK contract lives HERE,
     // in the role lens — it is a ROLE rule ("what a qa reviewer looks for" +
     // "what makes a qa finding valid"), so it belongs with the other qa rules.
+    // WHY IT LIVES HERE (not as a separate prompt block): the leaf worker
+    // loadout on a 16K window has a PINNED budget (blueprint PHẦN 6 / Z1 —
+    // `systemPrompt + tools + user#1` ≤ 8.400 chars, asserted by
+    // `sa4e-445-12factors-16k.test.ts`); a SEPARATE 449-char block pushed the
+    // qa brief to 8.773 chars ⇒ the budget test FAILED. The contract therefore
+    // REPLACES the lens clauses it overlaps instead of being appended — the
+    // model reads it ONCE.
     //
-    // WHY IT MOVED (not "added"): the leaf worker loadout on a 16K window has
-    // a PINNED budget (blueprint PHẦN 6 / Z1 — `systemPrompt + tools + user#1`
-    // ≤ 8.400 chars, asserted by `sa4e-445-12factors-16k.test.ts`). A SEPARATE
-    // 449-char block pushed the qa brief to 8.773 chars ⇒ the budget test
-    // FAILED. The contract therefore REPLACES the lens clauses it overlaps
-    // ("the test whose assertion is vacuous" ≡ the "vacuous assertions" of
-    // `find`) instead of being appended — the model reads it ONCE.
-    //
-    // LIVE EVIDENCE (UAT r2): the `qa-agent` reported `FINDINGS: 0` on
-    // `e2e/src/screenplay/interactions` — it asked "is the assertion vacuous?"
-    // and never "is every await BOUNDED?" ⇒ it missed the golden defect
-    // (`WaitForText.ts:21` — the first `actor.answer` ignores the `deadline`).
-    find: 'coverage and spec gaps: untested branches, flaky tests, vacuous assertions, missing negative cases, GUARD paths (an await without timeout/deadline, an unsurfaced failure)',
+    // SA4E-445 (final, r26) — THE LENS STAYS A ROLE RULE.
+    // The live runs r22–r25 showed that a clause written as a 1-1 recipe for
+    // ONE benchmark defect ("check the deadline BEFORE every await", "the
+    // error CODE must match the operation", "a key-prefix list swallows own
+    // metadata") is benchmark-overfitting: it leaks the expected answer into
+    // the prompt and only shifts the variance. Those recipes were REVERTED
+    // (2026-12-12, user decision). What stays are the GENERAL rules a qa
+    // reviewer owns:
+    //   - GUARD paths: an await that can block past its deadline is a defect;
+    //     an await with NO timeout/deadline of its own is NOT a defect by
+    //     itself (the false positive it caused in r24);
+    //   - the null-guard bar: a defect only when the DECLARED TYPE admits
+    //     null/undefined;
+    //   - the Screenplay semantics (Task = ACTION, Question = ASSERTION).
+    find: 'coverage/spec gaps: untested/flaky/vacuous tests, missing edge cases; GUARD paths (an await that can block past its deadline; an await with NO timeout/deadline of its own is NOT a defect by itself)',
     readFirst: 'prior test/QA knowledge via mem_search, then test files, fixtures and sources via code_search + read_code_block (avoid whole-file read)',
     // SA4E-445 PHẦN 16 (`II5`): the Screenplay SEMANTICS.
     // LIVE EVIDENCE (UAT 2026-12-01, worker `qa-agent → e2e/src/screenplay/tasks`):
@@ -68,13 +85,28 @@ export const ROLE_GUIDANCE: Readonly<Record<string, RoleGuidance>> = {
     // three elements (file:line + trigger + wrong behaviour) cannot all be
     // named.
     //
+    // SA4E-445 (live r20) — THE NULL-GUARD BAR: the qa worker of the CLEAN
+    // scope `e2e/src/screenplay/tasks` claimed 4 defects of the shape
+    // "getWebviewByTitle returns null ⇒ `.open()` throws" and "executeCommand
+    // returns null/undefined ⇒ `.setText()` throws". BOTH are FALSE — the real
+    // typings are `getWebviewByTitle(title): Promise<WebView>` and
+    // `executeCommand(command): Promise<InputBox | QuickOpenBox>` (NON-nullable,
+    // the service THROWS when the command fails). ⇒ a missing null-guard is a
+    // defect only when the TYPE admits null/undefined; an error that leaves a
+    // Task is the test failing, not a defect.
+    //
     // WORDING BUDGET (vá 4 regression fix): the phrases "the exact trigger"
     // and "the observable wrong behaviour" are PINNED by the Vòng 2.5 replay
     // (`sa4e-445-uat-vong25-replay-coordinator-polish.test.ts` MỤC 4-8) — the
     // compressed wording of vá 4 dropped them and the gate failed. The chars
     // are paid for by the `find`/`readFirst` compression above so the PINNED
     // 16K leaf budget (≤ 8.400 chars) still holds.
-    validFinding: 'it names the unprotected behavior with file:line, the exact trigger, and the observable wrong behaviour, reported as "FINDING: <file>:<line>"; if you cannot name all three, report FINDINGS: 0 — a wrong guess costs more than a miss. In Screenplay the Task is the ACTION and the Question is the ASSERTION — a Task without an assertion is CORRECT design, not a vacuous-test finding',
+    //
+    // SA4E-445 r25 (F3): the clause is compressed further (the Screenplay
+    // clause loses the redundant `a Task with`) to pay for the GUARD exclusion
+    // in `find` — the PINNED phrases (`the exact trigger`, `the observable
+    // wrong behaviour`, `FINDING: <file>:<line>`, `FINDINGS: 0`) all stay.
+    validFinding: 'it cites file:line, the exact trigger, the observable wrong behaviour, as FINDING: <file>:<line>, or report FINDINGS: 0. A null-guard defect needs the declared TYPE that admits null/undefined — quote or drop it. Screenplay: Task is the ACTION, Question is the ASSERTION — no assertion is CORRECT design',
   },
   'security-agent': {
     role: 'security-agent',

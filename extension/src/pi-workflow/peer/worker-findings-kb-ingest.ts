@@ -26,7 +26,9 @@ import { writeLocalCopy } from './worker-findings-local-copy.js';
 import { ingestVerdict, type IngestVerdict } from './worker-findings-ingest-verdict.js';
 import { INCOMPLETE_SYNTHESIS_PREFIX, newIndexEntry, citedUnreadFor, applyVerifyFields, entryError } from './worker-findings-kb-index-entry.js';
 import { keepVerified } from './worker-findings-verify-keep.js';
-import { storedText } from './worker-findings-kb-text.js';
+import { storedText, type LedgerEntries } from './worker-findings-kb-text.js';
+import { appendProtocolLines } from './worker-report-protocol-lines.js';
+import { scopeFilesOf } from './worker-scope-files.js';
 import { storeEntry, workerFindingSource } from './worker-findings-kb-store-entry.js';
 import { UNSTRUCTURED_THINKING_HEADER } from './worker-thinking-fallback.js';
 
@@ -51,10 +53,18 @@ function isRawThinkingStart(text: string): boolean {
   return s.startsWith(UNSTRUCTURED_THINKING_HEADER) || s.startsWith(INCOMPLETE_SYNTHESIS_PREFIX);
 }
 
-/** SA4E-445 JJ26 — run verifyFinding deterministically (<5ms) on the full stored text. */
-function verifyWorkerFindings(fullText: string, workspaceRoot: string): ReturnType<typeof verifyFinding> | null {
+/** SA4E-445 JJ26 — run verifyFinding deterministically (<5ms) on the full stored text.
+ *
+ * SA4E-445 (live r21): the files ASSIGNED to the worker are the grounding
+ * context of a report that cites NO file (a verifier that refutes a finding
+ * usually names the symbol + the line, not the path) ⇒ the host used to stamp
+ * `[SYSTEM-CHECK UNVERIFIED — not found: …]` on a CORRECT refutation.
+ */
+function verifyWorkerFindings(
+  fullText: string, workspaceRoot: string, scopeFiles: readonly string[] = [],
+): ReturnType<typeof verifyFinding> | null {
   try {
-    return verifyFinding(fullText, workspaceRoot);
+    return verifyFinding(fullText, workspaceRoot, scopeFiles);
   } catch (err) {
     debugError('[WorkerFindingsKb] verifyFinding failed', err instanceof Error ? err : new Error(String(err)));
     return null;
@@ -78,7 +88,7 @@ function resolveVerdict(
 ): { verdict: IngestVerdict; declared: number | null; verify: ReturnType<typeof verifyFinding> | null } {
   const verdict = ingestVerdict(cleanText, meta, workspaceRoot);
   const declared = verdict.banner ? null : declaredFindingsCount(cleanText);
-  const verify = verifyWorkerFindings(cleanText, workspaceRoot);
+  const verify = verifyWorkerFindings(cleanText, workspaceRoot, scopeFilesOf(meta.scope));
   return { verdict, declared, verify };
 }
 
@@ -104,6 +114,26 @@ async function storeAndIndex(
   await storeEntry(entry, meta, text, fullText, verdict, verify, { declared });
   applyVerifyFields(entry, verify);
   appendWorkerFindingsIndex(meta.sessionId, workspaceRoot, entry);
+}
+
+/**
+ * The STORED text of one worker result.
+ *
+ * SA4E-445 (live r20) — the PROTOCOL LINES of the host-verified findings are
+ * appended to the stored report: the prose keeps the worker's reasoning and
+ * the report ALSO carries the machine-readable `FINDING: <file>:<line>` lines
+ * of the findings THIS worker submitted and the host verified (a compliant
+ * report is never duplicated). A raw-thinking / incomplete-synthesis report
+ * NEVER gets them — it concluded nothing.
+ */
+function storedReportText(
+  cleanText: string, meta: WorkerFindingMeta, workspaceRoot: string,
+  ledgerEntries: LedgerEntries, verify: ReturnType<typeof verifyFinding> | null, keep: boolean,
+): string {
+  const stored = storedText(cleanText, ledgerEntries, workspaceRoot, verify, keep);
+  return isRawThinkingStart(cleanText)
+    ? stored
+    : appendProtocolLines(stored, meta.workerTabId, meta.sessionId, workspaceRoot);
 }
 
 /**
@@ -133,7 +163,7 @@ export async function ingestWorkerFindings(
   // text is built — the stored `.md` marker and the index row use the SAME
   // decision (the two artifacts can never disagree — KK4).
   const keep = keepVerified(verdict.verifiedCount, verify, entryError(cleanText, declared, ledgerEntries, citedUnread));
-  const text = storedText(cleanText, ledgerEntries, workspaceRoot, verify, keep);
+  const text = storedReportText(cleanText, meta, workspaceRoot, ledgerEntries, verify, keep);
   const entry = newIndexEntry(meta, text, declared, verdict, verify, ledgerEntries, citedUnread);
   entry.localPath = writeLocalCopy(meta, text, workspaceRoot);
   await storeAndIndex(entry, meta, workspaceRoot, text, fullText, verdict, verify, declared);

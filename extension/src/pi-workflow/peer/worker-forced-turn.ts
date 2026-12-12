@@ -25,11 +25,17 @@ import { debugLog } from '../../debug-logger.js';
 import {
   acceptedFindings, forcedSynthesisPrompt, withWorkerThinkingCap, WORKER_FORCED_THINKING_CHARS,
 } from './worker-thinking-cap.js';
-import { hasRawToolCallXml, stripRawToolCallXml } from './worker-raw-tool-call.js';
-import { needsVerifiedReport } from './worker-work-loop-k1-fallback.js';
+import { runFormatRepair } from './worker-format-repair.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import type { PeerSessionTurnExecutor } from './types.js';
 import type { WorkerFinalResult, WorkerLoopSessionContext, WorkerLoopState } from './worker-work-loop-types.js';
+
+export {
+  formatRepairOptions,
+  formatRepairPrompt,
+  needsFormatRepair,
+  runFormatRepair,
+} from './worker-format-repair.js';
 
 /** The options shared by the synthesis turns. */
 export interface SynthesisTurnOptions {
@@ -125,74 +131,8 @@ export async function runForcedTurn(
 /**
  * SA4E-445 Vòng 6 — TRỤ CỘT 4 — the ONE-SHOT Format-Repair turn.
  *
- * LIVE EVIDENCE (E2E run `preuat-qwen16k-r3`): 5/5 workers (`682589f6`,
- * `81b91496`, `4f6cb231`, `5c1357b3`, `0fc8eadb`) ended their FORCED report
- * turn with `stop=stop, thk=0` — but the "report" was raw text:
- *
- *     <tool_call>
- *     <function=read_code_block>…</function>
- *     </tool_call>
- *
- * Raw tool-call XML carries no citation ⇒ the report is invalid ⇒ every one
- * of those workers fell back to `[INCOMPLETE SYNTHESIS]` (an honest, known
- * degradation — the report is LOST, never faked).
- *
- * THE RESCUE (ADDITIVE — NO guard is relaxed): the FIRST forced turn is NOT
- * changed (it still runs, it still locks the tools, it still counts the cap).
- * ONLY when that turn shipped raw tool-call XML AND the stripped text is
- * still NOT a report, ONE extra turn runs — the FORMAT REPAIR: report-only
- * (`lockAllTools: true`) + reasoning-off (`disableThinking: true`), a THREE
- * line prompt, and the files the worker already read as its ONLY source. The
- * repair NEVER invents a finding (its text must pass the SAME
- * `needsVerifiedReport` gate; an EMPTY repair is NEVER valid) and, when it is
- * still invalid, the OLD path is kept — the `[INCOMPLETE SYNTHESIS]` fallback
- * is NOT weakened. AT MOST ONE repair turn per forced turn — NO repair loop.
+ * The repair turn itself lives in `worker-format-repair.ts` (it carries the
+ * evidence block + the inlined source excerpt as of SA4E-445 r25/F2, and the
+ * file budget of this one is spent on the FORCED turn). It is re-exported
+ * here so every existing import of `worker-forced-turn.js` keeps working.
  */
-
-/** The THREE lines of the format-repair prompt (the files are the ONLY source). */
-export function formatRepairPrompt(files: readonly string[]): string {
-  const list = files.length > 0 ? files.join(', ') : '(none)';
-  return [
-    'FORMAT REPAIR: your previous reply was raw tool-call XML, not a report.',
-    'Reply with PLAIN MARKDOWN TEXT ONLY — no <tool_call>, no XML tags, no tool calls.',
-    `Report ONLY what you verified in these already-read files (or "FINDINGS: 0" if none): ${list}`,
-  ].join('\n');
-}
-
-/** True when the forced turn shipped raw XML AND the stripped text is NOT a report. */
-export function needsFormatRepair(text: string | undefined): boolean {
-  const t = text ?? '';
-  if (!hasRawToolCallXml(t)) return false;
-  return needsVerifiedReport(stripRawToolCallXml(t));
-}
-
-/** The options of the format-repair turn (report-only + the reasoning OFF). */
-export function formatRepairOptions(
-  opts: SynthesisTurnOptions,
-): SynthesisTurnOptions & { synthesisMode: true; lockAllTools: true; disableThinking: true } {
-  return { ...opts, synthesisMode: true, lockAllTools: true, disableThinking: true };
-}
-
-/** Adopt the repair text — ONLY when it is a VALID (non-empty) report. */
-function adoptRepairText(state: WorkerLoopState, raw: string, usedTokens?: number): boolean {
-  const plain = stripRawToolCallXml(raw);
-  if (!plain || needsVerifiedReport(plain)) return false;
-  state.result = { ...state.result, text: plain, usedTokens: usedTokens ?? state.result.usedTokens };
-  state.usedTokens = usedTokens ?? state.usedTokens;
-  debugLog('[WorkerFormatRepair] the repair turn rescued the report (plain text)');
-  return true;
-}
-
-/** Run the ONE format-repair turn (the additive rescue of the raw XML report). */
-export async function runFormatRepair(
-  host: PeerSessionTurnExecutor,
-  state: WorkerLoopState,
-  opts: SynthesisTurnOptions,
-  onToolEvent: ((e: ToolLiveEvent) => void) | undefined,
-  sessionCtx: WorkerLoopSessionContext | undefined,
-): Promise<boolean> {
-  if (!needsFormatRepair(state.result.text)) return false;
-  const files = verifiedReadFiles(state.result, sessionCtx?.workspaceRoot, sessionCtx);
-  const repair = await host.promptTurn(formatRepairPrompt(files), formatRepairOptions(opts), onToolEvent, undefined);
-  return adoptRepairText(state, repair.text ?? '', repair.usedTokens);
-}

@@ -11,12 +11,17 @@
  *   3. the quoted code really appears there AND is anchored at both ends of
  *      the cited range (`JJ23` — ±2 lines);
  *   4. the declared symbol really exists in the file.
+ *
+ * SA4E-445 r25 (F1): the checks are UNCHANGED — only the rejection MESSAGE
+ * grew (the self-correcting hint + the REAL source of the cited range), so a
+ * rejected finding can be fixed in ONE step instead of a 3-attempt doom loop.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { resolveAssignedScopeDir } from '../session-host/tool-feedback-extension.js';
 import type { StructuredFindingInput } from './models/structured-finding.js';
 import { checkQuoteAnchors, normalizeQuotedText } from './submit-finding-quote-range.js';
+import { quoteMismatchReason } from './submit-finding-reject-hint.js';
 
 /** A line that carries no executable code. */
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|\*\/|#)/;
@@ -52,7 +57,15 @@ export function checkBounds(
   return undefined;
 }
 
-/** Check 3 — the cited lines carry code and the quote matches the source. */
+/**
+ * Check 3 — the cited lines carry code and the quote matches the source.
+ *
+ * SA4E-445 r25 (F1): the mismatch rejection now carries the REAL source of
+ * the cited range (read from disk) + the ACTION — the model can copy a valid
+ * CONTIGUOUS excerpt in ONE step instead of guessing which lines the host
+ * meant (the live r24 worker died of a 3-attempt doom loop here). The
+ * `JJ13` vế 2 rule still holds: no `read_code_block` demand in a rejection.
+ */
 export function checkQuotedCode(lines: string[], input: StructuredFindingInput): string | undefined {
   const from = input.start_line - 1;
   const to = input.end_line;
@@ -67,9 +80,7 @@ export function checkQuotedCode(lines: string[], input: StructuredFindingInput):
   }
   const window = lines.slice(Math.max(0, from - 2), Math.min(lines.length, to + 2)).join('\n');
   if (!normalize(window).includes(normalize(input.quoted_code))) {
-    const preview = normalize(cited.join(' ')).slice(0, 120);
-    // `JJ13` vế 2: same rule — no `read_code_block` demand in a rejection.
-    return `REJECTED: quoted_code does not match actual lines ${input.start_line}-${input.end_line} of ${input.file_path}. Actual snippet starts with: ${preview}.`;
+    return quoteMismatchReason(lines, input);
   }
   return checkQuoteAnchors(lines, input);
 }

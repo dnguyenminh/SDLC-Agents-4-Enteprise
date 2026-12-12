@@ -66,6 +66,11 @@ async function runDelegationRound(
     startedAt,
     quoteMatchedScopes: quoteMatchedScopes(ctx),
     realFilesInScope,
+    // SA4E-445 r23: the round policy rebuilds a verifier brief from the
+    // HOST-VERIFIED findings when the reply prose is DEAD — it needs the
+    // coordinator tab (the owner of the findings index) + the workspace.
+    workspaceRoot: ctx.workspaceRoot,
+    sessionId: ctx.callerTabId,
   });
   return { rounds, current: next, stopped: false };
 }

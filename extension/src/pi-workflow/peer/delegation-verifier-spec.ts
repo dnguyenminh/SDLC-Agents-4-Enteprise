@@ -40,14 +40,21 @@ function citationLines(findings: string): string[] {
  * the bus limit (PEER_010) and the verifier died at 0 ms. The verifier only
  * needs the CITED lines; the prose, the raw `think` and the Temp-KB tail
  * are noise that ate the whole window.
+ *
+ * SA4E-445 r23 — THE CITED LINES ARE ALWAYS THE BRIEF.
+ * LIVE EVIDENCE (r23, tabs `0371e03a` / `1a3227ee`): the verifier read SIX
+ * WHOLE files (582 lines ≈ 8K tokens) on top of a 4.2 KB brief ⇒ the 16K
+ * worker crossed the 70 % headroom brake ⇒ the SDK aborted the turn
+ * ("Operation aborted", `stopReason = error`) ⇒ the report was LOST ⇒ the
+ * host shipped `[INCOMPLETE SYNTHESIS …]` ⇒ the row was DIRTY in G4.
+ * The prose of the reviewer's report is what pushed it there — the verifier
+ * only ever needs the lines that carry a citation.
  */
 export function capVerifierFindings(findings: string, maxChars = MAX_VERIFIER_INPUT_CHARS): string {
   const raw = (findings ?? '').replace(THINK_BLOCK_RE, '').replace(TEMP_KB_TAIL_RE, '').trim();
-  if (raw.length <= maxChars) return raw;
   const cited = citationLines(raw);
   const joined = cited.join('\n');
-  if (joined.length > 0 && joined.length <= maxChars) return joined;
-  if (joined.length > maxChars) return joined.slice(0, maxChars);
+  if (joined.length > 0) return joined.slice(0, maxChars);
   return raw.slice(0, maxChars);
 }
 
@@ -58,14 +65,24 @@ export function capVerifierFindings(findings: string, maxChars = MAX_VERIFIER_IN
  * verifier that refutes EVERY finding but ends with `FINDINGS: 1` was
  * published as `VERIFIED (confirmed by verifier)` (LIVE EVIDENCE, session
  * `979fa5f4`, tab `4eaa896a`, kb `#653432`).
+ *
+ * SA4E-445 r23 — THE BRIEF BOUNDS BOTH THE READS AND THE OUTPUT.
+ * LIVE EVIDENCE (r23, tab `47386fe1`): the verifier read whole files and
+ * then wrote a 12.997-char analysis in ONE turn ⇒ `stop = length` ⇒ the
+ * scorecard flagged the row "forced turn chết stop=length" (G4 = 69 %).
+ * The budget of a 16K model is spent by the OUTPUT, so the brief must say
+ * how long the answer may be — the report protocol alone ("one line per
+ * finding") was ignored by the model.
  */
 function verifierTask(input: string): string {
   return (
     `VERIFY these findings against the REAL source — do not trust them blindly:\n\n${input}\n\n` +
-    `For EACH finding: read the cited lines with read_code_block (locate with code_search if the line moved) and return ` +
-    `[CONFIRMED] (symptom really exists — quote the evidence line), ` +
-    `[REFUTED] (wrong/stale/invented — say why) or [CORRECTED] (real but details wrong — give the right file:line). ` +
-    `Return the verified list. Your FIRST action must be a tool call. ` +
+    `READ ONLY the cited lines: for EACH finding call read_code_block on the cited file with a range of <=10 lines around the cited line. ` +
+    `Do NOT read whole files, do NOT read any other file, do NOT use code_search unless the cited line moved. ` +
+    `For EACH finding: return [CONFIRMED] (symptom really exists - quote the evidence line), ` +
+    `[REFUTED] (wrong/stale/invented - say why) or [CORRECTED] (real but details wrong - give the right file:line). ` +
+    `Your FIRST action must be a tool call. ` +
+    `Your report MUST be at most 10 lines: ONE line per finding, no preamble, no re-analysis, no restating the code. ` +
     `End with "FINDINGS: <n>" where <n> counts ONLY the findings you CONFIRMED ` +
     `(if you refuted every finding, end with "FINDINGS: 0").`
   );

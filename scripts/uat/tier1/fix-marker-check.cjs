@@ -35,6 +35,29 @@ const markers = [
   // JJ30 (lane E) — grounded anchor blocks
   'ACCEPTED FINDINGS',
   'VALID KB IDS',
+  // ── SA4E-445 r25 (F1..F3) — the mechanism fixes measured on the live r24 ──
+  // Every literal below is a FRESHNESS marker: it does NOT exist in the
+  // production source at the pre-fix HEAD (verified with `git grep -F` against
+  // HEAD), so its presence in the built bundle PROVES that the fix is really
+  // shipped — not merely that the bundle was rebuilt.
+  //
+  // F1 — the `submit_finding` rejections are SELF-CORRECTING: the too-long
+  // message names the ACTION (narrow the RANGE with the quote) and the
+  // mismatch message carries the REAL source of the cited range.
+  'set start_line/end_line to exactly the lines you quote',
+  'Quote a CONTIGUOUS excerpt of these lines',
+  // F2 — the FORMAT-REPAIR turn carries the EVIDENCE + the REAL source of the
+  // range the worker asked for (it used to carry the file NAMES only ⇒ the
+  // model re-emitted the raw tool-call XML and the scope was lost).
+  'SOURCE EXCERPT (the exact lines you asked for',
+  // F3 — the qa role lens EXCLUDES the false positive ("an await with no
+  // timeout/deadline" was a defect by itself).
+  'an await with NO timeout/deadline of its own is NOT a defect by itself',
+  // NOTE (SA4E-445 r26, 2026-12-12): the former F4 marker
+  // ('an error CODE that contradicts the condition/message it reports') was
+  // REMOVED with the lens clause it pinned — that clause was a 1-1 recipe for
+  // one benchmark defect (benchmark-overfitting) and was reverted by user
+  // decision. The markers cover the MECHANISM fixes only.
 ];
 
 const repo = scanBundleMarkers(repoBundlePath(root), 'repo', markers);

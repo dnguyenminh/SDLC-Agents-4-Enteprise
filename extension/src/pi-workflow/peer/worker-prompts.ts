@@ -47,7 +47,8 @@ export const WORKER_CONTINUATION_PROMPT =
 export const WORKER_VERIFY_FINDINGS_PROMPT =
   'You reported findings without using any tools. Verify EVERY claim now: read each ' +
   'file:line you mentioned with read_code_block (locate it with code_search) against the REAL source. Correct or remove anything you cannot ' +
-  'confirm, then return the verified final report. Your FIRST action must be a tool call. ' +
+  'confirm, then return the verified final report — ONE line per finding: "FINDING: <file>:<line> — symptom — root cause". ' +
+  'Your FIRST action must be a tool call. ' +
   FINAL_REPORT_SUFFIX;
 
 /** Continuation when the worker stopped after only 1–2 tool calls. */
@@ -55,14 +56,14 @@ export const WORKER_MORE_EVIDENCE_PROMPT =
   'You stopped after very few tool calls — the task is not fully verified yet. Continue: ' +
   'inspect the remaining relevant code and run the checks the task asks for (code_search + ' +
   'read_code_block on the real source, do not guess). When you are done, return the COMPLETE final report as ' +
-  '"file:line — symptom — root cause" findings. ' +
+  '"FINDING: <file>:<line> — symptom — root cause" findings. ' +
   WORKER_CONCLUSION_NOTE + FINAL_REPORT_SUFFIX;
 
 /** Continuation after a TOOL_BUDGET batch checkpoint (25 calls, new batch free). */
 export const WORKER_BATCH_CONTINUE_PROMPT =
   'A fresh tool batch is now available. Continue the task with the remaining scope — keep ' +
   'using tools. Record findings in the evidence store as you go. Only when the task is ' +
-  `FULLY done, return the final report as "file:line — symptom — root cause" findings. ${WORKER_CONCLUSION_NOTE}${FINAL_REPORT_SUFFIX}`;
+  `FULLY done, return the final report as "FINDING: <file>:<line> — symptom — root cause" findings. ${WORKER_CONCLUSION_NOTE}${FINAL_REPORT_SUFFIX}`;
 
 /**
  * SA4E-445 FIX — the TOKEN HEADROOM is a HARD STOP, not a checkpoint.
@@ -75,13 +76,13 @@ export const WORKER_BATCH_CONTINUE_PROMPT =
  */
 export const WORKER_HEADROOM_CONTINUE_PROMPT =
   'The context budget is exhausted. Do NOT call any more tools and do NOT re-read anything: ' +
-  'write the final report now from the lines you already read, as "file:line — symptom — root cause" ' +
+  'write the final report now from the lines you already read, as "FINDING: <file>:<line> — symptom — root cause" ' +
   `findings. If you verified nothing, say so explicitly and list what you checked. ${WORKER_CONCLUSION_DIRECTIVE} ${FINAL_REPORT_SUFFIX}`;
 
 /** Final synthesis once the round cap is reached while still tripped. */
 export const WORKER_SYNTHESIS_PROMPT =
   'Write your FINAL report now. Based ONLY on what you have already read with tools, write it: up to 5 concrete findings as ' +
-  `"file:line — symptom — root cause". If you found nothing concrete, say so explicitly and ` +
+  `"FINDING: <file>:<line> — symptom — root cause". If you found nothing concrete, say so explicitly and ` +
   `list what you checked. Do NOT call any more tools. ${WORKER_CONCLUSION_DIRECTIVE} ${FINAL_REPORT_SUFFIX}`;
 
 /**

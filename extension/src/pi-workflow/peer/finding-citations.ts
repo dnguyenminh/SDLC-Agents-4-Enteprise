@@ -12,7 +12,7 @@
  * The EXAMPLE-TOKEN rules (an illustrative backticked token is NOT a
  * citation) live in `finding-citations-example.ts` — one concern per file.
  */
-import { isBuiltinRuntimeToken } from './finding-citations-builtins.js';
+import { isBuiltinRuntimeToken, isLanguageBuiltinToken } from './finding-citations-builtins.js';
 import { isExampleToken, literalRegions } from './finding-citations-example.js';
 
 /**
@@ -75,6 +75,13 @@ function looksLikeCodeSymbol(name: string, raw: string): boolean {
   // `preuat-qwen16k-r2`, tab `cf1140d9`, kb `#654276`): the real finding was
   // downgraded to `[SYSTEM-CHECK UNVERIFIED — not found: TypeError]`.
   if (isBuiltinRuntimeToken(name)) return false;
+  // SA4E-445 P0-2: a token owned by a RUNTIME GLOBAL (`Object.keys`,
+  // `Number.MAX_SAFE_INTEGER`, `Math.round`) and the language literals
+  // (`NaN`, `Infinity`, `undefined`, `null`, `true`, `false`) are part of the
+  // LANGUAGE, not of the workspace ⇒ they can never be "not found" there.
+  // LIVE EVIDENCE (the live r18 run): a REAL finding was downgraded with
+  // `[SYSTEM-CHECK UNVERIFIED — not found: Number.MAX_SAFE_INTEGER, NaN]`.
+  if (isLanguageBuiltinToken(name)) return false;
   if (/\(.*\)$/.test(raw)) return true; // function call: foo(...)
   if (name.includes('.')) return true; // member access: obj.method
   return /[a-z][A-Z]/.test(name) || /^[A-Z][a-z]+[A-Z]/.test(name); // camelCase or PascalCase

@@ -4,6 +4,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { resolveCitedFile } from '../../pi-agent/context-retrieval/workspace-path-resolver.js';
+import { chainDeclaredInFile, splitMemberChain } from './finding-verify-chain.js';
 
 /** Bounds — a finding must stay cheap to verify. */
 export const SCAN_BUDGET = 1500;
@@ -149,17 +150,39 @@ export function symbolFound(root: string, symbol: string, cited: string[], budge
  * `member`) — the dotted form never appears literally in the source. The
  * check stays strict for a plain symbol: an invented `getJwtSecret` on
  * `McpConfigService.ts` is still NOT found.
+ *
+ * SA4E-445 (live r20): a MEMBER CHAIN (`ability.session.browser`) is accepted
+ * when the cited file declares every segment AND the chain TAIL really appears
+ * in it (`finding-verify-chain.ts`) — the old one-dot split could not read the
+ * chain at all ⇒ the golden finding was dropped as "not found".
  */
 export function symbolInCitedFiles(root: string, symbol: string, cited: string[]): boolean {
-  for (const rel of cited) {
-    const abs = filePathOf(root, rel);
-    if (abs && readContains(abs, symbol)) return true;
-  }
+  if (cited.some((rel) => hasLiteral(root, rel, symbol))) return true;
+  return qualifiedInCitedFiles(root, symbol, cited) || chainInCitedFiles(root, symbol, cited);
+}
+
+/** True when the cited file holds the symbol LITERALLY. */
+function hasLiteral(root: string, rel: string, symbol: string): boolean {
+  const abs = filePathOf(root, rel);
+  return !!abs && readContains(abs, symbol);
+}
+
+/** True when the cited file declares BOTH parts of a 2-segment symbol. */
+function qualifiedInCitedFiles(root: string, symbol: string, cited: string[]): boolean {
   const qualified = splitQualifiedSymbol(symbol);
   if (!qualified) return false;
-  for (const rel of cited) {
+  return cited.some((rel) => {
     const abs = filePathOf(root, rel);
-    if (abs && declaresBoth(abs, qualified.owner, qualified.member)) return true;
-  }
-  return false;
+    return !!abs && declaresBoth(abs, qualified.owner, qualified.member);
+  });
+}
+
+/** True when the cited file declares a MEMBER CHAIN of 3+ segments. */
+function chainInCitedFiles(root: string, symbol: string, cited: string[]): boolean {
+  const parts = splitMemberChain(symbol);
+  if (!parts || parts.length < 3) return false;
+  return cited.some((rel) => {
+    const abs = filePathOf(root, rel);
+    return !!abs && chainDeclaredInFile(abs, parts);
+  });
 }

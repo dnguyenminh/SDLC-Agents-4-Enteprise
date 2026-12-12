@@ -58,6 +58,16 @@ export interface RoundContext {
   realFilesInScope?: Map<string, string[]>;
   /** Workspace root for loading ledger/line ranges (Q4/P5). */
   workspaceRoot?: string;
+  /**
+   * SA4E-445 r23 — the COORDINATOR tab id (the owner of the findings index and
+   * of `verified-findings.json`).
+   *
+   * The round policy needs it to rebuild a verifier brief from the HOST-VERIFIED
+   * findings of a scope family when the reply prose is DEAD
+   * (`delegation-quote-matched-findings.ts`). Optional so every existing
+   * caller/test still compiles.
+   */
+  sessionId?: string;
 }
 
 /** Extra context for a retry/recreate brief (SA4E-445 fix #7). */

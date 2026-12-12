@@ -38,6 +38,13 @@ describe('finding-decomposer', () => {
 
   it('is deterministic (same input ⇒ same output)', () => {
     const r = '| 1 | v | s | backend/src/a.ts:1-2 |';
-    expect(decompose(r)).toEqual(decompose(r));
+    // `updatedAt` is a WALL-CLOCK stamp (`new Date().toISOString()`), not part of
+    // the decomposition ⇒ the comparison covers the DECIDED fields. The old
+    // form compared the whole object ⇒ it FAILED whenever the two calls fell
+    // on two different milliseconds (a latent flake, seen in the SA4E-445
+    // full-vitest run of 2026-12-12).
+    const decided = (rows: ReturnType<typeof decompose>) =>
+      rows.map(({ updatedAt: _updatedAt, ...rest }) => rest);
+    expect(decided(decompose(r))).toEqual(decided(decompose(r)));
   });
 });

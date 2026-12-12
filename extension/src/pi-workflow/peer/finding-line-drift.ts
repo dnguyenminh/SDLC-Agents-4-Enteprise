@@ -13,10 +13,24 @@
  * (the nearest one) stay readable — one concern per file.
  */
 import { matchLines, type Source } from './source-matcher.js';
+import { matchesShorthand } from './source-matcher-subsequence.js';
 
 /** Y6: a line that is blank or a comment (never executable evidence). */
 function isCommentOrBlankLine(line: string): boolean {
   return /^\s*(?:$|\/\/|\/\*|\*|\*\/|#)/.test(line);
+}
+
+/** Y6: true when EVERY cited line is a comment or blank (never evidence). */
+function citedIsCommentOnly(cited: Set<number>, lines: string[]): boolean {
+  if (cited.size === 0) return false;
+  return [...cited].every((n) => isCommentOrBlankLine(lines[n - 1] ?? ''));
+}
+
+/** The text of the cited lines (the range the quote must live in). */
+function citedText(cited: Set<number>, lines: string[]): string {
+  const out: string[] = [];
+  for (const n of [...cited].sort((a, b) => a - b)) out.push(lines[n - 1] ?? '');
+  return out.join('\n');
 }
 
 /**
@@ -29,25 +43,50 @@ export function fabricatedReason(
   anchors: string[], cited: Set<number>, lines: string[], totalHits: number,
 ): string | undefined {
   if (anchors.length === 0 || totalHits > 0) return undefined;
-  if (cited.size > 0 && [...cited].every((n) => isCommentOrBlankLine(lines[n - 1] ?? ''))) {
+  if (citedIsCommentOnly(cited, lines)) {
     return `cited line(s) are comments/blank and do not contain \`${anchors[0]}\``;
   }
   return `quoted code \`${anchors[0]}\` does not exist anywhere in this file`;
 }
 
-/** The drift verdict of one cited file (undefined = the citation is supported). */
+/** The DRIFT message of an anchor that lives at another line of the file. */
+function driftMessage(anchor: string, hits: number[]): string {
+  return `the cited line(s) do not contain \`${anchor}\` (found at line(s) ${hits.join(', ')})`;
+}
+
+/**
+ * The drift verdict of one cited file (undefined = the citation is supported).
+ *
+ * SA4E-445 P0-1 — the SHORTHAND FALLBACK: an anchor whose LITERAL form has
+ * ZERO hits in the file is a SEMANTIC shorthand of the cited line
+ * (`Object.keys(json).filter(py|px)` for the real
+ * `Object.keys(json).filter(k => k.startsWith('py') || …)`). When the cited
+ * line range holds the anchor's identifier sequence in the same order, the
+ * citation is SUPPORTED (never fabricated).
+ *
+ * The literal rule stays the primary one:
+ *   - a literal hit OUTSIDE the cited range keeps the DRIFT verdict;
+ *   - the fallback NEVER looks outside the cited line range;
+ *   - an anchor whose identifiers are not a subsequence of the cited range
+ *     stays FABRICATED.
+ */
 export function findDrift(
   src: Source, anchors: string[], cited: Set<number>, lines: string[],
 ): string | undefined {
   let anchored = 0;
   let totalHits = 0;
   let drifted: string | undefined;
+  const rangeText = citedText(cited, lines);
+  const commentOnly = citedIsCommentOnly(cited, lines);
   for (const anchor of anchors) {
     const hits = matchLines(src, anchor);
-    if (hits.length === 0) continue;
+    if (hits.length === 0) {
+      if (!commentOnly && matchesShorthand(anchor, rangeText)) anchored++;
+      continue;
+    }
     totalHits += hits.length;
     if (hits.some((h) => cited.has(h))) { anchored++; continue; }
-    drifted ??= `the cited line(s) do not contain \`${anchor}\` (found at line(s) ${hits.join(', ')})`;
+    drifted ??= driftMessage(anchor, hits);
   }
   return anchored === 0 ? (fabricatedReason(anchors, cited, lines, totalHits) ?? drifted) : undefined;
 }

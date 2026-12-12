@@ -16,7 +16,8 @@ import { extractCitations } from './finding-citations.js';
 import { stripCrossValidationBlock } from './worker-report-shape.js';
 import { checkLineBounds, checkLineContent } from './finding-line-content.js';
 import { declaresNoFindings, isRefutedReport } from './finding-verify-verdict.js';
-import { SCAN_BUDGET, fileExists, resolveSiblingFile, symbolFound, symbolInCitedFiles } from './finding-verify-scan.js';
+import { SCAN_BUDGET, symbolFound, symbolInCitedFiles } from './finding-verify-scan.js';
+import { checkFiles, scopeContext } from './finding-verify-context.js';
 import { TRIP_MARKERS } from './failure-category.js';
 import type { CitationCheck, FindingVerification } from './finding-verify-types.js';
 
@@ -85,10 +86,22 @@ function computeVerified(checks: CitationCheck[], existing: string[], refuted: b
 /**
  * Verify EVERY citation of one finding against the real workspace.
  * No citation at all → unverified (nothing to confirm by reference).
+ *
+ * SA4E-445 (live r21) — the SCOPE FILES are the grounding context of a report
+ * that cites NO file: a verifier that REFUTES a finding usually names the
+ * symbol and the line but not the path ⇒ the old host had no real file to
+ * ground the refutation ⇒ it stamped `[SYSTEM-CHECK UNVERIFIED — not found: …]`
+ * on a CORRECT refutation (the r21 worker `2cda1669` was counted as DIRTY).
+ * The scope files change NOTHING for a report that cites a file: a cited file
+ * that does not exist still fails (the context is a fallback, never a bypass).
+ *
  * @param text - Finding text as stored by the worker
  * @param workspaceRoot - Coordinator workspace (repo root)
+ * @param scopeFiles - The files ASSIGNED to the worker (the grounding context)
  */
-export function verifyFinding(text: string, workspaceRoot: string): FindingVerification {
+export function verifyFinding(
+  text: string, workspaceRoot: string, scopeFiles: readonly string[] = [],
+): FindingVerification {
   // SA4E-445 W3: strip cross-validation noise before checking.
   const cleanText = stripCrossValidationBlock(text ?? '');
   // SA4E-445 BB6: the raw thinking fallback is NEVER a finding.
@@ -104,7 +117,8 @@ export function verifyFinding(text: string, workspaceRoot: string): FindingVerif
   checkBounds(checks, cleanText, workspaceRoot, existing);
   checkContent(checks, cleanText, workspaceRoot, existing);
   const noFindings = declaresNoFindings(cleanText);
-  const verified = !noFindings && computeVerified(checks, existing, isRefutedReport(cleanText));
+  const context = existing.length > 0 ? existing : scopeContext(workspaceRoot, scopeFiles);
+  const verified = !noFindings && computeVerified(checks, context, isRefutedReport(cleanText));
   return { verified, checks, ...(noFindings ? { noFindings: true } : {}) };
 }
 
@@ -117,24 +131,10 @@ export function verifyFinding(text: string, workspaceRoot: string): FindingVerif
  * (the bare name exists in MANY folders ⇒ the resolver stays ambiguous by
  * design). The folder of the files that DID resolve is the context that
  * disambiguates it — the citation is then checked in that file.
+ *
+ * The implementation lives in `finding-verify-context.ts` (the file ≤ 200
+ * lines standard) — this module keeps the VERDICT, that one the FILE CONTEXT.
  */
-function checkFiles(checks: CitationCheck[], workspaceRoot: string, files: string[]): string[] {
-  const existing: string[] = [];
-  const pending: string[] = [];
-  for (const f of files) {
-    const ok = fileExists(workspaceRoot, f);
-    checks.push({ kind: 'file', ref: f, found: ok });
-    if (ok) existing.push(f); else pending.push(f);
-  }
-  for (const name of pending) {
-    const rel = resolveSiblingFile(workspaceRoot, name, existing);
-    if (!rel) continue;
-    const check = checks.find((c) => c.kind === 'file' && c.ref === name);
-    if (check) check.found = true;
-    existing.push(rel);
-  }
-  return existing;
-}
 
 /** Check every cited symbol (strictly inside the cited files when both exist). */
 function checkSymbols(checks: CitationCheck[], ctx: SymbolCheckContext): void {

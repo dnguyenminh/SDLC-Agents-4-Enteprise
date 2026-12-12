@@ -74,12 +74,20 @@ export const CONCLUSION_DECISION_PREFIX = 'DECISION:';
  *   the parser dropped. The examples are now written exactly as the parser
  *   reads them, and the parser tolerates the decorations a model adds anyway
  *   (a bullet, `**bold**`, quotes).
+ *
+ * SA4E-445 P2 (the live r18 run) — THE TWO KINDS MUST NOT OVERLAP: a worker
+ *   that labelled its REAL defects as `DECISION: …` made them invisible to the
+ *   claim discipline. `FINDING` is therefore "a defect you assert" and
+ *   `DECISION` is ONLY "you checked it and it is NOT a defect / by design".
+ *   The PARSER is untouched (the prefix still decides the kind) — only the
+ *   wording of the directive changed.
  */
 export const WORKER_CONCLUSION_DIRECTIVE = [
   'Before the findings, output your CONCLUSIONS as one structured line each:',
-  `${CONCLUSION_FINDING_PREFIX} <file>:<line> — <what is wrong there> (a defect you verified)`,
-  `${CONCLUSION_DECISION_PREFIX} <file>:<line> — <what you concluded about it> (a conclusion)`,
-  'Rules: cite a file:line you ACTUALLY read; one conclusion per line; no prose paragraph;',
+  `${CONCLUSION_FINDING_PREFIX} <file>:<line> — <what is wrong there> (a DEFECT you assert)`,
+  `${CONCLUSION_DECISION_PREFIX} <file>:<line> — <what you concluded> (checked and NOT a defect / by design)`,
+  'Rules: FINDING = a defect you assert; DECISION = you checked it and it is NOT a defect;',
+  'cite a file:line you ACTUALLY read; one conclusion per line; no prose paragraph;',
   'the host verifies every citation and drops the ones that do not hold.',
 ].join('\n');
 
@@ -103,10 +111,15 @@ export const UNGROUNDED_CONCLUSION_MARKER = '(ungrounded — no verifiable file:
  *   reasoning buffer when the brake fires.
  *
  *   It is a NOTE (not a report request): the worker keeps working.
+ *
+ * SA4E-445 P2 — the wording is SHARPER (a DECISION is only "checked, NOT a
+ *   defect") and SHORTER than the old one: the note lives in the leaf loadout,
+ *   whose budget is PINNED at 8.400 chars (the 16K leaf worker).
  */
 export const WORKER_CONCLUSION_NOTE =
-  'Also record each conclusion as ONE line "FINDING: <file>:<line> — <what is wrong>" ' +
-  'or "DECISION: <file>:<line> — <what you concluded>"; the host keeps it when the citation holds. ';
+  'Record each conclusion as ONE line "FINDING: <file>:<line> — <what is wrong>" ' +
+  'or "DECISION: <file>:<line> — <checked, NOT a defect>"; ' +
+  'the host keeps it when the citation holds. ';
 
 /**
  * Strip the decorations a model adds around a conclusion line.

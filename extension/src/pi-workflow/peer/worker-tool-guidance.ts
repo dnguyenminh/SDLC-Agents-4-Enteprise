@@ -32,11 +32,22 @@ export const WORKER_EXECUTE_NOW =
   'EXECUTE NOW — do NOT reply with a plan or intent. Your FIRST action MUST be a tool call. ' +
   WORKER_TOOL_GUIDANCE;
 
-/** How a worker reports (no count cap — report everything you verified). */
+/** How a worker reports (no count cap — report everything you verified).
+ *
+ * SA4E-445 (live r20) — THE REPORT FORMAT IS THE PROTOCOL FORMAT:
+ *   the old text asked for `"file:line — symptom — root cause"` while the
+ *   conclusion directive + the qa ROLE LENS asked for
+ *   `"FINDING: <file>:<line>"` ⇒ the worker followed the REPORT format, wrote
+ *   `**F-01** — path:21 — symptom — root cause` and the host's conclusion
+ *   parser found NOTHING (the report carried no protocol line) ⇒ the golden
+ *   claim was invisible to the coordinator AND to the scorecard
+ *   (`claimedScopes: 0`). ONE format now: the report line IS the protocol
+ *   line — `FINDING: <file>:<line> — symptom — root cause`.
+ */
 export const WORKER_REPORT_FORMAT =
   WORKER_INTERNAL_LANGUAGE +
-  'Report every concrete finding as "file:line — symptom — root cause". Every finding MUST cite a file ' +
+  'Report every concrete finding as ONE line "FINDING: <file>:<line> — symptom — root cause". Every finding MUST cite a file ' +
   'you ACTUALLY read with a tool this session; mark anything you could not read as "unverified". ' +
   'If you find nothing, say so explicitly and list what you checked. ' +
-  'If you already had findings ACCEPTED by submit_finding, write ONLY a concise 3–5 line summary citing those findingIds + "FINDINGS: <N>". ' +
+  'If a finding was ACCEPTED by submit_finding, keep its findingId on the same line ("FINDING: <file>:<line> [F-04]"). ' +
   WORKER_REPORT_PROTOCOL;

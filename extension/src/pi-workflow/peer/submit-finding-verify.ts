@@ -18,21 +18,16 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
   StructuredFindingSchema,
-  STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS,
   STRUCTURED_FINDING_MAX_ROOT_CAUSE_CHARS,
   STRUCTURED_FINDING_MAX_SYMPTOM_CHARS,
   type StructuredFindingInput,
   type VerifiedFindingRecord,
 } from './models/structured-finding.js';
 import { checkBounds, checkQuotedCode, checkSymbol } from './submit-finding-source-checks.js';
+import { quotedCodeTooLongReason } from './submit-finding-reject-hint.js';
 import { checkNotSelfRefuting } from './submit-finding-self-refuting.js';
 import { appendVerifiedFinding, nextFindingId, readVerifiedFindings } from './verified-findings-store.js';
 import type { SubmitFindingOptions, FindingAcceptance, FindingRejection } from './submit-finding-tool.js';
-
-/** The actionable message of a too-long `quoted_code` (`N1`). */
-function quotedCodeTooLong(actual: number): string {
-  return `quoted_code must be ≤ ${STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS} characters (got ${actual}) — quote only the 3–6 decisive lines`;
-}
 
 /** One schema issue (the Zod issue shape, narrowed to what we read). */
 interface SchemaIssue {
@@ -46,7 +41,7 @@ function schemaIssueMessage(issue: SchemaIssue, params: unknown): string {
   const field = issue.path.map((p) => String(p)).join('.');
   if (field === 'quoted_code' && issue.code === 'too_big') {
     const raw = (params as { quoted_code?: unknown } | undefined)?.quoted_code;
-    return quotedCodeTooLong(typeof raw === 'string' ? raw.length : 0);
+    return quotedCodeTooLongReason(typeof raw === 'string' ? raw.length : 0);
   }
   if (field === 'symptom' && issue.code === 'too_big') {
     return `symptom must be ≤ ${STRUCTURED_FINDING_MAX_SYMPTOM_CHARS} characters`;

@@ -13,10 +13,11 @@
 import { stripLeadingIntentChatter } from './worker-intent-filter.js';
 import { hasRealFindings } from './worker-findings-signal.js';
 import { findingsSignal } from './worker-report-protocol.js';
-import { INCOMPLETE_SYNTHESIS_PREFIX } from './worker-findings-kb-index-entry.js';
 import { getAgentRuns } from './agent-runs.js';
-import { buildRetrySpec, buildVerifierSpec, buildNeutralRetrySpec, hasFileLineCitation } from './delegation-specs.js';
+import { buildRetrySpec, buildVerifierSpec, buildNeutralRetrySpec } from './delegation-specs.js';
 import { isQuoteMatchedScope, unwrapOutput } from './delegation-quote-matched.js';
+import { quoteMatchedVerifierSpec } from './delegation-quote-matched-spec.js';
+import { isVerifiableReply } from './delegation-verifiable-reply.js';
 import type { RoundContext, WorkerSpec } from './delegation-types.js';
 import type { ParallelWorkerResult } from './types.js';
 
@@ -47,29 +48,6 @@ function unstructuredRetrySpec(spec: WorkerSpec, ctx: RoundContext): WorkerSpec 
     'worker returned an unstructured fallback report (no verifiable file:line citation) — narrow the scope and report ONLY cited lines',
     { filesCovered: registry.filesForScope(spec.scope ?? spec.title) },
   );
-}
-
-/** The marker of a raw-monologue fallback report. */
-const UNSTRUCTURED_MARKER = '[UNSTRUCTURED THINKING FALLBACK';
-
-/** A reply of this size without a citation is speculation. */
-const UNVERIFIABLE_MIN_CHARS = 2000;
-
-/**
- * True when the reply can be VERIFIED (a real citation, no raw monologue).
- *
- * SA4E-445 PHẦN 19 (`KK4`): a DEAD worker that stopped before concluding
- * (`[INCOMPLETE SYNTHESIS …]`) is NOT a finding — it lists the files it read
- * but never states a claim. It used to fall through to `handleFindings` and
- * spawn a VERIFIER with the brief `VERIFY these findings: [INCOMPLETE
- * SYNTHESIS …]` — 210.9 s burnt to answer "no specific findings listed".
- */
-function isVerifiableReply(body: string): boolean {
-  const t = body.trimStart();
-  if (t.startsWith(UNSTRUCTURED_MARKER)) return false;
-  if (t.startsWith(INCOMPLETE_SYNTHESIS_PREFIX)) return false;
-  if (hasFileLineCitation(body)) return true;
-  return body.length < UNVERIFIABLE_MIN_CHARS;
 }
 
 /** The scope context used for next-spec decision. */
@@ -181,7 +159,9 @@ export function nextSpecFor(
   ctx: RoundContext,
 ): WorkerSpec | undefined {
   // JJ32: quote-matched scope → verifier, never gap-retry
-  if (isQuoteMatchedScope(spec, ctx)) return buildVerifierSpec(spec, unwrapOutput(res.output ?? '').trim());
+  const quoteMatched = quoteMatchedVerifierSpec(spec, res, ctx);
+  if (quoteMatched) return quoteMatched;
+  if (isQuoteMatchedScope(spec, ctx)) return undefined;
 
   const sctx = buildScopeCtx(spec, res, round, ctx);
 

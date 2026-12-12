@@ -14,6 +14,7 @@
  *
  * The order is: Z3 (verified findings) → Y3 (sanitized thinking) → nothing.
  */
+import { findingsSignal } from './worker-report-protocol.js';
 import type { VerifiedFindingRecord } from './models/structured-finding.js';
 
 /** One report line of a verified finding. */
@@ -51,10 +52,25 @@ export function verifiedFindingsReport(findings: readonly VerifiedFindingRecord[
  *
  * The thinking buffer is the ONLY source of that text, so a report that starts
  * with the same prefix is the monologue — it must never reach the coordinator.
+ *
+ * SA4E-445 r23 — THE PROTOCOL BEATS THE THINK-TAG HEURISTIC.
+ * LIVE EVIDENCE (r23, tab `1a3227ee`): the thinking is OFF for the workers,
+ * but the model still emitted a LITERAL `</think>` line inside a perfectly
+ * good 11.843-char report that ended with `FINDINGS: 0`. The old check
+ * (`text.includes('</think>')`) classified it as a raw monologue ⇒ the host
+ * replaced it with `[INCOMPLETE SYNTHESIS …]` ⇒ the row was labelled
+ * `[SYSTEM-CHECK UNVERIFIED …]` with `declared = 0` ⇒ the scorecard flagged it
+ * "nhãn ngược: FINDINGS: 0 bị gắn UNVERIFIED" (G4 = 69 %).
+ *
+ * A text that carries the REPORT PROTOCOL (`FINDINGS: <n>`) IS a report — the
+ * stray tag is noise, not a monologue. The protocol is the contract; the
+ * think-tag is only a heuristic.
  */
 export function isRawThinkingText(text: string, lastThinking?: string): boolean {
   const t = (text ?? '').trim();
   if (t.length === 0) return true;
+  // The protocol wins: a report that ends with `FINDINGS: <n>` is never a monologue.
+  if (findingsSignal(t) !== 'none') return false;
   if (t.includes('<think>') || t.includes('</think>')) return true;
   const thinking = (lastThinking ?? '').trim();
   if (thinking.length < 40) return false;
