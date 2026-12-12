@@ -117,7 +117,10 @@ const markers = [
   '[SYSTEM-CHECK: independent checker unavailable]',
   // H3 — the Execution Proof Gate: the `command-exec` ledger kind + the two
   // unsupported-execution labels.
-  "'command-exec'",
+  // NOTE: the literal MUST use DOUBLE quotes — esbuild emits the enum as
+  // `kind:ct.enum([...,"command-exec"])`; a single-quoted form never appears
+  // in the bundle (that was the marker miss in canonical gate #51).
+  '"command-exec"',
   '[SYSTEM-CHECK UNVERIFIED \\u2014 no matching build/test command executed in this session]',
   '[SYSTEM-CHECK CONTRADICTION \\u2014 command exited with code ',
   // H4 — the Line-Coverage Gate: the partial-read label.
