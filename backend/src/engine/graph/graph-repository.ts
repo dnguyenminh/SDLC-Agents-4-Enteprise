@@ -7,6 +7,11 @@
 
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { buildCodeScopeFilter } from '../query/code-intel-isolation.js';
+import { findSymbolId, findUnresolved } from './graph-target-resolver.js';
+import {
+  normalizeRelationshipKind,
+  preserveOriginalRelationshipKind,
+} from './relationship-kinds.js';
 
 export interface CallerResult {
   name: string;
@@ -38,6 +43,25 @@ export interface RelationshipInput {
   metadata?: Record<string, unknown> | null;
 }
 
+/** INSERT statement for a relationship row (kind is pre-normalized). */
+const INSERT_RELATIONSHIP_SQL = `INSERT INTO relationships (source_symbol_id, target_symbol, target_symbol_id, kind, file_path, line, metadata)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`;
+
+/** Build the INSERT parameters of one relationship (SA4E-454 kind normalization). */
+function relationshipParams(rel: RelationshipInput): unknown[] {
+  const normalized = normalizeRelationshipKind(rel.kind);
+  const metadata = preserveOriginalRelationshipKind(rel.metadata, normalized.originalKind);
+  return [
+    rel.sourceSymbolId,
+    rel.targetSymbol,
+    rel.targetSymbolId ?? null,
+    normalized.kind,
+    rel.filePath,
+    rel.line,
+    metadata ? JSON.stringify(metadata) : null,
+  ];
+}
+
 export class GraphRepository {
   private adapter: DatabaseAdapter;
   private projectId: string | undefined;
@@ -59,19 +83,10 @@ export class GraphRepository {
   async insertRelationships(relationships: RelationshipInput[]): Promise<void> {
     await this.adapter.transactionAsync(async () => {
       for (const rel of relationships) {
-        await this.adapter.runAsync(
-          `INSERT INTO relationships (source_symbol_id, target_symbol, target_symbol_id, kind, file_path, line, metadata)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [
-            rel.sourceSymbolId,
-            rel.targetSymbol,
-            rel.targetSymbolId ?? null,
-            rel.kind,
-            rel.filePath,
-            rel.line,
-            rel.metadata ? JSON.stringify(rel.metadata) : null,
-          ],
-        );
+        // SA4E-454: normalize the kind BEFORE the INSERT so the statement can
+        // never violate the relationships.kind CHECK constraint; the original
+        // kind of a normalized edge is preserved in the metadata column.
+        await this.adapter.runAsync(INSERT_RELATIONSHIP_SQL, relationshipParams(rel));
       }
     });
   }
@@ -124,39 +139,19 @@ export class GraphRepository {
    */
   async resolveTargets(batchSize = 1000, projectId?: string): Promise<number> {
     const pid = projectId ?? this.projectId;
-    const unresolved = await (pid
-      ? this.adapter.allAsync<{ id: number; target_symbol: string }>(
-          'SELECT r.id, r.target_symbol FROM relationships r WHERE r.target_symbol_id IS NULL AND r.project_id = ? LIMIT ?',
-          [pid, batchSize],
-        )
-      : this.adapter.allAsync<{ id: number; target_symbol: string }>(
-          'SELECT r.id, r.target_symbol FROM relationships r WHERE r.target_symbol_id IS NULL LIMIT ?',
-          [batchSize],
-        ));
-
+    const unresolved = await findUnresolved(this.adapter, pid, batchSize);
     let resolved = 0;
-
     await this.adapter.transactionAsync(async () => {
       for (const row of unresolved) {
-        const target = await (pid
-          ? this.adapter.getAsync<{ id: number }>(
-              'SELECT id FROM symbols WHERE name = ? AND project_id = ? LIMIT 1',
-              [row.target_symbol, pid],
-            )
-          : this.adapter.getAsync<{ id: number }>(
-              'SELECT id FROM symbols WHERE name = ? LIMIT 1',
-              [row.target_symbol],
-            ));
-        if (target) {
-          await this.adapter.runAsync(
-            'UPDATE relationships SET target_symbol_id = ? WHERE id = ?',
-            [target.id, row.id],
-          );
-          resolved++;
-        }
+        const target = await findSymbolId(this.adapter, row.target_symbol, pid);
+        if (!target) continue;
+        await this.adapter.runAsync(
+          'UPDATE relationships SET target_symbol_id = ? WHERE id = ?',
+          [target.id, row.id],
+        );
+        resolved++;
       }
     });
-
     return resolved;
   }
 

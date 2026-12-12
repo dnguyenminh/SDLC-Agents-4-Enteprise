@@ -5,7 +5,8 @@
 
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { SymbolResolver } from '../graph/symbol-resolver.js';
-import { GraphTraverser, TraverseConfig } from '../graph/traverser.js';
+import { GraphTraverser, GraphNode, TraverseConfig } from '../graph/traverser.js';
+import { RELATIONSHIP_KINDS } from '../graph/relationship-kinds.js';
 
 export const TRAVERSE_TOOL_DEFINITIONS = [
   {
@@ -18,7 +19,8 @@ export const TRAVERSE_TOOL_DEFINITIONS = [
         edge_types: {
           type: 'array',
           items: { type: 'string' },
-          description: 'Filter by edge types: calls, imports, inherits, implements, uses, decorates (default: all)',
+          // SA4E-454: derived from the canonical relationship-kind contract.
+          description: `Filter by edge types: ${RELATIONSHIP_KINDS.join(', ')} (default: all)`,
         },
         node_types: {
           type: 'array',
@@ -36,38 +38,71 @@ export const TRAVERSE_TOOL_DEFINITIONS = [
   },
 ];
 
-export async function handleCodeTraverse(args: Record<string, unknown>, adapter: DatabaseAdapter, workspace: string, projectId?: string): Promise<string> {
-  const start = args.start as string;
-  if (!start) return JSON.stringify({ error: 'Parameter "start" is required' });
-  const edgeTypes = (args.edge_types as string[]) ?? [];
-  const nodeTypes = (args.node_types as string[]) ?? [];
-  const direction = (args.direction as 'outgoing' | 'incoming' | 'both') ?? 'outgoing';
-  const maxDepth = Math.min(Math.max((args.max_depth as number) ?? 3, 1), 10);
-  const maxResults = Math.min((args.max_results as number) ?? 50, 200);
-  const includeSource = (args.include_source as boolean) ?? false;
-  const sourceLines = (args.source_lines as number) ?? 5;
+/** Normalized + clamped tool arguments. */
+interface TraverseArgs {
+  start: string;
+  edgeTypes: string[];
+  nodeTypes: string[];
+  direction: 'outgoing' | 'incoming' | 'both';
+  maxDepth: number;
+  maxResults: number;
+  includeSource: boolean;
+  sourceLines: number;
+}
 
+/** Outcome of resolving the start symbol. */
+type StartResolution = { node: GraphNode } | { error: string };
+
+/** Parse and clamp the raw tool arguments. */
+function parseTraverseArgs(args: Record<string, unknown>): TraverseArgs {
+  return {
+    start: args.start as string,
+    edgeTypes: (args.edge_types as string[]) ?? [],
+    nodeTypes: (args.node_types as string[]) ?? [],
+    direction: (args.direction as 'outgoing' | 'incoming' | 'both') ?? 'outgoing',
+    maxDepth: Math.min(Math.max((args.max_depth as number) ?? 3, 1), 10),
+    maxResults: Math.min((args.max_results as number) ?? 50, 200),
+    includeSource: (args.include_source as boolean) ?? false,
+    sourceLines: (args.source_lines as number) ?? 5,
+  };
+}
+
+/** Resolve the start symbol; returns an error message when it cannot be resolved. */
+async function resolveStartNode(
+  traverser: GraphTraverser, resolver: SymbolResolver, start: string,
+): Promise<StartResolution> {
+  const node = await traverser.resolveNode(start);
+  if (node) return { node };
+  const suggestions = await resolver.suggest(start);
+  if (suggestions.length > 0) {
+    return { error: `Symbol "${start}" not found. Did you mean: ${suggestions.join(', ')}?` };
+  }
+  return { error: `Symbol "${start}" not found in index.` };
+}
+
+/** Message returned when the traversal matched nothing. */
+function emptyResultMessage(start: string, opts: TraverseArgs): string {
+  const edgeTypes = opts.edgeTypes.length > 0 ? opts.edgeTypes.join(',') : 'all';
+  const nodeTypes = opts.nodeTypes.length > 0 ? opts.nodeTypes.join(',') : 'all';
+  return `No connected nodes found from "${start}" with the given filters `
+    + `(direction: ${opts.direction}, edge_types: ${edgeTypes}, node_types: ${nodeTypes})`;
+}
+
+export async function handleCodeTraverse(args: Record<string, unknown>, adapter: DatabaseAdapter, workspace: string, projectId?: string): Promise<string> {
+  const opts = parseTraverseArgs(args);
+  if (!opts.start) return JSON.stringify({ error: 'Parameter "start" is required' });
   const resolver = new SymbolResolver(adapter, projectId);
   const traverser = new GraphTraverser(adapter, resolver, workspace, projectId);
-
-  const startNode = await traverser.resolveNode(start);
-  if (!startNode) {
-    const suggestions = await resolver.suggest(start);
-    if (suggestions.length > 0) {
-      return `Symbol "${start}" not found. Did you mean: ${suggestions.join(', ')}?`;
-    }
-    return `Symbol "${start}" not found in index.`;
-  }
-
-  const config: TraverseConfig = { edgeTypes, nodeTypes, direction, maxDepth, maxResults };
+  const start = await resolveStartNode(traverser, resolver, opts.start);
+  if ('error' in start) return start.error;
+  const config: TraverseConfig = {
+    edgeTypes: opts.edgeTypes, nodeTypes: opts.nodeTypes, direction: opts.direction,
+    maxDepth: opts.maxDepth, maxResults: opts.maxResults,
+  };
   const startTime = Date.now();
-  const results = await traverser.traverse(startNode, config);
+  const results = await traverser.traverse(start.node, config);
   const executionTimeMs = Date.now() - startTime;
-
-  if (results.length === 0) {
-    return `No connected nodes found from "${start}" with the given filters (direction: ${direction}, edge_types: ${edgeTypes.length > 0 ? edgeTypes.join(',') : 'all'}, node_types: ${nodeTypes.length > 0 ? nodeTypes.join(',') : 'all'})`;
-  }
-
-  const response = traverser.formatResponse(startNode, results, includeSource, sourceLines, executionTimeMs);
+  if (results.length === 0) return emptyResultMessage(opts.start, opts);
+  const response = traverser.formatResponse(start.node, results, opts.includeSource, opts.sourceLines, executionTimeMs);
   return JSON.stringify(response, null, 2);
 }

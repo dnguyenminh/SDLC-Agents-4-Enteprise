@@ -23,11 +23,13 @@ export type SymbolKind =
   | 'apex_class' | 'trigger' | 'aura_component' | 'visualforce_page'
   | 'lwc_component' | 'flow' | 'sf_object' | 'sf_field';
 
-export type RelationshipKind =
-  | 'calls' | 'imports' | 'inherits'
-  | 'implements' | 'uses' | 'decorates'
-  | 'dml' | 'soql' | 'trigger-on' | 'wire' | 'apex-import'
-  | 'references';
+/**
+ * SA4E-454: the relationship-kind union is DERIVED from the canonical contract
+ * in ../graph/relationship-kinds.js — the same list that renders the SQL CHECK
+ * clause. Re-exported here so existing parser imports keep working.
+ */
+import type { RelationshipKind } from '../graph/relationship-kinds.js';
+export type { RelationshipKind };
 
 
 export interface ExtractedSymbol {

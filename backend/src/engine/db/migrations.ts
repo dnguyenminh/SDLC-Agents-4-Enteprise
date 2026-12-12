@@ -9,7 +9,6 @@
 
 import pino from 'pino';
 import type { DatabaseAdapter, QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
-import { ensureSa4e449Tables } from '../../database/schema-registry/ensure-sa4e-449.js';
 import { SCHEMA_V1 } from './schema.js';
 import { applyMigrationV5 } from './migration-v5.js';
 import { applyMigrationV6 } from './migration-v6.js';
@@ -17,7 +16,6 @@ import { applyMigrationV7 } from './migration-v7.js';
 import { applyMigrationV8 } from './migration-v8.js';
 import {
   applyGraphMigrationsSync,
-  applyMemorySchema,
   applyMigration,
   applyMigrationV2,
   applyMigrationV4,
@@ -27,9 +25,8 @@ import {
   ensureBodyEmbeddingsUpsertIndex,
   hasTable,
   hasV6ThroughV8Tables,
-  migrateAddFilesProvenanceColumns,
-  migrateAddMcpToolsServerColumn,
 } from './migration-ensures.js';
+import { applyIdempotentEnsures } from './migration-bootstrap-ensures.js';
 
 // Backward-compatible re-exports: these helpers moved to ./migration-ensures.js
 // (file-size split) but stay importable from migrations.js.
@@ -70,33 +67,6 @@ export async function runMigrations(db: DatabaseAdapter, legacyProjectId: string
   }
 
   await applyPendingMigrations(db, pending, current, legacyProjectId);
-}
-
-/**
- * Idempotent ensures re-applied on EVERY run — they must run BEFORE the
- * versioned-migration early return so already-migrated DBs get them too.
- */
-async function applyIdempotentEnsures(db: DatabaseAdapter): Promise<void> {
-  // Idempotent memory schema execution
-  await applyMemorySchema(db);
-
-  // SA4E-42 (PT-01): additive `server` column on mcp_tools.
-  await migrateAddMcpToolsServerColumn(db);
-
-  // Provenance columns on files (registerFilesForIndex INSERTs them).
-  // Fresh DBs built from SCHEMA_V1 pre-fix lack them because V5's recreate
-  // returns early when project_id already exists — so ensure unconditionally.
-  await migrateAddFilesProvenanceColumns(db);
-
-  // SA4E-336: repair the body_embeddings upsert index BEFORE the early return so
-  // already-migrated DBs (the ones actually failing) get fixed too.
-  await ensureBodyEmbeddingsUpsertIndex(db);
-
-  // SA4E-449: per-file index status table. The indexer writes to it on every
-  // full-index run, so it belongs to the ENGINE schema bootstrap (not only to
-  // the server boot path) — a DB built through runMigrations (DatabaseManager,
-  // integration tests) otherwise has no index_file_status table.
-  await ensureSa4e449Schema(db);
 }
 
 /** Apply the versioned migration steps that are still pending. */
@@ -167,20 +137,5 @@ async function applyV6ThroughV8(db: DatabaseAdapter, current: number): Promise<v
   // SA4E-411 DEV-FIX-2: per-run SSE event sequence (agent_event.run_seq)
   if (current < 8 || !(await hasTable(db, 'staged_patch'))) {
     await applyMigrationV8(db);
-  }
-}
-
-/**
- * SA4E-449 — ensure `index_file_status` exists on this engine DB.
- *
- * Non-fatal (like applyMemorySchema) so a DDL problem never blocks the rest of
- * the engine schema; the server bootstrap path still calls ensureSa4e449Tables()
- * directly and therefore keeps its original fail-fast behaviour.
- */
-async function ensureSa4e449Schema(db: DatabaseAdapter): Promise<void> {
-  try {
-    await ensureSa4e449Tables(db);
-  } catch (err) {
-    logger.warn({ err }, '[migrations] SA4E-449: index_file_status ensure failed (graceful)');
   }
 }

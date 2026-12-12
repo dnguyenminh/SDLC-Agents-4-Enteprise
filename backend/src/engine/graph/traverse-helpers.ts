@@ -10,12 +10,60 @@ import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js
 import { GraphNode, TraverseConfig } from './traverser.js';
 import { resolveWithinWorkspace } from '../../shared/path-safety.js';
 import { buildCodeScopeFilter } from '../query/code-intel-isolation.js';
+import { RELATIONSHIP_KINDS } from './relationship-kinds.js';
 
-/** Allowed edge types for traversal queries (SEC-01: allowlist prevents SQL injection). */
-const ALLOWED_EDGE_TYPES = new Set([
-  'calls', 'imports', 'inherits', 'implements', 'uses',
-  'decorates', 'overrides', 'extends', 'references', 'type_of',
-]);
+/**
+ * Legacy edge types accepted by the traversal API but never emitted by the
+ * code-graph parsers (kept for backwards compatibility with pre-SA4E-454 rows
+ * and with callers that filter on them).
+ */
+const LEGACY_EDGE_TYPES = ['overrides', 'extends', 'type_of'];
+
+/**
+ * Allowed edge types for traversal queries (SEC-01: allowlist prevents SQL injection).
+ * SA4E-454: derived from the canonical relationship-kind contract so EVERY kind
+ * the schema can store is traversable — a legal row must never be invisible.
+ */
+const ALLOWED_EDGE_TYPES = new Set<string>([...RELATIONSHIP_KINDS, ...LEGACY_EDGE_TYPES]);
+
+/** SQL of the neighbor query for one direction ('outgoing' | 'incoming'). */
+const NEIGHBOR_SQL = {
+  outgoing: `
+    SELECT s.id, s.name, s.kind, f.relative_path as filePath, s.start_line as startLine, r.kind as _incomingEdgeType
+    FROM relationships r
+    JOIN symbols s ON s.id = r.target_symbol_id
+    JOIN files f ON s.file_id = f.id
+    WHERE r.source_symbol_id = ? AND %SCOPE% %EDGE%
+    LIMIT %LIMIT%
+  `,
+  incoming: `
+    SELECT s.id, s.name, s.kind, f.relative_path as filePath, s.start_line as startLine, r.kind as _incomingEdgeType
+    FROM relationships r
+    JOIN symbols s ON s.id = r.source_symbol_id
+    JOIN files f ON s.file_id = f.id
+    WHERE r.target_symbol_id = ? AND %SCOPE% %EDGE%
+    LIMIT %LIMIT%
+  `,
+} as const;
+
+/** Render the neighbor SQL for one direction with its scope/edge filters. */
+function renderNeighborSql(
+  direction: 'outgoing' | 'incoming', scopeClause: string, edgeFilter: string, limit: number,
+): string {
+  return NEIGHBOR_SQL[direction]
+    .replace('%SCOPE%', scopeClause)
+    .replace('%EDGE%', edgeFilter)
+    .replace('%LIMIT%', String(limit));
+}
+
+/** Run the neighbor query for one direction. */
+async function queryNeighbors(
+  adapter: DatabaseAdapter, direction: 'outgoing' | 'incoming', nodeId: number,
+  scopeClause: string, scopeParams: readonly unknown[], edgeFilter: string, edgeParams: string[], limit: number,
+): Promise<any[]> {
+  const sql = renderNeighborSql(direction, scopeClause, edgeFilter, limit);
+  return adapter.allAsync(sql, [nodeId, ...scopeParams, ...edgeParams]);
+}
 
 /** Retrieve neighbor nodes from the graph within a tenant scope. */
 export async function getNeighbors(nodeId: number, config: TraverseConfig, adapter: DatabaseAdapter, projectId?: string): Promise<GraphNode[]> {
@@ -24,52 +72,16 @@ export async function getNeighbors(nodeId: number, config: TraverseConfig, adapt
   const edgeFilter = validEdgeTypes.length > 0
     ? `AND r.kind IN (${validEdgeTypes.map(() => '?').join(',')})`
     : '';
-  const edgeParams = validEdgeTypes;
   const scope = buildCodeScopeFilter(projectId, 's');
-  let rows: any[] = [];
-  switch (config.direction) {
-    case 'outgoing':
-      rows = await adapter.allAsync(`
-        SELECT s.id, s.name, s.kind, f.relative_path as filePath, s.start_line as startLine, r.kind as _incomingEdgeType
-        FROM relationships r
-        JOIN symbols s ON s.id = r.target_symbol_id
-        JOIN files f ON s.file_id = f.id
-        WHERE r.source_symbol_id = ? AND ${scope.clause} ${edgeFilter}
-        LIMIT 100
-      `, [nodeId, ...scope.params, ...edgeParams]);
-      break;
-    case 'incoming':
-      rows = await adapter.allAsync(`
-        SELECT s.id, s.name, s.kind, f.relative_path as filePath, s.start_line as startLine, r.kind as _incomingEdgeType
-        FROM relationships r
-        JOIN symbols s ON s.id = r.source_symbol_id
-        JOIN files f ON s.file_id = f.id
-        WHERE r.target_symbol_id = ? AND ${scope.clause} ${edgeFilter}
-        LIMIT 100
-      `, [nodeId, ...scope.params, ...edgeParams]);
-      break;
-    case 'both': {
-      const outgoing = await adapter.allAsync(`
-        SELECT s.id, s.name, s.kind, f.relative_path as filePath, s.start_line as startLine, r.kind as _incomingEdgeType
-        FROM relationships r
-        JOIN symbols s ON s.id = r.target_symbol_id
-        JOIN files f ON s.file_id = f.id
-        WHERE r.source_symbol_id = ? AND ${scope.clause} ${edgeFilter}
-        LIMIT 50
-      `, [nodeId, ...scope.params, ...edgeParams]);
-      const incoming = await adapter.allAsync(`
-        SELECT s.id, s.name, s.kind, f.relative_path as filePath, s.start_line as startLine, r.kind as _incomingEdgeType
-        FROM relationships r
-        JOIN symbols s ON s.id = r.source_symbol_id
-        JOIN files f ON s.file_id = f.id
-        WHERE r.target_symbol_id = ? AND ${scope.clause} ${edgeFilter}
-        LIMIT 50
-      `, [nodeId, ...scope.params, ...edgeParams]);
-      rows = [...outgoing, ...incoming];
-      break;
-    }
+  if (config.direction === 'outgoing') {
+    return await queryNeighbors(adapter, 'outgoing', nodeId, scope.clause, scope.params, edgeFilter, validEdgeTypes, 100) as GraphNode[];
   }
-  return rows as GraphNode[];
+  if (config.direction === 'incoming') {
+    return await queryNeighbors(adapter, 'incoming', nodeId, scope.clause, scope.params, edgeFilter, validEdgeTypes, 100) as GraphNode[];
+  }
+  const outgoing = await queryNeighbors(adapter, 'outgoing', nodeId, scope.clause, scope.params, edgeFilter, validEdgeTypes, 50);
+  const incoming = await queryNeighbors(adapter, 'incoming', nodeId, scope.clause, scope.params, edgeFilter, validEdgeTypes, 50);
+  return [...outgoing, ...incoming] as GraphNode[];
 }
 
 /** Extract source snippet from a file for display in traversal results. */

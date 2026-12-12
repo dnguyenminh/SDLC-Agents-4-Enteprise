@@ -15,24 +15,19 @@ import {
   buildGraphSchema,
   execIdempotent,
 } from './graph-schema-ddl.js';
+import { ensureRelationshipKindConstraint } from '../db/ensure-relationship-kind.js';
 
 const logger = pino({ name: 'graph-migrator' });
 
-/**
- * Run graph-related migrations (KSA-153 + KSA-169).
- * Safe to call multiple times — all operations are idempotent.
- */
-export async function runGraphMigrations(adapter: DatabaseAdapter): Promise<void> {
-  const engine = adapter.getEngine();
-  logger.error(`[graph-migrator] Running graph schema migrations (engine: ${engine})...`);
-
-  await addEnhancedSymbolColumns(adapter);
-
-  // SA4E-107: Add enrichment columns
-  await addEnrichmentColumns(adapter);
-
+/** Create the graph tables (relationships / file_index / graph_meta / bodies). */
+async function createGraphTables(adapter: DatabaseAdapter, engine: string): Promise<void> {
   await execIdempotent(adapter, buildGraphSchema(engine));
   logger.error('[graph-migrator] Relationships table ready');
+
+  // SA4E-454: an EXISTING `relationships` table still carries the OLD 6-value
+  // kind CHECK — SQLite cannot ALTER a CHECK constraint, so the table is
+  // rebuilt (create-new → copy → drop → rename) to the canonical contract.
+  await ensureRelationshipKindConstraint(adapter);
 
   await execIdempotent(adapter, buildFileIndexSchema(engine));
   logger.error('[graph-migrator] File index table ready');
@@ -42,15 +37,10 @@ export async function runGraphMigrations(adapter: DatabaseAdapter): Promise<void
 
   await execIdempotent(adapter, buildBodyEmbeddingsSchema(engine));
   logger.error('[graph-migrator] Body embeddings table ready');
+}
 
-  // SA4E: PostgreSQL full-text search infrastructure for code symbols.
-  // SQLite already has the symbols_fts FTS5 virtual table (see engine/db/schema.ts);
-  // PostgreSQL needs a tsvector column + GIN index + maintenance trigger instead.
-  if (engine === 'postgresql') {
-    await ensurePostgresSymbolFts(adapter);
-    logger.error('[graph-migrator] PostgreSQL symbol FTS (tsvector) ready');
-  }
-
+/** Record the graph schema version in schema_version (cross-engine). */
+async function recordGraphSchemaVersion(adapter: DatabaseAdapter, engine: string): Promise<void> {
   // Update schema version (ensure tracking table exists first — fresh DBs may
   // reach here before engine/db SCHEMA_V1 has created it).
   if (engine === 'sqlite') {
@@ -58,17 +48,62 @@ export async function runGraphMigrations(adapter: DatabaseAdapter): Promise<void
       `CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     );
     await adapter.runAsync('INSERT OR REPLACE INTO schema_version (version) VALUES (?)', [3]);
-  } else {
-    await adapter.execAsync(
-      `CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT current_timestamp)`,
-    );
-    await adapter.runAsync(
-      'INSERT INTO schema_version (version) VALUES ($1) ON CONFLICT (version) DO NOTHING',
-      [3],
-    );
+    return;
   }
+  await adapter.execAsync(
+    `CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT current_timestamp)`,
+  );
+  await adapter.runAsync(
+    'INSERT INTO schema_version (version) VALUES ($1) ON CONFLICT (version) DO NOTHING',
+    [3],
+  );
+}
+
+/**
+ * Run graph-related migrations (KSA-153 + KSA-169).
+ * Safe to call multiple times — all operations are idempotent.
+ */
+export async function runGraphMigrations(adapter: DatabaseAdapter): Promise<void> {
+  const engine = adapter.getEngine();
+  logger.error(`[graph-migrator] Running graph schema migrations (engine: ${engine})...`);
+  await addEnhancedSymbolColumns(adapter);
+  // SA4E-107: Add enrichment columns
+  await addEnrichmentColumns(adapter);
+  await createGraphTables(adapter, engine);
+  // SA4E: PostgreSQL full-text search infrastructure for code symbols.
+  // SQLite already has the symbols_fts FTS5 virtual table (see engine/db/schema.ts);
+  // PostgreSQL needs a tsvector column + GIN index + maintenance trigger instead.
+  if (engine === 'postgresql') {
+    await ensurePostgresSymbolFts(adapter);
+    logger.error('[graph-migrator] PostgreSQL symbol FTS (tsvector) ready');
+  }
+  await recordGraphSchemaVersion(adapter, engine);
   logger.error('[graph-migrator] Schema version set to 3');
 }
+
+/** PostgreSQL FTS statements: column + GIN index + trigger + backfill. */
+const POSTGRES_FTS_STATEMENTS = [
+  `ALTER TABLE symbols ADD COLUMN IF NOT EXISTS search_tsv tsvector`,
+  `CREATE INDEX IF NOT EXISTS idx_symbols_search_tsv ON symbols USING GIN (search_tsv)`,
+  `CREATE OR REPLACE FUNCTION symbols_tsv_update() RETURNS trigger AS $$
+    BEGIN
+      NEW.search_tsv :=
+        setweight(to_tsvector('english', COALESCE(NEW.name, '')), 'A') ||
+        setweight(to_tsvector('english', COALESCE(NEW.signature, '')), 'B') ||
+        setweight(to_tsvector('english', COALESCE(NEW.doc_comment, '')), 'C');
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql`,
+  `DROP TRIGGER IF EXISTS trg_symbols_tsv ON symbols`,
+  `CREATE TRIGGER trg_symbols_tsv
+     BEFORE INSERT OR UPDATE ON symbols
+     FOR EACH ROW EXECUTE FUNCTION symbols_tsv_update()`,
+  `UPDATE symbols SET search_tsv =
+      setweight(to_tsvector('english', COALESCE(name, '')), 'A') ||
+      setweight(to_tsvector('english', COALESCE(signature, '')), 'B') ||
+      setweight(to_tsvector('english', COALESCE(doc_comment, '')), 'C')
+    WHERE search_tsv IS NULL`,
+];
 
 /**
  * Create PostgreSQL full-text search infrastructure on the `symbols` table.
@@ -83,29 +118,7 @@ export async function runGraphMigrations(adapter: DatabaseAdapter): Promise<void
  */
 export async function ensurePostgresSymbolFts(adapter: DatabaseAdapter): Promise<void> {
   if (adapter.getEngine() !== 'postgresql') return;
-  const stmts = [
-    `ALTER TABLE symbols ADD COLUMN IF NOT EXISTS search_tsv tsvector`,
-    `CREATE INDEX IF NOT EXISTS idx_symbols_search_tsv ON symbols USING GIN (search_tsv)`,
-    `CREATE OR REPLACE FUNCTION symbols_tsv_update() RETURNS trigger AS $$
-      BEGIN
-        NEW.search_tsv :=
-          setweight(to_tsvector('english', COALESCE(NEW.name, '')), 'A') ||
-          setweight(to_tsvector('english', COALESCE(NEW.signature, '')), 'B') ||
-          setweight(to_tsvector('english', COALESCE(NEW.doc_comment, '')), 'C');
-        RETURN NEW;
-      END;
-      $$ LANGUAGE plpgsql`,
-    `DROP TRIGGER IF EXISTS trg_symbols_tsv ON symbols`,
-    `CREATE TRIGGER trg_symbols_tsv
-       BEFORE INSERT OR UPDATE ON symbols
-       FOR EACH ROW EXECUTE FUNCTION symbols_tsv_update()`,
-    `UPDATE symbols SET search_tsv =
-        setweight(to_tsvector('english', COALESCE(name, '')), 'A') ||
-        setweight(to_tsvector('english', COALESCE(signature, '')), 'B') ||
-        setweight(to_tsvector('english', COALESCE(doc_comment, '')), 'C')
-      WHERE search_tsv IS NULL`,
-  ];
-  for (const stmt of stmts) {
+  for (const stmt of POSTGRES_FTS_STATEMENTS) {
     await adapter.execAsync(stmt);
   }
 }
