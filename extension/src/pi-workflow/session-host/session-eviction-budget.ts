@@ -41,6 +41,7 @@ import { markEvictedReads } from './evicted-reads-tracker.js';
 import { offloadEvictedToolsToTempKb } from '../transcript-compaction/thinking-compactor.js';
 import type { SessionEvictionHookOptions } from './session-eviction-hook.js';
 import { chatEvictionCapForWindow } from './window-scaling-policy.js';
+import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 
 /** The chat never shrinks below this (the worker keeps a working context). */
 const MIN_CHAT_BUDGET_TOKENS = 512;
@@ -55,12 +56,25 @@ const MIN_CHAT_BUDGET_TOKENS = 512;
 export const WORKER_16K_CHAT_BUDGET_CAP = 8500;
 
 /**
- * The offload of a compacted mem payload (the evidence survives the run).
+ * SA4E-454 1B-C: Hysteresis trigger for context eviction.
  *
- * SA4E-445 vá 4: the transcript compactor can drop the `Content:` of a mem
- * payload that was kept 100% by the dynamic patch — the raw text MUST be
- * written to the session temp-KB first, exactly like Tầng 1 does.
+ * For nCtx ≤ 16384: 100% (no hysteresis — trigger at 100% = current behavior).
+ * For nCtx > 16384: trigger at 80%, recover at 50% (hysteresis ~80% → 50%).
+ *
+ * This prevents oscillation around the eviction threshold for larger context windows.
  */
+function getEvictionTrigger(opts: SessionEvictionHookOptions): { trigger: number; recover: number } {
+  const nCtx = opts.nCtx;
+  const isSmallTier = typeof nCtx === 'number' && nCtx > 0 && nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD;
+  if (isSmallTier) {
+    // ≤ 16384: 100% — no hysteresis, trigger at 100%
+    return { trigger: 1.0, recover: 1.0 };
+  }
+  // > 16384: hysteresis ~80% → 50%
+  return { trigger: 0.8, recover: 0.5 };
+}
+
+/** The offload of a compacted mem payload (the evidence survives the run). */
 function memOffloadOption(opts: SessionEvictionHookOptions): MemBudgetOptions {
   if (!opts.sessionId) return {};
   return {

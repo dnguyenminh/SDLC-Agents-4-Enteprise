@@ -31,14 +31,11 @@ import { flattenContent } from './messages.js';
 import { buildToolNameMap } from './evidence-compactor-model.js';
 import { textTokens } from '../session-host/mem-search-budget.js';
 import {
-  chatTokensOf, fitTextToTokens, isMemResult, memIndices, replaceText, tokensAt, type TokenFn,
+  chatTokensOf, isMemResult, memIndices, replaceText, tokensAt, type TokenFn,
 } from './mem-budget-model.js';
 import {
   compactMemSearchText, memOffloadNote, MEM_SEARCH_DROPPED_MARKER,
 } from '../session-host/mem-search-compaction.js';
-
-/** The minimum share of one mem result (tokens) — a result is never empty. */
-const MIN_MEM_RESULT_TOKENS = 30;
 
 /** The result of the mem budget pass. */
 export interface MemBudgetResult {
@@ -64,16 +61,6 @@ export interface MemBudgetOptions {
 function noteOf(raw: string, toolCallId: string, opts: MemBudgetOptions): string {
   const entryId = opts.offload?.(raw, toolCallId);
   return memOffloadNote(raw.length, entryId);
-}
-
-/** Compact ONE mem result to its share of the allowance. */
-function compactOne(msg: Message, shareTokens: number, tokenFn: TokenFn, opts: MemBudgetOptions): Message {
-  const raw = flattenContent((msg as { content?: unknown }).content);
-  const toolCallId = String((msg as { toolCallId?: unknown }).toolCallId ?? 'mem_search');
-  const compacted = compactMemSearchText(raw, {
-    maxChars: shareTokens * 4, offloadNote: noteOf(raw, toolCallId, opts),
-  }).text;
-  return replaceText(msg, fitTextToTokens(compacted, shareTokens, tokenFn));
 }
 
 /**
@@ -138,7 +125,14 @@ export function compactMemResultsToShape(
   return { messages: out, chatTokens, memBeforeTokens: memBefore, memAfterTokens: tokensAt(out, memIdx, tokenFn), compactedCount: memIdx.length };
 }
 
-/** The HARD pass: the share of the allowance + the tombstone of the oldest results. */
+/**
+ * The HARD pass: TWO FIXED DISCRETE STATES (SA4E-454 1B-B).
+ *
+ * 1. SHAPE FIXED: every mem result compacted to its ID + title + path (shapeOne).
+ * 2. DROPPED_MARKER FIXED: oldest entries dropped entirely to tombstone.
+ *
+ * NO sliding share formula — drop oldest entries first until under budget.
+ */
 export function compactMemResultsToBudget(
   messages: ReadonlyArray<Message>, safeThresholdTokens: number, opts: MemBudgetOptions = {},
 ): MemBudgetResult {
@@ -149,15 +143,20 @@ export function compactMemResultsToBudget(
   const memBefore = tokensAt(messages, memIdx, tokenFn);
   const base = { messages: [...messages], chatTokens, memBeforeTokens: memBefore, memAfterTokens: memBefore, compactedCount: 0 };
   if (!memIdx.length || chatTokens + memBefore <= safeThresholdTokens) return base;
+
   const out = [...messages];
-  const allowance = Math.max(0, safeThresholdTokens - chatTokens);
-  const share = Math.max(MIN_MEM_RESULT_TOKENS, Math.floor(allowance / memIdx.length));
-  for (const i of memIdx) out[i] = compactOne(out[i], share, tokenFn, opts);
+
+  // STATE 1: SHAPE FIXED — compact ALL mem results to ID + title + path (shapeOne)
+  for (const i of memIdx) out[i] = shapeOne(out[i], opts);
   let after = tokensAt(out, memIdx, tokenFn);
+
+  // STATE 2: DROPPED_MARKER FIXED — drop OLDEST entries first until under budget
+  // memIdx is ordered by occurrence (oldest first)
   for (const i of memIdx) {
     if (chatTokens + after <= safeThresholdTokens) break;
     out[i] = replaceText(out[i], MEM_SEARCH_DROPPED_MARKER);
     after = tokensAt(out, memIdx, tokenFn);
   }
+
   return { messages: out, chatTokens, memBeforeTokens: memBefore, memAfterTokens: after, compactedCount: memIdx.length };
 }

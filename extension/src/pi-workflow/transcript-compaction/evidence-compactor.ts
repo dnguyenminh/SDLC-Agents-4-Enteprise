@@ -112,7 +112,20 @@ export function evictToolResultsByScore(
   const protectedReads = findProtectedReadIndices(messages, buildToolNameMap(messages), tokenFn, historyBudgetTokens);
   const activeTrailing = findActiveTrailingToolIndices(messages);
   const { items, origIndices } = prepareItems(messages, protectedReads, activeTrailing, lastThought, tokenFn);
-  const res = batchEvict(items, historyBudgetTokens, { ...opts, exemptEvidenceIds: combinedExemptIds, estimateTokens: tokenFn });
+
+  // SA4E-454 1B-C: dynamic eviction thresholds based on context window (hysteresis)
+  const nCtx = opts.nCtx;
+  const isSmallTier = typeof nCtx === 'number' && nCtx > 0 && nCtx <= 16384;
+  const threshold = isSmallTier ? 0.75 : 0.8; // ≤16384: 75% (legacy), >16384: 80%
+  const target = isSmallTier ? 0.7 : 0.5;     // ≤16384: 70% (legacy), >16384: 50% recovery
+
+  const res = batchEvict(items, historyBudgetTokens, {
+    ...opts,
+    exemptEvidenceIds: combinedExemptIds,
+    estimateTokens: tokenFn,
+    threshold,
+    target,
+  });
   const exemptSet = new Set(res.exemptedToolCallIds);
   const preservedIds = [...new Set(items.filter((item, k) =>
     item.role === 'tool' && !item.evicted && !res.messages[k].evicted && exemptSet.has(item.toolCallId),
