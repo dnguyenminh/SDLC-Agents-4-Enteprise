@@ -274,6 +274,18 @@
           "default": 0,
           "markdownDescription": "The ceiling of the thinking budget, in characters.\n\n`0` = automatic, scaled by the context window (16K → 4.000, 32K → 8.000, 64K → 14.000, ≥128K → no cap). A positive value = the user-specified ceiling (it wins at every tier)."
         },
+        "sdlcAgents.harness.leanMediumMode": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When `true` (default), the tool loadout stays at **lean-12** for the 32K and 64K tiers; `standard`/`full` are only used at ≥128K. When `false`, the loadout scales normally (compact-5 → lean-12 → standard → full)."
+        },
+        "sdlcAgents.harness.cloudMaxConcurrency": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 5,
+          "markdownDescription": "Maximum concurrent workers on cloud providers (OpenAI, Anthropic, NVIDIA, etc.).\n\n`1` = strictly sequential. `3` = default (balanced). `5` = aggressive parallelism. The Spawn Parallel tool uses this via `resolveConcurrencyLimit`. Only affects cloud models; local models (LM Studio, Ollama) are fixed at 2."
+        },
         "sdlcAgents.backend.healthCheckInterval": {
           "type": "number",
           "default": 30000,

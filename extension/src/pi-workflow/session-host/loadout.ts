@@ -19,6 +19,7 @@ import { resolveBridgeTools, resolveExtensionToolNames } from './loadout-bridge-
 import { getSessionToolLoadout, isLeafReviewWorker } from './loadout-base-tools.js';
 import { buildMcpPool, filterBridgeTools, pruneByEvidence } from './loadout-tool-pools.js';
 import { toolLoadoutProfileForWindow, type ToolLoadoutProfile } from './window-scaling-policy.js';
+import { getLeanMediumMode } from '../../config/harness-settings.js';
 
 export {
   LEAF_WORKER_TOOLS,
@@ -37,9 +38,12 @@ export type { LeafWorkerFlags } from './loadout-base-tools.js';
  * tool GROUPS yet, so the profile is COMPUTED and RETURNED (the host can act
  * on it) while the tool set itself keeps being shaped by the existing rules
  * (the 16K-only leaf-worker set, the role filter and the schema-token cap).
+ *
+ * `leanMediumMode` (default `true`): when true, lean-12 at 32K/64K; standard/full at ≥128K.
  */
 export function sessionToolLoadoutProfile(nCtx: number | undefined): ToolLoadoutProfile {
-  return toolLoadoutProfileForWindow(nCtx);
+  const leanMediumMode = getLeanMediumMode();
+  return toolLoadoutProfileForWindow(nCtx, leanMediumMode);
 }
 
 /** The resolved shape of the host (the pin, the tier flags, the profile). */
@@ -70,7 +74,8 @@ function resolveLoadoutShape(budget: ContextBudget, opts: SessionHostOptions, pi
   // / standard / full). The repo has no distinct lean-12/standard/full tool
   // GROUPS yet, so the profile is computed + returned; the tool SET keeps being
   // shaped by the existing rules (leaf worker, role filter, schema-token cap).
-  const loadoutProfile = toolLoadoutProfileForWindow(budget.nCtx);
+  const leanMediumMode = getLeanMediumMode();
+  const loadoutProfile = toolLoadoutProfileForWindow(budget.nCtx, leanMediumMode);
   return { hasEngineRun, hasEnginePin, isSmallTier, isPeerWorker, leafWorker, loadoutProfile, compactProfile: loadoutProfile === 'compact-5' };
 }
 

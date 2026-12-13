@@ -85,10 +85,10 @@ describe('SA4E-454 wiring — the chat-eviction cap scales with the window', () 
 });
 
 describe('SA4E-454 wiring — the loadout profile scales with the window', () => {
-  it('the profile is compact-5 / lean-12 / standard / full', () => {
+  it('the profile is compact-5 / lean-12 / standard / full (default leanMediumMode=true)', () => {
     expect(sessionToolLoadoutProfile(16384)).toBe('compact-5');
     expect(sessionToolLoadoutProfile(32768)).toBe('lean-12');
-    expect(sessionToolLoadoutProfile(65536)).toBe('standard');
+    expect(sessionToolLoadoutProfile(65536)).toBe('lean-12');
     expect(sessionToolLoadoutProfile(131072)).toBe('full');
   });
 

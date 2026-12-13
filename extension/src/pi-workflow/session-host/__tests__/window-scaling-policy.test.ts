@@ -40,12 +40,12 @@ describe('SA4E-454 window-scaling-policy — table 3.2 (the four markers)', () =
     expect(toolLoadoutProfileForWindow(32768)).toBe('lean-12');
   });
 
-  it('nCtx = 65536 ⇒ 64K tier: 31 / 60 / 14000 / h / standard', () => {
+  it('nCtx = 65536 ⇒ 64K tier: 31 / 60 / 14000 / h / lean-12 (default leanMediumMode)', () => {
     expect(workerMaxFilesForWindow(65536)).toBe(31);
     expect(scopeSplitThresholdForWindow(65536)).toBe(60);
     expect(thinkingCapCharsForWindow(65536)).toBe(14000);
     expect(chatEvictionCapForWindow(65536, HIST_LARGE)).toBe(HIST_LARGE);
-    expect(toolLoadoutProfileForWindow(65536)).toBe('standard');
+    expect(toolLoadoutProfileForWindow(65536)).toBe('lean-12');
   });
 
   it('nCtx = 131072 ⇒ top tier: 40 / 80 / no cap / h / full', () => {
@@ -65,11 +65,11 @@ describe('SA4E-454 window-scaling-policy — the tier boundaries', () => {
     expect(toolLoadoutProfileForWindow(16385)).toBe('lean-12');
   });
 
-  it('32769 ⇒ the 64K tier', () => {
+  it('32769 ⇒ the 64K tier (default leanMediumMode=true)', () => {
     expect(workerMaxFilesForWindow(32769)).toBe(31);
     expect(scopeSplitThresholdForWindow(32769)).toBe(60);
     expect(thinkingCapCharsForWindow(32769)).toBe(14000);
-    expect(toolLoadoutProfileForWindow(32769)).toBe('standard');
+    expect(toolLoadoutProfileForWindow(32769)).toBe('lean-12');
   });
 
   it('65537 ⇒ the top tier (the thinking budget is NOT capped)', () => {

@@ -13,13 +13,19 @@
  * TRUTH for that table (RFC §3.2) and every tier keeps its old byte-exact
  * value below (or at) 16384 ⇒ zero regression on the 16K tier.
  *
+ * `leanMediumMode` (user setting, default `true`): when `true`, the tool loadout
+ * stays at **lean-12** for the 32K and 64K tiers; `standard`/`full` are only
+ * used at ≥128K. When `false`, the loadout scales normally.
+ *
  * | parameter            | ≤16384 | 16385..32768 | 32769..65536 | ≥65537 |
  * |----------------------|--------|--------------|---------------|--------|
  * | workerMaxFiles       | 10     | 17           | 31            | 40     |
  * | scopeSplitThreshold  | 30     | 35           | 60            | 80     |
  * | thinkingCapChars     | 4000   | 8000         | 14000         | none   |
  * | chatEvictionCap      | min(h, 8500) | min(h, floor(nCtx×0.52)) | h | h |
- * | toolLoadoutProfile   | compact-5 | lean-12   | standard      | full   |
+ * | toolLoadoutProfile   | compact-5 | lean-12   | standard*     | full*  |
+ *
+ * * = only when `leanMediumMode === false` (when `true` ⇒ lean-12 for both)
  */
 
 /** The tool-loadout profile of a context tier. */
@@ -103,10 +109,11 @@ export function chatEvictionCapForWindow(nCtx: number | undefined, historyBudget
 }
 
 /** The tool-loadout profile of the window (compact-5 / lean-12 / standard / full). */
-export function toolLoadoutProfileForWindow(nCtx: number | undefined): ToolLoadoutProfile {
+export function toolLoadoutProfileForWindow(nCtx: number | undefined, leanMediumMode?: boolean): ToolLoadoutProfile {
   const n = usableWindow(nCtx);
+  const useLean = leanMediumMode ?? true; // default true per spec
   if (n === undefined || n <= TIER_16K) return 'compact-5';
   if (n <= TIER_32K) return 'lean-12';
-  if (n <= TIER_64K) return 'standard';
+  if (n <= TIER_64K) return useLean ? 'lean-12' : 'standard';
   return 'full';
 }

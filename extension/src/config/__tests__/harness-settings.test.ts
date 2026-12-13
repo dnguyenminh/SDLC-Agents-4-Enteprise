@@ -68,11 +68,13 @@ describe('SA4E-454 harness-settings — the read outside the VS Code host', () =
     expect(getThinkingCapChars()).toBe(DEFAULT_THINKING_CAP_CHARS);
   });
 
-  it('readHarnessSettings returns the three defaults, never throws', () => {
+  it('readHarnessSettings returns the five defaults, never throws', () => {
     expect(readHarnessSettings()).toEqual({
       autoDelegate: 'auto',
       verificationMode: 'balanced',
       thinkingCapChars: 0,
+      leanMediumMode: true,
+      cloudMaxConcurrency: 3,
     });
   });
 });

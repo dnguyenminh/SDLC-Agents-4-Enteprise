@@ -1,11 +1,13 @@
 /**
  * SA4E-454 — the fail-open reader of the Harness v2 settings.
  *
- * The Harness v2 (Doer → Checker → deterministic Gate) adds THREE user
+ * The Harness v2 (Doer → Checker → deterministic Gate) adds FIVE user
  * settings under `sdlcAgents.harness.*`:
- *   - `autoDelegate`     — auto | always | off        (default `auto`)
- *   - `verificationMode` — fast | balanced | strict   (default `balanced`)
- *   - `thinkingCapChars` — number, `0` = auto by nCtx  (default `0`)
+ *   - `autoDelegate`        — auto | always | off        (default `auto`)
+ *   - `verificationMode`    — fast | balanced | strict   (default `balanced`)
+ *   - `thinkingCapChars`    — number, `0` = auto by nCtx  (default `0`)
+ *   - `leanMediumMode`      — boolean, `true` = lean-12 at 32K/64K, `false` = standard/full (default `true`)
+ *   - `cloudMaxConcurrency` — number, max parallel workers on cloud providers (default `3`, min `1`, max `5`)
  *
  * They must be readable OUTSIDE the VS Code host as well (unit tests, the
  * headless/non-VSCode runtime), so this module NEVER imports `vscode` at the
@@ -27,12 +29,16 @@ export type VerificationMode = 'fast' | 'balanced' | 'strict';
 export const DEFAULT_AUTO_DELEGATE_MODE: AutoDelegateMode = 'auto';
 export const DEFAULT_VERIFICATION_MODE: VerificationMode = 'balanced';
 export const DEFAULT_THINKING_CAP_CHARS = 0;
+export const DEFAULT_LEAN_MEDIUM_MODE = true;
+export const DEFAULT_CLOUD_MAX_CONCURRENCY = 3;
 
-/** The three Harness v2 settings, already normalised. */
+/** The five Harness v2 settings, already normalised. */
 export interface HarnessSettings {
   autoDelegate: AutoDelegateMode;
   verificationMode: VerificationMode;
   thinkingCapChars: number;
+  leanMediumMode: boolean;
+  cloudMaxConcurrency: number;
 }
 
 /**
@@ -76,12 +82,26 @@ export function normalizeThinkingCapChars(raw: unknown): number {
   return Math.floor(raw);
 }
 
-/** Read ALL THREE settings (fail-open on every one of them). */
+/** Normalise the lean-medium mode (anything unknown ⇒ the default). */
+export function normalizeLeanMediumMode(raw: unknown): boolean {
+  if (typeof raw === 'boolean') return raw;
+  return DEFAULT_LEAN_MEDIUM_MODE;
+}
+
+/** Normalise the cloud max concurrency (non-positive / non-number / out of range ⇒ the default). */
+export function normalizeCloudMaxConcurrency(raw: unknown): number {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1 && raw <= 5) return Math.floor(raw);
+  return DEFAULT_CLOUD_MAX_CONCURRENCY;
+}
+
+/** Read ALL FIVE settings (fail-open on every one of them). */
 export function readHarnessSettings(): HarnessSettings {
   return {
     autoDelegate: normalizeAutoDelegateMode(readSetting('harness.autoDelegate')),
     verificationMode: normalizeVerificationMode(readSetting('harness.verificationMode')),
     thinkingCapChars: normalizeThinkingCapChars(readSetting('harness.thinkingCapChars')),
+    leanMediumMode: normalizeLeanMediumMode(readSetting('harness.leanMediumMode')),
+    cloudMaxConcurrency: normalizeCloudMaxConcurrency(readSetting('harness.cloudMaxConcurrency')),
   };
 }
 
@@ -98,4 +118,14 @@ export function getVerificationMode(): VerificationMode {
 /** The thinking-cap override in characters (`0` = auto by the window tier). */
 export function getThinkingCapChars(): number {
   return normalizeThinkingCapChars(readSetting('harness.thinkingCapChars'));
+}
+
+/** The lean-medium mode (default `true` — lean-12 at 32K/64K, standard/full when `false`). */
+export function getLeanMediumMode(): boolean {
+  return normalizeLeanMediumMode(readSetting('harness.leanMediumMode'));
+}
+
+/** The cloud max concurrency (default `3`, min `1`, max `5`). */
+export function getCloudMaxConcurrency(): number {
+  return normalizeCloudMaxConcurrency(readSetting('harness.cloudMaxConcurrency'));
 }
