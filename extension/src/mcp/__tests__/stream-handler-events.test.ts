@@ -9,28 +9,62 @@ import { StreamHandler } from "../stream-handler";
 // --- Tests ---
 
 describe("StreamHandler Self-Correction Events (KSA-233)", () => {
-  it("TC-14: emitRetry emits correct event format", () => {
+  it("TC-14: emitRetry emits correct event format (success=false)", () => {
     const emitFn = vi.fn();
     const handler = new StreamHandler(emitFn);
 
-    handler.emitRetry("ba-agent", 1, 2, 1000, "Network timeout", "stream-123");
+    handler.emitRetry("ba-agent", 1, 2, 1000, "Network timeout", "stream-123", false);
 
-    expect(emitFn).toHaveBeenCalledTimes(1);
-    const event = emitFn.mock.calls[0][0];
-    expect(event).toMatchObject({
+    expect(emitFn).toHaveBeenCalledTimes(2); // workingStatus + retry event
+    const workingEvent = emitFn.mock.calls[0][0];
+    expect(workingEvent.type).toBe("chat:workingStatus");
+    expect(workingEvent.working).toBe(true);
+    expect(workingEvent.label).toContain("Retry 1/2 failed");
+    const retryEvent = emitFn.mock.calls[1][0];
+    expect(retryEvent).toMatchObject({
       type: "chat:streamChunk",
       streamId: "stream-123",
       nodeId: "ba-agent",
       eventType: "retry",
     });
-    const content = JSON.parse(event.content);
+    const content = JSON.parse(retryEvent.content);
     expect(content).toEqual({
       attempt: 1,
       maxAttempts: 2,
       delayMs: 1000,
       error: "Network timeout",
+      success: false,
     });
-    expect(event.timestamp).toBeDefined();
+    expect(retryEvent.timestamp).toBeDefined();
+  });
+
+  it("TC-14: emitRetry emits correct event format (success=true)", () => {
+    const emitFn = vi.fn();
+    const handler = new StreamHandler(emitFn);
+
+    handler.emitRetry("ba-agent", 1, 2, 1000, "Network timeout", "stream-123", true);
+
+    expect(emitFn).toHaveBeenCalledTimes(2); // workingStatus + retry event
+    const workingEvent = emitFn.mock.calls[0][0];
+    expect(workingEvent.type).toBe("chat:workingStatus");
+    expect(workingEvent.working).toBe(false);
+    expect(workingEvent.label).toContain("continuing");
+    const retryEvent = emitFn.mock.calls[1][0];
+    expect(retryEvent).toMatchObject({
+      type: "chat:streamChunk",
+      streamId: "stream-123",
+      nodeId: "ba-agent",
+      eventType: "retry",
+    });
+    const content = JSON.parse(retryEvent.content);
+    expect(content).toEqual({
+      attempt: 1,
+      maxAttempts: 2,
+      delayMs: 1000,
+      error: "Network timeout",
+      success: true,
+    });
+    expect(retryEvent.timestamp).toBeDefined();
   });
 
   it("TC-14: emitVerify emits correct event format", () => {
@@ -135,9 +169,9 @@ describe("StreamHandler Self-Correction Events (KSA-233)", () => {
     const emitFn = vi.fn();
     const handler = new StreamHandler(emitFn);
 
-    handler.emitRetry("ba-agent", 1, 2, 1000, "error", "turn-1");
+    handler.emitRetry("ba-agent", 1, 2, 1000, "error", "turn-1", false);
 
-    const event = emitFn.mock.calls[0][0];
+    const event = emitFn.mock.calls[1][0];
     expect(event.streamId).toBe("turn-1");
   });
 
@@ -148,11 +182,12 @@ describe("StreamHandler Self-Correction Events (KSA-233)", () => {
     // Add a token to buffer first
     handler.emitToken("ba-agent", "hello", "stream-1");
     // emitRetry should flush that token first
-    handler.emitRetry("ba-agent", 1, 2, 1000, "err", "stream-1");
+    handler.emitRetry("ba-agent", 1, 2, 1000, "err", "stream-1", false);
 
-    // First call = flushed token, second call = retry event
-    expect(emitFn).toHaveBeenCalledTimes(2);
+    // First call = flushed token, second = workingStatus, third = retry event
+    expect(emitFn).toHaveBeenCalledTimes(3);
     expect(emitFn.mock.calls[0][0].eventType).toBe("token");
-    expect(emitFn.mock.calls[1][0].eventType).toBe("retry");
+    expect(emitFn.mock.calls[1][0].type).toBe("chat:workingStatus");
+    expect(emitFn.mock.calls[2][0].eventType).toBe("retry");
   });
 });

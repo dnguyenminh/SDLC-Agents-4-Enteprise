@@ -22,6 +22,8 @@ export interface TurnRunnerCtx {
   turnInFlight: Promise<void> | undefined;
   pendingTurnImages: TurnImage[] | undefined;
   turnCancelReject: ((reason: Error) => void) | undefined;
+  /** SA4E-454 1D-2: AbortController for 429 cooldown abort on user Stop. */
+  abortController?: AbortController;
   autoDelegatedTabs: Set<string>;
   streamHandler: { setOriginTabId(tabId?: string): void };
   onEvent: (msg: ChatExtToWebviewMessage) => void;
@@ -37,6 +39,8 @@ export interface TurnArgs {
   delegationOnly?: boolean;
   originTabId: string;
   token?: UserTurnToken;
+  /** SA4E-454 1D-2: abort signal for user Stop during 429 cooldown. */
+  abortSignal?: AbortSignal;
 }
 
 /** Tell the user that the previous message is still finishing. */
@@ -66,7 +70,23 @@ function startTurnExecution(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
   // (non-vision) model's own prompt, but DO expose them to peer_send.
   ctx.pendingTurnImages = args.delegationOnly ? undefined : args.images;
   try { setCurrentTurnImages(args.originTabId, args.images); } catch { /* non-fatal */ }
-  const cancelled = new Promise<void>((_, reject) => { ctx.turnCancelReject = reject; });
+  
+  // SA4E-454 1D-2: create AbortController for 429 cooldown abort on user Stop
+  const abortController = new AbortController();
+  ctx.abortController = abortController;
+  args.abortSignal = abortController.signal;
+  
+  const cancelled = new Promise<void>((_, reject) => { 
+    ctx.turnCancelReject = reject; 
+    // Also abort on external cancel (user Stop)
+    if (args.abortSignal) {
+      const abortHandler = () => reject(new Error('PI_TURN_CANCELLED'));
+      args.abortSignal.addEventListener('abort', abortHandler);
+      // Clean up listener when promise settles
+      return () => args.abortSignal!.removeEventListener('abort', abortHandler);
+    }
+  });
+  
   // Swallow the cancel rejection AFTER the race so the chain never prints an
   // unhandled rejection; the chat:workingStatus(false) is emitted below.
   cancelled.catch(() => {});

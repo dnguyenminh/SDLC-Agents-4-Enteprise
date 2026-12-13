@@ -24,6 +24,9 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   /** SA4E-445 — tabs that already auto-delegated this user turn (once per turn). */
   protected readonly autoDelegatedTabs = new Set<string>();
 
+  /** SA4E-454 1D-2: AbortController for 429 cooldown abort on user Stop. */
+  protected turnAbortController?: AbortController;
+
   /** Implemented by the legacy-path level (./adapter-legacy-turns.ts). */
   protected abstract runTurnOnce(
     state: PipelineState,
@@ -113,6 +116,9 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       set pendingTurnImages(v: TurnImage[] | undefined) { self.pendingTurnImages = v; },
       get turnCancelReject() { return self.turnCancelReject; },
       set turnCancelReject(v: ((reason: Error) => void) | undefined) { self.turnCancelReject = v; },
+      /** SA4E-454 1D-2: AbortController for 429 cooldown abort on user Stop. */
+      get abortController() { return self.turnAbortController; },
+      set abortController(v: AbortController | undefined) { self.turnAbortController = v; },
       autoDelegatedTabs: this.autoDelegatedTabs,
       streamHandler: this.streamHandler,
       onEvent: (msg) => this.onEvent(msg),
@@ -186,5 +192,18 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   ): Promise<boolean> {
     const args: SessionTurnArgs = { state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId, isRetry };
     return runSessionTurn(this.sessionTurnCtx(args), args);
+  }
+
+  /**
+   * SA4E-454 1D-2: Override cancel to also abort the 429 cooldown AbortController.
+   */
+  cancel(tabId?: string): void {
+    // Abort the 429 cooldown if active
+    if (this.turnAbortController) {
+      this.turnAbortController.abort();
+      this.turnAbortController = undefined;
+    }
+    // Call parent cancel for the rest
+    super.cancel(tabId);
   }
 }

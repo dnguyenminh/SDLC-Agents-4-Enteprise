@@ -55,6 +55,8 @@ export interface SessionTurnArgs {
   turnStreamId: string;
   originTabId: string;
   isRetry: boolean;
+  /** SA4E-454 1D-2: abort signal for user Stop during 429 cooldown. */
+  abortSignal?: AbortSignal;
 }
 
 /** The mutable state of ONE session turn (the engine step handle). */

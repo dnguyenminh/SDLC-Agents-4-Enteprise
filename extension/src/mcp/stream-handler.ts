@@ -159,15 +159,26 @@ export class StreamHandler {
     maxAttempts: number,
     delayMs: number,
     error: string,
-    streamId: string
+    streamId: string,
+    success: boolean
   ): void {
     this.flush();
+    // 1D-1: Emit working status for retry events
+    // SA4E-454 1D-1: auto_retry_end ONLY sends working:false when success===false
+    // When success===true, keep working:true with continuing label
+    const working = !success;
+    const label = success ? `Retry ${attempt}/${maxAttempts} — continuing...` : `Retry ${attempt}/${maxAttempts} failed — stopping`;
+    this.emit(this.withOriginTabId({
+      type: "chat:workingStatus",
+      working,
+      label,
+    }));
     this.emit(this.withOriginTabId({
       type: "chat:streamChunk",
       streamId,
       nodeId,
       eventType: "retry",
-      content: JSON.stringify({ attempt, maxAttempts, delayMs, error }),
+      content: JSON.stringify({ attempt, maxAttempts, delayMs, error, success }),
       timestamp: new Date().toISOString(),
     }));
   }

@@ -18,14 +18,16 @@ export interface TurnProviderConfig {
   baseUrl?: string;
   configuredModelId?: string;
   apiKey?: string;
+  /** PI-MODEL-FALLBACK: ordered fallback model ids from settings. */
+  fallbackModelIds?: string[];
 }
 
 /** ONE shared config read for both turn paths + the credential resolver. */
 export async function readTurnProviderConfig(ctx: SessionTurnCtx): Promise<TurnProviderConfig> {
-  const { providerId, baseUrl, configuredModelId } = readProviderTurnConfig();
+  const { providerId, baseUrl, configuredModelId, fallbackModelIds } = readProviderTurnConfig();
   const resolver = ctx.secrets ? buildCredentialResolver(ctx.secrets) : undefined;
   const apiKey = resolver ? await resolver(providerId) : undefined;
-  return { providerId, baseUrl, configuredModelId, apiKey };
+  return { providerId, baseUrl, configuredModelId, apiKey, fallbackModelIds };
 }
 
 /** Does this provider need an API key for the session path? */
