@@ -13,3 +13,10 @@ export async function setLlmModelConfig(model: string): Promise<void> {
     console.debug("[ChatPanelProvider] handleSetModel config update failed: " + (err as Error).message);
   }
 }
+
+/** Get the currently configured LLM model (from settings). */
+export function getLlmModelConfig(): string {
+  const config = vscode.workspace.getConfiguration("sdlcAgents");
+  const model = config.get<string>("llm.model");
+  return model || "auto";
+}

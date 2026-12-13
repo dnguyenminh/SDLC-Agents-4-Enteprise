@@ -27,7 +27,7 @@ import { applyChatConfigChange } from "./chat-panel-provider/config-change";
 import { routeWebviewMessage, handleReadyMessage, dispatchToMessageHandler } from "./chat-panel-provider/message-dispatch";
 import type { ReadyMessageDeps } from "./chat-panel-provider/message-dispatch";
 import { applyCodeToEditor, insertCodeToEditor, pickAttachmentFiles, pickChatContext } from "./chat-panel-provider/code-actions";
-import { setLlmModelConfig } from "./chat-panel-provider/model-config";
+import { setLlmModelConfig, getLlmModelConfig } from "./chat-panel-provider/model-config";
 import { runProgrammaticChatPrompt, resolveTabIdFromSources, type ProgrammaticChatOptions, type ProgrammaticChatResult } from "./chat-panel-provider/programmatic-chat";
 import { collectProviderChatDiagnostics, type ChatDiagnosticsSnapshot } from "./chat-panel-provider/chat-diagnostics";
 import { createSessionCompactor } from "./chat-panel-provider/compaction-provider";
@@ -62,6 +62,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     getFlags: () => this.countedFlags,
     getCompactor: () => this.sessionCompactor,
     sendToWebview: (msg) => this.sendToWebview(msg),
+    getModelId: () => getLlmModelConfig(),
   };
 
   constructor(

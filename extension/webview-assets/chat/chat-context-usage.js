@@ -1,7 +1,8 @@
 /**
- * Chat Panel — Context Usage Icon (KSA-240)
+ * Chat Panel — Context Usage Icon + Context Notice Banner/Pill (SA4E-454 1C)
  * Arc gauge, Kiro-style tooltip breakdown, threshold pulse + toast,
- * full-context warning. Reads/writes window.ChatState.
+ * full-context warning, Amber Warning Banner (≤16384), Info Pill (16385..32768).
+ * Reads/writes window.ChatState.
  */
 (function () {
   "use strict";
@@ -16,6 +17,48 @@
   var toastDismiss = S.toastDismiss;
 
   var ARC_CIRCUMFERENCE = 50.27; // 2*PI*8
+
+  var contextNotice = S.contextNotice;
+  var contextNoticeContent = S.contextNoticeContent;
+  var contextNoticeDismiss = S.contextNoticeDismiss;
+
+  // Graceful degradation: elements may not exist in test environments
+  var hasContextNotice = !!(contextNotice && contextNoticeContent && contextNoticeDismiss);
+
+  // Storage key for dismissed notices per (tabId, modelId)
+  var DISMISSED_KEY = "sdlc.context-notice.dismissed";
+
+  function getDismissed() {
+    try {
+      var stored = localStorage.getItem(DISMISSED_KEY);
+      return stored ? JSON.parse(stored) : {};
+    } catch { return {}; }
+  }
+
+  function setDismissed(key, value) {
+    var dismissed = getDismissed();
+    dismissed[key] = value;
+    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(dismissed)); } catch { /* ignore */ }
+  }
+
+  function getDismissKey(tabId, modelId) {
+    return tabId + "|" + (modelId || "unknown");
+  }
+
+  function isDismissed(tabId, modelId) {
+    var dismissed = getDismissed();
+    return !!dismissed[getDismissKey(tabId, modelId)];
+  }
+
+  function dismissNotice(tabId, modelId) {
+    setDismissed(getDismissKey(tabId, modelId), Date.now());
+  }
+
+  function getTier(maxTokens) {
+    if (maxTokens <= 16384) return "small";
+    if (maxTokens <= 32768) return "medium";
+    return "large";
+  }
 
   S.updateContextIcon = function (tokenCount, maxTokens, breakdown) {
     if (maxTokens <= 0) return;
@@ -68,6 +111,70 @@
 
     S.lastThreshold = threshold;
   };
+
+  // === Context Notice Banner/Pill (SA4E-454 1C) ===
+  S.updateContextNotice = function (maxTokens, tabId, modelId) {
+    if (!contextNotice || !contextNoticeContent) return;
+    if (maxTokens <= 0) {
+      contextNotice.classList.remove("visible");
+      contextNotice.classList.add("hidden");
+      return;
+    }
+
+    var tier = getTier(maxTokens);
+    var dismissed = isDismissed(tabId, modelId);
+
+    // Large tier (>=65537) -> never show
+    if (maxTokens > 32768) {
+      contextNotice.classList.remove("visible");
+      contextNotice.classList.add("hidden");
+      return;
+    }
+
+    // Already dismissed for this tab+model
+    if (dismissed) {
+      contextNotice.classList.remove("visible");
+      contextNotice.classList.add("hidden");
+      return;
+    }
+
+    var noticeEl = contextNotice;
+    var contentEl = contextNoticeContent;
+
+    // Medium tier (16385..32768) -> Info Pill
+    if (maxTokens > 16384) {
+      noticeEl.classList.remove("amber-warning");
+      noticeEl.classList.add("info-pill");
+      contentEl.innerHTML =
+        '<span class="context-notice-icon">&#x2139;</span>' +
+        '<span class="context-notice-text">Context window: 16K\u201332K tier. Consider larger model for complex tasks.</span>';
+      noticeEl.classList.remove("hidden");
+      noticeEl.classList.add("visible");
+      return;
+    }
+
+    // Small tier (≤16384) -> Amber Warning Banner
+    noticeEl.classList.remove("info-pill");
+    noticeEl.classList.add("amber-warning");
+    contentEl.innerHTML =
+      '<span class="context-notice-icon">&#x26A0;</span>' +
+      '<span class="context-notice-text">Small context window (\u226416K). Large tasks may hit limits.</span>';
+    noticeEl.classList.remove("hidden");
+    noticeEl.classList.add("visible");
+  };
+
+  // Dismiss handler (guard for test environments)
+  if (hasContextNotice) {
+    contextNoticeDismiss.addEventListener("click", function(e) {
+      e.stopPropagation();
+      var tab = S.getTab ? S.getTab(S.activeTabId) : null;
+      var tabId = tab ? tab.id : S.activeTabId;
+      var modelId = tab ? tab.modelId : "unknown";
+      dismissNotice(tabId, modelId);
+      contextNotice.classList.remove("visible");
+      contextNotice.classList.add("hidden");
+    });
+  }
 
   // Toast dismiss
   toastDismiss.addEventListener("click", function() {
