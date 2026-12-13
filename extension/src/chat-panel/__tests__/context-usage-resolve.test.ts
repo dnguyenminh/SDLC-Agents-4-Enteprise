@@ -32,6 +32,7 @@ function depsFrom(e: PiWorkflowAdapter): ContextUsageDeps {
     getFlags: () => new CountedFlags(),
     getCompactor: () => { throw new Error("compactor not needed by the resolver"); },
     sendToWebview: () => undefined,
+    getModelId: () => "test-model",
   };
 }
 
@@ -44,6 +45,7 @@ function fullDeps(e: PiWorkflowAdapter, tracker: ContextUsageTracker, sent: any[
     getFlags: () => new CountedFlags(),
     getCompactor: () => ({} as any),
     sendToWebview: (msg) => { sent.push(msg); },
+    getModelId: () => "test-model",
   };
 }
 

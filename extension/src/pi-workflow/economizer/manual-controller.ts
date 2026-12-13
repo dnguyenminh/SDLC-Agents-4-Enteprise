@@ -105,7 +105,7 @@ export class ManualController {
 
   /** Reads the manual a resumed conversation already carries and FREEZES it. */
   onSessionStart(entries: ReadonlyArray<unknown>): void {
-    this.manual = carriedSection(entries);
+    this.manual = carriedSection(entries) || this.store.render() || '';
     this.manualFrozen = true;
   }
 

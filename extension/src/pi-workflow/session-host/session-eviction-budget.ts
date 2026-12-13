@@ -55,25 +55,6 @@ const MIN_CHAT_BUDGET_TOKENS = 512;
  */
 export const WORKER_16K_CHAT_BUDGET_CAP = 8500;
 
-/**
- * SA4E-454 1B-C: Hysteresis trigger for context eviction.
- *
- * For nCtx ≤ 16384: 100% (no hysteresis — trigger at 100% = current behavior).
- * For nCtx > 16384: trigger at 80%, recover at 50% (hysteresis ~80% → 50%).
- *
- * This prevents oscillation around the eviction threshold for larger context windows.
- */
-function getEvictionTrigger(opts: SessionEvictionHookOptions): { trigger: number; recover: number } {
-  const nCtx = opts.nCtx;
-  const isSmallTier = typeof nCtx === 'number' && nCtx > 0 && nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD;
-  if (isSmallTier) {
-    // ≤ 16384: 100% — no hysteresis, trigger at 100%
-    return { trigger: 1.0, recover: 1.0 };
-  }
-  // > 16384: hysteresis ~80% → 50%
-  return { trigger: 0.8, recover: 0.5 };
-}
-
 /** The offload of a compacted mem payload (the evidence survives the run). */
 function memOffloadOption(opts: SessionEvictionHookOptions): MemBudgetOptions {
   if (!opts.sessionId) return {};

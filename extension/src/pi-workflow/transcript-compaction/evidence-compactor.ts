@@ -115,9 +115,10 @@ export function evictToolResultsByScore(
 
   // SA4E-454 1B-C: dynamic eviction thresholds based on context window (hysteresis)
   const nCtx = opts.nCtx;
+  // Fail-safe: undefined nCtx defaults to small tier (≤16384) as fail-safe
   const isSmallTier = typeof nCtx === 'number' && nCtx > 0 && nCtx <= 16384;
-  const threshold = isSmallTier ? 0.75 : 0.8; // ≤16384: 75% (legacy), >16384: 80%
-  const target = isSmallTier ? 0.7 : 0.5;     // ≤16384: 70% (legacy), >16384: 50% recovery
+  const threshold = opts.threshold ?? (isSmallTier ? 0.75 : 0.8); // ≤16384: 75% (legacy), >16384: 80%
+  const target = opts.target ?? (isSmallTier ? 0.7 : 0.5);     // ≤16384: 70% (legacy), >16384: 50% recovery
 
   const res = batchEvict(items, historyBudgetTokens, {
     ...opts,

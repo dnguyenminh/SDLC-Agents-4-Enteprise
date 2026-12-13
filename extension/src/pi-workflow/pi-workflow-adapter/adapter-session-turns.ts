@@ -136,7 +136,9 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     originTabId: string = this.store.activeTab || 'CHAT',
     token?: UserTurnToken
   ): Promise<void> {
-    const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token };
+    const abortController = this.turnAbortController ?? new AbortController();
+    this.turnAbortController = abortController;
+    const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token, abortSignal: abortController.signal };
     return runTurn(this.turnRunnerCtx(), args);
   }
 

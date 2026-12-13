@@ -18,6 +18,7 @@ import { parseExceedContextWindow } from '../pi-adapter-context-probe.js';
 import { getProviderContext, learnNCtx } from '../peer/session-gateway-state.js';
 import { readTurnProviderConfig } from './adapter-session-turn-host.js';
 import type { SessionTurnArgs, SessionTurnCtx, TurnState } from './adapter-session-turn-types.js';
+import * as vscode from 'vscode';
 
 /** Is the error a context overflow (the turn can be auto-compacted + retried)? */
 export function isContextOverflowError(errMessage: string): boolean {
@@ -54,8 +55,8 @@ function parseRetryAfter(errMessage: string): number | undefined {
 /** 429 cooldown state per tab. */
 const rateLimitState = new Map<string, { attempt: number; last429: number }>();
 
-/** Record a 429 hit for a tab and return the delay to wait (ms). */
-function record429Hit(tabId: string): number {
+/** Record a 429 hit for a tab and return the attempt number and delay (ms). */
+function record429Hit(tabId: string): { attempt: number; delayMs: number } {
   const now = Date.now();
   const state = rateLimitState.get(tabId) ?? { attempt: 0, last429: 0 };
   state.attempt += 1;
@@ -63,17 +64,8 @@ function record429Hit(tabId: string): number {
   rateLimitState.set(tabId, state);
   // Cooldown: Retry-After from header, or 15s → 30s exponential backoff
   // First retry: 15s, second: 30s
-  return state.attempt === 1 ? 15000 : 30000;
-}
-
-/** Check if a tab is in cooldown and return remaining ms. */
-function get429CooldownRemaining(tabId: string): number {
-  const state = rateLimitState.get(tabId);
-  if (!state) return 0;
-  const elapsed = Date.now() - state.last429;
-  // Cooldown: 15s first, 30s second
-  const cooldown = state.attempt === 1 ? 15000 : 30000;
-  return Math.max(0, cooldown - elapsed);
+  const delayMs = state.attempt === 1 ? 15000 : 30000;
+  return { attempt: state.attempt, delayMs };
 }
 
 /** Clear 429 state for a tab (called on success or when giving up). */
@@ -139,7 +131,7 @@ export async function handleTurnError(ctx: SessionTurnCtx, args: SessionTurnArgs
   // SA4E-454 1D-2: 429 handling with cooldown, max 2 retries, abort signal, fallback model
   if (isRateLimitError(errMessage)) {
     const tabId = args.originTabId;
-    const attempt = record429Hit(tabId);
+    const { attempt, delayMs: defaultDelayMs } = record429Hit(tabId);
     
     if (attempt > 2) {
       // Max 2 retries exhausted — try fallback model
@@ -149,7 +141,7 @@ export async function handleTurnError(ctx: SessionTurnCtx, args: SessionTurnArgs
     
     // Get cooldown (Retry-After from header or 15s/30s)
     const retryAfterSec = parseRetryAfter(errMessage);
-    const delayMs = retryAfterSec ? retryAfterSec * 1000 : (attempt === 1 ? 15000 : 30000);
+    const delayMs = retryAfterSec ? retryAfterSec * 1000 : defaultDelayMs;
     
     // Emit retry event with cooldown info
     ctx.streamHandler.setOriginTabId(args.originTabId);
@@ -212,14 +204,32 @@ async function tryFallbackModel(ctx: SessionTurnCtx, args: SessionTurnArgs, errM
   const fallbackModels = providerConfig.fallbackModelIds ?? [];
   if (fallbackModels.length === 0) return false;
   
-  // Try each fallback model
+  // Try each fallback model by updating the provider config and retrying
   for (const fallbackModel of fallbackModels) {
-    // For now, just log and return false to trigger prompt error
-    // Full fallback model switching would require updating the provider config
+    // Skip if fallback model is the same as current
+    const currentModel = providerConfig.configuredModelId;
+    if (fallbackModel === currentModel) continue;
+    
     debugLog(`[PiWorkflowAdapter] Attempting fallback to ${fallbackModel} after rate limit exhaustion`);
+    
+    // Update the provider config with the fallback model
+    const config = vscode.workspace.getConfiguration('sdlcAgents');
+    try {
+      await config.update('llm.model', fallbackModel, vscode.ConfigurationTarget.Global);
+      debugLog(`[PiWorkflowAdapter] Switched to fallback model: ${fallbackModel}`);
+    } catch (err) {
+      debugLog(`[PiWorkflowAdapter] Failed to update model config: ${(err as Error).message}`);
+      continue;
+    }
+    
+    // Reset 429 state and retry the turn with the new model
+    clear429State(args.originTabId);
+    const retryResult = await ctx.retryTurn();
+    if (retryResult) return true; // Retry succeeded
+    // If retry failed, continue to next fallback model
   }
   
-  // All fallbacks exhausted — emit actionable error
+  // All fallbacks exhausted — emit actionable error with retryable: true
   clear429State(args.originTabId);
   const { SESSION_PROMPT_ERROR_CODE } = await import('../session-host/prompt-error.js');
   return emitPromptError(ctx, args, Date.now(), {

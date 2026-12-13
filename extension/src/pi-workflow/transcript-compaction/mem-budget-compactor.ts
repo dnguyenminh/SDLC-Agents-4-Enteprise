@@ -126,6 +126,31 @@ export function compactMemResultsToShape(
 }
 
 /**
+ * Apply SHAPE pass: compact all mem results to ID + title + path (shapeOne).
+ */
+function applyShapePass(messages: Message[], memIdx: number[], opts: MemBudgetOptions): Message[] {
+  const out = [...messages];
+  for (const i of memIdx) out[i] = shapeOne(out[i], opts);
+  return out;
+}
+
+/**
+ * Apply DROPPED_MARKER pass: drop oldest entries first until under budget.
+ */
+function applyDropPass(
+  messages: Message[], memIdx: number[], chatTokens: number, safeThresholdTokens: number, tokenFn: (text: string) => number
+): { messages: Message[]; after: number } {
+  const out = [...messages];
+  let after = tokensAt(messages, memIdx, tokenFn);
+  for (const i of memIdx) {
+    if (chatTokens + after <= safeThresholdTokens) break;
+    out[i] = replaceText(out[i], MEM_SEARCH_DROPPED_MARKER);
+    after = tokensAt(out, memIdx, tokenFn);
+  }
+  return { messages: out, after };
+}
+
+/**
  * The HARD pass: TWO FIXED DISCRETE STATES (SA4E-454 1B-B).
  *
  * 1. SHAPE FIXED: every mem result compacted to its ID + title + path (shapeOne).
@@ -144,19 +169,12 @@ export function compactMemResultsToBudget(
   const base = { messages: [...messages], chatTokens, memBeforeTokens: memBefore, memAfterTokens: memBefore, compactedCount: 0 };
   if (!memIdx.length || chatTokens + memBefore <= safeThresholdTokens) return base;
 
-  const out = [...messages];
+  // STATE 1: SHAPE FIXED
+  const afterShape = applyShapePass([...messages], memIdx, opts);
+  let after = tokensAt(afterShape, memIdx, tokenFn);
 
-  // STATE 1: SHAPE FIXED — compact ALL mem results to ID + title + path (shapeOne)
-  for (const i of memIdx) out[i] = shapeOne(out[i], opts);
-  let after = tokensAt(out, memIdx, tokenFn);
+  // STATE 2: DROPPED_MARKER FIXED
+  const { messages: droppedMessages, after: afterDrop } = applyDropPass(afterShape, memIdx, chatTokens, safeThresholdTokens, tokenFn);
 
-  // STATE 2: DROPPED_MARKER FIXED — drop OLDEST entries first until under budget
-  // memIdx is ordered by occurrence (oldest first)
-  for (const i of memIdx) {
-    if (chatTokens + after <= safeThresholdTokens) break;
-    out[i] = replaceText(out[i], MEM_SEARCH_DROPPED_MARKER);
-    after = tokensAt(out, memIdx, tokenFn);
-  }
-
-  return { messages: out, chatTokens, memBeforeTokens: memBefore, memAfterTokens: after, compactedCount: memIdx.length };
+  return { messages: droppedMessages, chatTokens, memBeforeTokens: memBefore, memAfterTokens: afterDrop, compactedCount: memIdx.length };
 }

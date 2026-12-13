@@ -166,7 +166,7 @@ export class StreamHandler {
     // 1D-1: Emit working status for retry events
     // SA4E-454 1D-1: auto_retry_end ONLY sends working:false when success===false
     // When success===true, keep working:true with continuing label
-    const working = !success;
+    const working = success;
     const label = success ? `Retry ${attempt}/${maxAttempts} — continuing...` : `Retry ${attempt}/${maxAttempts} failed — stopping`;
     this.emit(this.withOriginTabId({
       type: "chat:workingStatus",

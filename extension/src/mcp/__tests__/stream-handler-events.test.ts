@@ -18,7 +18,7 @@ describe("StreamHandler Self-Correction Events (KSA-233)", () => {
     expect(emitFn).toHaveBeenCalledTimes(2); // workingStatus + retry event
     const workingEvent = emitFn.mock.calls[0][0];
     expect(workingEvent.type).toBe("chat:workingStatus");
-    expect(workingEvent.working).toBe(true);
+    expect(workingEvent.working).toBe(false);
     expect(workingEvent.label).toContain("Retry 1/2 failed");
     const retryEvent = emitFn.mock.calls[1][0];
     expect(retryEvent).toMatchObject({
@@ -47,7 +47,7 @@ describe("StreamHandler Self-Correction Events (KSA-233)", () => {
     expect(emitFn).toHaveBeenCalledTimes(2); // workingStatus + retry event
     const workingEvent = emitFn.mock.calls[0][0];
     expect(workingEvent.type).toBe("chat:workingStatus");
-    expect(workingEvent.working).toBe(false);
+    expect(workingEvent.working).toBe(true);
     expect(workingEvent.label).toContain("continuing");
     const retryEvent = emitFn.mock.calls[1][0];
     expect(retryEvent).toMatchObject({
