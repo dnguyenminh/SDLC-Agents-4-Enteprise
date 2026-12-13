@@ -62,6 +62,23 @@ function handleTurnError(ctx: TurnRunnerCtx, originTabId: string, err: unknown):
   throw err;
 }
 
+/**
+ * Arm the cancel race: the returned promise rejects with PI_TURN_CANCELLED
+ * when the turn's abort signal fires (user Stop) or turnCancelReject is used.
+ */
+function armCancelRace(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
+  const cancelled = new Promise<void>((_, reject) => {
+    ctx.turnCancelReject = reject;
+    if (!args.abortSignal) return;
+    const abortHandler = () => reject(new Error('PI_TURN_CANCELLED'));
+    args.abortSignal.addEventListener('abort', abortHandler, { once: true });
+  });
+  // Swallow the cancel rejection AFTER the race so the chain never prints an
+  // unhandled rejection; the chat:workingStatus(false) is emitted below.
+  cancelled.catch(() => {});
+  return cancelled;
+}
+
 /** Start the turn: publish the images, arm the cancel signal, race the run. */
 function startTurnExecution(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
   // SA4E-391: publish THIS turn's images only when its turn actually starts
@@ -70,26 +87,12 @@ function startTurnExecution(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
   // (non-vision) model's own prompt, but DO expose them to peer_send.
   ctx.pendingTurnImages = args.delegationOnly ? undefined : args.images;
   try { setCurrentTurnImages(args.originTabId, args.images); } catch { /* non-fatal */ }
-  
-  // SA4E-454 1D-2: create AbortController for 429 cooldown abort on user Stop
-  const abortController = new AbortController();
+  // SA4E-454 1D-2: reuse the caller's AbortController when present so cancel()
+  // aborts the SAME signal the session turn receives (never overwrite it).
+  const abortController = ctx.abortController ?? new AbortController();
   ctx.abortController = abortController;
   args.abortSignal = abortController.signal;
-  
-  const cancelled = new Promise<void>((_, reject) => { 
-    ctx.turnCancelReject = reject; 
-    // Also abort on external cancel (user Stop)
-    if (args.abortSignal) {
-      const abortHandler = () => reject(new Error('PI_TURN_CANCELLED'));
-      args.abortSignal.addEventListener('abort', abortHandler);
-      // Clean up listener when promise settles
-      return () => args.abortSignal!.removeEventListener('abort', abortHandler);
-    }
-  });
-  
-  // Swallow the cancel rejection AFTER the race so the chain never prints an
-  // unhandled rejection; the chat:workingStatus(false) is emitted below.
-  cancelled.catch(() => {});
+  const cancelled = armCancelRace(ctx, args);
   const run = ctx.runTurnOnce(args.state, args.chatInput, args.ticketKey, args.originTabId);
   const raced = Promise.race([run, cancelled]);
   args.token?.bindRun(raced, run); // Group C: release on the RACED promise so a cancel frees the tab

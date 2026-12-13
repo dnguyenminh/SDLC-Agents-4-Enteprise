@@ -82,12 +82,22 @@ async function runTurnLoop(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Ses
   }
 }
 
-/** Prepare the turn: credentials + the host + the engine step handle. */
+/**
+ * Prepare the turn: credentials + the host + the engine step handle.
+ *
+ * SA4E-454 1D-2: a 429 fallback override is SESSION-SCOPED — it becomes the
+ * host-creation model id AND is applied on the cached live session via
+ * `setModelId` (persist:false). The global `llm.model` setting is NEVER
+ * written. An unresolvable fallback model returns undefined so the 429
+ * handler advances to the NEXT fallback instead of failing the turn.
+ */
 async function prepareTurn(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: string, state: TurnState): Promise<SessionHost | undefined> {
   const cfg = await readTurnProviderConfig(ctx);
   if (providerKeyMissing(cfg)) return undefined;
   await ctx.detectContextWindowEarly();
-  const host = await createTurnHost(ctx, cfg, args.state, args.role, tabId);
+  const effectiveCfg = args.overrideModelId ? { ...cfg, configuredModelId: args.overrideModelId } : cfg;
+  const host = await createTurnHost(ctx, effectiveCfg, args.state, args.role, tabId);
+  if (args.overrideModelId && host.setModelId && !(await host.setModelId(args.overrideModelId))) return undefined;
   state.engineStep = await ctx.engineLifecycle?.beginTurn(tabId, host.getEnginePin?.()?.runId, args.chatInput);
   return host;
 }

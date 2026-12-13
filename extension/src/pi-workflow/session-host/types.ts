@@ -112,6 +112,8 @@ export interface SessionHostOptions {
   onEngineResync?: (payload: EngineResumePayload) => void;
   /** SA4E-417 (Wave 6A): approval gate for staged patch writes (defaults fail-closed). */
   patchApprovalGate?: PatchApprovalGate;
+  /** SA4E-454 1D-1: sink for the SDK auto-retry events → `chat:workingStatus`. */
+  onWorkingStatus?: (working: boolean, label: string) => void;
 }
 
 /** SA4E-391 multimodal: one image attached to a user turn (pi-ai ImageContent). */
@@ -164,6 +166,8 @@ export interface SessionHost {
    * full loadout. Applied by the SDK on the next agent request; best-effort.
    */
   setCoordinatorGate?(closed: boolean): void;
+  /** SA4E-454 1D-2: session-scoped model switch (`setModel(..., {persist:false})`, never global). */
+  setModelId?(modelId: string): Promise<boolean>;
   /**
    * SA4E-445 PHẦN 9 (CC4) — the fail-open LLM of this host.
    *

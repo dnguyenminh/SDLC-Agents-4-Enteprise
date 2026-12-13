@@ -42,7 +42,13 @@ export interface SessionTurnCtx {
   detectContextWindowEarly: () => Promise<void>;
   maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string) => Promise<string | undefined>;
   postToolLiveEvent: (e: ToolLiveEvent) => void;
-  retryTurn: () => Promise<boolean>;
+  retryTurn: (retry?: SessionTurnRetry) => Promise<boolean>;
+}
+
+/** The per-retry overrides of ONE session turn (SA4E-454 1D-2). */
+export interface SessionTurnRetry {
+  overrideModelId?: string;
+  fallbackIndex?: number;
 }
 
 /** The arguments of ONE session turn. */
@@ -57,6 +63,10 @@ export interface SessionTurnArgs {
   isRetry: boolean;
   /** SA4E-454 1D-2: abort signal for user Stop during 429 cooldown. */
   abortSignal?: AbortSignal;
+  /** SA4E-454 1D-2: session-scoped model override (never a global settings write). */
+  overrideModelId?: string;
+  /** SA4E-454 1D-2: next absolute index into the configured fallback model list. */
+  fallbackIndex?: number;
 }
 
 /** The mutable state of ONE session turn (the engine step handle). */

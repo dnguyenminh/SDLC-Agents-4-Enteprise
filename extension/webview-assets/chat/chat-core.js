@@ -40,6 +40,11 @@
   S.tabAddBtn = document.getElementById("tab-add-btn");
   S.contextUsageIcon = document.getElementById("context-usage-icon");
   S.contextTooltip = document.getElementById("context-tooltip");
+  // SA4E-454 1C: UX Context Notice banner (sits directly above the input
+  // area) — real DOM refs so chat-context-usage.js can drive it.
+  S.contextNotice = document.getElementById("context-notice");
+  S.contextNoticeContent = document.getElementById("context-notice-content");
+  S.contextNoticeDismiss = document.getElementById("context-notice-dismiss");
   S.contextFullWarning = document.getElementById("context-full-warning");
   S.fullNewTabLink = document.getElementById("full-new-tab");
   S.contextToast = document.getElementById("context-toast");

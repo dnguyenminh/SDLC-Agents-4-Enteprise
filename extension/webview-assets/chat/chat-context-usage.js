@@ -113,66 +113,59 @@
   };
 
   // === Context Notice Banner/Pill (SA4E-454 1C) ===
+  // Thresholds: ≤16384 Amber warning, 16385..32768 Info pill, >32768 hidden.
+  function hideNotice() {
+    contextNotice.classList.remove("visible");
+    contextNotice.classList.add("hidden");
+  }
+
   S.updateContextNotice = function (maxTokens, tabId, modelId) {
     if (!contextNotice || !contextNoticeContent) return;
-    if (maxTokens <= 0) {
-      contextNotice.classList.remove("visible");
-      contextNotice.classList.add("hidden");
+    if (!maxTokens || maxTokens <= 0 || maxTokens > 32768) {
+      hideNotice();
       return;
     }
-
-    var tier = getTier(maxTokens);
-    var dismissed = isDismissed(tabId, modelId);
-
-    // Large tier (>=65537) -> never show
-    if (maxTokens > 32768) {
-      contextNotice.classList.remove("visible");
-      contextNotice.classList.add("hidden");
-      return;
-    }
-
-    // Already dismissed for this tab+model
-    if (dismissed) {
-      contextNotice.classList.remove("visible");
-      contextNotice.classList.add("hidden");
+    // Already dismissed for this (tabId, modelId) pair
+    if (isDismissed(tabId, modelId)) {
+      hideNotice();
       return;
     }
 
     var noticeEl = contextNotice;
     var contentEl = contextNoticeContent;
+    var shown = maxTokens.toLocaleString();
 
-    // Medium tier (16385..32768) -> Info Pill
+    // Medium tier (16385..32768) -> Info Pill (shows the REAL maxTokens)
     if (maxTokens > 16384) {
       noticeEl.classList.remove("amber-warning");
       noticeEl.classList.add("info-pill");
       contentEl.innerHTML =
         '<span class="context-notice-icon">&#x2139;</span>' +
-        '<span class="context-notice-text">Context window: 16K\u201332K tier. Consider larger model for complex tasks.</span>';
+        '<span class="context-notice-text">Context window: ' + shown + ' tokens (16K\u201332K tier). Consider a larger model for complex tasks.</span>';
       noticeEl.classList.remove("hidden");
       noticeEl.classList.add("visible");
       return;
     }
 
-    // Small tier (≤16384) -> Amber Warning Banner
+    // Small tier (≤16384) -> Amber Warning Banner (shows the REAL maxTokens)
     noticeEl.classList.remove("info-pill");
     noticeEl.classList.add("amber-warning");
     contentEl.innerHTML =
       '<span class="context-notice-icon">&#x26A0;</span>' +
-      '<span class="context-notice-text">Small context window (\u226416K). Large tasks may hit limits.</span>';
+      '<span class="context-notice-text">Small context window (' + shown + ' tokens max). Large tasks may hit limits.</span>';
     noticeEl.classList.remove("hidden");
     noticeEl.classList.add("visible");
   };
 
-  // Dismiss handler (guard for test environments)
+  // Dismiss handler (guard for test environments) — persists (tabId, modelId)
   if (hasContextNotice) {
     contextNoticeDismiss.addEventListener("click", function(e) {
       e.stopPropagation();
       var tab = S.getTab ? S.getTab(S.activeTabId) : null;
       var tabId = tab ? tab.id : S.activeTabId;
-      var modelId = tab ? tab.modelId : "unknown";
+      var modelId = tab ? (tab.modelId || tab.model || "unknown") : "unknown";
       dismissNotice(tabId, modelId);
-      contextNotice.classList.remove("visible");
-      contextNotice.classList.add("hidden");
+      hideNotice();
     });
   }
 

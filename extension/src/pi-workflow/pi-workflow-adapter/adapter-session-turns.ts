@@ -1,12 +1,7 @@
 /**
  * PiWorkflowAdapter — session-first turn routing (SA4E-334 Option A).
- * Serializes turns, forwards live tool activity, routes each turn through a
- * real AgentSession, and falls back to the legacy engine path on failure.
- *
- * SA4E-445 Vòng 2 (Lane F) — size gate: the heavy turn bodies moved to the
- * sibling modules (composition — the class hierarchy stays
- * `AdapterSessionTurns extends AdapterCore`); this class keeps the public
- * API of the adapter + thin wrappers.
+ * SA4E-445 Vòng 2 (Lane F): heavy turn bodies live in sibling modules; this
+ * class keeps the public API + thin wrappers (200 lines / 20 SLOC standard).
  */
 import type { PipelineState } from '../types/pi-workflow-state.js';
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
@@ -19,6 +14,8 @@ import { maybeAutoDelegate } from './adapter-auto-delegate.js';
 import { tryAgentSwitchPrefix } from './adapter-agent-prefix.js';
 import { runTurn, type TurnArgs, type TurnRunnerCtx } from './adapter-turn-runner.js';
 import { runSessionTurn, type SessionTurnArgs, type SessionTurnCtx } from './adapter-session-turn-stream.js';
+import type { SessionTurnRetry } from './adapter-session-turn-types.js';
+import { buildRetryArgs } from './adapter-session-turn-retry.js';
 
 export abstract class AdapterSessionTurns extends AdapterCore {
   /** SA4E-445 — tabs that already auto-delegated this user turn (once per turn). */
@@ -37,8 +34,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
 
   /** LangGraphEngine-compatible: invoke(ticketKey, phase, chatInput, intent?, autonomyLevel?, tabId?) */
   async invoke(ticketKey: string, phase: string, chatInput: string, _intent?: unknown, _autonomyLevel?: unknown, tabId?: string): Promise<void> {
-    // SA4E-391 Bug 1 (cross-tab thinking leak): pin the turn's origin tab at
-    // SUBMIT time — `store.activeTab` is shared and mutable (see ./adapter-turn-runner.ts).
+    // SA4E-391 Bug 1: pin the turn's origin tab at SUBMIT time (store.activeTab is shared/mutable).
     const originTabId = tabId || this.store.activeTab || 'CHAT';
     const token = acquireUserTurnToken(originTabId); // Group C: tab is busy from ENQUEUE
     try {
@@ -55,9 +51,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     const state = this.store.stateFor(ticketKey);
     this.store.setActiveTicketKey(ticketKey);
     state.currentPhase = phase || state.currentPhase;
-    // SA4E-445 Vòng 6 (Trụ cột 3): an EXPLICIT phase (the ticket command the
-    // user typed) makes the host phase-scoped ⇒ the coordinator keeps the FULL
-    // prompt + the FULL project context. The plain-chat path never sets it.
+    // SA4E-445 Vòng 6: an EXPLICIT phase makes the host phase-scoped (FULL prompt + context).
     if (phase) state.phaseScoped = true;
     state.chatHistory = this.store.getHistory() || state.chatHistory;
     await this.runTurn(state, chatInput, ticketKey, undefined, undefined, originTabId, token);
@@ -66,8 +60,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   // SA4E-391 multimodal: optional user-attached images for this turn.
   // `delegationOnly` = images are for peer_send forwarding only (non-vision model).
   async invokeChat(chatInput: string, images?: TurnImage[], delegationOnly?: boolean, tabId?: string): Promise<void> {
-    // SA4E-391 Bug 1: capture the SUBMITTING tab before anything mutates `store.activeTab`.
-    const originTabId = tabId || this.store.activeTab || 'CHAT';
+    const originTabId = tabId || this.store.activeTab || 'CHAT'; // SA4E-391 Bug 1: capture the SUBMITTING tab
     const token = acquireUserTurnToken(originTabId); // Group C: busy from ENQUEUE
     try {
       await this.invokeChatWithToken(token, chatInput, images, delegationOnly, tabId, originTabId);
@@ -136,9 +129,8 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     originTabId: string = this.store.activeTab || 'CHAT',
     token?: UserTurnToken
   ): Promise<void> {
-    const abortController = this.turnAbortController ?? new AbortController();
-    this.turnAbortController = abortController;
-    const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token, abortSignal: abortController.signal };
+    this.turnAbortController ??= new AbortController();
+    const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token, abortSignal: this.turnAbortController.signal };
     return runTurn(this.turnRunnerCtx(), args);
   }
 
@@ -172,7 +164,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       detectContextWindowEarly: () => this.detectContextWindowEarly(),
       maybeAutoDelegate: (tabId, chatInput, streamId) => this.maybeAutoDelegate(tabId, chatInput, streamId),
       postToolLiveEvent: (e) => this.postToolLiveEvent(e),
-      retryTurn: () => this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true),
+      retryTurn: (retry?: SessionTurnRetry) => this.retryTurnWith(args, retry),
     };
   }
 
@@ -183,29 +175,23 @@ export abstract class AdapterSessionTurns extends AdapterCore {
    * providers — the legacy path is the fail-safe fallback).
    */
   protected async trySessionTurn(
-    state: PipelineState,
-    chatInput: string,
-    ticketKey: string,
-    role: string,
-    timeoutMs = 0,
-    turnStreamId: string,
-    originTabId: string,
-    isRetry = false
+    state: PipelineState, chatInput: string, ticketKey: string, role: string,
+    timeoutMs = 0, turnStreamId: string, originTabId: string, isRetry = false, retry?: SessionTurnRetry,
   ): Promise<boolean> {
-    const args: SessionTurnArgs = { state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId, isRetry };
+    // SA4E-454 1D-2: the REAL abort signal of the running turn (never a fresh one per retry).
+    const args = buildRetryArgs({ state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId }, isRetry, retry, this.turnAbortController?.signal);
     return runSessionTurn(this.sessionTurnCtx(args), args);
   }
 
-  /**
-   * SA4E-454 1D-2: Override cancel to also abort the 429 cooldown AbortController.
-   */
+  /** SA4E-454 1D-2: a 429 retry/fallback re-runs the same turn with overrides. */
+  private retryTurnWith(args: SessionTurnArgs, retry?: SessionTurnRetry): Promise<boolean> {
+    return this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true, retry);
+  }
+
+  /** SA4E-454 1D-2: also abort the 429 cooldown AbortController, then the parent cancel. */
   cancel(tabId?: string): void {
-    // Abort the 429 cooldown if active
-    if (this.turnAbortController) {
-      this.turnAbortController.abort();
-      this.turnAbortController = undefined;
-    }
-    // Call parent cancel for the rest
+    this.turnAbortController?.abort();
+    this.turnAbortController = undefined;
     super.cancel(tabId);
   }
 }

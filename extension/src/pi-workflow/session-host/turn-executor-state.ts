@@ -63,6 +63,8 @@ export interface TurnStateInput {
   tabId?: string;
   /** SA4E-445 BB2: the SDK active-tool lock (the synthesis turn). */
   setToolsLocked?: (locked: boolean, lockAllTools?: boolean) => void;
+  /** SA4E-454 1D-1: Pi SDK auto-retry events → chat:workingStatus sink. */
+  onWorkingStatus?: (working: boolean, label: string) => void;
 }
 
 /** The pump context of the session host (the evidence key is resolved ONCE). */
@@ -76,6 +78,7 @@ function createPumpContext(input: TurnStateInput): TurnPumpContext {
     strictScratchpad: input.strictScratchpad,
     budget: input.budget,
     workspaceRoot: input.workspaceRoot,
+    ...(input.onWorkingStatus ? { onWorkingStatus: input.onWorkingStatus } : {}),
   };
 }
 

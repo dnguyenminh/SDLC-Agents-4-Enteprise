@@ -291,44 +291,46 @@ body {
   border-radius: 3px;
 }
 
-/* Amber Warning Banner (nCtx ≤ 16384) */
+/* Amber Warning Banner (nCtx ≤ 16384) — theme tokens, Light/Dark safe */
 .context-notice.amber-warning {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.3);
-  color: #FBBF24;
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.12));
+  border-color: var(--vscode-inputValidation-warningBorder, var(--vscode-editorWarning-foreground, #cca700));
+  color: var(--vscode-editorWarning-foreground, #cca700);
 }
 
 .context-notice.amber-warning .context-notice-icon {
-  background: #FBBF24;
-  color: #1e1e2e;
+  background: var(--vscode-editorWarning-foreground, #cca700);
+  color: var(--vscode-editor-background, #1e1e1e);
 }
 
 .context-notice.amber-warning .context-notice-dismiss {
-  color: rgba(251, 191, 36, 0.7);
+  color: var(--vscode-editorWarning-foreground, #cca700);
+  opacity: 0.7;
 }
 
 .context-notice.amber-warning .context-notice-dismiss:hover {
-  background: rgba(251, 191, 36, 0.15);
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.15));
 }
 
-/* Info Pill (16385..32768 tier) */
+/* Info Pill (16385..32768 tier) — theme tokens, Light/Dark safe */
 .context-notice.info-pill {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.25);
-  color: #60A5FA;
+  background: var(--vscode-inputValidation-infoBackground, rgba(55, 148, 255, 0.1));
+  border-color: var(--vscode-inputValidation-infoBorder, var(--vscode-editorInfo-foreground, #3794ff));
+  color: var(--vscode-editorInfo-foreground, #3794ff);
 }
 
 .context-notice.info-pill .context-notice-icon {
-  background: #3B82F6;
-  color: #fff;
+  background: var(--vscode-editorInfo-foreground, #3794ff);
+  color: var(--vscode-button-foreground, #ffffff);
 }
 
 .context-notice.info-pill .context-notice-dismiss {
-  color: rgba(96, 165, 250, 0.7);
+  color: var(--vscode-editorInfo-foreground, #3794ff);
+  opacity: 0.7;
 }
 
 .context-notice.info-pill .context-notice-dismiss:hover {
-  background: rgba(59, 130, 246, 0.15);
+  background: var(--vscode-inputValidation-infoBackground, rgba(55, 148, 255, 0.15));
 }
 
 /* Hidden state */
@@ -350,6 +352,40 @@ body {
   .context-notice-text {
     max-width: 180px;
   }
+}
+
+/* Responsive: narrow sidebar ≤ 320px — compact the notice, keep it tappable */
+@media (max-width: 320px) {
+  .context-notice {
+    margin: 0 8px 4px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .context-notice-text {
+    max-width: 150px;
+    font-size: 10px;
+  }
+  .context-notice-dismiss {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* SA4E-454 1D-3: Retry button on retryable error blocks — VS Code button tokens */
+.oc-error-retry {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  background: var(--vscode-button-background, #0e639c);
+  color: var(--vscode-button-foreground, #ffffff);
+}
+
+.oc-error-retry:hover {
+  background: var(--vscode-button-hoverBackground, #1177bb);
 }
 
 /* Context notification toast */

@@ -22,6 +22,9 @@
     if (S.isSubagentTab) return;
     var text = S.getInputText().trim();
     if (!text && S.pastedAttachments.length === 0) return;
+    // SA4E-454 1D-3: remember the last real prompt so the error Retry button
+    // can resend it through this same send path.
+    if (text) S.lastUserPrompt = text;
 
     // Reset graph completion flag for new interaction
     graphDone = false;

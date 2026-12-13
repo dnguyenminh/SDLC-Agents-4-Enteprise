@@ -1,0 +1,161 @@
+/**
+ * SA4E-454 1D-2 — 429 cooldown, real abort, and SESSION-SCOPED model fallback.
+ *
+ * Hard rules:
+ *  - never write `llm.model` to the global VS Code configuration;
+ *  - the fallback changes the model on the CURRENT AgentSession only;
+ *  - `endTurn(..., 'FAILED')` runs ONLY on the terminal branch — never before
+ *    a 429 retry;
+ *  - when no fallback remains the turn is claimed with a retryable
+ *    `chat:error` (never `return false` into the legacy engine).
+ */
+import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
+import { SessionPromptError } from '../session-host/prompt-error.js';
+import { readTurnProviderConfig } from './adapter-session-turn-host.js';
+import type { SessionTurnArgs, SessionTurnCtx, TurnState } from './adapter-session-turn-types.js';
+
+/** Max same-model 429 retries before the fallback chain starts. */
+export const MAX_429_RETRIES = 2;
+
+/** Is the error a 429 (rate limit) — can be retried with backoff? */
+export function isRateLimitError(errMessage: string): boolean {
+  return errMessage.includes('429') ||
+    errMessage.includes('rate limit') ||
+    errMessage.includes('rate_limit') ||
+    errMessage.includes('Too Many Requests');
+}
+
+/** Parse Retry-After (seconds) from the error text, when present. */
+export function parseRetryAfter(errMessage: string): number | undefined {
+  const header = errMessage.match(/Retry-After:\s*(\d+)/i);
+  if (header) return Math.floor(Number(header[1]));
+  const json = errMessage.match(/"retry_after"\s*:\s*(\d+)/i);
+  return json ? Math.floor(Number(json[1])) : undefined;
+}
+
+/** 429 cooldown state per tab. */
+const rateLimitState = new Map<string, { attempt: number; last429: number }>();
+
+/** The 429 cooldown (SA4E-454 1D-2: raised from 15s to 30s). */
+export const COOLDOWN_429_MS = 30000;
+
+/** Record one 429 hit; returns the attempt number + the default backoff (ms). */
+export function record429Hit(tabId: string): { attempt: number; delayMs: number } {
+  const now = Date.now();
+  const state = rateLimitState.get(tabId) ?? { attempt: 0, last429: 0 };
+  state.attempt += 1;
+  state.last429 = now;
+  rateLimitState.set(tabId, state);
+  return { attempt: state.attempt, delayMs: COOLDOWN_429_MS };
+}
+
+/** Clear the 429 state of a tab (success or terminal give-up). */
+export function clear429State(tabId: string): void {
+  rateLimitState.delete(tabId);
+}
+
+/** Wait `ms`, rejecting immediately when the abort signal fires. */
+export async function waitWithAbort(ms: number, abortSignal?: AbortSignal): Promise<void> {
+  if (!abortSignal) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    return;
+  }
+  if (abortSignal.aborted) throw new Error('Aborted');
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    abortSignal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(new Error('Aborted'));
+    }, { once: true });
+  });
+}
+
+/** Report the session prompt error (always retryable at the webview seam). */
+export function emitPromptError(
+  ctx: SessionTurnCtx, args: SessionTurnArgs, turnStart: number, err: SessionPromptError,
+): boolean {
+  ctx.streamHandler.setOriginTabId(args.originTabId);
+  ctx.onEvent({
+    type: 'chat:error',
+    code: err.code,
+    message: err.message,
+    retryable: true,
+    originTabId: args.originTabId,
+  } as ChatExtToWebviewMessage);
+  ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, args.turnStreamId);
+  return true;
+}
+
+/** The first fallback index: after the current model when listed, else index 0. */
+export function firstFallbackIndex(fallbackModelIds: readonly string[], currentModel: string): number {
+  const at = fallbackModelIds.indexOf(currentModel);
+  return at >= 0 ? at + 1 : 0;
+}
+
+/** Emit the retry event + the working-status line for one 429 cooldown. */
+function emit429Retry(ctx: SessionTurnCtx, args: SessionTurnArgs, attempt: number, delayMs: number): void {
+  ctx.streamHandler.setOriginTabId(args.originTabId);
+  ctx.streamHandler.emitRetry(
+    'pi-agent', attempt, MAX_429_RETRIES, delayMs, 'Rate limited (429)', args.turnStreamId, true,
+  );
+}
+
+/** Terminal branch: no fallback left — claim the turn with a retryable error. */
+async function emit429Exhausted(
+  ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, turnStart: number, errMessage: string,
+): Promise<boolean> {
+  await ctx.engineLifecycle?.endTurn(state.engineStep, 'FAILED', errMessage);
+  clear429State(args.originTabId);
+  return emitPromptError(ctx, args, turnStart, new SessionPromptError(
+    `Rate limit exceeded after ${MAX_429_RETRIES} retries and all fallback models. Last error: ${errMessage}`,
+  ));
+}
+
+/** Try the remaining fallback models on the SAME session (no global settings write). */
+async function tryFallbackModels(
+  ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, turnStart: number, errMessage: string,
+): Promise<boolean> {
+  const cfg = await readTurnProviderConfig(ctx);
+  const fallbacks = (cfg.fallbackModelIds ?? []).filter(Boolean);
+  const current = args.overrideModelId ?? cfg.configuredModelId ?? '';
+  let nextIndex = args.fallbackIndex ?? firstFallbackIndex(fallbacks, current);
+  while (nextIndex < fallbacks.length) {
+    const handled = await ctx.retryTurn({ overrideModelId: fallbacks[nextIndex], fallbackIndex: nextIndex + 1 });
+    if (handled) return true;
+    nextIndex += 1;
+  }
+  return emit429Exhausted(ctx, args, state, turnStart, errMessage);
+}
+
+/** The user aborted during the cooldown — cancelled, NOT failed, no retry. */
+function emit429Cancelled(ctx: SessionTurnCtx, args: SessionTurnArgs): boolean {
+  clear429State(args.originTabId);
+  ctx.onEvent({
+    type: 'chat:error',
+    code: 'PI_TURN_CANCELLED',
+    message: 'Turn cancelled by user during rate limit cooldown',
+    retryable: false,
+    originTabId: args.originTabId,
+  } as ChatExtToWebviewMessage);
+  return true;
+}
+
+/** Handle one 429 turn error (cooldown retry first, fallback chain after). */
+export async function handle429Error(
+  ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, turnStart: number, errMessage: string,
+): Promise<boolean> {
+  const { attempt, delayMs: defaultDelayMs } = record429Hit(args.originTabId);
+  if (attempt > MAX_429_RETRIES) {
+    return tryFallbackModels(ctx, args, state, turnStart, errMessage);
+  }
+  // SA4E-454 1D-2: honor Retry-After when the server sends it, else 30s.
+  const retryAfterSec = parseRetryAfter(errMessage);
+  const delayMs = retryAfterSec ? retryAfterSec * 1000 : defaultDelayMs;
+  emit429Retry(ctx, args, attempt, delayMs);
+  try {
+    await waitWithAbort(delayMs, args.abortSignal);
+  } catch {
+    return emit429Cancelled(ctx, args);
+  }
+  return ctx.retryTurn({ overrideModelId: args.overrideModelId, fallbackIndex: args.fallbackIndex });
+}

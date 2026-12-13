@@ -8,6 +8,7 @@ import {
 } from './turn-guards.js';
 import { extractSessionPromptError, getSessionMessageCount, SessionPromptError } from './prompt-error.js';
 import { classifyTripReason, type TurnTripReason } from '../turn-trip.js';
+import { forwardAutoRetryStatus, withWorkingStatus } from './turn-auto-retry.js';
 import type { TurnImage } from './types.js';
 import { logger } from '../../logger.js';
 import { requestSessionAbort } from './session-abort.js';
@@ -25,11 +26,12 @@ export interface TurnPumpContext {
   budget?: ContextBudget;
   workspaceRoot?: string;
   /**
-   * SA4E-445 S3 — ONE guard per TURN, reused across the batch prompts of that
-   * turn. Without this the guard was re-created on every prompt, resetting the
-   * token estimate and letting the effective budget grow 25+25+25… per batch.
+   * SA4E-445 S3 — ONE guard per TURN, reused across its batch prompts (without
+   * this the guard reset per prompt and the budget grew 25+25+25… per batch).
    */
   repetitiveGuard?: RepetitiveToolCallGuard;
+  /** SA4E-454 1D-1: sink for the SDK auto-retry events (merged into the turn hooks). */
+  onWorkingStatus?: (working: boolean, label: string) => void;
 }
 
 /**
@@ -43,11 +45,12 @@ export async function pumpSessionPrompt(
   tracker: ToolEventTracker, hooks: SessionTurnHooks,
   images?: TurnImage[], approxTokens?: number
 ): Promise<void> {
-  const guards = createPumpGuards(ctx, ctx.repetitiveGuard, hooks, approxTokens ?? 0);
+  const effectiveHooks = withWorkingStatus(ctx, hooks);
+  const guards = createPumpGuards(ctx, ctx.repetitiveGuard, effectiveHooks, approxTokens ?? 0);
   const scratchpadGuard = createScratchpadGuard({ strict: ctx.strictScratchpad, session: ctx.session });
   const beforeMsgCount = getSessionMessageCount(ctx.session);
   const { unsub, getStrictError } = subscribeTurnEvents(
-    ctx.session, collector, tracker, hooks,
+    ctx.session, collector, tracker, effectiveHooks,
     { guard: guards.guard, repetitive: guards.repetitive, scratchpad: scratchpadGuard }
   );
   await executeSubscribedPrompt(ctx.session, promptText, images, {
@@ -156,6 +159,10 @@ function subscribeTurnEvents(
 ): { unsub: () => void; getStrictError: () => unknown } {
   let strictError: unknown;
   const unsub = (session as { subscribe: (l: (e: unknown) => void) => () => void }).subscribe((event) => {
+    // SA4E-454 1D-1: session-level retry events are NOT model output — they
+    // are forwarded BEFORE the trip gate so a tripped turn still reports its
+    // retry lifecycle to the working bar.
+    forwardAutoRetryStatus(event, hooks);
     guards.guard.observe(event);
     guards.repetitive.observe(event);
     try { guards.scratchpad.observe(event); } catch (err) { strictError = err; }

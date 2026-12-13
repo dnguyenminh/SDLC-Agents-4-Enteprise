@@ -25,6 +25,7 @@
           unread: t.unread || 0,
           peerUnread: t.peerUnread || 0,
           breakdown: t.breakdown,
+          modelId: t.modelId,
           engineRunId: t.engineRunId || t.runId,
           parentTabId: t.parentTabId,
           archived: t.archived,
@@ -80,6 +81,9 @@
       tab.tokenCount = payload.tokenCount;
       tab.maxTokens = payload.maxTokens;
       tab.breakdown = payload.breakdown;
+      // SA4E-454 1C: remember the model that produced this window so the
+      // Context Notice can be dismissed per (tabId, modelId).
+      if (payload.modelId) tab.modelId = payload.modelId;
     }
     // SA4E-445 FIX: the gauge + the sidebar show the VIEWED tab only. A
     // BACKGROUND worker tab reports its own usage (peer:context) — its
@@ -87,6 +91,11 @@
     var isActive = !targetTabId || targetTabId === S.activeTabId;
     if (!isActive) return;
     S.updateContextIcon(payload.tokenCount, payload.maxTokens, payload.breakdown);
+    // SA4E-454 1C: drive the UX Context Notice with the REAL maxTokens +
+    // the tab/model pair (banner above the input area).
+    if (S.updateContextNotice) {
+      S.updateContextNotice(payload.maxTokens, targetTabId, payload.modelId || (tab && tab.modelId));
+    }
     // SA4E-391: mirror into the OpenCode sidebar Context section.
     if (S.updateSidebarContext) S.updateSidebarContext(payload.tokenCount, payload.maxTokens, payload.breakdown);
   };
@@ -114,6 +123,7 @@
           toolCount: m.toolCount,
           timestamp: m.timestamp,
           peerTaskId: m.peerTaskId,
+          retryable: m.retryable,
         };
         // SA4E-445: keep parent<->child nav-link fields so links survive reload.
         if (m.role === "agent-link") {
@@ -144,9 +154,11 @@
       return {
         id: t.id, name: t.name, messages: msgs,
         tokenCount: t.tokenCount, maxTokens: t.maxTokens,
-        model: t.model, scrollPosition: t.scrollPosition,
+        model: t.model, modelId: t.modelId, scrollPosition: t.scrollPosition,
         peerUnread: t.peerUnread, breakdown: t.breakdown,
         engineRunId: t.engineRunId, parentTabId: t.parentTabId, archived: t.archived,
+        // SA4E-454 1D-3: keep the retryable flag so a persisted error block
+        // still renders its Retry button after a webview reload.
       };
     });
   }

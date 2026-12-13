@@ -201,6 +201,19 @@
       el.innerHTML = (window.MarkdownRenderer)
         ? MarkdownRenderer.render("**Error:** " + (entry.content || ""))
         : S.escapeHtml("Error: " + (entry.content || ""));
+      // SA4E-454 1D-3: a retryable error renders the "Thử lại / Continue"
+      // button — clicking it resends the LAST user prompt for real.
+      if (entry.retryable) {
+        var retryBtn = document.createElement("button");
+        retryBtn.className = "oc-error-retry";
+        retryBtn.type = "button";
+        retryBtn.textContent = "Thử lại / Continue";
+        retryBtn.title = "Gửi lại prompt cuối cùng";
+        retryBtn.addEventListener("click", function () {
+          if (S.retryLastPrompt) S.retryLastPrompt();
+        });
+        el.appendChild(retryBtn);
+      }
     } else if (entry.role === "peer-inbound") {
       // SA4E-369/391: the receiving tab shows a tinted banner that a peer tab
       // delegated a task here (structural text, never markdown).

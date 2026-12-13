@@ -14,6 +14,7 @@ import {
   type SessionTurnHooks, type RepetitiveToolCallGuard, type TruncationGuard,
 } from './turn-guards.js';
 import { classifyTripReason, type TurnTripReason } from '../turn-trip.js';
+import { forwardAutoRetryStatus } from './turn-auto-retry.js';
 import type { TurnImage } from './types.js';
 
 /** Per-session pump configuration shared by every prompt of the session. */
@@ -73,6 +74,7 @@ function subscribeTurnEvents(
 ): { unsub: () => void; getStrictError: () => unknown } {
   let strictError: unknown;
   const unsub = (session as { subscribe: (l: (e: unknown) => void) => () => void }).subscribe((event) => {
+    forwardAutoRetryStatus(event, hooks);
     guards.guard.observe(event);
     guards.repetitive.observe(event);
     try { guards.scratchpad.observe(event); } catch (err) { strictError = err; }

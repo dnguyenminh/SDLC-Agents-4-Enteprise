@@ -132,7 +132,25 @@
     // single flat-renderer append — no manual push (avoids double-add).
     // appendBlock handles the active-tab DOM gate (data-only for a background
     // tab), so no separate showMessages() call is needed here.
-    S.appendBlock(targetTabId, { role: "error", content: msg.message, timestamp: new Date().toISOString() });
+    // SA4E-454 1D-3: retryable:true persists on the entry so chat-render.js
+    // attaches the "Thử lại / Continue" button to this block.
+    S.appendBlock(targetTabId, {
+      role: "error",
+      content: msg.message,
+      retryable: !!msg.retryable,
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  // === Retry (SA4E-454 1D-3) ===
+  // Resend the LAST user prompt through the REAL send path (the same
+  // chat:userMessage postMessage a typed message uses).
+  S.retryLastPrompt = function () {
+    var text = (S.lastUserPrompt || "").trim();
+    if (!text || !S.sendMessage) return false;
+    if (S.setInputText) S.setInputText(text);
+    S.sendMessage();
+    return true;
   };
 
   // === Server Status ===
@@ -151,12 +169,20 @@
   }
 
   // === Durable Engine Events & Resync (SA4E-423 / SA4E-425) ===
+  // SA4E-454 1D-3: every TERMINAL engine event unsticks the spinner —
+  // RUN_FINISHED / RUN_FAILED / RUN_CANCELLED / STEP_FAILED / STEP_ENDED /
+  // ERROR all clear the working bar and return (never re-activate it).
+  var TERMINAL_ENGINE_EVENTS = {
+    RUN_FINISHED: true, RUN_FAILED: true, RUN_CANCELLED: true,
+    STEP_FAILED: true, STEP_ENDED: true, ERROR: true,
+  };
+
   S.handleEngineEvent = function (msg) {
     var targetTabId = S.getMessageTargetTabId ? S.getMessageTargetTabId(msg) : S.activeTabId;
     var runId = msg.runId || (msg.data && msg.data.runId);
     rememberTabEngineRunId(targetTabId, runId);
     if (targetTabId !== S.activeTabId) return;
-    if (msg.event === "RUN_FINISHED") { S.setWorking(false); return; }
+    if (msg.event && TERMINAL_ENGINE_EVENTS[msg.event]) { S.setWorking(false); return; }
     if (msg.event && msg.event !== "RUN_PINNED") S.setWorking(true, "Engine: " + msg.event);
   };
 

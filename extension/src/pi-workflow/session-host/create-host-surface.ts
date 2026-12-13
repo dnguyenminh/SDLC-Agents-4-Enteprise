@@ -60,7 +60,28 @@ function promptTurnOf(input: HostSurfaceInput): SessionHost['promptTurn'] {
     // SA4E-445 BB2: the synthesis turn of a worker is REPORT-ONLY — the
     // SDK active tools are emptied for its duration and restored after it.
     createToolLock(session, allowlist),
+    // SA4E-454 1D-1: Pi SDK auto-retry events → chat:workingStatus.
+    opts.onWorkingStatus,
   );
+}
+
+/**
+ * SA4E-454 1D-2: switch the model of THIS session only (429 fallback).
+ * Runs `session.setModel(model, { persist: false })` — the global VS Code
+ * configuration is NEVER written. Returns false when the id does not resolve
+ * in the session's model runtime (the caller tries the next fallback).
+ */
+async function sessionScopedSetModel(session: unknown, providerId: string | undefined, modelId: string): Promise<boolean> {
+  const s = session as {
+    modelRuntime?: { getModel?: (provider: string, id: string) => unknown };
+    model?: { provider?: string };
+    setModel?: (model: unknown, options?: { persist?: boolean }) => Promise<void>;
+  };
+  const provider = s.model?.provider ?? providerId ?? '';
+  const model = s.modelRuntime?.getModel?.(provider, modelId);
+  if (!model || !s.setModel) return false;
+  await s.setModel(model, { persist: false });
+  return true;
 }
 
 /** Build the surface of ONE session host. */
@@ -81,5 +102,6 @@ export function createHostSurface(input: HostSurfaceInput): SessionHost {
       try { (session as { dispose?: () => void }).dispose?.(); } catch { /* best-effort */ }
     },
     promptTurn: promptTurnOf(input),
+    setModelId: (modelId) => sessionScopedSetModel(session, opts.providerId, modelId),
   };
 }

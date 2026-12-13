@@ -103,36 +103,47 @@ function fitToHistoryBudget(
     preservedIds: preservedIds.filter((id) => remaining.has(id)) };
 }
 
+/**
+ * SA4E-454 1B-C eviction thresholds per window tier (hysteresis). Fail-safe:
+ * an undefined / NaN / non-finite nCtx counts as the SMALL tier (≤16384).
+ */
+function tierThresholds(nCtx: number | undefined): { threshold: number; target: number } {
+  const small = typeof nCtx !== 'number' || !Number.isFinite(nCtx) || nCtx <= 16384;
+  // ≤16384: 75%→70% (legacy small tier); >16384: 80%→50% recovery.
+  return small ? { threshold: 0.75, target: 0.7 } : { threshold: 0.8, target: 0.5 };
+}
+
+/** Stage-0 of eviction: scratchpad exemptions + protections + the ranked items. */
+function prepareEvictionStage(
+  messages: ReadonlyArray<Message>, opts: EvidenceCompactorOptions, historyBudgetTokens: number, tokenFn: (text: string) => number,
+): { items: EvictionItem[]; origIndices: number[]; activeTrailing: ReadonlySet<number>; exempt: Set<string> } {
+  const { exemptIds, lastThought } = findLatestScratchpadContext(messages);
+  const exempt = new Set<string>([...exemptIds, ...(opts.exemptEvidenceIds ?? [])]);
+  const protectedReads = findProtectedReadIndices(messages, buildToolNameMap(messages), tokenFn, historyBudgetTokens);
+  const activeTrailing = findActiveTrailingToolIndices(messages);
+  const { items, origIndices } = prepareItems(messages, protectedReads, activeTrailing, lastThought, tokenFn);
+  return { items, origIndices, activeTrailing, exempt };
+}
+
 export function evictToolResultsByScore(
   messages: ReadonlyArray<Message>, historyBudgetTokens: number, opts: EvidenceCompactorOptions = {},
 ): EvidenceCompactionResult {
   const tokenFn = opts.estimateTokens ?? estimateWireTokens;
-  const { exemptIds, lastThought } = findLatestScratchpadContext(messages);
-  const combinedExemptIds = new Set<string>([...exemptIds, ...(opts.exemptEvidenceIds ?? [])]);
-  const protectedReads = findProtectedReadIndices(messages, buildToolNameMap(messages), tokenFn, historyBudgetTokens);
-  const activeTrailing = findActiveTrailingToolIndices(messages);
-  const { items, origIndices } = prepareItems(messages, protectedReads, activeTrailing, lastThought, tokenFn);
-
-  // SA4E-454 1B-C: dynamic eviction thresholds based on context window (hysteresis)
-  const nCtx = opts.nCtx;
-  // Fail-safe: undefined nCtx defaults to small tier (≤16384) as fail-safe
-  const isSmallTier = typeof nCtx === 'number' && nCtx > 0 && nCtx <= 16384;
-  const threshold = opts.threshold ?? (isSmallTier ? 0.75 : 0.8); // ≤16384: 75% (legacy), >16384: 80%
-  const target = opts.target ?? (isSmallTier ? 0.7 : 0.5);     // ≤16384: 70% (legacy), >16384: 50% recovery
-
-  const res = batchEvict(items, historyBudgetTokens, {
+  const stage = prepareEvictionStage(messages, opts, historyBudgetTokens, tokenFn);
+  const tier = tierThresholds(opts.nCtx);
+  const res = batchEvict(stage.items, historyBudgetTokens, {
     ...opts,
-    exemptEvidenceIds: combinedExemptIds,
+    exemptEvidenceIds: stage.exempt,
     estimateTokens: tokenFn,
-    threshold,
-    target,
+    threshold: opts.threshold ?? tier.threshold,
+    target: opts.target ?? tier.target,
   });
   const exemptSet = new Set(res.exemptedToolCallIds);
-  const preservedIds = [...new Set(items.filter((item, k) =>
+  const preservedIds = [...new Set(stage.items.filter((item, k) =>
     item.role === 'tool' && !item.evicted && !res.messages[k].evicted && exemptSet.has(item.toolCallId),
   ).map((item) => item.toolCallId))];
-  const stage1 = applyTombstones(messages, items, res.messages, origIndices);
-  return fitToHistoryBudget(messages, stage1, res, items, activeTrailing, preservedIds, historyBudgetTokens, tokenFn);
+  const stage1 = applyTombstones(messages, stage.items, res.messages, stage.origIndices);
+  return fitToHistoryBudget(messages, stage1, res, stage.items, stage.activeTrailing, preservedIds, historyBudgetTokens, tokenFn);
 }
 
 export function hasScratchpadOrEvidence(messages: ReadonlyArray<Message>): boolean {

@@ -128,3 +128,25 @@ describe('SA4E-454 window-scaling-policy — the user override', () => {
     expect(thinkingCapCharsForWindow(131072, 0)).toBeUndefined();
   });
 });
+
+describe('SA4E-454 Đợt 1 — leanMediumMode=false returns standard at BOTH 32K and 64K', () => {
+  it('nCtx = 32768 with leanMediumMode=false ⇒ standard (not lean-12)', () => {
+    expect(toolLoadoutProfileForWindow(32768, false)).toBe('standard');
+  });
+
+  it('nCtx = 65536 with leanMediumMode=false ⇒ standard (not lean-12)', () => {
+    expect(toolLoadoutProfileForWindow(65536, false)).toBe('standard');
+  });
+
+  it('leanMediumMode=true / undefined keeps lean-12 at both medium tiers', () => {
+    expect(toolLoadoutProfileForWindow(32768, true)).toBe('lean-12');
+    expect(toolLoadoutProfileForWindow(65536, true)).toBe('lean-12');
+    expect(toolLoadoutProfileForWindow(32768)).toBe('lean-12');
+    expect(toolLoadoutProfileForWindow(65536, undefined)).toBe('lean-12');
+  });
+
+  it('the 16K and top tiers are unaffected by leanMediumMode', () => {
+    expect(toolLoadoutProfileForWindow(16384, false)).toBe('compact-5');
+    expect(toolLoadoutProfileForWindow(131072, false)).toBe('full');
+  });
+});

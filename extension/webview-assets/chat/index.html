@@ -42,6 +42,12 @@
         <!-- Chat messages -->
         <div id="chat-messages" class="hidden"></div>
 
+        <!-- SA4E-454 1C: UX Context Notice — directly above the input area -->
+        <div id="context-notice" class="context-notice hidden" role="status" aria-live="polite">
+            <div class="context-notice-content" id="context-notice-content"></div>
+            <button class="context-notice-dismiss" id="context-notice-dismiss" title="Dismiss" aria-label="Dismiss context notice">&times;</button>
+        </div>
+
         <!-- Input Area (Kiro-style) -->
         <div id="chat-input-area">
             <div id="input-context-chips"></div>

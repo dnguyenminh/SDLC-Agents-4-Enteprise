@@ -151,6 +151,9 @@ S.closeTabFromHost = function (tabId) {
     if (tab) {
       // Update context icon for this tab
       S.updateContextIcon(tab.tokenCount, tab.maxTokens, tab.breakdown);
+      // SA4E-454 1C: re-evaluate the Context Notice for the tab being shown
+      // (its own maxTokens + modelId, not the previously viewed tab's).
+      if (S.updateContextNotice) S.updateContextNotice(tab.maxTokens || 0, tab.id, tab.modelId || tab.model);
       S.lastThreshold = "safe"; // Reset to avoid false pulse
       if (S.updateSidebarTitle) S.updateSidebarTitle(tab.name, tab.id);
       // SA4E-411: a subagent tab is read-only (disable input + send).

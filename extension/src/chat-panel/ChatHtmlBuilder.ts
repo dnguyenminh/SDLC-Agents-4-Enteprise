@@ -119,8 +119,20 @@ export class ChatHtmlBuilder {
         ${ChatHtmlBuilder.warningsHtml()}
         ${ChatHtmlBuilder.welcomeHtml()}
         <div id="chat-messages" class="hidden"></div>
+        ${ChatHtmlBuilder.contextNoticeHtml()}
         ${ChatHtmlBuilder.inputAreaHtml()}
     </div>`;
+  }
+
+  /**
+   * SA4E-454 1C: the UX Context Notice banner sits DIRECTLY ABOVE the input
+   * area (non-blocking) so it is visible exactly where the user types.
+   */
+  private static contextNoticeHtml(): string {
+    return `<div id="context-notice" class="context-notice hidden" role="status" aria-live="polite">
+  <div class="context-notice-content" id="context-notice-content"></div>
+  <button class="context-notice-dismiss" id="context-notice-dismiss" title="Dismiss" aria-label="Dismiss context notice">&times;</button>
+</div>`;
   }
 
   /** SA4E-391: right sidebar — Context tokens + MCP server list (OpenCode). */
@@ -140,11 +152,7 @@ export class ChatHtmlBuilder {
   }
 
   private static headerHtml(): string {
-    return `<div id="chat-header"><div class="header-left"><div class="context-usage-icon" id="context-usage-icon" aria-label="Context window usage"><svg viewBox="0 0 20 20"><circle class="arc-bg" cx="10" cy="10" r="8" /><circle class="arc-progress safe" cx="10" cy="10" r="8" stroke-dasharray="50.27" stroke-dashoffset="50.27" transform="rotate(-90 10 10)" /></svg><span class="context-usage-tooltip" id="context-tooltip">0 / 128,000 tokens (0%)</span></div><span class="header-title">SDLC Pipeline</span></div><span id="status-indicator" class="status disconnected">disconnected</span></div>
-<div id="context-notice" class="context-notice hidden" role="status" aria-live="polite">
-  <div class="context-notice-content" id="context-notice-content"></div>
-  <button class="context-notice-dismiss" id="context-notice-dismiss" title="Dismiss" aria-label="Dismiss context notice">&times;</button>
-</div>`;
+    return `<div id="chat-header"><div class="header-left"><div class="context-usage-icon" id="context-usage-icon" aria-label="Context window usage"><svg viewBox="0 0 20 20"><circle class="arc-bg" cx="10" cy="10" r="8" /><circle class="arc-progress safe" cx="10" cy="10" r="8" stroke-dasharray="50.27" stroke-dashoffset="50.27" transform="rotate(-90 10 10)" /></svg><span class="context-usage-tooltip" id="context-tooltip">0 / 128,000 tokens (0%)</span></div><span class="header-title">SDLC Pipeline</span></div><span id="status-indicator" class="status disconnected">disconnected</span></div>`;
   }
 
   private static tabBarHtml(): string {

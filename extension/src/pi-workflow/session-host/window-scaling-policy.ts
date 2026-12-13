@@ -113,7 +113,7 @@ export function toolLoadoutProfileForWindow(nCtx: number | undefined, leanMedium
   const n = usableWindow(nCtx);
   const useLean = leanMediumMode ?? true; // default true per spec
   if (n === undefined || n <= TIER_16K) return 'compact-5';
-  if (n <= TIER_32K) return 'lean-12';
+  if (n <= TIER_32K) return useLean ? 'lean-12' : 'standard';
   if (n <= TIER_64K) return useLean ? 'lean-12' : 'standard';
   return 'full';
 }

@@ -171,7 +171,6 @@ export function compactMemResultsToBudget(
 
   // STATE 1: SHAPE FIXED
   const afterShape = applyShapePass([...messages], memIdx, opts);
-  let after = tokensAt(afterShape, memIdx, tokenFn);
 
   // STATE 2: DROPPED_MARKER FIXED
   const { messages: droppedMessages, after: afterDrop } = applyDropPass(afterShape, memIdx, chatTokens, safeThresholdTokens, tokenFn);

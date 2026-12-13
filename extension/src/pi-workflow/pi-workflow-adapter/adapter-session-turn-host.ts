@@ -7,6 +7,7 @@
  * local endpoints proceed (the session host seeds the keyless gateway auth).
  */
 import type { PipelineState } from '../types/pi-workflow-state.js';
+import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 import type { SessionHost, SessionHostOptions } from '../session-host/types.js';
 import { providerRequiresApiKey, buildCredentialResolver, readProviderTurnConfig } from '../pi-provider-config-bridge.js';
 import { peerApprovalGateOrUndefined } from '../peer/runtime.js';
@@ -35,6 +36,17 @@ export function providerKeyMissing(cfg: TurnProviderConfig): boolean {
   return providerRequiresApiKey(cfg.providerId) && !cfg.apiKey;
 }
 
+/**
+ * SA4E-454 1D-1: the Pi SDK auto-retry events (observed in the session pump)
+ * surface as chat:workingStatus for THIS tab — the spinner stays up during
+ * a retry cooldown and only clears on final failure.
+ */
+function workingStatusSink(ctx: SessionTurnCtx, tabId: string): (working: boolean, label: string) => void {
+  return (working, label) => {
+    ctx.onEvent({ type: 'chat:workingStatus', working, label, tabId } as ChatExtToWebviewMessage);
+  };
+}
+
 /** The host options of ONE turn (persona + steering + engine pin). */
 export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string): SessionHostOptions & { tabId: string } {
   const activeAgent = ctx.activeAgents?.get(tabId);
@@ -49,13 +61,13 @@ export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, st
     ...(activeAgent?.personaBody ? { personaBody: activeAgent.personaBody } : {}),
     ...(activeAgent?.agentId ? { activeAgentId: activeAgent.agentId } : {}),
     phase: state.currentPhase,
-    // SA4E-445 WP3c: ONLY an EXPLICIT ticket phase is phase-scoped.
-    phaseScoped: state.phaseScoped === true,
+    phaseScoped: state.phaseScoped === true, // SA4E-445 WP3c: only an EXPLICIT phase is phase-scoped
     nCtxDetected: ctx.getDetectedContextWindow(),
     mcpBridge: ctx.mcpBridge,
     peerApprovalGate: peerApprovalGateOrUndefined(),
     engineSessionConfig: ctx.engineSessionConfig,
     ...(ctx.engineLifecycle ? ctx.engineLifecycle.buildHostCallbacks(tabId) : {}),
+    onWorkingStatus: workingStatusSink(ctx, tabId),
   };
 }
 
