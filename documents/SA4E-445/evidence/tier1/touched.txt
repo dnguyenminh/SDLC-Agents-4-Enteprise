@@ -353,6 +353,7 @@ src\pi-workflow\peer\worker-work-loop-policy.ts
 src\pi-workflow\peer\worker-work-loop-run.ts
 src\pi-workflow\peer\worker-work-loop-state.ts
 src\pi-workflow\peer\worker-work-loop-types.ts
+src\pi-workflow\pi-workflow-adapter\__tests__\thinking-budget-notice-tier.test.ts
 src\pi-workflow\pi-workflow-adapter\adapter-agent-prefix.ts
 src\pi-workflow\pi-workflow-adapter\adapter-auto-delegate.ts
 src\pi-workflow\pi-workflow-adapter\adapter-session-turn-errors.ts

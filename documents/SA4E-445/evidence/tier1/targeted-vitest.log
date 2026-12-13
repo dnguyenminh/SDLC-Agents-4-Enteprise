@@ -11,501 +11,501 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
  RUN  v4.1.12 C:/Users/ASUS/orca/workspaces/SDLC-Agents-4-Enterprise/SA4E-449/extension
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 2 — the covered counter is SESSION-SCOPED > (a) 3 covered reads on the SAME file, spread over 3 TURNS, trip on the 3rd
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:15.040Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:06.281Z"}
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read.test.ts > SA4E-445 Vòng 6 — Trụ cột 2 — the covered read does NOT kill the worker > (b) 3 covered/subset reads on the SAME file are blocked (the loop is caught)
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:15.299Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:06.287Z"}
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read.test.ts > SA4E-445 Vòng 6 — Trụ cột 2 — the covered read does NOT kill the worker > (c) the IDENTICAL read is still blocked on the 3rd repetition
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:15.348Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:06.334Z"}
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read.test.ts > SA4E-445 Vòng 6 — Trụ cột 2 — the covered read does NOT kill the worker > (d) the READ past EOF is still blocked on the 3rd repetition
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:15.411Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:06.366Z"}
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar2-covered-read.test.ts > SA4E-445 Vòng 6 — Trụ cột 2 — the covered read does NOT kill the worker > (e) the BOUNDARY: 2 covered reads pass, the 3rd one is blocked
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:15.484Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:06.406Z"}
 
+·····························································································[SA4E-445 r62] replay source = fallback
 stderr | src/pi-workflow/__tests__/sa4e-445-blueprint-part-a.test.ts > SA4E-445 A2 — the watchdog keeps the partial report and never kills the coordinator > marks the agent run DEAD as soon as the watchdog fires
-{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-1","scope":"backend/src","attempt":1,"kind":"crashed","deaths":1,"timestamp":"2026-12-12T21:25:15.525Z"}
+{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-1","scope":"backend/src","attempt":1,"kind":"crashed","deaths":1,"timestamp":"2026-12-12T22:20:06.828Z"}
 
-·············································································································[SA4E-445 r62] replay source = fallback
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-round621-hm4-compaction.test.ts > SA4E-445 vòng 6.2 HM4 — the digest source is MEASURABLE > (HM4-2) a FALLBACK digest is counted as `digestFallbackCount`
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"Error: llm down","timestamp":"2026-12-12T22:20:09.392Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3-gate.test.ts > SA4E-445 — round 3: the cut-off error must not preempt the delivery > delivers the deterministic report and persists it
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-cut-off","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:09.604Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3-gate.test.ts > SA4E-445 — round 3: the cut-off error must not preempt the delivery > delivers the deterministic report and persists it
+{"level":"warn","msg":"[SessionHost] the model produced no visible text — the deterministic report answers","tabId":"tab-cut-off","timestamp":"2026-12-12T22:20:09.614Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-kk2.test.ts > SA4E-445 PHẦN 19 — KK2 — the recovery NEVER ends the tab silently > AC#3: the REAL aggregate report (index + verified findings) answers the aborted tab
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"da53d44b-b6dc-4439-81f7-a72237c88751","gaps":["#501: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:10.639Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-blueprint-part-a2.test.ts > SA4E-445 A5 — a read_code_block FILE_NOT_FOUND counts as a failure > trips the circuit breaker after 3 identical failing read_code_block calls
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-12T22:20:10.822Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:10.822Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:10.823Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts > SA4E-445 HM6 — AC-14/AC-15 — the fail-open + the model > (AC-14) a broken LLM still yields the heuristic digest
+{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"Error: provider down","timestamp":"2026-12-12T22:20:10.893Z"}
+
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > propagates the verdict of the gate (1 = CODE FAIL)
 FAIL: the Pre-UAT gate rejected the run (exit=1 — 1=CODE FAIL, 2=ENV INVALID)
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > propagates the verdict of the gate (2 = ENV INVALID)
 FAIL: the Pre-UAT gate rejected the run (exit=2 — 1=CODE FAIL, 2=ENV INVALID)
 
-········································································stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > propagates the verdict of the gate (0 = READY)
-[live-e2e] DONE coordTabId=tab-1 scorecard=C:\Users\ASUS\AppData\Local\Temp\sa4e445-fp2-run-VXxypY\scorecard.json
+······································································································································································································································································································································stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > propagates the verdict of the gate (0 = READY)
+[live-e2e] DONE coordTabId=tab-1 scorecard=C:\Users\ASUS\AppData\Local\Temp\sa4e445-fp2-run-XQKGpY\scorecard.json
 
-·stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > runs the gate AFTER the scorecard of the run
-[live-e2e] DONE coordTabId=tab-1 scorecard=C:\Users\ASUS\AppData\Local\Temp\sa4e445-fp2-run-kbobo3\scorecard.json
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > runs the gate AFTER the scorecard of the run
+[live-e2e] DONE coordTabId=tab-1 scorecard=C:\Users\ASUS\AppData\Local\Temp\sa4e445-fp2-run-OcMv2Y\scorecard.json
 
-·stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > SA4E-445 vòng 4: the RESOLVED prev reaches the gate (the regression group must NOT be skipped)
-[live-e2e] DONE coordTabId=tab-1 scorecard=C:\Users\ASUS\AppData\Local\Temp\sa4e445-fp2-run-hrMRYu\scorecard.json
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3-gate.test.ts > SA4E-445 — round 3: the cut-off error must not preempt the delivery > delivers the deterministic report and persists it
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-cut-off","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:17.749Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3-gate.test.ts > SA4E-445 — round 3: the cut-off error must not preempt the delivery > delivers the deterministic report and persists it
-{"level":"warn","msg":"[SessionHost] the model produced no visible text — the deterministic report answers","tabId":"tab-cut-off","timestamp":"2026-12-12T21:25:17.761Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-blueprint-part-a2.test.ts > SA4E-445 A5 — a read_code_block FILE_NOT_FOUND counts as a failure > trips the circuit breaker after 3 identical failing read_code_block calls
-{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-12T21:25:18.451Z"}
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:18.452Z"}
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:18.452Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-round621-hm4-compaction.test.ts > SA4E-445 vòng 6.2 HM4 — the digest source is MEASURABLE > (HM4-2) a FALLBACK digest is counted as `digestFallbackCount`
-{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"Error: llm down","timestamp":"2026-12-12T21:25:18.542Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-round622-hm6-deep-compact.test.ts > SA4E-445 HM6 — AC-14/AC-15 — the fail-open + the model > (AC-14) a broken LLM still yields the heuristic digest
-{"level":"warn","msg":"[WorkerCompaction] the LLM digest failed — falling back to the heuristic","error":"Error: provider down","timestamp":"2026-12-12T21:25:19.117Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-kk2.test.ts > SA4E-445 PHẦN 19 — KK2 — the recovery NEVER ends the tab silently > AC#3: the REAL aggregate report (index + verified findings) answers the aborted tab
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"da53d44b-b6dc-4439-81f7-a72237c88751","gaps":["#501: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:19.651Z"}
-
-················································································································································································································································stdout | src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-budget-order.test.ts > SA4E-445 vá 4 — Tầng 2: the mem payload gives way BEFORE the chat > REPLAY 3: chat 4.800 + mem 6.000, safe 5.500 ⇒ mem first, chat only when it still does not fit
-{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7757,"tokensAfter":4569,"preservedCount":2,"timestamp":"2026-12-12T21:25:20.254Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC1 (production path): turn abort between 2 parallel calls ⇒ 2 toolResults, 0 dangling
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:20.783Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC2: the abort notice carries the trip reason when the guard tripped
-{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T21:25:20.789Z"}
-{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (manual) — aborting turn.","timestamp":"2026-12-12T21:25:20.790Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC3 (production path): a TOKEN_HEADROOM trip is classified correctly, never TOOL_BUDGET_REACHED
-{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T21:25:20.793Z"}
-{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:20.793Z"}
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"t1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:20.793Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC3 (production path): a TOOL_BUDGET trip stays classified TOOL_BUDGET_REACHED
-{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T21:25:20.796Z"}
-{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (grep_search) — aborting turn.","timestamp":"2026-12-12T21:25:20.796Z"}
-
-····························stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":8192,"reserveOutput":2000,"safetyMargin":656,"staticBudget":3875,"historyBudget":1661,"timestamp":"2026-12-12T21:25:21.229Z"}
-{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":302,"staticBudget":3875,"tier":"small","timestamp":"2026-12-12T21:25:21.231Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:21.231Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:21.231Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > delivers the DETERMINISTIC report (not the monologue) when the turn died with no text
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-reasoning-only","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.234Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round4.test.ts > SA4E-445 — round 4: the seam flag REACHES the provider (the whole chain) > attemptOpts.disableThinking -> promptTurn(5th arg) -> runOwnTurn -> setThinkingLevel(off)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:21.240Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > persists the FALLBACK source (never the monologue as coordinator-report)
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-reasoning-only-2","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.268Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > delivers the DETERMINISTIC report for a NORMAL turn with only reasoning
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-reasoning-only-normal","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.312Z"}
+········stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2-worker.test.ts > SA4E-445 — round 2: the runner runs the gate by itself > SA4E-445 vòng 4: the RESOLVED prev reaches the gate (the regression group must NOT be skipped)
+[live-e2e] DONE coordTabId=tab-1 scorecard=C:\Users\ASUS\AppData\Local\Temp\sa4e445-fp2-run-zlWUHE\scorecard.json
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-part17-storage.test.ts > SA4E-445 PHẦN 17 (P1-1) — the cost ledger survives a torn line > a broken line does not void the other rows
-{"level":"warn","msg":"ECONOMIZER_LEDGER_ROW_SKIPPED","file":"C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e445-p17s-eY6eS4\\.pi\\economizer\\cost-ledger.jsonl","timestamp":"2026-12-12T21:25:21.402Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-length","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.421Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-aborted","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.454Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-error","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.491Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-stop","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.576Z"}
+{"level":"warn","msg":"ECONOMIZER_LEDGER_ROW_SKIPPED","file":"C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e445-p17s-qiuPpB\\.pi\\economizer\\cost-ledger.jsonl","timestamp":"2026-12-12T22:20:12.496Z"}
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > treats the draft of a CUT turn as a fragment (whatever it carries)
-{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":0,"timestamp":"2026-12-12T21:25:21.596Z"}
-{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":24,"timestamp":"2026-12-12T21:25:21.600Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > delivers the FALLBACK report (not "**") when the coordinator died mid-report
-{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":0,"timestamp":"2026-12-12T21:25:21.629Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > delivers the FALLBACK report (not "**") when the coordinator died mid-report
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-truncated-1","gaps":["#653716: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.670Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
-{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-1e8ef26f-c628-475f-b2c9-1a6161b8d93e","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T21:25:21.726Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:21.729Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:21.729Z"}
-
-·······················stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
-{"level":"info","msg":"peer send accepted","taskId":"t-3b0951a6-a909-4cc9-91e9-6adc9114d6b4","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T21:25:21.731Z"}
-{"level":"info","msg":"peer send accepted","taskId":"t-45062658-da8e-44b5-b733-697d45011193","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T21:25:21.732Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > delivers the FALLBACK report for a stub even when the turn ended normally
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-truncated-1b","gaps":["#653716: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.745Z"}
-
-···············stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (a) the 16K coordinator static sections stay <= 3.000 chars (AGENTS.md 6.000)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:21.787Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:21.789Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
-{"level":"debug","msg":"peer turn completed","taskId":"t-3b0951a6-a909-4cc9-91e9-6adc9114d6b4","toTabId":"w-1","timestamp":"2026-12-12T21:25:21.802Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (a) the 16K coordinator static sections stay <= 3.000 chars (AGENTS.md 6.000)
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:21.825Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (b) the coordinator context file is trimmed but keeps the security lines
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:21.827Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:21.827Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
-{"level":"debug","msg":"peer turn completed","taskId":"t-45062658-da8e-44b5-b733-697d45011193","toTabId":"w-2","timestamp":"2026-12-12T21:25:21.830Z"}
-
-······stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (b) the coordinator context file is trimmed but keeps the security lines
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:21.849Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (c) the peer worker context file is EXACTLY the security-lines slice (uncapped)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:21.851Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:21.851Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (c) the peer worker context file is EXACTLY the security-lines slice (uncapped)
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:21.869Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (d) the phase-scoped coordinator is NOT capped (the FULL context is kept)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:21.871Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:21.872Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > persists the delivered report as the FALLBACK source (never "coordinator-report")
-{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":0,"timestamp":"2026-12-12T21:25:21.858Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > persists the delivered report as the FALLBACK source (never "coordinator-report")
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-truncated-2","gaps":["#653716: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:21.876Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
-{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-15771b9d-b21e-4d56-b497-9b9eef16b67c","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T21:25:21.874Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:21.877Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:21.877Z"}
-
-···············stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
-{"level":"info","msg":"peer send accepted","taskId":"t-87aed8a4-a283-4958-9191-8820f27bcbc3","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T21:25:21.877Z"}
-{"level":"info","msg":"peer send accepted","taskId":"t-372808ad-40ee-4c2f-9b0e-9d61e471683f","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T21:25:21.878Z"}
-
-······stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (e) the >16K coordinator is NOT capped (the FULL context is kept)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":32768,"reserveOutput":2048,"safetyMargin":2622,"staticBudget":19668,"historyBudget":8430,"timestamp":"2026-12-12T21:25:21.892Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:21.892Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
-{"level":"debug","msg":"peer turn completed","taskId":"t-87aed8a4-a283-4958-9191-8820f27bcbc3","toTabId":"w-1","timestamp":"2026-12-12T21:25:21.906Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
-{"level":"debug","msg":"peer turn completed","taskId":"t-372808ad-40ee-4c2f-9b0e-9d61e471683f","toTabId":"w-2","timestamp":"2026-12-12T21:25:21.920Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-verified-appendix.test.ts > SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verified findings > AC5: a CORRUPT index ⇒ the output is UNCHANGED (never throws)
-{"level":"warn","msg":"[WorkerFindingsIndex] unreadable index file ignored","file":"C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e445-appendix-AOgpp5\\.pi\\sessions\\tab-5b\\worker-findings-index.json","error":"SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)","timestamp":"2026-12-12T21:25:22.003Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.006Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.006Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.006Z"}
-
-··························stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
-{"level":"info","msg":"peer send accepted","taskId":"t-cdd889e1-12cc-4198-bbe6-08507127bf31","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T21:25:22.006Z"}
-{"level":"info","msg":"peer send accepted","taskId":"t-973b75d4-7f78-4905-9e26-e25f3775938c","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T21:25:22.007Z"}
-{"level":"info","msg":"peer send accepted","taskId":"t-c06b9497-9512-4502-ad29-15dddac867e0","fromTabId":"tab-a","toTabId":"w-3","mode":"blocking","timestamp":"2026-12-12T21:25:22.007Z"}
-
-·stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
-{"level":"debug","msg":"peer turn completed","taskId":"t-cdd889e1-12cc-4198-bbe6-08507127bf31","toTabId":"w-1","timestamp":"2026-12-12T21:25:22.017Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
-{"level":"debug","msg":"peer turn completed","taskId":"t-973b75d4-7f78-4905-9e26-e25f3775938c","toTabId":"w-2","timestamp":"2026-12-12T21:25:22.044Z"}
-
-·····stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
-{"level":"debug","msg":"peer turn completed","taskId":"t-c06b9497-9512-4502-ad29-15dddac867e0","toTabId":"w-3","timestamp":"2026-12-12T21:25:22.179Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
-{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-973d331a-a0eb-4825-b6c5-4f8dbff833f5","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T21:25:22.221Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.237Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.237Z"}
-
-··················stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
-{"level":"info","msg":"peer send accepted","taskId":"t-3aaf3378-a6b8-495f-a9c8-1d418abf1d61","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T21:25:22.238Z"}
-{"level":"info","msg":"peer send accepted","taskId":"t-a1d5cf5a-619a-453c-821f-b011d55f1369","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T21:25:22.238Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
-{"level":"debug","msg":"peer turn completed","taskId":"t-3aaf3378-a6b8-495f-a9c8-1d418abf1d61","toTabId":"w-1","timestamp":"2026-12-12T21:25:22.245Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
-{"level":"debug","msg":"peer turn completed","taskId":"t-a1d5cf5a-619a-453c-821f-b011d55f1369","toTabId":"w-2","timestamp":"2026-12-12T21:25:22.260Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-verified-appendix.test.ts > SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verified findings > AC9b: an EMPTY visible text ⇒ NO artifact (an empty report would false-pass I2)
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-9b","gaps":["#653237: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:22.272Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-calibration.test.ts > SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake) > JJ2 AC2: live >= 70% of usableBudget ⇒ the next tool call still trips TOKEN_HEADROOM_REACHED
-{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T21:25:22.283Z"}
-{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:22.284Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-calibration.test.ts > SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake) > JJ2 AC3: without message_end the old accumulation behavior is unchanged (fail-open)
-{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T21:25:22.286Z"}
-{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:22.286Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-calibration.test.ts > SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake) > JJ2 (runtime wiring): a pump turn whose live context reaches 70% calibrates and trips on the real path
-{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T21:25:22.288Z"}
-{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T21:25:22.288Z"}
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"t1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:22.289Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
-{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-1eec350f-3037-4380-abdd-e6f93fccb808","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T21:25:22.334Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.336Z"}
-{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T21:25:22.337Z"}
-
-··········stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
-{"level":"info","msg":"peer send accepted","taskId":"t-160c358f-0473-4533-9458-431c2580fc50","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T21:25:22.337Z"}
-{"level":"info","msg":"peer send accepted","taskId":"t-f7c7f1bb-b7c4-4cb8-90ec-7a9c2dc696ae","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T21:25:22.337Z"}
-
-·stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
-{"level":"debug","msg":"peer turn completed","taskId":"t-160c358f-0473-4533-9458-431c2580fc50","toTabId":"w-1","timestamp":"2026-12-12T21:25:22.345Z"}
-
-·stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
-{"level":"debug","msg":"peer turn completed","taskId":"t-f7c7f1bb-b7c4-4cb8-90ec-7a9c2dc696ae","toTabId":"w-2","timestamp":"2026-12-12T21:25:22.377Z"}
-
-········stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (a) a turn that TRIPS after a tool call still delivers the banner
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T21:25:22.432Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (a) a turn that TRIPS after a tool call still delivers the banner
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:22.437Z"}
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-2","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:22.439Z"}
-{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-12T21:25:22.439Z"}
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-3","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:22.439Z"}
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read) — aborting turn.","timestamp":"2026-12-12T21:25:22.439Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (b) a turn that TRIPS with NO tool call still delivers the banner
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T21:25:22.442Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (b) a turn that TRIPS with NO tool call still delivers the banner
-{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-12T21:25:22.442Z"}
-{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read) — aborting turn.","timestamp":"2026-12-12T21:25:22.442Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (c) NO trip + a tool call + an empty final step ⇒ the report is EMPTY (P0-1)
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T21:25:22.443Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (c) NO trip + a tool call + an empty final step ⇒ the report is EMPTY (P0-1)
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:22.444Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (d) a tool call + text AFTER it ⇒ the report is that text (no pre-tool narration)
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T21:25:22.444Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (d) a tool call + text AFTER it ⇒ the report is that text (no pre-tool narration)
-{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T21:25:22.445Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.597Z"}
-
-··············stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"timestamp":"2026-12-12T21:25:22.605Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.606Z"}
-
-·stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":8192,"reserveOutput":2000,"safetyMargin":656,"staticBudget":3875,"historyBudget":1661,"timestamp":"2026-12-12T21:25:22.622Z"}
-{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":302,"staticBudget":3875,"tier":"small","timestamp":"2026-12-12T21:25:22.622Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.622Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.622Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.624Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"timestamp":"2026-12-12T21:25:22.626Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.626Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T21:25:22.636Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.636Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.637Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full > (b2) the TICKET path (phaseScoped: true) keeps the FULL project_context
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:22.634Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.635Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.640Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
-{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T21:25:22.660Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T21:25:22.664Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.664Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T21:25:22.668Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.669Z"}
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.669Z"}
-
-
-stdout | src/pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts > SA4E-454 M2 H2 — the deterministic verdict application > a checker error / empty reply FAILS OPEN with the unavailable marker
-{"level":"info","msg":"direct checker unavailable","why":"error","claims":1,"timestamp":"2026-12-12T21:25:22.671Z"}
-
-stderr | src/pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts > SA4E-454 M2 H2 — the deterministic verdict application > a checker error / empty reply FAILS OPEN with the unavailable marker
-{"level":"warn","msg":"direct checker failed","err":"Error: spawn failed","timestamp":"2026-12-12T21:25:22.668Z"}
-
-stdout | src/pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts > SA4E-454 M2 H2 — the deterministic verdict application > a checker error / empty reply FAILS OPEN with the unavailable marker
-{"level":"info","msg":"direct checker unavailable","why":"timeout/empty","claims":1,"timestamp":"2026-12-12T21:25:22.672Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.672Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
-{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T21:25:22.675Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T21:25:22.676Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.676Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T21:25:22.682Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.682Z"}
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.682Z"}
-
-
-·············stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full > (b3) the LIVE chat path caps the project_context (the static sections <= 3.000)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:22.698Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.698Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.711Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
-{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T21:25:22.714Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T21:25:22.717Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.717Z"}
-
-····stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":8192,"reserveOutput":2000,"safetyMargin":656,"staticBudget":3875,"historyBudget":1661,"timestamp":"2026-12-12T21:25:22.733Z"}
-{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":302,"staticBudget":3875,"tier":"small","timestamp":"2026-12-12T21:25:22.733Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.733Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.733Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.736Z"}
-
-····stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"timestamp":"2026-12-12T21:25:22.739Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.739Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T21:25:22.742Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.742Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.742Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.745Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
-{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T21:25:22.748Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T21:25:22.750Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.750Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
-{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T21:25:22.753Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.753Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.753Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
-{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T21:25:22.756Z"}
-
-stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
-{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T21:25:22.758Z"}
-
-stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T21:25:22.760Z"}
-{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T21:25:22.760Z"}
-
-·····stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full > (b4) the LIVE chat path keeps the security lines in the capped context
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:22.773Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:22.773Z"}
-
-···············stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar1-chat-budget.test.ts > SA4E-445 Vòng 6 — Trụ cột 1 — CHAT giữ ngân sách riêng (không bị kẹp 5.500) > (c) historyBudget 5.500 ở tier 16K ⇒ chatBudget = 5.500 (KHÔNG hồi quy)
-{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":5006,"tokensAfter":2517,"preservedCount":1,"timestamp":"2026-12-12T21:25:22.850Z"}
+{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":0,"timestamp":"2026-12-12T22:20:13.458Z"}
+{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":24,"timestamp":"2026-12-12T22:20:13.460Z"}
 
 stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY coord da53d44b — KK2 (the coordinator cap chain) > replay coord da53d44b: the REAL index (13 rows, 0 verified) answers the aborted tab
-{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"da53d44b-b6dc-4439-81f7-a72237c88751","gaps":["#652892: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)","#652893: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T21:25:23.031Z"}
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"da53d44b-b6dc-4439-81f7-a72237c88751","gaps":["#652892: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)","#652893: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.491Z"}
 
-················stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY worker 48101621 — KK1 (the forced report turn) > replay worker 48101621 [23]: the forced turn thinks OFF and restores the level
-{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T21:25:23.051Z"}
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > delivers the FALLBACK report (not "**") when the coordinator died mid-report
+{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":0,"timestamp":"2026-12-12T22:20:13.480Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > delivers the FALLBACK report (not "**") when the coordinator died mid-report
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-truncated-1","gaps":["#653716: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.500Z"}
+
+······································stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY worker 48101621 — KK1 (the forced report turn) > replay worker 48101621 [23]: the forced turn thinks OFF and restores the level
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T22:20:13.512Z"}
 
 stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY worker 48101621 — KK1 (the forced report turn) > replay worker 48101621 [23]: the level is restored even when the turn throws
-{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T21:25:23.078Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T22:20:13.515Z"}
 
 stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY worker 48101621 — KK1 (the forced report turn) > replay worker 48101621 [23]: a provider WITHOUT the seam still runs (fail-open)
-{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T21:25:23.084Z"}
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T22:20:13.519Z"}
 
-·····stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY worker 48101621 — KK1 (the forced report turn) > replay worker 48101621 [23]: a provider WITHOUT the getter is restored to the DEFAULT level
-{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T21:25:23.086Z"}
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-kk2-kk11-kk1.test.ts > SA4E-445 PHẦN 19 — REPLAY worker 48101621 — KK1 (the forced report turn) > replay worker 48101621 [23]: a provider WITHOUT the getter is restored to the DEFAULT level
+{"level":"debug","msg":"peer turn started","turnOrigin":"peer","timestamp":"2026-12-12T22:20:13.520Z"}
 
-·······················································································stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d1) the coordinator 16K static sections total <= 3.000 chars (live: 26.778)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:23.453Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:23.456Z"}
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > delivers the FALLBACK report for a stub even when the turn ended normally
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-truncated-1b","gaps":["#653716: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.537Z"}
 
-····stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d1) the coordinator 16K static sections total <= 3.000 chars (live: 26.778)
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:23.520Z"}
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > delivers the DETERMINISTIC report (not the monologue) when the turn died with no text
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-reasoning-only","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.534Z"}
 
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d2) the loader carries the slim preamble + ONLY the slim prompt (no manual)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:23.525Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:23.525Z"}
+········stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":8192,"reserveOutput":2000,"safetyMargin":656,"staticBudget":3875,"historyBudget":1661,"timestamp":"2026-12-12T22:20:13.538Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":302,"staticBudget":3875,"tier":"small","timestamp":"2026-12-12T22:20:13.541Z"}
 
-stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d2) the loader carries the slim preamble + ONLY the slim prompt (no manual)
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:23.566Z"}
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
+{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-097a4dde-271c-458c-bbf0-3ddbfddd68d1","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T22:20:13.539Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:13.543Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:13.543Z"}
 
-··stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d3) the peer worker static sections are UNCHANGED (leaf preamble + leaf prompt)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:23.568Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:23.569Z"}
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:13.541Z"}
 
-···stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d3) the peer worker static sections are UNCHANGED (leaf preamble + leaf prompt)
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:23.666Z"}
+··stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
+{"level":"info","msg":"peer send accepted","taskId":"t-b3fe430d-d4ab-487f-aa44-f6f10e26b4ef","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T22:20:13.545Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-cd562dff-be59-46d2-bc27-2f6558fdc892","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T22:20:13.546Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:13.542Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > persists the FALLBACK source (never the monologue as coordinator-report)
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-reasoning-only-2","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.584Z"}
+
+·········stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
+{"level":"debug","msg":"peer turn completed","taskId":"t-b3fe430d-d4ab-487f-aa44-f6f10e26b4ef","toTabId":"w-1","timestamp":"2026-12-12T22:20:13.630Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-verified-appendix.test.ts > SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verified findings > AC5: a CORRUPT index ⇒ the output is UNCHANGED (never throws)
+{"level":"warn","msg":"[WorkerFindingsIndex] unreadable index file ignored","file":"C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e445-appendix-tYJW3l\\.pi\\sessions\\tab-5b\\worker-findings-index.json","error":"SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)","timestamp":"2026-12-12T22:20:13.632Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > delivers the DETERMINISTIC report for a NORMAL turn with only reasoning
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-reasoning-only-normal","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.649Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > persists the delivered report as the FALLBACK source (never "coordinator-report")
+{"level":"warn","msg":"[DraftTruncation] the turn was cut — the draft is a fragment","stopReason":"length","alnumChars":0,"timestamp":"2026-12-12T22:20:13.725Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round2.test.ts > SA4E-445 — round 2: a TRUNCATED coordinator draft is not a report > persists the delivered report as the FALLBACK source (never "coordinator-report")
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-truncated-2","gaps":["#653716: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.739Z"}
+
+········································stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar1-chat-budget.test.ts > SA4E-445 Vòng 6 — Trụ cột 1 — CHAT giữ ngân sách riêng (không bị kẹp 5.500) > (c) historyBudget 5.500 ở tier 16K ⇒ chatBudget = 5.500 (KHÔNG hồi quy)
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":5006,"tokensAfter":2517,"preservedCount":1,"timestamp":"2026-12-12T22:20:13.738Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-length","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.779Z"}
+
+············stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 1: "allSettled" keeps the results of the LIVE workers (NOT an error envelope)
+{"level":"debug","msg":"peer turn completed","taskId":"t-cd562dff-be59-46d2-bc27-2f6558fdc892","toTabId":"w-2","timestamp":"2026-12-12T22:20:13.837Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
+{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-1e2be490-1e98-461d-b5f5-6f2fe15a6d7f","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T22:20:13.898Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:13.900Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:13.900Z"}
+
+········stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
+{"level":"info","msg":"peer send accepted","taskId":"t-e782e6ec-9c5d-4547-86c6-85d77ce39027","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T22:20:13.901Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-c970e2a2-e4a0-4fb4-b268-7279194a23a5","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T22:20:13.901Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-verified-appendix.test.ts > SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verified findings > AC9b: an EMPTY visible text ⇒ NO artifact (an empty report would false-pass I2)
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-9b","gaps":["#653237: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.907Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
+{"level":"debug","msg":"peer turn completed","taskId":"t-e782e6ec-9c5d-4547-86c6-85d77ce39027","toTabId":"w-1","timestamp":"2026-12-12T22:20:13.909Z"}
+
+··stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 2: "all" keeps the PEER_003 envelope (the results travel INSIDE it)
+{"level":"debug","msg":"peer turn completed","taskId":"t-c970e2a2-e4a0-4fb4-b268-7279194a23a5","toTabId":"w-2","timestamp":"2026-12-12T22:20:13.956Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-aborted","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:13.957Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.039Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.039Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.039Z"}
+
+······stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
+{"level":"info","msg":"peer send accepted","taskId":"t-2a8710be-4adc-4c30-8c8d-3ac845b5ea1c","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T22:20:14.040Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-4e7df916-5780-4b06-882b-206aeafbfbe5","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T22:20:14.040Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-f34c946c-ade4-4a6d-a9a2-73fab173f2dd","fromTabId":"tab-a","toTabId":"w-3","mode":"blocking","timestamp":"2026-12-12T22:20:14.040Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-error","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:14.063Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
+{"level":"debug","msg":"peer turn completed","taskId":"t-2a8710be-4adc-4c30-8c8d-3ac845b5ea1c","toTabId":"w-1","timestamp":"2026-12-12T22:20:14.082Z"}
+
+···stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
+{"level":"debug","msg":"peer turn completed","taskId":"t-4e7df916-5780-4b06-882b-206aeafbfbe5","toTabId":"w-2","timestamp":"2026-12-12T22:20:14.094Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 5: REGRESSION — every fulfilled worker keeps the OLD summary shape
+{"level":"debug","msg":"peer turn completed","taskId":"t-f34c946c-ade4-4a6d-a9a2-73fab173f2dd","toTabId":"w-3","timestamp":"2026-12-12T22:20:14.120Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round3.test.ts > SA4E-445 — round 3: the REPORT is the TEXT channel, never the reasoning > never persists the monologue as coordinator-report (any stop reason)
+{"level":"warn","msg":"[HostFindingsRecall] the host recall returned gaps — the local copies carry the report","sessionId":"tab-monologue-stop","gaps":["#653905: recall failed (Error: Worker findings KB is not available (no MCP bridge registered).)"],"timestamp":"2026-12-12T22:20:14.160Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
+{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-b91d85ab-cdd3-43d5-bfab-79da73c4e235","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T22:20:14.198Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.200Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.201Z"}
+
+··stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
+{"level":"info","msg":"peer send accepted","taskId":"t-6db9ac33-1feb-487c-ad41-36e341241ed8","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T22:20:14.201Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-1a73128b-395b-43bd-bca2-b9828dc6df3e","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T22:20:14.201Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (a) the 16K coordinator static sections stay <= 3.000 chars (AGENTS.md 6.000)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.198Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.201Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
+{"level":"debug","msg":"peer turn completed","taskId":"t-6db9ac33-1feb-487c-ad41-36e341241ed8","toTabId":"w-1","timestamp":"2026-12-12T22:20:14.208Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the parallel spawn HONOURS the join strategy > AC 6: REGRESSION — an undefined joinStrategy defaults to "allSettled"
+{"level":"debug","msg":"peer turn completed","taskId":"t-1a73128b-395b-43bd-bca2-b9828dc6df3e","toTabId":"w-2","timestamp":"2026-12-12T22:20:14.225Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (a) the 16K coordinator static sections stay <= 3.000 chars (AGENTS.md 6.000)
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:14.236Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (b) the coordinator context file is trimmed but keeps the security lines
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.238Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.238Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full > (b2) the TICKET path (phaseScoped: true) keeps the FULL project_context
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.289Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.290Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (b) the coordinator context file is trimmed but keeps the security lines
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:14.297Z"}
+
+··stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (c) the peer worker context file is EXACTLY the security-lines slice (uncapped)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.298Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.298Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (c) the peer worker context file is EXACTLY the security-lines slice (uncapped)
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:14.320Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (d) the phase-scoped coordinator is NOT capped (the FULL context is kept)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.322Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.322Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
+{"level":"warn","msg":"[AgentRuns] agent died","runId":"run-6147adad-6496-4f96-b937-e17849927c28","scope":"src/ui","attempt":1,"kind":"rejected","deaths":1,"timestamp":"2026-12-12T22:20:14.335Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.338Z"}
+{"level":"warn","msg":"[WorkerTaskKb] KB ingest failed — the local copy is kept","error":"Error: Worker task KB is not available (no MCP bridge registered).","timestamp":"2026-12-12T22:20:14.339Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
+{"level":"info","msg":"peer send accepted","taskId":"t-157d6621-9878-4878-ad59-669524209f21","fromTabId":"tab-a","toTabId":"w-1","mode":"blocking","timestamp":"2026-12-12T22:20:14.339Z"}
+{"level":"info","msg":"peer send accepted","taskId":"t-a78c0576-1e23-4c31-9e3a-a7e940d1905e","fromTabId":"tab-a","toTabId":"w-2","mode":"blocking","timestamp":"2026-12-12T22:20:14.339Z"}
+
+···stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
+{"level":"debug","msg":"peer turn completed","taskId":"t-157d6621-9878-4878-ad59-669524209f21","toTabId":"w-1","timestamp":"2026-12-12T22:20:14.346Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full > (b3) the LIVE chat path caps the project_context (the static sections <= 3.000)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.354Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.354Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (e) the >16K coordinator is NOT capped (the FULL context is kept)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":32768,"reserveOutput":2048,"safetyMargin":2622,"staticBudget":19668,"historyBudget":8430,"timestamp":"2026-12-12T22:20:14.345Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.345Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-part19-replay-bug2-results-envelope.test.ts > SA4E-445 BUG 2 — the delegation reads the results of BOTH envelope shapes > AC 3b: a REAL "all" envelope (one dead worker) still yields the live results
+{"level":"debug","msg":"peer turn completed","taskId":"t-a78c0576-1e23-4c31-9e3a-a7e940d1905e","toTabId":"w-2","timestamp":"2026-12-12T22:20:14.361Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a5.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat path is slim, the ticket path is full > (b4) the LIVE chat path keeps the security lines in the capped context
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.376Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:14.377Z"}
+
+····stdout | src/pi-workflow/__tests__/sa4e-445-uat-preuat-gate-falsepass-round4.test.ts > SA4E-445 — round 4: the seam flag REACHES the provider (the whole chain) > attemptOpts.disableThinking -> promptTurn(5th arg) -> runOwnTurn -> setThinkingLevel(off)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:14.564Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC1 (production path): turn abort between 2 parallel calls ⇒ 2 toolResults, 0 dangling
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:14.905Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC2: the abort notice carries the trip reason when the guard tripped
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T22:20:14.909Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (manual) — aborting turn.","timestamp":"2026-12-12T22:20:14.909Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC3 (production path): a TOKEN_HEADROOM trip is classified correctly, never TOOL_BUDGET_REACHED
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T22:20:14.911Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:14.911Z"}
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"t1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:14.911Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-abort.test.ts > SA4E-445 FIX-B — P3 abort closes dangling calls and reports the reason > P3 AC3 (production path): a TOOL_BUDGET trip stays classified TOOL_BUDGET_REACHED
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T22:20:14.912Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (grep_search) — aborting turn.","timestamp":"2026-12-12T22:20:14.912Z"}
+
+·································································stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d1) the coordinator 16K static sections total <= 3.000 chars (live: 26.778)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:15.061Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.065Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d1) the coordinator 16K static sections total <= 3.000 chars (live: 26.778)
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:15.153Z"}
+
+·stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d2) the loader carries the slim preamble + ONLY the slim prompt (no manual)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:15.156Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.157Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-budget-order.test.ts > SA4E-445 vá 4 — Tầng 2: the mem payload gives way BEFORE the chat > REPLAY 3: chat 4.800 + mem 6.000, safe 5.500 ⇒ mem first, chat only when it still does not fit
+{"level":"info","msg":"PI_SESSION_EVIDENCE_EVICTED","evictedCount":1,"prunedCount":0,"truncatedCount":0,"tokensBefore":7757,"tokensAfter":4569,"preservedCount":2,"timestamp":"2026-12-12T22:20:15.182Z"}
+
+·································stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d2) the loader carries the slim preamble + ONLY the slim prompt (no manual)
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:15.248Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d3) the peer worker static sections are UNCHANGED (leaf preamble + leaf prompt)
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:15.250Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.250Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.296Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > creates host with tier small and enables auto-chunk mode
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"timestamp":"2026-12-12T22:20:15.300Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.301Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d3) the peer worker static sections are UNCHANGED (leaf preamble + leaf prompt)
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:15.303Z"}
+
+···stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":8192,"reserveOutput":2000,"safetyMargin":656,"staticBudget":3875,"historyBudget":1661,"timestamp":"2026-12-12T22:20:15.313Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":302,"staticBudget":3875,"tier":"small","timestamp":"2026-12-12T22:20:15.314Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.313Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.314Z"}
 
 stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a2.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the 16K static sections of the coordinator > (d4) a PHASE-SCOPED coordinator gets NO custom preamble (the FULL path is kept)
-{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T21:25:23.670Z"}
-{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T21:25:23.670Z"}
+{"level":"info","msg":"Context budget resolved","modelId":"qwen-text","source":"provider","nCtx":16384,"reserveOutput":2048,"safetyMargin":1311,"staticBudget":9117,"historyBudget":3908,"timestamp":"2026-12-12T22:20:15.315Z"}
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.315Z"}
 
-························[SA4E-445 r621 HM1] live session artifact missing — the replay is SKIPPED
-·······················································stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (e) the >16K coordinator is NOT capped (the FULL context is kept)
-{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T21:25:24.321Z"}
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.318Z"}
 
-··············stdout | src/pi-workflow/__tests__/sa4e-445-uat-live9b9af7b5-fix3-context-selfheal.test.ts > bug 3 — the USER tab feeds the learned REAL window to the gateway > a user-tab overflow teaches the gateway the REAL window (16384)
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn processes large prompt via incremental chunks for small tier
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"timestamp":"2026-12-12T22:20:15.320Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.320Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T22:20:15.329Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.329Z"}
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.329Z"}
+
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (a) a turn that TRIPS after a tool call still delivers the banner
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T22:20:15.339Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (a) a turn that TRIPS after a tool call still delivers the banner
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:15.344Z"}
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-2","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:15.345Z"}
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-12T22:20:15.346Z"}
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-3","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:15.346Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read) — aborting turn.","timestamp":"2026-12-12T22:20:15.346Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (b) a turn that TRIPS with NO tool call still delivers the banner
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T22:20:15.349Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (b) a turn that TRIPS with NO tool call still delivers the banner
+{"level":"warn","msg":"[ESCALATE TO HUMAN] Repeated same-class tool failures crossed the error-ledger threshold; a human should intervene.","timestamp":"2026-12-12T22:20:15.350Z"}
+{"level":"warn","msg":"[SessionHost] guard circuit breaker tripped (read) — aborting turn.","timestamp":"2026-12-12T22:20:15.350Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (c) NO trip + a tool call + an empty final step ⇒ the report is EMPTY (P0-1)
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T22:20:15.351Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (c) NO trip + a tool call + an empty final step ⇒ the report is EMPTY (P0-1)
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:15.352Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (d) a tool call + text AFTER it ⇒ the report is that text (no pre-tool narration)
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":16384,"reserveOutput":2000,"safetyMargin":1311,"staticBudget":9151,"historyBudget":3922,"timestamp":"2026-12-12T22:20:15.353Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar5-report-ledger-a3.test.ts > SA4E-445 Vòng 6 — WP5 fix: the host trip banner survives the tool-call report > (d) a tool call + text AFTER it ⇒ the report is that text (no pre-tool narration)
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read","toolCallId":"call-1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:15.353Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.391Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
+{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T22:20:15.415Z"}
+
+······stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn auto-chunks for MEDIUM tier when the prompt approaches n_ctx
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T22:20:15.418Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.418Z"}
+
+··stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T22:20:15.424Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.424Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.424Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.427Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
+{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T22:20:15.432Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > PiAgentSessionHost auto-chunk (SA4E-355) > promptTurn does NOT chunk a small prompt for medium tier (below threshold)
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T22:20:15.434Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.434Z"}
+
+··stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T22:20:15.463Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.463Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.464Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-calibration.test.ts > SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake) > JJ2 AC2: live >= 70% of usableBudget ⇒ the next tool call still trips TOKEN_HEADROOM_REACHED
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T22:20:15.504Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:15.507Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-calibration.test.ts > SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake) > JJ2 AC3: without message_end the old accumulation behavior is unchanged (fail-open)
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T22:20:15.509Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:15.509Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.507Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-445-uat-part18-fix-b-calibration.test.ts > SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake) > JJ2 (runtime wiring): a pump turn whose live context reaches 70% calibrates and trips on the real path
+{"level":"warn","msg":"[SessionEvidence] batch checkpoint skipped — no evidence session key resolved","timestamp":"2026-12-12T22:20:15.514Z"}
+{"level":"warn","msg":"[SessionHost] guard checkpoint tripped (read_code_block) — aborting turn.","timestamp":"2026-12-12T22:20:15.514Z"}
+{"level":"warn","msg":"PI_SCRATCHPAD_MISSING","toolName":"read_code_block","toolCallId":"t1","reason":"no scratchpad block at the end of the message preceding a tool call","timestamp":"2026-12-12T22:20:15.515Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
+{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T22:20:15.511Z"}
+
+··············stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03a: normal loop forwards thinking deltas then the text token
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T22:20:15.521Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.521Z"}
+
+···········stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":8192,"reserveOutput":2000,"safetyMargin":656,"staticBudget":3875,"historyBudget":1661,"timestamp":"2026-12-12T22:20:15.546Z"}
+{"level":"info","msg":"PI_COMPRESSION_ENABLED","measuredStaticTokens":302,"staticBudget":3875,"tier":"small","timestamp":"2026-12-12T22:20:15.547Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.547Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.547Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.550Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03b: auto-chunk loop forwards thinking deltas via onThinking
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"timestamp":"2026-12-12T22:20:15.553Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":52.48,"staticTokens":2299,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.553Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T22:20:15.557Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.557Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.558Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.561Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
+{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T22:20:15.564Z"}
+
+······stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03c: empty thinking delta never reaches onThinking
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T22:20:15.567Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.567Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
+{"level":"info","msg":"Context budget resolved","modelId":"test-model","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-12T22:20:15.571Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.571Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-12T22:20:15.572Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
+{"level":"warn","msg":"PI_CONTEXT_FILES_MEASURE_FAILED","error":"[vitest] No \"loadProjectContextFiles\" export is defined on the \"@earendil-works/pi-coding-agent\" mock. Did you forget to return it from \"vi.mock\"?\nIf you need to partially mock a module, you can use \"importOriginal\" helper inside:\n","timestamp":"2026-12-12T22:20:15.575Z"}
+
+stderr | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
+{"level":"warn","msg":"PI_SKELETON_BUILD_FAILED","error":"INDEX_UNAVAILABLE: code-intel backend bridge is not connected","timestamp":"2026-12-12T22:20:15.579Z"}
+
+stdout | src/pi-workflow/__tests__/pi-agent-session-host.auto-chunk.test.ts > promptTurn onThinking forwarding (SA4E-365, TC-03) > TC-03d: late event after promptTurn ends is not forwarded (guard live)
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"timestamp":"2026-12-12T22:20:15.581Z"}
+{"level":"info","msg":"PI_GATE_DECISION","decision":"ALLOW","usagePercent":7.02,"staticTokens":2600,"escalations":[],"skeletonTokens":0,"truncationApplied":false,"measurementPoint":"turn-start gate #2, before createAgentSession","timestamp":"2026-12-12T22:20:15.582Z"}
+
+··················stdout | src/pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts > SA4E-454 M2 H2 — the deterministic verdict application > a checker error / empty reply FAILS OPEN with the unavailable marker
+{"level":"info","msg":"direct checker unavailable","why":"error","claims":1,"timestamp":"2026-12-12T22:20:15.992Z"}
+
+stderr | src/pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts > SA4E-454 M2 H2 — the deterministic verdict application > a checker error / empty reply FAILS OPEN with the unavailable marker
+{"level":"warn","msg":"direct checker failed","err":"Error: spawn failed","timestamp":"2026-12-12T22:20:15.988Z"}
+
+stdout | src/pi-workflow/__tests__/sa4e-454-harness-m2-h2.test.ts > SA4E-454 M2 H2 — the deterministic verdict application > a checker error / empty reply FAILS OPEN with the unavailable marker
+{"level":"info","msg":"direct checker unavailable","why":"timeout/empty","claims":1,"timestamp":"2026-12-12T22:20:15.993Z"}
+
+·····················stdout | src/pi-workflow/__tests__/sa4e-445-uat-live9b9af7b5-fix3-context-selfheal.test.ts > bug 3 — the USER tab feeds the learned REAL window to the gateway > a user-tab overflow teaches the gateway the REAL window (16384)
 [ContextOverflowRecovery] Auto-compacted and retried turn with nCtx = 16384
 
-···············································
+·······························································[SA4E-445 r621 HM1] live session artifact missing — the replay is SKIPPED
+························································stdout | src/pi-workflow/__tests__/sa4e-445-uat-round6-pillar3-coordinator-prompt-a3.test.ts > SA4E-445 Vòng 6 — Trụ cột 3 — the project_context of the 16K coordinator > (e) the >16K coordinator is NOT capped (the FULL context is kept)
+{"level":"info","msg":"PI_STEERING_PHASE_UNMAPPED","phase":"","timestamp":"2026-12-12T22:20:17.415Z"}
+
+································
 
  Test Files  130 passed (130)
       Tests  899 passed (899)
-   Start at  04:25:12
-   Duration  14.17s (transform 55.80s, setup 0ms, import 195.54s, tests 28.84s, environment 20ms)
+   Start at  05:20:03
+   Duration  14.94s (transform 74.51s, setup 0ms, import 219.11s, tests 30.66s, environment 20ms)
 

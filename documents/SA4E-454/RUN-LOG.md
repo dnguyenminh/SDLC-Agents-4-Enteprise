@@ -76,10 +76,31 @@ Log: `documents/SA4E-445/evidence/tier1/canonical-gate-run52.log` · `scorecards
 ### Gate #51 (KHÔNG hợp lệ — chạy sai version 1.57.0)
 `GATE_FAIL=1` vì `FIX_MARKER=37/38` (marker `'command-exec'` sai dấu nháy) + dead export 1. Log giữ lại làm bằng chứng: `canonical-gate-run51-INVALID-unauthorized-version-bump.log`. Cả 2 lỗi đã vá ở `08df7903` + `d0fa946d` và gate #52 xác nhận PASS.
 
+## 2026-12-13 — Canonical Gate FULL #53 — `GATE_FAIL=0` (version **1.56.0**, item 3 tier notice)
+
+Lệnh: `pwsh -NoProfile -File scripts/uat/tier1/verify-tier1.ps1 -RepoRoot <worktree>` — KHÔNG `-SkipBuild` / `-SkipFullVitest`, version lấy tự động từ `extension/package.json` = **1.56.0**.
+
+| Bước | Kết quả thật |
+|---|---|
+| 1/10 tsc extension | **0** |
+| 2/10 tsc backend | **0** |
+| 3/10 targeted vitest | **130 file / 899 test PASS** (kể cả `thinking-budget-notice-tier.test.ts` mới) |
+| 4/10 full extension vitest | **818 file (817 pass + 1 skip) — 6.336 test (6.330 pass + 6 skip) / 0 FAIL** |
+| 5/10 size gate | **443 file / 0 violation** (≤200 dòng/file, ≤20 SLOC/hàm; `window-scaling-policy.ts` 113 dòng ≤120) |
+| 6/10 package:prod | `sdlc-agents-4-enterprise-1.56.0.vsix` (677 file, 9.4 MB) — OK |
+| 7/10 install | `kiro --install-extension … --force` — OK |
+| 8/10 SHA-256 repo ≡ installed | **6D8D0406E687679B1A574D48E7151E74170FC56CA9B35C58983650DB38CB74E8** (22.143.219 B) — **byte-exact** |
+| 9/10 marker / fix-marker / residue | **17/17** · **38/38** (repo + installed) · mutation residue **0** |
+| 10/10 dead export / fix-real | **0 dead export** · items=60 fully-wired=60 with-dead=0 |
+| **Kết luận** | **`GATE_FAIL=0`** |
+
+Log: `documents/SA4E-445/evidence/tier1/canonical-gate-run53.log` · `scorecards/gates-latest.json` regenerate (generatedAt 2026-12-12T22:23:54Z).
+Commit code: `aa1584e7` (6 file, +150/−14) — text thinking-budget đúng tier 16K/32K/64K/128K+/unknown; 16K giữ byte-exact; không sửa test cũ.
+
 ## TRẠNG THÁI CUỐI — DỪNG, CHỜ USER
 
 - **Version giữ nguyên `1.56.0`** — CHƯA bump `1.57.0` (spec dòng 8: `1.57.0` là nhãn Production **sau** Milestone 1–3 + chứng nhận đa model). Bump = hành động release, chỉ chạy khi user ra lệnh.
-- **Chưa tag / chưa push / chưa merge `main` / chưa publish VSIX.** Nhánh `SA4E-454`, HEAD `d0fa946d`.
+- **Chưa tag / chưa push / chưa merge `main` / chưa publish VSIX.** Nhánh `SA4E-454`, HEAD `aa1584e7`.
 - **Milestone 3 (Profile C — cloud 128K+)**: cần user cấu hình provider/key + chọn model ⇒ **blocker ngoài code**.
 - **Backlog ngoài phạm vi (đã ghi, chưa sửa)**: (1) `buildThinkingBudgetNoticeText` vẫn in *"small context (<= 16K)"* dù M1 đã bỏ cliff 16384 ⇒ sửa cần đổi assertion cũ (SA4E-445 part18-f) ⇒ chờ user duyệt; (2) `sfdx-helper.ts` sync-call trên async adapter (workspace có `force-app/` abort); (3) `storeResults` drop relationship khi `sourceSymbol` lệch tên (Apex `Class.method`, Pega path); (4) `fullTextFallback` `ON CONFLICT` sai target (SA4E-336); (5) `flow-action`/`flow-object` được query nhưng không parser emit.
 - **Việc chờ user**: Reload cửa sổ IDE (`Ctrl+Shift+P → Reload Window`) để server code-intel (do IDE spawn, đang giữ index cũ) quét lại index mới.

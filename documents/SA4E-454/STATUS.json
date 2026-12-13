@@ -1,11 +1,11 @@
 {
   "ticket": "SA4E-454",
-  "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2",
+  "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "m1_m2_canonical_gate_full_52_PASS_gateFail0_version_1.56.0_awaiting_user_before_milestone3",
-  "lastUpdated": "2026-12-13T04:30:00.000Z",
+  "currentPhase": "m1_m2_item3_canonical_gate_full_53_PASS_gateFail0_version_1.56.0_awaiting_user_before_milestone3",
+  "lastUpdated": "2026-12-13T04:50:00.000Z",
   "branch": "SA4E-454",
-  "head": "d0fa946d",
+  "head": "aa1584e7",
   "version": {
     "current": "1.56.0",
     "note": "KHONG bump 1.57.0. 1.56.0 chua release (khong co tag v1.56.0; origin/main van 1.55.22). Spec RFC dong 8: giu nguyen 1.56.0 chua publish cong khai; 1.57.0 la nhan Production SAU Milestone 1-3 + chung nhan da model. Bump version = hanh dong release, chi chay khi user ra lenh.",
@@ -45,23 +45,36 @@
       },
       "verification": "4 file / 37 test PASS · mutation 4/4 KILLED + restore byte-exact + 0 residue · full vitest 817 file / 6324 pass + 6 skip / 0 fail · size 0 · dead-export 0 · fix-real 60/60 wired"
     },
+    "item_3_thinking_budget_tier_notice": {
+      "status": "done",
+      "commit": "aa1584e7",
+      "scope": "6 file (+150/-14)",
+      "delivered": [
+        "window-scaling-policy.ts: them `WindowTierLabel` + `windowTierLabelForWindow()` dung TIER_16K/32K/64K chung (khong magic number moi); file 113 dong <=120",
+        "thinking-budget-cap-window.ts: re-export mong `thinkingTierLabel` (1 nguon su that)",
+        "thinking-budget-cap.ts: thread `nCtx` vao notice/continuation/loop/exhausted; tier 16K giu BYTE-EXACT; 32K/64K/128K+/unknown dung label that",
+        "stream-loop-continuation.ts / stream-loop-recovery.ts: truyen `input.nCtx` that cua turn",
+        "test moi: thinking-budget-notice-tier.test.ts (assert qua API + stream-handler path that; 16K byte-exact; tier >16K khong chua '(<= 16K)'/'small context')"
+      ],
+      "verification": "tsc 0 · targeted 6 file / 84 test PASS · full vitest 818 file / 6336 test / 0 FAIL · size 6 file: 0 violation · legacy 16K assertion khong doi (session-turn-stream-loop.test.ts:344, fixture round5:32)"
+    },
     "canonical_gate_full": {
       "status": "done",
-      "run": 52,
+      "run": 53,
       "gateFail": 0,
       "version": "1.56.0",
       "command": "pwsh -NoProfile -File scripts/uat/tier1/verify-tier1.ps1 -RepoRoot <worktree>  (KHONG -SkipBuild / -SkipFullVitest, version tu extension/package.json)",
       "summary": "TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0",
       "targetedVitest": "130 file / 899 test PASS",
-      "fullVitest": "817 file (816 pass + 1 skip) — 6330 test (6324 pass + 6 skip) / 0 FAIL",
-      "sizeViolations": "0 (442 file quet)",
+      "fullVitest": "818 file (817 pass + 1 skip) — 6336 test (6330 pass + 6 skip) / 0 FAIL",
+      "sizeViolations": "0 (443 file quet)",
       "vsix": "extension/sdlc-agents-4-enterprise-1.56.0.vsix (677 file, 9.4 MB)",
-      "bundleSha256": "88ACF006621ACCE6A8F013342F2E0F8FF2B406FE227B08DEDE2ADE8B760E69A7 (22142544 B) — repo == installed byte-exact",
+      "bundleSha256": "6D8D0406E687679B1A574D48E7151E74170FC56CA9B35C58983650DB38CB74E8 (22143219 B) — repo == installed byte-exact",
       "markers": "17/17 + fix-marker 38/38 (repo + installed)",
       "residue": 0,
       "deadExport": 0,
       "fixReal": "items=60 fully-wired=60 with-dead=0",
-      "log": "documents/SA4E-445/evidence/tier1/canonical-gate-run52.log",
+      "log": "documents/SA4E-445/evidence/tier1/canonical-gate-run53.log",
       "invalidRun": "documents/SA4E-445/evidence/tier1/canonical-gate-run51-INVALID-unauthorized-version-bump.log (GATE_FAIL=1 — chay sai version 1.57.0 + marker literal sai dau nhay)"
     },
     "milestone_3_multi_model_certification": {
@@ -77,7 +90,8 @@
       "c10eebb0 fix(SA4E-454): relationship-kind contract drift (indexer abort)",
       "6c93b9e2 feat(SA4E-454): Milestone 2 — H2/H3/H4 + Strict Spot Checker",
       "08df7903 fix(SA4E-454): fix-marker H3 literal dung dau nhay (gate #51 37/38)",
-      "d0fa946d refactor(SA4E-454): bo export chet isSmallTierThinking (dead export = 0)"
+      "d0fa946d refactor(SA4E-454): bo export chet isSmallTierThinking (dead export = 0)",
+      "aa1584e7 fix(SA4E-454): thinking-budget UX names the REAL context-window tier"
     ],
     "pushed": false,
     "tagged": false,
@@ -89,9 +103,9 @@
     "noGitAddAll": true,
     "noScorecardTouch": "scripts/scorecard/** + documents/SA4E-445/scorecards/scorecard-r0-baseline.json / r1.json / r2.json KHONG bi dung (chi gates-latest.json regenerate)",
     "noTestWeakening": "khong ha/skip/nhoi assertion test cu",
-    "sizeGate": "0 violation (442 file)",
+    "sizeGate": "0 violation (443 file)",
     "noMermaid": true
   },
-  "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh)",
+  "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
   "next": "DUNG — cho user quyet dinh (a) Milestone 3 provider/model + (b) moi lenh release bump 1.57.0. SM khong tu bump/tag/push/publish."
 }
