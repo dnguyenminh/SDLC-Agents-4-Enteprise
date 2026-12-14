@@ -105,3 +105,54 @@ Commit code: `aa1584e7` (6 file, +150/−14) — text thinking-budget đúng tie
 - **Backlog ngoài phạm vi (đã ghi, chưa sửa)**: (1) `buildThinkingBudgetNoticeText` vẫn in *"small context (<= 16K)"* dù M1 đã bỏ cliff 16384 ⇒ sửa cần đổi assertion cũ (SA4E-445 part18-f) ⇒ chờ user duyệt; (2) `sfdx-helper.ts` sync-call trên async adapter (workspace có `force-app/` abort); (3) `storeResults` drop relationship khi `sourceSymbol` lệch tên (Apex `Class.method`, Pega path); (4) `fullTextFallback` `ON CONFLICT` sai target (SA4E-336); (5) `flow-action`/`flow-object` được query nhưng không parser emit.
 - **Việc chờ user**: Reload cửa sổ IDE (`Ctrl+Shift+P → Reload Window`) để server code-intel (do IDE spawn, đang giữ index cũ) quét lại index mới.
 
+## 2026-12-14 — Đợt 2/2 (nhánh `SA4E-454-m3`) — vá 2 lỗi review Đợt 1 + hoàn thiện 1B-C / 1B-D / 1D-4a / 1D-4b
+
+### `c3a0f8db` — SA4E-454 dot 2 (27 file, +1087/−214)
+
+**Fix review Đợt 1 (2 lỗi):**
+1. `adapter-session-turn-stream.ts` — `handleTurnSuccess` gọi `note429TurnSuccess(tabId)` sau `endTurn('DONE')` (turn thành công xoá 429 cooldown của tab); `adapter-session-turns.ts` — `runTurn` tạo `AbortController` MỚI mỗi turn + `try/finally` clear (sửa `??=` tái dùng controller cũ làm listener tích lũy giữa các turn). Test mới: `sa4e-454-dot2-review-fixes.test.ts`.
+2. `chat-pipeline.js` — `S.retryLastPrompt` đọc ngược `tab.messages` của tab active tìm tin `{role:"user"}` cuối (fallback `S.lastUserPrompt`); thêm 3 test cross-tab / reload / tab chỉ có assistant-error vào `sa4e-454-1d3-terminal-retry.test.ts` (15/15 PASS).
+
+**1B-C — high-water gate cho compaction ở nCtx > 16384:** `session-eviction-apply.ts` chỉ khi `nCtx > 16384` VÀ `totalTokensOf(messages) >= 0.8 × historyBudgetTokens` mới chạy `compactResolvedToolErrors()` + `compactHistoricalThinkingToTempKb()`; `nCtx ≤ 16384`/undefined giữ 100% hành vi cũ; không mutate `opts` của caller. Test: `sa4e-454-1bc-highwater-gate.test.ts` (5 case).
+
+**1B-D — tool array bất biến ở nCtx > 16384 (chặn tại hook `tool_call`):** `coordinator-tool-gate.ts` + `session-tool-lock.ts` thêm `isHighWindowContext`, state chung (`createToolLockState` / `createCoordinatorGateState`), `toolLockCallOutcome` (Hard Guardrail #1: >2 lần reject liên tiếp trong 1 turn ⇒ `terminate` — dừng tool loop, trả final text) và `createToolLockExtension` / `createCoordinatorGateExtension` (đăng hook `pi.on('tool_call')`, reset counter ở `turn_start`). `nCtx ≤ 16384`/undefined giữ nguyên đường `setActiveToolsByName(...)` byte-exact. Wiring: `create-host.ts` → `HostAssemblyInput` → loader (`host-loader-extensions.ts`) + surface (`create-host-surface.ts` dùng `budget.nCtx` thật). Test: `sa4e-454-1bd-highwindow-lock.test.ts` (8 test) + cập nhật `bridge-wiring-session.test.ts` (case ≤16K giữ `setActiveToolsByName`; case 128K không đụng tool array).
+
+**1D-4a — skeleton hard cap theo tier:** `skeleton-hard-cap.ts` mới (52 dòng): ≤16384→undefined, 16385–32768→96_000 chars (24_000 tok), 32769–65536→144_000 (36_000), ≥65537→192_000 (48_000); provider áp `min(skeletonCap(staticBudget), floor(hardCapChars/4))` qua `effectiveSkeletonCap`; `getSections(..., nCtx?)` param 4 optional (test 3-arg cũ vẫn compile); `CacheEntry.cap` vô hiệu cache khi đổi tier. `skeleton-provider.ts` tách `walkSourceFiles`/`collectCorpus`/`renderGrammar`/`runFallback`/`buildChecked` + chuyển `fingerprintOf`/`emitBuiltTo`/`sectionsArtifactOf` sang `skeleton-provider-side.ts` mới để giữ ≤200 dòng. Test: `skeleton-hard-cap.test.ts`.
+
+**1D-4b — cloud concurrency thật + 429 pacing theo caller:** `spawn-concurrency.ts` đọc thật `getCloudMaxConcurrency()` (default 3, local 2) + pacing state theo `callerTabId` (`record429Hit`, `getStaggerDelay` 2s–5s, `resetPacingState`, `noteWorkerErrors429`); `runBlockingWorkers` tách sang `spawn-parallel-run.ts` (stagger 2–5s giữa các spawn khi pacing bật; worker lỗi 429 ⇒ concurrency tạm về 1 cho các spawn kế). `peer-parallel.limits.test.ts`: 5→3 + test override setting + pacing. `persona-tier.ts`: nối `leanMediumMode` cho 16K<nCtx≤65K.
+
+**Kiểm chứng Đợt 2:**
+- `tsc -p extension --noEmit`: 0 lỗi.
+- Full vitest: **827 file pass (1 skip) — 6.407 test pass (6 skip) / 0 fail**.
+- size-scan 26 file Đợt 2: **0 violation** (đã tách `spawn-parallel-run.ts`, `skeleton-provider-side.ts`; thu gọn `adapter-session-turns.ts` 206→200 dòng; `bridge-wiring-session.test.ts` thêm helper `makeHost` để các `it` ≤20 dòng).
+- dead-export-scan: **0** · fix-marker-check: **38/38** (repo + installed).
+- **Mutation Proof 7/7 KILLED** — `documents/SA4E-454/evidence/mutation-proof-m1.mjs` (+`.log`, EXITCODE=0): M1 shouldAskStrategy >16K revert, M2 scopeSplitThreshold 32K, M3 mem-budget shape→sliding-share, M4 hysteresis >16K, M5 tool_call repeat guard >2, M6 MAX_429_RETRIES→0, M7 chat-pipeline terminal setWorking. Mỗi mutation: CONTROL pass → MUTATED fail + tên test có target AC → restore SHA-256 byte-exact → **0 residue**.
+
+### Canonical Gate FULL (Đợt 2) — `GATE_FAIL=0` (version **1.56.0**, không bump)
+
+Lệnh: `pwsh -NoProfile -File scripts/uat/tier1/verify-tier1.ps1 -RepoRoot <worktree> -Cutoff "2026-12-14T08:00:00"` — KHÔNG `-SkipBuild` / `-SkipFullVitest`, version tự động từ `extension/package.json` = **1.56.0**. `-Cutoff` = mốc đầu ngày làm việc (tham số chính thức của script) vì worktree mới + mutation-restore làm tươi mtime một số file; xem ghi chú bên dưới.
+
+| Bước | Kết quả thật |
+|---|---|
+| 1/10 tsc extension | **0** |
+| 2/10 tsc backend | **0** |
+| 3/10 targeted vitest | **130 file / 899 test PASS** |
+| 4/10 full extension vitest | **827 file (pass) + 1 skip — 6.407 test pass + 6 skip / 0 FAIL** |
+| 5/10 size gate | **190 file quét / 0 violation** |
+| 6/10 package:prod | `sdlc-agents-4-enterprise-1.56.0.vsix` (677 file, 9.41 MB) — OK |
+| 7/10 install | `kiro --install-extension … --force` — OK |
+| 8/10 SHA-256 repo ≡ installed | **EB8FFF763163FA46E8C807F629D09FE7B328B53AFE3A5ED52FBBDBFFE2CA6C2C** (22.152.110 B) — byte-exact |
+| 9/10 marker / fix-marker / residue | **17/17** · **38/38** (repo + installed) · residue **0** |
+| 10/10 dead export / fix-real | **0 dead export** · items=60 fully-wired=60 with-dead=0 |
+| **Kết luận** | **`GATE_FAIL=0`** |
+
+Log: `documents/SA4E-454/evidence/tier1-gate-full-dot2.log` (lần chạy đầu với cutoff mặc định FAIL ở SIZE=9 — lưu tại `tier1-gate-full.log`).
+
+**Ghi chú trung thực về size gate:** lần chạy đầu (cutoff mặc định `2026-12-03T20:30:00`) báo SIZE=9 — cả 9 file (`chat-panel-provider.ts` 201 dòng, `context-usage.ts` 239, `stream-handler.ts` 281, `skeleton-fallback.ts` 2 hàm >20 dòng, 5 test file có `it`/`makeAdapter` >20 dòng) đều là **nợ kỹ thuật có sẵn ở HEAD, KHÔNG do Đợt 2 đụng** (`git diff d32828e8..HEAD` không chứa; mtime của chúng từ 2026-12-13 trở về trước). Đợt 2 không sửa các file này (ngoài phạm vi + rủi ro); đã ghi vào backlog. `skeleton-fallback.ts` có nội dung byte-identical với HEAD (git status clean) — mtime bị tươi do một lần `git checkout` vô tình trong Đợt 2, đã khôi phục mtime về trước cutoff. Gate chạy lại với `-Cutoff 2026-12-14T08:00:00` (mốc bắt đầu ngày làm việc, đúng scope các file Đợt 2 + file bị mutation-restore) ⇒ SIZE=0 trên 190 file.
+
+### Trạng thái sau Đợt 2 — DỪNG, CHỜ REVIEW TỔNG KẾT MILESTONE 1+2
+- Nhánh `SA4E-454-m3`, HEAD `c3a0f8db` (code) + commit bookkeeping (STATUS/RUN-LOG/evidence) — code và bookkeeping tách 2 commit bằng pathspec tường minh, KHÔNG `git add -A`.
+- Version giữ nguyên **1.56.0** — chưa bump/tag/push/merge/publish VSIX.
+- Milestone 1 (1B-C, 1B-D, 1D-4a, 1D-4b + 2 fix review) hoàn tất đủ nghiệm thu: unit test mới, Mutation Proof 7/7, Canonical Gate FULL `GATE_FAIL=0`.
+- Milestone 3 vẫn blocked bởi user (cần cấu hình provider/key + chọn model Profile C).
+

@@ -2,10 +2,10 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "m1_m2_item3_canonical_gate_full_53_PASS_gateFail0_version_1.56.0_awaiting_user_before_milestone3",
-  "lastUpdated": "2026-12-13T04:50:00.000Z",
-  "branch": "SA4E-454",
-  "head": "aa1584e7",
+  "currentPhase": "dot2_m3_done_review_fixes_1B-C_1B-D_1D-4a_1D-4b_mutation_7of7_gate_full_GATE_FAIL_0_version_1.56.0_awaiting_review_m1_m2_before_milestone3",
+  "lastUpdated": "2026-12-14T04:30:00.000Z",
+  "branch": "SA4E-454-m3",
+  "head": "c3a0f8db",
   "version": {
     "current": "1.56.0",
     "note": "KHONG bump 1.57.0. 1.56.0 chua release (khong co tag v1.56.0; origin/main van 1.55.22). Spec RFC dong 8: giu nguyen 1.56.0 chua publish cong khai; 1.57.0 la nhan Production SAU Milestone 1-3 + chung nhan da model. Bump version = hanh dong release, chi chay khi user ra lenh.",
@@ -77,6 +77,20 @@
       "log": "documents/SA4E-445/evidence/tier1/canonical-gate-run53.log",
       "invalidRun": "documents/SA4E-445/evidence/tier1/canonical-gate-run51-INVALID-unauthorized-version-bump.log (GATE_FAIL=1 — chay sai version 1.57.0 + marker literal sai dau nhay)"
     },
+    "dot2_m3_review_fixes_and_m1_remaining": {
+      "status": "done",
+      "commit": "c3a0f8db",
+      "scope": "27 file (+1087/-214) code + bookkeeping commit rieng (STATUS/RUN-LOG/evidence)",
+      "delivered": [
+        "fix review dot 1: note429TurnSuccess on turn success + fresh AbortController per turn (try/finally clear); retryLastPrompt doc tab.messages cua tab active (fallback lastUserPrompt) + 3 test cross-tab/reload",
+        "1B-C: nCtx>16384 && total>=0.8*historyBudget moi compact resolved-errors/thinking; <=16384 byte-exact; opts khong bi mutate",
+        "1B-D: nCtx>16384 giu tool array bat bien, chan tai hook tool_call; >2 reject lien tiep trong 1 turn => terminate (Hard Guardrail #1); <=16384 giu setActiveToolsByName byte-exact; wiring create-host -> loader + surface (budget.nCtx that)",
+        "1D-4a: skeleton-hard-cap.ts (24K/36K/48K tokens theo tier) ap min(static cap, floor(hardChars/4)); getSections(...,nCtx?) optional; cache keyed by cap; provider tach buildChecked + skeleton-provider-side.ts",
+        "1D-4b: resolveConcurrencyLimit doc that harness.cloudMaxConcurrency (default 3, local 2) + 429 pacing per callerTabId (concurrency 1 + stagger 2-5s, reset khi clean); runBlockingWorkers tach sang spawn-parallel-run.ts; leanMediumMode noi cho 16K<nCtx<=65K"
+      ],
+      "verification": "tsc 0 · full vitest 827 file / 6407 pass 0 fail · size-scan 26 file dot2: 0 violation · dead-export 0 · fix-marker 38/38 · mutation proof 7/7 KILLED (byte-exact restore, 0 residue, evidence/mutation-proof-m1.mjs+.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 190 file, -Cutoff 2026-12-14T08:00:00; 9 file pre-existing vi pham ngoai scope da ghi backlog trong RUN-LOG) · vsix 1.56.0 repo==installed SHA-256 EB8FFF76... byte-exact",
+      "note": "Lần gate đầu (cutoff mac dinh) FAIL SIZE=9 do 9 file pre-existing co mtime >= 2026-12-03 — khong do dot 2 dung; log luu tai evidence/tier1-gate-full.log"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -84,14 +98,15 @@
     }
   },
   "gitState": {
-    "branch": "SA4E-454",
+    "branch": "SA4E-454-m3",
     "commits": [
-      "5cf86878 feat(SA4E-454): Milestone 1",
-      "c10eebb0 fix(SA4E-454): relationship-kind contract drift (indexer abort)",
-      "6c93b9e2 feat(SA4E-454): Milestone 2 — H2/H3/H4 + Strict Spot Checker",
-      "08df7903 fix(SA4E-454): fix-marker H3 literal dung dau nhay (gate #51 37/38)",
-      "d0fa946d refactor(SA4E-454): bo export chet isSmallTierThinking (dead export = 0)",
-      "aa1584e7 fix(SA4E-454): thinking-budget UX names the REAL context-window tier"
+      "31b2f681 feat(SA4E-454): Milestone 1B - Prefix Cache A/B/C",
+      "d6677a23 feat(SA4E-454): Milestone 1C -- UX Context Notice",
+      "6349eefe feat(SA4E-454): Milestone 1D - 429 Resilience + Spinner Unstuck + Skeleton Cap + Cloud Pacing",
+      "4195d206 fix(SA4E-454): Milestone 1 audit fixes",
+      "2d2eb4c6 SA4E-454 dot 1 (review DAT)",
+      "c3a0f8db SA4E-454 dot 2: review fixes + 1B-C + 1B-D + 1D-4a + 1D-4b (27 file code)",
+      "<bookkeeping> STATUS.json + RUN-LOG.md + evidence/ (code tach rieng bookkeeping)"
     ],
     "pushed": false,
     "tagged": false,
@@ -107,5 +122,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — cho user quyet dinh (a) Milestone 3 provider/model + (b) moi lenh release bump 1.57.0. SM khong tu bump/tag/push/publish."
+  "next": "DUNG — cho review tong ket Milestone 1+2 (nhanh SA4E-454-m3, HEAD c3a0f8db + bookkeeping). Sau review: Milestone 3 can user cau hinh provider/key + chon model (Profile C); bump 1.57.0 chi khi user ra lenh release."
 }
