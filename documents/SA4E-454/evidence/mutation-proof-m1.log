@@ -1,4 +1,4 @@
-=== SA4E-454 Đợt 2 (Milestone 1) mutation proof — 7 mutation(s) ===
+=== SA4E-454 Đợt 2 (Milestone 1) mutation proof — 8 mutation(s) ===
 --- M1: shouldAskStrategy: the >16384 intent gate reverted (always ask above the small tier) | targets: src/pi-workflow/peer/__tests__/strategy-decider-harness-modes.test.ts | AC="ABOVE the cliff" ---
 --- M2: scopeSplitThresholdForWindow: the 32K tier value 35 reverted to 30 | targets: src/pi-workflow/session-host/__tests__/window-scaling-policy.test.ts | AC="32768 ⇒ 32K tier" ---
 --- M3: mem-budget-compactor: the SHAPE pass reverted to a sliding share (maxChars = 0 — entries lose ID/title/path) | targets: src/pi-workflow/__tests__/sa4e-445-uat-vong25-ac-check-m5.test.ts, src/pi-workflow/__tests__/sa4e-445-uat-vong25-replay-mem-budget-order.test.ts | AC="ONLY the mem is compacted" ---
@@ -6,6 +6,7 @@
 --- M5: session-tool-lock: the >2 consecutive-blocks terminate guard disabled (>99) | targets: src/pi-workflow/session-host/__tests__/sa4e-454-1bd-highwindow-lock.test.ts | AC="Hard Guardrail #1" ---
 --- M6: adapter-session-429: MAX_429_RETRIES 2 ⇒ 0 (no same-model 429 cooldown retry) | targets: src/pi-workflow/pi-workflow-adapter/__tests__/sa4e-454-1d2-429-handler.test.ts | AC="emits the retry event, waits 30s, retries" ---
 --- M7: chat-pipeline: a terminal engine event keeps the spinner stuck (setWorking(true)) | targets: src/chat-panel/__tests__/sa4e-454-1d3-terminal-retry.test.ts | AC="setWorking(false), never re-activates" ---
+--- M8: skeleton-hard-cap: the ≥65537 tier reverted 48_000 chars ⇒ 192_000 (spec: CHARS, not tokens) | targets: src/pi-workflow/skeleton/__tests__/skeleton-hard-cap.test.ts | AC="48_000 chars" ---
 --- the runs: node node_modules/vitest/vitest.mjs run --retry=0 (cwd=extension) ---
 --- the verdict is TARGET-SCOPED: the failed test must NAME the target AC ---
 --- source SHA-256 (before): ---
@@ -13,9 +14,10 @@
 --- source SHA-256 (before): extension/src/pi-workflow/session-host/window-scaling-policy.ts=E4E830F5231F6E445BEF13B51D94C77E6084313484DD2F48319C45E56FF5FFAE ---
 --- source SHA-256 (before): extension/src/pi-workflow/transcript-compaction/mem-budget-compactor.ts=04D49C501280228147FA82EC4CCE14E4AC48BF44D17ADC3405CEEE2A9E13FCEC ---
 --- source SHA-256 (before): extension/src/pi-workflow/transcript-compaction/evidence-compactor.ts=B051EC2E2DC33989844823DB83B872FB0969CA7C575333424E9D061480B43059 ---
---- source SHA-256 (before): extension/src/pi-workflow/session-host/session-tool-lock.ts=AF49880ECF83C352B3FC25C9AF35CB322F15C6EEBC5962FF72DC324ED8F6E1A7 ---
+--- source SHA-256 (before): extension/src/pi-workflow/session-host/session-tool-lock.ts=DD0B5FD51E13F3B4C9E624EC11BEA04716273CA8D34B3A138AA19AAF819E36BD ---
 --- source SHA-256 (before): extension/src/pi-workflow/pi-workflow-adapter/adapter-session-429.ts=7627E83B7E685BCA3A7115C59EED4A72E208C23357A951D4633E30193055C850 ---
 --- source SHA-256 (before): extension/webview-assets/chat/chat-pipeline.js=3277B244219791F27C2E2A68522B0657F43E9DB2B8F31D1609EB3989EADCEB89 ---
+--- source SHA-256 (before): extension/src/pi-workflow/skeleton/skeleton-hard-cap.ts=A35F15460C20BBA68C1E3ACDEAC89623046A818DA89D506B16BECF36D8B9C7C8 ---
 --- M1 | shouldAskStrategy: the >16384 intent gate reverted (always ask above the small tier) | targetAC=ABOVE the cliff ---
 M1 | CONTROL(unmutated)=PASS | tests=10 | failed=0 | exit=0
 M1 | MUTATED=KILLED(expected) | targetAC=ABOVE the cliff | failed=2 | named=yes | failedTests=a legacy call-site keeps the OLD behaviour ABOVE the cliff ; auto ⇒ a plain Q&A goes straight to Direct Mode above the cliff | exit=1
@@ -37,9 +39,9 @@ M4 | MUTATED=KILLED(expected) | targetAC=75%..80% band | failed=1 | named=yes | 
 M4 | RESTORED=byte-exact | extension/src/pi-workflow/transcript-compaction/evidence-compactor.ts | before=B051EC2E2DC33989844823DB83B872FB0969CA7C575333424E9D061480B43059 | after=B051EC2E2DC33989844823DB83B872FB0969CA7C575333424E9D061480B43059
 M4 | PROVEN (KILLED)
 --- M5 | session-tool-lock: the >2 consecutive-blocks terminate guard disabled (>99) | targetAC=Hard Guardrail #1 ---
-M5 | CONTROL(unmutated)=PASS | tests=8 | failed=0 | exit=0
-M5 | MUTATED=KILLED(expected) | targetAC=Hard Guardrail #1 | failed=2 | named=yes | failedTests=Hard Guardrail #1: the 3rd consecutive blocked call in one turn terminates the loop ; lockAllTools blocks even the kept tool; the extension resets the counter on turn_start | exit=1
-M5 | RESTORED=byte-exact | extension/src/pi-workflow/session-host/session-tool-lock.ts | before=AF49880ECF83C352B3FC25C9AF35CB322F15C6EEBC5962FF72DC324ED8F6E1A7 | after=AF49880ECF83C352B3FC25C9AF35CB322F15C6EEBC5962FF72DC324ED8F6E1A7
+M5 | CONTROL(unmutated)=PASS | tests=11 | failed=0 | exit=0
+M5 | MUTATED=KILLED(expected) | targetAC=Hard Guardrail #1 | failed=3 | named=yes | failedTests=Hard Guardrail #1: the 3rd consecutive blocked call in one turn terminates the loop ; review P0: turn_start (per LLM round-trip) does NOT reset the counter — 3 blocked rounds ⇒ terminate at round 3 ; review P0: an allowed kept tool (submit_finding) in between resets the consecutive streak | exit=1
+M5 | RESTORED=byte-exact | extension/src/pi-workflow/session-host/session-tool-lock.ts | before=DD0B5FD51E13F3B4C9E624EC11BEA04716273CA8D34B3A138AA19AAF819E36BD | after=DD0B5FD51E13F3B4C9E624EC11BEA04716273CA8D34B3A138AA19AAF819E36BD
 M5 | PROVEN (KILLED)
 --- M6 | adapter-session-429: MAX_429_RETRIES 2 ⇒ 0 (no same-model 429 cooldown retry) | targetAC=emits the retry event, waits 30s, retries ---
 M6 | CONTROL(unmutated)=PASS | tests=9 | failed=0 | exit=0
@@ -51,14 +53,20 @@ M7 | CONTROL(unmutated)=PASS | tests=15 | failed=0 | exit=0
 M7 | MUTATED=KILLED(expected) | targetAC=setWorking(false), never re-activates | failed=6 | named=yes | failedTests=RUN_FINISHED ⇒ setWorking(false), never re-activates ; RUN_FAILED ⇒ setWorking(false), never re-activates ; RUN_CANCELLED ⇒ setWorking(false), never re-activates ; STEP_FAILED ⇒ setWorking(false), never re-activates ; STEP_ENDED ⇒ setWorking(false), never re-activates ; ERROR ⇒ setWorking(false), never re-activates | exit=1
 M7 | RESTORED=byte-exact | extension/webview-assets/chat/chat-pipeline.js | before=3277B244219791F27C2E2A68522B0657F43E9DB2B8F31D1609EB3989EADCEB89 | after=3277B244219791F27C2E2A68522B0657F43E9DB2B8F31D1609EB3989EADCEB89
 M7 | PROVEN (KILLED)
-7/7 KILLED
+--- M8 | skeleton-hard-cap: the ≥65537 tier reverted 48_000 chars ⇒ 192_000 (spec: CHARS, not tokens) | targetAC=48_000 chars ---
+M8 | CONTROL(unmutated)=PASS | tests=9 | failed=0 | exit=0
+M8 | MUTATED=KILLED(expected) | targetAC=48_000 chars | failed=2 | named=yes | failedTests=≥65537 ⇒ 48_000 chars (12_000 tokens) — cắt skeleton 198K chars xuống 48K chars ; nCtx=128000: cap clamped to the 12_000-token hard cap (48_000 chars) | exit=1
+M8 | RESTORED=byte-exact | extension/src/pi-workflow/skeleton/skeleton-hard-cap.ts | before=A35F15460C20BBA68C1E3ACDEAC89623046A818DA89D506B16BECF36D8B9C7C8 | after=A35F15460C20BBA68C1E3ACDEAC89623046A818DA89D506B16BECF36D8B9C7C8
+M8 | PROVEN (KILLED)
+8/8 KILLED
 --- residue verify (every mutated source) ---
 --- residue: extension/src/pi-workflow/peer/strategy-decider.ts=17A8FD57F194F7D26106F930E414995E333844D24E3875162B3F86977DF28B6C ---
 --- residue: extension/src/pi-workflow/session-host/window-scaling-policy.ts=E4E830F5231F6E445BEF13B51D94C77E6084313484DD2F48319C45E56FF5FFAE ---
 --- residue: extension/src/pi-workflow/transcript-compaction/mem-budget-compactor.ts=04D49C501280228147FA82EC4CCE14E4AC48BF44D17ADC3405CEEE2A9E13FCEC ---
 --- residue: extension/src/pi-workflow/transcript-compaction/evidence-compactor.ts=B051EC2E2DC33989844823DB83B872FB0969CA7C575333424E9D061480B43059 ---
---- residue: extension/src/pi-workflow/session-host/session-tool-lock.ts=AF49880ECF83C352B3FC25C9AF35CB322F15C6EEBC5962FF72DC324ED8F6E1A7 ---
+--- residue: extension/src/pi-workflow/session-host/session-tool-lock.ts=DD0B5FD51E13F3B4C9E624EC11BEA04716273CA8D34B3A138AA19AAF819E36BD ---
 --- residue: extension/src/pi-workflow/pi-workflow-adapter/adapter-session-429.ts=7627E83B7E685BCA3A7115C59EED4A72E208C23357A951D4633E30193055C850 ---
 --- residue: extension/webview-assets/chat/chat-pipeline.js=3277B244219791F27C2E2A68522B0657F43E9DB2B8F31D1609EB3989EADCEB89 ---
+--- residue: extension/src/pi-workflow/skeleton/skeleton-hard-cap.ts=A35F15460C20BBA68C1E3ACDEAC89623046A818DA89D506B16BECF36D8B9C7C8 ---
 --- residue verify: CLEAN (0 residue) ---
 EXITCODE=0

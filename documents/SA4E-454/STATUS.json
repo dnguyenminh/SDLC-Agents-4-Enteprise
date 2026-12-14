@@ -88,8 +88,21 @@
         "1D-4a: skeleton-hard-cap.ts (24K/36K/48K tokens theo tier) ap min(static cap, floor(hardChars/4)); getSections(...,nCtx?) optional; cache keyed by cap; provider tach buildChecked + skeleton-provider-side.ts",
         "1D-4b: resolveConcurrencyLimit doc that harness.cloudMaxConcurrency (default 3, local 2) + 429 pacing per callerTabId (concurrency 1 + stagger 2-5s, reset khi clean); runBlockingWorkers tach sang spawn-parallel-run.ts; leanMediumMode noi cho 16K<nCtx<=65K"
       ],
-      "verification": "tsc 0 · full vitest 827 file / 6407 pass 0 fail · size-scan 26 file dot2: 0 violation · dead-export 0 · fix-marker 38/38 · mutation proof 7/7 KILLED (byte-exact restore, 0 residue, evidence/mutation-proof-m1.mjs+.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 190 file, -Cutoff 2026-12-14T08:00:00; 9 file pre-existing vi pham ngoai scope da ghi backlog trong RUN-LOG) · vsix 1.56.0 repo==installed SHA-256 EB8FFF76... byte-exact",
-      "note": "Lần gate đầu (cutoff mac dinh) FAIL SIZE=9 do 9 file pre-existing co mtime >= 2026-12-03 — khong do dot 2 dung; log luu tai evidence/tier1-gate-full.log"
+      "verification": "tsc 0 · full vitest 827 file / 6407 pass 0 fail · size-scan 26 file dot2: 0 violation · dead-export 0 · fix-marker 38/38 · mutation proof 7/7 KILLED (byte-exact restore, 0 residue, evidence/mutation-proof-m1.mjs+.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 190 file, -Cutoff 2026-12-14T08:00:00; 9 file SIZE=9 da dinh chinh o dot 3 — xem note dot3) · vsix 1.56.0 repo==installed SHA-256 EB8FFF76... byte-exact",
+      "note": "Lần gate đầu (cutoff mac dinh) FAIL SIZE=9 — da DINH CHINH o dot 3: khong phai ca 9 deu ngoai diff; chi tiet trong RUN-LOG muc 'Ghi chu trung thuc ve size gate'; log luu tai evidence/tier1-gate-full.log"
+    },
+    "dot3_review_p0x2_p2_size_bookkeeping": {
+      "status": "done",
+      "scope": "8 file code (skeleton-hard-cap + test, session-tool-lock + test, spawn-concurrency, spawn-parallel-run, peer-parallel-429-midbatch.test.ts moi, chat-panel-provider 201->200 dong) + bookkeeping rieng (STATUS/RUN-LOG/evidence incl. mutation-proof-m1.mjs them M8)",
+      "delivered": [
+        "P0 #1: skeleton hard cap dung don vi CHARS theo spec RFC dong 80/141 — tiers 24_000/36_000/48_000 chars (6_000/9_000/12_000 tokens); test cap nho dung 8_000 < 6_000 tokens",
+        "P0 #2: Hard Guardrail #1 — reset counter tai agent_start (1 lan/prompt) thay vi turn_start (moi LLM round-trip, agent-loop.js:118); tool kept duoc phep reset streak ve 0; 3 assert moi (turn_start khong reset / agent_start reset / kept tool xen giua reset)",
+        "P2: mid-batch 429 stagger — noteWorkerResult429 goi NGAY khi worker loi 429 (truoc khi batch settle), worker con cho trong cung dot an stagger 2-5s ngay; batch clean moi resetPacingState; test moi voi fake timers",
+        "Size: chat-panel-provider.ts 201->200 dong (file duy nhat commit 1C d6677a23 day vuot 200 — xac minh bang git show + numstat)",
+        "Bookkeeping trung thuc: dinh chinh 9 file SIZE=9 (4 ngoai diff, 1 do 1C da fix, 4 co trong diff nhung da vi pham tu truoc d32828e8 -> backlog); them mutation M8 (revert 48K chars -> 192K)"
+      ],
+      "verification": "tsc 0 · targeted 4 file 28/28 PASS · size-scan 8 file 0 violation · mutation proof 8/8 KILLED byte-exact 0 residue (M5 bi kill boi 3 test P0 moi, M8 boi 2 test tier 48_000 chars; evidence/mutation-proof-m1-dot3.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 192 file, full vitest 828 file / 6412 pass + 6 skip / 0 fail, -Cutoff 2026-12-14T08:00:00; log evidence/tier1-gate-full-dot3.log) · vsix 1.56.0 repo==installed SHA-256 AD767CDD... byte-exact",
+      "note": "Khong dung file Milestone 2 (direct-*, report-*, dispatch-*, turn-executor-run.ts, turn-report-sanitize.ts, turn-visible-prompt.ts, sa4e-454-harness-m2-*)"
     },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
@@ -122,5 +135,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — cho review tong ket Milestone 1+2 (nhanh SA4E-454-m3, HEAD c3a0f8db + bookkeeping). Sau review: Milestone 3 can user cau hinh provider/key + chon model (Profile C); bump 1.57.0 chi khi user ra lenh release."
+  "next": "DUNG — bao cao chot Milestone 1+2 (dot 3 da va 2 P0 + 1 P2 cua review, mutation 8/8, Canonical Gate FULL GATE_FAIL=0, HEAD moi tren SA4E-454-m3). Tiep theo: Milestone 3 can user cau hinh provider/key + chon model (Profile C); bump 1.57.0 chi khi user ra lenh release."
 }

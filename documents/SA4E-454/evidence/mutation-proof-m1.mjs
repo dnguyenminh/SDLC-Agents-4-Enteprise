@@ -1,6 +1,6 @@
 // SA4E-454 Đợt 2 (Milestone 1) — MUTATION PROOF (the runner).
 //
-// WHAT IS PROVED (7 mutations, one per production rule of the Đợt 1+2 fixes):
+// WHAT IS PROVED (8 mutations, one per production rule of the Đợt 1+2 fixes):
 //   M1  shouldAskStrategy >16384 intent gate (reverted ⇒ always ask above 16K)
 //   M2  scopeSplitThresholdForWindow 32K tier (35 ⇒ 30)
 //   M3  mem-budget-compactor HARD drop pass removed (back to the sliding share)
@@ -8,6 +8,8 @@
 //   M5  synthesis tool_call repeat guard >2 (terminate disabled)
 //   M6  429 cooldown same-model retries (MAX_429_RETRIES 2 ⇒ 0)
 //   M7  chat-pipeline terminal engine events no longer clear the spinner
+//   M8  skeleton hard cap ≥65537 tier reverted 48_000 CHARS ⇒ 192_000 (review P0 #1:
+//       spec RFC dòng 80/141 đơn vị là CHARS, không phải tokens)
 //
 // THE DISCIPLINE (the template mutation-proof-sa4e-451.mjs):
 //   1. the CONTROL (unmutated) run MUST be green — otherwise NOT credited;
@@ -114,6 +116,19 @@ const MUTATIONS = [
       [
         '    if (msg.event && TERMINAL_ENGINE_EVENTS[msg.event]) { S.setWorking(false); return; }',
         '    if (msg.event && TERMINAL_ENGINE_EVENTS[msg.event]) { S.setWorking(true); return; } // MUTANT: spinner stuck',
+      ],
+    ],
+  },
+  {
+    id: 'M8',
+    what: 'skeleton-hard-cap: the ≥65537 tier reverted 48_000 chars ⇒ 192_000 (spec: CHARS, not tokens)',
+    ac: '48_000 chars',
+    file: 'extension/src/pi-workflow/skeleton/skeleton-hard-cap.ts',
+    targets: ['src/pi-workflow/skeleton/__tests__/skeleton-hard-cap.test.ts'],
+    edits: [
+      [
+        '{ maxNCtx: Number.MAX_SAFE_INTEGER, chars: 48_000 },',
+        '{ maxNCtx: Number.MAX_SAFE_INTEGER, chars: 192_000 }, // MUTANT: 48K chars reverted to 192K',
       ],
     ],
   },
