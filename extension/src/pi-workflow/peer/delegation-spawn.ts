@@ -109,6 +109,7 @@ export async function spawnRound(
   round = 1,
   deadlineAt?: number,
   prefetch?: PrefetchDeps,
+  onProgress?: (label: string) => void,
 ): Promise<ParallelWorkerResult[]> {
   // SA4E-445 Z2: the HOST pre-fetches the scope before the worker starts.
   const enriched = prefetch ? await enrichWithPrefetch(specs, prefetch) : specs;
@@ -118,7 +119,8 @@ export async function spawnRound(
     buildSpawnParams(enriched, mode, round),
     tabManager,
     undefined,
-    { deadlineAt },
+    // SA4E-454 m3 Bug #3: round + progress labels travel into the workers.
+    { deadlineAt, round, onProgress },
   )) as { details?: SpawnResultDetails } | undefined;
   return readSpawnResults(raw);
 }

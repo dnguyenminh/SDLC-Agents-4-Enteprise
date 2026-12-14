@@ -67,6 +67,16 @@ function workerScopeOf(ctx: TurnContext): string | undefined {
   return run?.scope;
 }
 
+/** The gauge + stop-flag hooks of the worker loop session context. */
+function workerLoopHooks(ctx: TurnContext): Pick<WorkerLoopSessionContext, 'onContext' | 'shouldStop'> {
+  const { peer } = ctx;
+  return {
+    // SA4E-445 FIX: the worker tab's context gauge (it stayed at 0).
+    onContext: (usedTokens: number) => emitPeerContext(ctx.bus, peer, usedTokens),
+    shouldStop: () => isPeerStopped(peer.tabId),
+  };
+}
+
 /** The worker-loop session context of ONE worker turn. */
 function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoopSessionContext {
   const { peer } = ctx;
@@ -83,10 +93,10 @@ function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoop
     // SA4E-445 FIX: the verified findings live under the coordinator tab id.
     ...(peer.parentTabId ? { parentTabId: peer.parentTabId } : {}),
     ...(peer.nCtxDetected ? { nCtx: peer.nCtxDetected } : {}),
+    // SA4E-454 m3 Bug #4: verifiers get the tighter exploration budget.
+    ...(peer.isVerifier === true ? { isVerifier: true } : {}),
     ...(initialThinking ? { initialThinking } : {}),
-    // SA4E-445 FIX: the worker tab's context gauge (it stayed at 0).
-    onContext: (usedTokens: number) => emitPeerContext(ctx.bus, peer, usedTokens),
-    shouldStop: () => isPeerStopped(peer.tabId),
+    ...workerLoopHooks(ctx),
   };
 }
 

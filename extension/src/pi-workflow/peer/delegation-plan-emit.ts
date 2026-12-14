@@ -7,6 +7,12 @@ import { logger } from '../../logger.js';
 export interface AutoDelegateHooks {
   /** Receives the full ASCII plan (one call, before the first spawn). */
   onPlan?: (planText: string) => void;
+  /**
+   * SA4E-454 m3 Bug #3: live progress labels — round start, every finished
+   * worker, the final notice before synthesis. Surfaced as
+   * `chat:workingStatus` so the coordinator chat is never blind.
+   */
+  onProgress?: (label: string) => void;
 }
 
 /**

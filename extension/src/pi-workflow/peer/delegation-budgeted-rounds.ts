@@ -53,13 +53,14 @@ async function runDelegationRound(
   startedAt: number,
   deadlineAt: number | undefined,
   realFilesInScope: Map<string, string[]>,
+  onProgress?: (label: string) => void,
 ): Promise<{ rounds: DelegationRound[]; current: WorkerSpec[]; stopped: boolean }> {
   const rounds: DelegationRound[] = [];
   if (budgetExpired(startedAt)) {
     rounds.push(budgetGapRound(round, current));
     return { rounds, current: [], stopped: true };
   }
-  const entry = await runOneRound(ctx, current, round, startedAt, deadlineAt);
+  const entry = await runOneRound(ctx, current, round, startedAt, deadlineAt, onProgress);
   rounds.push(entry);
   const next = nextRoundSpecs(entry, {
     registry: getAgentRuns(),
@@ -81,13 +82,14 @@ export async function runBudgetedRounds(
   specs: WorkerSpec[],
   startedAt: number,
   deadlineAt: number | undefined,
+  onProgress?: (label: string) => void,
 ): Promise<DelegationRound[]> {
   const rounds: DelegationRound[] = [];
   let current = specs;
   const realFilesInScope = computeRealFilesInScope(ctx, specs);
 
   for (let round = 1; round <= MAX_DELEGATION_ROUNDS && current.length > 0; round++) {
-    const result = await runDelegationRound(ctx, current, round, startedAt, deadlineAt, realFilesInScope);
+    const result = await runDelegationRound(ctx, current, round, startedAt, deadlineAt, realFilesInScope, onProgress);
     rounds.push(...result.rounds);
     current = result.current;
     if (result.stopped) break;

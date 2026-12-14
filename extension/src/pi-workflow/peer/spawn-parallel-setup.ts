@@ -30,6 +30,10 @@ export interface BlockingSpawnOptions {
   deadlineAt?: number;
   /** SA4E-445: the spawn tool-call id (the activity anchor). */
   toolCallId?: string;
+  /** SA4E-454 m3 Bug #3: the delegation round number (progress labels). */
+  round?: number;
+  /** SA4E-454 m3 Bug #3: live progress label per finished worker. */
+  onProgress?: (label: string) => void;
 }
 
 /** Everything ONE parallel worker needs from its parent. */
@@ -53,6 +57,10 @@ export interface ParallelWorkerContext {
   deadlineAt?: number;
   /** SA4E-445: the spawn tool-call id (the activity anchor). */
   toolCallId?: string;
+  /** SA4E-454 m3 Bug #3: the delegation round number (progress labels). */
+  round?: number;
+  /** SA4E-454 m3 Bug #3: live progress label per finished worker. */
+  onProgress?: (label: string) => void;
 }
 
 /** The live state of ONE parallel worker (tab + run + workspace root). */

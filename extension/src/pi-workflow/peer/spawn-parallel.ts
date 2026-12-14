@@ -90,6 +90,7 @@ function buildContext(
     images: getCurrentTurnImages(callerTabId),
     llm: opts.llm, tabManager: opts.tabManager, collectLate: opts.collectLate,
     deadlineAt: opts.deadlineAt, toolCallId: opts.toolCallId,
+    round: opts.round, onProgress: opts.onProgress,
   };
 }
 
@@ -116,7 +117,13 @@ export async function executeSpawnParallel(
   params: unknown,
   tabManager?: PeerTabManager,
   llm?: BriefLlm,
-  options?: { deadlineAt?: number; toolCallId?: string },
+  options?: {
+    deadlineAt?: number;
+    toolCallId?: string;
+    /** SA4E-454 m3 Bug #3: delegation round + progress labels (blocking path). */
+    round?: number;
+    onProgress?: (label: string) => void;
+  },
 ): Promise<unknown> {
   const p = (params ?? {}) as ParallelSpawnParams;
   const pre = preflightParallel(callerTabId, bus, p);
@@ -127,7 +134,7 @@ export async function executeSpawnParallel(
   return runBlockingSpawn(callerTabId, bus, pre.workers, resolveJoinStrategy(p.joinStrategy), {
     tabManager, llm, collectLate: p.collectLate !== false,
     sequential: p.sequential === true, deadlineAt: options?.deadlineAt,
-    toolCallId: options?.toolCallId,
+    toolCallId: options?.toolCallId, round: options?.round, onProgress: options?.onProgress,
   });
 }
 

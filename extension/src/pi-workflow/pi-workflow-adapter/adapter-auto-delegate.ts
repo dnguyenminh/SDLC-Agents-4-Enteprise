@@ -73,7 +73,17 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
 
 /** Spawn the workers (the ASCII plan is emitted BEFORE the spawn). */
 async function runDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput: string, plan: DelegationPlan, nCtx: number | undefined): Promise<AutoDelegateResult | undefined> {
-  return autoDelegateLargeTask(tabId, chatInput, plan.roles, plan.mode, plan.scopes, { onPlan: (t) => ctx.emitPlan(t) }, {
+  return autoDelegateLargeTask(tabId, chatInput, plan.roles, plan.mode, plan.scopes, {
+    onPlan: (t) => ctx.emitPlan(t),
+    // SA4E-454 m3 Bug #3: every progress label becomes a working-status line;
+    // the final tally ("✅ …") is ALSO a persistent status block via onPlan.
+    onProgress: (label) => {
+      ctx.onEvent({
+        type: 'chat:workingStatus', working: true, label, tabId,
+      } as ChatExtToWebviewMessage);
+      if (label.startsWith('✅')) ctx.emitPlan(label);
+    },
+  }, {
     mcpBridge: ctx.mcpBridge,
     nCtx,
   });

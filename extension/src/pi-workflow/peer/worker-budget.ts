@@ -16,6 +16,18 @@ export const WORKER_TIME_BUDGET_MIN = 20;
 /** Max findings one worker reports (keeps the report verifiable). */
 export const WORKER_MAX_FINDINGS = 8;
 
+/**
+ * SA4E-454 m3 Bug #4 — the VERIFIER exploration budget.
+ *
+ * UAT 2026-12-14: a round-2 verifier ran 16+ minutes with 50+ tool calls on
+ * ONE scope (113 report lines) — it never stopped exploring. A verifier only
+ * re-checks cited file:line pairs, so it gets a hard cap of 20 tool calls
+ * OR 4 minutes (240_000 ms); past the cap the loop stops and runs the
+ * verdict synthesis turn straight away.
+ */
+export const WORKER_VERIFIER_MAX_TOOL_CALLS = 20;
+export const WORKER_VERIFIER_TIME_BUDGET_MIN = 4;
+
 /** Max file paths echoed into a retry brief (the "already checked" list). */
 export const MAX_COVERED_FILES_IN_BRIEF = 40;
 
@@ -119,4 +131,18 @@ export function workerBudgetLimits(nCtx?: number): { timeMs: number; maxFiles: n
 function envLimit(name: string, fallback: number): number {
   const raw = Number(process.env[name] ?? fallback);
   return Number.isFinite(raw) && raw >= 0 ? raw : fallback;
+}
+
+/**
+ * SA4E-454 m3 Bug #4 — the effective VERIFIER exploration budget (ms + tool
+ * calls). Env-overridable so the tests can run with a tiny budget:
+ *   - `SDLC_VERIFIER_TIME_BUDGET_MIN` — minutes (default 4 = 240_000 ms);
+ *   - `SDLC_VERIFIER_MAX_TOOL_CALLS`  — tool calls (default 20).
+ * A value of 0 disables that budget.
+ */
+export function verifierBudgetLimits(): { timeMs: number; maxTools: number } {
+  return {
+    timeMs: envLimit('SDLC_VERIFIER_TIME_BUDGET_MIN', WORKER_VERIFIER_TIME_BUDGET_MIN) * 60_000,
+    maxTools: envLimit('SDLC_VERIFIER_MAX_TOOL_CALLS', WORKER_VERIFIER_MAX_TOOL_CALLS),
+  };
 }

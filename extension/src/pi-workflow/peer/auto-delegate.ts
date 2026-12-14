@@ -173,5 +173,7 @@ export async function autoDelegateLargeTask(
   };
   return mode === 'async'
     ? runBackground(ctx, task, roles, assignments, planSummary)
-    : runRounds(ctx, task, roles, assignments, planSummary);
+    // SA4E-454 m3 Bug #3: the hooks (onPlan notice + onProgress labels) ride
+    // into the blocking branch — the coordinator chat shows live progress.
+    : runRounds(ctx, task, roles, assignments, planSummary, hooks);
 }

@@ -48,6 +48,12 @@ export interface WorkerLoopSessionContext {
   /** SA4E-445 X5: the worker's real context window (small-tier file budget). */
   nCtx?: number;
   /**
+   * SA4E-454 m3 Bug #4: true for VERIFIER workers (round-2 finding
+   * verification) — they get a tighter exploration budget (20 tool calls
+   * OR 240_000 ms) and then run the verdict synthesis turn straight away.
+   */
+  isVerifier?: boolean;
+  /**
    * SA4E-445 FIX: report the context counter after every turn (the UI gauge
    * of the WORKER tab — it used to stay at 0 because the panel only reported
    * its OWN tab).
@@ -79,8 +85,8 @@ export type WorkerPromptTurn = PeerSessionTurnExecutor['promptTurn'];
 
 /** Why a host budget stopped the continuation loop. */
 export interface WorkerBudgetStop {
-  /** Which budget was exhausted. */
-  kind: 'time' | 'files';
+  /** Which budget was exhausted (SA4E-454 m3: 'tools' = the verifier tool-call cap). */
+  kind: 'time' | 'files' | 'tools';
   /** The budget that was exhausted (ms for time, files for files). */
   limit: number;
   /** How much of the budget was consumed. */

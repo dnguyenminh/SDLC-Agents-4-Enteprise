@@ -50,12 +50,37 @@
  * headless:false). The tab id is generated host-side so the peer registry and
  * the webview agree on it. Does NOT switch focus (workers run in background).
  */
+/**
+ * SA4E-454 m3 Bug #2 — soft-archive the OLDEST finished worker tab of the
+ * same parent (tabs are in creation order). History is kept (archived tabs
+ * stay reachable via the "⚡ child →" nav link). Returns the archived tab
+ * id, or null when every sibling worker is still running / active.
+ */
+S.archiveOldestFinishedWorker = function (parentTabId) {
+  for (var i = 0; i < S.tabs.length; i++) {
+    var t = S.tabs[i];
+    if (t.archived || t.parentTabId !== parentTabId) continue;
+    if (t.streaming || (S.tabRunning && S.tabRunning[t.id])) continue;
+    if (t.id === S.activeTabId) continue;
+    t.archived = true; // soft-archive — messages + nav link preserved
+    return t.id;
+  }
+  return null;
+};
+
 S.createTabFromHost = function (msg) {
   var payload = (msg && msg.payload) || {};
   var tabId = payload.tabId;
   if (tabId && S.getTab(tabId)) return;
-  if (S.visibleTabCount() >= S.MAX_TABS) return;
   var parentTabId = payload.parentTabId || null;
+  if (S.visibleTabCount() >= S.MAX_TABS) {
+    // SA4E-454 m3 Bug #2: a WORKER tab is NEVER dropped silently — free a
+    // slot by soft-archiving the oldest FINISHED sibling; when every sibling
+    // is still running the new tab is still created (the cap only guards
+    // createNewTab, the user-facing "+" button).
+    if (!parentTabId) return;
+    S.archiveOldestFinishedWorker(parentTabId);
+  }
   var parentTab = parentTabId ? S.getTab(parentTabId) : null;
   var title = String(payload.title || payload.name || payload.role || "Worker").substring(0, 30);
   var newTab = {

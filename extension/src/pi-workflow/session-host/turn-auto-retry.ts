@@ -17,10 +17,19 @@ export interface WorkingStatusSink {
  * working:false (a successful retry means the turn is still running).
  */
 export function forwardAutoRetryStatus(event: unknown, hooks: SessionTurnHooks): void {
-  const e = event as { type?: string; attempt?: number; maxAttempts?: number; delayMs?: number; success?: boolean } | null;
+  const e = event as {
+    type?: string; attempt?: number; maxAttempts?: number; delayMs?: number;
+    success?: boolean; errorMessage?: string;
+  } | null;
   if (!e || typeof e.type !== 'string') return;
   if (e.type === 'auto_retry_start') {
     const waitSec = Math.round((e.delayMs ?? 0) / 1000);
+    // SA4E-454 m3 Bug #3: a TIMEOUT retry says so (not only HTTP 429) — the
+    // zombie worker of UAT 22:04 burned a 5-minute request into this.
+    if (typeof e.errorMessage === 'string' && /request timed out/i.test(e.errorMessage)) {
+      hooks.onWorkingStatus?.(true, `⏳ Timeout — đang thử lại lần ${e.attempt ?? 1}/${e.maxAttempts ?? '?'} sau ${waitSec}s…`);
+      return;
+    }
     hooks.onWorkingStatus?.(true, `Retry ${e.attempt ?? 1}/${e.maxAttempts ?? '?'} — waiting ${waitSec}s…`);
     return;
   }
