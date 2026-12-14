@@ -55,8 +55,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
   private lastActiveTabId: string | undefined;
   private diffTracker: import('../chat/diff/IDiffTracker').IDiffTracker | null = null;
   private readonly contextUsageDeps: ContextUsageDeps = {
-    getOrCreateEngine: () => this.getEngine(),
-    peekEngine: () => this.engine,
+    getOrCreateEngine: () => this.getEngine(), peekEngine: () => this.engine,
     getTabId: () => this.getEngine().getActiveTabId(),
     getTracker: () => this.contextUsageTracker,
     getFlags: () => this.countedFlags,

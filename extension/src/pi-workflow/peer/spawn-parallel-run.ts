@@ -5,7 +5,7 @@
  */
 import { pLimit } from '../../pi-agent/map-reduce/p-limit.js';
 import { sleep } from '../../pi-agent/context-retrieval/search-provider.js';
-import { getStaggerDelay, noteWorkerErrors429 } from './spawn-concurrency.js';
+import { getStaggerDelay, is429Text, noteWorkerResult429, resetPacingState } from './spawn-concurrency.js';
 import { runParallelWorker } from './spawn-parallel-worker.js';
 import type { ParallelWorkerContext } from './spawn-parallel-setup.js';
 import type { ParallelWorkerResult } from './types.js';
@@ -42,10 +42,16 @@ export async function runBlockingWorkers(
     const stagger = spawned > 0 ? getStaggerDelay(ctx.callerTabId) : 0;
     spawned += 1;
     if (stagger > 0) await sleep(stagger);
-    return runParallelWorker(ctx, worker);
+    const result = await runParallelWorker(ctx, worker);
+    // SA4E-454 review P2: a 429 worker paces the caller MID-BATCH (not after
+    // the batch settles) — the workers still queued eat the stagger at once.
+    noteWorkerResult429(ctx.callerTabId, result.error);
+    return result;
   }));
   const settled = await Promise.allSettled(promises);
   const results = settled.map((s, idx) => mapSettled(s, workers[idx]!));
-  noteWorkerErrors429(ctx.callerTabId, results.map((r) => r.error ?? '').filter(Boolean));
+  // A clean run (no 429 at all) resets the pacing; any 429 was already
+  // recorded mid-batch above.
+  if (!results.some((r) => r.error && is429Text(r.error))) resetPacingState(ctx.callerTabId);
   return results;
 }

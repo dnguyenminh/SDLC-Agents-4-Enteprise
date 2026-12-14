@@ -8,9 +8,11 @@
  * estimator chars/4):
  *
  *   nCtx ≤ 16384        → undefined (the staticBudget cap rules, byte-exact)
- *   16385 .. 32768      → 96_000 chars  → 24_000 tokens
- *   32769 .. 65536      → 144_000 chars → 36_000 tokens
- *   ≥ 65537             → 192_000 chars → 48_000 tokens
+ *   16385 .. 32768      → 24_000 chars  →  6_000 tokens
+ *   32769 .. 65536      → 36_000 chars  →  9_000 tokens
+ *   ≥ 65537             → 48_000 chars  → 12_000 tokens (cắt workspace-skeleton
+ *                         198K chars xuống 48K chars — spec RFC dòng 80/141
+ *                         đơn vị là CHARS, không phải tokens)
  *
  * The provider applies `Math.min(cap, Math.floor(hardCapChars / 4))`.
  */
@@ -18,9 +20,9 @@ import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 
 /** The hard-cap tiers (chars), first tier whose maxNCtx covers nCtx wins. */
 const HARD_CAP_CHARS_BY_TIER: ReadonlyArray<{ maxNCtx: number; chars: number }> = [
-  { maxNCtx: 32_768, chars: 96_000 },
-  { maxNCtx: 65_536, chars: 144_000 },
-  { maxNCtx: Number.MAX_SAFE_INTEGER, chars: 192_000 },
+  { maxNCtx: 32_768, chars: 24_000 },
+  { maxNCtx: 65_536, chars: 36_000 },
+  { maxNCtx: Number.MAX_SAFE_INTEGER, chars: 48_000 },
 ];
 
 /**

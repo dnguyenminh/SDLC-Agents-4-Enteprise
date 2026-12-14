@@ -29,7 +29,7 @@ interface PacingEntry { hits: number; activeUntil: number }
 const pacingByTab = new Map<string, PacingEntry>();
 
 /** True when the text looks like a rate-limit (429) failure. */
-function is429Text(text: string): boolean {
+export function is429Text(text: string): boolean {
   return /429|too many requests|rate.?limit/i.test(text);
 }
 
@@ -70,8 +70,11 @@ export function resolveConcurrencyLimit(bus: PeerBus, callerTabId: string): numb
   return getCloudMaxConcurrency();
 }
 
-/** Note the worker errors of one blocking run: any 429 ⇒ pace, else reset. */
-export function noteWorkerErrors429(callerTabId: string, errors: readonly string[]): void {
-  if (errors.some((e) => is429Text(e))) record429Hit(callerTabId);
-  else resetPacingState(callerTabId);
+/**
+ * SA4E-454 review P2 — note ONE worker result MID-BATCH: a 429 error paces the
+ * caller IMMEDIATELY (before the batch settles), so the workers still waiting
+ * in the same `peer_spawn_parallel` get the 2s–5s stagger right away.
+ */
+export function noteWorkerResult429(callerTabId: string, error: string | undefined): void {
+  if (error && is429Text(error)) record429Hit(callerTabId);
 }

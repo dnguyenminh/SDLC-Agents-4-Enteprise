@@ -54,7 +54,7 @@ export interface ToolLockState {
   lockAllTools: boolean;
   /** The tools kept while locked (allowlist ∩ SYNTHESIS_KEPT_TOOLS). */
   kept: readonly string[];
-  /** Consecutive blocked tool calls in the CURRENT turn (reset on turn_start). */
+  /** Consecutive blocked tool calls in the CURRENT prompt (reset on agent_start; an allowed kept call also resets). */
   consecutiveBlocks: number;
 }
 
@@ -67,12 +67,24 @@ export function createToolLockState(allowlist: readonly string[]): ToolLockState
   };
 }
 
-/** The tool_call verdict of the high-window synthesis lock (undefined = allow). */
+/**
+ * The tool_call verdict of the high-window synthesis lock (undefined = allow).
+ *
+ * SA4E-454 review P0: a KEPT tool that is allowed resets the counter — the
+ * guard counts CONSECUTIVE blocks, so an allowed call in between breaks the
+ * streak. `turn_start` must NOT reset: the SDK emits it before EVERY LLM
+ * round-trip inside one `prompt()` (agent-loop.js:118), so resetting there
+ * would keep the counter at ≤1 and Hard Guardrail #1 could never fire. The
+ * counter resets on `agent_start` (one per `prompt()`) instead.
+ */
 export function toolLockCallOutcome(
   state: ToolLockState, toolName: string,
 ): { block: true; reason: string; terminate: boolean } | undefined {
   if (!state.locked) return undefined;
-  if (!state.lockAllTools && state.kept.includes(toolName)) return undefined;
+  if (!state.lockAllTools && state.kept.includes(toolName)) {
+    state.consecutiveBlocks = 0; // an allowed call breaks the consecutive streak
+    return undefined;
+  }
   state.consecutiveBlocks += 1;
   // Hard Guardrail #1: >2 consecutive rejects in this turn ⇒ stop the loop now.
   const terminate = state.consecutiveBlocks > MAX_CONSECUTIVE_LOCKED_CALLS;
@@ -83,13 +95,17 @@ export function toolLockCallOutcome(
   };
 }
 
-/** The inline extension enforcing the high-window lock at `tool_call` (per-turn counter). */
+/**
+ * The inline extension enforcing the high-window lock at `tool_call`.
+ * The counter resets on `agent_start` (once per prompt), NOT on `turn_start`
+ * (emitted per LLM round-trip — resetting there would defeat the guard).
+ */
 export function createToolLockExtension(state: ToolLockState): InlineExtension {
   return {
     name: 'sa4e-session-tool-lock-tool-call',
     hidden: true,
     factory: (pi) => {
-      pi.on('turn_start', () => { state.consecutiveBlocks = 0; });
+      pi.on('agent_start', () => { state.consecutiveBlocks = 0; });
       pi.on('tool_call', (event) => toolLockCallOutcome(state, String(event.toolName)));
     },
   };
