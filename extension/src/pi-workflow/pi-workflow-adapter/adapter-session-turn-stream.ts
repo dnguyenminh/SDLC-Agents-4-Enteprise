@@ -23,7 +23,7 @@ import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-types.js';
 import { createTurnHost, providerKeyMissing, readTurnProviderConfig } from './adapter-session-turn-host.js';
 import { emitFinalText, logSessionTurn, mirrorTurnHistory } from './adapter-session-turn-result.js';
-import { handleTurnError } from './adapter-session-turn-errors.js';
+import { handleTurnError, note429TurnSuccess } from './adapter-session-turn-errors.js';
 import type {
   DoneOutcome, SessionTurnArgs, SessionTurnCtx, TurnPlan, TurnState,
 } from './adapter-session-turn-types.js';
@@ -122,6 +122,9 @@ async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnArgs, sta
   const { res, sawToken, finalStreamId, continuationPrompts } = outcome;
   const finalText = res && typeof res.text === 'string' ? res.text : '';
   await ctx.engineLifecycle?.endTurn(state.engineStep, 'DONE', finalText.slice(0, 200));
+  // SA4E-454 review fix: a settled turn clears the tab's 429 cooldown —
+  // otherwise a recovered rate limit would keep downgrading later turns.
+  note429TurnSuccess(tabId);
   emitFinalText(ctx, res, sawToken, finalStreamId, turnStart, finalText);
   mirrorTurnHistory(ctx, args, args.state, continuationPrompts, finalText);
   if (res?.sessionFile) logSessionTurn(ctx, res, finalText, outcome);

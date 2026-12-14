@@ -6,8 +6,41 @@ import type { EvidenceCompactionResult } from '../transcript-compaction/evidence
 import { MEM_SEARCH_SAFE_THRESHOLD_TOKENS } from './mem-search-compaction.js';
 import { compactResolvedToolErrors } from '../transcript-compaction/resolved-error-compactor.js';
 import { compactHistoricalThinkingToTempKb } from '../transcript-compaction/thinking-compactor.js';
-import { applyBudgetSteps } from './session-eviction-budget.js';
+import { applyBudgetSteps, totalTokensOf } from './session-eviction-budget.js';
 import type { SessionEvictionHookOptions } from './session-eviction-hook.js';
+
+/**
+ * SA4E-454 1B-C — the high-water trigger of the thinking/error compaction.
+ * At nCtx > 16384 the transcript keeps headroom, so the two compactions run
+ * ONLY when the total (text + thinking + toolCall + toolResult, the existing
+ * `totalTokensOf` estimator) already fills ~80% of the history budget; the
+ * budget pass below then compacts the rest down to ~50% (the >16K tier of
+ * `tierThresholds`). At nCtx ≤ 16384 or unknown the OLD behaviour is
+ * byte-exact: always compact (the 16K window has no spare room, SA4E-421).
+ */
+const HIGH_WINDOW_COMPACTION_TRIGGER = 0.8;
+
+function shouldRunHighWindowCompaction(messages: ReadonlyArray<Message>, opts: SessionEvictionHookOptions): boolean {
+  const nCtx = opts.nCtx;
+  if (typeof nCtx !== 'number' || !Number.isFinite(nCtx) || nCtx <= SMALL_CONTEXT_WINDOW_THRESHOLD) return true;
+  if (!Number.isFinite(opts.historyBudgetTokens) || opts.historyBudgetTokens <= 0) return true;
+  return totalTokensOf(messages) >= opts.historyBudgetTokens * HIGH_WINDOW_COMPACTION_TRIGGER;
+}
+
+/** Run (or skip, per the 1B-C gate) the resolved-error + thinking compaction. */
+function compactResolvedAndThinking(
+  messages: ReadonlyArray<Message>, opts: SessionEvictionHookOptions,
+): { working: Message[]; resolvedErrors: number; strippedCount: number } {
+  if (!shouldRunHighWindowCompaction(messages, opts)) {
+    return { working: [...messages], resolvedErrors: 0, strippedCount: 0 };
+  }
+  const resolved = compactResolvedToolErrors(messages);
+  const thinking = compactHistoricalThinkingToTempKb(resolved.messages, {
+    sessionId: opts.sessionId, workspaceRoot: opts.workspaceRoot,
+    retainDigestInContext: opts.retainThinkingDigest ?? Boolean(opts.sessionId),
+  });
+  return { working: thinking.messages, resolvedErrors: resolved.compactedErrors, strippedCount: thinking.strippedCount };
+}
 
 export interface EvictionApplicationResult {
   messages: Message[];
@@ -88,20 +121,18 @@ export function applySessionContextEviction(
   messages: ReadonlyArray<Message>, options: number | SessionEvictionHookOptions,
 ): EvictionApplicationResult {
   const opts = normalizeSessionEvictionOptions(options);
-  const resolved = compactResolvedToolErrors(messages);
-  const thinking = compactHistoricalThinkingToTempKb(resolved.messages, {
-    sessionId: opts.sessionId, workspaceRoot: opts.workspaceRoot,
-    retainDigestInContext: opts.retainThinkingDigest ?? Boolean(opts.sessionId),
-  });
-  const working = thinking.messages;
+  // SA4E-454 1B-C: the caller's `opts` is only READ here (normalize returns
+  // the same object for object input) — never mutated.
+  const pre = compactResolvedAndThinking(messages, opts);
+  const working = pre.working;
   if (!Number.isFinite(opts.historyBudgetTokens) || opts.historyBudgetTokens <= 0 || messages.length === 0) {
-    return { messages: working, thinkingStrippedCount: thinking.strippedCount, resolvedErrorsCompacted: resolved.compactedErrors };
+    return { messages: working, thinkingStrippedCount: pre.strippedCount, resolvedErrorsCompacted: pre.resolvedErrors };
   }
   try {
     const budget = applyBudgetSteps(working, opts, memSafeThresholdTokens(opts));
-    return finalizeEviction(budget.result, thinking, resolved.compactedErrors, opts, budget.compactedCount);
+    return finalizeEviction(budget.result, { strippedCount: pre.strippedCount }, pre.resolvedErrors, opts, budget.compactedCount);
   } catch (err) {
     logger.warn('PI_SESSION_EVIDENCE_EVICTION_FAILED', { error: err instanceof Error ? err.message : String(err) });
-    return { messages: working, thinkingStrippedCount: thinking.strippedCount, resolvedErrorsCompacted: resolved.compactedErrors };
+    return { messages: working, thinkingStrippedCount: pre.strippedCount, resolvedErrorsCompacted: pre.resolvedErrors };
   }
 }

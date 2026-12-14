@@ -124,3 +124,64 @@ describe("SA4E-454 1D-3 — retryable error renders a working Retry button", () 
     expect(posted.filter((m) => m.type === "chat:userMessage").length).toBe(0);
   });
 });
+
+describe("SA4E-454 Đợt 2 review fix — retryLastPrompt reads the ACTIVE tab's transcript", () => {
+  let S: ChatState;
+
+  beforeEach(() => {
+    posted.length = 0;
+    localStorage.clear();
+    installChatDom();
+    S = loadChatModules(posted) as unknown as ChatState;
+  });
+
+  it("cross-tab: retry resends the VIEWED tab's last user message, not another tab's", () => {
+    // Tab A (default) sends its own prompt.
+    S.setInputText("prompt of tab A");
+    S.sendMessage();
+    // Switch to tab B and send there.
+    S.tabs.push({ id: "tab-b", name: "B", messages: [] });
+    S.activeTabId = "tab-b";
+    S.setInputText("prompt of tab B");
+    S.sendMessage();
+    posted.length = 0;
+
+    expect(S.retryLastPrompt()).toBe(true);
+    const resent = posted.filter((m) => m.type === "chat:userMessage");
+    expect(resent.length).toBe(1);
+    expect(resent[0].text).toBe("prompt of tab B");
+    expect(resent[0].tabId).toBe("tab-b");
+  });
+
+  it("reload: with lastUserPrompt gone, retry still reads tab.messages of the active tab", () => {
+    S.setInputText("survives reload");
+    S.sendMessage();
+    expect(S.lastUserPrompt).toBe("survives reload");
+
+    // Simulate a webview reload: modules re-eval ⇒ lastUserPrompt is empty,
+    // the persisted tabs (with their messages) are restored.
+    const persistedTabs = S.tabs;
+    const persistedActive = S.activeTabId;
+    installChatDom();
+    const S2 = loadChatModules(posted) as unknown as ChatState;
+    S2.tabs = persistedTabs;
+    S2.activeTabId = persistedActive;
+    expect(S2.lastUserPrompt).toBeUndefined();
+    posted.length = 0;
+
+    expect(S2.retryLastPrompt()).toBe(true);
+    const resent = posted.filter((m) => m.type === "chat:userMessage");
+    expect(resent.length).toBe(1);
+    expect(resent[0].text).toBe("survives reload");
+    expect(resent[0].tabId).toBe(persistedActive);
+  });
+
+  it("reload: a tab whose transcript has only assistant/error entries falls back safely", () => {
+    const tab = S.getTab(S.activeTabId);
+    tab.messages.push({ role: "assistant", content: "answer", timestamp: "t" });
+    tab.messages.push({ role: "error", content: "boom", retryable: true, timestamp: "t" });
+    // lastUserPrompt was never set on this fresh state ⇒ no resend.
+    expect(S.retryLastPrompt()).toBe(false);
+    expect(posted.filter((m) => m.type === "chat:userMessage").length).toBe(0);
+  });
+});

@@ -10,11 +10,58 @@
  *
  * Restore passes the ORIGINAL allowlist (the loadout is never mutated).
  */
+import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import { COORDINATOR_ALLOW_TOOLS } from '../peer/constants.js';
+import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
 
 /** Structural slice of AgentSession used by the gate (keeps the SDK out of tests). */
 export interface ActiveToolSetter {
   setActiveToolsByName?(names: string[]): void;
+}
+
+/**
+ * SA4E-454 1B-D — True when the HIGH-WINDOW tool gate applies (nCtx > 16384).
+ * Big windows have schema-token headroom, so there the tool ARRAY stays
+ * immutable and the lock is enforced at the `tool_call` hook instead of
+ * `setActiveToolsByName`. At nCtx ≤ 16384 / undefined the SDK setter path is
+ * byte-exact (the ~600 input tokens saved per synthesis turn matter there).
+ */
+export function isHighWindowContext(nCtx: number | undefined): boolean {
+  return typeof nCtx === 'number' && Number.isFinite(nCtx) && nCtx > SMALL_CONTEXT_WINDOW_THRESHOLD;
+}
+
+/** The shared state of one session's coordinator gate (read by the tool_call hook). */
+export interface CoordinatorGateState {
+  closed: boolean;
+  allowlist: readonly string[];
+}
+
+/** Create the shared coordinator-gate state of one host. */
+export function createCoordinatorGateState(allowlist: readonly string[]): CoordinatorGateState {
+  return { closed: false, allowlist };
+}
+
+/** The tool_call verdict of the high-window coordinator gate (undefined = allow). */
+export function coordinatorGateToolCallOutcome(
+  state: CoordinatorGateState, toolName: string,
+): { block: true; reason: string } | undefined {
+  if (!state.closed) return undefined;
+  if (coordinatorActiveTools(state.allowlist, true).includes(toolName)) return undefined;
+  return {
+    block: true,
+    reason: `Coordinator gate closed while children run: '${toolName}' blocked at tool_call (nCtx>16K keeps the tool schema set).`,
+  };
+}
+
+/** The inline extension enforcing the high-window coordinator gate at `tool_call`. */
+export function createCoordinatorGateExtension(state: CoordinatorGateState): InlineExtension {
+  return {
+    name: 'sa4e-coordinator-gate-tool-call',
+    hidden: true,
+    factory: (pi) => {
+      pi.on('tool_call', (event) => coordinatorGateToolCallOutcome(state, String(event.toolName)));
+    },
+  };
 }
 
 /**

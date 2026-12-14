@@ -22,6 +22,8 @@ import { LEAF_WORKER_PREAMBLE } from '../peer/leaf-worker-prompt.js';
 import { COORDINATOR_16K_PREAMBLE, isSmallTierCoordinator } from '../peer/small-tier-coordinator-prompt.js';
 import type { JudgeModels } from '../economizer/judge-runner.js';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
+import type { ToolLockState } from './session-tool-lock.js';
+import type { CoordinatorGateState } from './coordinator-tool-gate.js';
 import { hostExtensionFactories } from './host-loader-extensions.js';
 
 type PiCoding = typeof import('@earendil-works/pi-coding-agent');
@@ -42,6 +44,7 @@ export async function resolveHostSkeletonSections(
   workspaceRoot: string,
   staticBudget: number,
   engineCtx: EngineSessionContext,
+  nCtx?: number
 ): Promise<SkeletonSections> {
   // SA4E-445: a non-positive budget means "no skeleton" — return empty WITHOUT
   // consulting the provider (which has a functional-map floor and would still
@@ -52,7 +55,8 @@ export async function resolveHostSkeletonSections(
   if (engineCtx.pin && engineCtx.contextFiles.length > 0) {
     return emptySkeletonSections();
   }
-  return buildSkeletonSections(skeletonRuntime, workspaceRoot, staticBudget, []);
+  // SA4E-454 1D-4a: pass the REAL window so the provider can apply the hard cap.
+  return buildSkeletonSections(skeletonRuntime, workspaceRoot, staticBudget, [], nCtx);
 }
 
 export interface HostResourceLoaderParams {
@@ -79,6 +83,10 @@ export interface HostResourceLoaderParams {
   judgeModels?: JudgeModels;
   /** The model the judge uses for its one-shot verdict. */
   judgeModel?: { id: string; cost?: { input: number; output: number; cacheRead: number; cacheWrite: number } };
+  /** SA4E-454 1B-D: shared synthesis-lock state (enforced via tool_call hook at nCtx>16K). */
+  toolLockState?: ToolLockState;
+  /** SA4E-454 1B-D: shared coordinator-gate state (enforced via tool_call hook at nCtx>16K). */
+  coordinatorGateState?: CoordinatorGateState;
 }
 
 function buildLoaderOverrides(p: HostResourceLoaderParams) {

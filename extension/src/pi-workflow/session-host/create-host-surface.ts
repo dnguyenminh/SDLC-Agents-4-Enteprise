@@ -10,7 +10,8 @@
  */
 import { executeStagedPatch } from '../../pi-agent/engine-patch-bridge.js';
 import { createSessionPromptTurn } from './turn-executor.js';
-import { createCoordinatorGate, createToolLock } from './session-tool-lock.js';
+import { createCoordinatorGate, createToolLock, type ToolLockState } from './session-tool-lock.js';
+import type { CoordinatorGateState } from './coordinator-tool-gate.js';
 import type { PeerSessionWiring } from './peer-approval.js';
 import type { SessionHost, SessionHostOptions } from './types.js';
 import type { EngineSessionPin } from './types.js';
@@ -39,6 +40,10 @@ export interface HostSurfaceInput {
   tier: SessionTier;
   /** The token budget of the turn. */
   budget: HostBudget;
+  /** SA4E-454 1B-D: shared synthesis-lock state (the tool_call hook reads it). */
+  toolLockState?: ToolLockState;
+  /** SA4E-454 1B-D: shared coordinator-gate state (the tool_call hook reads it). */
+  coordinatorGateState?: CoordinatorGateState;
 }
 
 /** The staged-patch seam (only when the engine run is pinned). */
@@ -59,7 +64,9 @@ function promptTurnOf(input: HostSurfaceInput): SessionHost['promptTurn'] {
     opts.workspaceRoot, opts.tabId,
     // SA4E-445 BB2: the synthesis turn of a worker is REPORT-ONLY — the
     // SDK active tools are emptied for its duration and restored after it.
-    createToolLock(session, allowlist),
+    // SA4E-454 1B-D: at nCtx>16384 this only flips the shared state; the
+    // registered tool_call hook blocks the locked calls instead.
+    createToolLock(session, allowlist, budget.nCtx, input.toolLockState),
     // SA4E-454 1D-1: Pi SDK auto-retry events → chat:workingStatus.
     opts.onWorkingStatus,
   );
@@ -94,7 +101,9 @@ export function createHostSurface(input: HostSurfaceInput): SessionHost {
     abort: async () => { try { await (session as { abort?: () => Promise<void> }).abort?.(); } catch { /* best-effort */ } },
     // SA4E-445 coordinator gate: engine tools have no per-call seam, so the
     // SDK's own active-tool set is shrunk while this tab awaits its children.
-    setCoordinatorGate: createCoordinatorGate(session, allowlist),
+    // SA4E-454 1B-D: at nCtx>16384 the tool array stays immutable and the
+    // tool_call hook enforces the gate instead.
+    setCoordinatorGate: createCoordinatorGate(session, allowlist, input.budget.nCtx, input.coordinatorGateState),
     // SA4E-445 PHẦN 9 (CC4): the fail-open LLM of the compaction digest.
     compactLlm: peer.compactLlm,
     dispose: () => {

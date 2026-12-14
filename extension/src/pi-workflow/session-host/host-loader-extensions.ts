@@ -11,6 +11,8 @@ import { createLoopJudgeExtension } from '../economizer/loop-judge-extension.js'
 import { createManualExtension } from '../economizer/manual-extension.js';
 import { createToolEvidenceExtension } from '../economizer/tool-evidence-extension.js';
 import { createJudgeRunner, safeJudgeRunner } from '../economizer/judge-runner.js';
+import { createToolLockExtension } from './session-tool-lock.js';
+import { createCoordinatorGateExtension } from './coordinator-tool-gate.js';
 import type { HostResourceLoaderParams } from './host-resources.js';
 
 function buildEconomizerExtensions(p: HostResourceLoaderParams): unknown[] {
@@ -66,6 +68,11 @@ export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble
     ...(p.peerExtensionFactories as never[]),
     createSessionEvictionExtension(evictionOpts),
     toolFeedbackExtension(p, memSafeThresholdTokens(evictionOpts)),
+    // SA4E-454 1B-D: at nCtx>16K the lock/gate callbacks only flip these
+    // states and the tool_call hooks enforce them (the tool array stays
+    // immutable). At ≤16K the states stay untouched ⇒ the hooks no-op.
+    ...(p.toolLockState ? [createToolLockExtension(p.toolLockState)] : []),
+    ...(p.coordinatorGateState ? [createCoordinatorGateExtension(p.coordinatorGateState)] : []),
     ...buildEconomizerExtensions(p), ...payloadExtensions(p),
   ];
 }

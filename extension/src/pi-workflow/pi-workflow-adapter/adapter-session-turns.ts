@@ -51,14 +51,12 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     const state = this.store.stateFor(ticketKey);
     this.store.setActiveTicketKey(ticketKey);
     state.currentPhase = phase || state.currentPhase;
-    // SA4E-445 Vòng 6: an EXPLICIT phase makes the host phase-scoped (FULL prompt + context).
-    if (phase) state.phaseScoped = true;
+    if (phase) state.phaseScoped = true; // SA4E-445 Vòng 6: explicit phase ⇒ phase-scoped host
     state.chatHistory = this.store.getHistory() || state.chatHistory;
     await this.runTurn(state, chatInput, ticketKey, undefined, undefined, originTabId, token);
   }
 
-  // SA4E-391 multimodal: optional user-attached images for this turn.
-  // `delegationOnly` = images are for peer_send forwarding only (non-vision model).
+  // SA4E-391 multimodal: `delegationOnly` = images for peer_send forwarding only.
   async invokeChat(chatInput: string, images?: TurnImage[], delegationOnly?: boolean, tabId?: string): Promise<void> {
     const originTabId = tabId || this.store.activeTab || 'CHAT'; // SA4E-391 Bug 1: capture the SUBMITTING tab
     const token = acquireUserTurnToken(originTabId); // Group C: busy from ENQUEUE
@@ -109,8 +107,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       set pendingTurnImages(v: TurnImage[] | undefined) { self.pendingTurnImages = v; },
       get turnCancelReject() { return self.turnCancelReject; },
       set turnCancelReject(v: ((reason: Error) => void) | undefined) { self.turnCancelReject = v; },
-      /** SA4E-454 1D-2: AbortController for 429 cooldown abort on user Stop. */
-      get abortController() { return self.turnAbortController; },
+      get abortController() { return self.turnAbortController; }, // SA4E-454 1D-2: 429 cooldown abort
       set abortController(v: AbortController | undefined) { self.turnAbortController = v; },
       autoDelegatedTabs: this.autoDelegatedTabs,
       streamHandler: this.streamHandler,
@@ -129,9 +126,15 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     originTabId: string = this.store.activeTab || 'CHAT',
     token?: UserTurnToken
   ): Promise<void> {
-    this.turnAbortController ??= new AbortController();
-    const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token, abortSignal: this.turnAbortController.signal };
-    return runTurn(this.turnRunnerCtx(), args);
+    // SA4E-454 review fix: a FRESH AbortController per turn (the old ??= reused
+    // one across turns, so a cancelled turn's signal stayed alive into the next).
+    const turnAbort = this.turnAbortController = new AbortController();
+    const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token, abortSignal: turnAbort.signal };
+    try {
+      return await runTurn(this.turnRunnerCtx(), args);
+    } finally {
+      if (this.turnAbortController === turnAbort) this.turnAbortController = undefined;
+    }
   }
 
   /** Forward live tool activity to the sidebar tool-block UI (./tool-live-events.ts). */
@@ -170,9 +173,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
 
   /**
    * SA4E-334 Option A: route the turn through a real AgentSession. Returns
-   * true when the session handled the turn; any failure returns false and
-   * the caller uses the legacy engine path (SA4E-369: session-first for ALL
-   * providers — the legacy path is the fail-safe fallback).
+   * true when handled; false ⇒ the caller uses the legacy engine fallback.
    */
   protected async trySessionTurn(
     state: PipelineState, chatInput: string, ticketKey: string, role: string,
@@ -188,7 +189,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     return this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true, retry);
   }
 
-  /** SA4E-454 1D-2: also abort the 429 cooldown AbortController, then the parent cancel. */
+  /** SA4E-454 1D-2: abort the 429 cooldown controller, then the parent cancel. */
   cancel(tabId?: string): void {
     this.turnAbortController?.abort();
     this.turnAbortController = undefined;

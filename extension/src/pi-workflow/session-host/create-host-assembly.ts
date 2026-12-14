@@ -11,6 +11,8 @@ import { debugLog } from '../../debug-logger';
 import { DEFAULT_AUTO_CHUNK_CONFIG } from '../../pi-agent/context-budget-auto-split.js';
 import { buildHostCustomTools, buildHostResourceLoader } from './host-resources.js';
 import { tokensOfNames } from './loadout.js';
+import type { ToolLockState } from './session-tool-lock.js';
+import type { CoordinatorGateState } from './coordinator-tool-gate.js';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
 import type { HostParts } from './create-host-context.js';
 import type { HostGate } from './create-host-gate.js';
@@ -30,6 +32,10 @@ export interface HostAssemblyInput {
   effectiveToolSchemaTokens: number;
   /** The model output ceiling (the small-context payload floor). */
   modelMaxTokens: number;
+  /** SA4E-454 1B-D: shared synthesis-lock state (tool_call hook at nCtx>16K). */
+  toolLockState?: ToolLockState;
+  /** SA4E-454 1B-D: shared coordinator-gate state (tool_call hook at nCtx>16K). */
+  coordinatorGateState?: CoordinatorGateState;
 }
 
 /**
@@ -99,6 +105,8 @@ export function buildLoader(input: HostAssemblyInput): unknown {
     // inherits the session's credentials and price table.
     judgeModels: parts.modelRuntime as never,
     judgeModel: parts.model as never,
+    toolLockState: input.toolLockState,
+    coordinatorGateState: input.coordinatorGateState,
   });
 }
 

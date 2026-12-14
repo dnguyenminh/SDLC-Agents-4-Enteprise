@@ -175,7 +175,7 @@ export async function resolveHostGate(parts: HostParts): Promise<HostGate> {
   const ctxFiles = gateContextFiles(parts);
   const skeletonBudget = resolveSkeletonBudget(parts, ctxFiles);
   const sections = await resolveHostSkeletonSections(
-    runtime.skeletonRuntime, opts.workspaceRoot, skeletonBudget, runtime.engineCtx,
+    runtime.skeletonRuntime, opts.workspaceRoot, skeletonBudget, runtime.engineCtx, governance.budget.nCtx,
   );
   const gateFiles = assembledGateFiles(parts, ctxFiles, sections);
   const runtimeStaticCount = await measureAssembly(parts, gateFiles);

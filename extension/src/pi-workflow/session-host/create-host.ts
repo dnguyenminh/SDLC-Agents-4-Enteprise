@@ -25,6 +25,8 @@ import {
 import { EngineSseClient } from '../../pi-agent/engine-sse-client.js';
 import type { PeerSessionWiring } from './peer-approval.js';
 import type { SessionHost, SessionHostOptions } from './types.js';
+import { createToolLockState } from './session-tool-lock.js';
+import { createCoordinatorGateState } from './coordinator-tool-gate.js';
 
 /** The engine SSE client of ONE host (the durable engine run stream). */
 function startHostEngineSse(opts: SessionHostOptions, runId: string | undefined): EngineSseClient | undefined {
@@ -89,14 +91,19 @@ export async function createHost(opts: SessionHostOptions): Promise<SessionHost>
   const gate = await resolveHostGate(parts);
   const peer = wirePeerSession(opts, opts.providerId);
   const input = buildAssemblyInput(parts, gate, peer);
-  const resourceLoader = buildLoader(input);
-  await reloadResourceLoader(opts, resourceLoader);
+  // SA4E-454 1B-D: the allowlist is needed BEFORE the loader so the shared
+  // lock/gate states exist when the tool_call hook extensions are registered.
   const { allowlist, customTools } = activeToolsOf(input, parts);
+  const toolLockState = createToolLockState(allowlist);
+  const coordinatorGateState = createCoordinatorGateState(allowlist);
+  const resourceLoader = buildLoader({ ...input, toolLockState, coordinatorGateState });
+  await reloadResourceLoader(opts, resourceLoader);
   const session = await createAgentSession(input, resourceLoader, customTools, allowlist);
   const sseClient = startHostEngineSse(opts, parts.runtime.engineCtx.pin?.runId);
   return createHostSurface({
     session, getFile: sessionFileAccessor(parts.governance.sessionManager), sseClient,
     enginePin: parts.runtime.engineCtx.pin, opts, allowlist, peer,
     tier: parts.governance.tier, budget: parts.governance.budget,
+    toolLockState, coordinatorGateState,
   });
 }

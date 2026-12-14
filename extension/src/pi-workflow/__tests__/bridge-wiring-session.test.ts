@@ -23,6 +23,16 @@ import {
 } from './bridge-wiring-session-mocks.js';
 import { COORDINATOR_ALLOW_TOOLS } from '../peer/constants.js';
 
+/** Fresh host with a given detected window (clears the cache first). */
+async function makeHost(tabId: string, workspaceRoot: string, nCtxDetected?: number, mcpBridge?: unknown) {
+  clearSessionHostCache();
+  mocks.sessionOpts = undefined;
+  return ensureSessionHost({
+    tabId, workspaceRoot, providerId: 'anthropic', apiKey: 'k', configuredModelId: 'm',
+    nCtxDetected, mcpBridge: mcpBridge === undefined ? undefined : mcpBridge as never,
+  });
+}
+
 describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () => {
   beforeEach(() => {
     clearSessionHostCache();
@@ -34,15 +44,7 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
   // Large window: this suite asserts the BRIDGE WIRING (all concrete tools), not
   // the small-tier MCP restriction (covered by small-tier-code-intel-loadout).
   it('UT-06: customTools carry 2 existing + 4 bridge tools; allowlist includes bridge names', async () => {
-    const host = await ensureSessionHost({
-      tabId: 'tab-s1',
-      workspaceRoot: 'C:/ws/sa4e367-s1',
-      providerId: 'anthropic',
-      apiKey: 'k',
-      configuredModelId: 'm',
-      nCtxDetected: 128000,
-      mcpBridge: new McpBridge(runningManager()),
-    });
+    const host = await makeHost('tab-s1', 'C:/ws/sa4e367-s1', 128000, new McpBridge(runningManager()));
     const opts = sessionOpts();
     const names = (opts.customTools ?? []).map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(['get_workspace_info', 'read_method', ...BRIDGE_TOOL_NAMES]));
@@ -64,16 +66,9 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
   // SA4E-445: engine tools (read/grep/find/ls/code_search/…) are SDK built-ins
   // with no per-call seam — the host shrinks the SDK ACTIVE tool set while the
   // tab awaits its spawned children, then restores the original allowlist.
-  it('SA4E-445: setCoordinatorGate removes DENY_SET from the active set and restores it', async () => {
-    const host = await ensureSessionHost({
-      tabId: 'tab-gate',
-      workspaceRoot: 'C:/ws/sa4e445-gate',
-      providerId: 'anthropic',
-      apiKey: 'k',
-      configuredModelId: 'm',
-      nCtxDetected: 128000,
-      mcpBridge: new McpBridge(runningManager()),
-    });
+  it('SA4E-445: setCoordinatorGate removes DENY_SET from the active set and restores it (nCtx ≤ 16384 ⇒ setActiveToolsByName path)', async () => {
+    // SA4E-454 1B-D: the legacy path is byte-exact at ≤16K.
+    const host = await makeHost('tab-gate', 'C:/ws/sa4e445-gate', 16384, new McpBridge(runningManager()));
     const allowlist = sessionOpts().tools ?? [];
     host.setCoordinatorGate?.(true);
     expect(mocks.session.setActiveToolsByName.mock.calls.at(-1)?.[0]).toEqual(
@@ -84,17 +79,21 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
     host.dispose();
   });
 
+  // SA4E-454 1B-D: at nCtx > 16384 the tool array stays IMMUTABLE — the gate
+  // only flips the shared state; blocking happens at the tool_call hook.
+  it('SA4E-454 1B-D: setCoordinatorGate at nCtx=128000 does NOT touch setActiveToolsByName', async () => {
+    const host = await makeHost('tab-gate-high', 'C:/ws/sa4e454-gate-high', 128000, new McpBridge(runningManager()));
+    mocks.session.setActiveToolsByName.mockClear();
+    host.setCoordinatorGate?.(true);
+    host.setCoordinatorGate?.(false);
+    expect(mocks.session.setActiveToolsByName).not.toHaveBeenCalled();
+    host.dispose();
+  });
+
   // STC: UT-07 — FR-09: bridge entries override prompt metadata to undefined;
   // existing tools keep the converter's hardcoded 'Workspace orientation'.
   it('UT-07: FR-09 — bridge tools have undefined prompt metadata; existing tools untouched', async () => {
-    const host = await ensureSessionHost({
-      tabId: 'tab-s2',
-      workspaceRoot: 'C:/ws/sa4e367-s2',
-      providerId: 'anthropic',
-      apiKey: 'k',
-      configuredModelId: 'm',
-      mcpBridge: new McpBridge(runningManager()),
-    });
+    const host = await makeHost('tab-s2', 'C:/ws/sa4e367-s2', undefined, new McpBridge(runningManager()));
     const custom = sessionOpts().customTools ?? [];
     for (const tool of bridgeToolsIn(custom)) {
       expect(tool.promptSnippet).toBeUndefined();
@@ -110,33 +109,21 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
   // STC: IT-03 — type-guard: real McpBridge → 4 tools; undefined/foreign → none.
   it('IT-03: real McpBridge instance → 4 bridge tools; undefined/foreign value → none (fail-safe)', async () => {
     // Case A — real instance passes the instanceof narrow (OI-03).
-    const hostA = await ensureSessionHost({
-      tabId: 'tab-it3a',
-      workspaceRoot: 'C:/ws/sa4e367-it3a', providerId: 'p', apiKey: 'k',
-      nCtxDetected: 128000,
-      mcpBridge: new McpBridge(runningManager()),
-    });
+    const hostA = await makeHost('tab-it3a', 'C:/ws/sa4e367-it3a', 128000, new McpBridge(runningManager()));
     expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(4);
     hostA.dispose();
 
     // Case B — undefined bridge: session still created, zero bridge entries.
-    clearSessionHostCache();
-    mocks.sessionOpts = undefined;
-    const hostB = await ensureSessionHost({ tabId: 'tab-it3b', workspaceRoot: 'C:/ws/sa4e367-it3b', providerId: 'p', apiKey: 'k', nCtxDetected: 128000 });
+    const hostB = await makeHost('tab-it3b', 'C:/ws/sa4e367-it3b', 128000);
     expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(0);
     // SA4E-369 D4 + SA4E-370 D1 + SA4E-424 + SA4E-445: peer tools auto-register in every
     // tab (incl. worker_findings_recall + peer_wait + context_recall + peer_agents + ask_human [F7])
-  // + get_workspace_info + read_method + read_code_block + sandbox_exec = 15.
+    // + get_workspace_info + read_method + read_code_block + sandbox_exec = 15.
     expect(sessionOpts().customTools).toHaveLength(15); // degraded, never crashed (W-1)
     hostB.dispose();
 
     // Case C — foreign object (not a McpBridge instance): type-guard blocks it.
-    clearSessionHostCache();
-    mocks.sessionOpts = undefined;
-    const hostC = await ensureSessionHost({
-      tabId: 'tab-it3c',
-      workspaceRoot: 'C:/ws/sa4e367-it3c', providerId: 'p', apiKey: 'k', mcpBridge: {},
-    });
+    const hostC = await makeHost('tab-it3c', 'C:/ws/sa4e367-it3c', undefined, {});
     expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(0);
     hostC.dispose();
   });

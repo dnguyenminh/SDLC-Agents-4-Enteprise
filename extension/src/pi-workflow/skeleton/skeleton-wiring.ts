@@ -74,10 +74,12 @@ export async function buildSkeletonSections(
   runtime: SkeletonRuntime,
   workspaceRoot: string,
   staticBudget: number,
-  modulePriorityOrder: readonly string[]
+  modulePriorityOrder: readonly string[],
+  nCtx?: number
 ): Promise<SkeletonSections> {
   try {
-    const sections = await runtime.provider.getSections(workspaceRoot, staticBudget, [...modulePriorityOrder]);
+    // SA4E-454 1D-4a: the REAL nCtx drives the hard skeleton cap.
+    const sections = await runtime.provider.getSections(workspaceRoot, staticBudget, [...modulePriorityOrder], nCtx);
     if (runtime.mapProvider) {
       const { map } = getWorkspaceSections(workspaceRoot, runtime.mapProvider);
       if (map) sections.map = map; // layout-only (EF-2) leaves sections.map unset

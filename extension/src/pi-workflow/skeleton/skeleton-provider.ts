@@ -8,8 +8,6 @@
  * [relativePath, mtimeMs] pairs — unchanged fingerprint serves the cached
  * artifact, build skipped (OI-2). Absent bridge/index degrades (EF-5).
  */
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { logger } from '../../logger.js';
 import { estimateTokenCount } from '../../pi-agent/prompt-compressor.js';
 import { FileScanner } from '../../pi-agent/context-retrieval/file-scanner.js';
@@ -17,7 +15,9 @@ import { FsDirLister } from '../../pi-agent/context-retrieval/file-exclusion-fil
 import { FsContentReader, SymbolOutlineExtractor } from '../../pi-agent/context-retrieval/symbol-outline-extractor.js';
 import { TokenCounter } from '../../pi-agent/context-retrieval/token-counter.js';
 import { renderCorpusWithGlobalBudget, type CorpusFile } from './skeleton-renderer.js';
-import { runFallbackLadder, moduleOf, type FallbackEntry } from './skeleton-fallback.js';
+import { runFallbackLadder, moduleOf, type FallbackEntry, type FallbackOutcome } from './skeleton-fallback.js';
+import { effectiveSkeletonCap } from './skeleton-hard-cap.js';
+import { emitBuiltTo, fingerprintOf, sectionsArtifactOf } from './skeleton-provider-side.js';
 import { SkeletonTruncator } from './skeleton-truncator.js';
 import { isSecretFileName } from './secret-redaction.js';
 import type { SkeletonBuildResult, SkeletonPart, SkeletonSections, IndexedFileInfo } from './skeleton-types.js';
@@ -47,6 +47,8 @@ export interface SkeletonProviderDeps {
 
 interface CacheEntry {
   fingerprint: string;
+  /** SA4E-454 1D-4a: the cap the artifact was built with (nCtx tier). */
+  cap: number;
   artifact: SkeletonSections;
   files: IndexedFileInfo[];
 }
@@ -61,16 +63,18 @@ export class SkeletonProvider {
   }
 
   /** Single entry point consumed by createHost (measure==inject composition). */
-  async getSections(root: string, staticBudget: number, modulePriorityOrder: readonly string[]): Promise<SkeletonSections> {
+  async getSections(
+    root: string, staticBudget: number, modulePriorityOrder: readonly string[], nCtx?: number,
+  ): Promise<SkeletonSections> {
     const started = Date.now();
-    const cap = skeletonCap(staticBudget);
+    const cap = effectiveSkeletonCap(skeletonCap(staticBudget), nCtx); // SA4E-454 1D-4a
     const cached = this.cache.get(root);
-    if (cached && (await this.fingerprint(root, cached.files)) === cached.fingerprint) {
+    if (cached && cached.cap === cap && fingerprintOf(root, cached.files) === cached.fingerprint) {
       return cached.artifact; // OI-2: build skipped — index unchanged
     }
     const { artifact, files } = await this.build(root, staticBudget, cap, modulePriorityOrder);
-    this.cache.set(root, { fingerprint: await this.fingerprint(root, files), artifact, files });
-    this.emitBuilt(root, artifact, staticBudget, started);
+    this.cache.set(root, { fingerprint: fingerprintOf(root, files), cap, artifact, files });
+    emitBuiltTo(this.deps.emit, root, artifact, staticBudget, started);
     return artifact;
   }
 
@@ -79,7 +83,49 @@ export class SkeletonProvider {
     this.cache.delete(root);
   }
 
-  /** Build: walk → corpus → render → fallback → truncate (never throws). */
+  /** Walked source files of the workspace (secret files excluded, SEC-360-01 #2). */
+  private walkSourceFiles(root: string): string[] {
+    return this.scanner
+      .listSourceFiles(root, { maxFiles: SKELETON_MAX_FILES })
+      .map((abs) => toRelative(root, abs))
+      .filter((rel) => !isSecretFileName(rel)); // UT-31
+  }
+
+  /** ONE batched corpus pass split into grammar files + fallback entries. */
+  private async collectCorpus(walked: readonly string[]): Promise<{ grammar: CorpusFile[]; fallback: FallbackEntry[] }> {
+    const byPath = groupCorpusByPath(await this.deps.locator.fetchSymbolCorpus());
+    const grammar: CorpusFile[] = [];
+    const fallback: FallbackEntry[] = [];
+    for (const rel of walked) {
+      const symbols = byPath.get(rel);
+      if (symbols) grammar.push({ filePath: rel, module: moduleOf(rel), symbols });
+      else if (detectLanguage(rel) === null) fallback.push({ relativePath: rel, language: extName(rel) });
+      else grammar.push({ filePath: rel, module: moduleOf(rel), symbols: [] }); // header-only (not yet indexed)
+    }
+    return { grammar, fallback };
+  }
+
+  /** Global-budget render of the grammar corpus. */
+  private renderGrammar(grammar: CorpusFile[], cap: number) {
+    return renderCorpusWithGlobalBudget(grammar, cap, {
+      renderFile: (filePath, symbols, maxTokens) => this.extractor.extractOutline(filePath, symbols as never, maxTokens),
+      measure: estimateTokenCount,
+    });
+  }
+
+  /** Fallback ladder with the remaining budget after the grammar render. */
+  private async runFallback(root: string, fallback: FallbackEntry[], cap: number, measuredSoFar: number): Promise<FallbackOutcome> {
+    let measured = measuredSoFar;
+    return runFallbackLadder(root, fallback, () => cap - measured, (t) => { measured += t; }, {
+      extractSignatures: (files) => this.deps.locator.extractSignatures(files),
+      readHead: (absolute, maxLines) => new FsContentReader().readHead(absolute, maxLines),
+      extractor: this.extractor,
+      measure: estimateTokenCount,
+      emit: this.deps.emit,
+    });
+  }
+
+  /** Build wrapper: walk, then the checked body; NEVER throws (EF-5). */
   private async build(
     root: string,
     staticBudget: number,
@@ -87,60 +133,37 @@ export class SkeletonProvider {
     priority: readonly string[]
   ): Promise<{ artifact: SkeletonSections; files: IndexedFileInfo[] }> {
     try {
-      const walked = this.scanner
-        .listSourceFiles(root, { maxFiles: SKELETON_MAX_FILES })
-        .map((abs) => toRelative(root, abs))
-        .filter((rel) => !isSecretFileName(rel)); // SEC-360-01 #2 (UT-31)
+      const walked = this.walkSourceFiles(root);
       if (walked.length === 0) return { artifact: degraded(), files: [] };
-      // §2.2 step 3 — freshness sweep BEFORE the build: stat → hash → reindex
-      // (checker-internal, retry-once, cooldown). DEGRADED ⇒ no skeleton (EF-3).
-      const report = await this.deps.freshness.sweep(root, walked.map((relativePath) => ({ relativePath })));
-      if (report.status === 'DEGRADED') {
-        logger.warn('PI_SKELETON_INDEX_DEGRADED', { staleFiles: report.staleFiles.length });
-        return { artifact: degraded(), files: walked.map((relativePath) => ({ relativePath })) };
-      }
-      const corpus = await this.deps.locator.fetchSymbolCorpus(); // ONE batched pass
-      const byPath = groupCorpusByPath(corpus);
-      const grammar: CorpusFile[] = [];
-      const fallback: FallbackEntry[] = [];
-      for (const rel of walked) {
-        const symbols = byPath.get(rel);
-        if (symbols) grammar.push({ filePath: rel, module: moduleOf(rel), symbols });
-        else if (detectLanguage(rel) === null) fallback.push({ relativePath: rel, language: extName(rel) });
-        else grammar.push({ filePath: rel, module: moduleOf(rel), symbols: [] }); // header-only (not yet indexed)
-      }
-      sort(grammar, priority);
-      const rendered = renderCorpusWithGlobalBudget(grammar, cap, {
-        renderFile: (filePath, symbols, maxTokens) => this.extractor.extractOutline(filePath, symbols as never, maxTokens),
-        measure: estimateTokenCount,
-      });
-      let measuredSoFar = rendered.tokens;
-      const fallbackOutcome = await runFallbackLadder(root, fallback, () => cap - measuredSoFar, (t) => { measuredSoFar += t; }, {
-        extractSignatures: (files) => this.deps.locator.extractSignatures(files),
-        readHead: (absolute, maxLines) => new FsContentReader().readHead(absolute, maxLines),
-        extractor: this.extractor,
-        measure: estimateTokenCount,
-        emit: this.deps.emit,
-      });
-      const parts = [...rendered.parts, ...fallbackOutcome.parts];
-      const result = this.truncate(parts, cap, priority, staticBudget);
-      return {
-        artifact: {
-          skeleton: {
-            skeletonContent: result.skeletonContent,
-            skeletonTokens: result.skeletonTokens,
-            truncationApplied: result.truncationApplied,
-            fallbackFiles: fallbackOutcome.fallbackFiles,
-            skippedFiles: fallbackOutcome.skippedFiles,
-            gateDecision: result.gateDecision,
-          },
-        },
-        files: walked.map((relativePath) => ({ relativePath })),
-      };
+      return await this.buildChecked(root, walked, staticBudget, cap, priority);
     } catch (err) {
       logger.warn('PI_SKELETON_BUILD_FAILED', { error: (err as Error).message }); // fail-safe (EF-5)
       return { artifact: degraded(), files: [] };
     }
+  }
+
+  /** Build body: freshness sweep → corpus → render → fallback → truncate. */
+  private async buildChecked(
+    root: string,
+    walked: string[],
+    staticBudget: number,
+    cap: number,
+    priority: readonly string[]
+  ): Promise<{ artifact: SkeletonSections; files: IndexedFileInfo[] }> {
+    const files = walked.map((relativePath) => ({ relativePath }));
+    // §2.2 step 3 — freshness sweep BEFORE the build (stat → hash → reindex).
+    // DEGRADED ⇒ no skeleton (EF-3).
+    const report = await this.deps.freshness.sweep(root, files);
+    if (report.status === 'DEGRADED') {
+      logger.warn('PI_SKELETON_INDEX_DEGRADED', { staleFiles: report.staleFiles.length });
+      return { artifact: degraded(), files };
+    }
+    const { grammar, fallback } = await this.collectCorpus(walked);
+    sort(grammar, priority);
+    const rendered = this.renderGrammar(grammar, cap);
+    const fallbackOutcome = await this.runFallback(root, fallback, cap, rendered.tokens);
+    const result = this.truncate([...rendered.parts, ...fallbackOutcome.parts], cap, priority, staticBudget);
+    return { artifact: sectionsArtifactOf(result, fallbackOutcome), files };
   }
 
   /** Module-priority truncation (BR-360-01) — truncator owns REJECT/DEGRADED. */
@@ -157,35 +180,4 @@ export class SkeletonProvider {
     };
   }
 
-  /** Indexed-file list for the fingerprint (derived from the walk during build). */
-
-  /** OI-2 fingerprint: sorted [relativePath, round(mtimeMs)] pairs of files. */
-  private async fingerprint(root: string, files: readonly IndexedFileInfo[]): Promise<string> {
-    const pairs: Array<[string, number]> = [];
-    for (const f of files) {
-      try {
-        const stat = fs.statSync(path.join(root, f.relativePath.replaceAll('/', path.sep)));
-        pairs.push([f.relativePath, Math.round(stat.mtimeMs)]);
-      } catch {
-        pairs.push([f.relativePath, -1]); // vanished since the build
-      }
-    }
-    pairs.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
-    return JSON.stringify(pairs);
-  }
-
-  /** PI_SKELETON_BUILT — counts/decisions only, never code content (TDD §11). */
-  private emitBuilt(root: string, artifact: SkeletonSections, staticBudget: number, started: number): void {
-    this.deps.emit?.('PI_SKELETON_BUILT', {
-      workspaceRoot: root,
-      files: (artifact.skeleton.skeletonContent.match(/^\/\/ /gm) ?? []).length,
-      symbols: (artifact.skeleton.skeletonContent.match(/\n/g) ?? []).length,
-      skeletonTokens: artifact.skeleton.skeletonTokens,
-      staticBudget,
-      fallbackFiles: artifact.skeleton.fallbackFiles,
-      skippedFiles: artifact.skeleton.skippedFiles,
-      gateDecision: artifact.skeleton.gateDecision,
-      durationMs: Date.now() - started,
-    });
-  }
 }

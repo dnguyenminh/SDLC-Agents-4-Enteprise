@@ -146,7 +146,22 @@
   // Resend the LAST user prompt through the REAL send path (the same
   // chat:userMessage postMessage a typed message uses).
   S.retryLastPrompt = function () {
-    var text = (S.lastUserPrompt || "").trim();
+    // SA4E-454 review fix: read the last USER message of the ACTIVE tab from
+    // its own transcript (tab.messages survives a webview reload); the
+    // in-memory S.lastUserPrompt is only the fallback, so a retry on another
+    // tab or after a reload can never resend the wrong tab's prompt.
+    var text = "";
+    var tab = S.getTab ? S.getTab(S.activeTabId) : null;
+    var msgs = (tab && tab.messages) || [];
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var m = msgs[i];
+      if (m && m.role === "user" && typeof m.content === "string" && m.content.trim()) {
+        text = m.content;
+        break;
+      }
+    }
+    if (!text.trim()) text = S.lastUserPrompt || "";
+    text = text.trim();
     if (!text || !S.sendMessage) return false;
     if (S.setInputText) S.setInputText(text);
     S.sendMessage();
