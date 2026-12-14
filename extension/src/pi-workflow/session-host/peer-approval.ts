@@ -10,6 +10,7 @@ import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import type { PeerBus } from '../peer/bus.js';
 import { createPeerApprovalExtension } from '../peer/approval.js';
 import { ensurePeerRuntimeForTab, getPeerTabManager } from '../peer/runtime.js';
+import { getSessionHostGatewayContext, setSessionHostGatewayContext } from '../peer/session-gateway.js';
 import { capabilitiesForModel, mergeCapabilities } from '../peer/model-capabilities.js';
 import { buildPeerTools, type PeerToolDefinition } from '../peer/tools.js';
 import { createNegotiator } from '../peer/negotiator-factory.js';
@@ -106,12 +107,27 @@ function providerContextOf(opts: SessionHostOptions, providerId: string): PeerPr
   };
 }
 
+/**
+ * SA4E-454 m3 Bug #5: tab-aware live-usage sink — a worker host's real
+ * `message_end` usage is emitted on the peer bus as `peer:context` under
+ * the WORKER's own tab id, so the webview gauge of that tab updates live.
+ */
+function liveContextSink(bus: PeerBus): PeerProviderContext['onContextUsage'] {
+  return (tabId, usedTokens, maxTokens) => {
+    const count = Math.max(0, Math.floor(usedTokens));
+    if (count <= 0 || !tabId) return;
+    try {
+      bus.emit('peer:context', { tabId, tokenCount: count, maxTokens: maxTokens && maxTokens > 0 ? maxTokens : 128000 });
+    } catch { /* the gauge must never break the turn */ }
+  };
+}
+
 /** Registers this tab's peer identity + session-creation inputs (I-1). */
 function ensurePeerIdentity(opts: SessionHostOptions, providerId: string): PeerBus {
-  return ensurePeerRuntimeForTab(
-    peerIdentityOf(opts, providerId),
-    providerContextOf(opts, providerId),
-  ).bus;
+  const rt = ensurePeerRuntimeForTab(peerIdentityOf(opts, providerId), providerContextOf(opts, providerId));
+  // SA4E-454 m3 Bug #5: wire the live-usage sink into the captured provider context.
+  if (opts.onContextUsage) setSessionHostGatewayContext({ ...getSessionHostGatewayContext(), onContextUsage: liveContextSink(rt.bus) });
+  return rt.bus;
 }
 
 /** The peer singletons + this tab's registry identity (idempotent, I-1). */

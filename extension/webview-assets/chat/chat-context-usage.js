@@ -79,10 +79,15 @@
     // Update color class
     arcEl.className.baseVal = "arc-progress " + threshold;
 
-    // Tooltip — Kiro-style breakdown
+    // Tooltip — Kiro-style breakdown.
+    // SA4E-454 m3 Bug #5: ALWAYS show the real token numbers alongside the
+    // percentages (live SDK usage is the source of truth, not just a pct).
+    var tokenLine = '<div style="margin-bottom:4px;color:#888">' +
+      tokenCount.toLocaleString() + " / " + maxTokens.toLocaleString() + " tokens</div>";
     if (breakdown) {
       contextTooltip.innerHTML =
         '<div style="font-weight:600;margin-bottom:4px;">Context Usage<span style="float:right">' + pct + '%</span></div>' +
+        tokenLine +
         '<div>Conversation<span style="float:right">' + (breakdown.conversation || 0) + '%</span></div>' +
         '<div>MCP tools<span style="float:right">' + (breakdown.mcpTools || 0) + '%</span></div>' +
         '<div>Steering files<span style="float:right">' + (breakdown.steering || 0) + '%</span></div>';

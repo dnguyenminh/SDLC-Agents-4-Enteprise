@@ -47,8 +47,39 @@ function workingStatusSink(ctx: SessionTurnCtx, tabId: string): (working: boolea
   };
 }
 
+/**
+ * SA4E-454 m3 Bug #5: the REAL `message_end` usage of THIS tab surfaces as a
+ * `tab:contextUpdate` after EVERY assistant step (realtime gauge — the
+ * webview applies the payload to `payload.tabId`, so worker tabs get their
+ * own numbers too).
+ */
+function contextUsageSink(ctx: SessionTurnCtx, tabId: string): (usedTokens: number, maxTokens?: number) => void {
+  return (usedTokens, maxTokens) => {
+    const detected = typeof ctx.getDetectedContextWindow === 'function' ? ctx.getDetectedContextWindow() : undefined;
+    const max = typeof maxTokens === 'number' && maxTokens > 0
+      ? maxTokens
+      : (typeof detected === 'number' && detected > 0 ? detected : 128000);
+    const pct = max > 0 ? Math.min(100, Math.round((usedTokens / max) * 100)) : 0;
+    const threshold = pct >= 95 ? 'full' : pct >= 80 ? 'critical' : pct >= 60 ? 'warning' : 'safe';
+    ctx.onEvent({
+      type: 'tab:contextUpdate',
+      payload: { tabId, tokenCount: usedTokens, maxTokens: max, percentage: pct, threshold },
+    } as ChatExtToWebviewMessage);
+  };
+}
+
 /** The host options of ONE turn (persona + steering + engine pin). */
 export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string): SessionHostOptions & { tabId: string } {
+  return {
+    ...baseHostOptions(ctx, cfg, state, role, tabId),
+    onWorkingStatus: workingStatusSink(ctx, tabId),
+    // SA4E-454 m3 Bug #5: live SDK usage → tab:contextUpdate (realtime).
+    onContextUsage: contextUsageSink(ctx, tabId),
+  };
+}
+
+/** The static host options of ONE turn (provider + persona + engine pin). */
+function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string): SessionHostOptions & { tabId: string } {
   const activeAgent = ctx.activeAgents?.get(tabId);
   return {
     workspaceRoot: ctx.workspaceRoot,
@@ -67,7 +98,6 @@ export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, st
     peerApprovalGate: peerApprovalGateOrUndefined(),
     engineSessionConfig: ctx.engineSessionConfig,
     ...(ctx.engineLifecycle ? ctx.engineLifecycle.buildHostCallbacks(tabId) : {}),
-    onWorkingStatus: workingStatusSink(ctx, tabId),
   };
 }
 

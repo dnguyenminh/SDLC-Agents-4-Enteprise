@@ -69,7 +69,33 @@ function promptTurnOf(input: HostSurfaceInput): SessionHost['promptTurn'] {
     createToolLock(session, allowlist, budget.nCtx, input.toolLockState),
     // SA4E-454 1D-1: Pi SDK auto-retry events → chat:workingStatus.
     opts.onWorkingStatus,
+    // SA4E-454 m3 Bug #5: real message_end usage → live context gauge.
+    opts.onContextUsage,
   );
+}
+
+/**
+ * SA4E-454 m3 Bug #6: manual `/compact` on the live SDK session
+ * (`AgentSession.compact(customInstructions)`), mapped to the small result
+ * shape the chat panel reports (`estimatedTokensAfter` → `tokensAfter`).
+ */
+function compactOf(session: unknown): SessionHost['compact'] {
+  return async (customInstructions?: string) => {
+    const s = session as {
+      compact?: (instructions?: string) => Promise<{
+        summary?: string; tokensBefore?: number; estimatedTokensAfter?: number;
+      }>;
+    };
+    if (typeof s.compact !== 'function') {
+      throw new Error('PI_COMPACT_UNAVAILABLE: the SDK session has no compact()');
+    }
+    const res = await s.compact(customInstructions || undefined);
+    return {
+      summary: res.summary,
+      tokensBefore: res.tokensBefore,
+      tokensAfter: res.estimatedTokensAfter,
+    };
+  };
 }
 
 /**
@@ -93,7 +119,19 @@ async function sessionScopedSetModel(session: unknown, providerId: string | unde
 
 /** Build the surface of ONE session host. */
 export function createHostSurface(input: HostSurfaceInput): SessionHost {
-  const { session, getFile, sseClient, enginePin, opts, allowlist, peer } = input;
+  const { session, opts } = input;
+  return {
+    ...surfaceBaseOf(input),
+    promptTurn: promptTurnOf(input),
+    setModelId: (modelId) => sessionScopedSetModel(session, opts.providerId, modelId),
+    // SA4E-454 m3 Bug #6: /compact on this tab's live session.
+    compact: compactOf(session),
+  };
+}
+
+/** The static part of the host surface (identity, abort, gate, dispose). */
+function surfaceBaseOf(input: HostSurfaceInput): Omit<SessionHost, "promptTurn" | "setModelId" | "compact"> {
+  const { session, getFile, sseClient, enginePin, allowlist, peer } = input;
   return {
     getSessionFile: getFile,
     getEnginePin: () => enginePin,
@@ -110,7 +148,5 @@ export function createHostSurface(input: HostSurfaceInput): SessionHost {
       try { sseClient?.dispose?.(); } catch { /* best-effort */ }
       try { (session as { dispose?: () => void }).dispose?.(); } catch { /* best-effort */ }
     },
-    promptTurn: promptTurnOf(input),
-    setModelId: (modelId) => sessionScopedSetModel(session, opts.providerId, modelId),
   };
 }

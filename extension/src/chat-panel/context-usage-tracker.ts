@@ -20,6 +20,16 @@ interface TabContextUsage {
   conversation: number;
   mcpTools: number;
   steering: number;
+  /**
+   * SA4E-454 m3 Bug #5: the REAL usage reported by the Pi SDK
+   * (`message_end` → `message.usage`) for THIS tab. When present it wins
+   * over the chars/4 estimate for `total` — a worker tab whose webview
+   * history is empty must never report 0 while the LLM really burned
+   * 31,714 tokens.
+   */
+  liveTokens?: number;
+  /** SA4E-454 m3 Bug #5: per-tab real context window (tabs may run different models). */
+  liveMaxTokens?: number;
 }
 
 /** Thresholds for context usage state */
@@ -83,35 +93,42 @@ export class ContextUsageTracker {
   }
 
   /**
+   * SA4E-454 m3 Bug #5: record the REAL usage of one tab from the Pi SDK
+   * (`message.usage` on `message_end`) — source of truth over chars/4.
+   * A zero/degenerate report never wipes a good value.
+   */
+  updateFromLiveUsage(tabId: string, usedTokens: number, maxTokens?: number): void {
+    const usage = this.getOrCreateUsage(tabId);
+    if (usedTokens > 0) usage.liveTokens = Math.floor(usedTokens);
+    if (typeof maxTokens === "number" && maxTokens > 0) usage.liveMaxTokens = Math.floor(maxTokens);
+  }
+
+  /** SA4E-454 m3 Bug #5: the last REAL usage reported for a tab (undefined when none). */
+  getLiveTokens(tabId: string): number | undefined {
+    return this.tabUsage.get(tabId)?.liveTokens;
+  }
+
+  /**
    * Get the current usage payload for a tab.
    */
   getUsagePayload(tabId: string): ContextUsagePayload {
     const usage = this.getOrCreateUsage(tabId);
-    const total = usage.conversation + usage.mcpTools + usage.steering;
-    const percentage = this.maxTokens > 0
-      ? Math.min(100, Math.round((total / this.maxTokens) * 100))
-      : 0;
-
+    // SA4E-454 m3 Bug #5: live SDK usage wins for the total; the per-tab
+    // window wins for the denominator (tabs may run different models).
+    const maxTokens = usage.liveMaxTokens ?? this.maxTokens;
+    const hasLive = typeof usage.liveTokens === "number";
+    const total = hasLive ? usage.liveTokens! : usage.conversation + usage.mcpTools + usage.steering;
+    const conversation = hasLive
+      ? Math.max(0, usage.liveTokens! - usage.mcpTools - usage.steering)
+      : usage.conversation;
+    const percentage = this.pctOf(total, maxTokens);
     return {
       tabId,
-      conversation: {
-        tokens: usage.conversation,
-        percentage: this.pct(usage.conversation),
-      },
-      mcpTools: {
-        tokens: usage.mcpTools,
-        percentage: this.pct(usage.mcpTools),
-      },
-      steering: {
-        tokens: usage.steering,
-        percentage: this.pct(usage.steering),
-      },
-      total: {
-        tokens: total,
-        percentage,
-        threshold: this.getThreshold(percentage),
-      },
-      maxTokens: this.maxTokens,
+      conversation: { tokens: conversation, percentage: this.pctOf(conversation, maxTokens) },
+      mcpTools: { tokens: usage.mcpTools, percentage: this.pctOf(usage.mcpTools, maxTokens) },
+      steering: { tokens: usage.steering, percentage: this.pctOf(usage.steering, maxTokens) },
+      total: { tokens: total, percentage, threshold: this.getThreshold(percentage) },
+      maxTokens,
     };
   }
 
@@ -128,7 +145,11 @@ export class ContextUsageTracker {
   }
 
   private pct(tokens: number): number {
-    return this.maxTokens > 0 ? Math.round((tokens / this.maxTokens) * 100) : 0;
+    return this.pctOf(tokens, this.maxTokens);
+  }
+
+  private pctOf(tokens: number, maxTokens: number): number {
+    return maxTokens > 0 ? Math.min(100, Math.round((tokens / maxTokens) * 100)) : 0;
   }
 
   private getThreshold(percentage: number): ContextThreshold {

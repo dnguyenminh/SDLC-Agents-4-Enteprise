@@ -61,6 +61,21 @@ export function evictSessionHost(workspaceRoot: string, tabId?: string): void {
 }
 
 /**
+ * SA4E-454 m3 Bug #6: read a tab's CACHED host WITHOUT creating one
+ * (the `/compact` command compacts the live session of the open tab only).
+ */
+export async function getSessionHost(workspaceRoot: string, tabId: string): Promise<SessionHost | undefined> {
+  if (!tabId || tabId === 'default') return undefined;
+  const hit = hosts.get(sessionKey(workspaceRoot || '(default)', tabId));
+  if (!hit) return undefined;
+  try {
+    return await hit;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Abort the in-flight turn of a tab's cached host (user cancel / timeout).
  * No-op when the tab has no host yet or the host is idle. Best-effort: never
  * throws — cancel must not surface errors for a turn that already settled.

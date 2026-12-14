@@ -24,20 +24,28 @@ export async function updateContextUsageAfterTurn(deps: ContextUsageDeps): Promi
     if (!engine) return;
     const tabId = deps.getTabId();
     const detectedWindow = syncTurnWindow(deps, engine);
-
     const messages = engine.getChatHistory() || [];
     debugLog(`[ChatPanel] updateContextUsageAfterTurn: ${messages.length} messages, maxTokens=${detectedWindow || "default"}`);
-
-    countTurnTokens(deps, engine, messages, tabId);
-
-    // Send tab:contextUpdate with breakdown
+    countTurnMessages(deps, engine, messages, tabId);
     let payload = deps.getTracker().getUsagePayload(tabId);
     payload = await compactIfThreshold(deps, tabId, messages, payload);
-
     debugLog(`[ChatPanel] context payload: total=${payload.total.tokens}, conv=${payload.conversation.tokens}, mcp=${payload.mcpTools.tokens}, steer=${payload.steering.tokens}`);
     sendContextUpdateMessage(deps.sendToWebview, tabId, payload);
   } catch (err) {
     debugLog(`[ChatPanel] updateContextUsageAfterTurn error (non-fatal): ${(err as Error).message}`);
+  }
+}
+
+/**
+ * SA4E-454 m3 Bug #5: an EMPTY webview history (worker tab / tab switch)
+ * must NOT wipe the REAL live usage — keep the tracker's liveTokens and
+ * only recount when there are messages to count.
+ */
+function countTurnMessages(deps: ContextUsageDeps, engine: PiWorkflowAdapter, messages: any[], tabId: string): void {
+  if (messages.length > 0) {
+    countTurnTokens(deps, engine, messages, tabId);
+  } else {
+    countTurnSteeringOnce(deps, tabId);
   }
 }
 
@@ -68,8 +76,8 @@ function countTurnTokens(deps: ContextUsageDeps, engine: PiWorkflowAdapter, mess
   countTurnSteeringOnce(deps, tabId);
 
   // SA4E-182: Count MCP tool definitions (schema sent to LLM on every request).
-  // These are constant for the session — count once after engine has fetched tools.
-  if (!deps.getFlags().toolDefinitionsCounted) {
+  // These are constant for the session — count once per TAB after engine has fetched tools.
+  if (!deps.getFlags().isToolDefsCounted(tabId)) {
     void engine.listAvailableTools().then((tools: Array<{ name: string; description?: string; inputSchema?: unknown }>) => {
       if (tools.length > 0) { applyToolDefinitionTokens(deps, tabId, tools); }
     }).catch(() => { /* non-fatal */ });
@@ -83,18 +91,19 @@ function applyToolDefinitionTokens(deps: ContextUsageDeps, tabId: string, tools:
   ).join("\n");
   const usage = (deps.getTracker() as any).tabUsage?.get(tabId);
   if (usage) { usage.mcpTools = Math.ceil(toolText.length / 4); }
-  deps.getFlags().toolDefinitionsCounted = true;
+  deps.getFlags().markToolDefsCounted(tabId);
   debugLog(`[ChatPanel] Tool definitions counted: ${tools.length} tools, ~${Math.ceil(toolText.length / 4)} tokens`);
 }
 
 /** Estimate steering tokens on first call — match injectSteering() actual budget. */
 function countTurnSteeringOnce(deps: ContextUsageDeps, tabId: string): void {
   // System prompt base (~3500) + MAX_STEERING_CHARS (4000) = 7500 chars
-  if (!deps.getFlags().steeringCounted) {
+  // SA4E-454 m3 Bug #5: per-tab flag — every tab counts its own steering.
+  if (!deps.getFlags().isSteeringCounted(tabId)) {
     deps.getTracker().updateSteeringTokens(tabId, [
       "x".repeat(7500),
     ]);
-    deps.getFlags().steeringCounted = true;
+    deps.getFlags().markSteeringCounted(tabId);
   }
 }
 

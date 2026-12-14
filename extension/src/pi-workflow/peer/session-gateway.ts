@@ -85,6 +85,11 @@ function applyProviderContext(req: PeerSessionRequest, ctx: PeerProviderContext,
     nCtxDetected: resolvedNCtx,
     providerId: req.providerId || ctx.providerId || req.providerId,
     configuredModelId: req.configuredModelId || ctx.configuredModelId || req.configuredModelId,
+    // SA4E-454 m3 Bug #5: live message_end usage of a WORKER host, reported
+    // under the worker's OWN tab id (the gateway wraps the tab-aware sink).
+    ...(ctx.onContextUsage
+      ? { onContextUsage: (used: number, max?: number) => ctx.onContextUsage!(req.tabId, used, max) }
+      : req.onContextUsage ? { onContextUsage: req.onContextUsage } : {}),
   };
 }
 

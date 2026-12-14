@@ -114,6 +114,8 @@ export interface SessionHostOptions {
   patchApprovalGate?: PatchApprovalGate;
   /** SA4E-454 1D-1: sink for the SDK auto-retry events → `chat:workingStatus`. */
   onWorkingStatus?: (working: boolean, label: string) => void;
+  /** SA4E-454 m3 Bug #5: sink for the REAL `message_end` usage → live context gauge. */
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
 }
 
 /** SA4E-391 multimodal: one image attached to a user turn (pi-ai ImageContent). */
@@ -168,6 +170,8 @@ export interface SessionHost {
   setCoordinatorGate?(closed: boolean): void;
   /** SA4E-454 1D-2: session-scoped model switch (`setModel(..., {persist:false})`, never global). */
   setModelId?(modelId: string): Promise<boolean>;
+  /** SA4E-454 m3 Bug #6: `/compact` — Pi SDK `AgentSession.compact()` on this tab's live session. */
+  compact?(customInstructions?: string): Promise<{ summary?: string; tokensBefore?: number; tokensAfter?: number }>;
   /**
    * SA4E-445 PHẦN 9 (CC4) — the fail-open LLM of this host.
    *

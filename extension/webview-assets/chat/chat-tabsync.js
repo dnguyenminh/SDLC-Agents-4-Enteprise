@@ -80,7 +80,9 @@
     if (tab) {
       tab.tokenCount = payload.tokenCount;
       tab.maxTokens = payload.maxTokens;
-      tab.breakdown = payload.breakdown;
+      // SA4E-454 m3 Bug #5: the REALTIME live-usage payload has no breakdown —
+      // keep the last known breakdown instead of wiping it with undefined.
+      if (payload.breakdown) tab.breakdown = payload.breakdown;
       // SA4E-454 1C: remember the model that produced this window so the
       // Context Notice can be dismissed per (tabId, modelId).
       if (payload.modelId) tab.modelId = payload.modelId;
@@ -90,7 +92,7 @@
     // numbers must never overwrite the icon of the tab the user reads.
     var isActive = !targetTabId || targetTabId === S.activeTabId;
     if (!isActive) return;
-    S.updateContextIcon(payload.tokenCount, payload.maxTokens, payload.breakdown);
+    S.updateContextIcon(payload.tokenCount, payload.maxTokens, tab ? tab.breakdown : payload.breakdown);
     // SA4E-454 1C: drive the UX Context Notice with the REAL maxTokens +
     // the tab/model pair (banner above the input area).
     if (S.updateContextNotice) {

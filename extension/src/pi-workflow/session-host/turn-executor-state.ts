@@ -65,6 +65,8 @@ export interface TurnStateInput {
   setToolsLocked?: (locked: boolean, lockAllTools?: boolean) => void;
   /** SA4E-454 1D-1: Pi SDK auto-retry events → chat:workingStatus sink. */
   onWorkingStatus?: (working: boolean, label: string) => void;
+  /** SA4E-454 m3 Bug #5: REAL message_end usage → live context gauge sink. */
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
 }
 
 /** The pump context of the session host (the evidence key is resolved ONCE). */
@@ -79,6 +81,7 @@ function createPumpContext(input: TurnStateInput): TurnPumpContext {
     budget: input.budget,
     workspaceRoot: input.workspaceRoot,
     ...(input.onWorkingStatus ? { onWorkingStatus: input.onWorkingStatus } : {}),
+    ...(input.onContextUsage ? { onContextUsage: input.onContextUsage } : {}),
   };
 }
 

@@ -24,11 +24,13 @@ export function createSessionPromptTurn(
   strictScratchpad?: boolean, workspaceRoot?: string, tabId?: string,
   setToolsLocked?: (locked: boolean) => void,
   onWorkingStatus?: (working: boolean, label: string) => void,
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void,
 ): SessionHost['promptTurn'] {
   const state = createTurnState({
     session, tier, budget, getFile, turnOrigin, strictScratchpad, workspaceRoot, tabId,
     ...(setToolsLocked ? { setToolsLocked } : {}),
     ...(onWorkingStatus ? { onWorkingStatus } : {}),
+    ...(onContextUsage ? { onContextUsage } : {}),
   });
   // S-03 (SEC-01/C1 L2): single-flight FIFO lock per session host.
   let inFlight: Promise<unknown> = Promise.resolve();
