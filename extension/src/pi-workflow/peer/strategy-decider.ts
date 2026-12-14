@@ -69,7 +69,11 @@ export function shouldAskStrategy(opts: {
   const mode = opts.autoDelegateMode ?? 'auto';
   if (mode === 'off') return false;
   if (mode === 'always') return true;
-  if (opts.nCtx === undefined) return false;
+  // SA4E-454 dogfood: a provider whose nCtx was never probed (undefined) must
+  // NOT kill auto-delegation — run the same deterministic intent gate as the
+  // above-threshold branch. Empty task ⇒ needsDelegationCheck('') === false,
+  // so legacy call-sites without `task` keep the old byte-exact behaviour.
+  if (opts.nCtx === undefined) return needsDelegationCheck(opts.task ?? '');
   if (opts.nCtx <= opts.smallTierThreshold) return true;
   return needsDelegationCheck(opts.task ?? '');
 }

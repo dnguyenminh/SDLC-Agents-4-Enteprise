@@ -75,3 +75,17 @@ describe('SA4E-454 shouldAskStrategy — the autoDelegate modes', () => {
     expect(shouldAskStrategy({ ...LEGACY, nCtx: 8192, autoDelegateMode: 'auto', task: 'chào bạn' })).toBe(true);
   });
 });
+
+describe('SA4E-454 dogfood — nCtx undefined (provider window never probed)', () => {
+  it('auto + a coordination/review task ⇒ ask (the intent gate decides, not the missing window)', () => {
+    const opts = { ...LEGACY, nCtx: undefined, autoDelegateMode: 'auto' as const };
+    expect(shouldAskStrategy({ ...opts, task: 'phối hợp team review workspace và tìm lỗi nhé' })).toBe(true);
+    expect(shouldAskStrategy({ ...opts, task: REVIEW_TASK })).toBe(true);
+  });
+
+  it('auto + a plain Q&A / no task ⇒ still false (byte-exact legacy behaviour)', () => {
+    const opts = { ...LEGACY, nCtx: undefined, autoDelegateMode: 'auto' as const };
+    expect(shouldAskStrategy({ ...opts, task: 'chào bạn' })).toBe(false);
+    expect(shouldAskStrategy({ ...opts })).toBe(false);
+  });
+});

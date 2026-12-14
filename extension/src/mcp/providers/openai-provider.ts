@@ -35,7 +35,10 @@ export class OpenAIProvider extends BaseLlmProvider {
     // SA4E-370: local servers start at 0 (not-yet-detected) — the async probe or
     // the resolver chain (registry → default) supplies the real window, so the
     // 8192 placeholder can no longer be cached as "detected".
-    this.contextWindowTokens = this.isLocalServer() ? 0 : 128000;
+    // SA4E-454 dogfood (cloud OpenAI-compatible, e.g. NVIDIA NIM): the LOCAL
+    // predicate is the HOST (isLocalLlmBase) — NOT isLocalServer() (apiBase !=
+    // DEFAULT, which also matched nvidia/Groq/DeepSeek ⇒ window 0 ⇒ no auto-delegation).
+    this.contextWindowTokens = isLocalLlmBase(this.apiBase) ? 0 : 128000;
   }
 
   /** Resolve the effective model: prefer explicit override, then configured default,
@@ -60,7 +63,8 @@ export class OpenAIProvider extends BaseLlmProvider {
 
   /** Detect context window from /v1/models endpoint (LM Studio / local servers) */
   async detectContextWindow(): Promise<void> {
-    if (!this.isLocalServer()) return; // Cloud providers have known limits
+    // SA4E-454 dogfood: only a LOCAL host is probed (a cloud endpoint has no unauth /models call).
+    if (!isLocalLlmBase(this.apiBase)) return; // Cloud providers have known limits
     const ctx = await detectLocalContextWindow(this.apiBase, this.defaultModel);
     if (ctx !== undefined) { this.contextWindowTokens = ctx; }
   }
