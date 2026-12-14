@@ -104,6 +104,18 @@
       "verification": "tsc 0 · targeted 4 file 28/28 PASS · size-scan 8 file 0 violation · mutation proof 8/8 KILLED byte-exact 0 residue (M5 bi kill boi 3 test P0 moi, M8 boi 2 test tier 48_000 chars; evidence/mutation-proof-m1-dot3.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 192 file, full vitest 828 file / 6412 pass + 6 skip / 0 fail, -Cutoff 2026-12-14T08:00:00; log evidence/tier1-gate-full-dot3.log) · vsix 1.56.0 repo==installed SHA-256 AD767CDD... byte-exact",
       "note": "Khong dung file Milestone 2 (direct-*, report-*, dispatch-*, turn-executor-run.ts, turn-report-sanitize.ts, turn-visible-prompt.ts, sa4e-454-harness-m2-*)"
     },
+    "dot4_dogfood_contextwindow_cloud_fix": {
+      "status": "done",
+      "scope": "4 file code (openai-provider.ts + lifecycle test, strategy-decider.ts + harness-modes test) + bookkeeping rieng",
+      "bug": "Dogfood tren cloud OpenAI-compatible (nvidia https://integrate.api.nvidia.com/v1): isLocalServer() = apiBase !== DEFAULT_API_BASE danh dau moi cloud co base rieng la local => contextWindowTokens=0 + probe /models khong auth => getDetectedContextWindow() undefined => auto-delegation khong chay o cloud 128K+",
+      "delivered": [
+        "openai-provider.ts: constructor + detectContextWindow dung isLocalLlmBase(apiBase) — chi loopback/RFC1918/*.local/LAN la local (0 + probe), cloud FQDN khoi tao 128000; isLocalServer() GIU NGUYEN o health-check/isConfigured/resolveModel (isAvailable van ping GET /models kem Bearer)",
+        "strategy-decider.ts: mode auto voi nCtx undefined -> needsDelegationCheck(task) thay vi false cung (tuong thich legacy: khong task => false)",
+        "test moi: 3 test provider (nvidia base 128000 + khong fetch, localhost van 0+probe, health GET /models Bearer) + 2 test shouldAskStrategy (nCtx undefined + task coordination => true, Q&A => false)"
+      ],
+      "verification": "tsc 0 · targeted 8 suite openai-provider* + strategy-decider* 84/84 PASS · size-scan 4 file 0 violation (openai-provider.ts dung 200 dong) · Canonical Gate FULL GATE_FAIL=0 (full vitest 828 file / 6417 pass + 6 skip / 0 fail, SIZE=0, marker 17/17, fix-marker 38/38, residue 0; log evidence/tier1-gate-full-dot4.log) · vsix 1.56.0 repo==installed byte-exact · VSIX cho Antigravity IDE: extension\\sdlc-agents-4-enterprise-1.56.0.vsix SHA-256 DF291249A35727DC8A2A09806BACCE5FF33300F2D3142646B8FFCE9D3F00AFC8 (9.867.547 B)",
+      "note": "Cung ngay: SA4E-445 da fast-forward len d26520cd (update-ref, vi branch dang checkout o worktree Kiro co WIP); WIP 36 file cua worktree Kiro da backup len branch SA4E-445-wip (c63f3f95), khong mat code"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -135,5 +147,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — bao cao chot Milestone 1+2 (dot 3 da va 2 P0 + 1 P2 cua review, mutation 8/8, Canonical Gate FULL GATE_FAIL=0, HEAD moi tren SA4E-454-m3). Tiep theo: Milestone 3 can user cau hinh provider/key + chon model (Profile C); bump 1.57.0 chi khi user ra lenh release."
+  "next": "DUNG — dot 4 da va loi dogfood (context window undefined tren cloud OpenAI-compatible), gate FULL GATE_FAIL=0. Tiep theo: Milestone 3 can user cau hinh provider/key + chon model (Profile C); bump 1.57.0 chi khi user ra lenh release. (SA4E-445 da merge m3, WIP cua worktree Kiro nam an toan tren SA4E-445-wip)."
 }

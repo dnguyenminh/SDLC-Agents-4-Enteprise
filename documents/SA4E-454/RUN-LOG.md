@@ -184,3 +184,27 @@ Log: `documents/SA4E-454/evidence/tier1-gate-full-dot2.log` (lần chạy đầu
 - Milestone 1+2 chốt: 2 P0 + 1 P2 của review đã vá và có mutation proof; size gate trung thực (1 file fix, 8 file backlog); Canonical Gate FULL `GATE_FAIL=0`.
 - Milestone 3 vẫn blocked bởi user (provider/key + model Profile C).
 
+## 2026-12-14 — Đợt 4/4 (nhánh `SA4E-454-m3`) — dogfood fix: `getDetectedContextWindow()` undefined trên cloud OpenAI-compatible
+
+**Lỗi thật khi dogfood trên `nvidia` (`https://integrate.api.nvidia.com/v1`):** `OpenAIProvider.isLocalServer()` = `apiBase !== DEFAULT_API_BASE` ⇒ MỌI cloud có base URL riêng (NVIDIA NIM, OpenRouter, Groq, DeepSeek…) bị coi là "local" ⇒ constructor gán `contextWindowTokens = 0` và `detectContextWindow()` probe `/v1/models` + `/api/v0/models` không auth ⇒ `ctx.getDetectedContextWindow()` trả `undefined` ⇒ auto-delegation không chạy ở cloud 128K+.
+
+**Vá (4 file, siêu gọn):**
+1. `openai-provider.ts` constructor: `this.isLocalServer() ? 0 : 128000` → `isLocalLlmBase(this.apiBase) ? 0 : 128000` (chỉ loopback/RFC1918/`*.local`/LAN name mới là local ⇒ `0` để probe; cloud FQDN khởi tạo đúng `128000`).
+2. `openai-provider.ts` `detectContextWindow()`: `if (!this.isLocalServer()) return;` → `if (!isLocalLlmBase(this.apiBase)) return;` (không gọi GET `/models` không auth tới cloud endpoint). `isLocalServer()` GIỮ NGUYÊN ở `getHealthCheckUrl()`/`getHealthCheckRequest()`/`isConfigured()`/`resolveModel()` ⇒ `isAvailable()` của cloud OpenAI-compatible vẫn ping `GET /models` kèm Bearer.
+3. `strategy-decider.ts` `shouldAskStrategy` (nhánh `mode === 'auto'`): `if (opts.nCtx === undefined) return false;` → `return needsDelegationCheck(opts.task ?? '')` — phòng thủ khi provider nào chưa probe được `nCtx`; tương thích 100% test cũ không truyền `task` (`needsDelegationCheck('') === false`).
+
+**Test mới (không sửa/hạ test cũ):**
+- `openai-provider.lifecycle.test.ts` +3 test: provider base `https://integrate.api.nvidia.com/v1` có `getContextWindow() === 128000` và `detectContextWindow()` KHÔNG gọi fetch; `http://localhost:1234/v1` vẫn giữ `0` rồi probe `/models`; `isAvailable()` với base cloud vẫn `GET {base}/models` kèm `Authorization: Bearer`.
+- `strategy-decider-harness-modes.test.ts` +2 test: `nCtx: undefined` + `auto` + task "phối hợp team review workspace và tìm lỗi nhé" ⇒ `true`; task Q&A/rỗng ⇒ `false`.
+
+**Kiểm chứng Đợt 4:**
+- `tsc -p extension --noEmit`: **0 lỗi**.
+- Targeted vitest 8 suite (`openai-provider*` + `strategy-decider*` + `delegation-intent-gate`): **84/84 PASS**.
+- size-scan 4 file vừa sửa: **0 violation** (`openai-provider.ts` giữ đúng 200 dòng sau khi thu gọn comment).
+- Canonical Gate FULL (Đợt 4): `pwsh -NoProfile -File scripts/uat/tier1/verify-tier1.ps1 -RepoRoot <repo> -Cutoff "2026-12-14T08:00:00"` — **`GATE_FAIL=0`**: tsc ext/back 0 · full vitest **828 file pass + 1 skip — 6.417 pass + 6 skip / 0 fail** · SIZE **0 violation** · marker 17/17 · fix-marker 38/38 · residue 0 · dead-export 0 · vsix `1.56.0` cài lại, repo≡installed bundle SHA-256 **7ED190ECD2F2224C4704B3B220B209D527206145236453AE670096BCDFB15D56** (22.152.171 B) byte-exact. Log: `evidence/tier1-gate-full-dot4.log`.
+- **VSIX để user cài vào Antigravity IDE:** `C:\Users\ASUS\orca\workspaces\SDLC-Agents-4-Enterprise\SA4E-449\extension\sdlc-agents-4-enterprise-1.56.0.vsix` — 9.867.547 B — **SHA-256 `DF291249A35727DC8A2A09806BACCE5FF33300F2D3142646B8FFCE9D3F00AFC8`**.
+
+### Trạng thái sau Đợt 4
+- 2 commit mới trên `SA4E-454-m3` bằng pathspec (code 4 file; bookkeeping STATUS/RUN-LOG/evidence), KHÔNG `git add -A`, KHÔNG đụng file Milestone 2, version giữ nguyên **1.56.0**, không push/tag/merge/publish.
+- Ngoài ra trong cùng ngày: `SA4E-445` đã fast-forward lên `d26520cd` (đủ SA4E-451/454/m3; thực hiện bằng `update-ref` vì branch đang checkout ở worktree Kiro `C:/projects/kiro/...` có WIP — WIP 36 file của worktree đó đã backup an toàn lên branch `SA4E-445-wip` (`c63f3f95`) + patch tại evidence tạm, không mất code).
+
