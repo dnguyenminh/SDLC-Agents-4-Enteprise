@@ -2,10 +2,10 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot2_m3_done_review_fixes_1B-C_1B-D_1D-4a_1D-4b_mutation_7of7_gate_full_GATE_FAIL_0_version_1.56.0_awaiting_review_m1_m2_before_milestone3",
-  "lastUpdated": "2026-12-14T04:30:00.000Z",
+  "currentPhase": "dot6_done_uat_dogfood_6_ux_runtime_bugs_vated_gate_full_GATE_FAIL_0_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-15T00:00:00.000Z",
   "branch": "SA4E-454-m3",
-  "head": "c3a0f8db",
+  "head": "1bfa6bd1",
   "version": {
     "current": "1.56.0",
     "note": "KHONG bump 1.57.0. 1.56.0 chua release (khong co tag v1.56.0; origin/main van 1.55.22). Spec RFC dong 8: giu nguyen 1.56.0 chua publish cong khai; 1.57.0 la nhan Production SAU Milestone 1-3 + chung nhan da model. Bump version = hanh dong release, chi chay khi user ra lenh.",
@@ -116,6 +116,29 @@
       "verification": "tsc 0 · targeted 8 suite openai-provider* + strategy-decider* 84/84 PASS · size-scan 4 file 0 violation (openai-provider.ts dung 200 dong) · Canonical Gate FULL GATE_FAIL=0 (full vitest 828 file / 6417 pass + 6 skip / 0 fail, SIZE=0, marker 17/17, fix-marker 38/38, residue 0; log evidence/tier1-gate-full-dot4.log) · vsix 1.56.0 repo==installed byte-exact · VSIX cho Antigravity IDE: extension\\sdlc-agents-4-enterprise-1.56.0.vsix SHA-256 DF291249A35727DC8A2A09806BACCE5FF33300F2D3142646B8FFCE9D3F00AFC8 (9.867.547 B)",
       "note": "Cung ngay: SA4E-445 da fast-forward len d26520cd (update-ref, vi branch dang checkout o worktree Kiro co WIP); WIP 36 file cua worktree Kiro da backup len branch SA4E-445-wip (c63f3f95), khong mat code"
     },
+    "dot5_uat_dogfood_partA_bugs_1_4": {
+      "status": "done",
+      "commit": "a18546f2",
+      "scope": "20 file code, pathspec rieng; bookkeeping rieng",
+      "bugs": "UAT dogfood that tren nvidia/nemotron-3-ultra-550b-a55b (ban 4afa4186): #1 zombie turn sau abort, #2 tab switch khong soft-archive, #3 nhan onProgress sai, #4 verifier budget",
+      "delivered": [
+        "delegation-abort-zombies.ts moi: finalizeRounds(ctx, rounds, onProgress) — notice di qua onProgress (khong onPlan, giu hop dong single-call cua auto-delegate-scopes.test.ts)",
+        "worker-budget.ts: hang so verifier 20 tool calls / 240_000 ms (env override cho test)",
+        "test moi: sa4e-454-m3-chat-tabs-soft-archive.test.ts + cac test abort/label/budget"
+      ],
+      "verification": "tsc 0 · size 0 violation · wide vitest 380/380 · Canonical Gate FULL GATE_FAIL=0 (6.431 test pass) · vsix 1.56.0 SHA-256 B929701B632267A1173AD63EF3D648BF0F8B96C6FE50B67A1918B72D4B43F4FA repo==installed byte-exact"
+    },
+    "dot6_uat_dogfood_partB_bugs_5_6": {
+      "status": "done",
+      "scope": "code Part B (xem git show) + bookkeeping rieng (STATUS/RUN-LOG/evidence dot6)",
+      "bugs": "#5 context usage chi cap nhat sau ca turn + worker tab luon 0; #6 lenh /compact bi gui thang cho LLM",
+      "delivered": [
+        "Bug #5: context-usage-tracker per-tab liveTokens/liveMaxTokens + updateFromLiveUsage; turn-context-usage.ts moi (message_end usage that -> onContextUsage sau moi buoc LLM) -> turn-pump-session -> turn-executor* -> types/create-host-surface -> adapter-session-turn-host contextUsageSink phat tab:contextUpdate dung tabId; worker qua session-gateway + types-session + peer-approval liveContextSink -> peer:context -> peer-inbound-bridge; context-compaction khong reset 0 khi history rong co liveTokens; counted-flags per-tab; context-usage.ts tach shared+initial (200 dong); webview tooltip hien dong so that 31,714 / 128,000 tokens; chat-tabsync giu breakdown khi payload realtime khong co",
+        "Bug #6: index.html them section Commands voi /compact; SessionHost.compact? goi Pi SDK AgentSession.compact(); registry.getSessionHost chi doc cache; message-handler/compact-command.ts chan /compact truoc LLM (workingStatus -> host.compact, fallback SessionCompactor, cap nhat tracker + tab:contextUpdate + in block ket qua + tat spinner moi nhanh); message-handler.ts refactor mong (handlers-common/simple/tab-io + user-message) de dat 200 dong/20 SLOC",
+        "3 test suite moi: sa4e-454-m3-context-usage / sa4e-454-m3-live-usage / sa4e-454-m3-webview-bugs"
+      ],
+      "verification": "tsc 0 · size-scan 28 file 0 violation · targeted 11 suite 80/80 PASS · wide peer+session-host+chat-panel 1186/1187 (1 flake da biet peer-worker-loadout, PASS khi chay rieng) · UI Design Gate: 2 file webview da sua deu score 1.0 PASS 0 issue (runId run_1797285106733_ne4kzloi + run_1797285106725_vn65re9t), ca thu muc 32 findings deu o CSS legacy khong dung => 0 finding moi vs baseline HEAD · Canonical Gate FULL GATE_FAIL=0 (targeted 899/899; full vitest 6.453 pass + 6 skip / 0 fail; SIZE 0 tren 233 file; marker 17/17 + 38/38; residue 0; dead 0; fix-real 60/60; log evidence/tier1-gate-full-dot6.log) · vsix 1.56.0 SHA-256 64C5F572589D6972B449035A9282AC971599B6D826B39744507084BEFBFB3C22 (9.869.679 B) repo==installed byte-exact"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -131,7 +154,9 @@
       "4195d206 fix(SA4E-454): Milestone 1 audit fixes",
       "2d2eb4c6 SA4E-454 dot 1 (review DAT)",
       "c3a0f8db SA4E-454 dot 2: review fixes + 1B-C + 1B-D + 1D-4a + 1D-4b (27 file code)",
-      "<bookkeeping> STATUS.json + RUN-LOG.md + evidence/ (code tach rieng bookkeeping)"
+      "a18546f2 SA4E-454 dot 5 (UAT dogfood 4 UX/runtime bugs: zombie abort + soft-archive + onProgress labels + verifier budget)",
+      "3f7d435a SA4E-454 dot 6: Bug #5 live context usage realtime per-tab + Bug #6 /compact command (pathspec, khong git add -A)",
+      "<bookkeeping> STATUS.json + RUN-LOG.md + evidence/ (dot5+dot6, code tach rieng bookkeeping)"
     ],
     "pushed": false,
     "tagged": false,
@@ -147,5 +172,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 4 da va loi dogfood (context window undefined tren cloud OpenAI-compatible), gate FULL GATE_FAIL=0. Tiep theo: Milestone 3 can user cau hinh provider/key + chon model (Profile C); bump 1.57.0 chi khi user ra lenh release. (SA4E-445 da merge m3, WIP cua worktree Kiro nam an toan tren SA4E-445-wip)."
+  "next": "DUNG — ca 6 loi UX/runtime tu UAT dogfood da vá (dot 5: Bug #1-#4, dot 6: Bug #5-#6), Canonical Gate FULL GATE_FAIL=0, VSIX 1.56.0 SHA-256 64C5F572...FB3C22 san sang cai. Dong bo sang repo chinh c:\\projects\\kiro\\SDLC-Agents-4-Enterprise: CHUA (branch SA4E-445 dang o 4afa4186 + stash WIP, chi ff khi user bao). Milestone 3 van blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release."
 }

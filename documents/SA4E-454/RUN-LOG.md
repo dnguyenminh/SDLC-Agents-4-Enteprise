@@ -208,3 +208,49 @@ Log: `documents/SA4E-454/evidence/tier1-gate-full-dot2.log` (lần chạy đầu
 - 2 commit mới trên `SA4E-454-m3` bằng pathspec (code 4 file; bookkeeping STATUS/RUN-LOG/evidence), KHÔNG `git add -A`, KHÔNG đụng file Milestone 2, version giữ nguyên **1.56.0**, không push/tag/merge/publish.
 - Ngoài ra trong cùng ngày: `SA4E-445` đã fast-forward lên `d26520cd` (đủ SA4E-451/454/m3; thực hiện bằng `update-ref` vì branch đang checkout ở worktree Kiro `C:/projects/kiro/...` có WIP — WIP 36 file của worktree đó đã backup an toàn lên branch `SA4E-445-wip` (`c63f3f95`) + patch tại evidence tạm, không mất code).
 
+## 2026-12-15 — Đợt 5 (Phần A, nhánh `SA4E-454-m3`) — vá 4 lỗi UX/runtime từ UAT dogfood thật trên `nvidia/nemotron-3-ultra-550b-a55b` (bản `4afa4186`)
+
+**Bối cảnh:** dogfood thật phát hiện 6 lỗi; đợt 5 vá gọn 4 lỗi đầu (Bug #1–#4), đợt 6 vá 2 lỗi còn lại (Bug #5 context realtime, Bug #6 `/compact`).
+
+**Bug #1 — zombie turn sau abort:** file mới `delegation-abort-zombies.ts` gom `finalizeRounds(ctx, rounds, onProgress)`; notice tổng hợp đi qua `onProgress` (KHÔNG `onPlan` — giữ hợp đồng single-call của `auto-delegate-scopes.test.ts:140,154`).
+**Bug #2 — tab switch không soft-archive:** xử lý trong cùng file mới + test `sa4e-454-m3-chat-tabs-soft-archive.test.ts`.
+**Bug #3 — nhãn onProgress sai (`✅` map cả status block):** notice đi đúng kênh `onProgress`, adapter không map nhãn đó sang status block.
+**Bug #4 — verifier budget:** hằng số ở `worker-budget.ts` (`20` tool calls / `240_000` ms, env override cho test).
+
+**Kiểm chứng Đợt 5:** tsc 0 · size-scan các file đụng 0 violation · wide vitest 380/380 · Canonical Gate FULL `GATE_FAIL=0` (6.431 test pass) · commit code `a18546f2` (20 file, pathspec tường minh, KHÔNG `git add -A`) · VSIX `extension\sdlc-agents-4-enterprise-1.56.0.vsix` SHA-256 `B929701B632267A1173AD63EF3D648BF0F8B96C6FE50B67A1918B72D4B43F4FA` (repo ≡ installed byte-exact) · version giữ nguyên 1.56.0, không push/tag/merge/publish, không đụng file Milestone 2.
+
+## 2026-12-15 — Đợt 6 (Phần B, nhánh `SA4E-454-m3`) — Bug #5 context usage realtime + Bug #6 lệnh `/compact`
+
+**Bug #5 — gauge chỉ cập nhật sau cả turn, worker tab toàn 0:**
+- `context-usage-tracker.ts`: per-tab `liveTokens`/`liveMaxTokens` + `updateFromLiveUsage(tabId, used, max?)` + `getLiveTokens(tabId)`; `getUsagePayload` ưu tiên số thật cho `total`, per-tab window cho mẫu số.
+- Đường truyền realtime: `turn-context-usage.ts` mới (`messageEndLiveTokens` đọc `message.usage` của `message_end` role=assistant: `totalTokens || input+cacheRead+output`; `forwardContextUsage`; `withContextUsage`) → `turn-pump-session.ts` (`onContextUsage` trong `TurnPumpContext`, phát sau MỖI bước LLM với `ctx.budget?.nCtx`) → `turn-guards.ts`/`turn-executor-state.ts`/`turn-executor.ts`/`types.ts`/`create-host-surface.ts` → `adapter-session-turn-host.ts` `contextUsageSink` phát `tab:contextUpdate` đúng `tabId`; worker qua `session-gateway.ts` + `types-session.ts` + `peer-approval.ts` `liveContextSink` → `peer:context` → `peer-inbound-bridge.ts` (đã có sẵn).
+- `context-compaction.ts`: history rỗng (tab:switch/worker) KHÔNG reset về 0 khi tab đã có liveTokens (`countTurnMessages` chỉ recount khi có messages).
+- `counted-flags.ts`: cờ chuyển per-tab (Set theo tabId) — trước là global nên chỉ tab đầu được count steering/tools.
+- `context-usage.ts` tách thành `context-usage-shared.ts` + `context-usage-initial.ts` (giới hạn 200 dòng), public API giữ nguyên qua re-export.
+- Webview: `chat-context-usage.js` tooltip luôn hiển thị dòng số thật `31,714 / 128,000 tokens (25%)` kèm breakdown; `chat-tabsync.js` không ghi đè breakdown bằng undefined ở payload realtime.
+
+**Bug #6 — `/compact` bị gửi thẳng cho LLM:**
+- `index.html`: slash popup thêm section **Commands** đầu với `/compact` (`data-slash="/compact"`).
+- `types.ts` + `create-host-surface.ts`: `SessionHost.compact?(customInstructions?)` gọi Pi SDK `AgentSession.compact()` (`estimatedTokensAfter` → `tokensAfter`); `registry.ts` thêm `getSessionHost(workspaceRoot, tabId)` (chỉ đọc cache, không tạo host).
+- File mới `message-handler/compact-command.ts`: chặn `/compact ...` TRƯỚC khi gửi LLM — workingStatus `🗜️ Đang nén ngữ cảnh…` → `host.compact()` (fallback `SessionCompactor.compact()` trên `engine.getChatHistory()`, báo rõ nếu lịch sử quá ngắn, không crash) → cập nhật tracker + `tab:contextUpdate` realtime + in block kết quả (trước→sau) qua `chat:streamComplete` + tắt spinner ở mọi nhánh (try/finally).
+- `message-handler.ts` refactor mỏng (97 dòng): tách `message-handler/handlers-common.ts` + `handlers-simple.ts` + `handlers-tab-io.ts` + `user-message.ts` (giới hạn 200 dòng/20 SLOC); constructor nhận thêm `getTracker`/`getMaxTokens`, wire từ `chat-panel-provider.ts`.
+
+**Test mới (3 suite mới, không sửa/hạ test cũ):**
+- `sa4e-454-m3-context-usage.test.ts`: message_end usage=31714 → `onContextUsage(31714, 128000)` đúng; fallback input+cacheRead+output; bỏ qua user/tool/zero; `withContextUsage` merge.
+- `sa4e-454-m3-live-usage.test.ts`: tracker live wins + per-tab window + zero không wipe + clearTab; counted flags per-tab; `updateContextUsageAfterTurn` history rỗng giữ 31714 (tab:switch worker không về 0); `/compact` parse + chặn + host compact + gauge + spinner cả nhánh success/lỗi + fallback history ngắn + plain message không bị chặn.
+- `sa4e-454-m3-webview-bugs.test.ts` (jsdom): popup có Commands + `/compact`, chọn chèn badge và `getInputText()` = `/compact`; tooltip hiển thị `31,714 / 128,000 tokens` cả 2 nhánh breakdown/không-breakdown.
+
+**Kiểm chứng Đợt 6:**
+- `tsc -p extension --noEmit`: **0 lỗi**.
+- size-scan 28 file đụng: **0 violation**.
+- Targeted vitest 11 suite mới+liên quan: **80/80 PASS**; wide `src/pi-workflow/peer` + `session-host` + `chat-panel/__tests__`: 1186/1187 pass (1 fail `peer-worker-loadout.test.ts` khi chạy song song tải cao — PASS khi chạy lại riêng, flake đã biết, không do thay đổi).
+- **UI Design Gate** trên `extension/webview-assets/chat`: cả thư mục runId `run_1797285030864_re5rwe6n` score 0.5 với 32 findings ĐỀU ở `chat.css`/`chat-blocks.css`/`export.css` (legacy baseline, không đụng — `git diff HEAD` xác nhận chỉ `index.html` + `chat-context-usage.js` + `chat-tabsync.js` bị sửa); riêng các file đã sửa: `index.html` runId `run_1797285106733_ne4kzloi` **score 1.0 PASS 0 issue**, `chat-context-usage.js` runId `run_1797285106725_vn65re9t` **score 1.0 PASS 0 issue** ⇒ **0 finding mới so với baseline HEAD** (FAIL cả thư mục là design-debt pre-existing, đã justify).
+- Canonical Gate FULL (Đợt 6): `pwsh -NoProfile -File scripts/uat/tier1/verify-tier1.ps1 -RepoRoot <worktree> -Cutoff "2026-12-14T08:00:00"` — **`GATE_FAIL=0`**: TSC_EXT=0 TSC_BACK=0 · targeted 130 file/899 test PASS · full vitest 835 pass+1 skip (836 file), 6.453 pass+6 skip/0 fail (6.459 test) · SIZE 0 violation trên 233 touched file · PACKAGE=0 INSTALL=0 HASH=0 (repo ≡ installed byte-exact) · marker 17/17 + fix-marker 38/38 · residue 0 · dead-export 0 · fix-real 60/60. Log: `evidence/tier1-gate-full-dot6.log`.
+- **VSIX để user cài:** `C:\Users\ASUS\orca\workspaces\SDLC-Agents-4-Enterprise\SA4E-449\extension\sdlc-agents-4-enterprise-1.56.0.vsix` — 9.869.679 B — **SHA-256 `64C5F572589D6972B449035A9282AC971599B6D826B39744507084BEFBFB3C22`** (gate đã cài và xác nhận byte-exact).
+
+### Trạng thái sau Đợt 6 — DỪNG, BÁO CÁO
+- 2 commit mới trên `SA4E-454-m3` bằng pathspec tường minh (code Part B riêng; bookkeeping = STATUS.json + RUN-LOG.md + evidence dot6), KHÔNG `git add -A`, KHÔNG đụng file Milestone 2 (`direct-*`, `report-*`, `dispatch-*`, `turn-executor-run.ts`, `turn-report-sanitize.ts`, `turn-visible-prompt.ts`, `sa4e-454-harness-m2-*`), version giữ nguyên **1.56.0**, không push/tag/merge/publish.
+- File auto-generated KHÔNG commit: `documents/SA4E-445/evidence/tier1/*.log`, `documents/SA4E-445/scorecards/gates-latest.json`, `extension/resources/.sdlc-checksums.json`.
+- Cả 6 lỗi UX/runtime từ UAT dogfood đã vá xong (Đợt 5: Bug #1–#4; Đợt 6: Bug #5–#6), Canonical Gate FULL `GATE_FAIL=0`.
+- Milestone 3 vẫn blocked bởi user (provider/key + model Profile C).
+
