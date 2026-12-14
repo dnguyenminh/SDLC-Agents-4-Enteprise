@@ -253,4 +253,5 @@ Log: `documents/SA4E-454/evidence/tier1-gate-full-dot2.log` (lần chạy đầu
 - File auto-generated KHÔNG commit: `documents/SA4E-445/evidence/tier1/*.log`, `documents/SA4E-445/scorecards/gates-latest.json`, `extension/resources/.sdlc-checksums.json`.
 - Cả 6 lỗi UX/runtime từ UAT dogfood đã vá xong (Đợt 5: Bug #1–#4; Đợt 6: Bug #5–#6), Canonical Gate FULL `GATE_FAIL=0`.
 - Milestone 3 vẫn blocked bởi user (provider/key + model Profile C).
+- **Đồng bộ sang repo chính:** theo lệnh user, `git update-ref refs/heads/SA4E-445 <HEAD SA4E-454-m3>` trên repo `C:\projects\kiro\SDLC-Agents-4-Enterprise` — fast-forward `4afa4186 → 53119d1c` (m3 là descendant trực tiếp, merge-base = 4afa4186). Dùng `update-ref` thay vì checkout vì worktree kiro đang giữ `stash@{0}` WIP 36 file (đã backup trên `SA4E-445-wip` c63f3f95) — working tree không bị đụng.
 

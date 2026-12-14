@@ -172,5 +172,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — ca 6 loi UX/runtime tu UAT dogfood da vá (dot 5: Bug #1-#4, dot 6: Bug #5-#6), Canonical Gate FULL GATE_FAIL=0, VSIX 1.56.0 SHA-256 64C5F572...FB3C22 san sang cai. Dong bo sang repo chinh c:\\projects\\kiro\\SDLC-Agents-4-Enterprise: CHUA (branch SA4E-445 dang o 4afa4186 + stash WIP, chi ff khi user bao). Milestone 3 van blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release."
+  "next": "DUNG — ca 6 loi UX/runtime tu UAT dogfood da vá (dot 5: Bug #1-#4, dot 6: Bug #5-#6), Canonical Gate FULL GATE_FAIL=0, VSIX 1.56.0 SHA-256 64C5F572...FB3C22 san sang cai. Da dong bo sang repo chinh c:\\projects\\kiro\\SDLC-Agents-4-Enterprise bang fast-forward branch SA4E-445 4afa4186 -> HEAD cua SA4E-454-m3 (update-ref, khong dung worktree co WIP/stash). Milestone 3 van blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release."
 }
