@@ -766,3 +766,17 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 **Containment vẫn nguyên:** ngoài repo root / `../` / NUL byte / symlink escape ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi **0** dòng.
 
 **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/` (repro-before · unit-test · build/lint · live AC-9 · README). Test mới: `backend/src/shared/__tests__/sa4e-475-file-access-boundary.test.ts` (AC-1..AC-5) + `backend/src/shared/__tests__/sa4e-475-multi-root-allowlist.test.ts` (multi-root env/file).
+
+---
+
+## Fix SA4E-476 — Extension mirror của workspace allowlist cũng phải đăng ký **workspace folder đang mở** (đã sửa trong branch `SA4E-445`)
+
+**Vấn đề:** SA4E-475 đã sửa nửa **backend** (repo root là required root trong `WorkspaceAllowlist`), nhưng nửa **extension** — `extension/src/services/allowlist-mirror.ts` — mirror chỉ đọc `sdlcAgents.workspace.workspaceRoots` (setting) và `MCP_WORKSPACE_ROOTS` (env). Thư mục workspace **đang mở** (`vscode.workspace.workspaceFolders[*].uri.fsPath`) không bao giờ được đăng ký ⇒ `base_dir` = repo root bị từ chối ngay ở extension (`Base64ProxyService.proxyInput` → `resolveWorkspacePath` → `isRootAllowlisted`), với message `PATH_REJECTED_OUTSIDE_ALLOWLIST: Workspace root '…' is not registered in the allowlist. Configure MCP_WORKSPACE_ROOTS to include this path.` ⇒ **nguyên tắc "repo root luôn được allow" không đối xứng giữa 2 tầng**.
+
+**Sửa (1 file production, đối xứng `mergeRequiredRoots` của backend):**
+- `extension/src/services/allowlist-mirror.ts` — `vscode.workspace.workspaceFolders[*].uri.fsPath` trở thành **REQUIRED root, luôn được đăng ký**; setting + env vẫn là root **bổ sung** (setting trước, env fallback cho phần bổ sung); cache key của `snapshot()` **gồm cả** workspace-folder roots ⇒ mở/đóng folder tự invalidate cache.
+- **Không nới containment:** membership vẫn là exact-key ⇒ root nằm ngoài mọi workspace folder vẫn bị từ chối, message legacy **byte-identical**; realpath parity (OI-WT2) + case-folding win32 giữ nguyên.
+
+**Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-fix.md` + `extension-mirror-live-transcript.md`. Test mới: `extension/src/services/__tests__/allowlist-mirror.workspace-folders.test.ts` (12 test: AC-1..AC-5 + integration trên đúng đường code `Base64ProxyService.proxyInput`).
+
+**Giới hạn (nói rõ):** extension host đang chạy **vẫn phục vụ code cũ** ⇒ live `mem_ingest_file` với `base_dir` = repo root còn bị từ chối; cần `Developer: Reload Window` (1 thao tác của người vận hành) mới nạp `extension/out/**` mới. Backend (SA4E-475) đã live và trả `{"status":"ingested","entries":1,...}`.
