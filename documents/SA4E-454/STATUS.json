@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8_done_5_muc_gate_full_GATE_FAIL_0_HASH_EXIT_0_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-15T13:10:00.000Z",
+  "currentPhase": "dot81_done_muc1_capsfix_muc2_context_label_muc3_subagent_rail_gate_full_GATE_FAIL_0_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-15T15:40:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -160,6 +160,17 @@
       "commits": "code 251c99f993e56057b772e03729040be6a6d44010 + bookkeeping cf59496b1dc006eb5b4d278596fd699031f1a89a; update-ref refs/heads/SA4E-454-m3 cf59496b1dc006eb5b4d278596fd699031f1a89a",
       "note": "Khong bump version 1.56.0, khong push/tag/merge/publish, khong dung file Milestone 2, khong commit file auto-generated, khong git add -A"
     },
+    "dot81_capsfix_context_label_subagent_rail": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh)",
+      "scope": "3 muc: M1 (P1) capsFor trù trùng overhead truoc Profile A 16K + M2 (P0) UX context-usage nhin thay o moi trang thai + M3 thay tab-bar archived bang Left Subagent Rail master-detail — 14 file .ts code/test pathspec + 7 webview file (js/css/html)",
+      "muc1": "worker-findings-recall-entry.ts capsFor: overhead = label+80 (cu la +64), even KHONG tru overhead lan 2 (cong thuc even = max(60, floor((maxChars - (rows-1)*2 - 240)/rows))); test dot81-caps (Profile A 16K 17 entries bodyCap>=150 khong tut ve 13; Profile C 128K full body 0 LLM call)",
+      "muc2": "ChatHtmlBuilder+index.html them #context-usage-label canh arc gauge; chat-core ref + S.fmtCompactTokens; chat-context-usage updateContextIcon cap nhat label '35.1K / 128K (27%)' + class safe/warning/critical/full; chat-tabsync handleContextUpdate: derive conversation = pct-mcp-steering tu breakdown cu khi live khong co breakdown, rail item luon duoc cap nhat ke ca background tab, sidebar nhan tab.breakdown; chat-sidebar re-render popup Context Details live khi mo context-mode; context-compaction isStaleZeroRecount (0 messages + no liveTokens + total 0 => KHONG gui 0 ghi de, chi Clear Chat gui 0)",
+      "muc3": "MAX_TABS=10 chi dem root tabs (isRootTab = !parentTabId && !archived); lastViewedByRoot + click root ve child cuoi; renderTabBar chi root; closeTab archive ca children; goc bo #tab-archived-btn + popover (ChatHtmlBuilder/chat-core/chat-tabs/chat-tabs-ui/chat.css); forward round/isVerifier tu backend (tab-types/spawn-parallel-setup/spawn-async-prepare/webview-tab-manager) vao chat:createTab + persist (chat-tabs/chat-tabsync); subagentStatus pending->running->done/failed/cancelled realtime (chat-peer-ui/chat-tabroute); module moi chat-subagent-rail.js (Rail 220px min180/max260 resize, tu an khi 0 subagent, header Subagents (done/total), pinned ★ Coordinator, 4 pills All/Running/Done/Failed, Round 1 Doers/Round 2 Verifiers/Round N, item status dot + meta token/tools/unread, click switch, collapsed 32px badge); <aside id=subagent-rail> + <div id=subagent-back-bar>; CSS 100% var(--vscode-*) + media 31.25rem; dang ky script ca SCRIPTS lan index.html",
+      "tests": "moi: sa4e-454-dot81-caps (2), sa4e-454-dot81-context-label (4), sa4e-454-dot81-subagent-rail (7) · viet lai theo hanh vi moi: sa4e-454-dot8-tabbar (5 — root-only bar, cap 10 root, lastViewedByRoot, closeTab children, khong con archived btn), sa4e-454-m3-chat-tabs-soft-archive (3 — worker khong capped/khong archived, rail fields) · cap nhat sa4e-454-m3-review-fixes (a) theo isStaleZeroRecount · harness them rail ids + chat-subagent-rail.js/chat-peer-ui.js/chat-sidebar.js",
+      "verification": "tsc 0 · size-scan 14 file 0 violation · targeted 16 file / 95 PASS · design gate run_1797334631975_d5bjaxz8 score 0.5/32 = baseline run_1797320398821_gkfwznr3 (0 finding moi, 0 finding resolved — so bang message key) · Canonical Gate FULL GATE_FAIL=0 (log documents/SA4E-454/evidence/tier1-gate-full-dot81.log) · vsix 1.56.0 + Antigravity deploy byte-exact (xem RUN-LOG)",
+      "note": "Khong bump version 1.56.0, khong push/tag/merge/publish, khong dung file Milestone 2, khong commit file auto-generated (tier1 logs/gates-latest.json/.sdlc-checksums.json), khong git add -A"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -193,5 +204,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 8 (UAT dogfood #2, Muc 1-5 incl. P0 restore Model Picker popup SA4E-390 AC6) tai repo chinh c:\\projects\\kiro\\SDLC-Agents-4-Enterprise, gate FULL dang chay nen (xem dot8_uat_dogfood_2_muc1_5). Version 1.56.0, khong push/tag/merge. Milestone 3 van blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release."
+  "next": "DUNG — dot 8.2 (3 loi Harness P1 Dogfood #3: verifier brief FINDINGS:N khong citation, answer-loop BORDER_CHARS thieu '|:' cho bang Markdown, sanitizer precision example-VN/package-subpath/absence/table-row-split) + dot 8.3 (restore Multi-Provider Settings + fix Chat Model Picker + chuyen provider that). Version 1.56.0, khong push/tag/merge. Milestone 3 van blocked boi user; bump 1.57.0 chi khi user ra lenh release."
 }
