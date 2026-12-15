@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot81_done_muc1_capsfix_muc2_context_label_muc3_subagent_rail_gate_full_GATE_FAIL_0_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-15T15:40:00.000Z",
+  "currentPhase": "dot82_done_3_loi_harness_p1_dogfood3_mutation_4_4_gate_full_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-16T02:30:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -171,6 +171,19 @@
       "verification": "tsc 0 · size-scan 14 file 0 violation · targeted 16 file / 95 PASS · design gate run_1797334631975_d5bjaxz8 score 0.5/32 = baseline run_1797320398821_gkfwznr3 (0 finding moi, 0 finding resolved — so bang message key) · Canonical Gate FULL GATE_FAIL=0 (log documents/SA4E-454/evidence/tier1-gate-full-dot81.log) · vsix 1.56.0 + Antigravity deploy byte-exact (xem RUN-LOG)",
       "note": "Khong bump version 1.56.0, khong push/tag/merge/publish, khong dung file Milestone 2, khong commit file auto-generated (tier1 logs/gates-latest.json/.sdlc-checksums.json), khong git add -A"
     },
+    "dot82_harness_p1_dogfood3_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep commit dot 8.1)",
+      "scope": "3 loi Harness P1 Dogfood #3: M1 verifier brief FINDINGS:N khong citation + M2 answer-loop BORDER_CHARS thieu '|:' + M3 sanitizer precision (VN example/require subpath/absence/table-row split) — 13 file code+test pathspec (+480/-59)",
+      "muc1": "delegation-quote-matched-spec.ts: doer reply chi dung khi isVerifiableReply && hasFileLineCitation; khong citation => fallback quoteMatchedFindingsBrief (verified-findings.json); verifier da xong hop le (spec.verifier && isVerifiableReply, ca FINDINGS: 0 refuted) => undefined, khong Vong 3; chi fallback khi Verifier chet",
+      "muc2": "assistant-repetition-monitor.ts BORDER_CHARS them '|' + ':' — bang Markdown 5/6/8 cot khong con bi answer-loop cat oan (11.459 chars bao cao con song); loop that foo|/abc|/.\\n\\n van trip",
+      "muc3": "3a: EXAMPLE_INTRO_RE + nhu'/chang han/kiểu nhu (khong \\b sau dau), hasExampleListIntro (list backtick cung menh de), hasAbsenceMention (thieu/vang <=36 chars), source-matcher-anchors isExampleSpan dung CHUNG bo rule; 3b: finding-citations bo qua <pkg>/package.json trong require/import; 3c: moi hang TABLE = 1 ScopeBlock rieng o 3 pass (confirmed-scope scopeBlocks + report-sanitize markerBlockEnd + missing-citations handleMissingTableRow) — hang bia chet, hang that song, heading ancestor van ha cap (AC-450-5/6 giu nguyen)",
+      "tests": "moi: sa4e-454-dot82-verifier-brief (5) + sa4e-454-dot82-sanitizer-precision (5) + sa4e-454-dot82-table-separator (4); tach assistant-repetition-monitor-thresholds.test.ts (file giam 235->189 dong); part18 lost-reply test cap nhat theo contract moi (a1815582) — targeted 15 file 101/101 PASS",
+      "verification": "tsc 0 · size-scan 13 file 0 violation · dead-export 0 · Mutation Proof 4/4 KILLED byte-exact restore (evidence/mutation-proof-dot82.log) · full vitest 850 file 6528 pass 0 fail · Canonical Gate FULL GATE_FAIL=0 (evidence/tier1-gate-full-dot82.log) · vsix 1.56.0 SHA-256 9F9B90484E63ED14763151936969C2435745AFA6F6E9D3295FB4A825275D5ED9, bundle 77D57935BD36032D10B82BA47A37D298BFA75B793FDC3AC0FB2D38A609BDDA14 repo==kiro==Antigravity byte-exact (39/39 chat files diff=0)",
+      "followups": "2 regression do fix dot 8.2 — (1) part18 JJ32 lost-reply: test seed workspace + verified findings (a1815582); (2) Y6 followup-g: hasExampleIntro loose 'sample' match sample.test.ts nuot anchor => them EXAMPLE_INTRO_STRICT_RE cho list+anchor pass (87aa191c)",
+      "incident": "session khac lam viec song song cung tree (SA4E-459/475/476) da xoa dot 8.2 chua commit + ghi de out/extension.js (11KB) + node_modules vitest tam mat; da lam lai toan bo edit va commit ngay aa750d28 sau khi test xanh",
+      "note": "Khong bump 1.56.0, khong push/tag/merge, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, khong git add -A"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -204,5 +217,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 8.2 (3 loi Harness P1 Dogfood #3: verifier brief FINDINGS:N khong citation, answer-loop BORDER_CHARS thieu '|:' cho bang Markdown, sanitizer precision example-VN/package-subpath/absence/table-row-split) + dot 8.3 (restore Multi-Provider Settings + fix Chat Model Picker + chuyen provider that). Version 1.56.0, khong push/tag/merge. Milestone 3 van blocked boi user; bump 1.57.0 chi khi user ra lenh release."
+  "next": "DUNG — dot 8.3 (restore Multi-Provider Settings Panel bi revert o c1072210 + fix Multi-Provider Chat Model Picker + chuyen Provider that tren Host + evict SessionHost) theo dac ta user da dua. Version 1.56.0, khong push/tag/merge. Milestone 3 van blocked boi user; bump 1.57.0 chi khi user ra lenh release."
 }
