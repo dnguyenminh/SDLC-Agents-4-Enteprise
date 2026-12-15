@@ -171,6 +171,14 @@
       "Đối chiếu revision khác chỉ bằng git show / git diff (read-only); worktree tạm thì không bao giờ remove.",
       "Chiến lược mới: test pass ⇒ commit ngay, pathspec tường minh."
     ],
+    "recovery": {
+      "status": "dot 8.2 RECOVERED — dot 8.1 nguyên vẹn",
+      "dot82RedoCommit": "aa750d28",
+      "dot82RedoAt": "2026-12-16T02:47:55+07:00",
+      "dot82RedoScope": "13 files / +480 -59 — M1 verifier brief (hasFileLineCitation guard + fallback verified-findings brief + no respawn verifier vòng 3) + M2 BORDER_CHARS thêm '|:' + M3 sanitizer precision (intro ví dụ tiếng Việt, example-list, absence mention, require('pkg/package.json'), mỗi hàng TABLE = 1 ScopeBlock ở cả 3 pass); kèm 3 file test dot82",
+      "dot81Commits": ["b40c9deb", "1d96c120"],
+      "stillLostForever": ["backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts (untracked WIP của phiên khác — không có trong HEAD/index, không có trong stash/dangling/local-history)"]
+    },
     "report": "documents/KB-RAG-PIPELINE/RUN-LOG.md"
   },
   "guardrails": {

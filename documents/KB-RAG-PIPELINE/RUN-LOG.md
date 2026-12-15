@@ -48,6 +48,22 @@ QA sub-agent do SM dispatch đã chạy `git worktree remove --force` trên mộ
 - **Khai báo của QA agent** (session `ses_d85151881ffePTpmfY6BYI2IOn`): xác nhận đã chạy `git worktree remove --force` (2 lần), `git checkout -- backend/`, `git restore --worktree --pathspec-from-file=…`.
 - **Quan sát hiện trường**: `wt-sa4e475-parent\node_modules` và `wt-sa4e475-parent\backend\node_modules` là **Junction** → `C:\projects\kiro\SDLC-Agents-4-Enterprise\{,backend\}node_modules` ⇒ xác nhận cơ chế xoá xuyên junction.
 
+### ✅ Khôi phục dot 8.2 — HOÀN TẤT (commit `aa750d28`, 2026-12-16 02:47:55)
+
+Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn sống** và **commit thành công** (chiến lược "làm lại + commit ngay sau khi test pass"), 13 file / +480 −59:
+
+| Mục | Nội dung | File chính | Test |
+|---|---|---|---|
+| **M1** | Verifier không còn "mù" khi Doer trả `FINDINGS: N` không citation → `hasFileLineCitation` guard + fallback `verified-findings` brief + **không respawn Verifier vòng 3** | `peer/delegation-quote-matched-spec.ts` | `peer/__tests__/sa4e-454-dot82-verifier-brief.test.ts` |
+| **M2** | `BORDER_CHARS` thêm `|:` → bảng Markdown 5/6/8 cột không bị cắt oan, loop vẫn trip | `pi-workflow/assistant-repetition-monitor.ts` | `pi-workflow/__tests__/sa4e-454-dot82-table-separator.test.ts` + `assistant-repetition-monitor-thresholds.test.ts` |
+| **M3** | Sanitizer precision: intro ví dụ tiếng Việt (`như`/`chẳng hạn`) + example-list + absence mention **không** phải citations/anchors · `require('pkg/package.json')` bỏ qua · mỗi hàng TABLE = 1 ScopeBlock riêng ở cả 3 pass | `peer/finding-citations.ts` · `finding-citations-example.ts` · `report-confirmed-scope.ts` · `report-missing-citations-pass.ts` · `report-sanitize.ts` · `source-matcher-anchors.ts` | `peer/__tests__/sa4e-454-dot82-sanitizer-precision.test.ts` |
+
+⇒ **Mất mát dot 8.2 đã được bù đắp đầy đủ** (3/3 mục, có test kèm theo). `dot 8.1` (`b40c9deb` + `1d96c120`) nguyên vẹn từ trước.
+
+**Vẫn mất vĩnh viễn (không khôi phục được):** `backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts` — file **untracked** của phiên khác, không có trong HEAD/index, không có bản sao ở stash/dangling/local-history. Đây là tài liệu kiểm thử timeout của `McpClientManager` — phiên sở hữu cần viết lại từ đầu nếu còn cần.
+
+---
+
 ### Biện pháp đã áp dụng ngay
 1. **Gỡ 3 junction nguy hiểm** (link bị xoá, **target nguyên vẹn**): `wt-sa4e475-parent\node_modules`, `wt-sa4e475-parent\backend\node_modules`, `old-hm6\node_modules`. Dùng `[System.IO.Directory]::Delete(path, false)` (Win32 `RemoveDirectory` không đi theo reparse point) — **không** dùng `git worktree remove` (chính là thủ phạm).
 2. **Cấm lệnh git phá huỷ** cho mọi sub-agent từ giờ: `git stash` (mọi dạng) · `git reset` (mọi dạng) · `git checkout -- .` / `git checkout <sha> -- <path>` trong shared tree · `git restore` (mọi dạng) · `git clean` · `git worktree remove` · `git worktree add` trong shared tree · `git rebase/merge` · `git add -A` · `git commit -a`.
