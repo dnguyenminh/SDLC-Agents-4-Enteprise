@@ -4,10 +4,12 @@
   "workstream": "KB-RAG-PIPELINE",
   "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-459",
   "status": "READY_FOR_EXECUTION",
+  "workstreamStatus": "EXECUTION_BLOCKED_BY_REMEDIATION (SA4E-475 AC-5 FAIL đang sửa; SA4E-476 chờ live AC-1 sau Reload Window)",
   "createdAt": "2026-12-15",
-  "updatedAt": "2026-12-15",
+  "updatedAt": "2026-12-16",
   "coordinator": "SM",
   "implementationPlan": "documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md",
+  "runLog": "documents/KB-RAG-PIPELINE/RUN-LOG.md",
   "evidenceDir": "documents/KB-RAG-PIPELINE/evidence/phase-N/",
   "notes": "Thư mục KHÔNG dùng key Jira (để tránh đụng documents/SA4E-454/ của AI khác). Epic ban đầu được cấp key SA4E-454 nhưng key đã bị burn (xoá trong project next-gen = vĩnh viễn), nội dung migrate nguyên vẹn sang SA4E-459.",
   "children": [
@@ -26,8 +28,12 @@
   ],
   "dbBaseline": {
     "measuredAt": "2026-12-15",
+    "revalidatedAt": "2026-12-16",
     "source": "PostgreSQL sa4e_db (.code-intel/database.json)",
     "knowledge_entries": 34564,
+    "knowledge_entries_after_qa_probes": 34574,
+    "knowledge_entries_current": 34579,
+    "knowledge_entries_note": "34564 baseline (2026-12-15) → 34574 sau probe QA hợp lệ → 34576 sau ingest hợp lệ → 34579 sau các probe bổ sung của QA (đều đã dọn row probe); probe escape row 658693 đã xoá ⇒ KHÔNG mất dữ liệu KB, KHÔNG orphan.",
     "worker_finding": 28562,
     "worker_finding_pct": 82.7,
     "entries_with_vector": 2591,
@@ -55,6 +61,118 @@
     "agentic": "green — điểm mạnh nhất",
     "multimodal": "red — chưa có trong KB"
   },
+  "decisions": {
+    "decidedAt": "2026-12-16",
+    "R8": {
+      "question": "Instance PostgreSQL prod có extension pgvector không?",
+      "answer": "CÓ",
+      "effect": "SA4E-467 chốt HNSW (fallback ivfflat); rủi ro R8 đóng; AC-A.3 cập nhật, AC-A.5/AC-A.6 giữ nguyên."
+    },
+    "R9": {
+      "question": "Có đổi chính sách ẩn WORKER_FINDING (82,7% corpus) không?",
+      "answer": "ĐỒNG Ý",
+      "effect": "SA4E-468 thêm AC-B.10..B.12: cờ tường minh include_worker_findings, mặc định giữ nguyên hành vi cũ, session isolation không nới, phải đo impact (recall/noise/latency p95) trước khi đề xuất bật mặc định."
+    }
+  },
+  "bugs": [
+    {
+      "key": "SA4E-475",
+      "type": "Bug",
+      "priority": "Highest",
+      "title": "mem_ingest_file ghim path boundary vào <repo>/backend thay vì repo root — chặn KB-first document ingest",
+      "rootCause": "getWorkspacePath() = cwd = <repo>/backend (backend/src/config/paths.ts:20-26) được dùng làm file-access boundary ở backend/src/index.ts:45,55 và modules/memory/MemoryModule.ts:78-83; engine code-intel đã dùng đúng repo root qua getEngineWorkspacePath() (paths.ts:40-58).",
+      "fixScope": "Dùng chung repo root cho file-access boundary của KB/memory; KHÔNG đổi config.workspace/dbPath/dataDir (giữ backend/.code-intel/index.db — 34.564 entry).",
+      "owner": "dev-agent",
+      "evidenceDir": "documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/",
+      "commit": "1ec86d35",
+      "qaCommit": "07081545",
+      "qaVerdict": "APPROVED_WITH_FINDINGS — 7 PASS / 1 PARTIAL / 1 FAIL (AC-5)",
+      "status": "In Progress — QA verdict có 2 finding Major (F-1 symlink escape, F-2 test gap win32) ⇒ đang sửa tận gốc tại một choke point duy nhất",
+      "findings": [
+        { "id": "F-1", "severity": "Major", "status": "confirmed — đang sửa", "detail": "Nguyên nhân gốc: primitive dùng chung `resolveWithinWorkspace` (backend/src/shared/path-safety.ts:37-42) chỉ SO CHUỖI (lexical-only), KHÔNG realpath. Có 3 call site dùng chung: legacy-path-gate.ts:47 (nhánh relative — lỗ), multi-worktree-path-resolver.ts:55 (site #2, chưa ai nêu trước), dispatchers/helpers.ts:40 (đường đọc file). 2 nhánh khác ĐÃ gọi symlinkEscape() nên an toàn: legacy-path-gate.ts:58 (absolute), multi-worktree-path-resolver.ts:116 (base_dir). QA tái lập END-TO-END bằng module production thật + SQLite tạm: nội dung ngoài repo ĐÃ được đọc và GHI VÀO KB (row chứa marker OUTSIDE_MARKER) — không phải cosmetic. PRE-EXISTING: `git diff 1ec86d35^ 1ec86d35` KHÔNG đụng 5 file này ⇒ 1ec86d35 chỉ THU HẸP bán kính, không gây/đẩy rộng lỗ hổng. Fix đúng = sửa PRIMITIVE dùng chung (realpath-aware), tái dùng pattern có sẵn `backend/src/engine/indexer/path-safety.ts::resolveContainedPath` (SA4E-223 F-01) — KHÔNG vá một chỗ. Kèm: `symlinkEscape()` (multi-worktree-path-resolver.ts:166-179) phải so realpath(root) vs realpath(candidate) để tránh false positive khi chính root nằm sau junction." },
+        { "id": "F-2", "severity": "Major", "status": "confirmed — đang sửa", "detail": "Test symlink bị `return` sớm trên win32 (sa4e-475-file-access-boundary.test.ts:168-192) ⇒ escape KHÔNG được test trên Windows — đó là lý do F-1 lọt. Cần ma trận 10 case CHẠY ĐƯỢC trên Windows (fs.symlinkSync junction không cần admin): T1 junction escape relative legacy · T2 absolute legacy · T3 base_dir · T4 resolver không base_dir (site #2) · T5 .. traversal · T6 sibling-prefix <repo>-evil · T7 case-insensitive (phải ACCEPT) · T8 NUL byte · T9 root nằm sau junction + file hợp lệ (phải ACCEPT, chống false positive) · T10 end-to-end handleIngestFile assert row không chứa marker ngoài repo. Fixture dựng dưới %TEMP%\\opencode, TUYỆT ĐỐI không copy repo thật." },
+        { "id": "F-3", "severity": "Minor", "status": "open — cần tài liệu hoá", "detail": "find_skill quét <repo>/.code-intel/skills (0 → 62 skills) do boundary đổi." },
+        { "id": "F-4", "severity": "Minor", "status": "closed bởi SA4E-476", "detail": "Mirror extension chưa nhận repo root." },
+        { "id": "F-5", "severity": "Minor", "status": "open", "detail": "AC-6 chưa có assertion tự động." },
+        { "id": "F-6", "severity": "Trivial", "status": "open", "detail": "lint:lines mặc định rỗng." },
+        { "id": "F-7", "severity": "Minor", "status": "open — cần sửa wording", "detail": "Commit message 1ec86d35 + evidence/path-boundary-fix/README.md ghi 'symlink escapes are still rejected' — câu này KHÔNG chính xác cho nhánh legacy-relative. Phải sửa wording hoặc ghi rõ known-gap." },
+        { "id": "F-8", "severity": "Minor", "status": "open — đề xuất ticket riêng", "detail": "8 consumer khác của resolveWithinWorkspace (UtilityModule.ts:77, AgentShieldScanner.ts:50, code-intel-handlers.ts:71,136, code-context.ts:39, api-index-file-events.ts:124, traverse-helpers.ts:90) chưa được probe — nhiều khả năng cùng class lỗ hổng; nên audit + migrate trong cùng pass. Ngoài ra: drive-relative `C:foo` chưa bị chặn, ADS `plan.md::$DATA` được accept, UNC `\\\\?\\` prefix chưa có helper (chỉ có ở extension/src/services/worktree-trust/path-fold.ts)." }
+      ],
+      "smLiveVerification": {
+        "verifiedAt": "2026-12-16",
+        "legacy_absolute_repo_root": "{\"status\":\"ingested\",\"entries\":1}",
+        "legacy_relative_repo_root": "{\"status\":\"ingested\",\"entries\":1}",
+        "outside_repo": "PATH_REJECTED_OUTSIDE_WORKSPACE — chặn đúng, zero side effect",
+        "base_dir_repo_root": "BLOCKED ở tầng extension mirror → đã tách ticket SA4E-476",
+        "dbOrphan": "không — ledger 34564 → 34574 → 34576, probe escape đã xoá, không mất dữ liệu KB"
+      }
+    },
+    {
+      "key": "SA4E-476",
+      "type": "Bug",
+      "priority": "High",
+      "title": "Extension allowlist-mirror không đăng ký workspace root mặc định → base_dir=repo root bị chặn",
+      "rootCause": "extension/src/services/allowlist-mirror.ts:24-27 chỉ đọc setting sdlcAgents.workspace.workspaceRoots hoặc env MCP_WORKSPACE_ROOTS — cả hai rỗng mặc định → mirror rỗng → isRootAllowlisted luôn false → base-dir-resolution.ts:63-74 admit() rơi xuống worktree-trust (chỉ auto-trust worktree liên kết, không trust workspace root).",
+      "fixScope": "Mirror phải LUÔN đăng ký open workspace folder root(s) làm required roots (đối xứng mergeRequiredRoots() của backend); setting/env là roots bổ sung; giữ message byte-identical; containment ngoài workspace vẫn chặn.",
+      "owner": "dev-agent",
+      "evidenceDir": "documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-fix.md",
+      "commit": "e524ff79",
+      "tests": "npm run compile PASS · npm run lint 0 error · targeted 5 file 53/53 PASS · full extension suite 6511 PASS / 6 skipped / 0 fail",
+      "status": "In Progress — code đã commit; live AC-1 (base_dir = repo root → {\"status\":\"ingested\"}) còn chờ Developer: Reload Window vì extension host đang phục vụ code cũ"
+    }
+  ],
+  "qaVerdicts": [
+    {
+      "ticket": "SA4E-475",
+      "commit": "1ec86d35",
+      "reportCommit": "07081545",
+      "report": "documents/SA4E-475/TEST-REPORT.md",
+      "verdict": "APPROVED_WITH_FINDINGS",
+      "acSummary": "7 PASS / 1 PARTIAL / 1 FAIL (AC-5)",
+      "verifiedAt": "2026-12-16"
+    }
+  ],
+  "incident": {
+    "id": "incident-2026-12-16-shared-tree-wipe",
+    "severity": "High",
+    "reportedAt": "2026-12-16",
+    "summary": "QA sub-agent chạy `git worktree remove --force` trên worktree tạm chứa NTFS junction trỏ vào repo dùng chung ⇒ Git xoá xuyên junction ⇒ mất ~8.000 file tracked + node_modules; WIP chưa commit của session SA4E-454 dot 8.2 bị xoá.",
+    "rootCause": "git worktree remove --force + NTFS junction trỏ vào shared tree (git remove_dir_recursively đi theo reparse point)",
+    "accountability": "Lỗi quy trình của SM: dispatch QA agent mà không cấm rõ `git worktree remove` và không kiểm tra worktree tạm có junction trỏ vào repo dùng chung.",
+    "timelineLocal": [
+      "01:42 QA agent tạo worktree tạm wt-sa4e475-parent (detached @ fdb1074d) + wt-sa4e475-fix",
+      "~01:47 git worktree remove --force wt-sa4e475-fix ⇒ xoá xuyên junction",
+      "~01:47 git worktree remove --force wt-sa4e475-parent ⇒ FAIL (dir không rỗng) ⇒ orphan còn lại",
+      "01:48:56-01:49:01 ~3.400 file tracked bị ghi lại",
+      "~01:50 git checkout -- backend/ ⇒ khôi phục 3.305 file từ HEAD (mất thay đổi chưa commit)",
+      "01:50:48-01:50:59 ~3.400 file bị ghi lại lần 2",
+      "~01:53 / 01:56 npm ci ở root rồi backend/ (xoá node_modules) ⇒ khôi phục bằng npx npm@10.9.4 ci",
+      "~01:58 git restore --worktree --pathspec-from-file=… ⇒ khôi phục 3.610 file extension/ từ HEAD ⇒ mất WIP dot 8.2",
+      "02:14-02:22 session SA4E-454 bắt đầu làm lại dot 8.2"
+    ],
+    "damage": {
+      "restored": ["3.305 file tracked backend/", "3.610 file tracked extension/", "node_modules root/backend/extension", "backend/dist", "backend/.code-intel/database.json", "backend/.code-intel/.jwt-secret"],
+      "lostForever": ["backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts (untracked WIP của session khác)", "WIP extension/src/pi-workflow/peer/** + documents/SA4E-445/** + documents/SA4E-190/STATUS.json của SA4E-454 dot 8.2"],
+      "survivors": ["SA4E-454 dot 8.1 (b40c9deb + 1d96c120) — đã commit nên nguyên vẹn", "2 file test đặc tả dot 8.2 (untracked ⇒ không bị xoá): sa4e-454-dot82-verifier-brief.test.ts, sa4e-454-dot82-sanitizer-precision.test.ts", "PostgreSQL sa4e_db — corpus KB nguyên vẹn (34.576 row)"],
+      "secondaryLoss": "backend/.code-intel/index.db (SQLite mirror của code-index) bị mất — engine active là PostgreSQL nên corpus KB không ảnh hưởng; cần reindex."
+    },
+    "forensics": [
+      "Reflog không có reset/checkout/stash nào từ 2 commit của SM (fdb1074d, 1ec86d35) ⇒ 2 commit đó không gây mất dữ liệu; `git checkout -- <path>` / `git restore` không tạo reflog entry nên reflog không phủ nhận được.",
+      "Mtime quét toàn repo: ~8.000 file ghi lại đúng 2 đợt ⇒ chữ ký xoá + khôi phục từ HEAD.",
+      "git fsck --lost-found: 43 dangling commit, không có object nào là dot 8.2 (chưa từng commit).",
+      "stash@{0} = 2026-12-14 20:44 (WIP multi-provider SA4E-445) — không liên quan dot 8.2.",
+      "IDE Local History (Antigravity 22 entry / Kiro stale 12-08) không chứa file pi-workflow/peer ⇒ vô dụng.",
+      "Quan sát hiện trường: wt-sa4e475-parent\\node_modules và \\backend\\node_modules là Junction trỏ vào shared tree ⇒ xác nhận cơ chế xoá xuyên junction.",
+      "Khai báo QA agent (session ses_d85151881ffePTpmfY6BYI2IOn): đã chạy git worktree remove --force (2 lần), git checkout -- backend/, git restore --worktree --pathspec-from-file=…"
+    ],
+    "remediationApplied": [
+      "Gỡ 3 junction nguy hiểm bằng [System.IO.Directory]::Delete(path, false) — link bị xoá, target nguyên vẹn (root node_modules còn 668 entry).",
+      "Cấm lệnh git phá huỷ cho mọi sub-agent (xem guardrails.forbiddenGitCommands).",
+      "Đối chiếu revision khác chỉ bằng git show / git diff (read-only); worktree tạm thì không bao giờ remove.",
+      "Chiến lược mới: test pass ⇒ commit ngay, pathspec tường minh."
+    ],
+    "report": "documents/KB-RAG-PIPELINE/RUN-LOG.md"
+  },
   "guardrails": {
     "noVersionBump": true,
     "currentVersion": "1.56.0",
@@ -63,7 +181,23 @@
     "dbBackupCommand": "npm run db:backup",
     "dbTestStack": "npm run db:test:up / npm run db:test:down",
     "sizeGate": "npm run lint:lines (MAX_LINES=200)",
-    "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466"]
+    "commitImmediatelyAfterTestPass": true,
+    "explicitPathspecOnly": true,
+    "forbiddenGitCommands": [
+      "git stash (mọi dạng)",
+      "git reset (mọi dạng)",
+      "git checkout -- .",
+      "git checkout <sha> -- <path> trong shared tree",
+      "git restore (mọi dạng)",
+      "git clean",
+      "git worktree remove",
+      "git rebase / git merge",
+      "git add -A",
+      "git commit -a"
+    ],
+    "readOnlyGitAllowed": ["git show", "git diff", "git log", "git status", "git fsck", "git worktree list"],
+    "noJunctionIntoSharedTree": "Không tạo junction/symlink trong cây repo; luôn đặt dưới C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\",
+    "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
   },
-  "kbEntries": [658665, 658666, 658661]
+  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702]
 }

@@ -391,7 +391,7 @@ Bên B **đã đúng kiến trúc RAG**. Nhiệm vụ là đưa bên A về cùn
 # Provenance bắt buộc: model, dimensions, backend kind (onnx/hash), cờ `needs_reindex` khi đổi backend.
 # Script migrate/backfill chạy lại được (dry-run + idempotent); thử trên test stack `sa4e-test` trước, không đụng DB prod khi chưa backup.
 
-*AC (rút gọn — full list trong ticket)*: AC-A.1 ≥2.591 dòng hợp lệ + báo cáo · AC-A.2 pending VECTOR_EMBEDDING = 0, lỗi vào dead-letter · AC-A.3 ANN index tồn tại và planner dùng (EXPLAIN) · AC-A.4 p95 latency giảm ≥5× (đo trước/sau, ≥10.000 chunk) · AC-A.5 recall@10 ≥0,95× exact-scan · AC-A.6 lỗi index → fallback + log · AC-A.7 sai dimension/model → skip + log · AC-A.8 idempotent · AC-A.9 parity SQLite+PG · AC-A.10 unit+integration test.
+*AC (rút gọn — full list trong ticket)*: AC-A.1 ≥2.591 dòng hợp lệ + báo cáo · AC-A.2 pending VECTOR_EMBEDDING = 0, lỗi vào dead-letter · AC-A.3 ANN index tồn tại và planner dùng (EXPLAIN) — **R8 ĐÃ CHỐT 2026-12-16: pgvector CÓ sẵn trên instance prod ⇒ HNSW là lựa chọn ưu tiên, ivfflat = fallback** (đo recall@10 vs exact-scan trước khi chốt loại index) · AC-A.4 p95 latency giảm ≥5× (đo trước/sau, ≥10.000 chunk) · AC-A.5 recall@10 ≥0,95× exact-scan · AC-A.6 lỗi index → fallback + log · AC-A.7 sai dimension/model → skip + log · AC-A.8 idempotent · AC-A.9 parity SQLite+PG · AC-A.10 unit+integration test.
 
 *Files*: `backend/src/modules/memory/migrations/*-kb-vector-ann.ts` (DDL index + migration) · `backend/src/modules/memory/vector/vector-migrate.ts` (migrate idempotent) · `backend/src/modules/memory/vector/ann-search.ts` (truy vấn ANN + fallback) · `backend/src/modules/memory/task-queue/vector-drain.ts` (drain 244 task) · `backend/src/modules/memory/vector/__tests__/vector-migrate.test.ts` · `backend/src/modules/memory/__tests__/kb-ann-search.it.test.ts`
 *Modify*: `schema/indexes.ts` · `schema/tables.ts` · `task-queue/code-summary.ts` · `admin/db/kb-embeddings.ts` · `engine/retrieval/snapshot-retrieval.ts` (chỉ nếu dùng chung đường đọc)
@@ -410,7 +410,7 @@ Bên B **đã đúng kiến trúc RAG**. Nhiệm vụ là đưa bên A về cùn
 # Metric CLI/endpoint: pending/failed theo task_type, entries theo type, % corpus searchable, số entry có vector.
 # Drain thử trên test stack `sa4e-test`; nếu đụng DB prod thì `npm run db:backup` trước.
 
-*AC (rút gọn)*: AC-B.1 báo cáo phân loại lỗi trước khi xử lý · AC-B.2 failed → 0 mà *không* xóa dòng để làm xanh · AC-B.3 pending → 0 hoặc dưới ngưỡng SM chốt · AC-B.4 idempotent · AC-B.5 dead-letter + metric · AC-B.6 audit visibility + test không rò session · AC-B.7 metric CLI chạy trên DB thật · AC-B.8 test dedupe/backoff/visibility · AC-B.9 bằng chứng trước/sau.
+*AC (rút gọn)*: AC-B.1 báo cáo phân loại lỗi trước khi xử lý · AC-B.2 failed → 0 mà *không* xóa dòng để làm xanh · AC-B.3 pending → 0 hoặc dưới ngưỡng SM chốt · AC-B.4 idempotent · AC-B.5 dead-letter + metric · AC-B.6 audit visibility + test không rò session · AC-B.7 metric CLI chạy trên DB thật · AC-B.8 test dedupe/backoff/visibility · AC-B.9 bằng chứng trước/sau · **AC-B.10 cờ tường minh `include_worker_findings` — mặc định = hành vi cũ (vẫn ẩn)** · **AC-B.11 session isolation KHÔNG nới — bật cờ không được rò entry của session khác** · **AC-B.12 đo impact (recall / noise / latency p95) trước khi đề xuất bật mặc định** — *R9 ĐÃ CHỐT 2026-12-16: ĐỒNG Ý đổi chính sách theo hướng cờ tường minh, **KHÔNG** đổi mặc định ngay*.
 
 *Files*: `backend/src/modules/memory/task-queue/backlog-drain.ts` · `backend/src/modules/memory/task-queue/dead-letter.ts` · `backend/src/modules/memory/metrics/corpus-metrics.ts` · `backend/src/modules/memory/__tests__/backlog-drain.test.ts`
 *Modify*: `task-queue/code-summary.ts` · `engine/search-filter-sql.ts` (tài liệu hóa chính sách WORKER_FINDING) · `definitions/search.ts` (mô tả + filter) · `admin/db/*` (metric)
@@ -557,7 +557,7 @@ Bên B **đã đúng kiến trúc RAG**. Nhiệm vụ là đưa bên A về cùn
 | Wave | Nội dung | Điều kiện |
 |---|---|---|
 | 0 | Setup: tạo branch `feature/sa4e-459-rag` · chạy baseline `npm run build && npm run test:unit` trong `backend/` (ghi lại số test baseline) · đọc mục 0 + mục 2 · refresh code-index | không |
-| 0' | `SA4E-467` (P0 vector store/ANN) + `SA4E-468` (P0 backlog drain) — **chạy song song**, nền dữ liệu + hiệu năng | Wave 0 xong |
+| 0' | `SA4E-467` (P0 vector store/ANN) + `SA4E-468` (P0 backlog drain) — **chạy song song**, nền dữ liệu + hiệu năng — **R8/R9 đã chốt 2026-12-16 ⇒ wave 0' KHÔNG còn bị chặn bởi câu hỏi mở** | Wave 0 xong |
 | 1 | `SA4E-460` (Phase 1) | Wave 0 xong |
 | 1' | `SA4E-463` (Phase 4) — **chạy song song**, ưu tiên mục 4.1/4.3/4.4/4.6 (đường ingest + vector + audit) | Wave 0 xong |
 | 2 | `SA4E-461` (Phase 2) | Phase 1 xong (cần vector theo chunk) |
@@ -648,8 +648,8 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 | R5 | Knowledge cũ đã ingest chưa chunk | Cần backfill script — tách task, ghi rõ phạm vi dữ liệu bị ảnh hưởng |
 | R6 | Phase 4 là gate nhưng có thể chạy song song | Ưu tiên 4.3/4.4/4.6 ngay sau Phase 1 để không rò dữ liệu |
 | R7 | Chưa có môi trường web để chụp bằng chứng UI | Nếu deliverable là API/MCP thì bằng chứng = request/response thật (không cần UI) |
-| R8 | pgvector extension có sẵn trên instance PostgreSQL prod không? | Kiểm tra `SELECT * FROM pg_available_extensions WHERE name='vector'` trước khi cam kết AC-A.3; nếu không có → HNSW thuần hoặc tách ticket hạ tầng + ghi rõ giới hạn |
-| R9 | 82,7% corpus là WORKER_FINDING bị ẩn — có nên mở ra không? | **Không tự ý mở** — audit + tài liệu hóa trong `SA4E-468`; đề xuất đường truy cập *có chủ đích* (type filter). Cần SM/user phê duyệt trước khi đổi chính sách |
+| R8 | pgvector extension có sẵn trên instance PostgreSQL prod không? | **ĐÃ CHỐT 2026-12-16: CÓ** (pgvector có sẵn) ⇒ `SA4E-467` dùng **HNSW ưu tiên**, ivfflat = fallback; AC-A.3 cập nhật, AC-A.5 / AC-A.6 giữ nguyên. Rủi ro **đóng** |
+| R9 | 82,7% corpus là WORKER_FINDING bị ẩn — có nên mở ra không? | **ĐÃ CHỐT 2026-12-16: ĐỒNG Ý** đổi chính sách theo hướng **cờ tường minh `include_worker_findings`** — **mặc định giữ nguyên hành vi cũ**, session isolation **không** nới, phải đo impact (recall / noise / latency p95) trước khi đề xuất bật mặc định ⇒ `SA4E-468` AC-B.10..B.12. Rủi ro **đóng** |
 | R10 | Cross-encoder MiniLM đa ngôn ngữ có sẵn trong cache môi trường không? | Nếu không → chọn model ONNX tương thích + cache sẵn trong repo/CI artifact; test phải chạy offline (AC-C.8) |
 | R11 | Thứ tự giữa `SA4E-467` (ANN) và `SA4E-460` (chunk) | `SA4E-467` cần vector theo chunk để index đúng đơn vị; phần migrate cấp *entry* có thể chạy trước. Quyết định: Wave 0' chạy song song, hợp nhất tại Wave 2 |
 | R12 | `rag-grader-nodes.ts` đặt ở extension hay backend? | Theo F7 TDD là phía extension (chat subgraph). Phải đọc `documents/F7-langgraph-pipeline/TDD.md:106` + `documents/SA4E-125/Langgraph-Module-Reference.md:225` trước khi tạo file — *chọn 1 vị trí, không tạo cả hai* |
@@ -763,7 +763,7 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 
 **Không đổi:** `config.workspace`, `dbPath`, `dataDir` (⇒ `backend/.code-intel/index.db` + Postgres `sa4e_db` giữ nguyên corpus).
 
-**Containment vẫn nguyên:** ngoài repo root / `../` / NUL byte / symlink escape ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi **0** dòng.
+**Containment (cập nhật sau QA 2026-12-16):** ngoài repo root / `../` / NUL byte ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi **0** dòng. ⚠️ **symlink/junction escape ở nhánh legacy-relative CHƯA bị chặn** (F-1 **Major** — xem mục "Verdict QA" bên dưới); đang sửa tận gốc tại **một choke point duy nhất** cho cả 3 nhánh (absolute / `base_dir` / legacy-relative).
 
 **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/` (repro-before · unit-test · build/lint · live AC-9 · README). Test mới: `backend/src/shared/__tests__/sa4e-475-file-access-boundary.test.ts` (AC-1..AC-5) + `backend/src/shared/__tests__/sa4e-475-multi-root-allowlist.test.ts` (multi-root env/file).
 
@@ -780,3 +780,49 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-fix.md` + `extension-mirror-live-transcript.md`. Test mới: `extension/src/services/__tests__/allowlist-mirror.workspace-folders.test.ts` (12 test: AC-1..AC-5 + integration trên đúng đường code `Base64ProxyService.proxyInput`).
 
 **Giới hạn (nói rõ):** extension host đang chạy **vẫn phục vụ code cũ** ⇒ live `mem_ingest_file` với `base_dir` = repo root còn bị từ chối; cần `Developer: Reload Window` (1 thao tác của người vận hành) mới nạp `extension/out/**` mới. Backend (SA4E-475) đã live và trả `{"status":"ingested","entries":1,...}`.
+
+---
+
+## Verdict QA độc lập — `SA4E-475` (2026-12-16, commit `07081545`)
+
+**Nguồn:** `documents/SA4E-475/TEST-REPORT.md` (QA agent chạy độc lập, 574 dòng) — không phải tự đánh giá của DEV.
+
+**Kết luận: `APPROVED_WITH_FINDINGS`** — 7 PASS · 1 PARTIAL · **1 FAIL**.
+
+| AC | Kết quả | Ghi chú |
+|---|---|---|
+| AC-1 absolute path trong repo root | ✅ PASS | `{"status":"ingested","entries":1}` |
+| AC-2 `base_dir` = repo root (backend) | ✅ PASS | tầng extension còn lỗi → `SA4E-476` |
+| AC-3 legacy relative → repo root | ✅ PASS | nội dung DB là monorepo root, không phải backend |
+| AC-4 ngoài repo root | ✅ PASS | `PATH_REJECTED_OUTSIDE_ALLOWLIST`, **0 row** |
+| **AC-5 traversal / NUL / symlink** | ❌ **FAIL** | **F-1 Major** — symlink/junction escape ở nhánh legacy-relative **được ingest** (row 658693 chứa nội dung file ngoài repo) |
+| AC-6 `workspace/dbPath/dataDir` | ✅ PASS | không đổi |
+| AC-7 unit test cover AC-1..5 | ⚠️ PARTIAL | **F-2 Major** — symlink bị `skip` trên win32, thiếu case leak |
+| AC-8 build/test/lint/size | ⚠️ PASS* | 1 fail = flake perf có sẵn, **không** do thay đổi |
+| AC-9 live proof | ✅ PASS | absolute + relative OK, ngoài root bị chặn |
+
+**Findings cần xử lý:**
+- **F-1 (Major)** — `backend/src/shared/legacy-path-gate.ts:44-52` không gọi `symlinkEscape()`; `backend/src/shared/path-safety.ts:37-42` chỉ so chuỗi ⇒ junction/symlink trỏ ra ngoài repo **không** bị chặn. Lỗ hổng **có sẵn** (commit `1ec86d35` chỉ **thu hẹp** bán kính), nhưng nằm trong AC-5 ⇒ phải sửa tận gốc: **một choke point real-path containment cho cả 3 nhánh**.
+- **F-2 (Major)** — test escape phải **chạy được trên Windows** (junction tạo dưới `%TEMP%\opencode`, không tạo junction trong repo).
+- **F-3 (Minor)** — `find_skill` giờ quét `<repo>/.code-intel/skills` (0 → 62 skills) do boundary đổi ⇒ cần tài liệu hoá.
+- **F-4 (Minor)** — mirror extension chưa nhận repo root ⇒ `SA4E-476` (đã fix ở `e524ff79`, chờ live AC-1 sau Reload Window).
+- **F-5/F-6** — AC-6 chưa có assertion tự động; `lint:lines` mặc định rỗng.
+
+**Ledger DB (PostgreSQL `sa4e_db.knowledge_entries`):** 34.564 (baseline) → 34.574 (QA probes hợp lệ) → **34.574 sau toàn bộ probe từ chối (0 side effect)** → 34.576 (ingest hợp lệ) → 34.577 (probe escape) → **34.576 (đã xoá row probe 658693)** ⇒ **không mất dữ liệu KB, không orphan**.
+
+**Không xác minh được (nói rõ):** live AC-9 qua wrapper 9183 ở cuối review (backend của extension mất listening socket) · hành vi "before" live của parent commit · fix `SA4E-476` · hành vi POSIX/macOS · multi-root concurrency · soak test.
+
+---
+
+## ⚠️ SỰ CỐ 2026-12-16 — Mất WIP trong shared tree (bài học bắt buộc cho AI sau)
+
+Chi tiết đầy đủ: **`documents/KB-RAG-PIPELINE/RUN-LOG.md`**.
+
+**Tóm tắt:** QA sub-agent chạy `git worktree remove --force` trên worktree tạm chứa **NTFS junction trỏ vào repo dùng chung** ⇒ Git xoá xuyên junction ⇒ mất ~8.000 file tracked + `node_modules`; WIP chưa commit của session `SA4E-454 dot 8.2` bị xoá (untracked file không khôi phục được; dot 8.1 đã commit nên nguyên vẹn).
+
+**Quy tắc bắt buộc cho mọi agent làm việc trong repo này:**
+1. **Cấm tuyệt đối:** `git stash` (mọi dạng) · `git reset` (mọi dạng) · `git checkout -- .` · `git checkout <sha> -- <path>` trong shared tree · `git restore` (mọi dạng) · `git clean` · `git worktree remove` · `git rebase/merge` · `git add -A` · `git commit -a`.
+2. **Đối chiếu revision khác** chỉ bằng `git show` / `git diff` (read-only). Cần cây riêng → `git worktree add --detach` vào `%TEMP%\opencode\<unique>`, **không bao giờ remove**, và phải bảo đảm **không junction** nào trỏ vào repo dùng chung.
+3. **Không tạo junction/symlink trong cây repo** — luôn đặt dưới `%TEMP%\opencode\`.
+4. **Commit ngay sau khi test pass** (không gom lại), pathspec tường minh.
+5. **`git worktree remove` là lệnh NGUY HIỂM trong shared tree** — không dùng để "dọn tạm"; dùng `[System.IO.Directory]::Delete(path, false)` cho junction thay thế.
