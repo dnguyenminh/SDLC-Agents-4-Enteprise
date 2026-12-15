@@ -49,8 +49,11 @@ function handleMissingTableRow(lines: readonly string[], out: string[], i: numbe
     return 1;
   }
   out[i] = `${out[i]} ${missingFileNote(missing)}`;
-  const start = blockStart(lines, i);
-  return downgradeBlock(out, start, blockEnd(lines, start), missing[0]) + downgradeAncestors(lines, out, start, missing[0]);
+  // SA4E-454 dot 8.2 Muc 3c: a TABLE row's downgrade NEVER crosses rows —
+  // the blank-line block of blockStart/blockEnd spans the whole table, which
+  // downgraded the REAL finding on the NEXT row (F-29's fake took F-35 down).
+  // The row itself is the block; ancestors (the verdict heading) still fall.
+  return downgradeBlock(out, i, i + 1, missing[0]) + downgradeAncestors(lines, out, i, missing[0]);
 }
 
 /** SA4E-445 X4: handle a fabricated/mixed TABLE row citing a missing file. */

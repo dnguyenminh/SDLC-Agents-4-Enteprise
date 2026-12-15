@@ -21,6 +21,9 @@ const HEADING_RE = /^(#{1,6})\s/;
 /** A horizontal rule (a block separator inside a scope). */
 const RULE_RE = /^\s*(?:---+|\*\*\*+|___+)/;
 
+/** A markdown table separator row (`|---|---|`). */
+const TABLE_SEP_RE = /^\|[\s:|-]+\|$/;
+
 /** One block inside a confirmed scope. */
 export interface ScopeBlock {
   /** The first line of the block (inclusive). */
@@ -56,14 +59,47 @@ function scopeEnd(lines: readonly string[], from: number, level: number): number
   return lines.length;
 }
 
+/**
+ * SA4E-454 dot 8.2 Muc 3c: a table DATA row (after a separator) closes the
+ * current block and becomes ONE single-row block — cross-row infection cut.
+ * Returns the new scan state, or null when the line is not a data row.
+ */
+function pushTableRowSplit(
+  out: ScopeBlock[], i: number, start: number, afterSep: boolean,
+): number | null {
+  if (!afterSep) return null;
+  out.push({ start, end: i });
+  out.push({ start: i, end: i + 1 });
+  return i + 1;
+}
+
+/** SA4E-454 dot 8.2 Muc 3c: one NON-boundary line of a scope scan (table logic). */
+function advanceProseLine(
+  out: ScopeBlock[], line: string, i: number, start: number, afterSep: boolean,
+): { start: number; afterTableSep: boolean } {
+  if (TABLE_SEP_RE.test(line)) return { start, afterTableSep: true };
+  if (line.startsWith('|')) {
+    const next = pushTableRowSplit(out, i, start, afterSep);
+    if (next !== null) return { start: next, afterTableSep: true };
+  }
+  return { start, afterTableSep: false };
+}
+
 /** The blocks of a scope (split at the rules and at the deeper headings). */
 function scopeBlocks(lines: readonly string[], from: number, to: number, level: number): ScopeBlock[] {
   const out: ScopeBlock[] = [];
   let start = from;
+  let afterTableSep = false;
   for (let i = from; i < to; i++) {
     const isRule = RULE_RE.test(lines[i]!);
     const deeper = headingLevel(lines[i]!) > level;
-    if (!isRule && !deeper) continue;
+    if (!isRule && !deeper) {
+      const st = advanceProseLine(out, lines[i]!.trim(), i, start, afterTableSep);
+      start = st.start;
+      afterTableSep = st.afterTableSep;
+      continue;
+    }
+    afterTableSep = false;
     out.push({ start, end: i });
     start = isRule ? i + 1 : i;
   }

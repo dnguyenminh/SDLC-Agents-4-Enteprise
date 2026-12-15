@@ -21,7 +21,21 @@
 
 /** Intro phrases that mark the next backticked token as an illustrative example. */
 export const EXAMPLE_INTRO_RE =
-  /(?:e\.g\.?|i\.e\.?|for\s+example|such\s+as|example|sample|ví\s+dụ|\bvd\b|\bsay\b|\blike\b|\bsuppose\b)/i;
+  /(?:e\.g\.?|i\.e\.?|for\s+example|such\s+as|example|sample|ví\s+dụ|\bvd\b|\bsay\b|\blike\b|\bsuppose\b|(?:^|[\s(,;:])(?:như|chẳng\s+hạn|kiểu\s+như)(?=[\s:'"`]))/i;
+
+/** A run of backticked tokens separated ONLY by list separators (dot 8.2 Muc 3a). */
+const EXAMPLE_LIST_TAIL_RE =
+  /`[^`\n]*`(?:\s*(?:,|\/|\b(?:or|and|hoặc|và)\b)\s*`[^`\n]*`)*\s*(?:,|\/|\b(?:or|and|hoặc|và)\b)?\s*$/;
+
+/** The boundaries that END an example-list clause (dot 8.2 Muc 3a). */
+const LIST_CLAUSE_BOUNDARIES = ['\n', '. ', '; ', '|'];
+
+/** The absence phrases that mark the NEXT token as MISSING (not required to exist). */
+const ABSENCE_RE =
+  /(?:^|[\s(,;:*])(?:without|missing|lacks?|no|thiếu|chưa\s+có|không\s+(?:có|cleanup\s+trong|gọi|dùng))\s+(?:a\s+|an\s+|any\s+|trong\s+)?$/i;
+
+/** How far back an absence phrase may sit from the token (dot 8.2 Muc 3a). */
+const ABSENCE_WINDOW = 36;
 
 /** The `input` word — only when it sits right next to the sample data. */
 export const EXAMPLE_INPUT_RE = /\binput\s*[:=({['"\s]*$/i;
@@ -70,6 +84,35 @@ export function hasExampleIntro(text: string, at: number): boolean {
   return EXAMPLE_INPUT_RE.test(window);
 }
 
+/** The start of the clause (line / sentence / table cell) containing position `at`. */
+function clauseStart(text: string, at: number): number {
+  let best = -1;
+  for (const needle of LIST_CLAUSE_BOUNDARIES) {
+    const idx = text.lastIndexOf(needle, at - 1);
+    if (idx > best) best = idx;
+  }
+  return best;
+}
+
+/**
+ * SA4E-454 dot 8.2 Muc 3a: the token CONTINUES a backticked example run that
+ * started at an intro phrase in the SAME clause ("như `a`, `b`, `c`" — a far
+ * list item sits outside the 40-char intro window but stays an example).
+ */
+export function hasExampleListIntro(text: string, at: number): boolean {
+  const before = text.slice(0, at);
+  if (!EXAMPLE_LIST_TAIL_RE.test(before)) return false;
+  const cs = clauseStart(before, before.length);
+  const clause = cs >= 0 ? before.slice(cs + 1) : before;
+  return EXAMPLE_INTRO_RE.test(clause);
+}
+
+/** SA4E-454 dot 8.2 Muc 3a: the token is mentioned as MISSING right before. */
+export function hasAbsenceMention(text: string, at: number): boolean {
+  const raw = text.slice(Math.max(0, at - ABSENCE_WINDOW), at);
+  return ABSENCE_RE.test(raw);
+}
+
 /** The ranges of the object/JSON payload literals in the text. */
 export function literalRegions(text: string): Array<[number, number]> {
   const out: Array<[number, number]> = [];
@@ -94,5 +137,9 @@ export function isExampleToken(
 ): boolean {
   const start = match.index ?? 0;
   if (hasExampleIntro(text, start)) return true;
+  // SA4E-454 dot 8.2 Muc 3a: far items of one example list + missing-symbol
+  // mentions ("thiếu `afterEach`") are illustrations, never required symbols.
+  if (hasExampleListIntro(text, start)) return true;
+  if (hasAbsenceMention(text, start)) return true;
   return namedInLiteral(regions, text, symbol, start, start + match[0].length);
 }

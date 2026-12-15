@@ -27,7 +27,7 @@ export const DEFAULT_REPETITION_WINDOW_CHARS = 20_000;
 export const DEFAULT_REPETITION_UNIT_CHARS = 64;
 export const DEFAULT_REPETITION_MIN_REPEATS = 20;
 
-const BORDER_CHARS = new Set(['─', '━', '═', '-', '=', '_', '~', '*', '#', ' ', '\t']);
+const BORDER_CHARS = new Set(['─', '━', '═', '-', '=', '_', '~', '*', '#', '|', ':', ' ', '\t']);
 
 function isIgnoredBorder(unit: string): boolean {
   if (unit.includes('\n')) return false;

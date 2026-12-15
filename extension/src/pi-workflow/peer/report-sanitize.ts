@@ -56,6 +56,20 @@ function isVerdictHeading(line: string): boolean {
   return /^(#{1,6})\s/.test(line) && hasVerdictMarker(line);
 }
 
+/** A markdown table divider (`|---|`). */
+const TABLE_DIVIDER_RE = /^\|[\s:|-]+\|$/;
+
+/**
+ * SA4E-454 dot 8.2 Muc 3c: a TABLE row's block is THE ROW ITSELF — the
+ * heading/blank-line block math spanned the WHOLE table and downgraded the
+ * real finding on the next row (F-29's fake took F-35 down).
+ */
+function markerBlockEnd(lines: readonly string[], i: number): number {
+  const line = lines[i]!.trim();
+  if (line.startsWith('|') && !TABLE_DIVIDER_RE.test(line)) return i + 1;
+  return blockEnd(lines, i);
+}
+
 /**
  * SA4E-454 dot 8 (UAT dogfood #2): the citation of a finding often lives on
  * the NON-verdict heading DIRECTLY ABOVE the marker line
@@ -86,7 +100,7 @@ function downgradeMarkerBlocks(lines: readonly string[], out: string[], root: st
   for (let i = 0; i < lines.length; i++) {
     if (!hasVerdictMarker(lines[i]!)) continue;
     if (isVerdictHeading(lines[i]!)) continue; // SA4E-450: the scope pass owns it
-    const end = blockEnd(lines, i);
+    const end = markerBlockEnd(lines, i);
     // SA4E-454 dot 8: include the heading above in the VERIFIED text — a real
     // finding whose file:line sits on that heading must NOT be downgraded.
     const above = headingWithCitationAbove(lines, i);
