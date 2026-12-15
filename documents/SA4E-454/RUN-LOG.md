@@ -271,3 +271,34 @@ Log: `documents/SA4E-454/evidence/tier1-gate-full-dot2.log` (lần chạy đầu
 
 **Kiểm chứng Đợt 7 (tại repo chính kiro):** tsc 0 · size-scan 17 file sửa **0 violation** (`chat-panel-provider.ts` vẫn đúng 200 dòng) · targeted 12 suite **PASS** (gồm 6 test mới của Đợt 7: 3 review-fixes + 3 verifier-cap, và các suite compaction/clear-history bị ảnh hưởng đều xanh) · Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` tại `C:\projects\kiro\SDLC-Agents-4-Enterprise`: `GATE_FAIL=0` (log `evidence/tier1-gate-full-dot7.log`) · commit pathspec tách code/bookkeeping, version giữ nguyên **1.56.0**, không push/tag/merge, không đụng file Milestone 2.
 
+## 2026-12-15 — Đợt 8 (UAT Dogfood #2, nhánh `SA4E-454-m3`, repo chính kiro) — 5 mục: M1–M4 vá lỗi + M5 P0 regression khôi phục Model Picker Popup
+
+**Mục 1 (P0 sanitizer heading-anchor):** `report-sanitize.ts` thêm `headingWithCitationAbove` + `attachHeadingAnchor` — heading không-verdict đưa vào text của `blockFailure`, PASS thì gắn inline citation vào `out[i]`; test `sa4e-454-dot8-sanitize-heading.test.ts` (F-01/F-12 giữ CONFIRMED + frozen `checkHallucinations` count=0; âm ghost/no-citation vẫn downgrade).
+
+**Mục 2 (P1 recall tiers):** `worker-findings-tool-params.ts` `RECALL_CHARS_TIERS` (≤16384: 2000/6000 · ≤32768: 4000/12000 · >32768: 16000/32000), `MAX_RECALL_CHARS_ABSOLUTE=32000`, `recallCharsTierFor()`; `worker-findings-tool-execute.ts` clamp maxChars theo `nCtxDetected`; `worker-findings-recall-entry.ts` `mapPool` (pool ≤3, giữ thứ tự) + `capsFor` (khi tổng fit: cap = `max(evenShare, min(e.chars+overhead, maxChars-240))` vì index `chars` có thể underreport body thật — fix cho 3 test `worker-findings-tool.test.ts` bị regression); test `sa4e-454-dot8-recall-tiers.test.ts`.
+
+**Mục 3 (P0 worker tab gauge):** `peer-approval.ts` `providerContextOf` gắn `onContextUsage: liveContextSink(initPeerRuntime().bus)`; `session-gateway-state.ts` `setProviderContext` giữ first-winner nhưng điền bổ sung `onContextUsage` khi thiếu; `peer-inbound-bridge.ts` `contextThresholdOf` theo % (≥95 full / ≥80 critical / ≥60 warning) + tách `wirePeerInboundBridge` 68 dòng thành `forwardInbound/forwardSettled/forwardProgress/forwardToolLive/unsubAllActive`; test `sa4e-454-dot8-peer-context-sink.test.ts` (wire `wirePeerSession` thật).
+
+**Mục 4 (UX tab bar):** `chat-core.js` `S.MAX_TABS=24` + `S.tabArchivedBtn`; `ChatHtmlBuilder.ts` nút `#tab-archived-btn`; `chat-tabs.js` tooltip động + badge archived + `scrollIntoView` khi switch; `chat-tabs-ui.js` wheel scroll ngang + popover archived (click khôi phục qua `S.openTab`); CSS mới chỉ `var(--vscode-*)` + `#tab-bar{position:relative}`; harness thêm `tab-archived-btn`; test `sa4e-454-dot8-tabbar.test.ts` + `sa4e-454-m3-chat-tabs-soft-archive.test.ts` viết lại dùng `S.MAX_TABS` động.
+
+**Mục 5 (P0 regression — khôi phục Model Picker Popup SA4E-390 AC6 bị commit `3061986b` ghi đè mất):**
+1. `chat-model.js` khôi phục đúng bản `git show 8b1f8dd0:...` (200 dòng): click `#model-btn` mở `S.modelPicker` (`createPopup()` lần đầu, `setModels(buildPickerModels())`, `open(modelBtn)`), fallback `#model-dropdown` khi không có `S.modelPicker`; khôi phục `S.buildPickerModels`, `S.setModel(model, persistToTab)`, `S.applyTabModel(tab)` (post `explicit:false`), `S.seedActiveTabModel(model)`, và `explicit:true` khi user chọn (cả ở delegate của dropdown; popup tự post `explicit:true` trong `selectModel` của `model-picker-popup.js`).
+2. `chat-inbox.js` case `"chat:models"`: lưu `S.currentProvider = msg.provider || S.currentProvider || "";` TRƯỚC `S.buildPickerModels()`; `chat-core.js` khởi tạo `S.currentProvider = ""`.
+3. `ChatHtmlBuilder.ts` + `index.html` + `chat-webview-harness.ts`: `"model-picker-popup.js"` load TRƯỚC `"chat-model.js"` (đúng comment SA4E-390 AC6).
+4. `handlers-simple.ts` case `"chat:setModel"`: khôi phục nhánh `explicit === true` → `updatePeerTabModel(activeTabId, msg.model)` fail-open try/catch (tách hàm `handleSetModel`, import từ `pi-workflow/peer/lifecycle`).
+5. Test jsdom bắt buộc `sa4e-454-dot8-model-picker.test.ts` (8 test): click `#model-btn` mở `.model-picker-popup` (bỏ `hidden`), KHÔNG mở `#model-dropdown`; `chat:models` lưu provider + sync model list kèm provider/Free badge vào popup + `S.seedActiveTabModel` không throw; chọn model trong popup post `chat:setModel` `explicit:true` và đóng popup; `S.applyTabModel(tab)` giữ model riêng từng tab với `explicit:false`; host side `explicit:true` gọi `updatePeerTabModel`, `explicit:false`/vắng không đụng registry, lỗi registry fail-open.
+
+**Kiểm chứng Đợt 8 (tại repo chính kiro):**
+- size-scan 16 file `.ts` đụng: **0 violation** (16/16 OK, `handlers-simple.ts` 69 dòng).
+- `tsc -p extension --noEmit`: **0 lỗi**.
+- Targeted vitest 17 file (cũ + 5 test/suite mới của Đợt 8): **107/107 PASS**.
+- Full vitest riêng: 843 file — 6.478 pass / 6 skip / **8 fail đều là `Test timed out in 5000ms`** do tải song song cao; xác minh: chạy riêng 8 file đó → 65/66 pass, file còn lại (`peer-worker-loadout.test.ts`) chạy solo 1 file → **10/10 PASS** ⇒ 8/8 là timeout-flake đã biết, KHÔNG có assertion failure, không do thay đổi Đợt 8. Log: `evidence/full-vitest-dot8-muc5.log`.
+- UI Design Gate `extension/webview-assets/chat` (mode both): runId `run_1797312074425_zl70766t` — score **0.5 / 32 findings = đúng baseline** (toàn bộ ở `chat.css`/`chat-blocks.css`/`export.css` legacy; **0 finding ở file Đợt 8 vừa sửa** `chat-model.js`/`chat-inbox.js`/`index.html`).
+- Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00`: `GATE_FAIL=0`, `HASH_EXIT=0` (log `evidence/tier1-gate-full-dot8.log`, tự package VSIX + cài Antigravity + so hash byte-exact).
+- VSIX `extension\sdlc-agents-4-enterprise-1.56.0.vsix` — **SHA-256 `DC59E8666C49591BE9C3DF857D5CD1BADD318CD889C8A0156C7C37DA50EC2BDF (9.839.305 B)`** — cài vào `~/.antigravity-ide/extensions/dnguyenminh.sdlc-agents-4-enterprise-1.56.0`.
+- Commit: code `251c99f993e56057b772e03729040be6a6d44010` + bookkeeping `cf59496b1dc006eb5b4d278596fd699031f1a89a` (pathspec tường minh, KHÔNG `git add -A`); `git update-ref refs/heads/SA4E-454-m3 cf59496b1dc006eb5b4d278596fd699031f1a89a`; version giữ nguyên **1.56.0**, không push/tag/merge/publish, không đụng file Milestone 2, không commit file auto-generated.
+
+### Trạng thái sau Đợt 8
+- 5 mục UAT Dogfood #2 (M1–M5) đã vá xong tại repo chính; Mục 5 khôi phục đủ Model Picker Popup (SA4E-390 AC6) bị `3061986b` ghi đè.
+- Milestone 3 vẫn blocked bởi user (provider/key + model Profile C).
+

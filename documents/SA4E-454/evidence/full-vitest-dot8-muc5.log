@@ -1,0 +1,160 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/extension
+
+stdout | src/pi-workflow/session-host/__tests__/agents-files-cap.test.ts > DEFECT-LIVE-08 — Cap base.agentsFiles to staticBudget while preserving NON_STRIPPABLE_RE & engineFiles > polish: get_workspace_info omits legacy mapProvider when enginePin is active (0 legacy map builds)
+{"level":"info","msg":"PI_SKELETON_BRIDGE_ABSENT","mode":"degraded","timestamp":"2026-12-15T05:21:56.526Z"}
+
+ ❯ |unit| src/pi-workflow/session-host/__tests__/agents-files-cap.test.ts (3 tests | 1 failed) 17579ms
+     × polish: get_workspace_info omits legacy mapProvider when enginePin is active (0 legacy map builds) 17559ms
+[SA4E-445 r62] replay source = fallback
+stdout | src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts > PiWorkflowAdapter e2e — invokeChat through the full chat path (SA4E-289 FIX D) > invokeChat emits streamed tokens and NO chat:error on the happy path (real builtin registry, llmModel="auto")
+{"level":"info","msg":"Context budget resolved","modelId":"auto","source":"provider","nCtx":1047576,"reserveOutput":2000,"safetyMargin":83807,"staticBudget":673238,"historyBudget":288531,"timestamp":"2026-12-15T05:22:14.043Z"}
+
+stdout | src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts > PiWorkflowAdapter e2e — invokeChat through the full chat path (SA4E-289 FIX D) > invokeChat emits streamed tokens and NO chat:error on the happy path (real builtin registry, llmModel="auto")
+{"level":"info","msg":"Context budget resolved","modelId":"gpt-4.1","source":"provider","nCtx":1047576,"reserveOutput":32768,"safetyMargin":83807,"staticBudget":651700,"historyBudget":279301,"timestamp":"2026-12-15T05:22:15.656Z"}
+
+ ❯ |unit| src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts (4 tests | 1 failed) 7874ms
+     × invokeChat emits streamed tokens and NO chat:error on the happy path (real builtin registry, llmModel="auto") 7592ms
+ ❯ |unit| src/pi-workflow/__tests__/sa4e-445-r21-lens-and-context.test.ts (9 tests | 1 failed) 30523ms
+     × the refutation is VERIFIED when the scope files ground it 29552ms
+ ❯ |unit| src/pi-workflow/session-host/__tests__/wave6-runtime-wiring.test.ts (5 tests | 1 failed) 31838ms
+     × SA4E-424: removes raw bash/powershell when enginePin is active, preserves legacy shell when unpinned 31607ms
+stdout | src/pi-workflow/__tests__/adapter-legacy-governance.test.ts > PiWorkflowAdapter — legacy path governance (SA4E-355 UAT) > COMPACT: over-budget legacy history reaches executeTurn trimmed oldest-first, no chat:error
+{"level":"info","msg":"Context budget resolved","modelId":"faux-1","source":"provider","nCtx":65536,"reserveOutput":2000,"safetyMargin":5243,"staticBudget":40805,"historyBudget":17488,"timestamp":"2026-12-15T05:22:40.079Z"}
+{"level":"info","msg":"PI_LEGACY_HISTORY_COMPACTED","modelId":"faux-1","nCtx":65536,"usable":58293,"historyMessages":21,"totalTokens":57901,"timestamp":"2026-12-15T05:22:42.694Z"}
+
+ ❯ |unit| src/pi-workflow/session-host/__tests__/peer-worker-loadout.test.ts (10 tests | 1 failed) 47480ms
+     × buildSessionLoadout forwards the explicit flag (coordinator 16K keeps spawn tools) 46031ms
+ ❯ |unit| src/pi-workflow/__tests__/sa4e-454-harness-m1-wiring.test.ts (11 tests | 1 failed) 45450ms
+     × buildSessionLoadout returns the profile of the window 45165ms
+ ❯ |unit| src/pi-workflow/__tests__/adapter-legacy-governance.test.ts (5 tests | 1 failed) 36668ms
+     × COMPACT: over-budget legacy history reaches executeTurn trimmed oldest-first, no chat:error 34546ms
+[SA4E-445 r621 HM1] live session artifact missing — the replay is SKIPPED
+[SA4E-445 r23] live artifact missing (2026-12-11T21-01-57-378Z_01a266e9-a302-71c8-b802-5b790da14592.jsonl) — the replay is SKIPPED (the runtime artifact is purged by "clear ALL chat history"; the same invariants are pinned deterministically in sa4e-445-r23-g4-root-cause.test.ts)
+[SA4E-445 r23] live artifact missing (2026-12-11T20-59-15-283Z_01a266e7-29d3-71c8-b802-5b7632876458.jsonl, findings/f4322202) — the replay is SKIPPED (the runtime artifact is purged by "clear ALL chat history"; the same invariants are pinned deterministically in sa4e-445-r23-g4-root-cause.test.ts)
+[SA4E-445 r23] live artifact missing (findings/f007adbd) — the replay is SKIPPED (the runtime artifact is purged by "clear ALL chat history"; the same invariants are pinned deterministically in sa4e-445-r23-g4-root-cause.test.ts)
+[SA4E-445 r23] live artifact missing (findings/1a3227ee, findings/0371e03a) — the replay is SKIPPED (the runtime artifact is purged by "clear ALL chat history"; the same invariants are pinned deterministically in sa4e-445-r23-g4-root-cause.test.ts)
+ ❯ |unit| src/pi-workflow/__tests__/sa4e-445-uat-7e010c33-controls.test.ts (19 tests | 1 failed) 79457ms
+     × sanitizing the 7e010c33 fixture twice changes NOTHING the second time 75675ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/pi-workflow/__tests__/adapter-legacy-governance.test.ts > PiWorkflowAdapter — legacy path governance (SA4E-355 UAT) > COMPACT: over-budget legacy history reaches executeTurn trimmed oldest-first, no chat:error
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/__tests__/adapter-legacy-governance.test.ts:86:3
+     84|   };
+     85|
+     86|   it('COMPACT: over-budget legacy history reaches executeTurn trimmed …
+       |   ^
+     87|     adapter = makeAdapter(65536); // qwen UAT window — detected via pr…
+     88|     const spy = engineSpy(adapter);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |unit| src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts > PiWorkflowAdapter e2e — invokeChat through the full chat path (SA4E-289 FIX D) > invokeChat emits streamed tokens and NO chat:error on the happy path (real builtin registry, llmModel="auto")
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/__tests__/pi-workflow-adapter.e2e.test.ts:108:3
+    106|   });
+    107|
+    108|   it('invokeChat emits streamed tokens and NO chat:error on the happy …
+       |   ^
+    109|     // REAL builtin registry (no injected models) + config llm.provide…
+    110|     // — the exact scenario that exposed the ordering bug (PI_MODEL_UN…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |unit| src/pi-workflow/__tests__/sa4e-445-r21-lens-and-context.test.ts > SA4E-445 r21 — a CORRECT refutation is not a DIRTY worker > the refutation is VERIFIED when the scope files ground it
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/__tests__/sa4e-445-r21-lens-and-context.test.ts:77:3
+     75|   ];
+     76|
+     77|   it('the refutation is VERIFIED when the scope files ground it', () =…
+       |   ^
+     78|     const v = verifyFinding(REFUTED, path.resolve(__dirname, '../../..…
+     79|     expect(v.verified).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |unit| src/pi-workflow/__tests__/sa4e-445-uat-7e010c33-controls.test.ts > SA4E-445 UAT-7e010c33 — the idempotency control > sanitizing the 7e010c33 fixture twice changes NOTHING the second time
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/__tests__/sa4e-445-uat-7e010c33-controls.test.ts:151:3
+    149|
+    150| describe('SA4E-445 UAT-7e010c33 — the idempotency control', () => {
+    151|   it('sanitizing the 7e010c33 fixture twice changes NOTHING the second…
+       |   ^
+    152|     const once = sanitizeReport(reportOf('sa4e-445-uat-7e010c33.delive…
+    153|     const twice = sanitizeReport(once, REPO, SESSION).text;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |unit| src/pi-workflow/__tests__/sa4e-454-harness-m1-wiring.test.ts > SA4E-454 wiring — the loadout profile scales with the window > buildSessionLoadout returns the profile of the window
+Error: Test timed out in 15000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/__tests__/sa4e-454-harness-m1-wiring.test.ts:95:3
+     93|   });
+     94|
+     95|   it('buildSessionLoadout returns the profile of the window', async ()…
+       |   ^
+     96|     const at16k = await buildSessionLoadout(budgetOf(16384), { workspa…
+     97|     const at32k = await buildSessionLoadout(budgetOf(32768), { workspa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |unit| src/pi-workflow/session-host/__tests__/agents-files-cap.test.ts > DEFECT-LIVE-08 — Cap base.agentsFiles to staticBudget while preserving NON_STRIPPABLE_RE & engineFiles > polish: get_workspace_info omits legacy mapProvider when enginePin is active (0 legacy map builds)
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/session-host/__tests__/agents-files-cap.test.ts:133:3
+    131|   });
+    132|
+    133|   it('polish: get_workspace_info omits legacy mapProvider when engineP…
+       |   ^
+    134|     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'live08-ws-'));
+    135|     tmpDirs.push(dir);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |unit| src/pi-workflow/session-host/__tests__/peer-worker-loadout.test.ts > SA4E-445 item 3 — peer tool loadout by explicit isPeerWorker > buildSessionLoadout forwards the explicit flag (coordinator 16K keeps spawn tools)
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/session-host/__tests__/peer-worker-loadout.test.ts:65:3
+     63|   });
+     64|
+     65|   it('buildSessionLoadout forwards the explicit flag (coordinator 16K …
+       |   ^
+     66|     const built = await buildSessionLoadout(budget16k, {
+     67|       workspaceRoot: '/ws',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |unit| src/pi-workflow/session-host/__tests__/wave6-runtime-wiring.test.ts > Wave 6A — Mảnh 2: Staged Patch edit/write & sandbox_exec (SA4E-417, SA4E-424) > SA4E-424: removes raw bash/powershell when enginePin is active, preserves legacy shell when unpinned
+Error: Test timed out in 15000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pi-workflow/session-host/__tests__/wave6-runtime-wiring.test.ts:118:3
+    116|   });
+    117|
+    118|   it('SA4E-424: removes raw bash/powershell when enginePin is active, …
+       |   ^
+    119|     const budget = { nCtx: 32768, staticBudget: 8192, historyBudget: 1…
+    120|     const pinned = await buildSessionLoadout(budget, { workspaceRoot: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  8 failed | 834 passed | 1 skipped (843)
+      Tests  8 failed | 6478 passed | 6 skipped (6492)
+   Start at  12:21:48
+   Duration  118.82s (transform 159.91s, setup 0ms, import 977.74s, tests 578.56s, environment 45.18s)
+
