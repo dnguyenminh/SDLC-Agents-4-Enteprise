@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot82_done_3_loi_harness_p1_dogfood3_mutation_4_4_gate_full_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-16T02:30:00.000Z",
+  "currentPhase": "dot83_done_multi_provider_settings_restore_model_picker_provider_switch_gate_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-16T06:45:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -184,6 +184,15 @@
       "incident": "session khac lam viec song song cung tree (SA4E-459/475/476) da xoa dot 8.2 chua commit + ghi de out/extension.js (11KB) + node_modules vitest tam mat; da lam lai toan bo edit va commit ngay aa750d28 sau khi test xanh",
       "note": "Khong bump 1.56.0, khong push/tag/merge, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, khong git add -A"
     },
+    "dot83_multi_provider_settings_and_model_picker": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.2)",
+      "scope": "4 muc: M1 mo khoa PROVIDER_REGISTRY (bo enum 7 provider + hardcode 6 provider, isValidProvider = getProviderDef, saveApiKey llmSecretKey) + M2 khôi phục Multi-Provider Table (SettingsPanel b5440b68 + settings-panel-html.ts giữ #peer-depth-section + globalState + seed Profile #1 + đồng bộ 2 chiều + modal apiKey + provider-table label/hasApiKey/Active/Set Active) + M3 fix Chat Model Picker (getStaticModels [] không fallback anthropic + connected-providers-models.ts tổng hợp mọi provider kết nối + popup group label + composite key + Ctrl+A openSettings) + M4 chuyển provider thật (model-switch.ts setActiveProfile/sync llm.provider+model/invalidate/setLlmProvider + evictSessionHost bắt buộc + config-change evict + bridge baseUrl fallback getProviderDef) — 29 file .ts touched size 0 violation",
+      "commits": "a6d36062 (M1) + ce431b34 (M3 host) + 61d857fd (M3.3 webview + M4) + 8588bcbd (M2) — pathspec tường minh, không git add -A",
+      "tests": "mới: sa4e-454-dot83-settings (9) + model-picker (4) + model-picker-popup (3) + provider-switch (7) = 23 PASS; regression 8 suite cũ 94/94; test cũ cập nhật contract (chat-models + served-window HM7: fallback anthropic → [])",
+      "verification": "tsc 0 · size-scan 29 file 0 violation · design gate settings run_1797377371387_615umbhp 14 findings settings.css TẤT CẢ pre-existing (đối chiếu git 8588bcbd~1) = 0 finding mới; chat giữ baseline dot81 run_1797334631975_d5bjaxz8 0.5/32 (đợt này không đổi CSS/HTML chat) · Canonical Gate FULL xem evidence/tier1-gate-full-dot83.log",
+      "note": "Version 1.56.0 giữ nguyên, không push/tag/merge/publish, không đụng scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, không nới lỏng rule SA4E-450"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -217,5 +226,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 8.3 (restore Multi-Provider Settings Panel bi revert o c1072210 + fix Multi-Provider Chat Model Picker + chuyen Provider that tren Host + evict SessionHost) theo dac ta user da dua. Version 1.56.0, khong push/tag/merge. Milestone 3 van blocked boi user; bump 1.57.0 chi khi user ra lenh release."
+  "next": "DUNG — dot 8.3 da xong (4 muc: registry unlock + Multi-Provider Table restore + multi-provider model picker + provider switch that tren Host voi evict SessionHost). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. UAT dogfood #4 tren Antigravity IDE sau khi deploy dot 8.3."
 }
