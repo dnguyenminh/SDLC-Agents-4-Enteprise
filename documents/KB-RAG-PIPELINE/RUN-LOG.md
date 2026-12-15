@@ -87,10 +87,33 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 
 ---
 
-## 2026-12-16 — Tiến độ remediation SA4E-475 / SA4E-476
+## 2026-12-16 — Tiến độ remediation SA4E-475 / SA4E-476 / SA4E-477
 
 | Ticket | Commit | Trạng thái |
 |---|---|---|
-| `SA4E-475` (backend path boundary = repo root) | `1ec86d35` | QA verdict **APPROVED_WITH_FINDINGS** — 7 PASS / 1 PARTIAL / 1 **FAIL (AC-5)**. F-1 Major (symlink/junction escape ở nhánh legacy-relative) + F-2 Major (test skip symlink trên win32) ⇒ **đang sửa tận gốc** tại 1 choke point duy nhất. |
-| `SA4E-476` (extension mirror đăng ký workspace folder) | `e524ff79` | Unit + integration 53/53 PASS, full extension suite 6.511 PASS / 0 fail. **Live AC-1 còn chờ** `Developer: Reload Window` (extension host đang phục vụ code cũ) — 1 thao tác của người vận hành. |
+| `SA4E-475` (backend path boundary = repo root) | `1ec86d35` | QA verdict **APPROVED_WITH_FINDINGS** — 7 PASS / 1 PARTIAL / 1 **FAIL (AC-5)**. F-1 Major (symlink/junction escape) + F-2 Major (test skip symlink trên win32) ⇒ **đã sửa** ở commit `12b704bc` (18 file, +1203/−139) ⇒ **In Review**, chờ QA re-verify độc lập. |
 | `SA4E-475` QA report | `07081545` | `documents/SA4E-475/TEST-REPORT.md` (574 dòng) |
+| `SA4E-476` (extension mirror đăng ký workspace folder) | `e524ff79` | Unit + integration 53/53 PASS, full extension suite 6.511 PASS / 0 fail. **Live AC-1 còn chờ** `Developer: Reload Window` (extension host đang phục vụ code cũ) — **user đã chốt: tự reload tay khi rảnh**, SM không tự reload (tránh gián đoạn phiên `SA4E-454`). |
+| `SA4E-477` (F-8 — 4 consumer còn lại vẫn escape) | — | **MỚI**, Bug/High/security, Jira id `14365`. Đã tách khỏi `SA4E-475` vì cần **thiết kế primitive write-safe mới** (consumer GHI file cần file chưa tồn tại ⇒ không áp realpath bắt buộc được). |
+
+### Fix F-1/F-2 của SA4E-475 — commit `12b704bc` (03:58:13)
+
+**Root cause chính xác:** containment dựa trên **so sánh chuỗi** ⇒ junction/symlink **nằm trong** ranh giới nhưng trỏ **ra ngoài** bị bỏ qua ⇒ `fs.readFile` đi theo link ⇒ nội dung ngoài ranh giới ghi vào KB. **Pre-existing** — `1ec86d35` chỉ thu hẹp bán kính.
+
+**3 call site dùng chung primitive lexical-only `resolveWithinWorkspace`** (không phải 1): `legacy-path-gate.ts:47` (relative — lỗ) · `multi-worktree-path-resolver.ts:55` (**site #2**) · `dispatchers/helpers.ts:40` (đường đọc).
+
+**Sửa — MỘT primitive dùng chung, trích pattern `SA4E-223` (không nhân bản logic):**
+- MỚI `backend/src/shared/real-path-containment.ts` (172 dòng): `resolveContainedPath` · `symlinkEscape` (so **realpath(root) vs realpath(candidate)** ⇒ hết false-positive khi root đứng sau junction) · `canonicalRealPathSync` (`.native` ⇒ mở rộng 8.3 DOS) · `nearestExistingRealPath` · `containsPath`/`containsFolded` · `stripDevicePrefix` (`\\?\`, `\\?\UNC\`) · `isDriveRelativePath` (`C:foo`).
+- MỚI `backend/src/shared/path-resolution-errors.ts`: message builder dùng chung (wording byte-identical).
+- `engine/indexer/path-safety.ts` → **re-export mỏng** (public API giữ nguyên cho 4 consumer) ⇒ indexer + pipeline dùng **cùng** implementation.
+- `resolveWithinWorkspace` **không đổi** (8 consumer production; realpath fail với file chưa tồn tại).
+
+**Ma trận 4 nhánh (trước → sau):** legacy relative ❌→✅ · legacy absolute ✅→✅ · `base_dir` ✅→✅ · resolver không `base_dir` ❌→✅ (tất cả **0 row**).
+
+**T1–T10 trên Windows, 0 skip** (junction `fs.symlinkSync 'junction'` không cần admin, fixture ngoài cây repo, gỡ link bằng `fs.rmdirSync`).
+
+**Verify:** build 0 · `tsc --noEmit` 0 · lint 0 error · `lint:lines --staged` PASSED (12 file ≤ 200 dòng) · targeted **137 passed / 0 skipped** · full `test:unit` **4517 passed | 4 skipped | 1 failed** (fail duy nhất: `repo-map-service` perf-budget 500ms — flake có sẵn, module đo thuần 0 import module đã sửa, chạy riêng 3/3 lần pass).
+
+**F-7:** wording sai trong `README.md` / `ac9-live-proof.md` / `unit-test-output.md` đã được sửa thành đính chính.
+
+**Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/symlink-escape-fix.md` (290 dòng) + `backend/src/shared/__tests__/sa4e-475-symlink-escape.test.ts` (192 dòng) + `real-path-containment.test.ts` (181 dòng) + `sa4e-475-junction-fixture.ts`. KB: `IMPLEMENTATION_SUMMARY` 658708, `LESSON_LEARNED` 658709.

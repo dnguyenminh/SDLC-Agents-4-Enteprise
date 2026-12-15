@@ -85,12 +85,20 @@
       "owner": "dev-agent",
       "evidenceDir": "documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/",
       "commit": "1ec86d35",
+      "fixCommit": "12b704bc",
       "qaCommit": "07081545",
       "qaVerdict": "APPROVED_WITH_FINDINGS — 7 PASS / 1 PARTIAL / 1 FAIL (AC-5)",
-      "status": "In Progress — QA verdict có 2 finding Major (F-1 symlink escape, F-2 test gap win32) ⇒ đang sửa tận gốc tại một choke point duy nhất",
+      "status": "In Review — fix F-1/F-2 đã commit (12b704bc, 18 file +1203/-139): primitive DÙNG CHUNG backend/src/shared/real-path-containment.ts (realpathSync.native, stripDevicePrefix, isDriveRelativePath, containsFolded) + engine/indexer/path-safety.ts re-export mỏng (tái dùng pattern SA4E-223, không nhân bản logic) + path-resolution-errors.ts (wording byte-identical); đã áp cho site #1 legacy-path-gate, #2 multi-worktree-path-resolver, #3 dispatchers/helpers + crud-ingest-file. Ma trận 4 nhánh: trước 2 lỗi → sau 4/4 REJECT + 0 row. T1..T10 PASS trên win32, 0 skip. Chờ QA re-verify độc lập.",
+      "fixVerification": {
+        "build": "0 error (npm run build + tsc --noEmit)",
+        "lint": "0 error (47 warning có sẵn, không ở file của ticket)",
+        "sizeGate": "PASSED — 12 file ≤ 200 dòng",
+        "targetedTests": "137 passed / 0 skipped; 3 suite SA4E-475 = 47 passed",
+        "fullUnit": "4517 passed | 4 skipped | 1 failed — fail duy nhất là repo-map-service perf-budget 500ms (flake có sẵn; module đo thuần, 0 import module đã sửa; chạy riêng 3/3 lần pass)"
+      },
       "findings": [
-        { "id": "F-1", "severity": "Major", "status": "confirmed — đang sửa", "detail": "Nguyên nhân gốc: primitive dùng chung `resolveWithinWorkspace` (backend/src/shared/path-safety.ts:37-42) chỉ SO CHUỖI (lexical-only), KHÔNG realpath. Có 3 call site dùng chung: legacy-path-gate.ts:47 (nhánh relative — lỗ), multi-worktree-path-resolver.ts:55 (site #2, chưa ai nêu trước), dispatchers/helpers.ts:40 (đường đọc file). 2 nhánh khác ĐÃ gọi symlinkEscape() nên an toàn: legacy-path-gate.ts:58 (absolute), multi-worktree-path-resolver.ts:116 (base_dir). QA tái lập END-TO-END bằng module production thật + SQLite tạm: nội dung ngoài repo ĐÃ được đọc và GHI VÀO KB (row chứa marker OUTSIDE_MARKER) — không phải cosmetic. PRE-EXISTING: `git diff 1ec86d35^ 1ec86d35` KHÔNG đụng 5 file này ⇒ 1ec86d35 chỉ THU HẸP bán kính, không gây/đẩy rộng lỗ hổng. Fix đúng = sửa PRIMITIVE dùng chung (realpath-aware), tái dùng pattern có sẵn `backend/src/engine/indexer/path-safety.ts::resolveContainedPath` (SA4E-223 F-01) — KHÔNG vá một chỗ. Kèm: `symlinkEscape()` (multi-worktree-path-resolver.ts:166-179) phải so realpath(root) vs realpath(candidate) để tránh false positive khi chính root nằm sau junction." },
-        { "id": "F-2", "severity": "Major", "status": "confirmed — đang sửa", "detail": "Test symlink bị `return` sớm trên win32 (sa4e-475-file-access-boundary.test.ts:168-192) ⇒ escape KHÔNG được test trên Windows — đó là lý do F-1 lọt. Cần ma trận 10 case CHẠY ĐƯỢC trên Windows (fs.symlinkSync junction không cần admin): T1 junction escape relative legacy · T2 absolute legacy · T3 base_dir · T4 resolver không base_dir (site #2) · T5 .. traversal · T6 sibling-prefix <repo>-evil · T7 case-insensitive (phải ACCEPT) · T8 NUL byte · T9 root nằm sau junction + file hợp lệ (phải ACCEPT, chống false positive) · T10 end-to-end handleIngestFile assert row không chứa marker ngoài repo. Fixture dựng dưới %TEMP%\\opencode, TUYỆT ĐỐI không copy repo thật." },
+        { "id": "F-1", "severity": "Major", "status": "FIXED trong 12b704bc — chờ QA re-verify", "detail": "Nguyên nhân gốc: primitive dùng chung `resolveWithinWorkspace` (backend/src/shared/path-safety.ts:37-42) chỉ SO CHUỖI (lexical-only), KHÔNG realpath. Có 3 call site dùng chung: legacy-path-gate.ts:47 (nhánh relative — lỗ), multi-worktree-path-resolver.ts:55 (site #2, chưa ai nêu trước), dispatchers/helpers.ts:40 (đường đọc file). 2 nhánh khác ĐÃ gọi symlinkEscape() nên an toàn: legacy-path-gate.ts:58 (absolute), multi-worktree-path-resolver.ts:116 (base_dir). QA tái lập END-TO-END bằng module production thật + SQLite tạm: nội dung ngoài repo ĐÃ được đọc và GHI VÀO KB (row chứa marker OUTSIDE_MARKER) — không phải cosmetic. PRE-EXISTING: `git diff 1ec86d35^ 1ec86d35` KHÔNG đụng 5 file này ⇒ 1ec86d35 chỉ THU HẸP bán kính, không gây/đẩy rộng lỗ hổng. FIX (12b704bc): primitive DÙNG CHUNG `backend/src/shared/real-path-containment.ts` (172 dòng) — resolveContainedPath · symlinkEscape (nay so realpath(root) vs realpath(candidate) ⇒ hết false-positive khi root đứng sau junction) · canonicalRealPathSync (dùng .native ⇒ mở rộng 8.3 DOS) · nearestExistingRealPath · containsPath/containsFolded · stripDevicePrefix (\\\\?\\, \\\\?\\UNC\\) · isDriveRelativePath (C:foo); `engine/indexer/path-safety.ts` re-export mỏng (public API giữ nguyên cho 4 consumer) để dùng CHUNG implementation với pattern SA4E-223; `path-resolution-errors.ts` = message builder dùng chung (wording byte-identical). Đã áp cho site #1, #2, #3. `resolveWithinWorkspace` KHÔNG đổi (8 consumer production; realpath fail với file chưa tồn tại)." },
+        { "id": "F-2", "severity": "Major", "status": "FIXED trong 12b704bc — chờ QA re-verify", "detail": "Test symlink bị `return` sớm trên win32 (sa4e-475-file-access-boundary.test.ts:168-192) ⇒ escape KHÔNG được test trên Windows — đó là lý do F-1 lọt. FIX: bỏ skip, thêm fixture `sa4e-475-junction-fixture.ts` (junction qua fs.symlinkSync 'junction', không cần admin; fixture ngoài cây repo) + file test `sa4e-475-symlink-escape.test.ts` (192 dòng) + `real-path-containment.test.ts` (181 dòng). Ma trận 10 case CHẠY THẬT trên win32, 0 skip: T1 junction escape relative legacy · T2 absolute legacy · T3 base_dir · T4 resolver-no-base_dir (site #2) · T5 .. traversal · T6 sibling-prefix <repo>-evil · T7 case-insensitive (phải ACCEPT) · T8 NUL byte · T9 root nằm sau junction + file hợp lệ (phải ACCEPT, chống false-positive) · T10 end-to-end handleIngestFile assert row không chứa marker ngoài repo." },
         { "id": "F-3", "severity": "Minor", "status": "open — cần tài liệu hoá", "detail": "find_skill quét <repo>/.code-intel/skills (0 → 62 skills) do boundary đổi." },
         { "id": "F-4", "severity": "Minor", "status": "closed bởi SA4E-476", "detail": "Mirror extension chưa nhận repo root." },
         { "id": "F-5", "severity": "Minor", "status": "open", "detail": "AC-6 chưa có assertion tự động." },
@@ -106,6 +114,19 @@
         "base_dir_repo_root": "BLOCKED ở tầng extension mirror → đã tách ticket SA4E-476",
         "dbOrphan": "không — ledger 34564 → 34574 → 34576, probe escape đã xoá, không mất dữ liệu KB"
       }
+    },
+    {
+      "key": "SA4E-477",
+      "type": "Bug",
+      "priority": "High",
+      "title": "[Security] 4 consumer khác của resolveWithinWorkspace vẫn đọc/ghi được nội dung NGOÀI ranh giới (symlink/junction escape) — gồm handleStreamWriteFile (ghi file ra ngoài) và AgentShieldScanner",
+      "rootCause": "Cùng primitive lexical-only `resolveWithinWorkspace` (backend/src/shared/path-safety.ts) — SA4E-475 (12b704bc) đã migrate 3 site của đường ingest KB, nhưng 8 consumer production khác chưa migrate. Lỗ hổng PRE-EXISTING, không do 1ec86d35/12b704bc gây ra.",
+      "escapedConsumers": ["getSourceSnippet (đọc)", "handleCodeContext (đọc)", "handleStreamWriteFile (GHI ra ngoài — rủi ro cao nhất)", "AgentShieldScanner (đọc — lệch ý nghĩa security scanner)"],
+      "staticAuditedOnly": ["UtilityModule.ts:77", "code-intel-handlers.ts:71,136", "api-index-file-events.ts:124", "traverse-helpers.ts:90"],
+      "designConstraint": "3 consumer GHI file (stream_write_file / embed_image / drawio_export_png) cần file CHƯA TỒN TẠI ⇒ không áp realpath bắt buộc như đường đọc ⇒ cần primitive write-safe mới (nearestExistingRealPath của ancestor + kiểm tra phần chưa tồn tại), đây là THIẾT KẾ chứ không phải vá tay.",
+      "owner": "dev-agent",
+      "status": "To Do — mở trong lúc remediated SA4E-475",
+      "jiraId": "14365"
     },
     {
       "key": "SA4E-476",
@@ -207,5 +228,5 @@
     "noJunctionIntoSharedTree": "Không tạo junction/symlink trong cây repo; luôn đặt dưới C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\",
     "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
   },
-  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702]
+  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709]
 }
