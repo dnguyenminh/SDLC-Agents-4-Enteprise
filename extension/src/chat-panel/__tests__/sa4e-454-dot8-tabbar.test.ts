@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 /**
- * SA4E-454 dot 8 — Mục 4: MAX_TABS = 24 (a full multi-agent session creates
- * ~18 tabs), horizontal wheel scroll on #tab-bar, and the archived-tabs
- * quick-view button + popover at the end of the bar.
+ * SA4E-454 dot 8.1 — Muc 3 rewrite: the TAB BAR shows ROOT tabs only
+ * (MAX_TABS = 10 root sessions; subagent tabs live in the Left Subagent
+ * Rail). Master-detail: clicking a root returns to its last viewed child;
+ * closing a root archives its children too. The archived-tabs popover
+ * button is GONE.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { installChatDom, loadChatModules } from "./chat-webview-harness";
@@ -14,71 +16,65 @@ function hostTab(S: S, tabId: string, parentTabId: string, title = "worker"): vo
   S.createTabFromHost({ payload: { tabId, parentTabId, title } });
 }
 
-/** Fill the bar with `count` worker tabs under the default (parent) tab. */
-function fillWorkers(S: S, count: number): void {
-  const parent = S.tabs[0].id;
-  for (let i = 1; i <= count; i++) hostTab(S, `w${i}`, parent, `w${i}`);
-}
-
-function archivedBtn(): HTMLElement {
-  return document.getElementById("tab-archived-btn") as HTMLElement;
-}
-
-/** Click the archived button and return the opened popover. */
-function openArchivedPopover(): HTMLElement {
-  archivedBtn().dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  return document.querySelector(".tab-archived-popover") as HTMLElement;
-}
-
-/** The button is visible and shows the archived count (badge + aria-label). */
-function expectArchivedBadge(count: number): void {
-  const btn = archivedBtn();
-  expect(btn.style.display).not.toBe("none");
-  expect((btn.querySelector(".tab-archived-count") as HTMLElement).textContent).toBe(String(count));
-  expect(btn.getAttribute("aria-label")).toBe(`Archived tabs (${count})`);
-}
-
-describe("SA4E-454 dot 8 — tab bar capacity + archived popover", () => {
+describe("SA4E-454 dot 8.1 — tab bar renders ROOT tabs only (master-detail)", () => {
   beforeEach(() => { installChatDom(); });
 
-  it("18 tabs are ALL visible; archived button hidden; tooltip is dynamic", () => {
+  it("worker tabs NEVER appear on the bar and do not count toward MAX_TABS", () => {
     const S = loadChatModules() as S;
-    expect(S.MAX_TABS).toBe(24);
-    fillWorkers(S, 17);
-    expect(S.visibleTabCount()).toBe(18);
-    expect(S.tabs.filter((t: any) => t.archived).length).toBe(0);
-    expect(archivedBtn().style.display).toBe("none");
-    const addTitle = (document.getElementById("tab-add-btn") as HTMLElement).title;
-    expect(addTitle).not.toContain("Maximum 10");
+    expect(S.MAX_TABS).toBe(10);
+    const parent = S.tabs[0].id;
+    for (let i = 1; i <= 20; i++) hostTab(S, `w${i}`, parent);
+    // 20 workers exist in the model…
+    expect(S.tabs.length).toBe(21);
+    // …but the bar renders ONLY the root + no archived button exists.
+    expect(document.querySelectorAll(".tab-item").length).toBe(1);
+    expect(document.getElementById("tab-archived-btn")).toBeNull();
+    expect(S.visibleTabCount()).toBe(1); // root only
   });
 
-  it("past MAX_TABS the oldest worker is archived; popover restores it", () => {
+  it("createNewTab is capped at MAX_TABS ROOT tabs (10)", () => {
     const S = loadChatModules() as S;
-    fillWorkers(S, S.MAX_TABS - 1);
-    hostTab(S, "w-extra", S.tabs[0].id, "extra");
-    expect(S.getTab("w1").archived).toBe(true);
+    for (let i = 0; i < S.MAX_TABS; i++) S.createNewTab();
     expect(S.visibleTabCount()).toBe(S.MAX_TABS);
     const addBtn = document.getElementById("tab-add-btn") as HTMLElement;
+    expect(addBtn.disabled).toBe(true);
     expect(addBtn.title).toBe(`Maximum ${S.MAX_TABS} tabs`);
-    expectArchivedBadge(1);
-    const item = openArchivedPopover().querySelector(".tab-archived-item") as HTMLElement;
-    expect(item.getAttribute("data-tab-id")).toBe("w1");
-    expect(item.textContent).toContain("w1");
-    item.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(S.getTab("w1").archived).toBe(false); // restored onto the bar
-    expect(S.activeTabId).toBe("w1"); // …and switched to immediately
-    expect(document.querySelector(".tab-archived-popover")).toBeNull(); // popover closed
+    S.createNewTab(); // refused
+    expect(S.visibleTabCount()).toBe(S.MAX_TABS);
   });
 
-  it("Escape and outside click close the popover", () => {
+  it("clicking a root returns to its last viewed child (lastViewedByRoot)", () => {
     const S = loadChatModules() as S;
-    fillWorkers(S, S.MAX_TABS - 1);
-    hostTab(S, "w-extra", S.tabs[0].id, "extra");
-    expect(openArchivedPopover()).toBeTruthy();
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(document.querySelector(".tab-archived-popover")).toBeNull();
-    expect(openArchivedPopover()).toBeTruthy();
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(document.querySelector(".tab-archived-popover")).toBeNull();
+    const root1 = S.tabs[0].id;
+    hostTab(S, "w1", root1);
+    S.createNewTab(); // second ROOT session
+    const root2 = S.tabs[S.tabs.length - 1].id;
+    S.switchToTab("w1"); // view the child under root1 (via the rail)
+    expect(S.lastViewedByRoot[root1]).toBe("w1");
+    S.switchToTab(root2); // now viewing the other session
+    const root1El = document.querySelector('.tab-item[data-tab-id="' + root1 + '"]') as HTMLElement;
+    root1El.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(S.activeTabId).toBe("w1"); // master-detail: back to the child
+  });
+
+  it("closing a ROOT tab archives its subagent children too", () => {
+    const S = loadChatModules() as S;
+    const root1 = S.tabs[0].id;
+    hostTab(S, "w1", root1);
+    hostTab(S, "w2", root1);
+    S.createNewTab(); // keep a second root so closeTab passes the >=1 guard
+    S.closeTab(root1);
+    expect(S.getTab(root1).archived).toBe(true);
+    expect(S.getTab("w1").archived).toBe(true);
+    expect(S.getTab("w2").archived).toBe(true);
+    expect(S.visibleTabCount()).toBe(1);
+    expect(document.querySelectorAll(".tab-item").length).toBe(1);
+  });
+
+  it("a parent-less host tab is still refused at the root cap", () => {
+    const S = loadChatModules() as S;
+    for (let i = 0; i < S.MAX_TABS; i++) S.createNewTab();
+    S.createTabFromHost({ payload: { tabId: "x1", title: "no-parent" } });
+    expect(S.getTab("x1")).toBeNull();
   });
 });

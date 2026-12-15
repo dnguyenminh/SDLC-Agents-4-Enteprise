@@ -30,10 +30,27 @@ export async function updateContextUsageAfterTurn(deps: ContextUsageDeps): Promi
     let payload = deps.getTracker().getUsagePayload(tabId);
     payload = await compactIfThreshold(deps, tabId, messages, payload);
     debugLog(`[ChatPanel] context payload: total=${payload.total.tokens}, conv=${payload.conversation.tokens}, mcp=${payload.mcpTools.tokens}, steer=${payload.steering.tokens}`);
+    if (isStaleZeroRecount(deps, messages, tabId, payload)) {
+      debugLog(`[ChatPanel] updateContextUsageAfterTurn: skip zero overwrite for tab ${tabId} (no messages, no live usage)`);
+      return;
+    }
     sendContextUpdateMessage(deps.sendToWebview, tabId, payload);
   } catch (err) {
     debugLog(`[ChatPanel] updateContextUsageAfterTurn error (non-fatal): ${(err as Error).message}`);
   }
+}
+
+/**
+ * SA4E-454 dot 8.1 Muc 2: a zero-total recount with NO live usage and NO
+ * messages is a stale recount (worker tab right after a webview reload) —
+ * sending it would overwrite the gauge with 0; the webview keeps
+ * tab.tokenCount from chat-state.json. Only Clear Chat (handlers-tab-io
+ * resetTabContextUsage) is allowed to send a real 0.
+ */
+function isStaleZeroRecount(deps: ContextUsageDeps, messages: any[], tabId: string, payload: ContextUsagePayload): boolean {
+  return messages.length === 0
+    && deps.getTracker().getLiveTokens(tabId) === undefined
+    && payload.total.tokens === 0;
 }
 
 /**

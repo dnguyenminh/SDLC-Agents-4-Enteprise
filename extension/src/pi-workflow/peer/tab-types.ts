@@ -16,6 +16,10 @@ export interface SpawnTabOptions {
   readOnly?: boolean;
   /** SA4E-445: the tab that spawned this one — drives the parent↔child nav links. */
   parentTabId?: string;
+  /** SA4E-454 dot 8.1 Muc 3: delegation round (drives the Left Subagent Rail groups). */
+  round?: number;
+  /** SA4E-454 dot 8.1 Muc 3: verifier worker (round-2 label on the rail). */
+  isVerifier?: boolean;
 }
 
 export interface ParallelWorkerConfig {
@@ -38,6 +42,9 @@ export interface PeerSpawnedTab {
   headless?: boolean;
   /** SA4E-445: the parent (caller) tab id — propagated to the webview for nav links. */
   parentTabId?: string;
+  /** SA4E-454 dot 8.1 Muc 3: delegation round + verifier flag (forwarded to chat:createTab). */
+  round?: number;
+  isVerifier?: boolean;
 }
 
 export interface PeerTabManager {

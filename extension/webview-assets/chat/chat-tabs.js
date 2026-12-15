@@ -14,17 +14,25 @@
   var tabAddBtn = S.tabAddBtn;
 
   // SA4E-445: SOFT-close model — a closed tab keeps its messages (archived)
-  // and can be reopened via a nav link. Only visible (non-archived) tabs count
-  // toward MAX_TABS and render in the tab bar.
+  // and can be reopened via a nav link.
+  // SA4E-454 dot 8.1 Muc 3: master-detail — the TAB BAR shows ROOT tabs only;
+  // subagent (worker) tabs live in the Left Subagent Rail. MAX_TABS therefore
+  // counts root tabs (`!parentTabId && !archived`) only.
   S.isTabVisible = function (tab) { return !!tab && !tab.archived; };
+  S.isRootTab = function (tab) { return !!tab && !tab.parentTabId && !tab.archived; };
   S.visibleTabCount = function () {
     var n = 0;
-    for (var i = 0; i < S.tabs.length; i++) { if (!S.tabs[i].archived) n++; }
+    for (var i = 0; i < S.tabs.length; i++) { if (S.isRootTab(S.tabs[i])) n++; }
     return n;
   };
   S.firstVisibleTabId = function () {
-    for (var i = 0; i < S.tabs.length; i++) { if (!S.tabs[i].archived) return S.tabs[i].id; }
+    for (var i = 0; i < S.tabs.length; i++) { if (S.isRootTab(S.tabs[i])) return S.tabs[i].id; }
     return null;
+  };
+  S.rootTabIds = function () {
+    var out = [];
+    for (var i = 0; i < S.tabs.length; i++) { if (S.isRootTab(S.tabs[i])) out.push(S.tabs[i].id); }
+    return out;
   };
 
   S.createNewTab = function () {
@@ -56,31 +64,15 @@
  * stay reachable via the "⚡ child →" nav link). Returns the archived tab
  * id, or null when every sibling worker is still running / active.
  */
-S.archiveOldestFinishedWorker = function (parentTabId) {
-  for (var i = 0; i < S.tabs.length; i++) {
-    var t = S.tabs[i];
-    if (t.archived || t.parentTabId !== parentTabId) continue;
-    if (t.streaming || (S.tabRunning && S.tabRunning[t.id])) continue;
-    if (t.id === S.activeTabId) continue;
-    t.archived = true; // soft-archive — messages + nav link preserved
-    return t.id;
-  }
-  return null;
-};
-
 S.createTabFromHost = function (msg) {
   var payload = (msg && msg.payload) || {};
   var tabId = payload.tabId;
   if (tabId && S.getTab(tabId)) return;
   var parentTabId = payload.parentTabId || null;
-  if (S.visibleTabCount() >= S.MAX_TABS) {
-    // SA4E-454 m3 Bug #2: a WORKER tab is NEVER dropped silently — free a
-    // slot by soft-archiving the oldest FINISHED sibling; when every sibling
-    // is still running the new tab is still created (the cap only guards
-    // createNewTab, the user-facing "+" button).
-    if (!parentTabId) return;
-    S.archiveOldestFinishedWorker(parentTabId);
-  }
+  // SA4E-454 dot 8.1 Muc 3: MAX_TABS counts ROOT tabs only — worker tabs are
+  // never capped (they live in the subagent rail, not the tab bar). Only a
+  // parent-less host tab is refused at the cap.
+  if (!parentTabId && S.visibleTabCount() >= S.MAX_TABS) return;
   var parentTab = parentTabId ? S.getTab(parentTabId) : null;
   var title = String(payload.title || payload.name || payload.role || "Worker").substring(0, 30);
   var newTab = {
@@ -91,7 +83,13 @@ S.createTabFromHost = function (msg) {
     maxTokens: payload.maxTokens || S.currentMaxTokens || 128000,
     model: payload.model,
     // SA4E-445: parent (caller) tab id — enables the "back to parent" link.
-    parentTabId: parentTabId
+    parentTabId: parentTabId,
+    // SA4E-454 dot 8.1 Muc 3: subagent-rail fields (forwarded from the host).
+    role: payload.role,
+    round: typeof payload.round === "number" ? payload.round : undefined,
+    isVerifier: payload.isVerifier === true,
+    subagentStatus: "pending",
+    toolCount: 0
   };
   S.tabs.push(newTab);
 
@@ -139,6 +137,14 @@ S.closeTabFromHost = function (tabId) {
 
     S.activeTabId = tabId;
     var tab = S.getTab(tabId);
+    // SA4E-454 dot 8.1 Muc 3: master-detail — remember the last viewed child
+    // of each root so clicking the root in the bar returns there.
+    if (tab && tab.parentTabId) {
+      S.lastViewedByRoot[tab.parentTabId] = tab.id;
+    }
+    // SA4E-454 dot 8.1 Muc 3: back bar is visible exactly while a subagent
+    // tab is the active one (rail module renders it, loaded after this file).
+    if (S.updateSubagentBackBar) S.updateSubagentBackBar(tab);
     // SA4E-369 AC4: focusing a tab acknowledges its peer activity — badge clears.
     if (tab && tab.peerUnread) {
       tab.peerUnread = 0;
@@ -203,7 +209,11 @@ S.closeTabFromHost = function (tabId) {
     var tab = S.getTab(tabId);
     if (!tab || tab.archived) return;
     tab.archived = true; // SOFT close — keep messages; reopenable via nav link
-
+    // SA4E-454 dot 8.1 Muc 3: closing a ROOT tab archives its subagents too
+    // (they stay reachable through the rail history / nav links).
+    for (var i = 0; i < S.tabs.length; i++) {
+      if (S.tabs[i].parentTabId === tabId) S.tabs[i].archived = true;
+    }
     if (tabId === S.activeTabId) {
       S.activeTabId = null;
       var next = S.firstVisibleTabId();
@@ -278,10 +288,11 @@ S.closeTabFromHost = function (tabId) {
       existingTabs[i].remove();
     }
 
-    // Create tab elements (archived/soft-closed tabs are hidden from the bar)
+    // Create tab elements — SA4E-454 dot 8.1 Muc 3: ROOT tabs only
+    // (subagent tabs render in the Left Subagent Rail, not here).
     for (var t = 0; t < S.tabs.length; t++) {
       var tab = S.tabs[t];
-      if (tab.archived) continue;
+      if (!S.isRootTab(tab)) continue;
       var el = document.createElement("button");
       el.className = "tab-item" + (tab.id === S.activeTabId ? " active" : "");
       el.setAttribute("data-tab-id", tab.id);
@@ -332,16 +343,8 @@ S.closeTabFromHost = function (tabId) {
     tabAddBtn.disabled = S.visibleTabCount() >= S.MAX_TABS;
     tabAddBtn.title = S.visibleTabCount() >= S.MAX_TABS ? "Maximum " + S.MAX_TABS + " tabs" : "New conversation (Ctrl+Shift+T)";
 
-    // SA4E-454 dot 8: quick-view button for archived tabs (hidden when none).
-    if (S.tabArchivedBtn) {
-      var archivedCount = 0;
-      for (var a = 0; a < S.tabs.length; a++) { if (S.tabs[a].archived) archivedCount++; }
-      S.tabArchivedBtn.style.display = archivedCount > 0 ? "" : "none";
-      var countEl = S.tabArchivedBtn.querySelector(".tab-archived-count");
-      if (countEl) countEl.textContent = String(archivedCount);
-      S.tabArchivedBtn.setAttribute("aria-label", "Archived tabs (" + archivedCount + ")");
-      S.tabArchivedBtn.title = "Archived tabs (" + archivedCount + ")";
-    }
+    // SA4E-454 dot 8.1 Muc 3: the Left Subagent Rail re-renders with the bar.
+    if (S.renderSubagentRail) S.renderSubagentRail();
 
     // Bind events
     S.bindTabEvents();

@@ -31,6 +31,9 @@ export class ChatHtmlBuilder {
     "markdown-highlight.js", "markdown-blocks.js", "markdown-renderer.js",
     "graph-viz.js", "export-ui.js",
     "chat-core.js", "chat-tabroute.js", "chat-context-usage.js", "chat-tabs.js", "chat-tabs-ui.js",
+    // SA4E-454 dot 8.1 Muc 3: Left Subagent Rail module — after chat-tabs.js
+    // (it reads S.tabs/S.switchToTab) and before chat-init.js (initial render).
+    "chat-subagent-rail.js",
     "chat-input.js", "chat-attachments.js", "chat-toolbar.js",
     // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /
     // Free badge / Esc·Ctrl+A·Ctrl+F) — loads before chat-model.js so the
@@ -96,6 +99,7 @@ export class ChatHtmlBuilder {
         ${ChatHtmlBuilder.headerHtml()}
         ${ChatHtmlBuilder.tabBarHtml()}
         <div id="chat-body">
+            ${ChatHtmlBuilder.subagentRailHtml()}
             ${ChatHtmlBuilder.mainContentHtml()}
             ${ChatHtmlBuilder.sidebarHtml()}
         </div>
@@ -116,6 +120,7 @@ export class ChatHtmlBuilder {
 
   private static mainContentHtml(): string {
     return `<div id="chat-main">
+        ${ChatHtmlBuilder.subagentBackBarHtml()}
         ${ChatHtmlBuilder.steeringHtml()}
         ${ChatHtmlBuilder.warningsHtml()}
         ${ChatHtmlBuilder.welcomeHtml()}
@@ -153,11 +158,23 @@ export class ChatHtmlBuilder {
   }
 
   private static headerHtml(): string {
-    return `<div id="chat-header"><div class="header-left"><div class="context-usage-icon" id="context-usage-icon" aria-label="Context window usage"><svg viewBox="0 0 20 20"><circle class="arc-bg" cx="10" cy="10" r="8" /><circle class="arc-progress safe" cx="10" cy="10" r="8" stroke-dasharray="50.27" stroke-dashoffset="50.27" transform="rotate(-90 10 10)" /></svg><span class="context-usage-tooltip" id="context-tooltip">0 / 128,000 tokens (0%)</span></div><span class="header-title">SDLC Pipeline</span></div><span id="status-indicator" class="status disconnected">disconnected</span></div>`;
+    return `<div id="chat-header"><div class="header-left"><div class="context-usage-icon" id="context-usage-icon" aria-label="Context window usage"><svg viewBox="0 0 20 20"><circle class="arc-bg" cx="10" cy="10" r="8" /><circle class="arc-progress safe" cx="10" cy="10" r="8" stroke-dasharray="50.27" stroke-dashoffset="50.27" transform="rotate(-90 10 10)" /></svg><span class="context-usage-tooltip" id="context-tooltip">0 / 128,000 tokens (0%)</span></div><span class="context-usage-label" id="context-usage-label"></span><span class="header-title">SDLC Pipeline</span></div><span id="status-indicator" class="status disconnected">disconnected</span></div>`;
   }
 
   private static tabBarHtml(): string {
-    return `<div id="tab-bar" role="tablist" aria-label="Conversation tabs"><button class="tab-add-btn" id="tab-add-btn" title="New conversation (Ctrl+Shift+T)" aria-label="New tab">+</button><button class="tab-archived-btn" id="tab-archived-btn" title="Archived tabs" aria-label="Archived tabs" style="display:none;">&#x25BE; <span class="tab-archived-count">0</span></button></div>`;
+    // SA4E-454 dot 8.1 Muc 3: root tabs only (subagents live in the Left
+    // Subagent Rail) — the archived-tabs popover button is GONE.
+    return `<div id="tab-bar" role="tablist" aria-label="Conversation tabs"><button class="tab-add-btn" id="tab-add-btn" title="New conversation (Ctrl+Shift+T)" aria-label="New tab">+</button></div>`;
+  }
+
+  /** SA4E-454 dot 8.1 Muc 3: Left Subagent Rail (master-detail master list). */
+  private static subagentRailHtml(): string {
+    return `<aside id="subagent-rail" class="hidden" aria-label="Subagents"></aside>`;
+  }
+
+  /** SA4E-454 dot 8.1 Muc 3: back bar shown while a subagent tab is active. */
+  private static subagentBackBarHtml(): string {
+    return `<div id="subagent-back-bar" class="hidden"><button type="button" id="subagent-back-btn" class="subagent-back-btn" title="Back to the coordinator tab">&#x2190; <span id="subagent-back-label">Coordinator</span></button></div>`;
   }
 
   private static steeringHtml(): string {

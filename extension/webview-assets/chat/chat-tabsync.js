@@ -29,6 +29,9 @@
           engineRunId: t.engineRunId || t.runId,
           parentTabId: t.parentTabId,
           archived: t.archived,
+          // SA4E-454 dot 8.1 Muc 3: subagent-rail fields survive a reload.
+          role: t.role, round: t.round, isVerifier: t.isVerifier,
+          subagentStatus: t.subagentStatus, toolCount: t.toolCount,
         };
       });
     }
@@ -87,19 +90,37 @@
       // Context Notice can be dismissed per (tabId, modelId).
       if (payload.modelId) tab.modelId = payload.modelId;
     }
+    // SA4E-454 dot 8.1 Muc 2: effective breakdown for a LIVE payload (no
+    // breakdown field) — derive conversation = pct - mcpTools - steering from
+    // the last known split so the numbers never freeze or reset to a bogus
+    // all-conversation value after a tab:switch.
+    var effBreakdown = payload.breakdown || (tab ? tab.breakdown : null) || null;
+    if (!payload.breakdown && tab && tab.breakdown && payload.maxTokens > 0) {
+      var livePct = Math.min(100, Math.round((payload.tokenCount / payload.maxTokens) * 100));
+      effBreakdown = {
+        conversation: Math.max(0, livePct - (tab.breakdown.mcpTools || 0) - (tab.breakdown.steering || 0)),
+        mcpTools: tab.breakdown.mcpTools || 0,
+        steering: tab.breakdown.steering || 0
+      };
+    }
+    // SA4E-454 dot 8.1 Muc 2/3: the subagent rail tracks EVERY tab's usage —
+    // also background worker tabs (their icon must never hit the header,
+    // but the rail item meta updates in place).
+    if (S.updateSubagentRailItem) S.updateSubagentRailItem(targetTabId);
     // SA4E-445 FIX: the gauge + the sidebar show the VIEWED tab only. A
     // BACKGROUND worker tab reports its own usage (peer:context) — its
     // numbers must never overwrite the icon of the tab the user reads.
     var isActive = !targetTabId || targetTabId === S.activeTabId;
     if (!isActive) return;
-    S.updateContextIcon(payload.tokenCount, payload.maxTokens, tab ? tab.breakdown : payload.breakdown);
+    S.updateContextIcon(payload.tokenCount, payload.maxTokens, effBreakdown);
     // SA4E-454 1C: drive the UX Context Notice with the REAL maxTokens +
     // the tab/model pair (banner above the input area).
     if (S.updateContextNotice) {
       S.updateContextNotice(payload.maxTokens, targetTabId, payload.modelId || (tab && tab.modelId));
     }
-    // SA4E-391: mirror into the OpenCode sidebar Context section.
-    if (S.updateSidebarContext) S.updateSidebarContext(payload.tokenCount, payload.maxTokens, payload.breakdown);
+    // SA4E-391: mirror into the OpenCode sidebar Context section — with the
+    // tab's (kept) breakdown, not the live payload's undefined.
+    if (S.updateSidebarContext) S.updateSidebarContext(payload.tokenCount, payload.maxTokens, tab ? tab.breakdown : payload.breakdown);
   };
 
   // === State Persistence (KSA-240) ===
@@ -159,6 +180,9 @@
         model: t.model, modelId: t.modelId, scrollPosition: t.scrollPosition,
         peerUnread: t.peerUnread, breakdown: t.breakdown,
         engineRunId: t.engineRunId, parentTabId: t.parentTabId, archived: t.archived,
+        // SA4E-454 dot 8.1 Muc 3: subagent-rail fields persist across reloads.
+        role: t.role, round: t.round, isVerifier: t.isVerifier,
+        subagentStatus: t.subagentStatus, toolCount: t.toolCount,
         // SA4E-454 1D-3: keep the retryable flag so a persisted error block
         // still renders its Retry button after a webview reload.
       };

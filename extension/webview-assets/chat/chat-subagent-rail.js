@@ -1,0 +1,278 @@
+/**
+ * Chat Panel — Left Subagent Rail (SA4E-454 dot 8.1 Muc 3)
+ * Master-detail: the top tab bar shows ROOT sessions only; every spawned
+ * subagent (worker/verifier) gets a live item here — status dot, compact
+ * context usage "35.1K / 128K (27%)", tool count, unread dot. Clicking an
+ * item switches the detail pane (#chat-main) to that subagent; a back bar
+ * at the top of the detail pane returns to the coordinator (root) tab.
+ * Reads/writes window.ChatState. Auto-hides when there is no subagent.
+ */
+(function () {
+  "use strict";
+  var S = window.ChatState;
+
+  var rail = document.getElementById("subagent-rail");
+  var backBar = document.getElementById("subagent-back-bar");
+  var backBtn = document.getElementById("subagent-back-btn");
+  var backLabel = document.getElementById("subagent-back-label");
+
+  S.railFilter = S.railFilter || "all";
+  S.railCollapsed = S.railCollapsed === true;
+  S.railOpenRounds = S.railOpenRounds || {};
+
+  var FILTERS = ["all", "running", "done", "failed"];
+
+  function subagentTabs() {
+    var out = [];
+    for (var i = 0; i < S.tabs.length; i++) {
+      var t = S.tabs[i];
+      if (t.parentTabId && !t.archived) out.push(t);
+    }
+    return out;
+  }
+
+  function coordinatorTab(subs) {
+    if (subs.length > 0) {
+      var p = S.getTab(subs[0].parentTabId);
+      if (p) return p;
+    }
+    var active = S.getTab(S.activeTabId);
+    if (active && !active.parentTabId) return active;
+    return S.rootTabIds && S.rootTabIds().length ? S.getTab(S.rootTabIds()[0]) : null;
+  }
+
+  function roundKey(tab) {
+    if (tab.isVerifier || tab.round === 2) return 2;
+    if (typeof tab.round === "number" && tab.round > 2) return tab.round;
+    return 1;
+  }
+
+  function roundLabel(key) {
+    if (key === 1) return "Round 1 · Doers";
+    if (key === 2) return "Round 2 · Verifiers";
+    return "Round " + key;
+  }
+
+  function statusOf(tab) {
+    if (tab.subagentStatus) return tab.subagentStatus;
+    if (tab.streaming || (S.tabRunning && S.tabRunning[tab.id])) return "running";
+    return "pending";
+  }
+
+  function itemName(tab) {
+    var base = tab.role || tab.name || "subagent";
+    return String(base).substring(0, 24);
+  }
+
+  function itemMeta(tab) {
+    var meta = S.fmtCompactTokens
+      ? S.fmtCompactTokens(tab.tokenCount || 0, tab.maxTokens || 128000)
+      : (tab.tokenCount || 0) + " / " + (tab.maxTokens || 128000);
+    var tools = tab.toolCount || (tab.live && tab.live.toolCount) || 0;
+    return meta + " · " + tools + " tools";
+  }
+
+  function passesFilter(tab) {
+    if (S.railFilter === "all") return true;
+    return statusOf(tab) === S.railFilter;
+  }
+
+  function buildItem(tab) {
+    var el = document.createElement("button");
+    el.type = "button";
+    el.className = "subagent-item status-" + statusOf(tab) +
+      (tab.id === S.activeTabId ? " active" : "");
+    el.setAttribute("data-tab-id", tab.id);
+    var dot = document.createElement("span");
+    dot.className = "subagent-dot";
+    el.appendChild(dot);
+    var name = document.createElement("span");
+    name.className = "subagent-name";
+    name.textContent = itemName(tab);
+    el.appendChild(name);
+    var meta = document.createElement("span");
+    meta.className = "subagent-meta";
+    meta.textContent = itemMeta(tab);
+    el.appendChild(meta);
+    if ((tab.unread || 0) > 0 || (tab.peerUnread || 0) > 0) {
+      var un = document.createElement("span");
+      un.className = "subagent-unread";
+      el.appendChild(un);
+    }
+    el.addEventListener("click", function () { S.switchToTab(tab.id); });
+    return el;
+  }
+
+  function buildGroup(key, tabs) {
+    var g = document.createElement("div");
+    g.className = "subagent-round";
+    g.setAttribute("data-round", String(key));
+    var head = document.createElement("button");
+    head.type = "button";
+    head.className = "subagent-round-head";
+    var open = S.railOpenRounds[key] !== false;
+    head.textContent = (open ? "▾ " : "▸ ") + roundLabel(key) + " (" + tabs.length + ")";
+    head.addEventListener("click", function () {
+      S.railOpenRounds[key] = !open;
+      S.renderSubagentRail();
+    });
+    g.appendChild(head);
+    var body = document.createElement("div");
+    body.className = "subagent-round-body";
+    body.style.display = open ? "" : "none";
+    for (var i = 0; i < tabs.length; i++) body.appendChild(buildItem(tabs[i]));
+    g.appendChild(body);
+    return g;
+  }
+
+  function buildPills() {
+    var bar = document.createElement("div");
+    bar.className = "subagent-pills";
+    for (var i = 0; i < FILTERS.length; i++) {
+      (function (f) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "subagent-pill" + (S.railFilter === f ? " active" : "");
+        b.setAttribute("data-filter", f);
+        b.textContent = f.charAt(0).toUpperCase() + f.slice(1);
+        b.addEventListener("click", function () { S.railFilter = f; S.renderSubagentRail(); });
+        bar.appendChild(b);
+      })(FILTERS[i]);
+    }
+    return bar;
+  }
+
+  function buildHeader(subs) {
+    var done = 0;
+    for (var i = 0; i < subs.length; i++) {
+      var st = statusOf(subs[i]);
+      if (st === "done" || st === "failed" || st === "cancelled") done++;
+    }
+    var head = document.createElement("div");
+    head.className = "subagent-rail-head";
+    var title = document.createElement("span");
+    title.className = "subagent-rail-title";
+    title.textContent = "Subagents (" + done + "/" + subs.length + ")";
+    head.appendChild(title);
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "subagent-rail-toggle";
+    toggle.title = S.railCollapsed ? "Expand subagent rail" : "Collapse subagent rail";
+    toggle.textContent = S.railCollapsed ? "›" : "‹";
+    toggle.addEventListener("click", function () {
+      S.railCollapsed = !S.railCollapsed;
+      if (rail) rail.classList.toggle("collapsed", S.railCollapsed);
+      S.renderSubagentRail(); // collapsed badge / expanded list swap
+    });
+    head.appendChild(toggle);
+    return head;
+  }
+
+  function buildCoordinatorItem(coord) {
+    if (!coord) return null;
+    var el = document.createElement("button");
+    el.type = "button";
+    el.className = "subagent-item coordinator" + (coord.id === S.activeTabId ? " active" : "");
+    el.setAttribute("data-tab-id", coord.id);
+    var name = document.createElement("span");
+    name.className = "subagent-name";
+    name.textContent = "★ " + String(coord.name || "Coordinator").substring(0, 24);
+    el.appendChild(name);
+    var meta = document.createElement("span");
+    meta.className = "subagent-meta";
+    meta.textContent = S.fmtCompactTokens
+      ? S.fmtCompactTokens(coord.tokenCount || 0, coord.maxTokens || 128000)
+      : String(coord.tokenCount || 0);
+    el.appendChild(meta);
+    el.addEventListener("click", function () { S.switchToTab(coord.id); });
+    return el;
+  }
+
+  S.renderSubagentRail = function () {
+    if (!rail) return;
+    var subs = subagentTabs();
+    if (subs.length === 0) {
+      rail.classList.add("hidden");
+      rail.classList.remove("collapsed");
+      rail.innerHTML = "";
+      return;
+    }
+    rail.classList.remove("hidden");
+    rail.classList.toggle("collapsed", S.railCollapsed);
+    rail.innerHTML = "";
+    rail.appendChild(buildHeader(subs));
+    if (!S.railCollapsed) {
+      var coord = coordinatorTab(subs);
+      var coordEl = buildCoordinatorItem(coord);
+      if (coordEl) rail.appendChild(coordEl);
+      rail.appendChild(buildPills());
+      var groups = {};
+      for (var i = 0; i < subs.length; i++) {
+        if (!passesFilter(subs[i])) continue;
+        var key = roundKey(subs[i]);
+        (groups[key] = groups[key] || []).push(subs[i]);
+      }
+      var keys = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; });
+      for (var k = 0; k < keys.length; k++) rail.appendChild(buildGroup(keys[k], groups[keys[k]]));
+    } else {
+      var badge = document.createElement("span");
+      badge.className = "subagent-collapsed-badge";
+      badge.textContent = String(subs.length);
+      rail.appendChild(badge);
+    }
+  };
+
+  /** In-place refresh of ONE rail item (called on every context/stream event). */
+  S.updateSubagentRailItem = function (tabId) {
+    if (!rail) return;
+    var tab = S.getTab(tabId);
+    if (!tab || !tab.parentTabId) return;
+    if (rail.classList.contains("hidden")) { S.renderSubagentRail(); return; }
+    var el = rail.querySelector('.subagent-item[data-tab-id="' + tabId + '"]');
+    if (!el) { S.renderSubagentRail(); return; }
+    el.className = "subagent-item status-" + statusOf(tab) +
+      (tab.id === S.activeTabId ? " active" : "");
+    var name = el.querySelector(".subagent-name");
+    if (name) name.textContent = itemName(tab);
+    var meta = el.querySelector(".subagent-meta");
+    if (meta) meta.textContent = itemMeta(tab);
+    var un = el.querySelector(".subagent-unread");
+    if ((tab.unread || 0) > 0 || (tab.peerUnread || 0) > 0) {
+      if (!un) {
+        un = document.createElement("span");
+        un.className = "subagent-unread";
+        el.appendChild(un);
+      }
+    } else if (un) {
+      un.remove();
+    }
+    var title = rail.querySelector(".subagent-rail-title");
+    if (title) {
+      var subs = subagentTabs();
+      var done = 0;
+      for (var i = 0; i < subs.length; i++) {
+        var st = statusOf(subs[i]);
+        if (st === "done" || st === "failed" || st === "cancelled") done++;
+      }
+      title.textContent = "Subagents (" + done + "/" + subs.length + ")";
+    }
+  };
+
+  /** Back bar: visible only while a subagent tab is active. */
+  S.updateSubagentBackBar = function (tab) {
+    if (!backBar) return;
+    var isSub = !!(tab && tab.parentTabId);
+    backBar.classList.toggle("hidden", !isSub);
+    if (isSub) {
+      var parent = S.getTab(tab.parentTabId);
+      if (backLabel) backLabel.textContent = parent ? (parent.name || "Coordinator") : "Coordinator";
+    }
+  };
+
+  if (backBtn) {
+    backBtn.addEventListener("click", function () {
+      var tab = S.getTab(S.activeTabId);
+      if (tab && tab.parentTabId) S.switchToTab(tab.parentTabId);
+    });
+  }
+})();

@@ -10,6 +10,8 @@
 
   var contextUsageIcon = S.contextUsageIcon;
   var contextTooltip = S.contextTooltip;
+  // SA4E-454 dot 8.1 Muc 2: compact text label next to the arc (null-safe).
+  var contextUsageLabel = S.contextUsageLabel || document.getElementById("context-usage-label");
   var contextFullWarning = S.contextFullWarning;
   var fullNewTabLink = S.fullNewTabLink;
   var contextToast = S.contextToast;
@@ -78,6 +80,15 @@
 
     // Update color class
     arcEl.className.baseVal = "arc-progress " + threshold;
+
+    // SA4E-454 dot 8.1 Muc 2: compact realtime label "35.1K / 128K (27%)" —
+    // visible in EVERY tab state (also when the tooltip breakdown is hidden).
+    if (contextUsageLabel) {
+      contextUsageLabel.textContent = S.fmtCompactTokens
+        ? S.fmtCompactTokens(tokenCount, maxTokens)
+        : tokenCount.toLocaleString() + " / " + maxTokens.toLocaleString() + " (" + pct + "%)";
+      contextUsageLabel.className = "context-usage-label " + threshold;
+    }
 
     // Tooltip — Kiro-style breakdown.
     // SA4E-454 m3 Bug #5: ALWAYS show the real token numbers alongside the

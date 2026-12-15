@@ -49,6 +49,8 @@ async function createWorkerTab(
         role, title, task, headless, model,
         requiredCapability: spec.requiredCapability,
         parentTabId: callerTabId,
+        // SA4E-454 dot 8.1 Muc 3: round/verifier drive the Left Subagent Rail groups.
+        round: spec.round, isVerifier: spec.isVerifier,
       })
     : { tabId: uuidv4() };
 }
@@ -65,7 +67,7 @@ export async function openAsyncWorkerTab(
   const title = worker.title?.trim() || role;
   const spawned = await createWorkerTab(worker, role, title, task, ctx.model, worker.headless === true, ctx.callerTabId, tabManager);
   registerSpawnedTab(bus, ctx.callerTabId, spawned.tabId, ctx.workspaceRoot, { role, title, model: ctx.model, skipPersona: worker.skipPersona, isVerifier: worker.isVerifier, readOnly: worker.readOnly });
-  tabManager?.notifyTabCreated?.({ tabId: spawned.tabId, role, title, headless: worker.headless === true, model: ctx.model, parentTabId: ctx.callerTabId });
+  tabManager?.notifyTabCreated?.({ tabId: spawned.tabId, role, title, headless: worker.headless === true, model: ctx.model, parentTabId: ctx.callerTabId, round: worker.round, isVerifier: worker.isVerifier });
   // SA4E-445: the worker's actions are counted under the spawn tool call, so
   // the parent can show them LIVE right below that tool block.
   registerChildActivity(ctx.toolCallId, ctx.callerTabId, { tabId: spawned.tabId, role, title });

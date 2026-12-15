@@ -165,9 +165,13 @@ async function mapPool<T, R>(
  * waste budget. Otherwise the budget is split evenly as before.
  */
 function capsFor(rows: readonly WorkerFindingIndexEntry[], maxChars: number): number[] {
-  const overhead = rows.map((e) => label(e).length + 64);
+  // SA4E-454 dot 8.1 Muc 1: budget 80 chars of overhead per entry — selectPart
+  // subtracts `label(e).length + marker.length + 4` (~label+72) from the cap it
+  // receives, and `even` must NOT subtract the overhead a SECOND time or the
+  // 16K profile (maxChars=6000, 17 entries) collapses to ~13 body chars/entry.
+  const overhead = rows.map((e) => label(e).length + 80);
   const total = rows.reduce((s, e, i) => s + e.chars + overhead[i]!, 0) + 240;
-  const even = Math.max(60, Math.floor((maxChars - 240 - overhead.reduce((a, b) => a + b, 0)) / rows.length));
+  const even = Math.max(60, Math.floor((maxChars - Math.max(0, rows.length - 1) * 2 - 240) / rows.length));
   if (total > maxChars) return rows.map(() => even);
   // Fits: each entry gets its recorded size — but NEVER below the even share:
   // the index `chars` can UNDERREPORT the stored body, and a too-small cap

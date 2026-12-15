@@ -14,11 +14,16 @@
     var tabItems = tabBar.querySelectorAll(".tab-item");
     for (var i = 0; i < tabItems.length; i++) {
       (function(item) {
-        // Click to switch
+        // Click to switch — SA4E-454 dot 8.1 Muc 3: the bar shows ROOT tabs;
+        // clicking a root returns to its last viewed subagent (master-detail).
         item.addEventListener("click", function(e) {
           if (e.target.classList.contains("tab-close")) return;
           var id = this.getAttribute("data-tab-id");
-          S.switchToTab(id);
+          var root = S.getTab(id);
+          var target = (root && !root.parentTabId && S.lastViewedByRoot)
+            ? (S.lastViewedByRoot[id] || id)
+            : id;
+          S.switchToTab(target);
         });
         // Double-click to rename
         item.addEventListener("dblclick", function(e) {
@@ -83,51 +88,8 @@
     }, { passive: false });
   }
 
-  // SA4E-454 dot 8: quick-view popover of archived tabs (end of the tab bar).
-  var tabArchivedBtn = S.tabArchivedBtn || document.getElementById("tab-archived-btn");
-  var archivedPopover = null;
-  function closeArchivedPopover() {
-    if (archivedPopover) { archivedPopover.remove(); archivedPopover = null; }
-  }
-  function buildArchivedPopover() {
-    closeArchivedPopover();
-    var archived = [];
-    for (var i = 0; i < S.tabs.length; i++) { if (S.tabs[i].archived) archived.push(S.tabs[i]); }
-    if (archived.length === 0 || !tabBar) return;
-    archivedPopover = document.createElement("div");
-    archivedPopover.className = "tab-archived-popover";
-    archivedPopover.setAttribute("role", "menu");
-    archivedPopover.setAttribute("aria-label", "Archived tabs");
-    var title = document.createElement("div");
-    title.className = "tab-archived-title";
-    title.textContent = "Archived tabs (" + archived.length + ")";
-    archivedPopover.appendChild(title);
-    for (var a = 0; a < archived.length; a++) {
-      (function(t) {
-        var item = document.createElement("button");
-        item.className = "tab-archived-item";
-        item.setAttribute("data-tab-id", t.id);
-        item.setAttribute("role", "menuitem");
-        item.textContent = t.name + " (" + (t.messages ? t.messages.length : 0) + " msgs)";
-        item.addEventListener("click", function(ev) {
-          ev.stopPropagation();
-          S.openTab(t.id); // restore onto the bar + switch to it
-          closeArchivedPopover();
-        });
-        archivedPopover.appendChild(item);
-      })(archived[a]);
-    }
-    tabBar.appendChild(archivedPopover);
-  }
-  if (tabArchivedBtn) {
-    tabArchivedBtn.addEventListener("click", function(e) {
-      e.stopPropagation();
-      if (archivedPopover) { closeArchivedPopover(); return; }
-      buildArchivedPopover();
-    });
-    document.addEventListener("click", function() { closeArchivedPopover(); });
-    document.addEventListener("keydown", function(e) { if (e.key === "Escape") closeArchivedPopover(); });
-  }
+  // SA4E-454 dot 8.1 Muc 3: the archived-tabs popover is GONE — archived tabs
+  // are reachable via the subagent rail / nav links instead.
 
   // Keyboard shortcuts for tabs
   document.addEventListener("keydown", function(e) {
@@ -141,21 +103,32 @@
       e.preventDefault();
       S.closeTab(S.activeTabId);
     }
-    // Ctrl+Tab = next tab
+    // Ctrl+Tab = next ROOT tab (SA4E-454 dot 8.1 Muc 3: master-detail —
+    // cycling goes over the bar's root sessions, then into their last child).
     if (e.ctrlKey && e.key === "Tab" && !e.shiftKey) {
       e.preventDefault();
-      var idx = -1;
-      for (var i = 0; i < S.tabs.length; i++) { if (S.tabs[i].id === S.activeTabId) { idx = i; break; } }
-      var nextIdx = (idx + 1) % S.tabs.length;
-      S.switchToTab(S.tabs[nextIdx].id);
+      var roots = S.rootTabIds ? S.rootTabIds() : S.tabs.map(function(t) { return t.id; });
+      if (roots.length === 0) return;
+      var idx = roots.indexOf(S.activeTabId);
+      if (idx === -1 && S.getTab(S.activeTabId) && S.getTab(S.activeTabId).parentTabId) {
+        idx = roots.indexOf(S.getTab(S.activeTabId).parentTabId);
+      }
+      var nextIdx = (idx + 1) % roots.length;
+      var nextRoot = roots[nextIdx];
+      S.switchToTab((S.lastViewedByRoot && S.lastViewedByRoot[nextRoot]) || nextRoot);
     }
-    // Ctrl+Shift+Tab = prev tab
+    // Ctrl+Shift+Tab = prev ROOT tab
     if (e.ctrlKey && e.shiftKey && e.key === "Tab") {
       e.preventDefault();
-      var idx2 = -1;
-      for (var j = 0; j < S.tabs.length; j++) { if (S.tabs[j].id === S.activeTabId) { idx2 = j; break; } }
-      var prevIdx = (idx2 - 1 + S.tabs.length) % S.tabs.length;
-      S.switchToTab(S.tabs[prevIdx].id);
+      var roots2 = S.rootTabIds ? S.rootTabIds() : S.tabs.map(function(t) { return t.id; });
+      if (roots2.length === 0) return;
+      var idx2 = roots2.indexOf(S.activeTabId);
+      if (idx2 === -1 && S.getTab(S.activeTabId) && S.getTab(S.activeTabId).parentTabId) {
+        idx2 = roots2.indexOf(S.getTab(S.activeTabId).parentTabId);
+      }
+      var prevIdx = (idx2 - 1 + roots2.length) % roots2.length;
+      var prevRoot = roots2[prevIdx];
+      S.switchToTab((S.lastViewedByRoot && S.lastViewedByRoot[prevRoot]) || prevRoot);
     }
   });
 })();

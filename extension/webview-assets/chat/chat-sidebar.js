@@ -189,6 +189,15 @@
       var pct = Math.min(100, Math.round((tokenCount / maxTokens) * 100));
       ctxPctEl.textContent = pct + "% used";
     }
+    // SA4E-454 dot 8.1 Muc 2: when the Context Details popup is OPEN in
+    // context-mode, re-render it live so the numbers never freeze while the
+    // user watches the popup during a turn.
+    if (popupEl && !popupEl.classList.contains("hidden") && popupEl.classList.contains("context-mode")) {
+      var usage = resolveContextUsage();
+      if (popupContentEl) {
+        popupContentEl.innerHTML = buildContextPopupHtml(usage.tokenCount, usage.maxTokens, usage.breakdown);
+      }
+    }
   };
 
   S.updateSidebarTitle = function (name, tabId) {

@@ -16,6 +16,9 @@ export const CHAT_MODULES = [
   "chat-context-usage.js",
   "chat-tabs.js",
   "chat-tabs-ui.js",
+  // SA4E-454 dot 8.1 Muc 3: Left Subagent Rail module (after chat-tabs.js,
+  // before chat-init.js) — see ChatHtmlBuilder.SCRIPTS order.
+  "chat-subagent-rail.js",
   "chat-input.js",
   "chat-attachments.js",
   "chat-toolbar.js",
@@ -28,9 +31,14 @@ export const CHAT_MODULES = [
   "chat-messages.js",
   "chat-render.js",
   "chat-render-tool.js",
+  // SA4E-454 dot 8.1: peer inbound/settled handlers drive the rail status.
+  "chat-peer-ui.js",
   "chat-chips.js",
   "chat-pipeline.js",
   "chat-tabsync.js",
+  // SA4E-454 dot 8.1 Muc 2: sidebar Context section + popup (loads after
+  // chat-tabsync.js in ChatHtmlBuilder.SCRIPTS).
+  "chat-sidebar.js",
 ];
 
 /** Element ids the chat modules look up at load time. */
@@ -39,14 +47,27 @@ export const ELEMENT_IDS = [
   "working-bar", "working-text", "cancel-btn", "follow-btn", "approve-btn",
   "reject-btn", "stop-btn", "ctx-btn", "attach-btn", "model-btn", "model-label",
   "model-dropdown", "context-menu", "autopilot-toggle", "input-context-chips",
-  "tab-bar", "tab-add-btn", "tab-archived-btn", "context-usage-icon", "context-tooltip",
+  "tab-bar", "tab-add-btn", "context-usage-icon", "context-tooltip",
+  // SA4E-454 dot 8.1 Muc 2: compact label next to the arc gauge.
+  "context-usage-label",
   "context-full-warning", "full-new-tab", "context-toast", "toast-text",
   "toast-dismiss", "input-attachments", "steering-section", "steering-header",
   "steering-list", "steering-count", "slash-popup", "slash-agents-list",
   "slash-steering-list", "slash-skills-list",
   // SA4E-454 1C:
   "context-notice", "context-notice-content", "context-notice-dismiss",
+  // SA4E-454 dot 8.1 Muc 3: Left Subagent Rail + back bar.
+  "subagent-rail", "subagent-back-bar", "subagent-back-btn", "subagent-back-label",
 ];
+
+/** SA4E-454 dot 8.1 Muc 3: the back bar owns its button + label. */
+function installBackBar(): void {
+  const backBar = document.getElementById("subagent-back-bar") as HTMLElement;
+  const btn = document.getElementById("subagent-back-btn") as HTMLElement;
+  const label = document.getElementById("subagent-back-label") as HTMLElement;
+  backBar.appendChild(btn);
+  btn.appendChild(label);
+}
 
 /** Build the DOM the chat modules expect (tab bar owns the "+" button). */
 export function installChatDom(): void {
@@ -54,14 +75,15 @@ export function installChatDom(): void {
   for (const id of ELEMENT_IDS) {
     const el = document.createElement("div");
     el.id = id;
+    // SA4E-454 dot 8.1 Muc 3: production HTML ships rail + back bar hidden.
+    if (id === "subagent-rail" || id === "subagent-back-bar") {
+      el.className = "hidden";
+    }
     document.body.appendChild(el);
   }
   const tabBar = document.getElementById("tab-bar") as HTMLElement;
   tabBar.appendChild(document.getElementById("tab-add-btn") as HTMLElement);
-  // SA4E-454 dot 8: the archived-tabs quick-view button lives in the tab bar.
-  const archivedBtn = document.getElementById("tab-archived-btn") as HTMLElement;
-  archivedBtn.innerHTML = '<span class="tab-archived-count">0</span>';
-  tabBar.appendChild(archivedBtn);
+  installBackBar();
   const inputWrapper = document.createElement("div");
   inputWrapper.className = "input-wrapper";
   document.body.appendChild(inputWrapper);

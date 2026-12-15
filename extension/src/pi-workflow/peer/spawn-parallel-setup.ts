@@ -109,11 +109,13 @@ export async function createWorkerTab(
   model: string,
 ): Promise<PeerSpawnedTab> {
   if (!ctx.tabManager) {
-    return { tabId: uuidv4(), role: w.role, title: w.title, headless: w.headless, model, parentTabId: ctx.callerTabId };
+    return { tabId: uuidv4(), role: w.role, title: w.title, headless: w.headless, model, parentTabId: ctx.callerTabId, round: ctx.round, isVerifier: worker.isVerifier };
   }
   return await ctx.tabManager.createTab({
     role: w.role, title: w.title, task: w.task, headless: w.headless,
     model, requiredCapability: worker.requiredCapability, parentTabId: ctx.callerTabId,
+    // SA4E-454 dot 8.1 Muc 3: round/verifier drive the Left Subagent Rail groups.
+    round: ctx.round, isVerifier: worker.isVerifier,
   });
 }
 

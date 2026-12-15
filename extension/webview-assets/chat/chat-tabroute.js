@@ -41,6 +41,16 @@
         break;
     }
 
+    // SA4E-454 dot 8.1 Muc 3: stream/tool events mark a subagent tab running
+    // (+ live tool count) and refresh ONLY its rail item in place.
+    if (tab.parentTabId) {
+      if (msg.type === "chat:streamChunk" || msg.type === "chat:toolCall" || msg.type === "chat:toolCallUpdate") {
+        tab.subagentStatus = "running";
+        tab.toolCount = tab.live ? (tab.live.toolCount || 0) : (tab.toolCount || 0);
+      }
+      if (S.updateSubagentRailItem) S.updateSubagentRailItem(targetTabId);
+    }
+
     if (!isActive) {
       // SA4E-445 UI: update only THIS tab's badge in place — never rebuild the
       // whole tab bar per stream event (that swallowed clicks on the header).

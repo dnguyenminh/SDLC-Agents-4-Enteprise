@@ -91,7 +91,7 @@ function handlerCtx(engine: any, sent: any[], tracker: ContextUsageTracker, flag
 }
 
 describe("SA4E-454 m3 review P1 — tab trống / Clear Chat hiển thị 0 (không 1,875)", () => {
-  it("(a) tab trống (0 messages, chưa có liveTokens) → tab:contextUpdate tokenCount = 0, không count steering", async () => {
+  it("(a) tab trống (0 messages, chưa có liveTokens) → KHÔNG gửi tab:contextUpdate (dot 8.1: không ghi đè 0 lên tokenCount đã persist), không count steering", async () => {
     const tracker = new ContextUsageTracker(128000);
     const flags = new CountedFlags();
     const sent: any[] = [];
@@ -102,8 +102,11 @@ describe("SA4E-454 m3 review P1 — tab trống / Clear Chat hiển thị 0 (kh�
       sendToWebview: (m) => { sent.push(m); }, getModelId: () => "m",
     };
     await updateContextUsageAfterTurn(deps);
+    // SA4E-454 dot 8.1 Muc 2: a stale zero recount (worker tab right after a
+    // webview reload) must NOT wipe tab.tokenCount from chat-state.json — the
+    // gauge keeps its persisted value until a real turn or Clear Chat.
     const upd = sent.find((m) => m.type === "tab:contextUpdate");
-    expect(upd.payload.tokenCount).toBe(0); // KHÔNG phải 1875 (7500 chars / 4)
+    expect(upd).toBeUndefined();
     expect(flags.isSteeringCounted("tab-1")).toBe(false);
   });
 
