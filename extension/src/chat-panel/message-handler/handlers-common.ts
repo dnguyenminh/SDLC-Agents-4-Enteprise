@@ -5,6 +5,8 @@
 import { debugLog } from "../../debug-logger";
 import type { PiWorkflowAdapter } from "../../pi-workflow";
 import type { AutopilotMode, ChatExtToWebviewMessage } from "../message-protocol";
+import type { ContextUsageTracker } from "../context-usage-tracker";
+import type { CountedFlags } from "../chat-panel-provider/counted-flags";
 import { tryResolvePeerApproval } from "../peer-approval-bridge";
 
 /** The MessageHandler surface the extracted handlers need. */
@@ -12,6 +14,9 @@ export interface HandlerCtx {
   getEngine: () => PiWorkflowAdapter;
   sendToWebview: (msg: ChatExtToWebviewMessage) => void;
   workspaceRoot: string;
+  /** SA4E-454 m3 review P1: Clear Chat / tab close reset the usage gauge. */
+  getTracker?: () => ContextUsageTracker;
+  getFlags?: () => CountedFlags;
   getCurrentModel: () => string;
   getCurrentMode: () => AutopilotMode;
   setCurrentModel: (m: string) => void;

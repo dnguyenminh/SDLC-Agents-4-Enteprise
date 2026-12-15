@@ -49,6 +49,8 @@ export interface TurnState {
    * `lockAllTools` = true empties the active set completely (forced turn).
    */
   setToolsLocked?: (locked: boolean, lockAllTools?: boolean) => void;
+  /** SA4E-454 m3 review P1 (Bug #4): this host is a VERIFIER — cap its tool calls at 20. */
+  isVerifier?: boolean;
 }
 
 /** The inputs of the state (what the caller knows). */
@@ -67,6 +69,8 @@ export interface TurnStateInput {
   onWorkingStatus?: (working: boolean, label: string) => void;
   /** SA4E-454 m3 Bug #5: REAL message_end usage → live context gauge sink. */
   onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
+  /** SA4E-454 m3 review P1 (Bug #4): verifier host flag → guard tool-call cap. */
+  isVerifier?: boolean;
 }
 
 /** The pump context of the session host (the evidence key is resolved ONCE). */
@@ -104,6 +108,7 @@ export function createTurnState(input: TurnStateInput): TurnState {
       state.historyTokens += estimateTokenCount(turnText) + estimateTokenCount(replyText);
     },
     ...(input.setToolsLocked ? { setToolsLocked: input.setToolsLocked } : {}),
+    ...(input.isVerifier ? { isVerifier: true } : {}),
   };
   return state;
 }

@@ -71,6 +71,8 @@ function promptTurnOf(input: HostSurfaceInput): SessionHost['promptTurn'] {
     opts.onWorkingStatus,
     // SA4E-454 m3 Bug #5: real message_end usage → live context gauge.
     opts.onContextUsage,
+    // SA4E-454 m3 review P1 (Bug #4): verifier host → 20-call guard cap even at 128K.
+    opts.isVerifier === true,
   );
 }
 

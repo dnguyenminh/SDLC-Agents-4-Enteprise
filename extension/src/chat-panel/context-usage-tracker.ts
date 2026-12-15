@@ -139,6 +139,11 @@ export class ContextUsageTracker {
     this.tabUsage.delete(tabId);
   }
 
+  /** SA4E-454 m3 review P1: clear EVERY tab (Clear All Chat History). */
+  clearAll(): void {
+    this.tabUsage.clear();
+  }
+
   private estimateTokens(text: string): number {
     if (!text) return 0;
     return Math.ceil(text.length / 4);

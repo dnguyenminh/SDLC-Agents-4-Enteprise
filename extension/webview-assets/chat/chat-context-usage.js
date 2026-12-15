@@ -82,7 +82,7 @@
     // Tooltip — Kiro-style breakdown.
     // SA4E-454 m3 Bug #5: ALWAYS show the real token numbers alongside the
     // percentages (live SDK usage is the source of truth, not just a pct).
-    var tokenLine = '<div style="margin-bottom:4px;color:#888">' +
+    var tokenLine = '<div style="margin-bottom:4px;color:var(--vscode-descriptionForeground)">' +
       tokenCount.toLocaleString() + " / " + maxTokens.toLocaleString() + " tokens</div>";
     if (breakdown) {
       contextTooltip.innerHTML =

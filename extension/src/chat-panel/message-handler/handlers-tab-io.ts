@@ -8,6 +8,7 @@ import { handlePeerTabClosed, registerPeerTabIdentity, renamePeerTabIdentity } f
 import { purgeSessionEvidence } from "../../pi-workflow/session-host/session-evidence-store.js";
 import { markPeerCancelled } from "../../pi-workflow/peer/peer-cancel";
 import { handleApproval, handleToolApproval, type HandlerCtx } from "./handlers-common";
+import { sendContextUpdateMessage } from "../chat-panel-provider/context-usage";
 
 /** The tab/IO cases — returns true when the message was handled. */
 export async function handleTabAndIoCase(msg: ChatWebviewToExtMessage, h: HandlerCtx): Promise<boolean> {
@@ -104,6 +105,16 @@ async function clearHistoryCase(h: HandlerCtx, tabId: string | undefined): Promi
   if (id && typeof (h.getEngine() as any).clearChat === "function") {
     await (h.getEngine() as any).clearChat(id);
   }
+  // SA4E-454 m3 review P1: Clear Chat resets the gauge to 0 (not 1,875).
+  if (id) resetTabContextUsage(h, id);
+}
+
+/** Clear Chat: wipe tracker + flags for the tab, then tell the webview 0 tokens. */
+function resetTabContextUsage(h: HandlerCtx, tabId: string): void {
+  if (!h.getTracker || !h.getFlags) return;
+  h.getTracker().clearTab(tabId);
+  h.getFlags().clearTab(tabId);
+  sendContextUpdateMessage(h.sendToWebview, tabId, h.getTracker().getUsagePayload(tabId));
 }
 
 /** tab:switch — switch the engine tab + register the peer identity (S-01(1) I-1). */
@@ -118,6 +129,9 @@ function tabCloseCase(h: HandlerCtx, tabId: string | undefined): void {
   handlePeerTabClosed(tabId as string);
   if (tabId) {
     void purgeSessionEvidence(tabId, h.workspaceRoot, (h.getEngine() as any)?.mcpBridge);
+    // SA4E-454 m3 review P1: drop the closed tab's usage + flags (no memory leak).
+    h.getTracker?.().clearTab(tabId);
+    h.getFlags?.().clearTab(tabId);
   }
 }
 

@@ -12,6 +12,7 @@ import type { RepetitiveGuardOptions } from './turn-guards.js';
 import { usableTokensOf } from '../../pi-agent/models/ContextBudget.js';
 import type { SessionTurnOptions } from './types.js';
 import type { TurnState } from './turn-executor-state.js';
+import { verifierBudgetLimits, WORKER_VERIFIER_MAX_TOOL_CALLS } from '../peer/worker-budget.js';
 
 /**
  * SA4E-445 FIX — the context the PREVIOUS turn ended at.
@@ -27,28 +28,38 @@ export function baseTokensOf(state: TurnState, opts: SessionTurnOptions | undefi
   return carried > 0 ? carried : state.historyTokens;
 }
 
+/**
+ * SA4E-454 m3 review P1 (Bug #4): the hard tool-call cap of a VERIFIER turn.
+ * At 128K the dynamic budget grants ~150 calls in Turn 1 — a verifier only
+ * re-checks cited pairs, so it gets the 20-call ceiling (env-overridable).
+ */
+function verifierToolCap(): number {
+  const cap = verifierBudgetLimits().maxTools;
+  return cap > 0 ? cap : WORKER_VERIFIER_MAX_TOOL_CALLS;
+}
+
 /** The options of the turn guard (the evidence ledger + the EBV mode). */
 export function guardOptions(
   state: TurnState, opts: SessionTurnOptions | undefined, turnOriginTag: string, promptTokens: number,
 ): RepetitiveGuardOptions {
-  // SA4E-445 BB2: a SYNTHESIS turn is report-only — the brake must never kill
-  // it and the carried counter (already at 70% headroom) must not be summed.
+  // SA4E-445 BB2: a SYNTHESIS turn is report-only — brake never kills it.
   const synthesis = opts?.synthesisMode === true;
   const initialTokens = synthesis
     ? Math.max(0, promptTokens)
     : baseTokensOf(state, opts) + Math.max(0, promptTokens);
+  // SA4E-445 W1 peer brakes; SA4E-454 m3 P1: verifier capped at 20 calls on
+  // 128K too; synthesis turns stay uncapped (report-only).
+  const peerBatch = turnOriginTag === 'peer' && !synthesis;
+  const verifierCap = state.isVerifier === true && !synthesis ? { maxToolCalls: verifierToolCap() } : {};
   return {
     budget: state.budget,
     usableTokens: usableTokensOf(state.budget),
-    // SA4E-445 FIX: the guard's counter is the budget of the WHOLE worker run:
-    // the counter the previous turn ended at + the prompt of THIS turn.
     initialTokens,
     sessionId: state.pumpCtx.evidenceSessionId,
     workspaceRoot: state.workspaceRoot,
     ebvMode: opts?.ebvMode === 'verify',
-    // SA4E-445 reviewer fix #1: a WORKER turn records what it really read.
     recordEvidence: turnOriginTag === 'peer',
-    // SA4E-445 W1: a worker turn enforces the batch budget (25 calls / 70%).
-    enforceTurnBudgets: turnOriginTag === 'peer' && !synthesis,
+    enforceTurnBudgets: peerBatch,
+    ...verifierCap,
   };
 }

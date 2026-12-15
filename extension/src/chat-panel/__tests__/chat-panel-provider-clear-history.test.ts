@@ -47,10 +47,14 @@ describe("SA4E-445 — ChatPanelProvider.clearAllChatHistory", () => {
 
     const result = await provider.clearAllChatHistory();
 
-    expect(order).toEqual(["read", "engine", "wipe", "notify"]);
+    // SA4E-454 m3 review P1: sau notify còn các tab:contextUpdate (gauge về 0)
+    // cho từng tab bị xóa — hợp đồng cốt lõi (read→engine→wipe→notify) giữ nguyên.
+    expect(order.slice(0, 4)).toEqual(["read", "engine", "wipe", "notify"]);
     expect(engine.clearAllChatHistory).toHaveBeenCalledWith(["tab-a", "tab-b"]);
     expect(result).toEqual({ tabsCleared: 2 });
-    expect(sent).toEqual([{ type: "chat:clearAllHistory" }]);
+    expect(sent[0]).toEqual({ type: "chat:clearAllHistory" });
+    const gauges = (sent.slice(1) as any[]).map((m) => [m.type, m.payload?.tabId, m.payload?.tokenCount]);
+    expect(gauges).toEqual([["tab:contextUpdate", "tab-a", 0], ["tab:contextUpdate", "tab-b", 0]]);
   });
 
   it("exposes the method the sdlcAgents.clearChatHistory command calls", () => {

@@ -38,15 +38,13 @@ export async function updateContextUsageAfterTurn(deps: ContextUsageDeps): Promi
 
 /**
  * SA4E-454 m3 Bug #5: an EMPTY webview history (worker tab / tab switch)
- * must NOT wipe the REAL live usage — keep the tracker's liveTokens and
- * only recount when there are messages to count.
+ * must NOT wipe the REAL live usage — keep the tracker's liveTokens.
+ * SA4E-454 m3 review P1: an empty history must also NOT conjure the
+ * 1,875-token steering estimate — a fresh tab / Clear Chat shows 0 until
+ * a real turn (messages > 0) counts steering + tools.
  */
 function countTurnMessages(deps: ContextUsageDeps, engine: PiWorkflowAdapter, messages: any[], tabId: string): void {
-  if (messages.length > 0) {
-    countTurnTokens(deps, engine, messages, tabId);
-  } else {
-    countTurnSteeringOnce(deps, tabId);
-  }
+  if (messages.length > 0) countTurnTokens(deps, engine, messages, tabId);
 }
 
 /**

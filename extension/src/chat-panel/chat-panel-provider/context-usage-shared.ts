@@ -61,6 +61,22 @@ export function getTier(maxTokens: number): "small" | "medium" | "large" {
 }
 
 /**
+ * SA4E-454 m3 review P1 (Bug #5 đứt dây vào tracker): a LIVE `tab:contextUpdate`
+ * (NO `breakdown` — emitted by contextUsageSink / peer:context on every
+ * message_end) must feed the tracker BEFORE reaching the webview — else
+ * tab:switch / after-turn recount overwrites the REAL usage (31,714) with
+ * the chars/4 estimate (1,875). Estimated payloads (with breakdown) are skipped.
+ */
+export function recordLiveContextUpdate(tracker: ContextUsageTracker, msg: { type?: string; payload?: any }): void {
+  const p = msg?.payload;
+  if (msg?.type !== "tab:contextUpdate" || !p || p.breakdown) return;
+  if (typeof p.tabId !== "string" || !p.tabId) return;
+  if (typeof p.tokenCount !== "number" || !(p.tokenCount > 0)) return;
+  const max = typeof p.maxTokens === "number" && p.maxTokens > 0 ? p.maxTokens : undefined;
+  tracker.updateFromLiveUsage(p.tabId, p.tokenCount, max);
+}
+
+/**
  * SA4E-369: resolve maxTokens from registry first, probe meta.n_ctx fallback,
  * undefined when provider is unreachable (hardcoded 128000 is never a source).
  */

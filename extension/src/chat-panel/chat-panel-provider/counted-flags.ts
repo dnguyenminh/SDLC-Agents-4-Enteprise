@@ -16,4 +16,8 @@ export class CountedFlags {
   markSteeringCounted(tabId: string): void { this.steeringTabs.add(tabId); }
   isToolDefsCounted(tabId: string): boolean { return this.toolDefTabs.has(tabId); }
   markToolDefsCounted(tabId: string): void { this.toolDefTabs.add(tabId); }
+
+  /** SA4E-454 m3 review P1: Clear Chat / tab close resets the one-shot flags. */
+  clearTab(tabId: string): void { this.steeringTabs.delete(tabId); this.toolDefTabs.delete(tabId); }
+  clearAll(): void { this.steeringTabs.clear(); this.toolDefTabs.clear(); }
 }

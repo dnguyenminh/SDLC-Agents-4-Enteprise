@@ -34,7 +34,9 @@ export class MessageHandler {
     private readonly onReady?: () => void,
     // SA4E-454 m3 Bug #6: /compact needs the tracker (gauge refresh) + window.
     private readonly getTracker?: () => ContextUsageTracker,
-    private readonly getMaxTokens?: () => number | undefined
+    private readonly getMaxTokens?: () => number | undefined,
+    // SA4E-454 m3 review P1: Clear Chat / tab:close reset tracker + flags.
+    private readonly getFlags?: () => import("./chat-panel-provider/counted-flags").CountedFlags
   ) {
     // S-02(b): one bridge per handler — peer pending events reach the SAME chat:toolApprovalPending loop.
     wirePeerApprovalBridge(this.sendToWebview);
@@ -84,6 +86,8 @@ export class MessageHandler {
       onSetModel: this.onSetModel,
       onTurnComplete: this.onTurnComplete,
       onReady: this.onReady,
+      ...(this.getTracker ? { getTracker: this.getTracker } : {}),
+      ...(this.getFlags ? { getFlags: this.getFlags } : {}),
     };
   }
 

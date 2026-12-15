@@ -12,6 +12,7 @@ import { ensureMcpToolTokens } from "./context-usage-initial";
 
 export {
   sendContextUpdateMessage,
+  recordLiveContextUpdate,
   resolveMaxTokensFromEngine,
   resolveMaxTokens,
   getTier,
