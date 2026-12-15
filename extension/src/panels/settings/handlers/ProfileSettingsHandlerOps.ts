@@ -6,6 +6,9 @@
  */
 import type { ProviderConfigService } from "../../../services/ProviderConfigService";
 import type { LlmTestService } from "../../../services/LlmTestService";
+// SA4E-454 dot 8.3: the modal combobox fetches the TYPED server with the
+// TYPED key — any registry provider (nvidia/openrouter/lmstudio/ollama).
+import { fetchProviderModelsFor } from "../settings-provider-models";
 
 /** Dependencies shared by the operations. */
 export interface ProfileOpsDeps {
@@ -36,7 +39,7 @@ export class ProfileSettingsHandlerOps {
       testProfileConnection: () => this.testProfileConnection(msg),
       saveAllProfiles: () => this.saveAllProfiles(msg.profiles ?? []),
       getModelPickerGroups: () => this.sendModelPickerGroups(),
-      getProviderModels: () => this.sendProviderModels(msg.provider, msg.baseUrl),
+      getProviderModels: () => this.sendProviderModels(msg.provider, msg.baseUrl, msg.apiKey),
     };
     const route = routes[msg.type];
     if (!route) return false;
@@ -49,10 +52,12 @@ export class ProfileSettingsHandlerOps {
    * value typed in the modal — fetch /v1/models from THAT server so the list
    * matches what the user is configuring (not the saved setting).
    */
-  async sendProviderModels(provider: string, baseUrl?: string): Promise<void> {
+  async sendProviderModels(provider: string, baseUrl?: string, apiKey?: string): Promise<void> {
     try {
       if (!provider) { this.deps.postMessage({ type: "providerModels", provider, models: [] }); return; }
-      const { models } = await this.deps.configService.getModels(provider, "", baseUrl);
+      // SA4E-454 dot 8.3: fetch the server the modal is CONFIGURING (typed
+      // baseUrl + typed key) — the key is never logged.
+      const models = await fetchProviderModelsFor(provider, baseUrl, apiKey) ?? [];
       this.deps.postMessage({ type: "providerModels", provider, models });
     } catch (err) {
       // Non-fatal: the combobox just stays free-text. Report empty list.
@@ -70,6 +75,8 @@ export class ProfileSettingsHandlerOps {
     provider: string;
     baseUrl?: string;
     model?: string;
+    /** SA4E-454 dot 8.3: the key typed in the modal (never logged/persisted). */
+    apiKey?: string;
   }): Promise<void> {
     this.deps.postMessage({ type: "profileTestStarted", profileId: msg.profileId });
     const result = await this.deps.llmTestService.testProfile(msg.profileId, {
@@ -77,6 +84,9 @@ export class ProfileSettingsHandlerOps {
       model: msg.model,
       baseUrl: msg.baseUrl,
       useDefaultUrl: !msg.baseUrl,
+      // explicit ?? flat ?? profile key — resolved inside LlmTestService.
+      apiKey: msg.apiKey,
+      profileId: msg.profileId,
     });
     this.deps.postMessage({ type: "profileTested", profileId: msg.profileId, ...result });
   }

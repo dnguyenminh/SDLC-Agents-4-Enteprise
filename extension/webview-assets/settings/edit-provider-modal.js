@@ -232,12 +232,16 @@
     var baseUrl = (useDefaultChk && useDefaultChk.checked)
       ? (baseUrlInput ? baseUrlInput.value.trim() : "")
       : (baseUrlInput ? baseUrlInput.value.trim() : "");
-    var key = providerId + "|" + baseUrl;
+    // SA4E-454 dot 8.3: the TYPED key rides along so the host can fetch
+    // /v1/models from gateways that 401 without it (nvidia/openrouter/...).
+    // The key is only an in-memory cache key — never logged, never persisted.
+    var typedKey = apiKeyInput ? apiKeyInput.value.trim() : "";
+    var key = providerId + "|" + baseUrl + "|" + typedKey;
     if (key === lastModelsKey) { return; }
     lastModelsKey = key;
     var hint = modalEl.querySelector("#provider-form-model-hint");
     if (hint) { hint.textContent = "Loading models\u2026"; }
-    vscode.postMessage({ type: "getProviderModels", provider: providerId, baseUrl: baseUrl });
+    vscode.postMessage({ type: "getProviderModels", provider: providerId, baseUrl: baseUrl, apiKey: typedKey });
   }
 
   /** Populate the Model datalist and auto-select when empty. */
@@ -349,12 +353,15 @@
     showStatus("Testing connection...", "info");
 
     // The profileTested listener resets testInProgress/testBtn on reply.
+    // SA4E-454 dot 8.3: the TYPED key rides along (explicit ?? flat ?? profile)
+    // so an unsaved profile still tests against the real provider.
     vscode.postMessage({
       type: "testProfileConnection",
       profileId: "modal-test-" + Date.now(),
       provider: providerId,
       baseUrl: baseUrl,
       model: model,
+      apiKey: apiKeyInput ? apiKeyInput.value.trim() : "",
       isTemp: true,
     });
   }

@@ -102,12 +102,21 @@
   };
 
   ProviderTable.prototype.renderRow = function (profile) {
-    var providerLabel = PROVIDER_LABELS[profile.provider] || profile.provider;
+    // SA4E-454 dot 8.3: the label comes from the FULL registry meta the host
+    // injects (window.__providerMeta) — "Nvidia"/"LM Studio"/… for ~150 ids.
+    var meta = window.__providerMeta || {};
+    var providerLabel = (meta[profile.provider] && meta[profile.provider].label)
+      || PROVIDER_LABELS[profile.provider] || profile.provider;
     var status = profile.status;
     var statusLabel = STATUS_LABELS[status] || status;
     var statusClass = STATUS_CLASSES[status] || STATUS_CLASSES.unknown;
     var baseUrl = profile.baseUrl || (profile.provider === "ollama" ? "http://localhost:11434" : "Use default");
     var apiKeyDisplay = profile.apiKeyMasked || "—";
+    // SA4E-454 dot 8.3: Active badge + "Set Active" button (was missing).
+    var activeBadge = profile.active
+      ? "<span class=\"status-badge connected active-badge\" title=\"Active provider\">Active</span>" : "";
+    var activateBtn = profile.active ? "" :
+      "<button class=\"icon-btn activate-btn\" data-action=\"activate\" title=\"Set as active provider\" aria-label=\"Set " + providerLabel + " as active\">✅</button>";
 
     return "\
       <tr data-provider-id=\"" + profile.provider + "\" data-profile-id=\"" + (profile.id || profile.profileId) + "\">\n\
@@ -115,6 +124,7 @@
           <span class=\"provider-icon\">" + this.getProviderIcon(profile.provider) + "</span>\n\
           <span class=\"provider-label\">" + this.escapeHtml(providerLabel) + "</span>\n\
           <span class=\"provider-id\">(" + profile.provider + ")</span>\n\
+          " + activeBadge + "\n\
         </td>\n\
         <td class=\"provider-status\">\n\
           <span class=\"" + statusClass + "\">" + statusLabel + "</span>\n\
@@ -123,6 +133,7 @@
         <td class=\"provider-base-url\" title=\"" + this.escapeHtml(baseUrl) + "\">" + this.escapeHtml(baseUrl) + "</td>\n\
         <td class=\"provider-model\">" + this.escapeHtml(profile.model || "—") + "</td>\n\
         <td class=\"provider-actions\">\n\
+          " + activateBtn + "\n\
           <button class=\"icon-btn edit-btn\" data-action=\"edit\" title=\"Edit provider\" aria-label=\"Edit " + providerLabel + "\">\u270F\uFE0F</button>\n\
           <button class=\"icon-btn test-btn\" data-action=\"test\" title=\"Test connection\" aria-label=\"Test " + providerLabel + " connection\">\uD83D\uDD04</button>\n\
           <button class=\"icon-btn delete-btn\" data-action=\"delete\" title=\"Delete provider\" aria-label=\"Delete " + providerLabel + "\">\uD83D\uDDD1\uFE0F</button>\n\
@@ -160,6 +171,11 @@
             break;
           case "delete":
             self.callbacks.onDelete(profileId);
+            break;
+          // SA4E-454 dot 8.3: the "Set Active" button (was missing — a profile
+          // could never become active from the table).
+          case "activate":
+            if (self.callbacks.onActivate) { self.callbacks.onActivate(profileId); }
             break;
         }
       });
@@ -203,6 +219,9 @@
       onTest: handleTestProfile,
       onDelete: handleDeleteProfile,
       onAdd: openEditModalForAdd,
+      // SA4E-454 dot 8.3: Set Active — the host activates the profile + syncs
+      // the flat llm.* keys (no snap-back, chat panel refreshes via the event).
+      onActivate: handleActivateProfile,
     });
 
     // Bind add profile button
@@ -231,7 +250,10 @@
           provider: p.provider,
           model: p.model,
           baseUrl: p.baseUrl || "",
+          // SA4E-454 dot 8.3: the host now sends the REAL key state (profile
+          // key ?? flat provider key) — never a false "—" for a stored key.
           apiKeyMasked: p.hasApiKey ? MASKED_API_KEY : "",
+          active: p.profileId === activeProfileId,
           status: p.lastTestStatus || "unknown",
           lastTestStatus: p.lastTestStatus,
           lastTestAt: p.lastTestedAt,
@@ -279,6 +301,11 @@
     if (confirm("Delete this provider configuration?")) {
       vscode.postMessage({ type: "deleteProfile", profileId: profileId });
     }
+  }
+
+  /** Handle "Set Active" — activate the profile on the host (SA4E-454 dot 8.3). */
+  function handleActivateProfile(profileId) {
+    vscode.postMessage({ type: "setActiveProfile", profileId: profileId });
   }
 
   /** Handle Save All button click. */

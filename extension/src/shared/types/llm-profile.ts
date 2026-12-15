@@ -82,6 +82,12 @@ export interface ProfileTableRow {
   useDefaultUrl: boolean;
   lastTestStatus?: LlmTestStatus;
   lastTestedAt?: number;
+  /**
+   * SA4E-454 dot 8.3: whether a key exists for this row (the profile's own key
+   * OR the flat provider key) — the table must never show "—" / "No key set"
+   * while a key IS stored.
+   */
+  hasApiKey?: boolean;
 }
 
 /**

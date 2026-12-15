@@ -6,10 +6,16 @@
  * operations live in ProfileSettingsHandlerOps (file ≤200 lines).
  */
 
+import * as vscode from "vscode";
 import { ProviderConfigService } from "../../../services/ProviderConfigService";
 import { LlmTestService } from "../../../services/LlmTestService";
 import { LlmProviderId, isValidProvider } from "../../../shared/types/llm-profile.js";
+import { readLlmApiKey } from "../../../config/llm-secret-keys.js";
 import { ProfileSettingsHandlerOps } from "./ProfileSettingsHandlerOps";
+// SA4E-454 dot 8.3 Muc 2: 2-way sync — every ACTIVE profile mutation rewrites
+// the flat llm.* keys (the config event then refreshes the chat panel + evicts
+// the SessionHost) and the first open seeds Profile #1 from the flat config.
+import { syncFlatFromProfile, ensureSeedProfile } from "../settings-provider-sync";
 
 export class ProfileSettingsHandler {
   private readonly ops: ProfileSettingsHandlerOps;
@@ -19,7 +25,8 @@ export class ProfileSettingsHandler {
   constructor(
     private readonly configService: ProviderConfigService,
     private readonly llmTestService: LlmTestService,
-    private readonly postMessage: (msg: any) => void
+    private readonly postMessage: (msg: any) => void,
+    private readonly secrets?: vscode.SecretStorage,
   ) {
     this.ops = new ProfileSettingsHandlerOps({
       configService, llmTestService, postMessage,
@@ -38,9 +45,22 @@ export class ProfileSettingsHandler {
 
   /** Handle incoming profile-related messages. Returns true if handled. */
   async handle(msg: any): Promise<boolean> {
+    if (msg.type === "getProfiles") await ensureSeedProfile(this.configService, this.secrets);
     const route = this.routes.get(msg.type);
     if (route) { await route(msg); return true; }
     return await this.ops.handle(msg);
+  }
+
+  /**
+   * SA4E-454 dot 8.3: after a mutation that becomes ACTIVE, rewrite the flat
+   * llm.* keys — the old getCurrentState() kept snapping the panel back to the
+   * previous profile.
+   */
+  private async syncIfActive(profileId: string, becameActive: boolean): Promise<void> {
+    const active = await this.configService.getActiveProfileRow();
+    if (!becameActive && active?.profileId !== profileId) return;
+    const prof = await this.configService.getProfileById(profileId);
+    if (prof) await syncFlatFromProfile(prof);
   }
 
   /**
@@ -69,7 +89,18 @@ export class ProfileSettingsHandler {
   private async sendProfiles(): Promise<void> {
     const profiles = await this.configService.getProfileRows();
     const activeProfile = await this.configService.getActiveProfileRow();
-    this.postMessage({ type: "profiles", profiles, activeProfileId: activeProfile?.profileId });
+    // SA4E-454 dot 8.3: real key state per row (profile key ?? flat key) —
+    // the table column must never show "—" while a key IS stored.
+    const enriched = await Promise.all(profiles.map((p) => this.rowWithKeyState(p)));
+    this.postMessage({ type: "profiles", profiles: enriched, activeProfileId: activeProfile?.profileId });
+  }
+
+  /** The row enriched with the real hasApiKey state (never logs the key). */
+  private async rowWithKeyState(row: any): Promise<any> {
+    if (!this.secrets) return row;
+    const profileKey = await readLlmApiKey(this.secrets, row.profileId);
+    const flatKey = profileKey ? undefined : await readLlmApiKey(this.secrets, row.provider);
+    return { ...row, hasApiKey: !!(profileKey || flatKey) };
   }
 
   /** Add a new profile. */
@@ -97,7 +128,11 @@ export class ProfileSettingsHandler {
       apiKey: payload.apiKey,
     });
     this.postMessage({ type: "profileAdded", ...result });
-    if (result.success) await this.sendProfiles();
+    if (result.success) {
+      // The FIRST profile auto-activates (ProviderConfigService) — sync flat.
+      await this.syncIfActive(payload.id, result.activeProfileId === payload.id);
+      await this.sendProfiles();
+    }
   }
 
   /** Edit an existing profile. */
@@ -123,7 +158,10 @@ export class ProfileSettingsHandler {
     if (payload.apiKey !== undefined) updates.apiKey = payload.apiKey;
     const result = await this.configService.editProfile(profileId, updates);
     this.postMessage({ type: "profileEdited", ...result });
-    if (result.success) await this.sendProfiles();
+    if (result.success) {
+      await this.syncIfActive(profileId, false);
+      await this.sendProfiles();
+    }
   }
 
   /** Delete a profile. */
@@ -137,6 +175,10 @@ export class ProfileSettingsHandler {
   private async setActiveProfile(profileId: string): Promise<void> {
     const result = await this.configService.setActiveProfile(profileId);
     this.postMessage({ type: "activeProfileSet", ...result });
-    if (result.success) await this.sendProfiles();
+    if (result.success) {
+      // SA4E-454 dot 8.3: activating rewrites the flat keys — no snap-back.
+      await this.syncIfActive(profileId, true);
+      await this.sendProfiles();
+    }
   }
 }
