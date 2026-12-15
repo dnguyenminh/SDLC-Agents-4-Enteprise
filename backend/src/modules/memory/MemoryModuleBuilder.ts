@@ -36,7 +36,13 @@ import type { MemoryModule } from './MemoryModule.js';
 export interface BuilderConfig {
   dataDir: string;
   dbPath?: string;
-  workspace?: string;
+  /**
+   * SA4E-475 — the KB FILE-ACCESS boundary root (the repo root when the
+   * backend runs from `<repo>/backend`). It is NOT the app config workspace:
+   * `config.workspace` owns the DB path (`.code-intel/index.db`) and must stay
+   * pointing at the backend package.
+   */
+  fileAccessRoot?: string;
   sessionName?: string;
   taskWorkerConfig?: Partial<TaskWorkerConfig>;
 }

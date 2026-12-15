@@ -7,6 +7,7 @@
 import pino from 'pino/pino.js';
 import * as fs from 'fs';
 import { loadConfig } from './config/index.js';
+import { getFileAccessBoundaryPath } from './config/index.js';
 import { ModuleRegistry } from './modules/ModuleRegistry.js';
 import { ModuleFactory } from './modules/ModuleFactory.js';
 import { initAdapters } from './admin/db/core.js';
@@ -42,17 +43,26 @@ async function main() {
 
   // --- SA4E-394: workspace allowlist + shared multi-worktree path resolver ---
   // Loaded ONCE at startup (BR-13); restart required to change (BR-17).
-  const allowlist = WorkspaceAllowlist.load(config.workspace, logger, process.env);
+  // SA4E-475: the KB/memory FILE-ACCESS boundary is the REPO ROOT, not the app
+  // config workspace (`config.workspace` = cwd = `<repo>/backend`, and it owns
+  // the DB path — it MUST NOT be repointed). The repo root is registered in the
+  // allowlist EXPLICITLY so `base_dir` = repo root is accepted even when the
+  // operator configures extra worktrees via MCP_WORKSPACE_ROOTS.
+  const fileAccessRoot = getFileAccessBoundaryPath();
+  const allowlist = WorkspaceAllowlist.load(fileAccessRoot, logger, process.env, [fileAccessRoot]);
   logger.info(
     {
       roots: allowlist.snapshot(),
       source: allowlist.source,
       legacyMode: allowlist.isLegacyMode(),
       count: allowlist.size,
+      fileAccessRoot,
+      configWorkspace: config.workspace,
+      dbPath: config.dbPath,
     },
     'MCP workspace allowlist loaded',
   );
-  const pathResolver = new MultiWorktreePathResolver(allowlist, config.workspace, logger);
+  const pathResolver = new MultiWorktreePathResolver(allowlist, fileAccessRoot, logger);
   setSharedPathResolver(pathResolver);
   container.registerInstance('workspaceAllowlist', allowlist);
   container.registerInstance('multiWorktreePathResolver', pathResolver);

@@ -10,6 +10,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Logger } from 'pino';
+import { foldKey, mergeRequiredRoots, realpathIfExists } from './workspace-allowlist-roots.js';
 
 /** Soft cap (TDD §6.1 / Open Question #5) — defensive only, no hard failure. */
 const MAX_ROOTS = 100;
@@ -31,8 +32,19 @@ export class WorkspaceAllowlist {
    * Load once at startup (BR-13). Precedence: env var → config file → legacy
    * mode. Unreadable config degrades to legacy mode with a WARN (UC-2 EF-2) —
    * never blocks startup.
+   *
+   * SA4E-475 — `requiredRoots` are ALWAYS allowed, in legacy mode AND in
+   * multi-root mode (the repo root must stay reachable for the KB file tools
+   * even when the operator configures extra worktrees via MCP_WORKSPACE_ROOTS).
+   * The optional argument keeps the SA4E-394 semantics byte-for-byte for every
+   * existing caller that does not pass it.
    */
-  static load(legacyRoot: string, logger: Logger, env: NodeJS.ProcessEnv = process.env): WorkspaceAllowlist {
+  static load(
+    legacyRoot: string,
+    logger: Logger,
+    env: NodeJS.ProcessEnv = process.env,
+    requiredRoots: readonly string[] = [],
+  ): WorkspaceAllowlist {
     const warnings: string[] = [];
     const raw = readRawAllowlist(logger, env, warnings);
     const tokens = raw === null ? [] : splitTokens(raw, logger, warnings);
@@ -42,10 +54,11 @@ export class WorkspaceAllowlist {
       logger.info({ legacyRoot }, 'MCP_WORKSPACE_ROOTS empty — legacy single-root mode active');
     }
     const entries = legacyMode ? [path.resolve(legacyRoot)] : roots;
+    const allowed = mergeRequiredRoots(entries, requiredRoots, logger, warnings);
     // P7 — Set keys are case-folded on win32 so membership is case-insensitive
     // where the filesystem itself is case-insensitive.
-    const lookup = new Set(entries.map(foldKey));
-    return new WorkspaceAllowlist(entries, lookup, legacyMode, warnings, raw === null ? 'none' : sourceOf(env));
+    const lookup = new Set(allowed.map(foldKey));
+    return new WorkspaceAllowlist(allowed, lookup, legacyMode, warnings, raw === null ? 'none' : sourceOf(env));
   }
 
   /**
@@ -136,17 +149,6 @@ function normalizeTokens(tokens: string[], logger: Logger, warnings: string[]): 
   return roots;
 }
 
-/** P5 — resolve symlinks where the entry exists; ENOENT keeps the resolved path. */
-function realpathIfExists(entry: string, logger: Logger, warnings: string[]): string {
-  try {
-    return fs.realpathSync(entry);
-  } catch {
-    warnings.push(`allowlist entry '${entry}' does not exist — realpath unavailable`);
-    logger.debug({ entry }, 'allowlist entry realpath unavailable — keeping resolved path');
-    return entry;
-  }
-}
-
 /** P6 — validate exists && is a directory; WARN naming the entry; retained. */
 function validateEntry(entry: string, logger: Logger, warnings: string[]): void {
   try {
@@ -164,9 +166,4 @@ function validateEntry(entry: string, logger: Logger, warnings: string[]): void 
 function sourceOf(env: NodeJS.ProcessEnv): AllowlistSource {
   const envValue = env['MCP_WORKSPACE_ROOTS'];
   return envValue !== undefined && envValue.trim() !== '' ? 'env' : 'config_file';
-}
-
-/** Case-fold only on win32 (P7) — Set keys are normalized absolute paths. */
-function foldKey(p: string): string {
-  return process.platform === 'win32' ? p.toLowerCase() : p;
 }

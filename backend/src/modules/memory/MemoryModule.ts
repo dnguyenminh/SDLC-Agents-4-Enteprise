@@ -14,6 +14,7 @@ import { MemoryToolDispatcher } from './dispatchers/index.js';
 import type { ModuleRegistry } from '../ModuleRegistry.js';
 import { MEMORY_TOOL_DEFINITIONS } from './definitions/index.js';
 import { loadConfig } from '../../engine/config.js';
+import { getFileAccessBoundaryPath } from '../../config/index.js';
 import { stopScheduler } from './evolution/Scheduler.js';
 import type { SchedulerHandles } from './evolution/Scheduler.js';
 import { TaskWorker } from './task-queue/TaskWorker.js';
@@ -76,10 +77,14 @@ export class MemoryModule implements IModule {
     this.logger.info('Initializing memory module');
     try {
       const config = loadConfig();
+      // SA4E-475 — the dispatcher gets the KB FILE-ACCESS boundary root (the
+      // repo root), NOT `config.workspace` (cwd = `<repo>/backend`, which owns
+      // the DB path). dbPath / dataDir stay exactly as loaded → the existing
+      // KB (34k+ rows) is never orphaned.
       const builder = new MemoryModuleBuilder(this as any, this.logger, {
         dbPath: config.dbPath,
         dataDir: config.dataDir,
-        workspace: config.workspace,
+        fileAccessRoot: getFileAccessBoundaryPath(),
         sessionName: this.sessionName,
       });
 

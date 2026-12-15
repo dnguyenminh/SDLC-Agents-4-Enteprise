@@ -7,6 +7,7 @@ import { UnifiedConfigSchema, DEFAULT_EXCLUDE, DEFAULT_EXTENSIONS, envBool, envI
 import {
   fileUriToPath,
   getEngineWorkspacePath,
+  getFileAccessBoundaryPath,
   getWorkspacePath,
   resolveOrchestrationConfigPath,
   resolvePort,
@@ -25,6 +26,7 @@ export type { UnifiedConfig, AppConfig, BackendConfig } from './schema.js';
 export {
   fileUriToPath,
   getEngineWorkspacePath,
+  getFileAccessBoundaryPath,
   getWorkspacePath,
   resolveOrchestrationConfigPath,
 } from './paths.js';

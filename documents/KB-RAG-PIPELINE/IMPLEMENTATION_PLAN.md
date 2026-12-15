@@ -16,7 +16,7 @@
 
 ---
 
-## 0. ĐỌC TRƯỚC — 7 ràng buộc không được phá
+## 0. ĐỌC TRƯỚC — 8 ràng buộc không được phá
 
 ### 0.1 Cô lập workspace với AI khác (rủi ro lớn nhất)
 - Workstream *Harness v2* của AI khác đang chạy song song trong cùng repo: branch `SA4E-454`, `SA4E-454-m3`, thư mục `documents/SA4E-454/`.
@@ -50,6 +50,13 @@
 - Wireframe/mockup/placeholder **không** phải bằng chứng cho UG/test/security.
 - Phải chạy app thật; tái dùng instance đang chạy nếu có (không start bản thứ hai); xác minh feature có trong build rồi mới ghi bằng chứng.
 - Không hạ / skip / nới assertion test để làm xanh.
+
+### 0.8 Ranh giới truy cập file của KB = REPO ROOT (SA4E-475)
+- Các tool đọc/ghi file của KB (`mem_ingest_file`, `stream_write_file`, `embed_image`, …) bị **containment tại REPO ROOT** (`<repo>`), KHÔNG phải tại `<repo>/backend`. Khi backend chạy với cwd = `<repo>/backend`, đường dẫn `documents/**` (tài liệu epic này) là hợp lệ và phải ingest được.
+- `config.workspace` / `dbPath` / `dataDir` **không** được đổi: chúng trỏ tới `.code-intel/index.db` + `config.json` của package backend (`<repo>/backend/.code-intel/`). Đổi ⇒ orphan corpus KB hiện có (~34.5k rows).
+- Nguồn sự thật duy nhất cho ranh giới file = `getFileAccessBoundaryPath()` (`backend/src/config/paths.ts`) — dùng chung với `getEngineWorkspacePath()`; **không** dùng `getWorkspacePath()` (cwd) cho containment.
+- `MCP_WORKSPACE_ROOTS` / `MCP_WORKSPACE_ROOTS_FILE` vẫn chạy (multi-root); repo root luôn nằm trong allowlist (đăng ký tường minh, không chỉ qua legacy mode).
+- Ngoài repo root vẫn bị chặn: `../` traversal, NUL byte, symlink escape → `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi 0 dòng (SA4E-394 SEC-01).
 
 ---
 
@@ -601,6 +608,8 @@ Bootstrap MCP (không hardcode port/URL — đọc `.code-intel/settings.json` �
 3. Trước khi viết tài liệu: `mem_search(<vấn đề> detail=true)` → grep `documents/**/*.md` → `code_search(<symbol>)`. Chỉ khi cả 3 rỗng mới đề xuất giải pháp mới.
 4. Sau mỗi phase: `mem_ingest_file(file_path=..., type=REQUIREMENT|ARCHITECTURE|PROCEDURE)` + `mem_ingest(content="<bài học>", type=LESSON_LEARNED, source=SA4E-459, tags="rag,phase-N,proven-pattern")`.
 
+> **Lưu ý về đường dẫn `mem_ingest_file` (SA4E-475):** ranh giới truy cập file của KB là **REPO ROOT** (`<repo>`), không phải `<repo>/backend`. Vì vậy `file_path` trỏ tới `documents/KB-RAG-PIPELINE/**` (tài liệu của epic này) là hợp lệ; dùng đường dẫn tương đối (relative) hoặc tuyệt đối (absolute) dưới repo root đều được. Nếu gặp `PATH_REJECTED_OUTSIDE_ALLOWLIST` ⇒ file nằm ngoài repo root (traversal `../`, symlink escape…) — **không** nới allowlist để "cho qua", hãy sửa lại đường dẫn. `config.workspace` / `dbPath` / `dataDir` vẫn trỏ về `<repo>/backend/.code-intel/` (không đổi — corpus KB ~34.5k rows).
+
 Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phase-N/` — **không** dùng `documents/{TICKET}/` của AI khác.
 
 ---
@@ -739,3 +748,21 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 - extension/src/chat/engine/ChatEngineAdapter.ts — adapter chat → LangGraph engine, nơi gắn gate (SA4E-472)
 - documents/F7-langgraph-pipeline/TDD.md:106 — `rag-grader-nodes.ts` trong thiết kế (chưa tồn tại) (SA4E-472)
 - documents/SA4E-125/Langgraph-Module-Reference.md:225 — mô tả "Corrective RAG (chat subgraph)" (SA4E-472)
+
+---
+
+## Fix SA4E-475 — Ranh giới truy cập file của KB = REPO ROOT (đã sửa trong branch `SA4E-445`)
+
+**Vấn đề:** `mem_ingest_file` từ chối **mọi** file ngoài `<repo>/backend`, vì ranh giới containment của KB/memory bị ghim vào `config.workspace` (= cwd `<repo>/backend`) thay vì **repo root** — trong khi engine (`getEngineWorkspacePath()`) đã dùng repo root ⇒ 2 ranh giới path-security khác nhau trong cùng 1 process. Hệ quả: không ingest được tài liệu epic (`documents/KB-RAG-PIPELINE/**`), 34.5k rows KB hiện có không bị orphan nhưng tài liệu mới không vào được KB.
+
+**Sửa (nguồn sự thật duy nhất = repo root):**
+- `backend/src/config/paths.ts` — thêm `getFileAccessBoundaryPath()`; `getEngineWorkspacePath()` trở thành wrapper mỏng của cùng một `resolveRepoWorkspaceRoot()` (hành vi cũ **không đổi**).
+- `backend/src/shared/workspace-allowlist.ts` + `workspace-allowlist-roots.ts` — `load(..., requiredRoots)` gộp root bắt buộc (repo root) vào allowlist ở **cả** legacy mode lẫn multi-root mode (`MCP_WORKSPACE_ROOTS` / `MCP_WORKSPACE_ROOTS_FILE` vẫn chạy).
+- `backend/src/index.ts` — allowlist + `MultiWorktreePathResolver` dùng boundary root (không phải `config.workspace`).
+- `backend/src/modules/memory/{MemoryModule.ts,MemoryModuleBuilder.ts,memory-services-wiring.ts,dispatchers/dispatcher.ts}` — dispatcher nhận `fileAccessRoot` = boundary root.
+
+**Không đổi:** `config.workspace`, `dbPath`, `dataDir` (⇒ `backend/.code-intel/index.db` + Postgres `sa4e_db` giữ nguyên corpus).
+
+**Containment vẫn nguyên:** ngoài repo root / `../` / NUL byte / symlink escape ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi **0** dòng.
+
+**Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/` (repro-before · unit-test · build/lint · live AC-9 · README). Test mới: `backend/src/shared/__tests__/sa4e-475-file-access-boundary.test.ts` (AC-1..AC-5) + `backend/src/shared/__tests__/sa4e-475-multi-root-allowlist.test.ts` (multi-root env/file).

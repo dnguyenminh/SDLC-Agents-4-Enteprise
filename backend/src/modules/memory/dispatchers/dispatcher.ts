@@ -111,6 +111,11 @@ export class MemoryToolDispatcher {
   private dbAdapter: DatabaseAdapter | undefined;
   private embeddingAvailable = false;
 
+  /**
+   * @param workspace — SA4E-475: the KB FILE-ACCESS boundary root (the repo
+   *   root), NOT the app config workspace. Path containment for the file tools
+   *   (mem_ingest_file) and the skill scan root are pinned to it.
+   */
   constructor(
     private readonly engine: MemoryEngine,
     private readonly workspace: string,
