@@ -18,7 +18,8 @@
 import { stripTrailingComment } from './anchor-comment-strip.js';
 // SA4E-454 dot 8.2 Muc 3a: ONE shared example-token rule (VN intros, example
 // lists, absence mentions) with the citation parser — two rule sets drift.
-import { hasExampleIntro, hasExampleListIntro, hasAbsenceMention } from './finding-citations-example.js';
+// STRICT intro only: the loose words match inside paths (sample.test.ts).
+import { hasExampleListIntro, hasAbsenceMention, EXAMPLE_INTRO_STRICT_RE } from './finding-citations-example.js';
 import { fenceRegions } from './source-matcher-fences.js';
 
 /** A quoted code span — the worker's own evidence. */
@@ -81,11 +82,11 @@ function isExampleSpan(text: string, at: number): boolean {
   // SA4E-454 dot 8.2 Muc 3a (Dogfood #3 F-29): the old 20-char EN-only
   // lookback let "như `javascriptCode`, `javaVersion`, …" become FABRICATED
   // evidence — the shared rules cover the VN intros, the far list items and
-  // the absence mentions.
-  if (hasExampleIntro(text, at)) return true;
+  // the absence mentions. STRICT close-form only (never `sample.test.ts`).
+  if (EXAMPLE_INTRO_NEAR_RE.test(text.slice(Math.max(0, at - EXAMPLE_LOOKBACK), at))) return true;
+  if (EXAMPLE_INTRO_STRICT_RE.test(text.slice(Math.max(0, at - 40), at))) return true;
   if (hasExampleListIntro(text, at)) return true;
-  if (hasAbsenceMention(text, at)) return true;
-  return EXAMPLE_INTRO_NEAR_RE.test(text.slice(Math.max(0, at - EXAMPLE_LOOKBACK), at));
+  return hasAbsenceMention(text, at);
 }
 
 /** The INLINE anchors of the text (the backticked spans that are evidence). */

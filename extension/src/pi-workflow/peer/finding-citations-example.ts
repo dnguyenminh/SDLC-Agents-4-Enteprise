@@ -37,6 +37,15 @@ const ABSENCE_RE =
 /** How far back an absence phrase may sit from the token (dot 8.2 Muc 3a). */
 const ABSENCE_WINDOW = 36;
 
+/**
+ * CLOSE-FORM intros only — the loose words (`example`, `sample`, `like`,
+ * `say`, `suppose`) are NOT here: they match inside paths (`sample.test.ts`)
+ * and would swallow REAL evidence anchors (the Y6 replay). Used by the
+ * example-list clause check and by the shared ANCHOR rule.
+ */
+export const EXAMPLE_INTRO_STRICT_RE =
+  /(?:e\.g\.?|i\.e\.?|for\s+example|for\s+instance|such\s+as|ví\s+dụ|(?:^|[\s(,;:])(?:như|chẳng\s+hạn|kiểu\s+như)(?=[\s:'"`]))/i;
+
 /** The `input` word — only when it sits right next to the sample data. */
 export const EXAMPLE_INPUT_RE = /\binput\s*[:=({['"\s]*$/i;
 
@@ -104,7 +113,9 @@ export function hasExampleListIntro(text: string, at: number): boolean {
   if (!EXAMPLE_LIST_TAIL_RE.test(before)) return false;
   const cs = clauseStart(before, before.length);
   const clause = cs >= 0 ? before.slice(cs + 1) : before;
-  return EXAMPLE_INTRO_RE.test(clause);
+  // STRICT: the loose words match inside paths (`sample.test.ts`) — a list
+  // item must be backed by a CLOSE-FORM intro in the clause.
+  return EXAMPLE_INTRO_STRICT_RE.test(clause);
 }
 
 /** SA4E-454 dot 8.2 Muc 3a: the token is mentioned as MISSING right before. */
