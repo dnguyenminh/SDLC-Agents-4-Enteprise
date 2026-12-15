@@ -38,6 +38,8 @@
   S.inputChipsEl = document.getElementById("input-context-chips");
   S.tabBar = document.getElementById("tab-bar");
   S.tabAddBtn = document.getElementById("tab-add-btn");
+  // SA4E-454 dot 8: quick-view button for archived tabs (null-safe in tests).
+  S.tabArchivedBtn = document.getElementById("tab-archived-btn");
   S.contextUsageIcon = document.getElementById("context-usage-icon");
   S.contextTooltip = document.getElementById("context-tooltip");
   // SA4E-454 1C: UX Context Notice banner (sits directly above the input
@@ -65,6 +67,9 @@
   S.isStreaming = false;
   S.hasMessages = false;
   S.currentModel = "auto";
+  // SA4E-454 dot 8 Muc 5: set from chat:models (msg.provider); buildPickerModels
+  // falls back to it when the host omits per-model provider fields.
+  S.currentProvider = "";
   S.currentMode = "autopilot";
   S.contextItems = [];
   S.toolCalls = {};
@@ -86,7 +91,9 @@
   // label names it and Cancel targets the RIGHT tab (not just the active one).
   S.workingTabId = null;
   S.tabCounter = 1;
-  S.MAX_TABS = 10;
+  // SA4E-454 dot 8: a full multi-agent session creates ~18 tabs (1 coordinator
+  // + 8 doers + 9 verifiers) — 10 hid the round-1 workers behind soft-archive.
+  S.MAX_TABS = 24;
   S.lastThreshold = "safe";
 
   // SA4E-381 Issue 2 (response routing): the tab a tab-scoped protocol

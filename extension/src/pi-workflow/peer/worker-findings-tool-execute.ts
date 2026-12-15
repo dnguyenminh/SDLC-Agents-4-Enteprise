@@ -14,7 +14,8 @@ import type { PeerToolDefinition } from './tools.js';
 import type { BriefLlm } from './subagent-prompt.js';
 import { recallWorkerFindings } from './worker-findings-recall.js';
 import { WORKER_FINDINGS_RECALL_TOOL } from '../session-host/worker-findings-types.js';
-import { RecallArgsSchema, RecallParams } from './worker-findings-tool-params.js';
+import { RecallArgsSchema, RecallParams, recallCharsTierFor } from './worker-findings-tool-params.js';
+import { getSessionHostGatewayContext } from './session-gateway.js';
 import { consumeRecallCall, type RecallBudgetState } from './recall-budget.js';
 
 /** Hint shown to the coordinator once its recall budget is spent. */
@@ -46,9 +47,15 @@ async function executeRecall(callerTabId: string, bus: PeerBus, params: unknown,
   }
   const budget = consumeRecallCall(callerTabId);
   if (!budget.allowed) return textResult(budgetExhausted(budget));
-  const workspaceRoot = bus.deps.registry.getEntry(callerTabId)?.workspaceRoot ?? '';
+  const entry = bus.deps.registry.getEntry(callerTabId);
+  const workspaceRoot = entry?.workspaceRoot ?? '';
+  // SA4E-454 dot 8: clamp maxChars to the CALLER's context-window tier
+  // (registry first, captured gateway context fallback) — ≤16K keeps the old
+  // 2000/6000, 128K cloud allows up to 32000. Missing maxChars → tier default.
+  const tier = recallCharsTierFor(entry?.nCtxDetected ?? getSessionHostGatewayContext()?.nCtxDetected);
+  const maxChars = Math.min(parsed.data.maxChars ?? tier.defaultChars, tier.maxChars);
   try {
-    return textResult(await recallWorkerFindings({ sessionId: callerTabId, workspaceRoot, ...parsed.data }, llm));
+    return textResult(await recallWorkerFindings({ sessionId: callerTabId, workspaceRoot, ...parsed.data, maxChars }, llm));
   } catch (err) {
     return textResult({ error: { code: 'KB_UNAVAILABLE', message: `Recall failed: ${(err as Error).message}` } });
   }

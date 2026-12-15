@@ -9,7 +9,7 @@ import { debugLog } from '../../debug-logger';
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import type { PeerBus } from '../peer/bus.js';
 import { createPeerApprovalExtension } from '../peer/approval.js';
-import { ensurePeerRuntimeForTab, getPeerTabManager } from '../peer/runtime.js';
+import { ensurePeerRuntimeForTab, getPeerTabManager, initPeerRuntime } from '../peer/runtime.js';
 import { getSessionHostGatewayContext, setSessionHostGatewayContext } from '../peer/session-gateway.js';
 import { capabilitiesForModel, mergeCapabilities } from '../peer/model-capabilities.js';
 import { buildPeerTools, type PeerToolDefinition } from '../peer/tools.js';
@@ -104,6 +104,10 @@ function providerContextOf(opts: SessionHostOptions, providerId: string): PeerPr
     configuredModelId: opts.configuredModelId,
     mcpBridge: opts.mcpBridge,
     nCtxDetected: opts.nCtxDetected,
+    // SA4E-454 dot 8 (Bug #5 wiring): attach the live-usage sink AT CAPTURE
+    // time — the first-winner guard in setProviderContext would otherwise
+    // swallow it forever and every worker tab's gauge stayed at 0.
+    ...(opts.onContextUsage ? { onContextUsage: liveContextSink(initPeerRuntime().bus) } : {}),
   };
 }
 

@@ -45,9 +45,19 @@ export function getLearnedNCtx(providerId?: string, modelId?: string): number | 
   return learnedNCtx.get(nCtxKey(providerId, modelId));
 }
 
-/** First-winner capture (I-1): the first host creation pins the provider context. */
+/**
+ * First-winner capture (I-1): the first host creation pins the provider
+ * context. SA4E-454 dot 8: a MISSING `onContextUsage` sink is filled in from
+ * a later capture — provider/credentials stay first-winner, but the live
+ * worker gauge must never be dropped (it was a dead no-op before).
+ */
 export function setProviderContext(context: PeerProviderContext): void {
-  if (providerContext) return;
+  if (providerContext) {
+    if (!providerContext.onContextUsage && context.onContextUsage) {
+      providerContext = { ...providerContext, onContextUsage: context.onContextUsage };
+    }
+    return;
+  }
   providerContext = context;
 }
 

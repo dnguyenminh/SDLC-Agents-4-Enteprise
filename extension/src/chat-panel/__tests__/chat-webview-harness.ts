@@ -19,6 +19,11 @@ export const CHAT_MODULES = [
   "chat-input.js",
   "chat-attachments.js",
   "chat-toolbar.js",
+  // SA4E-454 dot 8 Muc 5: Model Picker popup loads BEFORE chat-model.js
+  // (ChatHtmlBuilder order) so #model-btn opens the popup, not the dropdown.
+  "model-picker-popup.js",
+  "chat-model.js",
+  "chat-inbox.js",
   "chat-send.js",
   "chat-messages.js",
   "chat-render.js",
@@ -34,7 +39,7 @@ export const ELEMENT_IDS = [
   "working-bar", "working-text", "cancel-btn", "follow-btn", "approve-btn",
   "reject-btn", "stop-btn", "ctx-btn", "attach-btn", "model-btn", "model-label",
   "model-dropdown", "context-menu", "autopilot-toggle", "input-context-chips",
-  "tab-bar", "tab-add-btn", "context-usage-icon", "context-tooltip",
+  "tab-bar", "tab-add-btn", "tab-archived-btn", "context-usage-icon", "context-tooltip",
   "context-full-warning", "full-new-tab", "context-toast", "toast-text",
   "toast-dismiss", "input-attachments", "steering-section", "steering-header",
   "steering-list", "steering-count", "slash-popup", "slash-agents-list",
@@ -53,6 +58,10 @@ export function installChatDom(): void {
   }
   const tabBar = document.getElementById("tab-bar") as HTMLElement;
   tabBar.appendChild(document.getElementById("tab-add-btn") as HTMLElement);
+  // SA4E-454 dot 8: the archived-tabs quick-view button lives in the tab bar.
+  const archivedBtn = document.getElementById("tab-archived-btn") as HTMLElement;
+  archivedBtn.innerHTML = '<span class="tab-archived-count">0</span>';
+  tabBar.appendChild(archivedBtn);
   const inputWrapper = document.createElement("div");
   inputWrapper.className = "input-wrapper";
   document.body.appendChild(inputWrapper);

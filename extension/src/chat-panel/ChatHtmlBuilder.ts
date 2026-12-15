@@ -31,16 +31,17 @@ export class ChatHtmlBuilder {
     "markdown-highlight.js", "markdown-blocks.js", "markdown-renderer.js",
     "graph-viz.js", "export-ui.js",
     "chat-core.js", "chat-tabroute.js", "chat-context-usage.js", "chat-tabs.js", "chat-tabs-ui.js",
-    "chat-input.js", "chat-attachments.js", "chat-toolbar.js", "chat-model.js",
+    "chat-input.js", "chat-attachments.js", "chat-toolbar.js",
+    // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /
+    // Free badge / Esc·Ctrl+A·Ctrl+F) — loads before chat-model.js so the
+    // model button opens the popup instead of the legacy dropdown.
+    "model-picker-popup.js", "chat-model.js",
     "chat-inbox.js", "chat-send.js", "chat-messages.js",
     // SA4E-391: flat OpenCode-style renderer replaces the per-cycle/work-trace
     // machinery (chat-cycle/chat-thinking/chat-trace/chat-toolcall/chat-toolupdate/chat-tools).
     "chat-render.js", "chat-render-tool.js", "chat-stream.js",
     "chat-peer-ui.js", "chat-peer-activity.js", "chat-chips.js", "chat-pipeline.js", "chat-codeactions.js", "chat-tabsync.js",
-    // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /
-    // Free badge / Esc·Ctrl+A·Ctrl+F) — loads before chat-model.js so the
-    // model button opens the popup instead of the legacy dropdown.
-    "model-picker-popup.js", "chat-sidebar.js",
+    "chat-sidebar.js",
     "chat-jump-pill.js", "chat-steering.js", "chat-slash.js", "chat-slash-ui.js",
     // SA4E-445: the "clear all chat history" handler (drops the webview's own
     // copy of the transcript) — loads before chat-init.js so the initial
@@ -156,7 +157,7 @@ export class ChatHtmlBuilder {
   }
 
   private static tabBarHtml(): string {
-    return `<div id="tab-bar" role="tablist" aria-label="Conversation tabs"><button class="tab-add-btn" id="tab-add-btn" title="New conversation (Ctrl+Shift+T)" aria-label="New tab">+</button></div>`;
+    return `<div id="tab-bar" role="tablist" aria-label="Conversation tabs"><button class="tab-add-btn" id="tab-add-btn" title="New conversation (Ctrl+Shift+T)" aria-label="New tab">+</button><button class="tab-archived-btn" id="tab-archived-btn" title="Archived tabs" aria-label="Archived tabs" style="display:none;">&#x25BE; <span class="tab-archived-count">0</span></button></div>`;
   }
 
   private static steeringHtml(): string {

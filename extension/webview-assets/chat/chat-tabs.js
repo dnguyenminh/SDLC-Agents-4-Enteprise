@@ -189,6 +189,11 @@ S.closeTabFromHost = function (tabId) {
       if (S.applyTabModel) S.applyTabModel(tab);
     }
     S.renderTabBar();
+    // SA4E-454 dot 8: keep the active tab visible inside the scrollable bar.
+    var activeTabEl = tabBar.querySelector('.tab-item[data-tab-id="' + tabId + '"]');
+    if (activeTabEl && typeof activeTabEl.scrollIntoView === "function") {
+      activeTabEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
     if (S.refreshWorkingBar) S.refreshWorkingBar();
     vscode.postMessage({ type: "tab:switch", payload: { tabId: tabId } });
   };
@@ -325,7 +330,18 @@ S.closeTabFromHost = function (tabId) {
 
     // Update add button state
     tabAddBtn.disabled = S.visibleTabCount() >= S.MAX_TABS;
-    tabAddBtn.title = S.visibleTabCount() >= S.MAX_TABS ? "Maximum 10 tabs" : "New conversation (Ctrl+Shift+T)";
+    tabAddBtn.title = S.visibleTabCount() >= S.MAX_TABS ? "Maximum " + S.MAX_TABS + " tabs" : "New conversation (Ctrl+Shift+T)";
+
+    // SA4E-454 dot 8: quick-view button for archived tabs (hidden when none).
+    if (S.tabArchivedBtn) {
+      var archivedCount = 0;
+      for (var a = 0; a < S.tabs.length; a++) { if (S.tabs[a].archived) archivedCount++; }
+      S.tabArchivedBtn.style.display = archivedCount > 0 ? "" : "none";
+      var countEl = S.tabArchivedBtn.querySelector(".tab-archived-count");
+      if (countEl) countEl.textContent = String(archivedCount);
+      S.tabArchivedBtn.setAttribute("aria-label", "Archived tabs (" + archivedCount + ")");
+      S.tabArchivedBtn.title = "Archived tabs (" + archivedCount + ")";
+    }
 
     // Bind events
     S.bindTabEvents();

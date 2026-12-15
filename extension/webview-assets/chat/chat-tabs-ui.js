@@ -75,6 +75,60 @@
     S.createNewTab();
   });
 
+  // SA4E-454 dot 8: horizontal wheel scrolling on the tab bar (it overflows
+  // at MAX_TABS=24 now) — vertical wheel becomes horizontal scroll.
+  if (tabBar) {
+    tabBar.addEventListener("wheel", function(e) {
+      if (e.deltaY !== 0) { tabBar.scrollLeft += e.deltaY; e.preventDefault(); }
+    }, { passive: false });
+  }
+
+  // SA4E-454 dot 8: quick-view popover of archived tabs (end of the tab bar).
+  var tabArchivedBtn = S.tabArchivedBtn || document.getElementById("tab-archived-btn");
+  var archivedPopover = null;
+  function closeArchivedPopover() {
+    if (archivedPopover) { archivedPopover.remove(); archivedPopover = null; }
+  }
+  function buildArchivedPopover() {
+    closeArchivedPopover();
+    var archived = [];
+    for (var i = 0; i < S.tabs.length; i++) { if (S.tabs[i].archived) archived.push(S.tabs[i]); }
+    if (archived.length === 0 || !tabBar) return;
+    archivedPopover = document.createElement("div");
+    archivedPopover.className = "tab-archived-popover";
+    archivedPopover.setAttribute("role", "menu");
+    archivedPopover.setAttribute("aria-label", "Archived tabs");
+    var title = document.createElement("div");
+    title.className = "tab-archived-title";
+    title.textContent = "Archived tabs (" + archived.length + ")";
+    archivedPopover.appendChild(title);
+    for (var a = 0; a < archived.length; a++) {
+      (function(t) {
+        var item = document.createElement("button");
+        item.className = "tab-archived-item";
+        item.setAttribute("data-tab-id", t.id);
+        item.setAttribute("role", "menuitem");
+        item.textContent = t.name + " (" + (t.messages ? t.messages.length : 0) + " msgs)";
+        item.addEventListener("click", function(ev) {
+          ev.stopPropagation();
+          S.openTab(t.id); // restore onto the bar + switch to it
+          closeArchivedPopover();
+        });
+        archivedPopover.appendChild(item);
+      })(archived[a]);
+    }
+    tabBar.appendChild(archivedPopover);
+  }
+  if (tabArchivedBtn) {
+    tabArchivedBtn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      if (archivedPopover) { closeArchivedPopover(); return; }
+      buildArchivedPopover();
+    });
+    document.addEventListener("click", function() { closeArchivedPopover(); });
+    document.addEventListener("keydown", function(e) { if (e.key === "Escape") closeArchivedPopover(); });
+  }
+
   // Keyboard shortcuts for tabs
   document.addEventListener("keydown", function(e) {
     // Ctrl+Shift+T = new tab

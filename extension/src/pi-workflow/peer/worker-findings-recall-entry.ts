@@ -134,6 +134,47 @@ async function recallOne(e: WorkerFindingIndexEntry, req: RecallRequest, cap: nu
   return baseText;
 }
 
+/**
+ * SA4E-454 dot 8 (UAT dogfood #2): the selector LLM calls of ONE recall run
+ * through a worker pool — never more than 3 in flight. 11–15 parallel calls
+ * stormed the cloud and all timed out at 20 s; 3 stay under the rate limit.
+ */
+const MAX_PARALLEL_RECALLS = 3;
+
+/** Promise.allSettled with bounded concurrency; result order matches `items`. */
+async function mapPool<T, R>(
+  items: readonly T[], limit: number, fn: (item: T, index: number) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      try { results[i] = { status: 'fulfilled', value: await fn(items[i]!, i) }; }
+      catch (err) { results[i] = { status: 'rejected', reason: err }; }
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/**
+ * SA4E-454 dot 8: per-entry char caps. When the entries' REAL lengths fit
+ * inside maxChars (e.g. ~30 KB on a 128K tier), every entry gets its FULL
+ * size — no hard even-split that truncates long entries while short ones
+ * waste budget. Otherwise the budget is split evenly as before.
+ */
+function capsFor(rows: readonly WorkerFindingIndexEntry[], maxChars: number): number[] {
+  const overhead = rows.map((e) => label(e).length + 64);
+  const total = rows.reduce((s, e, i) => s + e.chars + overhead[i]!, 0) + 240;
+  const even = Math.max(60, Math.floor((maxChars - 240 - overhead.reduce((a, b) => a + b, 0)) / rows.length));
+  if (total > maxChars) return rows.map(() => even);
+  // Fits: each entry gets its recorded size — but NEVER below the even share:
+  // the index `chars` can UNDERREPORT the stored body, and a too-small cap
+  // would truncate the text or trigger a pointless LLM call (regression).
+  return rows.map((e, i) => Math.max(even, Math.min(e.chars + overhead[i]!, maxChars - 240)));
+}
+
 /** Recall the parts of a session's worker findings that answer `query`. */
 export async function recallWorkerFindings(req: RecallRequest, llm?: BriefLlm): Promise<RecallResult> {
   const { rows, gaps } = targetEntries(req);
@@ -141,8 +182,8 @@ export async function recallWorkerFindings(req: RecallRequest, llm?: BriefLlm): 
     const text = gaps.length > 0 ? `Nothing recalled: ${gaps.join('; ')}` : 'No stored worker findings for this session.';
     return { text, usedIds: [], gaps, selectedByLlm: false, verified: {}, roundConflicts: [] };
   }
-  const cap = Math.max(60, Math.floor((req.maxChars - Math.max(0, rows.length - 1) * 2 - 240) / Math.max(1, rows.length)));
-  const settled = await Promise.allSettled(rows.map((e) => recallOne(e, req, cap, llm)));
+  const caps = capsFor(rows, req.maxChars);
+  const settled = await mapPool(rows, MAX_PARALLEL_RECALLS, (e, i) => recallOne(e, req, caps[i]!, llm));
   const agg = foldResults(settled, rows, gaps);
   const roundConflicts = detectRoundConflicts(agg.citations);
   const head = roundConflicts.length > 0 ? `${roundConflicts.join('\n')}\n\n` : '';

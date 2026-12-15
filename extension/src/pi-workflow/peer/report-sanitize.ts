@@ -49,11 +49,35 @@ import { downgradeConfirmedScopes } from './report-confirmed-pass.js';
 import { downgradeExecutionProof } from './report-execution-proof-pass.js';
 import { downgradePartialReadClaims } from './report-coverage-proof-pass.js';
 import { blockFailure } from './report-block-verdict.js';
-import { demoteUnanchoredVerdicts } from './report-verdict-anchor.js';
+import { ANCHOR_CITATION_RE, demoteUnanchoredVerdicts, isUnanchoredVerdict } from './report-verdict-anchor.js';
 
 /** A verdict-marker HEADING — the confirmed-scope pass owns it. */
 function isVerdictHeading(line: string): boolean {
   return /^(#{1,6})\s/.test(line) && hasVerdictMarker(line);
+}
+
+/**
+ * SA4E-454 dot 8 (UAT dogfood #2): the citation of a finding often lives on
+ * the NON-verdict heading DIRECTLY ABOVE the marker line
+ * (`### #658566 | … | extension/src/checksum.ts:77-81` then
+ * `**[CONFIRMED] F-01 …**`). Returns i-1 for that shape, else i.
+ */
+function headingWithCitationAbove(lines: readonly string[], i: number): number {
+  if (i > 0 && /^#{1,6}\s/.test(lines[i - 1]!) && !hasVerdictMarker(lines[i - 1]!)) return i - 1;
+  return i;
+}
+
+/**
+ * SA4E-454 dot 8: when the block verifies ONLY thanks to the heading's
+ * citation, attach that citation INLINE to the marker line so the frozen I2
+ * window (line + next 2) sees the anchor — `demoteUnanchoredVerdicts` and the
+ * gate then both pass. No-op when the window is already anchored.
+ */
+function attachHeadingAnchor(lines: readonly string[], out: string[], i: number, above: number): void {
+  if (above === i) return;
+  const cite = ANCHOR_CITATION_RE.exec(lines[above]!);
+  if (!cite || !isUnanchoredVerdict(out, i)) return;
+  out[i] = `${out[i]} (\`${cite[0]}\`)`;
 }
 
 /** Re-verify every CONFIRMED block; downgrade the ones with a bad citation. */
@@ -63,8 +87,11 @@ function downgradeMarkerBlocks(lines: readonly string[], out: string[], root: st
     if (!hasVerdictMarker(lines[i]!)) continue;
     if (isVerdictHeading(lines[i]!)) continue; // SA4E-450: the scope pass owns it
     const end = blockEnd(lines, i);
-    const failure = blockFailure(lines.slice(i, end).join('\n'), root);
-    if (!failure) continue;
+    // SA4E-454 dot 8: include the heading above in the VERIFIED text — a real
+    // finding whose file:line sits on that heading must NOT be downgraded.
+    const above = headingWithCitationAbove(lines, i);
+    const failure = blockFailure(lines.slice(above, end).join('\n'), root);
+    if (!failure) { attachHeadingAnchor(lines, out, i, above); continue; }
     downgraded += downgradeBlock(out, i, end, failure.reason);
     downgraded += downgradeAncestors(lines, out, i, failure.reason);
     i = end - 1;

@@ -117,6 +117,10 @@
       case "chat:models":
         S.availableModels = Array.isArray(msg.models) ? msg.models : [];
         S.supportsAuto = msg.supportsAuto !== false;
+        // SA4E-454 dot 8 Muc 5: remember the provider BEFORE buildPickerModels()
+        // runs, so the popup groups/labels correctly even when the host omits
+        // per-model provider fields.
+        S.currentProvider = msg.provider || S.currentProvider || "";
         S.renderModelDropdown();
         // SA4E-390 AC6: keep the Model Picker popup in sync when it exists.
         if (S.modelPicker && S._modelPickerCreated && S.buildPickerModels) {
