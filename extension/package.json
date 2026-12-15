@@ -413,16 +413,7 @@
         "sdlcAgents.llm.provider": {
           "type": "string",
           "default": "anthropic",
-          "enum": [
-            "anthropic",
-            "openai",
-            "ollama",
-            "lmstudio",
-            "openrouter",
-            "onnx",
-            "kiro"
-          ],
-          "description": "Active LLM provider"
+          "description": "Active LLM provider — any provider id from PROVIDER_REGISTRY (~150: anthropic, openai, google, deepseek, mistral, groq, llamacpp, vllm, nvidia, openrouter, ollama, lmstudio, onnx, kiro, ...)"
         },
         "sdlcAgents.llm.model": {
           "type": "string",

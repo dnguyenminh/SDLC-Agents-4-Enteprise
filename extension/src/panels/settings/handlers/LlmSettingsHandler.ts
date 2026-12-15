@@ -6,7 +6,9 @@ import { getSetting } from "../../../config/settings-migration";
  */
 
 import * as vscode from "vscode";
-import { SECRET_KEYS } from "../../../models";
+// SA4E-454 dot 8.3 Muc 1: the SECRET_KEYS map has only 4 keys — every registry
+// provider needs its own slot (`sdlcAgents.<id>ApiKey` + legacy fallback).
+import { llmSecretKey, legacyLlmSecretKey } from "../../../config/llm-secret-keys.js";
 import { LlmTestService } from "../../../services/LlmTestService";
 import { ProviderConfigService } from "../../../services/ProviderConfigService";
 
@@ -45,15 +47,10 @@ export class LlmSettingsHandler {
     if (key) { await this.configService.updateConfig(key, url); }
   }
 
-  /** Store an API key in SecretStorage. */
+  /** Store an API key in SecretStorage (SA4E-454 dot 8.3: llmSecretKey — any provider). */
   async saveApiKey(provider: string, key: string): Promise<void> {
-    const secretKey = SECRET_KEYS[provider];
-    if (!secretKey) {
-      this.postMessage({ type: "keySaved", provider, success: false, error: "Unknown provider" });
-      return;
-    }
     try {
-      await this.secrets.store(secretKey, key);
+      await this.secrets.store(llmSecretKey(provider), key);
       this.postMessage({ type: "keySaved", provider, success: true });
     } catch (err: any) {
       this.postMessage({ type: "keySaved", provider, success: false, error: err.message });
@@ -62,10 +59,8 @@ export class LlmSettingsHandler {
 
   /** Remove a stored API key (new + legacy so migrate-on-read cannot resurrect it). */
   async clearApiKey(provider: string): Promise<void> {
-    const secretKey = SECRET_KEYS[provider];
-    if (!secretKey) { return; }
-    await this.secrets.delete(secretKey);
-    await this.secrets.delete(secretKey.replace(/^sdlcAgents\./, "kiroSdlc."));
+    await this.secrets.delete(llmSecretKey(provider));
+    await this.secrets.delete(legacyLlmSecretKey(provider));
     this.postMessage({ type: "keyCleared", provider });
   }
 
