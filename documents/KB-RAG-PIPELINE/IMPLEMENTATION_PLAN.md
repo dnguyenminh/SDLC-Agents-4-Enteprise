@@ -826,3 +826,35 @@ Chi tiết đầy đủ: **`documents/KB-RAG-PIPELINE/RUN-LOG.md`**.
 3. **Không tạo junction/symlink trong cây repo** — luôn đặt dưới `%TEMP%\opencode\`.
 4. **Commit ngay sau khi test pass** (không gom lại), pathspec tường minh.
 5. **`git worktree remove` là lệnh NGUY HIỂM trong shared tree** — không dùng để "dọn tạm"; dùng `[System.IO.Directory]::Delete(path, false)` cho junction thay thế.
+
+---
+
+## Fix SA4E-475 F-1/F-2 — Chặn symlink/junction escape ở **mọi** nhánh của file-access boundary (đã sửa trong branch `SA4E-445`)
+
+**Vấn đề (F-1 = Major, AC-5 FAIL):** ranh giới truy cập file của KB quyết định containment bằng **so sánh chuỗi** (`path.resolve` + prefix) ⇒ junction/symlink **bên trong** ranh giới nhưng trỏ ra **ngoài** ranh giới bị bỏ qua ⇒ `fs.readFile` đi theo link ⇒ nội dung ngoài ranh giới **được ghi vào knowledge base** (QA row 658693). Lỗi **có sẵn**, không do `1ec86d35` gây ra (commit đó chỉ **thu hẹp** bán kính tấn công). **F-2 = Major:** mọi case symlink bị `skip` trên win32 ⇒ CI Windows xanh trong khi lỗ hổng còn mở.
+
+**Sửa — MỘT choke point dùng chung (trích từ pattern SA4E-223, không nhân bản logic):**
+- `backend/src/shared/real-path-containment.ts` **(mới)** — primitive real-path containment dùng chung: `resolveContainedPath` / `symlinkEscape` / `canonicalRealPathSync` (`.native` ⇒ mở rộng 8.3) / `resolveWorkspaceRoot` / `nearestExistingRealPath` / `containsPath` (+`containsFolded` delegate) / `stripDevicePrefix` (`\\?\`, `\\?\UNC\`) / `isDriveRelativePath` (`C:foo`). Cả hai vế (root & candidate) đều canonicalize ⇒ **root đứng sau junction không còn false-positive**.
+- `backend/src/engine/indexer/path-safety.ts` — **re-export mỏng** (giữ public API cho 4 consumer) ⇒ indexer scanner và pipeline file-access dùng **cùng một** implementation.
+- `backend/src/shared/legacy-path-gate.ts` (site #1, nhánh legacy **relative** — nhánh rò rỉ) · `backend/src/shared/multi-worktree-path-resolver.ts` (site #2, resolver legacy) · `backend/src/modules/memory/dispatchers/helpers.ts` (site #3, **đường đọc** `fs.promises.readFile`) — **mọi** nhánh (legacy relative / legacy absolute / `base_dir` / đường đọc) đều chạy `symlinkEscape`.
+- `backend/src/shared/path-resolution-errors.ts` **(mới)** — gom message builder của các nhánh (wording byte-identical với contract cũ).
+- `backend/src/shared/path-safety.ts::resolveWithinWorkspace` — **không đổi** (8 consumer production; realpath fail với file chưa tồn tại ⇒ không sửa tại chỗ).
+
+**Ma trận 4 nhánh (đo bằng probe thật, trước/sau cùng harness):**
+
+| Nhánh | Trước | Sau |
+|---|---|---|
+| legacy **relative** | ❌ ACCEPTED (đọc + ingest file ngoài ranh giới) | ✅ REJECTED + 0 row |
+| legacy **absolute** | ✅ REJECTED | ✅ REJECTED |
+| `base_dir` | ✅ REJECTED | ✅ REJECTED |
+| resolver **không** `base_dir` | ❌ ACCEPTED | ✅ REJECTED |
+
+**Test (F-2):** `backend/src/shared/__tests__/sa4e-475-symlink-escape.test.ts` (15 test — ma trận **T1–T10**) + `real-path-containment.test.ts` (23 test — unit từng export) + fixture `sa4e-475-junction-fixture.ts`. Junction NTFS (`fs.symlinkSync(..., 'junction')`, **không cần admin**), fixture nằm trong `%LOCALAPPDATA%\Temp\opencode\`, **không** trong cây repo; gỡ link bằng `fs.rmdirSync` (**chỉ gỡ link**) trước cleanup ⇒ không xoá nhầm target. **0 skip** trên Windows (trước fix: 4 case của SA4E-475 + 2 case của `engine/indexer/path-safety` bị skip). Vì gate 200 dòng/file, 3 assertion ở mức primitive được **chuyển** sang `real-path-containment.test.ts` (không mất coverage).
+
+**Kết quả (win32):** `npm run build` → 0 · `npx tsc --noEmit` → 0 · `npm run lint` → 0 error (47 warning max-lines của file có sẵn) · `npm run lint:lines --staged` → **PASSED** (12 file ≤ 200 dòng) · targeted 12 file → **137 passed / 0 skipped** · 3 suite mới → **47 passed** · `npm run test:unit` → **4517 passed | 4 skipped | 1 failed** (fail duy nhất = perf-budget 500 ms của `repo-map-service.test.ts`, **có sẵn** & **không liên quan**: `engine/map/repo-map-rank.ts` là module 0 import ⇒ chạy riêng ⇒ 5 passed 3/3 lần).
+
+**F-7 — sửa claim sai trong tài liệu epic:** "symlink escapes are still rejected" **không chính xác** (chỉ đúng 2/4 nhánh) ⇒ đã sửa ở `evidence/path-boundary-fix/README.md`, `ac9-live-proof.md`, `unit-test-output.md` (thêm đính chính, không xoá lịch sử).
+
+**F-8 — tách ticket, KHÔNG tự mở rộng scope:** đã **probe động** 4 consumer còn lại của `resolveWithinWorkspace` ⇒ `engine/graph/traverse-helpers.ts` (đọc ra ngoài), `engine/tools/code-intel-handlers.ts` (`handleCodeContext` đọc ra ngoài, `handleStreamWriteFile` **ghi** ra ngoài), `modules/security/agentshield/AgentShieldScanner.ts` (đọc ra ngoài) — cùng lớp lỗi nhưng thuộc **tool khác**; 3 consumer **WRITE** tạo file chưa tồn tại ⇒ cần primitive write-safe mới (thiết kế, không vá tay) ⇒ đề xuất ticket **`SA4E-477` (Bug / High / security)**.
+
+**Bằng chứng đầy đủ:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/symlink-escape-fix.md` (root cause · code path trước/sau · probe transcript trước/sau · ma trận 4 nhánh · ma trận T1–T10 · audit F-8).

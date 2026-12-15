@@ -42,9 +42,13 @@ mem_ingest_file(file_path="C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e-475-ou
 → Error: PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path '...' is outside workspace root 'C:\projects\kiro\SDLC-Agents-4-Enterprise'
 ```
 
-Containment is intact: files outside the repo root, `../` traversal, NUL bytes
-and symlink escapes are still rejected with `PATH_REJECTED_OUTSIDE_ALLOWLIST`
-and zero rows written.
+Containment is intact: files outside the repo root, `../` traversal and NUL bytes
+are rejected with `PATH_REJECTED_OUTSIDE_ALLOWLIST` and zero rows written.
+
+> ⚠️ **Đính chính (F-7, QA review):** bản proof này **không** chứng minh được rằng symlink escape bị chặn.
+> Nhánh **legacy relative** (bỏ `base_dir`) lúc đó **đọc và ingest được** file ngoài ranh giới qua junction/symlink
+> (AC-5 = FAIL, finding F-1). Từ bản fix **F-1/F-2** (xem `symlink-escape-fix.md`) **mọi** nhánh — legacy relative,
+> legacy absolute, `base_dir` và đường đọc — đều chạy **real-path containment** ⇒ junction/symlink escape bị reject, 0 dòng.
 
 ## DB side-effect check (Postgres `sa4e_db`, read-only)
 

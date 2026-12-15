@@ -2,6 +2,13 @@
  * SA4E-223 F-01 — Symlink path-traversal containment tests.
  * Verifies that files outside the workspace (and symlinks escaping it) are
  * rejected by the containment guard and by scanSingleFile.
+ *
+ * SA4E-475 F-2 — the escape cases now RUN on Windows: the link is an NTFS
+ * JUNCTION (`fs.symlinkSync(target, link, 'junction')`), which needs no
+ * elevated rights, and the fixture lives under the approved scratch area
+ * `%LOCALAPPDATA%\Temp\opencode\` — NEVER inside the repository tree.
+ * The link is removed with `fs.rmdirSync` (link-only) BEFORE the recursive
+ * cleanup so the cleanup can never traverse it into its target.
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -16,27 +23,28 @@ import {
 import { scanSingleFile } from '../file-scanner.js';
 
 let dir: string;
-let outside: string;
-let symlinkSupported = false;
+let outsideDir: string;
+let outsideFile: string;
+let link: string;
 let insideFile: string;
 
 beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-ps-'));
+  const base = path.join(os.tmpdir(), 'opencode');
+  fs.mkdirSync(base, { recursive: true });
+  dir = fs.mkdtempSync(path.join(base, 'ci-ps-'));
   insideFile = path.join(dir, 'a.ts');
   fs.writeFileSync(insideFile, 'export const x = 1;\n');
-  outside = path.join(os.tmpdir(), `ci-ps-outside-${Date.now()}.txt`);
-  fs.writeFileSync(outside, 'TOP SECRET');
-  try {
-    fs.symlinkSync(outside, path.join(dir, 'escape'));
-    symlinkSupported = true;
-  } catch {
-    symlinkSupported = false;
-  }
+  outsideDir = fs.mkdtempSync(path.join(base, 'ci-ps-outside-'));
+  outsideFile = path.join(outsideDir, 'secret.ts');
+  fs.writeFileSync(outsideFile, 'TOP SECRET');
+  link = path.join(dir, 'escape');
+  fs.symlinkSync(outsideDir, link, process.platform === 'win32' ? 'junction' : 'dir');
 });
 
 afterAll(() => {
+  try { fs.rmdirSync(link); } catch { /* ignore */ }
   fs.rmSync(dir, { recursive: true, force: true });
-  try { fs.unlinkSync(outside); } catch { /* ignore */ }
+  fs.rmSync(outsideDir, { recursive: true, force: true });
 });
 
 describe('path-safety containment', () => {
@@ -49,19 +57,19 @@ describe('path-safety containment', () => {
   });
 
   it('rejects a file outside the workspace', () => {
-    expect(resolveContainedPath(outside, dir)).toBeNull();
+    expect(resolveContainedPath(outsideFile, dir)).toBeNull();
   });
 
   it('isWithinWorkspace is true for contained path, false for escape', () => {
     const root = resolveWorkspaceRoot(dir);
     const inReal = fs.realpathSync.native(insideFile);
     expect(isWithinWorkspace(inReal, root)).toBe(true);
-    expect(isWithinWorkspace(fs.realpathSync.native(outside), root)).toBe(false);
+    expect(isWithinWorkspace(fs.realpathSync.native(outsideFile), root)).toBe(false);
   });
 
-  it.skipIf(!symlinkSupported)('rejects a symlink that escapes the workspace', () => {
-    const link = path.join(dir, 'escape');
+  it('rejects a symlink/junction that escapes the workspace', () => {
     expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(resolveContainedPath(path.join(link, 'secret.ts'), dir)).toBeNull();
     expect(resolveContainedPath(link, dir)).toBeNull();
   });
 });
@@ -74,10 +82,10 @@ describe('scanSingleFile (F-01 integration)', () => {
   });
 
   it('returns null for a path outside the workspace', () => {
-    expect(scanSingleFile(outside, dir)).toBeNull();
+    expect(scanSingleFile(outsideFile, dir)).toBeNull();
   });
 
-  it.skipIf(!symlinkSupported)('returns null for an escaping symlink', () => {
-    expect(scanSingleFile(path.join(dir, 'escape'), dir)).toBeNull();
+  it('returns null for an escaping symlink/junction', () => {
+    expect(scanSingleFile(path.join(link, 'secret.ts'), dir)).toBeNull();
   });
 });

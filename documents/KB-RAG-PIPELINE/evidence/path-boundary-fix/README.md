@@ -111,7 +111,12 @@ mem_ingest_file(file_path="..\..\..\Users\ASUS\AppData\Local\Temp\opencode\sa4e-
 → Error: PATH_REJECTED_OUTSIDE_ALLOWLIST: …
 ```
 
-Ngoài repo root / `../` / NUL byte / symlink escape ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST` và **0 dòng** ghi.
+Ngoài repo root / `../` / NUL byte ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST` và **0 dòng** ghi.
+
+> ⚠️ **Đính chính (F-7, QA review):** câu trước đây ghi *"… / symlink escape ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST`"* là **không chính xác**
+> tại thời điểm đó — nhánh **legacy relative** (bỏ `base_dir`) **đọc và ingest được** file ngoài ranh giới qua junction/symlink
+> (AC-5 = FAIL, finding F-1). Từ bản fix **F-1/F-2** (xem `symlink-escape-fix.md`) **mọi** nhánh — legacy relative, legacy absolute,
+> `base_dir` và đường đọc — đều chạy **real-path containment** ⇒ junction/symlink escape bị reject và ghi **0 dòng**.
 
 ### 3.4 Build / lint / size gate
 

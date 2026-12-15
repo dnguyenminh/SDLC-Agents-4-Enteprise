@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { resolveWithinWorkspace } from '../../../shared/path-safety.js';
+import { symlinkEscape } from '../../../shared/real-path-containment.js';
 import { classifyFormat, normalizeExt } from '../ingest/FormatClassifier.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
 
@@ -34,10 +35,18 @@ export function inferOwner(source?: string): string {
  * legacy branch uses, so `../` traversal and NUL bytes never escape the
  * workspace (the old cwd-relative fallback is closed). Returns null → callers
  * report file-not-found / rejection with their usual contract.
+ *
+ * SA4E-475 F-1 (site #3 — the READ path) — defence in depth: the file that is
+ * actually opened is re-checked against the EFFECTIVE root in REAL path form,
+ * so `fs.promises.readFile` can never follow a junction/symlink out of the
+ * boundary even if a caller skipped the gate. A missing file is NOT an escape:
+ * it keeps its "file not found" contract.
  */
 export function resolvePath(fp: string, workspace: string): string | null {
-  if (path.isAbsolute(fp)) return path.resolve(fp);
-  return resolveWithinWorkspace(workspace, fp);
+  const resolved = path.isAbsolute(fp) ? path.resolve(fp) : resolveWithinWorkspace(workspace, fp);
+  if (resolved === null) return null;
+  if (symlinkEscape(workspace, resolved) !== null) return null;
+  return resolved;
 }
 
 export interface IngestFileResponse {

@@ -34,6 +34,11 @@ export async function handleIngestFile(
 ): Promise<string> {
   let filePath = a.file_path as string;
   if (!filePath) return 'Error: file_path required';
+  // SA4E-475 F-1 — the READ path is re-checked against the EFFECTIVE root that
+  // the gate approved (not the app workspace), so the cross-worktree legacy
+  // read (an allowlisted root) stays valid while a junction escape can never
+  // reach `fs.readFile`.
+  let effectiveRoot = workspace;
   // SA4E-394 — base_dir/workspace_root present → resolve the ingest source via
   // the shared resolver BEFORE any read/dedup (BR-02/05/07); omitted → legacy.
   if (hasBaseDirArg(a)) {
@@ -42,6 +47,7 @@ export async function handleIngestFile(
     });
     if (!resolution.ok) return `Error: ${resolution.message}`;
     filePath = resolution.resolvedPath;
+    effectiveRoot = resolution.effectiveRoot;
   } else {
     // SEC-01 — legacy (base_dir omitted) reads stay contained (C-3 pinned
     // workspace root + allowlist roots); rejections reuse the base_dir typed
@@ -53,12 +59,13 @@ export async function handleIngestFile(
       filePath,
     });
     if (!gate.ok) return `Error: ${gate.message}`;
+    effectiveRoot = gate.effectiveRoot;
   }
   const type = (a.type as string) ?? 'CONTEXT';
   const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
   const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
 
-  const content = await readFileContent(a, filePath, workspace, resolver);
+  const content = await readFileContent(a, filePath, effectiveRoot, resolver);
   if (!content.ok) return content.response;
   const text = content.text;
 

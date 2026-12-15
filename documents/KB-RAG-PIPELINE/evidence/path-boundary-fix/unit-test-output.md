@@ -15,7 +15,8 @@ Bao phủ:
 | AC-1 | `mem_ingest_file` với đường dẫn tuyệt đối dưới repo root → **được** ingest (trước fix: `PATH_REJECTED_OUTSIDE_ALLOWLIST`) |
 | AC-2 | `base_dir` = repo root + `file_path` tương đối → **được** ingest (trước fix: "Workspace root … is not registered in the allowlist") |
 | AC-3 | File **ngoài** repo root → `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi 0 dòng |
-| AC-4 | `../` traversal, NUL byte, symlink escape → `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi 0 dòng |
+| AC-4 | `../` traversal, NUL byte → `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi 0 dòng |
+| AC-4 (⚠️ đính chính F-7) | **symlink escape**: tại thời điểm chạy bản test này, case symlink **bị skip trên win32** và nhánh legacy relative **lọt** (F-1) ⇒ **không** thể khẳng định "symlink escape bị reject" từ bản log này. Bản fix F-1/F-2 bổ sung suite `sa4e-475-symlink-escape.test.ts` (T1–T10, chạy thật trên Windows) — xem `symlink-escape-fix.md` |
 | AC-5 | Multi-root (`MCP_WORKSPACE_ROOTS` / `MCP_WORKSPACE_ROOTS_FILE`) vẫn chạy; repo root luôn được allow (kể cả khi không khai báo env) |
 
 ---

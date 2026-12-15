@@ -11,6 +11,11 @@
  * AC-3 legacy relative path                  → resolved against the repo root
  * AC-4 file outside the repo root            → rejected, zero rows
  * AC-5 ../ traversal, NUL byte, symlink escape → rejected, zero rows
+ *
+ * SA4E-475 F-2 — the symlink/junction cases now RUN on Windows and live in the
+ * dedicated companion suite `sa4e-475-symlink-escape.test.ts` (the previous
+ * suite SKIPPED them on win32 and omitted the leaking branch). The fixture
+ * lives under `%LOCALAPPDATA%\Temp\opencode\` — never inside the repo tree.
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
@@ -27,6 +32,8 @@ import { handleIngestFile } from '../../modules/memory/dispatchers/crud-ingest-f
 
 const logger = pino({ level: 'silent' });
 const REL_DOC = path.join('documents', 'KB-RAG-PIPELINE', 'IMPLEMENTATION_PLAN.md');
+/** Approved scratch area — the fixture (and its junction) never touch the repo tree. */
+const TEMP_BASE = path.join(os.tmpdir(), 'opencode');
 
 interface RepoFixture {
   root: string;
@@ -46,7 +53,8 @@ function writeFileAt(base: string, relPath: string, content: string): string {
 
 /** A monorepo-shaped fixture: <root>/repo/backend (cwd) + <root>/repo/documents. */
 function createRepoFixture(): RepoFixture {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e475-'));
+  fs.mkdirSync(TEMP_BASE, { recursive: true });
+  const root = fs.mkdtempSync(path.join(TEMP_BASE, 'sa4e475-'));
   const repo = path.join(root, 'repo');
   const backend = path.join(repo, 'backend');
   fs.mkdirSync(backend, { recursive: true });
@@ -165,29 +173,7 @@ describe('SA4E-475 — mem_ingest_file through the real pipeline', () => {
     expect(await rowCount()).toBe(0);
   });
 
-  it('AC-5c: a symlink escape via base_dir is rejected, zero rows written', async () => {
-    if (process.platform === 'win32') return; // symlink creation needs privileges
-    const link = path.join(fx.repo, 'link-out');
-    fs.symlinkSync(fx.outside, link, 'dir');
-    try {
-      const out = await ingest({ file_path: path.join('link-out', 'evil.txt'), base_dir: fx.repo });
-      expect(out).toContain('PATH_REJECTED_OUTSIDE_ALLOWLIST');
-      expect(await rowCount()).toBe(0);
-    } finally {
-      fs.rmSync(link, { force: true });
-    }
-  });
-
-  it('AC-5d: a symlink escape via an absolute legacy path is rejected, zero rows written', async () => {
-    if (process.platform === 'win32') return; // symlink creation needs privileges
-    const link = path.join(fx.repo, 'link-out');
-    fs.symlinkSync(fx.outside, link, 'dir');
-    try {
-      const out = await ingest({ file_path: path.join(link, 'evil.txt') });
-      expect(out).toContain('PATH_REJECTED_OUTSIDE_ALLOWLIST');
-      expect(await rowCount()).toBe(0);
-    } finally {
-      fs.rmSync(link, { force: true });
-    }
-  });
+  // AC-5c/AC-5d/AC-5e (symlink / junction escapes on the base_dir, absolute
+  // legacy and RELATIVE legacy branches) now RUN on Windows in the dedicated
+  // companion suite: `sa4e-475-symlink-escape.test.ts` (cases T1..T10).
 });
