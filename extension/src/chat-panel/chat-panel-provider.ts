@@ -174,7 +174,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
   }
 
   private onConfigChange(e: vscode.ConfigurationChangeEvent): void {
-    applyChatConfigChange(e, { peekEngine: () => this.engine, getSecrets: () => this.secrets, sendModels: () => this.modelManager.sendModels(), sendCombinedStatus: () => this.statusManager.sendCombinedStatus() });
+    applyChatConfigChange(e, { peekEngine: () => this.engine, getSecrets: () => this.secrets, sendModels: () => this.modelManager.sendModels(), sendCombinedStatus: () => this.statusManager.sendCombinedStatus(), workspaceRoot: this.workspaceRoot, getActiveTabId: () => this.engine?.getActiveTabId?.() });
   }
 
   private sendToWebview(msg: ChatExtToWebviewMessage): void { recordLiveContextUpdate(this.contextUsageTracker, msg); this.webviewSink.send(msg); }
@@ -186,7 +186,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
 
   private getMessageHandler(): MessageHandler {
     if (!this.messageHandler) {
-      this.messageHandler = new MessageHandler(() => this.getEngine(), (msg) => this.sendToWebview(msg), this.workspaceRoot, (ct) => pickChatContext(this.workspaceRoot, (m) => this.sendToWebview(m), ct), () => pickAttachmentFiles((m) => this.sendToWebview(m)), (code, filePath) => applyCodeToEditor(code, filePath), (code) => insertCodeToEditor(code), (model) => setLlmModelConfig(model), () => this.updateContextUsageAfterTurn(), () => this.stateManager.broadcastInitialState(), () => this.contextUsageTracker, () => this.contextUsageTracker.getUsagePayload(this.contextUsageDeps.getTabId()).maxTokens, () => this.countedFlags);
+      this.messageHandler = new MessageHandler(() => this.getEngine(), (msg) => this.sendToWebview(msg), this.workspaceRoot, (ct) => pickChatContext(this.workspaceRoot, (m) => this.sendToWebview(m), ct), () => pickAttachmentFiles((m) => this.sendToWebview(m)), (code, filePath) => applyCodeToEditor(code, filePath), (code) => insertCodeToEditor(code), (model) => setLlmModelConfig(model), () => this.updateContextUsageAfterTurn(), () => this.stateManager.broadcastInitialState(), () => this.contextUsageTracker, () => this.contextUsageTracker.getUsagePayload(this.contextUsageDeps.getTabId()).maxTokens, () => this.countedFlags, () => this.secrets, () => this.extensionContext?.globalState, () => { void this.modelManager.sendModels(); void this.statusManager.sendCombinedStatus(); });
     }
     return this.messageHandler;
   }

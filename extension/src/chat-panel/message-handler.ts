@@ -36,7 +36,11 @@ export class MessageHandler {
     private readonly getTracker?: () => ContextUsageTracker,
     private readonly getMaxTokens?: () => number | undefined,
     // SA4E-454 m3 review P1: Clear Chat / tab:close reset tracker + flags.
-    private readonly getFlags?: () => import("./chat-panel-provider/counted-flags").CountedFlags
+    private readonly getFlags?: () => import("./chat-panel-provider/counted-flags").CountedFlags,
+    // SA4E-454 dot 8.3: the real provider switch of an explicit chat:setModel.
+    private readonly getSecrets?: () => import("vscode").SecretStorage | undefined,
+    private readonly getGlobalState?: () => import("vscode").Memento | undefined,
+    private readonly onAfterModelSwitch?: () => void,
   ) {
     // S-02(b): one bridge per handler — peer pending events reach the SAME chat:toolApprovalPending loop.
     wirePeerApprovalBridge(this.sendToWebview);
@@ -69,6 +73,17 @@ export class MessageHandler {
     }
   }
 
+  /** The optional (injected) collaborators of the ctx (dot 8.3 split ≤20 SLOC). */
+  private optionalCtx(): Partial<HandlerCtx> {
+    return {
+      ...(this.getTracker ? { getTracker: this.getTracker } : {}),
+      ...(this.getFlags ? { getFlags: this.getFlags } : {}),
+      ...(this.getSecrets ? { getSecrets: this.getSecrets } : {}),
+      ...(this.getGlobalState ? { getGlobalState: this.getGlobalState } : {}),
+      ...(this.onAfterModelSwitch ? { onAfterModelSwitch: this.onAfterModelSwitch } : {}),
+    };
+  }
+
   /** The HandlerCtx view of this handler for the extracted case handlers. */
   private ctx(): HandlerCtx {
     return {
@@ -86,8 +101,7 @@ export class MessageHandler {
       onSetModel: this.onSetModel,
       onTurnComplete: this.onTurnComplete,
       onReady: this.onReady,
-      ...(this.getTracker ? { getTracker: this.getTracker } : {}),
-      ...(this.getFlags ? { getFlags: this.getFlags } : {}),
+      ...this.optionalCtx(),
     };
   }
 

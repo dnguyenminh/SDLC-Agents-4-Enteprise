@@ -56,6 +56,9 @@
         name: m.name || m.id,
         provider: m.provider || provider,
         providerId: m.providerId || provider,
+        // SA4E-454 dot 8.3: the owning profile id (multi-provider picker) —
+        // only set when the host sent it; never guessed here.
+        profileId: m.profileId || undefined,
         isFree: m.isFree === true || m.rateMultiplier === 0,
         rateMultiplier: m.rateMultiplier,
       });

@@ -2,6 +2,7 @@
  * MessageHandler — shared handler context + the history/ready/agent/approval
  * helpers, split out of message-handler.ts (SA4E-454 m3 size limits).
  */
+import * as vscode from "vscode";
 import { debugLog } from "../../debug-logger";
 import type { PiWorkflowAdapter } from "../../pi-workflow";
 import type { AutopilotMode, ChatExtToWebviewMessage } from "../message-protocol";
@@ -28,6 +29,11 @@ export interface HandlerCtx {
   onSetModel?: (model: string) => void;
   onTurnComplete?: () => void | Promise<void>;
   onReady?: () => void;
+  /** SA4E-454 dot 8.3: secrets + globalState drive the real provider switch. */
+  getSecrets?: () => vscode.SecretStorage | undefined;
+  getGlobalState?: () => vscode.Memento | undefined;
+  /** sendCombinedStatus + the model list refresh after a provider switch. */
+  onAfterModelSwitch?: () => void;
 }
 
 /** chat:chatHistory → the stored history. */

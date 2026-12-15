@@ -92,7 +92,9 @@ describe("SA4E-454 dot 8 Muc 5 — webview: model picker popup restored (SA4E-39
     dispatch(MODELS_MSG);
     const item = document.querySelector('.model-item[data-model-id="gpt-x"]') as HTMLElement;
     item.click();
-    expect(posted).toContainEqual({ type: "chat:setModel", model: "gpt-x", explicit: true });
+    // SA4E-454 dot 8.3: the pick carries the providerId (+ profileId when the
+    // host sent one) so the host switches the REAL provider + evicts the host.
+    expect(posted).toContainEqual({ type: "chat:setModel", model: "gpt-x", explicit: true, providerId: "openai" });
     const popup = document.querySelector(".model-picker-popup") as HTMLElement;
     expect(popup.classList.contains("hidden")).toBe(true);
   });

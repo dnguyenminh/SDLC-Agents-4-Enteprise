@@ -27,6 +27,24 @@
     onnx: "ONNX",
   };
 
+  // SA4E-454 dot 8.3: a nice display label for ANY registry provider. Order:
+  // the host's explicit `label` → the known map (known ids) → the host's
+  // `provider` (the label it sends, e.g. "Nvidia") → the raw providerId.
+  function providerLabelOf(model) {
+    return (model && model.label)
+      || (model && PROVIDER_LABELS[model.providerId])
+      || (model && model.provider)
+      || (model && model.providerId)
+      || "";
+  }
+
+  // SA4E-454 dot 8.3: the composite key of one pick — two providers MAY carry
+  // the same model id ("auto", "qwen3"); (profileId, providerId, id) never
+  // collide, so click lookup / active state / RECENT all address the right one.
+  function keyOf(model) {
+    return (model.profileId || "") + "|" + (model.providerId || "") + "|" + model.id;
+  }
+
   var MAX_RECENT_MODELS = 5;
   var RECENT_STORAGE_KEY = "sdlcAgents.modelPicker.recent";
 
@@ -119,8 +137,8 @@
     dialog?.addEventListener("click", function (e) {
       var modelItem = e.target.closest(".model-item");
       if (modelItem) {
-        var modelId = modelItem.dataset.modelId;
-        var model = allModels.find(function (m) { return m.id === modelId; });
+        // SA4E-454 dot 8.3: composite-key lookup (profileId|providerId|id).
+        var model = findByKey(modelItem);
         if (model) { selectModel(model); return; }
       }
       // Keep in-dialog clicks from bubbling to the backdrop (which closes).
@@ -131,7 +149,11 @@
     keyboardHandler = new KeyboardShortcutHandler(popupEl, {
       onClose: close,
       onConnectIntegration: function () {
-        if (SS.api && SS.api.connectIntegration) {
+        // SA4E-454 dot 8.3: open the Settings panel via the host message;
+        // SS.api stays as the test fallback.
+        if (SS.vscode) {
+          SS.vscode.postMessage({ type: "chat:openSettings" });
+        } else if (SS.api && SS.api.connectIntegration) {
           SS.api.connectIntegration();
         }
       },
@@ -157,11 +179,15 @@
       return;
     }
 
-    // Ctrl+A - Connect integration (only when NOT in search input)
+    // Ctrl+A - Connect integration (only when NOT in search input).
+    // SA4E-454 dot 8.3: open the Settings panel (Multi-Provider Table) via the
+    // host; the SS.api injection stays as the test fallback.
     if (e.key === "a" && e.ctrlKey && !isSearchFocused) {
       e.preventDefault();
       e.stopPropagation();
-      if (SS.api && SS.api.connectIntegration) {
+      if (SS.vscode) {
+        SS.vscode.postMessage({ type: "chat:openSettings" });
+      } else if (SS.api && SS.api.connectIntegration) {
         SS.api.connectIntegration();
       }
       return;
@@ -187,11 +213,22 @@
       e.preventDefault();
       var focusedItem = popupEl.querySelector(".model-item.focused");
       if (focusedItem) {
-        var modelId = focusedItem.dataset.modelId;
-        var model = allModels.find(function (m) { return m.id === modelId; });
-        if (model) { selectModel(model); }
+        var focused = findByKey(focusedItem);
+        if (focused) { selectModel(focused); }
       }
     }
+  }
+
+  /** Resolve a .model-item element back to its model via the composite key. */
+  function findByKey(el) {
+    var profileId = el.dataset.profileId || "";
+    var providerId = el.dataset.providerId || "";
+    var modelId = el.dataset.modelId;
+    var target = profileId + "|" + providerId + "|" + modelId;
+    for (var i = 0; i < allModels.length; i++) {
+      if (keyOf(allModels[i]) === target) return allModels[i];
+    }
+    return null;
   }
 
   /** Navigate model list with arrow keys. */
@@ -264,13 +301,13 @@
     }
   }
 
-  /** Render models grouped by provider. */
+  /** Render models grouped by provider (SA4E-454 dot 8.3: provider label). */
   function renderGroupedModels(models) {
     var groups = new Map();
 
     for (var i = 0; i < models.length; i++) {
       var model = models[i];
-      var providerLabel = PROVIDER_LABELS[model.providerId] || model.provider;
+      var providerLabel = providerLabelOf(model);
       if (!groups.has(providerLabel)) {
         groups.set(providerLabel, []);
       }
@@ -288,7 +325,7 @@
     return html;
   }
 
-  /** Render a single model item. */
+  /** Render a single model item (SA4E-454 dot 8.3: composite-key data attrs). */
   function renderModelItem(model, isRecent) {
     var freeBadge = model.isFree
       ? "<span class=\"model-badge free-badge\">Free</span>"
@@ -297,9 +334,11 @@
         : "");
 
     return "\
-      <button class=\"model-item" + (isRecent ? " recent" : "") + "\" data-model-id=\"" + model.id + "\" type=\"button\" tabindex=\"0\">\n\
+      <button class=\"model-item" + (isRecent ? " recent" : "") + "\" data-model-id=\"" + escapeHtml(model.id) + "\"" +
+        " data-provider-id=\"" + escapeHtml(model.providerId || "") + "\"" +
+        " data-profile-id=\"" + escapeHtml(model.profileId || "") + "\" type=\"button\" tabindex=\"0\">\n\
         <span class=\"model-item-name\">" + escapeHtml(model.name) + "</span>\n\
-        <span class=\"model-item-provider\">" + escapeHtml(PROVIDER_LABELS[model.providerId] || model.provider) + "</span>\n\
+        <span class=\"model-item-provider\">" + escapeHtml(providerLabelOf(model)) + "</span>\n\
         " + freeBadge + "\n\
       </button>";
   }
@@ -310,17 +349,23 @@
     if (SS.setModel) {
       SS.setModel(model.id);
     }
+    // SA4E-454 dot 8.3: remember the provider of the pick (the host switches
+    // the REAL provider + evicts the cached SessionHost on this message).
+    if (model.providerId) { SS.currentProvider = model.providerId; }
     if (SS.vscode) {
-      // Explicit user pick → host updates this tab's peer capability.
-      SS.vscode.postMessage({ type: "chat:setModel", model: model.id, explicit: true });
+      // Explicit user pick → host switches provider/profile + peer capability.
+      SS.vscode.postMessage({
+        type: "chat:setModel", model: model.id, explicit: true,
+        providerId: model.providerId, profileId: model.profileId,
+      });
     }
     close();
   }
 
-  /** Add model to recent list and persist. */
+  /** Add model to recent list and persist (composite key — no id collision). */
   function addToRecent(model) {
-    // Remove if already exists
-    recentModels = recentModels.filter(function (m) { return m.id !== model.id; });
+    // Remove if already exists (same profileId|providerId|id)
+    recentModels = recentModels.filter(function (m) { return keyOf(m) !== keyOf(model); });
     // Add to front
     recentModels.unshift(model);
     // Limit size
@@ -451,7 +496,8 @@
       return;
     }
 
-    // Ctrl+A - Connect integration (prevent "Select All" in search)
+    // Ctrl+A - Connect integration (prevent "Select All" in search).
+    // SA4E-454 dot 8.3: the callback posts chat:openSettings (see bindEvents).
     if (e.key === "a" && e.ctrlKey && !isSearchFocused) {
       e.preventDefault();
       e.stopPropagation();

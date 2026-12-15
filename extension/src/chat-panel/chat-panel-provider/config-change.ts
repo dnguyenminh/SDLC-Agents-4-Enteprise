@@ -8,6 +8,8 @@
 import * as vscode from "vscode";
 import type { PiWorkflowAdapter } from "../../pi-workflow";
 import { createLlmProvider } from "../../mcp/providers";
+import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
+import { evictSessionHost } from "../../pi-workflow/session-host/registry";
 
 /** Collaborators the config-change reaction needs from ChatPanelProvider. */
 export interface ChatConfigDeps {
@@ -15,19 +17,29 @@ export interface ChatConfigDeps {
   getSecrets: () => vscode.SecretStorage | undefined;
   sendModels: () => unknown;
   sendCombinedStatus: () => unknown;
+  /** SA4E-454 dot 8.3: providerChanged evicts the cached SessionHost. */
+  workspaceRoot?: string;
+  getActiveTabId?: () => string | undefined;
+}
+
+/** The llm.provider/llm.model branch (SA4E-454 dot 8.3 Muc 4: evict + invalidate). */
+function reactToProviderModelChange(providerChanged: boolean, deps: ChatConfigDeps): void {
+  const engine = deps.peekEngine();
+  const secrets = deps.getSecrets();
+  if (engine && secrets) { engine.setLlmProvider(createLlmProvider(secrets)); }
+  invalidateProviderTurnConfigCache();
+  if (providerChanged && deps.workspaceRoot && deps.getActiveTabId) {
+    evictSessionHost(deps.workspaceRoot, deps.getActiveTabId());
+  }
+  void deps.sendModels();
+  void deps.sendCombinedStatus();
 }
 
 export function applyChatConfigChange(e: vscode.ConfigurationChangeEvent, deps: ChatConfigDeps): void {
-  const providerChanged =
-    e.affectsConfiguration("sdlcAgents.llm.provider");
-  const modelChanged =
-    e.affectsConfiguration("sdlcAgents.llm.model");
+  const providerChanged = e.affectsConfiguration("sdlcAgents.llm.provider");
+  const modelChanged = e.affectsConfiguration("sdlcAgents.llm.model");
   if (providerChanged || modelChanged) {
-    const engine = deps.peekEngine();
-    const secrets = deps.getSecrets();
-    if (engine && secrets) { engine.setLlmProvider(createLlmProvider(secrets)); }
-    void deps.sendModels();
-    void deps.sendCombinedStatus();
+    reactToProviderModelChange(providerChanged, deps);
   }
   const baseUrlChanged = [
     "llm.anthropic.baseUrl",

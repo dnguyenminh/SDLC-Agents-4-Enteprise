@@ -2,9 +2,12 @@
  * MessageHandler — the simple switch cases (pick / model / mode / code / agent),
  * split out of message-handler.ts (SA4E-454 m3 size limits).
  */
+import * as vscode from "vscode";
 import type { ChatWebviewToExtMessage } from "../message-protocol";
 import { handleNodeClick, handleSelectAgent, type HandlerCtx } from "./handlers-common";
 import { updatePeerTabModel } from "../../pi-workflow/peer/lifecycle";
+import { readProviderTurnConfig } from "../../pi-workflow/pi-provider-config-bridge";
+import { applyExplicitModelSwitch } from "../chat-panel-provider/model-switch";
 
 /**
  * chat:setModel — engine model + (EXPLICIT picks only) the peer registry.
@@ -13,38 +16,59 @@ import { updatePeerTabModel } from "../../pi-workflow/peer/lifecycle";
  * (explicit:false) sets the engine model only — it must NOT clobber another
  * tab's picked model in the registry (a switch sending "auto" was wiping a
  * tab's vision capability).
+ * SA4E-454 dot 8.3 Muc 4: an explicit pick ALSO switches the REAL provider
+ * (profileId → setActiveProfile + flat sync; providerId ≠ active → rewrite
+ * llm.provider + llm.model), invalidates the turn-config cache and EVICTS the
+ * cached SessionHost so the next turn runs on the new provider/baseUrl/key.
  */
-function handleSetModel(msg: Extract<ChatWebviewToExtMessage, { type: "chat:setModel" }>, h: HandlerCtx): void {
+async function handleSetModel(msg: Extract<ChatWebviewToExtMessage, { type: "chat:setModel" }>, h: HandlerCtx): Promise<void> {
   h.setCurrentModel(msg.model);
   if (h.onSetModel) h.onSetModel(msg.model);
-  if ((msg as { explicit?: boolean }).explicit !== true) return;
+  if (msg.explicit !== true) return;
+  await applyExplicitModelSwitch(
+    { model: msg.model, providerId: msg.providerId, profileId: msg.profileId },
+    readProviderTurnConfig().providerId,
+    {
+      getEngine: h.getEngine, secrets: h.getSecrets?.(), globalState: h.getGlobalState?.(),
+      workspaceRoot: h.workspaceRoot, refresh: () => h.onAfterModelSwitch?.(),
+    },
+  );
   try {
     const activeTabId = h.getEngine().getActiveTabId();
     if (activeTabId) updatePeerTabModel(activeTabId, msg.model);
   } catch { /* non-fatal — registry update must not break the model pick */ }
 }
 
+/** The pick-context/attachment cases (dot 8.3 split ≤20 SLOC). */
+function handlePickCase(msg: ChatWebviewToExtMessage, h: HandlerCtx): boolean {
+  if (msg.type === "chat:pickContext") { if (h.onPickContext) h.onPickContext(msg.contextType); return true; }
+  if (msg.type === "chat:pickAttachment") { if (h.onPickAttachment) h.onPickAttachment(); return true; }
+  return false;
+}
+
 /** Pick-context + model + mode — returns true when handled. */
 export async function handleSimpleCase(msg: ChatWebviewToExtMessage, h: HandlerCtx): Promise<boolean> {
+  if (handlePickCase(msg, h)) return true;
   switch (msg.type) {
-    case "chat:pickContext":
-      if (h.onPickContext) h.onPickContext(msg.contextType);
-      return true;
-    case "chat:pickAttachment":
-      if (h.onPickAttachment) h.onPickAttachment();
-      return true;
     case "chat:setModel":
-      handleSetModel(msg, h);
+      await handleSetModel(msg, h);
+      return true;
+    // SA4E-454 dot 8.3: "Connect Integration" (Ctrl+A) opens the Settings panel.
+    case "chat:openSettings":
+      void vscode.commands.executeCommand("sdlcAgents.openSettings");
       return true;
     case "chat:setMode":
-      h.setCurrentMode(msg.mode);
-      // Fix J: forward to the approval gate so Autopilot auto-approves
-      // non-destructive tools instead of hanging on an invisible prompt.
-      h.getEngine().setAutopilotMode(msg.mode);
+      applyAutopilotMode(h, msg.mode);
       return true;
     default:
       return handleCodeAgentCase(msg, h);
   }
+}
+
+/** Fix J: setCurrentMode + forward to the approval gate (auto-approve tools). */
+function applyAutopilotMode(h: HandlerCtx, mode: import("../message-protocol").AutopilotMode): void {
+  h.setCurrentMode(mode);
+  h.getEngine().setAutopilotMode(mode);
 }
 
 /** Code insert/apply + graph node + agent switch — returns true when handled. */
