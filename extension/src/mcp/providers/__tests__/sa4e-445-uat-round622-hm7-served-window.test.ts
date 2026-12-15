@@ -161,9 +161,9 @@ describe("SA4E-445 HM7 — AC-9..AC-12 — the static catalog survived the modul
     expect(DEFAULT_MODELS).toEqual(EXPECTED_DEFAULT_MODELS);
   });
 
-  it("(AC-11) getStaticModels returns the catalog and falls back to anthropic", () => {
+  it("(AC-11) getStaticModels returns the catalog; unknown providers get [] (SA4E-454 dot 8.3 — no anthropic fallback)", () => {
     expect(getStaticModels("anthropic")).toEqual(AVAILABLE_MODELS.anthropic);
-    expect(getStaticModels("no-such-provider")).toEqual(AVAILABLE_MODELS.anthropic);
+    expect(getStaticModels("no-such-provider")).toEqual([]);
     expect(getDefaultModel("anthropic")).toBe("claude-sonnet-4-20250514");
   });
 

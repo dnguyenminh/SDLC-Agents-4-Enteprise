@@ -30,8 +30,11 @@ describe("chat-models catalog (BUG 2)", () => {
     expect(openai.some((id) => id.includes("llama"))).toBe(false);
   });
 
-  it("falls back to anthropic catalog for unknown providers", () => {
-    expect(getStaticModels("does-not-exist")).toEqual(AVAILABLE_MODELS.anthropic);
+  it("returns an EMPTY list for unknown providers (SA4E-454 dot 8.3: no anthropic fallback)", () => {
+    // The old fallback filled the nvidia picker with the WHOLE Claude catalog —
+    // an unknown/cloud provider has no static catalog; live fetch decides.
+    expect(getStaticModels("does-not-exist")).toEqual([]);
+    expect(getStaticModels("nvidia")).toEqual([]);
   });
 
   it("exposes a default model per provider", () => {

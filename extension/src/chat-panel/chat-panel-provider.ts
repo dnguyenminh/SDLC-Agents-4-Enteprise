@@ -75,7 +75,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     this.webviewSink = new WebviewSink({ getView: () => this.view, stamper: this.originStamper, recordEngineRun: (msg) => this.stateManager?.recordEngineRunFromMessage(msg) });
     this.stateManager = new ChatStateManager(workspaceRoot, workspaceState, this.extensionContext, (msg) => this.sendToWebview(msg), () => this.getEngine());
     this.statusManager = new ChatStatusManager(mcpManager, secrets, (msg) => this.sendToWebview(msg));
-    this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg));
+    this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg), this.secrets, this.extensionContext?.globalState); // SA4E-454 dot 8.3: multi-provider aggregation
     this.disposables.push(this.stateManager);
     // SA4E-445: exactly once per provider — peer_spawn_* tabs land in the webview.
     wireWebviewTabManager((msg) => this.sendToWebview(msg as ChatExtToWebviewMessage));

@@ -58,6 +58,14 @@ export interface ChatModelEntry {
   contextWindow?: number;
   /** Model's max OUTPUT tokens (max_tokens / max_completion_tokens) when the gateway's /v1/models reports it. CHAT-LOOP-CONT: used by budget gates instead of hardcoded 16384. */
   maxOutputTokens?: number;
+  /** SA4E-454 dot 8.3: display label of the owning provider ("Nvidia", "LM Studio", …). */
+  provider?: string;
+  /** SA4E-454 dot 8.3: raw provider id (registry key) — drives the provider switch. */
+  providerId?: string;
+  /** SA4E-454 dot 8.3: owning profile id (multi-provider profiles in globalState). */
+  profileId?: string;
+  /** SA4E-454 dot 8.3: rateMultiplier === 0 (free-tier model). */
+  isFree?: boolean;
 }
 
 // === Webview → Extension Messages ===
@@ -72,7 +80,10 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:startFresh" }
   | { type: "chat:pickContext"; contextType: "file" | "folder" | "problems" | "gitDiff" | "terminal" | "spec" | "currentFile" | "steering" | "mcp" }
   | { type: "chat:pickAttachment" }
-  | { type: "chat:setModel"; model: string }
+  /** SA4E-454 dot 8.3: providerId/profileId carry the real provider switch (explicit picks only). */
+  | { type: "chat:setModel"; model: string; providerId?: string; profileId?: string; explicit?: boolean }
+  /** SA4E-454 dot 8.3: the picker's "Connect Integration" (Ctrl+A) opens the Settings panel. */
+  | { type: "chat:openSettings" }
   | { type: "chat:setMode"; mode: AutopilotMode }
   | { type: "chat:applyCode"; code: string; filePath?: string }
   | { type: "chat:insertCode"; code: string }
@@ -143,7 +154,7 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:toolApprovalPending"; toolId: string; toolName: string; peer?: boolean; originTabId?: string }
   | { type: "chat:contextPicked"; item: ContextItem }
   | { type: "chat:configUpdate"; model: string; mode: AutopilotMode; availableModels: ModelOption[] }
-  | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean }
+  | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean; selectedProfileId?: string }
   | { type: "chat:workingStatus"; working: boolean; label?: string; tabId?: string }
   | { type: "tab:updated"; payload: { tabs: Array<{ id: string; name: string; messages: unknown[]; tokenCount: number; maxTokens: number }>; activeTabId: string } }
   | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number }; tier?: "small" | "medium" | "large"; modelId?: string } }
