@@ -1516,4 +1516,61 @@ Cơ chế trỏ backend sang DB khác đã có sẵn trong code: `backend/src/da
 ### 5. Bài học
 
 37. **"Worker idle" trên DB riêng là hằng số kiến trúc, không phải triệu chứng**: chỉ cần so **instance nào đang chạy** với **DB nào nó trỏ tới** (`database.json` `activeEngine` + `engines.*.database` + command line của process) là đủ để loại trừ toàn bộ giả thuyết "worker bị tắt / query sai".
-38. **Cùng một tận hiểm với `dist/`**: bài học 29 (đo cả "code đã build" lẫn "process đang chạy") mở rộng thành **"đo cả *consumer nào* đang chạy và nó *phục vụ DB nào*"** — trước khi kết luận một queue "bị kẹt".
+38. **Cùng một tận hiểm với `dist/`**: bài học 29 (đo cả "code đã build" lẫn "process đang chạy") mở rộng thành **"do cả *consumer nào* đang chạy và nó *phục vụ DB nào*"** — trước khi kết luận một queue "bị kẹt".
+
+---
+
+## 2026-12-17 06:20 — 🔴 **INCIDENT #5: DEV 467 batch 3 chết HTTP 429 (lần 2)** — WIP **còn nguyên 100%**, SM đo trạng thái rồi dispatch lại **cùng session** kèm bản đồ chi tiết
+
+### 1. Diễn biến
+
+Session DEV 467 batch 3 (`ses_d7f7c13e`) báo `Provider request failed with HTTP 429` — **chết giữa chừng** batch, chưa commit. Đây là lần 2 của 467 bị 429 (lần 1 trước đó: `ses_d7f9c51d` của TA vòng 2).
+
+### 2. SM đo trạng thái cây **TRƯỚC** khi dispatch lại (bài học INCIDENT #4)
+
+| Hạng mục | Kết quả |
+|---|---|
+| WIP trong phạm vi 467 | **26 file modified + 5 file mới + 1 file deleted** (`re-embed-guards.ts` — F8 xoá orphan) |
+| diffstat | **+698 / −213** |
+| `git diff --cached` | **rỗng** ⇒ không có commit dở ⇒ **không mất dữ liệu** |
+| WIP của session khác | **không bị đụng** (chỉ `backend/src/modules/memory/vector/**`, `backend/scripts/kb-vector-store/**`, `scripts/check-line-count.sh`, `backend/src/modules/memory/migrations/008-*`) |
+
+### 3. SM lập **bản đồ 10 hạng mục** bằng đọc file (không tin báo cáo, không chạy lại)
+
+| N | Hạng mục | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| **F1a** | guard live writer | ✅ XONG | `vector-writer.ts:139` `guardLiveWrite(db, write.modelId)` → `:141` `recordSkipped('model_mismatch')` → `:145` raise `KB_VECTOR_MODEL_MISMATCH`; `model-space-guard.ts` có `guardLiveWrite`(L166) + `readCorpusModelsSafe`(L140) |
+| **F1b** | guard backfill **trước** ghi | ✅ XONG | `migrate-vectors.mjs:142` "BEFORE the first write (the run aborts with ZERO writes)" + `:154` thứ tự DDL→guard→writer + `:167` `assertModelSpace` recheck |
+| **F2** | V-7 reader | ✅ XONG | `verify-explain.mjs:11-16` M4 `explain.ann.usesIndex` + `explain.exact.usesSeqScan` · `:67` reject `gates.passed !== true` · `:70` reject `provisional === true` · `:73` reject `staleRows !== 0` · `:35` `KB_VECTOR_V7_PROOF_INVALID` |
+| **F4/U-21** | size gate phủ `.mjs` | ✅ XONG | `scripts/check-line-count.sh:9-11` header U-21 + `:27` `SCRIPT_DIR` + `:75-80` collect `*.mjs` + `:91-93` filter `backend/scripts/*` ⚠️ *file nằm ở `scripts/` cấp repo, **KHÔNG** phải `backend/scripts/` — SM đã tự sửa nhầm path lúc đo lần đầu* |
+| **F6** | startup-ensure | ✅ XONG | `008-kb-vector-ann.ts:62` `createExtensionIfMissing?: boolean` (opt-in) + `:125-127` `CREATE EXTENSION` chỉ khi option true + `:135-137` **giữ CẢ HAI** mã `NO_PGVECTOR` + `EXTENSION_MISSING` |
+| **F7** | timeout không cancel | ✅ XONG | `vector-timeout.ts` +8 dòng |
+| **F8** | orphan | ✅ XONG | `re-embed-guards.ts` **đã xoá** (D) |
+| **F9a** | protocol P-4a/P-6a/P-8a/G-3 | ✅ XONG | `benchmark-clock.mjs:17` `performance.now()` · `benchmark-artefact.mjs:64` `clockResolutionMs` + `:143` `explainByEf` + `:164/167/170` metadata P-4a/P-6a/P-8a + `:197-205` `corpus.seededRows` + `corpus.cleanedUp` · `benchmark-verdict.mjs:83` `ratio_server` |
+| **F9b** | EXPLAIN shape thật có JOIN | ✅ XONG | `benchmark-realshape.mjs:12` `JOIN knowledge_entries e ON e.id = v.entry_id` + `:41` `enable_seqscan = off` mặc định |
+| **F3** | V-1/V-5/V-6 | ✅ XONG | `verify-population.mjs:61` V-1 `count === expectedTotal` + `:71-72` V-5 byte-identity **toàn population** · `verify-embedding.mjs:38-40` V-6 stratified ladder `floor(i*N/sampleSize)` |
+| **F5** | README env | ✅ XONG | `README.md:63-74` bảng env đầy đủ (`KB_VECTOR_BATCH_SIZE` 500/50, `KB_VECTOR_REEMBED_SAMPLE` 50, `KB_VECTOR_EXPECTED_TOTAL` 2591) |
+
+⇒ **10/12 hạng mục đã xong.** Batch 3 chỉ còn **7 việc** (R1…R7) mà SM đã giao rõ trong prompt dispatch lại.
+
+### 4. 🔴 7 việc CÒN LẠI (R1…R7) — chi tiết trong prompt dispatch
+
+| R | Việc | Vì sao còn |
+|---|---|---|
+| **R1** | **REINDEX + ANALYZE phải THỰC THI** (chỉ có doc-comment) | grep không thấy SQL `REINDEX INDEX` / `ANALYZE` trong `migrate-backfill.mjs` ⇒ operator vẫn phải psql thủ công ⇒ vi phạm TDD §4.3 |
+| **R2** | **Alias CLI capture EXPLAIN có JOIN** | `package.json` có 14 alias `kb:vector:*`, **không** alias nào cho EXPLAIN-with-JOIN ⇒ **AC-A.3-2 không ký được** |
+| **R3** | **Đính chính G-5 trong README + UG** | README **chưa** có khối đính chính D-4 (plan phụ thuộc shape, không phải "index không dùng") |
+| **R4** | **Tái sinh evidence trên UAT** | artefact cũ `explain` phẳng (pre-M4) ⇒ reader mới **reject** đúng, nhưng phải có verify report **mới** khớp code |
+| **R5** | Gates + commit | — |
+| **R6** | Prod read-only verify | — |
+| **R7** | Commit pathspec tường minh, staged rỗng | — |
+
+### 5. 🔵 Quyết định SM về `backend/package.json` (hotspot)
+
+Session DEV 468 fix batch đã được dặn **KHÔNG** sửa `package.json` ⇒ **an toàn** cho DEV 467 thêm alias R2, với điều kiện **add-only** (giữ nguyên 14 `kb:vector:*` + 7 `kb:backlog:*` + 11 `db:uat:*`) và **phải in diff** để SM thấy rõ.
+
+### 6. Bài học
+
+39. **WIP trên đĩa là hàng tấn công của 429**: agent chết ở giữa chừng **không mất gì** nếu (a) không `git add -A`, (b) không commit dở ⇒ `git diff --cached` rỗng là **bằng chứng không mất dữ liệu**. ⇒ Sau mỗi 429, SM phải đo `git status` + `git diff --cached` + diffstat **trước** khi dispatch lại.
+40. **Bản đồ trạng thái là hợp đồng giữa SM và agent**: lần dispatch lại chỉ việc truyền **10/12 mục đã xong + vị trí dòng cụ thể + 7 mục còn lại** ⇒ agent không phải đo lại, không làm lại, không chồng file. Đây là biến thể của "trước khi dispatch lại, **đo trạng thái cây**" (INCIDENT #4) — bổ sung bước **"lập bản đồ phần đã xong"**.
+41. **SM tự sửa nhầm path lúc đo**: lần đầu grep `backend/scripts/check-line-count.sh` trả "No matches" ⇒ tưởng F4 chưa làm; glob mới phát hiện file nằm ở `scripts/` (cấp repo). ⇒ bài học: **"không tìm thấy" ≠ "chưa làm"** — phải `glob` để phân biệt *vị trí sai* với *việc chưa làm*, kẻo SM giao lại một việc đã xong (lãng phí token + tăng rủi ro chồng file).
