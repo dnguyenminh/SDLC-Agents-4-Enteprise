@@ -4,7 +4,7 @@
   "workstream": "KB-RAG-PIPELINE",
   "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-459",
   "status": "READY_FOR_EXECUTION",
-  "workstreamStatus": "EXECUTION_BLOCKED_BY_REMEDIATION (SA4E-475 AC-5 FAIL đang sửa; SA4E-476 chờ live AC-1 sau Reload Window)",
+  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix + QA re-verify PASS); SA4E-476 code xong, còn live AC-1 sau Reload Window (user tự reload); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). Wave 0' (SA4E-467 + SA4E-468) KHÔNG còn bị chặn bởi R8/R9.",
   "createdAt": "2026-12-15",
   "updatedAt": "2026-12-16",
   "coordinator": "SM",
@@ -87,8 +87,10 @@
       "commit": "1ec86d35",
       "fixCommit": "12b704bc",
       "qaCommit": "07081545",
+      "qaReVerifyCommit": "49ef3d8e",
       "qaVerdict": "APPROVED_WITH_FINDINGS — 7 PASS / 1 PARTIAL / 1 FAIL (AC-5)",
-      "status": "In Review — fix F-1/F-2 đã commit (12b704bc, 18 file +1203/-139): primitive DÙNG CHUNG backend/src/shared/real-path-containment.ts (realpathSync.native, stripDevicePrefix, isDriveRelativePath, containsFolded) + engine/indexer/path-safety.ts re-export mỏng (tái dùng pattern SA4E-223, không nhân bản logic) + path-resolution-errors.ts (wording byte-identical); đã áp cho site #1 legacy-path-gate, #2 multi-worktree-path-resolver, #3 dispatchers/helpers + crud-ingest-file. Ma trận 4 nhánh: trước 2 lỗi → sau 4/4 REJECT + 0 row. T1..T10 PASS trên win32, 0 skip. Chờ QA re-verify độc lập.",
+      "qaReVerifyVerdict": "APPROVED_WITH_FINDINGS — F-1 CLOSED, F-2 CLOSED, AC-5 PASS, AC-7 PASS; F-9 (Major) OPEN nhưng đã tách ticket SA4E-477",
+      "status": "Done — fix F-1/F-2 commit 12b704bc; QA re-verify độc lập commit 49ef3d8e xác nhận AC-5 PASS (4 nhánh REJECT + 0 row; T1..T10 PASS 0 skip; 58/58 targeted; build/lint exit 0; 12 file max 195 dòng); 1 finding Major còn lại (F-9) đã tách SA4E-477 nằm ngoài scope",
       "fixVerification": {
         "build": "0 error (npm run build + tsc --noEmit)",
         "lint": "0 error (47 warning có sẵn, không ở file của ticket)",
@@ -105,6 +107,7 @@
         { "id": "F-6", "severity": "Trivial", "status": "open", "detail": "lint:lines mặc định rỗng." },
         { "id": "F-7", "severity": "Minor", "status": "open — cần sửa wording", "detail": "Commit message 1ec86d35 + evidence/path-boundary-fix/README.md ghi 'symlink escapes are still rejected' — câu này KHÔNG chính xác cho nhánh legacy-relative. Phải sửa wording hoặc ghi rõ known-gap." },
         { "id": "F-8", "severity": "Minor", "status": "open — đề xuất ticket riêng", "detail": "8 consumer khác của resolveWithinWorkspace (UtilityModule.ts:77, AgentShieldScanner.ts:50, code-intel-handlers.ts:71,136, code-context.ts:39, api-index-file-events.ts:124, traverse-helpers.ts:90) chưa được probe — nhiều khả năng cùng class lỗ hổng; nên audit + migrate trong cùng pass. Ngoài ra: drive-relative `C:foo` chưa bị chặn, ADS `plan.md::$DATA` được accept, UNC `\\\\?\\` prefix chưa có helper (chỉ có ở extension/src/services/worktree-trust/path-fold.ts)." }
+        { "id": "F-9", "severity": "Major", "status": "OPEN — đã tách ticket SA4E-477 (không chặn SA4E-475)", "detail": "4 consumer khác của resolveWithinWorkspace vẫn escape (QA re-verify xác nhận động 4/4): handleStreamWriteFile (legacy branch → GHI file ra ngoài ranh giới — nghiêm trọng nhất), AgentShieldScanner (đọc — lệch ý nghĩa security scanner), getSourceSnippet, handleCodeContext. Attribution: git diff 12b704bc^ 12b704bc và git diff 1ec86d35^ 1ec86d35 cho các file này → rỗng ⇒ PRE-EXISTING. Ràng buộc thiết kế: 3 consumer GHI file cần file chưa tồn tại ⇒ cần primitive write-safe mới (nearestExistingRealPath của ancestor + kiểm tra phần chưa tồn tại), đây là thiết kế chứ không phải vá tay ⇒ tách SA4E-477." }
       ],
       "smLiveVerification": {
         "verifiedAt": "2026-12-16",
@@ -150,6 +153,16 @@
       "report": "documents/SA4E-475/TEST-REPORT.md",
       "verdict": "APPROVED_WITH_FINDINGS",
       "acSummary": "7 PASS / 1 PARTIAL / 1 FAIL (AC-5)",
+      "verifiedAt": "2026-12-16"
+    },
+    {
+      "ticket": "SA4E-475",
+      "phase": "re-verify sau fix F-1/F-2",
+      "commit": "12b704bc",
+      "reportCommit": "49ef3d8e",
+      "report": "documents/SA4E-475/TEST-REPORT.md (section 11, insertions-only +315 — verdict gốc khong bi sua)",
+      "verdict": "APPROVED_WITH_FINDINGS — F-1 CLOSED, F-2 CLOSED, AC-5 PASS, AC-7 PASS; F-9 Major OPEN (da tach SA4E-477)",
+      "measured": "4 nhanh REJECT + 0 row + marker khong vao KB · T1..T10 PASS 0 skip (T7/T9 ACCEPT) · targeted 5 files 58/58 · build/lint exit 0 · 12 file toi da 195 dong · ledger 34579 → 34582 (+3 artefact implementer, audit probe QA = 0 match)",
       "verifiedAt": "2026-12-16"
     }
   ],

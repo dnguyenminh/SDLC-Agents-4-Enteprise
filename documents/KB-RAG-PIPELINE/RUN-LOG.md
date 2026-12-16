@@ -91,8 +91,9 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 
 | Ticket | Commit | Trạng thái |
 |---|---|---|
-| `SA4E-475` (backend path boundary = repo root) | `1ec86d35` | QA verdict **APPROVED_WITH_FINDINGS** — 7 PASS / 1 PARTIAL / 1 **FAIL (AC-5)**. F-1 Major (symlink/junction escape) + F-2 Major (test skip symlink trên win32) ⇒ **đã sửa** ở commit `12b704bc` (18 file, +1203/−139) ⇒ **In Review**, chờ QA re-verify độc lập. |
+| `SA4E-475` (backend path boundary = repo root) | `1ec86d35` → fix `12b704bc` → QA re-verify `49ef3d8e` | **DONE** — QA re-verify độc lập: **F-1 ✅ CLOSED · F-2 ✅ CLOSED · AC-5 → PASS** (4 nhánh REJECT + 0 row, marker không vào KB · T1–T10 PASS **0 skip** · targeted 58/58 · build/lint exit 0 · 12 file tối đa 195 dòng · ledger 34.579→34.582, audit probe QA = 0 match). 1 finding Major còn lại (**F-9**: 4 consumer khác vẫn escape, gồm `handleStreamWriteFile` ghi file ra ngoài) → **tách `SA4E-477`**, nằm ngoài scope ⇒ không chặn. |
 | `SA4E-475` QA report | `07081545` | `documents/SA4E-475/TEST-REPORT.md` (574 dòng) |
+| `SA4E-475` QA re-verify | `49ef3d8e` | `documents/SA4E-475/TEST-REPORT.md` §11 (11.0–11.11), diff **insertions-only** (+315) ⇒ verdict gốc §1–§10 không bị xoá/sửa |
 | `SA4E-476` (extension mirror đăng ký workspace folder) | `e524ff79` | Unit + integration 53/53 PASS, full extension suite 6.511 PASS / 0 fail. **Live AC-1 còn chờ** `Developer: Reload Window` (extension host đang phục vụ code cũ) — **user đã chốt: tự reload tay khi rảnh**, SM không tự reload (tránh gián đoạn phiên `SA4E-454`). |
 | `SA4E-477` (F-8 — 4 consumer còn lại vẫn escape) | — | **MỚI**, Bug/High/security, Jira id `14365`. Đã tách khỏi `SA4E-475` vì cần **thiết kế primitive write-safe mới** (consumer GHI file cần file chưa tồn tại ⇒ không áp realpath bắt buộc được). |
 

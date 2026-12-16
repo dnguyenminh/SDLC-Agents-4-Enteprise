@@ -812,6 +812,26 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 
 **Không xác minh được (nói rõ):** live AC-9 qua wrapper 9183 ở cuối review (backend của extension mất listening socket) · hành vi "before" live của parent commit · fix `SA4E-476` · hành vi POSIX/macOS · multi-root concurrency · soak test.
 
+### ✅ Re-verify sau fix F-1/F-2 (commit `12b704bc`) — QA độc lập, commit `49ef3d8e`
+
+**Verdict: `APPROVED_WITH_FINDINGS` — F-1 ✅ CLOSED · F-2 ✅ CLOSED · AC-5 → PASS · AC-7 → PASS.**
+
+QA **đo lại độc lập** (không tin báo cáo implementer): probe end-to-end bằng **module production thật** (import qua `pathToFileURL`) + **SQLite tạm** (`makeTempDb()`), fixture + junction **ngoài repo** (`%TEMP%\opencode\qa475-reverify`).
+
+| Kiểm chứng | Kết quả thực đo |
+|---|---|
+| Ma trận 4 nhánh | legacy-relative · legacy-absolute · `base_dir` · resolver-no-`base_dir` → **REJECT, 0 row, marker KHÔNG vào KB** ✅ |
+| Ma trận T1–T10 (win32) | **PASS, 0 skip** — T7 case-variant **ACCEPT** · T9 root-đứng-sau-junction **ACCEPT** ⇒ **không** false-positive ✅ |
+| Targeted suite | **5 files / 58 tests / 58 pass / 0 skipped** ✅ |
+| Gates | `npm run build` exit 0 · `npm run lint` exit 0 (47 warning pre-existing, **0** ở file SA4E-475) · 12 file đổi tối đa **195** dòng ✅ (`lint:lines` exit 0 nhưng **vacuous** ⇒ F-6 vẫn open) |
+| F-7 | 3 file evidence đã có block "⚠️ Đính chính (F-7, QA review)" ✅ |
+| F-8 động | **Xác nhận 4/4 ESCAPE** + attribution pre-existing (`git diff` rỗng cho cả 2 commit) ⇒ tách `SA4E-477` ✅ |
+| Ledger DB | 34.579 → 34.582 (+3 artefact của chính implementer); audit artefact probe QA = **0 match** ⇒ không rò rỉ ✅ |
+
+**`SA4E-475` → Done.** Báo cáo: `documents/SA4E-475/TEST-REPORT.md` §11 (11.0–11.11), diff **insertions-only** (+315) ⇒ verdict gốc §1–§10 không bị xoá/sửa.
+
+**F-9 (Major, còn OPEN — đã tách `SA4E-477`, ngoài scope `SA4E-475`):** 4 consumer khác của `resolveWithinWorkspace` vẫn escape — `handleStreamWriteFile` (legacy branch → **ghi file ra ngoài ranh giới**), `AgentShieldScanner`, `getSourceSnippet`, `handleCodeContext`. Consumer **ghi** file cần file *chưa tồn tại* ⇒ cần **primitive write-safe mới** (thiết kế, không vá tay).
+
 ---
 
 ## ⚠️ SỰ CỐ 2026-12-16 — Mất WIP trong shared tree (bài học bắt buộc cho AI sau)
