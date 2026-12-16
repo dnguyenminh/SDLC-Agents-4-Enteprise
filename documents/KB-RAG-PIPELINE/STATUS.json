@@ -449,8 +449,16 @@
       "rationale": "Fallback compose phải reproduce được engine prod (PG 16.13 + pgvector 0.8.2 + HNSW) — `postgres:15-alpine` không có pgvector ⇒ không tạo được schema vector/HNSW ⇒ kết quả test misleading. Option A rủi ro thấp nhất: KHÔNG đụng container/volume prod.",
       "scope": "CHỈ sửa `backend/docker-compose.yml` (1 file). KHÔNG đổi tên container. KHÔNG dùng volume `sa4e_postgres_data`. KHÔNG chạy bất kỳ lệnh docker compose nào (chỉ sửa YAML).",
       "owner": "devops-agent",
-      "status": "QUEUED — sẽ dispatch sau khi DEV 467 batch 3 xong (giữ concurrency ≤ 2)",
+      "status": "DISPATCHED — session ses_d7f2c8d1affenA49mp7OqY21Un (2 nhiệm vụ: compose Option A + pilot re-queue UAT)",
       "proposalFile": "C:/Users/ASUS/AppData/Local/Temp/opencode/compose-drift-proposal-KB-RAG-PIPELINE.md"
+    },
+    "runtimeEstimatorMismatch_0455": {
+      "status": "🔴 PHÁT HIỆN CHẶN RE-QUEUE — backend đang chạy vẫn dùng estimator CŨ `/4`",
+      "evidence": "Process listen 48721 = PID 41092, node, start = 16/12/2026 02:12:10 (TRƯỚC khi build estimator mới) · backend/dist/engine/enrichment/token-estimator.js CÓ (mtime 17/12 03:58:28) với CONSERVATIVE_CHARS_PER_TOKEN=3.0 + TOKEN_ESTIMATOR_VERSION='sa4e-468/3.0/0.85' · backend/dist/engine/context/token-budget-manager.js CHARS_PER_TOKEN=3 ⇒ CODE MỚI ĐÃ BUILD nhưng PROCESS CHƯA NẠP ⇒ worker sẽ FAIL LẠI mọi task context_overflow",
+      "userDecisions": "(1) HOÃN restart backend (session SA4E-454 đang chạy live test) ⇒ chỉ re-queue nhóm transient; 14.886 context_overflow để sau restart. (2) PHẠM VI THÍ ĐIỂM 500 dòng (không full 15.079 dòng ⇒ không đổ tốn LLM call lớn chưa cần thiết).",
+      "pilotPlan": "backup UAT mới + verified → kb:backlog:metrics (trước) → kb:backlog:requeue:plan từng project → kb:backlog:requeue:apply (ALLOW_WRITE=1 + BACKUP_VERIFIED=1, KHÔNG ALLOW_PROD, LIMIT=500, KHÔNG allowContextOverflow) → kb:backlog:metrics (sau) → quan sát worker ~2-3 phút (backoff retry_count=3 ⇒ 5s×2³=40s ±20%)",
+      "owner": "devops-agent (session ses_d7f2c8d1)",
+      "stillPending": "Re-queue 14.886 context_overflow + T+3 re-embed 581 (467) + lần đo AC-A.4/A.5 chính thức (14.591 dòng) ⇒ TẤT CẢ cần backend restart với build mới trước"
     },
     "saTddAmend_467": {
       "status": "✅ ĐÃ XONG — commit 4a4f4873 (documents/SA4E-467/TDD.md, +317/-60, 2.472 → 2.729 dòng; pathspec tường minh; staged rỗng sau commit). SM đã VERIFY LẠI bằng đọc file (không tin báo cáo) — 8/8 điểm PASS.",

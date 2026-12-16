@@ -1366,3 +1366,38 @@ DEV báo `test:unit` **589/590 file PASS · 4.783 test PASS · 1 fail** = `repo-
 ### 6. 🔵 **QUYẾT ĐỊNH COMPOSE DRIFT — user duyệt Option A**
 
 User chọn **Option A**: giữ `container_name: postgres-sa4e` (tách biệt prod `sa4e-postgres`), **chỉ** align image → `pgvector/pgvector:pg16` ⇒ fallback reproduce được PG 16 + pgvector 0.8.2 + HNSW. ⛔ **KHÔNG** đổi tên container, **KHÔNG** dùng volume `sa4e_postgres_data`, **KHÔNG** chạy bất kỳ lệnh `docker compose` nào (chỉ sửa YAML). Hàng đợi: **DevOps** (owner của infra config).
+
+---
+
+## 2026-12-17 04:55 — 🔴 **PHÁT HIỆN CHẶN RE-QUEUE**: backend đang chạy **vẫn dùng estimator CŨ `/4`** ⇒ user chốt **hoãn restart** + **pilot 500 dòng**
+
+### 1. Đo trạng thái runtime (read-only, không đụng process)
+
+| Mục | Kết quả |
+|---|---|
+| Process listen `48721` | **PID 41092**, `node`, **start = 16/12/2026 02:12:10** ⇒ khởi động **TRƯỚC** khi estimator `/3` được build |
+| `backend/dist/engine/enrichment/token-estimator.js` | **CÓ** (mtime **17/12 03:58:28**) · `CONSERVATIVE_CHARS_PER_TOKEN = 3.0` · `TOKEN_ESTIMATOR_VERSION='sa4e-468/3.0/0.85'` |
+| `backend/dist/engine/context/token-budget-manager.js` | `CHARS_PER_TOKEN = 3` · `Math.ceil(text.length / CHARS_PER_TOKEN)` · `remaining() * CHARS_PER_TOKEN` |
+| Kết luận | **Code MỚI đã build**, nhưng **process đang chạy vẫn nạp code CŨ (`/4`)** ⇒ worker sẽ **fail lại** mọi task `context_overflow` |
+
+⇒ **Re-queue 14.886 dòng `context_overflow` lúc này = lãng phí LLM call + làm bẩn backlog.** Đây là loại "artefact đúng nhưng môi trường sai" — cùng bài học với D10, lần này ở tầng **runtime**.
+
+### 2. Quyết định của user (2 câu hỏi, SM đã hỏi đủ thông tin)
+
+| Câu hỏi | User chốt |
+|---|---|
+| **Restart backend?** | 🟡 **HOÃN restart** — không gián đoạn live test của session `SA4E-454` (đang chạy) ⇒ **chỉ re-queue nhóm transient** (không phụ thuộc estimator) trước; 14.886 `context_overflow` để sau khi restart 1 lần |
+| **Phạm vi re-queue?** | 🟡 **THÍ ĐIỂM 500 dòng** trước (không chạy full 15.079 dòng ⇒ không đổ tốn LLM call lớn chưa cần thiết) |
+
+⇒ Tổng hợp: **pilot = re-queue transient (~194 dòng, < 500 ⇒ 1 lượt), `allowContextOverflow` KHÔNG bật**, mỗi project một lệnh (CLI bắt buộc `KB_BACKLOG_PROJECT`), trên **UAT**, sau **backup UAT mới + verified**.
+
+### 3. Giao DevOps (2 nhiệm vụ, `ses_d7f2c8d1`)
+
+1. **Compose Option A** — chỉ sửa `backend/docker-compose.yml`: `image` → `pgvector/pgvector:pg16`, **giữ** `container_name: postgres-sa4e`, **không** đụng volume prod, **không** chạy lệnh docker nào.
+2. **Pilot re-queue UAT** — `db:uat:backup` → `kb:backlog:metrics` (trước) → `kb:backlog:requeue:plan` từng project → `kb:backlog:requeue:apply` (`ALLOW_WRITE=1` + `BACKUP_VERIFIED=1`, **không** `ALLOW_PROD`, `LIMIT=500`) → `kb:backlog:metrics` (sau) → quan sát worker ~2-3 phút (backoff `retry_count=3` ⇒ `5s×2³ = 40s ±20 %`).
+⛔ Mọi mã lỗi refuse (`MODE_CONFLICT` / `WRITE_NOT_ALLOWED` / `BACKUP_NOT_VERIFIED` / `PROD_NOT_ALLOWED` / `MIGRATION_MISSING`) phải **dán nguyên văn + exit code**, **KHÔNG** vượt bằng cách đặt cờ tùy tiện.
+
+### 4. Bài học
+
+29. **Đo cả "code đã build" lẫn "process đang chạy"** trước khi gọi một lệnh ghi vào DB: `dist/` có estimator `/3` (mtime 03:58) **không** có nghĩa process PID 41092 (start 02:12) đang dùng nó. ⇒ dùng **mtime của `dist`** **và** **start time của process** để kết luận "môi trường đang chạy có khớp code không".
+30. **Restart là hành động có collateral damage**: backend đang phục vụ session khác ⇒ SM **hỏi user** thay vì tự restart ⇒ user chọn *hoãn + pilot nhỏ, không phụ thuộc estimator* ⇒ vẫn tiến được mà không gián đoạn ai.
