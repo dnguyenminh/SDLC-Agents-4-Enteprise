@@ -39,6 +39,13 @@ export interface SessionTurnCtx {
   onContextWindowDetected?: (windowSize: number) => void;
   onEvent: (msg: ChatExtToWebviewMessage) => void;
   getDetectedContextWindow: () => number | undefined;
+  /**
+   * SA4E-454 dot 8.4: the RESOLVED MODEL's context window (the registry
+   * value) — the fallback of the probe when detection failed, so the
+   * thinking-cap recovery notice never says "tier unknown" (dogfood
+   * 2026-12-16 L8: the LMStudio probe lagged while the host knew 32K).
+   */
+  getModelContextWindow?: () => number | undefined;
   detectContextWindowEarly: () => Promise<void>;
   maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string) => Promise<string | undefined>;
   postToolLiveEvent: (e: ToolLiveEvent) => void;

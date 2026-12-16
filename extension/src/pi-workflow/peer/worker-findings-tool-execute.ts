@@ -49,9 +49,9 @@ async function executeRecall(callerTabId: string, bus: PeerBus, params: unknown,
   if (!budget.allowed) return textResult(budgetExhausted(budget));
   const entry = bus.deps.registry.getEntry(callerTabId);
   const workspaceRoot = entry?.workspaceRoot ?? '';
-  // SA4E-454 dot 8: clamp maxChars to the CALLER's context-window tier
-  // (registry first, captured gateway context fallback) — ≤16K keeps the old
-  // 2000/6000, 128K cloud allows up to 32000. Missing maxChars → tier default.
+  // SA4E-454 dot 8.4: clamp maxChars to the CALLER's PROPORTIONAL budget
+  // (registry first, captured gateway context fallback) — 30% of usable at
+  // 3.5 chars/token, [6K, 36K]. Missing maxChars → half of the ceiling.
   const tier = recallCharsTierFor(entry?.nCtxDetected ?? getSessionHostGatewayContext()?.nCtxDetected);
   const maxChars = Math.min(parsed.data.maxChars ?? tier.defaultChars, tier.maxChars);
   try {

@@ -226,8 +226,24 @@
   S.updateSubagentRailItem = function (tabId) {
     if (!rail) return;
     var tab = S.getTab(tabId);
-    if (!tab || !tab.parentTabId) return;
+    if (!tab) return;
     if (rail.classList.contains("hidden")) { S.renderSubagentRail(); return; }
+    // SA4E-454 dot 8.4: a ROOT (Coordinator) tab must NOT return early — its
+    // ★ Coordinator gauge stayed at 0 while the coordinator filled the window
+    // (dogfood 2026-12-16). Update .subagent-meta in place instead.
+    if (!tab.parentTabId) {
+      var coordEl = rail.querySelector('.subagent-item.coordinator[data-tab-id="' + tabId + '"]');
+      if (!coordEl) { S.renderSubagentRail(); return; }
+      coordEl.className = "subagent-item coordinator" +
+        (tab.id === S.activeTabId ? " active" : "");
+      var coordMeta = coordEl.querySelector(".subagent-meta");
+      if (coordMeta) {
+        coordMeta.textContent = S.fmtCompactTokens
+          ? S.fmtCompactTokens(tab.tokenCount || 0, tab.maxTokens || 128000)
+          : String(tab.tokenCount || 0);
+      }
+      return;
+    }
     var el = rail.querySelector('.subagent-item[data-tab-id="' + tabId + '"]');
     if (!el) { S.renderSubagentRail(); return; }
     el.className = "subagent-item status-" + statusOf(tab) +

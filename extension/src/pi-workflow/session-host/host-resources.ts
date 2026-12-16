@@ -4,7 +4,7 @@
  *  - Suppresses heavy third-party Pi extensions on small tier (<=16K) or pinned engine.
  *  - Omits redundant legacy `read_method` custom tool when enginePin is active.
  */
-import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
+import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import { scopedSteering } from '../../pi-agent/scoped-steering.js';
 import { getPiExtensionEntries } from '../pi-extension-runtime.js';
 import { buildSkeletonSections, emptySkeletonSections, type SkeletonRuntime } from '../skeleton/skeleton-wiring.js';
@@ -185,13 +185,13 @@ function applyBaseAgentsCap<T extends { path: string; content: string }>(
   input: { agentsFiles: T[] },
   p: HostResourceLoaderParams,
 ): { agentsFiles: T[] } {
-  if (!p.tierSmall && !p.dropSteeringEscalated) return input;
+  // SA4E-454 dot 8.4: cap at EVERY tier (proportional 12% of usable, [1K, 8K]) — no small-tier cliff.
   const maxTokens = computeMaxBaseAgentsTokens({
     staticBudget: p.budget.staticBudget,
     engineFiles: p.engineFiles,
     toolSchemaTokens: p.toolSchemaTokens ?? 0,
     workspacePrompt: p.workspacePrompt,
-    tierSmall: p.tierSmall,
+    tierSmall: p.tierSmall, usable: usableTokensOf(p.budget),
   });
   const next = capBaseAgentsFiles(input.agentsFiles, maxTokens);
   return next === input.agentsFiles ? input : { agentsFiles: next };

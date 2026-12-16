@@ -10,6 +10,7 @@
  */
 import type { RepetitiveGuardOptions } from './turn-guards.js';
 import { usableTokensOf } from '../../pi-agent/models/ContextBudget.js';
+import { proportionalHeadroomRatio } from '../../pi-agent/proportional-budget.js';
 import type { SessionTurnOptions } from './types.js';
 import type { TurnState } from './turn-executor-state.js';
 import { verifierBudgetLimits, WORKER_VERIFIER_MAX_TOOL_CALLS } from '../peer/worker-budget.js';
@@ -38,6 +39,17 @@ function verifierToolCap(): number {
   return cap > 0 ? cap : WORKER_VERIFIER_MAX_TOOL_CALLS;
 }
 
+/**
+ * SA4E-454 dot 8.4 — the PROPORTIONAL token headroom of one turn: 15%
+ * synthesis reserve [3K, 8K], ≤85% of usable. The flat 0.70 ratio cut 32K+
+ * workers at ~62% of the window (dogfood 2026-12-16); the guard's own default
+ * stays 0.70 (the direct unit tests pin it).
+ */
+function headroomOpts(state: TurnState): Pick<RepetitiveGuardOptions, 'usableTokens' | 'tokenHeadroomRatio'> {
+  const usable = usableTokensOf(state.budget);
+  return { usableTokens: usable, tokenHeadroomRatio: proportionalHeadroomRatio(usable) };
+}
+
 /** The options of the turn guard (the evidence ledger + the EBV mode). */
 export function guardOptions(
   state: TurnState, opts: SessionTurnOptions | undefined, turnOriginTag: string, promptTokens: number,
@@ -53,7 +65,7 @@ export function guardOptions(
   const verifierCap = state.isVerifier === true && !synthesis ? { maxToolCalls: verifierToolCap() } : {};
   return {
     budget: state.budget,
-    usableTokens: usableTokensOf(state.budget),
+    ...headroomOpts(state),
     initialTokens,
     sessionId: state.pumpCtx.evidenceSessionId,
     workspaceRoot: state.workspaceRoot,

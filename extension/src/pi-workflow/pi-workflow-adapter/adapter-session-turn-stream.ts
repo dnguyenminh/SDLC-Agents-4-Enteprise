@@ -64,7 +64,9 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     abortActiveSession: () => { void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch(() => {}); },
     sessionId: tabId,
     workspaceRoot: ctx.workspaceRoot,
-    nCtx: ctx.getDetectedContextWindow(),
+    // SA4E-454 dot 8.4: probe first, registry model window as fallback — the
+    // thinking-cap recovery must know the real window ("tier unknown" is gone).
+    nCtx: ctx.getDetectedContextWindow() ?? ctx.getModelContextWindow?.(),
     // SA4E-454: the user override of the thinking ceiling is read ONCE per
     // turn (the per-token loop must never touch the VS Code configuration).
     thinkingCapChars: harnessThinkingCapOverride(),

@@ -47,7 +47,9 @@ import type {
 function exploreThinking(
   host: PeerSessionTurnExecutor, onThinking?: (t: string) => void, sessionCtx?: WorkerLoopSessionContext,
 ): ((t: string) => void) | undefined {
-  return exploreThinkingSink(() => host.abort?.(), onThinking, sessionCtx?.nCtx) ?? onThinking;
+  return exploreThinkingSink(
+    () => host.abort?.(), onThinking, sessionCtx?.nCtx, sessionCtx?.maxOutputTokens, sessionCtx?.isVerifier,
+  ) ?? onThinking;
 }
 
 /** Run the continuation turns until the worker stops, a hard stop happens or a budget is hit. */

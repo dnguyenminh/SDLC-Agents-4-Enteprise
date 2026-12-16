@@ -1,8 +1,7 @@
 /**
- * Tool-feedback extension (GROUP A: A1 + A2). Registered as a hidden inline
- * extension in the session resource loader. It rewrites `read` ENOENT results
- * with a real directory listing, blocks a third guess after two ENOENT misses
- * in one directory, and dedupes repeated reads inside one turn.
+ * Tool-feedback extension (GROUP A: A1 + A2) — hidden inline extension: rewrites
+ * `read` ENOENT with a real listing, blocks a third guess after two misses,
+ * dedupes repeated reads inside one turn.
  */
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import * as fs from 'node:fs';
@@ -10,7 +9,7 @@ import * as path from 'node:path';
 import { DEDUPE_TOOLS, ReadDedupe } from './tool-feedback-dedupe.js';
 import { EnoentFeedback } from './tool-feedback-enoent.js';
 import { PathCaseTracker } from './path-case.js';
-import { isScopeParent, outOfScopeReason, withinScope } from './scope-decision.js';
+import { isScopeParent, outOfScopeReason, resolveBareScopePath, withinScope } from './scope-decision.js';
 import { codeSearchScopePatch, lsFullPathPatch } from './tool-feedback-scope.js';
 import { memSearchPatch } from './mem-search-offload.js';
 import { ContextHeadroom, resultTokensOf } from './tool-feedback-headroom.js';
@@ -32,22 +31,12 @@ export const TOOL_FEEDBACK_EXTENSION_NAME = 'sa4e-tool-feedback';
 const ENOENT_GUARDED_TOOLS = new Set(['read', 'read_code_block']);
 
 /**
- * SA4E-445 Y1 — normalize a worker scope label to a REAL directory.
- *
- * A worker `run.scope` carries UI suffixes like `"qa-agent → e2e/src (retry)
- * (verify)"`. Using that raw string as a directory made `scopeDir` point at a
- * non-existent folder, so the X6 OUT_OF_SCOPE guard blocked 100% of the real
- * files a Verifier had to read. Strip the arrow prefix and the trailing
- * `(verify)` / `(retry)` / `(round N)` markers, then keep it only when it is an
- * existing directory; otherwise return undefined (no scope guard).
- *
- * SA4E-445 Vòng 2.5: a BATCH scope (`<dir>#files=a.ts,b.ts`) is stripped too —
- * otherwise the guard would compare a path that does not exist and block
- * every file of the batch.
- *
- * SA4E-445 vá 4 (mục 5d): a scope that IS ONE FILE resolves to its
- * DIRECTORY (`path.posix.dirname`) — the `grep` default and the OUT_OF_SCOPE
- * lock then stay inside the module folder instead of being disabled.
+ * SA4E-445 Y1 — normalize a worker scope label to a REAL directory. A worker
+ * `run.scope` carries UI suffixes (`"qa-agent → e2e/src (retry) (verify)"`);
+ * the raw string pointed `scopeDir` at a non-existent folder and the X6 guard
+ * blocked 100% of the real files. Strip the arrow prefix + `(verify)`/`(retry)`/
+ * `(round N)` markers + BATCH suffix (Vòng 2.5), keep only existing directories;
+ * a scope that IS ONE FILE resolves to its dirname (vá 4 mục 5d).
  */
 export function resolveAssignedScopeDir(workspaceRoot: string, rawScope?: string): string | undefined {
   if (!rawScope) return undefined;
@@ -131,7 +120,12 @@ class ToolFeedback {
     const scopeDir = path.resolve(this.workspaceRoot, this.assignedScope);
     if (withinScope(scopeDir, target)) return undefined;
     if (e.toolName === 'ls' && isScopeParent(scopeDir, target)) return undefined;
-    return { block: true, reason: outOfScopeReason(this.assignedScope, raw) };
+    // SA4E-454 dot 8.4: a bare filename that EXISTS inside the scope is rewritten, not blocked.
+    const bare = e.toolName !== 'ls' ? resolveBareScopePath(this.workspaceRoot, this.assignedScope, raw) : undefined;
+    if (!bare) return { block: true, reason: outOfScopeReason(this.assignedScope, raw) };
+    if (e.input && typeof e.input.path === 'string') e.input.path = bare;
+    if (e.input && typeof e.input.file_path === 'string') e.input.file_path = bare;
+    return undefined;
   }
 
   onToolCall(e: FeedbackCallEvent): FeedbackBlock | undefined {

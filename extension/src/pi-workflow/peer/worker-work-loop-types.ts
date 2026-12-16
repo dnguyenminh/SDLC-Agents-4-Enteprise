@@ -54,6 +54,13 @@ export interface WorkerLoopSessionContext {
    */
   isVerifier?: boolean;
   /**
+   * SA4E-454 dot 8.4: the model output ceiling (`model.maxOutputTokens ||
+   * budget.reserveOutput`) — the thinking cap crosses it with 55%/60% so the
+   * report text always keeps 40–45% of the output budget. Undefined when the
+   * peer context does not know it (the usable-based bound then dominates).
+   */
+  maxOutputTokens?: number;
+  /**
    * SA4E-445 FIX: report the context counter after every turn (the UI gauge
    * of the WORKER tab — it used to stay at 0 because the panel only reported
    * its OWN tab).

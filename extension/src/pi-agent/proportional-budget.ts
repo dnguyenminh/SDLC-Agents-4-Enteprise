@@ -1,0 +1,101 @@
+/**
+ * SA4E-454 dot 8.4 — the PROPORTIONAL budget SSOT (continuous ratios, NO cliffs).
+ *
+ * WHY (dogfood 2026-12-16, LMStudio 32K `qwen-text`): every harness budget was
+ * a HARDCODED tier (`if nCtx <= 16384 …`), so the 32K window fell off a cliff:
+ * the coordinator's L4 system ballooned to 70.563 chars (68% of 32K) because
+ * the AGENTS.md cap was skipped on non-small tier, workers burned 24K–40K
+ * chars of thinking because the cap switched OFF above 16384, and a verifier
+ * died `stop=length` at 8.192 output tokens.
+ *
+ * THE RULE: every budget is a CONTINUOUS function of `usable`
+ * (= `usableTokensOf(budget)`) and, when known, `maxOutputTokens`
+ * (= `model.maxOutputTokens || budget.reserveOutput`), shaped as
+ * `clamp(min, floor(usable × ratio), max)` — ONE source of truth, no model
+ * names, no `16384`/`32768` branches. `ContextBudget.staticBudget =
+ * floor(usable × 0.70)` (SA4E-355 contract) stays in context-budget-resolver.
+ */
+
+/** Pure clamp: `val` bounded into `[lo, hi]` (inclusive). */
+export function clamp(lo: number, val: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, val));
+}
+
+/**
+ * `usable` derived from a BARE nCtx (the BR-02 formula of the resolver:
+ * nCtx − reserveOutput 2000 − safetyMargin ceil(nCtx × 8%)). Callers that
+ * already hold a `ContextBudget` use `usableTokensOf(budget)` instead.
+ */
+export function usableFromNCtx(nCtx: number): number {
+  if (!Number.isFinite(nCtx) || nCtx <= 0) return 0;
+  return Math.max(1, Math.floor(nCtx) - 2000 - Math.ceil(nCtx * 0.08));
+}
+
+/**
+ * The base agents files (AGENTS.md family) cap — 12% of usable, [1K, 8K].
+ * 16K → ~1.5K, 32K → ~3.4K (the 28K-char AGENTS.md is cut smoothly), 128K+ →
+ * the 8K soft ceiling (real files fit ⇒ automatic no-op).
+ */
+export function proportionalBaseAgentsCap(usable: number): number {
+  return clamp(1_000, Math.floor(usable * 0.12), 8_000);
+}
+
+/**
+ * The skeleton (file map) cap — coordinator 14% of usable [0, 12K]; worker
+ * 8% with a 1.2K admission floor (a small window gets NO skeleton instead of
+ * a starved one) and a 4K ceiling. Continuous: no `16384` switch.
+ */
+export function proportionalSkeletonCap(usable: number, isWorker: boolean): number {
+  if (!isWorker) return clamp(0, Math.floor(usable * 0.14), 12_000);
+  const raw = Math.floor(usable * 0.08);
+  return raw < 1_200 ? 0 : Math.min(raw, 4_000);
+}
+
+/**
+ * The exploration thinking cap (CHARS) — 9%/12% of usable for verifier/doer,
+ * bounded [1.6K, 4K] / [2K, 6K] tokens, then crossed with the OUTPUT share
+ * (55%/60% of `maxOutputTokens`) so 40–45% of the output budget is ALWAYS left
+ * for the text/tool calls — a thinking turn can never die `stop=length` with
+ * `textLen=0` again. Result ×4 = chars (≥ 1.000 tokens floor).
+ */
+export function proportionalThinkingCapChars(
+  usable: number, maxOutputTokens?: number, isVerifier?: boolean,
+): number {
+  const ratio = isVerifier ? 0.09 : 0.12;
+  const [minTok, maxTok] = isVerifier ? [1_600, 4_000] : [2_000, 6_000];
+  const byCtx = clamp(minTok, Math.floor(usable * ratio), maxTok);
+  const outRatio = isVerifier ? 0.55 : 0.60;
+  const byOut = (maxOutputTokens && maxOutputTokens > 0) ? Math.floor(maxOutputTokens * outRatio) : byCtx;
+  return Math.max(1_000, Math.min(byCtx, byOut)) * 4;
+}
+
+/**
+ * The headroom limit (tokens) — the synthesis reserve is 15% of usable
+ * [3K, 8K]; the brake may use at most `usable − reserve`, capped at 85% of
+ * usable. Above 32K the old flat 70% ratio cut the worker at ~62% of the
+ * window; the reserve keeps the synthesis safe at EVERY window size.
+ */
+export function proportionalHeadroomLimit(usable: number): number {
+  if (!(usable > 0)) return 0;
+  const synthesisReserve = clamp(3_000, Math.floor(usable * 0.15), 8_000);
+  return Math.min(Math.max(0, usable - synthesisReserve), Math.floor(usable * 0.85));
+}
+
+/**
+ * The headroom RATIO equivalent of {@link proportionalHeadroomLimit} — the
+ * repetitive guard compares `usedTokens / usableBudget < headroomRatio`, so
+ * the production wiring derives the ratio instead of hardcoding 0.70.
+ */
+export function proportionalHeadroomRatio(usable: number): number {
+  if (!(usable > 0)) return 0.70;
+  return proportionalHeadroomLimit(usable) / usable;
+}
+
+/**
+ * The `worker_findings_recall` budget (CHARS) — 30% of usable tokens at
+ * 3.5 chars/token, [6K, 36K]. 16K → ~13.7K, 128K+ → the 36K ceiling (~30 KB
+ * of worker entries fit in ONE recall).
+ */
+export function proportionalRecallChars(usable: number): number {
+  return clamp(6_000, Math.floor(usable * 0.30 * 3.5), 36_000);
+}

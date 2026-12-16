@@ -6,7 +6,8 @@
 import { runWorkerWorkLoop } from './worker-work-loop.js';
 import { withWorkerWatchdog } from './worker-watchdog.js';
 import { isPeerStopped } from './peer-stop.js';
-import { createThinkingAccumulator, exploreThinkingSink, WORKER_EXPLORE_MAX_THINKING_CHARS } from './worker-thinking-fallback.js';
+import { createThinkingAccumulator, exploreThinkingSink } from './worker-thinking-fallback.js';
+import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { emitPeerContext } from './peer-context-event.js';
 import { getAgentRuns } from './agent-runs.js';
 import type { TurnContext, TurnResult } from './dispatch-turn-types.js';
@@ -108,16 +109,20 @@ function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoop
  */
 export async function runTurnBody(ctx: TurnContext): Promise<TurnResult> {
   const { peer, host, onToolEvent, onThinking, ebvVerify, wrapped } = ctx;
-  // SA4E-445 JJ12: small-tier exploration cap (nCtx <= 16384) at 8,000 chars.
-  const isSmallTier = peer.nCtxDetected != null && peer.nCtxDetected <= 16384;
-  const cap = thinkingCapture(onThinking, isSmallTier ? WORKER_EXPLORE_MAX_THINKING_CHARS : undefined);
-  // JJ12 AC#3: a small-tier WORKER exploration turn STOPS at the cap instead
-  // of burning the whole output budget on monologue (3m58s / 4,096 tokens,
-  // then `stop = length`, textLen = 0) — the captured analysis survives in
+  // SA4E-454 dot 8.4: the exploration cap is PROPORTIONAL at EVERY window
+  // (no `16384` cliff — dogfood 2026-12-16: 32K workers burned 24K–40K chars
+  // of thinking and a verifier died stop=length at 8.192 output tokens).
+  const nCtx = typeof peer.nCtxDetected === 'number' && peer.nCtxDetected > 0 ? peer.nCtxDetected : undefined;
+  const thinkCap = nCtx !== undefined
+    ? proportionalThinkingCapChars(usableFromNCtx(nCtx), undefined, peer.isVerifier === true)
+    : undefined;
+  const cap = thinkingCapture(onThinking, thinkCap);
+  // JJ12 AC#3: a WORKER exploration turn STOPS at the cap instead of burning
+  // the whole output budget on monologue — the captured analysis survives in
   // `cap.get()` for the synthesis turn. A normal (non-worker) peer turn keeps
   // the soft cap only: aborting it would lose its reply entirely.
   const explore = peer.spawnedByPeer
-    ? exploreThinkingSink(() => host.abort?.(), cap.fn, peer.nCtxDetected) ?? cap.fn
+    ? exploreThinkingSink(() => host.abort?.(), cap.fn, peer.nCtxDetected, undefined, peer.isVerifier === true) ?? cap.fn
     : cap.fn;
   const first = await host.promptTurn(wrapped, peerTurnOptions(ctx), onToolEvent, explore);
   if (!peer.spawnedByPeer) return first;

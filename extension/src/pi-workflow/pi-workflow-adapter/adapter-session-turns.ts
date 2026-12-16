@@ -151,8 +151,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   private sessionTurnCtx(args: SessionTurnArgs): SessionTurnCtx {
     const self: AdapterSessionTurns = this;
     return {
-      workspaceRoot: this.workspaceRoot,
-      secrets: this.secrets,
+      workspaceRoot: this.workspaceRoot, secrets: this.secrets,
       mcpBridge: this.mcpBridge,
       engineSessionConfig: this.engineSessionConfig,
       engineLifecycle: this.engineLifecycle,
@@ -164,6 +163,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       onContextWindowDetected: this.onContextWindowDetected,
       onEvent: (msg) => this.onEvent(msg),
       getDetectedContextWindow: () => this.getDetectedContextWindow(),
+      getModelContextWindow: () => this.engine?.getProvider()?.getModelContextWindow?.(), // engine-guarded (dot 8.4)
       detectContextWindowEarly: () => this.detectContextWindowEarly(),
       maybeAutoDelegate: (tabId, chatInput, streamId) => this.maybeAutoDelegate(tabId, chatInput, streamId),
       postToolLiveEvent: (e) => this.postToolLiveEvent(e),

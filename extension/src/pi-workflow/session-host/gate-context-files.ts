@@ -10,7 +10,8 @@
  * Policy — one source of truth with the real prompt path:
  *  - BASE AGENTS FILES (AGENTS.md / AGENTS.override.md / CLAUDE.md family) are
  *    reducible bulk: the host compresses them (when compression is on) and
- *    caps them on small tier → the gate measures the SAME reduced form.
+ *    caps them at EVERY tier (proportional, SA4E-454 dot 8.4) → the gate
+ *    measures the SAME reduced form.
  *  - ANY OTHER context file is measured RAW: the host does not reduce it, so
  *    it must stay visible to the gate (SA4E-355 fail-safe BR-09 — the gate
  *    still escalates and REJECTs an oversized static context).
@@ -26,7 +27,10 @@ export interface GateContextFile {
 export interface GateContextInput {
   /** Raw project context files (worker slice already applied). */
   files: ReadonlyArray<GateContextFile>;
-  /** Small tier ⇒ the host caps the base agents files (mirror applyBaseAgentsCap). */
+  /**
+   * SA4E-454 dot 8.4: kept for call-site compatibility — the cap no longer
+   * depends on the tier (the real path caps EVERY window, proportional).
+   */
   tierSmall: boolean;
   /** Cap budget for the base agents files (computeMaxBaseAgentsTokens). */
   maxBaseAgentsTokens: number;
@@ -46,7 +50,7 @@ export function buildGateContextFiles(input: GateContextInput): GateContextFile[
   return out;
 }
 
-/** Compresses (when on) and caps (small tier) the base agents files — same order as the real path. */
+/** Compresses (when on) and caps the base agents files — same order as the real path. */
 function reduceBaseAgents(
   base: ReadonlyArray<GateContextFile>,
   input: GateContextInput,
@@ -54,6 +58,9 @@ function reduceBaseAgents(
   const compressed = input.shouldCompress
     ? base.map((f) => ({ ...f, content: compressPrompt(f.content) }))
     : [...base];
-  if (!input.tierSmall) return compressed;
+  // SA4E-454 dot 8.4: the cap runs at EVERY tier (mirror applyBaseAgentsCap —
+  // the old `!tierSmall` bypass let a 32K coordinator carry a 28K-char
+  // AGENTS.md: L4 system = 68% of the window, dogfood 2026-12-16). At 128K+
+  // the proportional cap ≥ the real file size ⇒ automatic no-op.
   return capBaseAgentsFiles(compressed, input.maxBaseAgentsTokens);
 }

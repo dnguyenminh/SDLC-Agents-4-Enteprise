@@ -7,7 +7,7 @@
  * file.)
  */
 import { isIntentOnly } from './worker-intent-filter.js';
-import { WORKER_EXPLORE_MAX_THINKING_CHARS } from './worker-thinking-fallback.js';
+import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import {
   WORKER_BATCH_CONTINUE_PROMPT,
   WORKER_CONTINUATION_PROMPT,
@@ -74,15 +74,16 @@ export function continuationPromptFor(result: WorkerTurnResult): string {
 /**
  * SA4E-445 KK6 — TRUE when the EXPLORATION turn already hit the thinking cap.
  *
- * The exploration sink (`exploreThinkingSink`) stops a small-tier worker at
- * `WORKER_EXPLORE_MAX_THINKING_CHARS` — the turn was CUT there. The signal is
- * the remembered thinking buffer (`state.lastThinking`): it only applies to
- * the SMALL TIER (`nCtx <= 16.384`), the only tier that has the sink.
+ * The exploration sink (`exploreThinkingSink`) stops a worker at its
+ * PROPORTIONAL cap — the turn was CUT there. The signal is the remembered
+ * thinking buffer (`state.lastThinking`). SA4E-454 dot 8.4: the threshold is
+ * the SAME `proportionalThinkingCapChars` as the sink (no `16384` cliff).
  */
 function exploreThinkingHitCap(state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext): boolean {
   const nCtx = sessionCtx?.nCtx;
-  if (typeof nCtx !== 'number' || nCtx <= 0 || nCtx > 16384) return false;
-  return (state.lastThinking?.length ?? 0) >= WORKER_EXPLORE_MAX_THINKING_CHARS;
+  if (typeof nCtx !== 'number' || nCtx <= 0) return false;
+  const cap = proportionalThinkingCapChars(usableFromNCtx(nCtx), sessionCtx?.maxOutputTokens, sessionCtx?.isVerifier === true);
+  return (state.lastThinking?.length ?? 0) >= cap;
 }
 
 /**
