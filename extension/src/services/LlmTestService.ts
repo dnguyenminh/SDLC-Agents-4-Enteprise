@@ -71,6 +71,17 @@ function buildProfileProvider(config: any, secrets: vscode.SecretStorage, ollama
   );
 }
 
+/** The profile-test result — the model note makes "No models loaded" actionable. */
+function profileTestResult(
+  provider: string, model: string | undefined, error: string | null, testedAt: string,
+): { success: boolean; message?: string; error?: string; status: string; testedAt: string } {
+  const modelNote = model ? ` (model: ${model})` : "";
+  if (!error) {
+    return { success: true, message: `Connected to ${provider} successfully${modelNote}.`, status: "connected", testedAt };
+  }
+  return { success: false, error: `${error}${modelNote}`, status: "failed", testedAt };
+}
+
 export class LlmTestService {
   // SA4E-390: globalState lets the standalone "Test LLM" button resolve the
   // active profile from the Memento store (profiles no longer live in config).
@@ -163,23 +174,16 @@ export class LlmTestService {
    */
   async testProfile(profileId: string, config: any): Promise<{ success: boolean; message?: string; error?: string; status?: string; testedAt?: string }> {
     const ollamaUrl = getSetting<string>("llm.ollama.baseUrl","llm.ollama.baseUrl", "http://localhost:11434");
-    const provider = config.provider;
+    // SA4E-454 dot 8.3.2 P2: fall back to the profileId argument so the table
+    // row's 🔄 Test reads the profile-stored key even when config omits it.
+    const cfg = { ...config, profileId: config.profileId ?? profileId };
     try {
-      const providerInstance = buildProfileProvider(config, this.secrets, ollamaUrl);
+      const providerInstance = buildProfileProvider(cfg, this.secrets, ollamaUrl);
       const error = await probeLlmEndToEnd(providerInstance, TEST_TIMEOUT_MS);
       providerInstance.dispose();
-
-      const testedAt = new Date().toISOString();
-      const modelNote = config.model ? ` (model: ${config.model})` : "";
-      if (!error) {
-        return { success: true, message: `Connected to ${provider} successfully${modelNote}.`, status: "connected", testedAt };
-      }
-      // Surface which model was sent so "No models loaded" is actionable — the
-      // user can see whether the model id they typed matches the server.
-      return { success: false, error: `${error}${modelNote}`, status: "failed", testedAt };
+      return profileTestResult(config.provider, config.model, error, new Date().toISOString());
     } catch (err: any) {
-      const testedAt = new Date().toISOString();
-      return { success: false, error: describeLlmError(err as Error), status: "failed", testedAt };
+      return { success: false, error: describeLlmError(err as Error), status: "failed", testedAt: new Date().toISOString() };
     }
   }
 }

@@ -14,6 +14,26 @@
   var currentProviderId = null;
   var isEditing = false;
   var testInProgress = false;
+  // SA4E-454 dot 8.3.2: the (providerId, baseUrl, model) of the last SUCCESSFUL
+  // Test — a Save that has not changed that set keeps the "connected" status
+  // instead of addProfile resetting it to "untested".
+  var lastTestedKey = null;
+
+  /** The current (providerId, baseUrl, model) test key. */
+  function currentTestKey() {
+    if (!modalEl) { return null; }
+    var providerSelect = modalEl.querySelector("#provider-form-provider");
+    var baseUrlInput = modalEl.querySelector("#provider-form-base-url");
+    var modelInput = modalEl.querySelector("#provider-form-model");
+    return JSON.stringify({
+      providerId: providerSelect ? providerSelect.value : "",
+      baseUrl: baseUrlInput ? baseUrlInput.value.trim() : "",
+      model: modelInput ? modelInput.value.trim() : "",
+    });
+  }
+
+  /** Any edit invalidates the last test result (dot 8.3.2). */
+  function resetLastTested() { lastTestedKey = null; }
 
   // Provider options
   var PROVIDER_OPTIONS = [
@@ -81,6 +101,7 @@
 
     // Provider selection change
     providerSelect?.addEventListener("change", function () {
+      resetLastTested();
       onProviderChange(providerSelect.value);
       validateForm();
     });
@@ -89,6 +110,7 @@
     // a key is entered (gateways need the key to return /v1/models).
     var apiKeyModelsTimer = null;
     apiKeyInput?.addEventListener("input", function () {
+      resetLastTested();
       validateForm();
       if (apiKeyModelsTimer) { clearTimeout(apiKeyModelsTimer); }
       apiKeyModelsTimer = setTimeout(function () {
@@ -121,6 +143,7 @@
     // (debounced so we don't fetch on every keystroke).
     var baseUrlModelsTimer = null;
     baseUrlInput?.addEventListener("input", function () {
+      resetLastTested();
       validateForm();
       if (baseUrlModelsTimer) { clearTimeout(baseUrlModelsTimer); }
       baseUrlModelsTimer = setTimeout(function () {
@@ -130,8 +153,8 @@
       }, 600);
     });
 
-    // Model input
-    modelInput?.addEventListener("input", validateForm);
+    // Model input — an edit invalidates the last test (dot 8.3.2).
+    modelInput?.addEventListener("input", function () { resetLastTested(); validateForm(); });
 
     // Toggle API key visibility
     toggleVisibilityBtn?.addEventListener("click", function () {
@@ -416,19 +439,24 @@
     // dot 8.3.1: send the key ONLY when the user actually typed one — never ""
     // and never the "●" dots (that would overwrite the real secret).
     var apiKeyToSend = typedKey ? typedKey : undefined;
+    // SA4E-454 dot 8.3.2: this exact (provider, baseUrl, model) just tested OK →
+    // keep "connected" on save instead of resetting to "untested".
+    var testedMatch = lastTestedKey && lastTestedKey === currentTestKey();
 
-    vscode.postMessage({
-      type: "saveProfile",
-      payload: {
-        id: profileId,
-        label: getProviderLabel(providerId) + " - " + model,
-        provider: providerId,
-        baseUrl: baseUrl || undefined,
-        model: model,
-        useDefaultUrl: !baseUrl,
-        apiKey: apiKeyToSend,
-      },
-    });
+    var payload = {
+      id: profileId,
+      label: getProviderLabel(providerId) + " - " + model,
+      provider: providerId,
+      baseUrl: baseUrl || undefined,
+      model: model,
+      useDefaultUrl: !baseUrl,
+      apiKey: apiKeyToSend,
+    };
+    if (testedMatch) {
+      payload.lastTestStatus = "connected";
+      payload.lastTestedAt = Date.now();
+    }
+    vscode.postMessage({ type: "saveProfile", payload: payload });
 
     // Modal will close on profileAdded/profileEdited response
   }
@@ -647,6 +675,9 @@
       case "profileTested": {
         // Ad-hoc test result for the modal's own Test Connection button.
         testInProgress = false;
+        // SA4E-454 dot 8.3.2: remember the tested set so a Save that did not
+        // change it keeps the "connected" status (addProfile/editProfile).
+        if (msg.success) { lastTestedKey = currentTestKey(); }
         var tBtn = modalEl && modalEl.querySelector("#provider-test-btn");
         if (tBtn) { tBtn.disabled = false; tBtn.classList.remove("loading"); }
         if (isVisible()) {

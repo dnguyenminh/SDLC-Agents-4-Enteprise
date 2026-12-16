@@ -9,6 +9,8 @@ import * as vscode from "vscode";
 // SA4E-454 dot 8.3 Muc 1: the SECRET_KEYS map has only 4 keys — every registry
 // provider needs its own slot (`sdlcAgents.<id>ApiKey` + legacy fallback).
 import { llmSecretKey, legacyLlmSecretKey } from "../../../config/llm-secret-keys.js";
+// SA4E-454 dot 8.3.2: a workspace override must not shadow the base-URL write.
+import { writeLlmSetting } from "../../../config/write-llm-setting";
 import { LlmTestService } from "../../../services/LlmTestService";
 import { ProviderConfigService } from "../../../services/ProviderConfigService";
 
@@ -44,7 +46,7 @@ export class LlmSettingsHandler {
   /** Persist a provider-specific base URL (optional override). */
   async setBaseUrl(provider: string, url: string): Promise<void> {
     const key = BASE_URL_KEYS[provider];
-    if (key) { await this.configService.updateConfig(key, url); }
+    if (key) { await writeLlmSetting(key, url); }
   }
 
   /** Store an API key in SecretStorage (SA4E-454 dot 8.3: llmSecretKey — any provider). */

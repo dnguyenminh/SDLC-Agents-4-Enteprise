@@ -21,6 +21,8 @@ import { ProviderConfigService } from "../../services/ProviderConfigService";
 import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
 import { evictSessionHost } from "../../pi-workflow/session-host/registry";
 import { getSetting } from "../../config/settings-migration";
+// SA4E-454 dot 8.3.2: mirror a workspace override so the switch actually sticks.
+import { writeLlmSetting } from "../../config/write-llm-setting";
 import { syncFlatFromProfile } from "../../panels/settings/settings-provider-sync";
 
 const ACTIVE_KEY = "sdlcAgents.llm.activeProfileId";
@@ -55,17 +57,33 @@ async function switchToProfile(msg: ModelSwitchMsg, deps: ModelSwitchDeps) {
   return prof;
 }
 
+/**
+ * dot 8.3.2: keep the Settings "Active" badge consistent after a flat pick —
+ * activate the matching profile when one exists, else CLEAR activeProfileId
+ * (otherwise the table still shows the old provider as Active while LMStudio
+ * is running).
+ */
+async function syncActiveProfileForProvider(providerId: string, deps: ModelSwitchDeps): Promise<void> {
+  if (!deps.globalState) return;
+  const svc = new ProviderConfigService(deps.secrets as vscode.SecretStorage, deps.globalState);
+  const rows = await svc.getProfileRows();
+  const match = rows.find((r) => r.provider === providerId);
+  if (match) {
+    await svc.setActiveProfile(match.profileId);
+  } else {
+    await deps.globalState.update(ACTIVE_KEY, undefined);
+  }
+}
+
 /** The no-profile branch: persist the chosen model (+ provider when it changes). */
-async function writeFlatPick(msg: ModelSwitchMsg, currentProviderId: string): Promise<boolean> {
-  const config = vscode.workspace.getConfiguration("sdlcAgents");
+async function writeFlatPick(msg: ModelSwitchMsg, currentProviderId: string, deps: ModelSwitchDeps): Promise<boolean> {
   // dot 8.3.1: an explicit pick ALWAYS persists the chosen model (even within
   // the same provider/profile) so a reload does not snap back to the old one.
-  await config.update("llm.model", msg.model === "auto" ? undefined : msg.model, vscode.ConfigurationTarget.Global);
-  if (msg.providerId && msg.providerId !== currentProviderId) {
-    await config.update("llm.provider", msg.providerId, vscode.ConfigurationTarget.Global);
-    return true;
-  }
-  return false;
+  await writeLlmSetting("llm.model", msg.model === "auto" ? undefined : msg.model);
+  if (!msg.providerId || msg.providerId === currentProviderId) return false;
+  await writeLlmSetting("llm.provider", msg.providerId);
+  await syncActiveProfileForProvider(msg.providerId, deps);
+  return true;
 }
 
 /**
@@ -93,7 +111,7 @@ export async function applyExplicitModelSwitch(
   const prevProfileId = deps.globalState?.get<string>(ACTIVE_KEY) || "";
   const switched = msg.profileId
     ? (await switchToProfile(msg, deps)) !== null
-    : await writeFlatPick(msg, currentProviderId);
+    : await writeFlatPick(msg, currentProviderId, deps);
   invalidateProviderTurnConfigCache();
   evictIfChanged(currentProviderId, prevProfileId, deps);
   deps.refresh();

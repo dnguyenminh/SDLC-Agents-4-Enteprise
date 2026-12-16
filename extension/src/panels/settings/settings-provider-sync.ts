@@ -15,6 +15,9 @@
 import * as vscode from "vscode";
 import { getSetting } from "../../config/settings-migration";
 import { readLlmApiKey, llmSecretKey } from "../../config/llm-secret-keys";
+// SA4E-454 dot 8.3.2: every flat llm.* write mirrors a workspace override so a
+// `.vscode/settings.json` pin cannot shadow the active profile (UAT 404 bug).
+import { writeLlmSetting } from "../../config/write-llm-setting";
 import { getProviderDef } from "../../mcp/providers/provider-registry";
 import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
 import { PROVIDER_BASE_URL_KEYS } from "../../models/LlmProviderConfig";
@@ -54,10 +57,9 @@ async function syncProfileKeyToFlat(prof: { provider: string }, opts: SyncFlatOp
  */
 async function writeBaseUrl(prof: { provider: string; baseUrl?: string; useDefaultUrl: boolean }): Promise<void> {
   if (prof.useDefaultUrl || !prof.baseUrl) return;
-  const config = vscode.workspace.getConfiguration("sdlcAgents");
   const key = PROVIDER_BASE_URL_KEYS[prof.provider];
   try {
-    await config.update(key || "llmBaseUrl", prof.baseUrl, vscode.ConfigurationTarget.Global);
+    await writeLlmSetting(key || "llmBaseUrl", prof.baseUrl);
   } catch { /* fail-safe: an unregistered key must never break the sync */ }
 }
 
@@ -66,7 +68,6 @@ async function writeFlatKeys(
   prof: { provider: string; model: string; baseUrl?: string; useDefaultUrl: boolean },
   opts: SyncFlatOptions,
 ): Promise<void> {
-  const config = vscode.workspace.getConfiguration("sdlcAgents");
   const current = getSetting<string>("llm.provider", "llm.provider", "");
   const currentModel = getSetting<string>("llm.model", "llm.model", "");
   // dot 8.3.1: the CHosen model wins — picking meta/llama-3.3-70b inside the
@@ -74,10 +75,10 @@ async function writeFlatKeys(
   const chosen = (opts.chosenModel && opts.chosenModel.trim()) || prof.model;
   const targetModel = chosen === "auto" ? "" : chosen;
   if (current !== prof.provider) {
-    await config.update("llm.provider", prof.provider, vscode.ConfigurationTarget.Global);
+    await writeLlmSetting("llm.provider", prof.provider);
   }
   if (currentModel !== targetModel) {
-    await config.update("llm.model", targetModel || undefined, vscode.ConfigurationTarget.Global);
+    await writeLlmSetting("llm.model", targetModel || undefined);
   }
   await writeBaseUrl(prof);
 }

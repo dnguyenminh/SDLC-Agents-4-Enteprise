@@ -71,6 +71,16 @@ async function seedModelRuntime(modelRuntime: ModelRuntime, opts: SessionHostOpt
  * Empty/unreachable local gateway → THROW (the legacy fallback owns the rich
  * local-endpoint error hint).
  */
+/** The static {baseUrl} registration fallback (cloud providers, no real models). */
+function registerStaticFallback(modelRuntime: ModelRuntime, opts: SessionHostOptions): void {
+  try {
+    modelRuntime.registerProvider(opts.providerId, { baseUrl: opts.baseUrl } as never);
+    debugLog(`[PiSessionHost] gateway registered for '${opts.providerId}' (static fallback)`);
+  } catch (err) {
+    debugLog(`[PiSessionHost] gateway register skipped: ${(err as Error).message}`);
+  }
+}
+
 async function registerGateway(modelRuntime: ModelRuntime, opts: SessionHostOptions, keyless: boolean): Promise<void> {
   if (!opts.baseUrl) return;
   const authHeader = opts.apiKey ? `Bearer ${opts.apiKey}` : undefined;
@@ -86,45 +96,68 @@ async function registerGateway(modelRuntime: ModelRuntime, opts: SessionHostOpti
     debugLog(`[PiSessionHost] gateway '${opts.providerId}' registered with ${realModels.length} real models from LLM API (${opts.baseUrl})`);
     return;
   }
-  if (!keyless) {
-    try {
-      modelRuntime.registerProvider(opts.providerId, { baseUrl: opts.baseUrl } as never);
-      debugLog(`[PiSessionHost] gateway registered for '${opts.providerId}' (static fallback)`);
-    } catch (err) {
-      debugLog(`[PiSessionHost] gateway register skipped: ${(err as Error).message}`);
-    }
-    return;
-  }
+  if (!keyless) { registerStaticFallback(modelRuntime, opts); return; }
   throw new Error(
     `PI_MODEL_UNRESOLVED: gateway '${opts.baseUrl}' listed no models (session path; legacy fallback applies)`
   );
 }
 
 /**
+ * A UNIQUE case-insensitive / suffix match of `raw` among `listed` — only a
+ * single unambiguous match is returned (never a guess among several).
+ */
+function fuzzyMatchModel(listed: Array<{ id: string }>, raw: string): string | undefined {
+  const lower = raw.toLowerCase();
+  const exact = listed.filter((m) => m.id.toLowerCase() === lower);
+  if (exact.length === 1) return exact[0].id;
+  const suffix = listed
+    .map((m) => m.id)
+    .filter((id) => id.toLowerCase().endsWith("/" + lower) || id.toLowerCase().endsWith(lower));
+  const unique = [...new Set(suffix)];
+  return unique.length === 1 ? unique[0] : undefined;
+}
+
+/**
  * FIX B1/3: model resolution — the raw configured id first, then the
  * provider-aware registry fallback (anthropic → sonnet/opus; openai →
  * gpt-4o/gpt-4.1), else undefined (caller throws PI_MODEL_UNRESOLVED).
+ *
+ * SA4E-454 dot 8.3.2 (UAT 404 hijack): an EXPLICIT model id (not ""/"auto")
+ * that the provider does NOT list must NEVER be silently swapped for models[0]
+ * — a wrong provider's first model (e.g. bigcode/starcoder2-15b) does not serve
+ * chat completions and 404s. Try a unique safe match, else fail LOUDLY naming
+ * the model + provider. The default-pick fallback is reserved for ""/"auto"
+ * (or a provider with no runtime model list at all).
  */
-function resolveModelForProvider(
+/** The default-model fallback resolution for ""/"auto" (or an empty runtime list). */
+function resolveFallback(modelRuntime: ModelRuntime, providerId: string, pool: Array<{ id: string }>): unknown {
+  const fallbackId = pickDefaultModelId(pool, providerId);
+  if (!fallbackId) return undefined;
+  return (
+    modelRuntime.getModel(providerId, fallbackId) ??
+    (modelRuntime.getModels() as unknown as Array<{ id: string }>).find((m) => m.id === fallbackId)
+  ) as never;
+}
+
+export function resolveModelForProvider(
   modelRuntime: ModelRuntime,
   providerId: string,
   raw: string
 ): unknown {
-  let model = raw ? modelRuntime.getModel(providerId, raw) : undefined;
+  const isExplicit = raw !== "" && raw.toLowerCase() !== "auto";
+  const model = raw ? modelRuntime.getModel(providerId, raw) : undefined;
   if (model) return model;
   const listed = [...(modelRuntime.getModels(providerId) as unknown as Array<{ id: string }>)];
-  const pool = listed.length
-    ? listed
-    : [...(modelRuntime.getModels() as unknown as Array<{ id: string }>)];
-  const fallbackId = pickDefaultModelId(pool, providerId);
-  if (fallbackId) {
-    model =
-      modelRuntime.getModel(providerId, fallbackId) ??
-      (modelRuntime.getModels() as unknown as Array<{ id: string }>).find(
-        (m) => m.id === fallbackId
-      ) as never;
+  if (isExplicit && listed.length > 0) {
+    const matched = fuzzyMatchModel(listed, raw);
+    if (matched) return modelRuntime.getModel(providerId, matched);
+    throw new Error(
+      `PI_MODEL_UNRESOLVED: configured model '${raw}' is not available on provider '${providerId}' ` +
+      `(available: ${listed.slice(0, 5).map((m) => m.id).join(", ")})`
+    );
   }
-  return model;
+  const pool = listed.length ? listed : [...(modelRuntime.getModels() as unknown as Array<{ id: string }>)];
+  return resolveFallback(modelRuntime, providerId, pool);
 }
 
 /** Provider-aware default model id preference (anthropic → sonnet/opus; openai → gpt-4o/gpt-4.1). */

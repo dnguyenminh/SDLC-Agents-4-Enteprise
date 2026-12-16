@@ -14,6 +14,9 @@ import { LlmSettingsHandler } from "./handlers/LlmSettingsHandler";
 import { BackendSettingsHandler } from "./handlers/BackendSettingsHandler";
 import { PegaSettingsHandler } from "./handlers/PegaSettingsHandler";
 import { AtlassianSettingsHandler } from "./handlers/AtlassianSettingsHandler";
+// SA4E-454 dot 8.3.2: every llm.* write mirrors a workspace override (the
+// legacy single-provider dropdown must survive a .vscode/settings.json pin too).
+import { writeLlmSetting } from "../../config/write-llm-setting";
 // SA4E-454 dot 8.3 Muc 2: the Multi-Provider Table CRUD/test/Save All handler
 // (restored — the c1072210 merge had dropped it and the globalState wiring).
 import { ProfileSettingsHandler } from "./handlers/ProfileSettingsHandler";
@@ -66,12 +69,12 @@ export class SettingsMessageHandler {
       case "ready":
       case "getState": await this.sendCurrentState(); return true;
       case "setProvider":
-        await this.configService.updateConfig("llm.provider", msg.provider);
+        await writeLlmSetting("llm.provider", msg.provider);
         await this.sendCurrentState();
         await this.llm.autoTest(msg.provider); return true;
       case "getModels": await this.llm.getModels(msg.provider); return true;
-      case "setModel": await this.configService.updateConfig("llm.model", msg.model); return true;
-      case "setOllamaUrl": await this.configService.updateConfig("llm.ollama.baseUrl", msg.url); return true;
+      case "setModel": await writeLlmSetting("llm.model", msg.model); return true;
+      case "setOllamaUrl": await writeLlmSetting("llm.ollama.baseUrl", msg.url); return true;
       case "setBaseUrl": await this.llm.setBaseUrl(msg.provider, msg.url); return true;
       case "saveApiKey": await this.llm.saveApiKey(msg.provider, msg.key); return true;
       case "clearApiKey": await this.llm.clearApiKey(msg.provider); return true;

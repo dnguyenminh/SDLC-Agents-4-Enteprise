@@ -10,9 +10,7 @@ import { LlmTestService } from "../../../services/LlmTestService";
 import { isValidProvider } from "../../../shared/types/llm-profile.js";
 import { readLlmApiKey } from "../../../config/llm-secret-keys.js";
 import { ProfileSettingsHandlerOps } from "./ProfileSettingsHandlerOps";
-// SA4E-454 dot 8.3 Muc 2: 2-way sync — every ACTIVE profile mutation rewrites
-// the flat llm.* keys (the config event then refreshes the chat panel + evicts
-// the SessionHost) and the first open seeds Profile #1 from the flat config.
+// dot 8.3: 2-way sync (active mutation → flat llm.* keys) + first-open seed.
 import { syncFlatFromProfile, ensureSeedProfile } from "../settings-provider-sync";
 
 export class ProfileSettingsHandler {
@@ -50,16 +48,13 @@ export class ProfileSettingsHandler {
     return await this.ops.handle(msg);
   }
 
-  /**
-   * SA4E-454 dot 8.3: after a mutation that becomes ACTIVE, rewrite the flat
-   * llm.* keys — the old getCurrentState() kept snapping the panel back to the
-   * previous profile.
-   */
+  /** dot 8.3: after an ACTIVE mutation rewrite the flat llm.* keys (no snap-back). */
   private async syncIfActive(profileId: string, becameActive: boolean): Promise<void> {
     const active = await this.configService.getActiveProfileRow();
     if (!becameActive && active?.profileId !== profileId) return;
     const prof = await this.configService.getProfileById(profileId);
-    if (prof) await syncFlatFromProfile(prof);
+    // dot 8.3.2 P2: pass the profile id so a profile-stored key is copied to flat.
+    if (prof) await syncFlatFromProfile(prof, { secrets: this.secrets, profileId });
   }
 
   /**
@@ -75,6 +70,8 @@ export class ProfileSettingsHandler {
     model: string;
     useDefaultUrl: boolean;
     apiKey?: string;
+    lastTestStatus?: string;
+    lastTestedAt?: number;
   }): Promise<void> {
     const existing = await this.configService.getProfileRows();
     if (existing.some((p) => p.profileId === payload.id)) {
@@ -84,12 +81,10 @@ export class ProfileSettingsHandler {
     }
   }
 
-  /** Send current profile list and active profile to webview. */
+  /** Send the profile list + active id (dot 8.3: real per-row key state). */
   private async sendProfiles(): Promise<void> {
     const profiles = await this.configService.getProfileRows();
     const activeProfile = await this.configService.getActiveProfileRow();
-    // SA4E-454 dot 8.3: real key state per row (profile key ?? flat key) —
-    // the table column must never show "—" while a key IS stored.
     const enriched = await Promise.all(profiles.map((p) => this.rowWithKeyState(p)));
     this.postMessage({ type: "profiles", profiles: enriched, activeProfileId: activeProfile?.profileId });
   }
@@ -102,6 +97,12 @@ export class ProfileSettingsHandler {
     return { ...row, hasApiKey: !!(profileKey || flatKey) };
   }
 
+  /** dot 8.3.2: keep the modal's just-tested "connected" status on save. */
+  private async keepConnectedStatus(profileId: string, payload: { lastTestStatus?: string; lastTestedAt?: number }): Promise<void> {
+    if (payload.lastTestStatus !== "connected") return;
+    await this.configService.updateProfileTestStatus(profileId, "connected", payload.lastTestedAt ?? Date.now());
+  }
+
   /** Add a new profile. */
   private async addProfile(payload: {
     id: string;
@@ -111,8 +112,9 @@ export class ProfileSettingsHandler {
     model: string;
     useDefaultUrl: boolean;
     apiKey?: string;
+    lastTestStatus?: string;
+    lastTestedAt?: number;
   }): Promise<void> {
-    // Validate provider (SA4E-454 dot 8.3 Muc 1: full PROVIDER_REGISTRY)
     if (!isValidProvider(payload.provider)) {
       this.postMessage({ type: "profileAdded", success: false, error: `Unknown provider: ${payload.provider}` });
       return;
@@ -120,6 +122,7 @@ export class ProfileSettingsHandler {
     const result = await this.configService.addProfile(payload);
     this.postMessage({ type: "profileAdded", ...result });
     if (result.success) {
+      await this.keepConnectedStatus(payload.id, payload);
       // The FIRST profile auto-activates (ProviderConfigService) — sync flat.
       await this.syncIfActive(payload.id, result.activeProfileId === payload.id);
       this.refreshChatModels();
@@ -135,6 +138,8 @@ export class ProfileSettingsHandler {
     model?: string;
     useDefaultUrl?: boolean;
     apiKey?: string;
+    lastTestStatus?: string;
+    lastTestedAt?: number;
   }): Promise<void> {
     // Validate provider if provided (SA4E-454 dot 8.3 Muc 1: full PROVIDER_REGISTRY)
     if (payload.provider && !isValidProvider(payload.provider)) {
@@ -151,6 +156,7 @@ export class ProfileSettingsHandler {
     const result = await this.configService.editProfile(profileId, updates);
     this.postMessage({ type: "profileEdited", ...result });
     if (result.success) {
+      await this.keepConnectedStatus(profileId, payload);
       await this.syncIfActive(profileId, false);
       this.refreshChatModels();
       await this.sendProfiles();
@@ -162,34 +168,30 @@ export class ProfileSettingsHandler {
     const result = await this.configService.deleteProfile(profileId);
     this.postMessage({ type: "profileDeleted", ...result });
     if (result.success) {
-      // SA4E-454 dot 8.3.1: deleteProfile repoints the active profile — re-sync
-      // the NEW active row so the flat keys follow it (no stale snap-back).
+      // dot 8.3.1: deleteProfile repoints active — re-sync the NEW row (dot 8.3.2
+      // P2: carry its profile id so the key is copied).
       const active = await this.configService.getActiveProfileRow();
       if (active) {
         const prof = await this.configService.getProfileById(active.profileId);
-        if (prof) await syncFlatFromProfile(prof);
+        if (prof) await syncFlatFromProfile(prof, { secrets: this.secrets, profileId: active.profileId });
       }
       this.refreshChatModels();
       await this.sendProfiles();
     }
   }
 
-  /** Set the active profile. */
+  /** Set the active profile (dot 8.3: activating rewrites the flat keys). */
   private async setActiveProfile(profileId: string): Promise<void> {
     const result = await this.configService.setActiveProfile(profileId);
     this.postMessage({ type: "activeProfileSet", ...result });
     if (result.success) {
-      // SA4E-454 dot 8.3: activating rewrites the flat keys — no snap-back.
       await this.syncIfActive(profileId, true);
       this.refreshChatModels();
       await this.sendProfiles();
     }
   }
 
-  /**
-   * SA4E-454 dot 8.3.1: refresh the Chat Model Picker after a profile mutation
-   * (command registered by ChatPanelProvider) — no IDE reload needed.
-   */
+  /** dot 8.3.1: refresh the Chat Model Picker after a mutation — no IDE reload. */
   private refreshChatModels(): void {
     try { void vscode.commands.executeCommand("sdlcAgents.refreshChatModels"); }
     catch { /* the chat panel may not exist yet — non-fatal */ }

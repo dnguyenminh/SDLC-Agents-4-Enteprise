@@ -154,11 +154,14 @@ export class ProfileSettingsHandlerOps {
 
   /** Run the end-to-end probe for a saved profile + persist its status. */
   private async probeProfile(profileId: string, profile: any, fullProfile: any): Promise<any> {
+    // SA4E-454 dot 8.3.2 P2: pass the profileId so the 🔄 Test button on a table
+    // row reads the key stored under sdlcAgents.<profileId>ApiKey.
     const result = await this.deps.llmTestService.testProfile(profileId, {
       provider: profile.provider,
       model: profile.model,
       baseUrl: profile.useDefaultUrl ? undefined : (fullProfile?.baseUrl),
       useDefaultUrl: profile.useDefaultUrl,
+      profileId,
     });
     if (result.status && result.testedAt) {
       await this.deps.configService.updateProfileTestStatus(profileId, result.status, result.testedAt);

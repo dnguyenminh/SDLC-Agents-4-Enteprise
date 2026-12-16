@@ -53,11 +53,15 @@ function profileSources(profiles: any[], activeId: string, activeProviderId: str
   const out: ProviderSource[] = [];
   for (const p of profiles) {
     const isActive = p.id === activeId;
-    if (p.lastTestStatus !== "connected" && !isActive) continue;
+    // SA4E-454 dot 8.3.2: a LOCAL provider profile (lmstudio/ollama/…) is
+    // included even without a "connected" Test — the live /v1/models fetch
+    // decides reachability (no second Test click needed to appear in the picker).
+    const isLocal = LOCAL_PROVIDERS.has(p.provider);
+    if (p.lastTestStatus !== "connected" && !isActive && !isLocal) continue;
     out.push({
       providerId: p.provider, label: p.label, profileId: p.id,
       baseUrl: p.useDefaultUrl ? undefined : (p.baseUrl || undefined),
-      configuredModel: p.model, isActive, isLocal: LOCAL_PROVIDERS.has(p.provider),
+      configuredModel: p.model, isActive, isLocal,
     });
   }
   if (activeId && !out.some((s) => s.profileId === activeId)) {
