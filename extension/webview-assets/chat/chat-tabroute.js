@@ -11,18 +11,21 @@
 
   // SA4E-454 dot 8.5 Muc 7 — the LIVE STREAM estimate: streamed chars on top of
   // the turn's base count, snapped back to the server truth on the next
-  // tab:contextUpdate / streamComplete.
+  // tab:contextUpdate / streamComplete. Best-effort: a gauge failure must
+  // NEVER break the stream routing.
   function estimateLiveStreamTokens(tab, delta) {
-    if (tab._baseTokenCount === undefined) tab._baseTokenCount = tab.tokenCount || 0;
-    tab._liveStreamChars = (tab._liveStreamChars || 0) + delta;
-    var now = Date.now();
-    if (now - (tab._lastLiveGauge || 0) < 400) return;
-    tab._lastLiveGauge = now;
-    tab.tokenCount = (tab._baseTokenCount || 0) + Math.ceil(tab._liveStreamChars / 4);
-    if (tab.parentTabId && S.updateSubagentRailItem) S.updateSubagentRailItem(tab.id);
-    if (tab.id === S.activeTabId && S.updateContextIcon && tab.maxTokens > 0) {
-      S.updateContextIcon(tab.tokenCount, tab.maxTokens);
-    }
+    try {
+      if (tab._baseTokenCount === undefined) tab._baseTokenCount = tab.tokenCount || 0;
+      tab._liveStreamChars = (tab._liveStreamChars || 0) + delta;
+      var now = Date.now();
+      if (now - (tab._lastLiveGauge || 0) < 400) return;
+      tab._lastLiveGauge = now;
+      tab.tokenCount = (tab._baseTokenCount || 0) + Math.ceil(tab._liveStreamChars / 4);
+      if (tab.parentTabId && S.updateSubagentRailItem) S.updateSubagentRailItem(tab.id);
+      if (tab.id === S.activeTabId && S.updateContextIcon && tab.maxTokens > 0) {
+        S.updateContextIcon(tab.tokenCount, tab.maxTokens);
+      }
+    } catch (e) { /* gauge-only — never break the stream */ }
   }
 
   function resetLiveStreamEstimate(tab) {
