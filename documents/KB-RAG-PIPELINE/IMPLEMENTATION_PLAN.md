@@ -1033,13 +1033,40 @@ Trong lúc điều tra **INCIDENT #2** (`sa4e_db_uat` bị xoá sạch — **đ�
 | # | Quy tắc |
 |---|---|
 | **1** | **SAFE BY DEFAULT** — mọi script mặc định **PLAN (read-only)**; **không** lệnh nào mặc định ghi DB |
-| **2** | **K1 — alias `package.json`** là kênh **CHÍNH** (miễn nhiễm npm 100 %: flag nằm trong script string nên npm không parse nó): `kb:vector:migrate:plan` / `:apply` · `kb:vector:drain:plan` / `:apply` · `kb:vector:verify` / `:verify:drift` · `kb:vector:rollback:plan` / `:apply` · `kb:backlog:drain:plan` / `:apply` · `kb:backlog:requeue:plan` / `:apply` · `kb:backlog:metrics` · `db:uat:reset:plan` / `:apply` · `db:uat:down:yes` |
-| **3** | **K2 — biến môi trường** (kênh phụ, cho giá trị động): `KB_VECTOR_*` (MODE · TARGET_DB · ALLOW_WRITE · ALLOW_PROD · BACKUP_VERIFIED · LIMIT · BATCH_SIZE · CONCURRENCY · SAMPLE · REEMBED_SAMPLE · DRIFT_MEASURE) · `KB_BACKLOG_*` (MODE · TARGET_DB · ALLOW_WRITE · ALLOW_PROD · BACKUP_VERIFIED · LIMIT · BATCH_SIZE · CONCURRENCY · TASK_TYPE · PROJECT) · `DB_UAT_*` (MODE · TARGET_DB · SOURCE · ALLOW_DROP) |
+| **2** | **K1 — alias `package.json`** là kênh **CHÍNH** (miễn nhiễm npm 100 %: flag nằm trong script string nên npm không parse nó): `kb:vector:migrate:plan` / `:apply` · `kb:vector:drain:plan` / `:apply` · `kb:vector:verify` / `:verify:drift` · `kb:vector:rollback:plan` / `:apply` · `kb:vector:benchmark:plan` / `:apply` · `kb:backlog:drain:plan` / `:apply` · `kb:backlog:requeue:plan` / `:apply` · `kb:backlog:metrics` · `db:uat:info` · `db:uat:backup` · `db:uat:reset` (PLAN) · `db:uat:reset:plan` · `db:uat:reset:apply` · `db:uat:down` (REFUSE) · `db:uat:down:apply` · `db:uat:env` |
+| **3** | **K2 — biến môi trường** (kênh phụ, cho giá trị động): `KB_VECTOR_*` (MODE · TARGET_DB · ALLOW_WRITE · ALLOW_PROD · BACKUP_VERIFIED · LIMIT · BATCH_SIZE · CONCURRENCY · SAMPLE · REEMBED_SAMPLE · DRIFT_MEASURE · **MARK_STALE** · **REQUEUE_STALE**) · `KB_BACKLOG_*` (MODE · TARGET_DB · ALLOW_WRITE · ALLOW_PROD · BACKUP_VERIFIED · LIMIT · BATCH_SIZE · CONCURRENCY · TASK_TYPE · PROJECT) · `DB_UAT_*` (**APPLY** · **DOWN** · **TARGET** · **SOURCE** — theo implementation DevOps thực tế, KHÔNG phải `MODE`/`TARGET_DB`/`ALLOW_DROP`) |
 | **4** | **K3 — flag CLI** chỉ khi gọi `node` **trực tiếp**; qua `npm run` bắt buộc **hai** dấu `--`: `npm run x -- -- --apply` |
 | **5** | Mode **APPLY** cần **3 điều kiện ĐỒNG THỜI**: target allow-list (`sa4e_db_uat`; prod `sa4e_db` chỉ khi `*_ALLOW_PROD=1`) **+** `*_ALLOW_WRITE=1` **+** `*_BACKUP_VERIFIED=1` ⇒ cờ bị nuốt ⇒ script **vẫn ở PLAN** (fail-safe) ⇒ thiếu điều kiện ⇒ **abort**, in đúng 1 dòng lý do, **zero write** |
 | **6** | Mọi script **in header tự chứng minh chế độ**: `argv: [...] · env: ... · mode: PLAN\|APPLY` |
 | **7** | Thao tác **phá huỷ** phải **nguyên tử**: restore vào DB staging → verify → **swap** (rename); **không** drop DB đích trước khi bản thay thế đã được chứng minh tốt |
 | **8** | Dạng `npm run x -- --flag` **bị cấm** trong tài liệu (trừ khi ghi rõ là dạng **hai** dấu `--`) |
+
+### 6 quyết định SM về CLI (C-1…C-6, 2026-12-16 ~17:05)
+
+SA đã bàn giao CLI contract cho **cả 2 TDD** (commit `083c8b16` + `17f4bb4a`) và nêu 6 câu hỏi cần SM chốt. **SM đã chốt:**
+
+| # | Câu hỏi của SA | Quyết định SM |
+|---|---|---|
+| **C-1** | `KB_VECTOR_MARK_STALE=1` / `KB_VECTOR_REQUEUE_STALE=1` (ngoài danh mục chuẩn) | ✅ **CHẤP NHẬN** — thêm vào danh mục K2 chính thức (alias không mang được sub-mode qua npm ⇒ env là kênh đúng). **Bổ sung: mutual exclusion** — bật cả hai ⇒ `exit 2` + `KB_VECTOR_MODE_CONFLICT` + zero write |
+| **C-2** | Xung đột tín hiệu tường minh vs `KB_*_MODE` | ✅ **CHẤP NHẬN** — fail-safe: xung đột ⇒ refuse `exit 2` + `KB_*_MODE_CONFLICT` + 1 dòng reason + **zero write** |
+| **C-3** | `kb:vector:verify` / `kb:backlog:metrics` không có cặp `:plan`/`:apply` | ✅ **CHẤP NHẬN 1 alias** — nhưng mode **CỐ ĐỊNH = PLAN (read-only)**; truyền `KB_*_MODE=apply` ⇒ `exit 2` + `KB_*_MODE_CONFLICT` (không có nhánh apply) |
+| **C-4** | Script benchmark `benchmark-ann.mjs` chưa có alias | ✅ **CHẤP NHẬN + thêm alias** — `kb:vector:benchmark:plan` (đo recall@10 + p95, read-only) + `kb:vector:benchmark:apply` (seed 12.000 corpus ONNX thật + đo ⇒ **ghi** ⇒ đủ **3 điều kiện** guard) |
+| **C-5** | `db:uat:*` là script của DevOps | ✅ **CHẤP NHẬN — contract ĐÃ ĐÓNG** theo implementation DevOps đã verify thật (mục dưới) |
+| **C-6** | Namespace `KB_VECTOR_*` / `KB_BACKLOG_*` / `DB_UAT_*` không trùng | ✅ **CHẤP NHẬN** — giữ nguyên |
+
+### Contract `db:uat:*` đã đóng (đo từ code DevOps thực tế, 2026-12-16 ~17:00)
+
+> **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/uat-db/db-uat-safety-audit-2026-12-16-16-45.log` — **8/8 PASS** (A · B · C · D · E · F · G · H).
+
+| Hạng mục | Giá trị chuẩn (theo code thật) |
+|---|---|
+| Alias | `db:uat:info` · `db:uat:backup` · `db:uat:reset` (**PLAN**) · `db:uat:reset:plan` · `db:uat:reset:apply` · `db:uat:down` (**REFUSE**) · `db:uat:down:apply` · `db:uat:env` |
+| Env | `DB_UAT_APPLY=1` (reset apply) · `DB_UAT_DOWN=1` (down apply) · `DB_UAT_TARGET=<db>` · `DB_UAT_SOURCE=<path>` |
+| Allow-list đích | **chỉ** `sa4e_db_uat` + `sa4e_db_uat_scratch` (+ 2 DB dẫn xuất staging/retired) ⇒ **prod `sa4e_db` BỊ TỪ CHỐI** bởi `assertManagedName`; thêm `assertNotLiveDatabase` chặn DB đang chạy thật trong `database.json` |
+| Phá huỷ | **KHÔNG** còn `drop schema … cascade` — chỉ **atomic staging → verify → swap (rename)**; `pg_restore --exit-on-error`; preflight đọc header archive (TOC/version) và abort nếu dump hỏng |
+| `npm_config_*` | **KHÔNG BAO GIỜ** cấp quyền (`npm_config_apply` / `npm_config_yes` chỉ để **cảnh báo** "npm đã nuốt cờ") |
+
+⇒ **Tầng DevOps không thể vô tình ghi prod.** Tầng `kb:vector:*` / `kb:backlog:*` vẫn phải có **guard prod riêng** (`KB_*_ALLOW_PROD=1`) — 2 tầng độc lập, 2 lớp phòng thủ.
 
 ### Baseline test của wave 0' (SM lập 2026-12-16 ~16:27, đo lại bằng `Out-File`)
 

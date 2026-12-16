@@ -646,3 +646,69 @@ SM đo bằng probe tương lai (`argv-probe.mjs`, `package.json` tạm trong `C
 2. **Xoá trước, khôi phục sau = không nguyên tử**: mọi thao tác phá huỷ phải có **staging + verify + swap** hoặc **rollback**.
 3. **Lớp trừu tượng của công cụ CLI có thể âm thầm đổi hành vi**: `npm run x -- --flag` **không** còn là cách truyền cờ đáng tin cậy ⇒ phải có **kênh truyền tham số không phụ thuộc lớp trừu tượng** (env var / alias trong `package.json`).
 4. **Validator phải đúng ngữ nghĩa, không chỉ "không báo lỗi"**: `ConvertFrom-Json` im lặng là **tệ hơn** là báo lỗi sai.
+
+---
+
+## 2026-12-16 ~17:05 — **SA bàn giao CLI contract cho CẢ 2 TDD** ⇒ SM verify + chốt **6 quyết định (C-1…C-6)** + **đóng contract `db:uat:*`** (DevOps) ⇒ wave 0' **gỡ blocker CLI**
+
+### 1. SA đã làm gì (SM verify độc lập)
+
+| Commit | Nội dung | SM verify |
+|---|---|---|
+| **`083c8b16`** | CLI contract (npm ≥ 11.12.0) cho **cả 2 TDD** — 2 file, **+282/−144** | ✅ pathspec đúng (`documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md`) · `git diff --cached` **rỗng** · working tree sạch 2 file |
+| **`17f4bb4a`** | đồng bộ 2 mã lỗi → `KB_VECTOR_BACKUP_NOT_VERIFIED` — 1 file, +2/−2 | ✅ |
+
+**Kiểm tra "0 lệnh `npm run … -- --flag` còn sót" (SM grep trực tiếp):** chỉ còn **3 chỗ cố ý minh hoạ** trong khối CLI contract (467 L856/L862 · 468 L1012/L1018) + **1 dòng nhắc nhở** ở 468 L296 ⇒ **đạt**.
+
+**Đã giữ nguyên 100 %:** audit #2 (§4.6.1a/§4.6.1b · AC-A.1c · `legacy_text_drift_rate` · recipe A · verdict §4.6.2 · guard P-1…P-8), hợp đồng dead-letter 4 tham số (§11.3), Option A, `dead_lettered_at`, `include_worker_findings` default false, dedupe partial unique index, backoff, benchmark 12k ONNX, G-1…G-4, ma trận quyền sở hữu + T+0…T+3. **Không** thêm cột DB, **không** thêm TaskStatus thứ 5.
+
+### 2. 🚨 **5 MISMATCH** giữa TDD và code DevOps thực tế (SM đo, không đoán)
+
+SA tham chiếu `db:uat:*` theo **charter của SM**, nhưng implementation DevOps đã dùng **tên khác**. SM đọc code thật (`backend/scripts/db/uat-db-lib.mjs` · `uat-db-reset.mjs` · `uat-db-down.mjs` + `backend/package.json`) ⇒ lệch:
+
+| Thứ | Charter SM (sai) | **Code thật (đúng)** |
+|---|---|---|
+| Alias teardown | `db:uat:down:yes` | **`db:uat:down:apply`** (`sa4e_db_uat` **không** có script `down:yes`) |
+| Env bật apply (reset) | `DB_UAT_MODE=plan\|apply` | **`DB_UAT_APPLY=1`** (không tồn tại `DB_UAT_MODE`) |
+| Env bật apply (down) | `DB_UAT_ALLOW_DROP` | **`DB_UAT_DOWN=1`** |
+| Env chọn DB đích | `DB_UAT_TARGET_DB` | **`DB_UAT_TARGET=<db>`** |
+| Env chọn dump nguồn | *(thiếu)* | **`DB_UAT_SOURCE=<path>`** |
+
+⇒ **Quy tắc:** charter của SM phải được đối chiếu với **code đã merge** trước khi đóng contract — không đóng contract từ *ý định*.
+
+### 3. ✅ **6 QUYẾT ĐỊNH SM (C-1…C-6)**
+
+| # | Quyết định |
+|---|---|
+| **C-1** | ✅ `KB_VECTOR_MARK_STALE=1` / `KB_VECTOR_REQUEUE_STALE=1` **CHẤP NHẬN** + **thêm vào danh mục K2 chính thức** (alias không mang được sub-mode qua npm) — **bắt buộc mutual exclusion**: bật cả hai ⇒ `exit 2` + `KB_VECTOR_MODE_CONFLICT` + zero write |
+| **C-2** | ✅ xung đột tín hiệu tường minh vs `KB_*_MODE` ⇒ refuse `exit 2` + `KB_*_MODE_CONFLICT` + 1 dòng reason + **zero write** (fail-safe) |
+| **C-3** | ✅ `kb:vector:verify` / `kb:backlog:metrics` — **1 alias duy nhất**, mode **CỐ ĐỊNH = PLAN (read-only)**; truyền `KB_*_MODE=apply` ⇒ `exit 2` + `KB_*_MODE_CONFLICT` |
+| **C-4** | ✅ **thêm alias** `kb:vector:benchmark:plan` (đo recall@10 + p95, read-only) + `kb:vector:benchmark:apply` (seed 12.000 corpus ONNX thật + đo ⇒ **ghi** ⇒ đủ **3 điều kiện** guard) |
+| **C-5** | ✅ **contract `db:uat:*` ĐÃ ĐÓNG** theo implementation DevOps (mục 4) |
+| **C-6** | ✅ namespace `KB_VECTOR_*` / `KB_BACKLOG_*` / `DB_UAT_*` không trùng — giữ nguyên |
+
+### 4. ✅ **Contract `db:uat:*` đã đóng — SM verify DevOps implementation thật**
+
+| Hạng mục | Kết quả verify |
+|---|---|
+| `db:uat:info` | ✅ PG **16.13** + `vector` **0.8.2**, exit 0 |
+| `db:uat:reset` (không cờ) | ✅ **PLAN**, **không ghi**, exit 0; UAT còn nguyên 103 bảng / 2.591 vector |
+| `db:uat:reset` APPLY trên **scratch** | ✅ **atomic staging → verify → swap**: preflight TOC **672** + sourceVersion `16.13` ⇒ restore vào `sa4e_db_uat_scratch_restore` (`--exit-on-error`) ⇒ verify staging (103 bảng · `vector` 0.8.2 · `knowledge_entries` 34.629 · `pending_tasks` 110.590 · `code_embedding` 1.462.086 · `code_chunk` 1.517.669 · `knowledge_entries.vector` 2.591) ⇒ **swap** ⇒ verify lại sau swap ⇒ **khớp tuyệt đối**, exit 0 |
+| `db:uat:down` (không cờ) | ✅ **REFUSED**, exit 0; `db:uat:down:apply` chỉ drop đúng `sa4e_db_uat_scratch` |
+| `db:uat:env` | ✅ **không in password**; `database.json` SHA256 **không đổi**; `.env.uat` git-ignored |
+| `db:uat:backup` | ✅ archive mới **3.308.886.780 byte**, `pg_restore --list` TOC **672**, exit 0 |
+| **Allow-list đích** | ✅ `MANAGED_DATABASES = [sa4e_db_uat, sa4e_db_uat_scratch]` (+ 2 DB dẫn xuất staging/retired) ⇒ **prod `sa4e_db` KHÔNG có trong allow-list** ⇒ bị `assertManagedName` **từ chối**; thêm `assertNotLiveDatabase` chặn DB sống trong `database.json` |
+| **Safety audit** | ✅ **8/8 PASS** — A: DROP DATABASE có allow-list · B: **không còn** `drop schema … cascade` (chỉ staging/swap) · C: `assertManagedName` 2 call-site · D: safe-by-default reset+down · E: `npm_config_*` **không bao giờ** cấp quyền · F: `rm -f` chỉ trong container cho file tạm · G: alias base **không** mang cờ phá huỷ · H: `assertNotLiveDatabase` chặn DB sống |
+
+**⇒ 2 lớp phòng thủ độc lập:** tầng DevOps **không thể** vô tình ghi prod; tầng `kb:vector:*` / `kb:backlog:*` vẫn có guard prod riêng (`KB_*_ALLOW_PROD=1`).
+
+### 5. Hành động
+
+1. SM cập nhật charter: `IMPLEMENTATION_PLAN.md` (K1/K2 + 6 quyết định + contract `db:uat:*`) + `STATUS.json` (`canonicalAliases` 23 mục · `canonicalEnvVars` · `cliContractDecisions`).
+2. **SA lượt 2** (đã dispatch): sửa 5 mismatch trong **cả 2 TDD** + bổ sung mutual exclusion (C-1) + read-only mode cố định (C-3) + alias benchmark (C-4) + trích dẫn bằng chứng DevOps.
+3. **Chưa dispatch DEV 467/468** cho tới khi SA lượt 2 xong (tránh DEV implement theo TDD chưa khớp contract).
+
+### 6. Bài học
+
+5. **Charter không thay thế code**: khi một nhóm khác đã implement, SM phải **đọc code thật** rồi mới đóng contract — nếu không, TDD sẽ tham chiếu script **không tồn tại** (`db:uat:down:yes`) và QA sẽ không verify được.
+6. **Lớp trừu tượng có thể nuốt tham số** (npm) hoặc **đổi tên** (implementer chọn tên khác) ⇒ mọi contract CLI phải có **bằng chứng thực thi**, không chỉ văn bản.

@@ -474,12 +474,30 @@
     ],
     "smDecision": "CLI standard: (1) SAFE BY DEFAULT — every script defaults to PLAN, never writes; (2) 3 channels — K1 package.json alias (primary, npm-proof) / K2 environment variable / K3 direct node invocation (through npm only with TWO '--'); (3) the write mode requires 3 simultaneous conditions (target allow-list + ALLOW_WRITE + BACKUP_VERIFIED) ⇒ a swallowed flag leaves the script in PLAN (fail-safe); (4) every script prints a header proving its effective mode.",
     "canonicalEnvVars": {
-      "SA4E-467": ["KB_VECTOR_MODE", "KB_VECTOR_TARGET_DB", "KB_VECTOR_ALLOW_WRITE", "KB_VECTOR_ALLOW_PROD", "KB_VECTOR_BACKUP_VERIFIED", "KB_VECTOR_LIMIT", "KB_VECTOR_BATCH_SIZE", "KB_VECTOR_CONCURRENCY", "KB_VECTOR_SAMPLE", "KB_VECTOR_REEMBED_SAMPLE", "KB_VECTOR_DRIFT_MEASURE"],
+      "SA4E-467": ["KB_VECTOR_MODE", "KB_VECTOR_TARGET_DB", "KB_VECTOR_ALLOW_WRITE", "KB_VECTOR_ALLOW_PROD", "KB_VECTOR_BACKUP_VERIFIED", "KB_VECTOR_LIMIT", "KB_VECTOR_BATCH_SIZE", "KB_VECTOR_CONCURRENCY", "KB_VECTOR_SAMPLE", "KB_VECTOR_REEMBED_SAMPLE", "KB_VECTOR_DRIFT_MEASURE", "KB_VECTOR_MARK_STALE", "KB_VECTOR_REQUEUE_STALE"],
       "SA4E-468": ["KB_BACKLOG_MODE", "KB_BACKLOG_TARGET_DB", "KB_BACKLOG_ALLOW_WRITE", "KB_BACKLOG_ALLOW_PROD", "KB_BACKLOG_BACKUP_VERIFIED", "KB_BACKLOG_LIMIT", "KB_BACKLOG_BATCH_SIZE", "KB_BACKLOG_CONCURRENCY", "KB_BACKLOG_TASK_TYPE", "KB_BACKLOG_PROJECT"],
-      "devOpsUat": ["DB_UAT_MODE", "DB_UAT_TARGET_DB", "DB_UAT_SOURCE", "DB_UAT_ALLOW_DROP"]
+      "devOpsUat": ["DB_UAT_APPLY", "DB_UAT_DOWN", "DB_UAT_TARGET", "DB_UAT_SOURCE"]
     },
-    "canonicalAliases": ["kb:vector:migrate:plan", "kb:vector:migrate:apply", "kb:vector:drain:plan", "kb:vector:drain:apply", "kb:vector:verify", "kb:vector:verify:drift", "kb:vector:rollback:plan", "kb:vector:rollback:apply", "kb:backlog:drain:plan", "kb:backlog:drain:apply", "kb:backlog:requeue:plan", "kb:backlog:requeue:apply", "kb:backlog:metrics", "db:uat:reset:plan", "db:uat:reset:apply", "db:uat:down:yes"],
-    "dispatched": "SA — revise the CLI sections of BOTH TDD 467 and TDD 468 (session ses_d83034779ffejf0jq3ypUZdI8I); DevOps — fix the db:uat:* scripts (session ses_d828589b8ffeCIBnEpYcmQqWas)"
+    "canonicalAliases": ["kb:vector:migrate:plan", "kb:vector:migrate:apply", "kb:vector:drain:plan", "kb:vector:drain:apply", "kb:vector:verify", "kb:vector:verify:drift", "kb:vector:rollback:plan", "kb:vector:rollback:apply", "kb:vector:benchmark:plan", "kb:vector:benchmark:apply", "kb:backlog:drain:plan", "kb:backlog:drain:apply", "kb:backlog:requeue:plan", "kb:backlog:requeue:apply", "kb:backlog:metrics", "db:uat:info", "db:uat:backup", "db:uat:reset", "db:uat:reset:plan", "db:uat:reset:apply", "db:uat:down", "db:uat:down:apply", "db:uat:env"],
+    "cliContractDecisions": {
+      "decidedAt": "2026-12-16 ~17:05 (SM chốt sau khi SA bàn giao commit 083c8b16 + 17f4bb4a)",
+      "C-1_mark_requeue_stale_env": "ACCEPT — thêm KB_VECTOR_MARK_STALE / KB_VECTOR_REQUEUE_STALE vào danh mục K2 chính thức; bắt buộc mutual exclusion (bật cả hai => exit 2 + KB_VECTOR_MODE_CONFLICT + zero write)",
+      "C-2_mode_conflict": "ACCEPT — xung đột tín hiệu tường minh vs KB_*_MODE => refuse exit 2 + KB_*_MODE_CONFLICT + 1 dòng reason + zero write (fail-safe)",
+      "C-3_readonly_mode": "ACCEPT 1 alias duy nhất cho kb:vector:verify / kb:backlog:metrics — mode CỐ ĐỊNH = PLAN (read-only); truyền KB_*_MODE=apply => exit 2 + KB_*_MODE_CONFLICT",
+      "C-4_benchmark_alias": "ACCEPT + bổ sung alias kb:vector:benchmark:plan (read-only) và kb:vector:benchmark:apply (seed 12k corpus ONNX thật + đo => GHI => đủ 3 điều kiện guard)",
+      "C-5_devops_contract_closed": "ACCEPT — contract db:uat:* đã đóng theo implementation DevOps thực tế (đo từ backend/scripts/db/*.mjs + backend/package.json)",
+      "C-6_namespaces": "ACCEPT — KB_VECTOR_* / KB_BACKLOG_* / DB_UAT_* không trùng nhau",
+      "devOpsUatContract": {
+        "aliases": "db:uat:info · db:uat:backup · db:uat:reset (PLAN) · db:uat:reset:plan · db:uat:reset:apply · db:uat:down (REFUSE) · db:uat:down:apply · db:uat:env",
+        "env": "DB_UAT_APPLY=1 (reset apply) · DB_UAT_DOWN=1 (down apply) · DB_UAT_TARGET=<db> · DB_UAT_SOURCE=<path>",
+        "targetAllowList": "CHỈ sa4e_db_uat + sa4e_db_uat_scratch (+ 2 DB dẫn xuất staging/retired) ⇒ PROD sa4e_db BỊ TỪ CHỐI bởi assertManagedName; thêm assertNotLiveDatabase chặn DB sống trong database.json",
+        "atomicity": "KHÔNG còn drop schema … cascade — atomic staging → verify → swap (rename); pg_restore --exit-on-error; preflight đọc header archive (TOC/version) và abort nếu dump hỏng",
+        "npmConfig": "npm_config_apply / npm_config_yes KHÔNG BAO GIỜ cấp quyền — chỉ dùng để cảnh báo 'npm đã nuốt cờ'",
+        "evidence": "documents/KB-RAG-PIPELINE/evidence/uat-db/db-uat-safety-audit-2026-12-16-16-45.log — 8/8 PASS (A..H)",
+        "layering": "Tầng DevOps KHÔNG THỂ vô tình ghi prod; tầng kb:vector:* / kb:backlog:* vẫn có guard prod riêng (KB_*_ALLOW_PROD=1) ⇒ 2 lớp phòng thủ độc lập"
+      }
+    },
+    "dispatched": "SA — revise the CLI sections of BOTH TDD 467 and TDD 468 (session ses_d83034779ffejf0jq3ypUZdI8I; commit 083c8b16 + 17f4bb4a VERIFIED by SM; follow-up lượt 2 đang chạy cho 5 mismatch C-1..C-6); DevOps — fix the db:uat:* scripts (session ses_d828589b8ffeCIBnEpYcmQqWas; implementation verified by SM: atomic staging/swap + PLAN mặc định + allow-list chặn prod + safety audit 8/8 PASS)"
   },
   "statusJsonDefect": {
     "found": "2026-12-16 ~16:10 (SM, while validating the incident entry)",
