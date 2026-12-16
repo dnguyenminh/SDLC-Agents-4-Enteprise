@@ -1183,3 +1183,56 @@ npx tsc --noEmit --module ESNext --moduleResolution bundler --target ES2022 --li
 ### 4. KB
 
 `mem_ingest_file` TDD 467 = **658968** · lesson SA (source `SA4E-459/sa-tdd-amend-467`) = **658969** (không ghi đè lesson `SA4E-459/ta-review-467` của SM).
+
+---
+
+## 2026-12-17 03:00 — ✅ **SM verify DEV 467 batch 1+2** (2 commit: `73ac55a5` + `55e55bca`) — **3/3 BLOCKER đóng thật**; 🟠 lần đo AC-A.4 mới **đo nhầm quy mô corpus** ⇒ **AC-A.4/A.5 CHƯA KÝ** + **2 wave mới** (TA vòng 2 + DEV 468 lát C)
+
+### 1. Kiểm chứng bằng **đọc code/artefact/drill** (không tin báo cáo)
+
+| Hạng mục | Bằng chứng SM đọc | KQ |
+|---|---|---|
+| **B1 rollback scope** | `rollback-vectors.mjs:89-98` (refuse, mã `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT`, trừ `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1`) · `lib/rollback/rollback-scope.mjs:33` (`DELETE … WHERE provenance_source IN (4 nguồn ticket)`) · report `preservedLiveRows`/`deletedBySource`/`refusedBecauseLiveRows` (`:77-78`, `:108-109`) | ✅ |
+| **B1 drill D-2a** | `kb-vector-rollback-drill-d2a.log`: fake `live_onnx` (2.592 dòng) → rollback #1 (có cờ) ⇒ `deletedRows 2591` + `preservedLiveRows 1` → rollback #2 (không cờ) ⇒ **refuse** ⇒ UAT sau drill = **2.591 dòng** (2.010 embedding + 581 stale), HNSW còn, **0 schema fixture sót** | ✅ |
+| **B2 guard RE-A-2** | `model-space-guard.ts:50` `checkModelSpace` + `:86` đọc `model` distinct của dòng searchable; có adapter + IT thật `kb-vector-write-guards.it.test.ts` | ✅ |
+| **B3 G-1** | artefact `gates: {g1:false, g2..g4:true, stale:581, staleRows:581, passed:false}` ⇒ G-1 = `needs_reindex=true` count; mặc định **refuse** `KB_VECTOR_BENCH_STALE_CORPUS`; `KB_VECTOR_BENCH_INTERIM=1` ⇒ `provisional:true` + `provisionalReason` + banner | ✅ |
+| **M4 artefact contract** | `top10_exact`(200) · `perQuery` **200 số thật, 0 null** · `perQueryMin/P5/P50` · `breakdown.provenanceSource` · `explain.ann` + `explain.exact` · `p95_raw/p95_net/ratio_raw/ratio_net` · `bootstrap95CI` · `querySets` QS-A/QS-B · `limits[]` · `protocol` P-1…P-9 · `verdict.passed=false` | ✅ |
+| **M5 drift population** | `lib/verify/verify-embedding.mjs:88` lọc `provenance_source='legacy_bytea_converted'` + `populationSource` | ✅ |
+| **M6/U-20** | `__tests__/skip-guard.ts` + `check-suite-467.mjs` (exit≠0 khi `skippedTests>0`) — DEV báo `skippedTests 0 / executedTests 158 / failedTests 0` | ✅ |
+| **M9 content_hash** | `migrate-vectors.mjs:141-149` feature-detect + abort `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` **trước khi ghi** · `lib/migrate/migrate-apply.mjs:150` INSERT có `content_hash` | ✅ |
+| **M11** | `re-embed.ts` + test **đã xoá** (grep: không còn) | ✅ |
+| **M12/M13** | DDL order columns→backfill→HNSW/REINDEX→ANALYZE + `indexRebuiltAfterBackfill` · `/health` có `degraded_total` + `breaker` + `skipped.*` | ✅ |
+| **Size gate** | SM đo **72 file** `.ts`/`.mjs` của 2 commit ⇒ **không file nào > 200 dòng** | ✅ |
+| **Prod zero-write** | SM re-verify **độc lập** (`temp/list-kv-columns.mjs sa4e_db`): **6 cột legacy + 2 index btree + 0 dòng** ⇒ không cột `embedding`, không HNSW | ✅ |
+
+### 2. 🟠 Phát hiện quan trọng: lần đo AC-A.4 mới **đo trên corpus 2.010 dòng** ⇒ không kết luận được
+
+Artefact interim mới: `corpus = {seededRows: 0, corpusRows: 2010}` ⇒ **không** seed 12.000 synthetic như artefact cũ ⇒ exact p95 **10 ms** vs ANN p95 **5 ms** ⇒ `ratio_raw = 2`, `ratio_net = 3`, `bootstrap95CI = [2,33; 3,00]`, `gates.g1=false`, `staleRows=581`, `provisional=true`.
+- Ở **2.010 dòng**, planner **chưa** dùng index ⇒ latency ratio **vô nghĩa** cho AC-A.4 (TDD §9.3 yêu cầu **≥10.000 chunk**). Artefact cũ (14.010 dòng, 4,75×) là số **duy nhất** đúng quy mô — nhưng theo protocol cũ (chưa P-1…P-9).
+- ⇒ **AC-A.4/A.5 CHƯA KÝ.** Quyết định **D10**: lần đo **chính thức** (sau re-embed, T+3) phải dùng corpus **≥10.000 dòng** = 12.000 synthetic ONNX thật + corpus thật sau re-embed (2.010 + 581 = 2.591) ⇒ **14.591 dòng**, protocol **P-1…P-9** đầy đủ, verdict theo `ratio_net` + `bootstrap95CI`, chạy **2 lần**: QS-A (synthetic → latency) + QS-B (200 truy vấn thật → ranking-only).
+- Số liệu recall hiện có (trên 2.010 dòng thật): ef80 `recall@10 = 0,9875` · min `0,8` · p5 `0,9` · p50 `1,0` ⇒ **đạt** ngưỡng recall, nhưng **chưa** phải lần đo chính thức.
+- Nếu lần đo chính thức vẫn <5× ⇒ áp **escape clause** của Jira (đã có trong TDD §9.3 + `evidence/kb-vector-ac-a4-analysis.md`: phương án ≥100.000 chunk ONNX thật, ratio ≥5×, recall@10 ≥0,95, per-query ≥0,80, bootstrap CI dưới ≥4,0×).
+
+### 3. Test gate — SM **không** re-run (có lý do)
+
+DEV báo `test:unit` **578 file / 4.685 test pass**, fail = `repo-map-service.test.ts` (baseline, assert perf budget 716 ms > 500 ms — **fail cả khi chạy riêng**) + `per-tool-base-dir.file-tools.test.ts` (**pass 14/14 khi chạy riêng**, fail khi chạy song song). Baseline wave 0' là **8 file fail / 555 pass** ⇒ hiện **hẹp hơn** baseline.
+⇒ SM **cố ý không** re-run lúc này (tranh CPU với DEV 468 lát C đang chạy ⇒ gây flaky) — **QA** sẽ chạy độc lập theo gate: ≥575 file pass, fail đúng 2 file nêu trên, **không** file fail mới.
+
+### 4. Gap DOCX — đã đóng
+
+SM thử **3 query** `find_tools` (`export markdown to docx document` · `markdown exporter docx` · `convert md file to word docx`) ⇒ chỉ có `convert_to_markdown`, `drawio_export_png`, `code_kb_export`, `embed_image` ⇒ **không có** tool DOCX trong MCP ⇒ deliverable UG = **`documents/SA4E-467/UG.md`** (Markdown — đúng chuẩn UG: screenshot thật + bảng User Actions/Key Elements) + artefact JSON/MD kèm theo.
+
+### 5. Hai wave mới đã dispatch (song song)
+
+| Wave | Agent | Session | Nội dung |
+|---|---|---|---|
+| **TA vòng 2** | `ta-agent` | `ses_d7f9c51d` | Read-only trên `73ac55a5` + `55e55bca` (spec `4a4f4873`): verify 32 gap vòng 1 · đánh giá số đo interim mới (2.010 dòng ⇒ plan shape?) · **khuyến nghị protocol + corpus cho lần đo chính thức T+3** · đánh giá gate test · rủi ro còn lại · đề xuất tiêu chí ký QA |
+| **DEV 468 lát C** | `dev-agent` | `ses_d7f9a98` | **N1** migration 009 (`content_hash` + `next_attempt_at` + partial unique dedupe) · **N2** `backoff.ts` (5 s→15 phút ±20 %) · **N3** estimator `CHARS_PER_TOKEN 4→3.0` (4 file) + margin 1 lần · **N4** `retryAllFailed` gate theo error class · **N5** `reconcileOrphans` loại trừ dead-letter · **N6** split `PendingTaskRepositoryWrites` (201 dòng) + sửa `PENDING_TASKS_COLUMNS` của `HttpServerDbBootstrap` · **N7** drain runner batch + resumable (≥31 lượt) · **N8** CLI `kb:backlog:*` (PLAN mặc định, 3 điều kiện APPLY, header `argv/env/mode`) |
+
+> **Hotspot `backend/package.json` đã sạch** ⇒ lát C 468 được phép sửa khối `kb:backlog:*` (giữ nguyên `kb:vector:*` + `db:uat:*`).
+
+### 6. Bài học
+
+24. **Số đo đúng thuật toán nhưng sai quy mô corpus = không kết luận được**: artefact mới có protocol đúng P-1…P-9, `perQuery` 200 số thật, `p5`, `bootstrap95CI` — nhưng đo trên **2.010 dòng** (planner chưa dùng index) ⇒ ratio 2× **vô nghĩa** cho AC-A.4 (≥10.000 chunk). ⇒ artefact phải ghi **kích thước corpus đã seed** (`corpus.seededRows`) và SM phải **kiểm tra kích thước** trước khi đọc tỉ lệ.
+25. **Đo lại "prod chưa bị đụng" bằng công cụ riêng của SM**, không dùng log của DEV: 2 lần re-verify (23:47 và 03:0x) đều xác nhận prod còn nguyên 6 cột legacy / 0 dòng / không HNSW ⇒ claim zero-write đáng tin.
+26. **Khi một loại artefact không khả dụng (DOCX), hãy đóng gap bằng quyết định + bằng chứng**: thử **3 query** `find_tools` (không dừng ở 1 lần) ⇒ xác nhận không có tool ⇒ chốt deliverable chuẩn là Markdown ⇒ ghi vào hồ sơ để QA không chặn nhầm.

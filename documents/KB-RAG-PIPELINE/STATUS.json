@@ -350,12 +350,39 @@
       "D9_prod_rollout_risk": "🔴 ensureKbVectorSchema() chạy DDL 008 LÚC BACKEND STARTUP ⇒ deploy backend lên prod SẼ thêm cột embedding + index HNSW vào sa4e_db (0 dòng) ⇒ KHÔNG phải deployment 'zero-write' ⇒ phải nằm trong gate prod (backup prod đã validate + cửa sổ bảo trì + thông báo) + nêu trong DPG của DevOps."
     },
     "dev467Batch2": {
-      "status": "DISPATCHED 2026-12-16 23:35 (session ses_d81a2be14ffeP1yAgAtQDuGyYP — nối tiếp batch 1 F-1..F-4)",
-      "blockers": "B1 rollback scope + refusal + drill 3 bước · B2 nối guard RE-A-2 (KB_VECTOR_MODEL_MISMATCH) vào MỌI đường ghi embedding · B3 G-1 đúng nghĩa + KB_VECTOR_BENCH_INTERIM",
-      "majors": "M4 artefact (top10_exact cache + p5 + khai báo query set synthetic + EXPLAIN exact arm + provenanceSource breakdown) · M5 drift population 2.010 (provenance_source=legacy_bytea_converted) + populationSource · M6 test KHÔNG silent-skip (21 chỗ if(!fixture)return) + skippedTests gate · M7 warn + bộ đếm bytea undecodable · M8 validate per-row cho ANN + per-row skip counters · M9 re-enqueue mang content_hash + feature-detect + abort nếu chưa có · M10 FAILED không set completed_at (next_attempt_at chờ backoff.ts của 468 — KHÔNG viết backoff thứ hai) · M11 xoá ReembedPass + re-embed.test.ts (drain là nguồn sự thật duy nhất) + sửa markDeadLettered task_id · M12 REINDEX HNSW sau backfill · M13 expose degraded_total + breaker + skipped trong /health",
-      "minors": "13 mục (bỏ CREATE EXTENSION khỏi applyDdl · MIN_PG/PGVECTOR chỉ hạ · skippedByReason theo lý do skip · provenance_source cho skip khác hash · markStale không relabel ONNX · V-5 byte-identity toàn population + V-6 stratified 50 · bỏ ANN_INDEX_CACHE_MS · half_open 1 probe · timeout cancel hoặc ghi nhận trung thực · KB_VECTOR_EVIDENCE_DIR · README defaults · V-1 assert tham số hóa · ghi nhận divergence hash file-ingest)",
-      "mustNotTouch": "backend/package.json (hotspot 468) · documents/SA4E-467/TDD.md (SA sở hữu) · config eslint/tsconfig chung (D7) · mem_search wiring (SA4E-461) · prod sa4e_db",
-      "gate": "build + lint + lint:lines + mọi file <=200 dòng + test:unit >=575 file pass (fail đúng repo-map-service.test.ts) + suite 467 phải chạy THẬT (skippedTests=0) + rollback drill mới + verify prod vẫn 6 cột legacy"
+      "status": "✅ ĐÃ XONG — 2 commit: 73ac55a5 (batch 1 F-1..F-4, 27 file) + 55e55bca (batch 2 B1..B13 + MINOR, 89 file). SM đã VERIFY LẠI bằng đọc code/artefact/drill (không tin báo cáo) — 3 BLOCKER đóng thật.",
+      "smVerified": {
+        "B1_rollback_scope": "PASS — rollback-vectors.mjs:89-98 refuse khi còn dòng ngoài ticket (mã KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT) trừ KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1; lib/rollback/rollback-scope.mjs:33 DELETE ... WHERE provenance_source IN (4 nguồn của ticket); report có preservedLiveRows/deletedBySource/refusedBecauseLiveRows (rollback-vectors.mjs:77-78,108-109)",
+        "B1_drill_D2a": "PASS — evidence/kb-vector-rollback-drill-d2a.log: fake live_onnx row (2.592 dòng) → rollback #1 với cờ ⇒ deletedRows 2591 + preservedLiveRows 1 → rollback #2 KHÔNG cờ ⇒ refuse; UAT sau drill = 2.591 dòng (2.010 embedding + 581 stale), HNSW còn, 0 schema fixture sót (kb-vector-uat-state-after-drill.log)",
+        "B2_guard_RE_A2": "PASS — model-space-guard.ts:50 checkModelSpace + :86 đọc model distinct của dòng searchable; có adapter + IT thật kb-vector-write-guards.it.test.ts",
+        "B3_G1": "PASS — artefact gates: {g1:false, g2..g4:true, stale:581, staleRows:581, passed:false} ⇒ G-1 = needs_reindex=true count; mặc định refuse KB_VECTOR_BENCH_STALE_CORPUS; KB_VECTOR_BENCH_INTERIM=1 ⇒ provisional:true + provisionalReason + banner 'KHÔNG PHẢI BẰNG CHỨNG AC-A.4/A.5'",
+        "M4_artefact_contract": "PASS — artefact có top10_exact(200) + perQuery(200 số thật, 0 null) + perQueryMin/P5/P50 + breakdown.provenanceSource + explain.ann/explain.exact + p95_raw/p95_net/ratio_raw/ratio_net + bootstrap95CI + querySets QS-A/QS-B + limits[] + protocol P-1..P-9 + verdict.passed=false",
+        "M5_drift_population": "PASS — lib/verify/verify-embedding.mjs:88 lọc provenance_source = legacy_bytea_converted + populationSource",
+        "M6_U20_silent_skip": "PASS — __tests__/skip-guard.ts + check-suite-467.mjs gate (skippedTests>0 ⇒ exit≠0, KB_VECTOR_SUITE_467_SKIPPED_TESTS) — DEV báo skippedTests 0 / executedTests 158 / failedTests 0",
+        "M9_content_hash": "PASS — migrate-vectors.mjs:141-149 feature-detect + abort KB_VECTOR_CONTENT_HASH_COLUMN_MISSING TRƯỚC khi ghi; lib/migrate/migrate-apply.mjs:150 INSERT pending_tasks có content_hash",
+        "M11_reembed_removed": "PASS — re-embed.ts + re-embed.test.ts đã xoá (grep: file không còn)",
+        "M12_DDL_order": "PASS — columns→backfill→HNSW/REINDEX→ANALYZE + indexRebuiltAfterBackfill",
+        "M13_health": "PASS — degraded_total + breaker + skipped.*",
+        "size_gate": "PASS — SM đo 72 file .ts/.mjs của 2 commit ⇒ KHÔNG file nào > 200 dòng",
+        "prod_zero_write": "PASS — SM re-verify độc lập lúc ~03:0x (temp/list-kv-columns.mjs sa4e_db): 6 cột legacy + 2 index btree + 0 dòng ⇒ KHÔNG cột embedding, KHÔNG HNSW"
+      },
+      "devReportedGates": "build exit 0 · lint 0 error (46 warning có sẵn) · lint:lines exit 0 · test:unit 578 file / 4.685 test pass, fail = repo-map-service.test.ts (baseline, assert perf budget 716ms>500ms, fail cả khi chạy riêng) + per-tool-base-dir.file-tools.test.ts (flaky khi song song, pass 14/14 khi chạy riêng) · suite 467 0 skip · tsc độc lập kb-embeddings.ts exit 0",
+      "smNoteOnTestGate": "SM CHƯA re-run `npm run test:unit` (tránh tranh CPU với DEV 468 lát C đang chạy ⇒ gây flaky). QA sẽ chạy độc lập — gate: ≥575 file pass, fail đúng 2 file nêu trên, không file fail mới. Baseline wave 0' là 8 file fail / 555 pass ⇒ hiện đã hẹp hơn baseline.",
+      "kb": "mem_ingest_file UG/drill/suite-report/interim artefact + lesson LESSON_LEARNED 658975 (source SA4E-459/dev-467-batch2) + implementation summary 658974",
+      "openDependencies": "468: backoff.ts (next_attempt_at) + migration 009 (pending_tasks.content_hash) ⇒ M9 abort ⇒ T+3 re-embed chạy SAU lát C 468",
+      "docxGap": "ĐÓNG — không có tool DOCX trong MCP (SM thử 3 query find_tools: export docx / markdown exporter / convert md to docx ⇒ chỉ có convert_to_markdown, drawio_export_png, code_kb_export, embed_image) ⇒ deliverable UG = documents/SA4E-467/UG.md (Markdown, đúng chuẩn UG: screenshot thật + bảng User Actions/Key Elements) + artefact JSON/MD kèm theo"
+    },
+    "acA4OfficialMeasurementPlan": {
+      "decidedAt": "2026-12-17 ~03:00 (D10)",
+      "problem": "Artefact interim MỚI của DEV batch 2 đo trên corpus THẬT chỉ 2.010 dòng (corpus.seededRows=0) ⇒ exact p95 10ms vs ANN p95 5ms ⇒ ratio_raw 2 / ratio_net 3 / bootstrap95CI [2.33,3.0] ⇒ KHÔNG KẾT LUẬN AC-A.4 được (TDD §9.3 yêu cầu ≥10.000 chunk; ở 2.010 dòng planner chưa dùng index ⇒ latency ratio vô nghĩa)",
+      "decision": "AC-A.4/A.5 CHƯA KÝ. Lần đo CHÍNH THỨC (sau re-embed, T+3) phải: (1) corpus ≥10.000 dòng = 12.000 synthetic ONNX thật + corpus thật sau re-embed (2.010 + 581 = 2.591) ⇒ 14.591 dòng; (2) protocol P-1..P-9 đầy đủ; (3) verdict theo ratio_net + bootstrap95CI; (4) chạy 2 lần: QS-A (synthetic, latency) + QS-B (200 truy vấn thật, ranking-only)",
+      "interimArtefactStatus": "PROVISIONAL — engineering data, không phải bằng chứng AC (đã ghi đúng trong artefact: provisional/interim/gates.g1=false/banner)",
+      "escapeClauseReady": "Nếu lần đo chính thức vẫn <5× ⇒ áp escape clause của Jira AC-A.4 (lý do định lượng + phương án thay thế ≥100.000 chunk ONNX thật: ratio ≥5×, recall@10 ≥0,95, per-query ≥0,80, bootstrap CI dưới ≥4,0×) — nội dung đã có trong TDD §9.3 (SA amend) + evidence/kb-vector-ac-a4-analysis.md",
+      "recallDataSoFar": "Trên 2.010 dòng thật: ef80 recall@10 = 0,9875 · min 0,8 · p5 0,9 · p50 1,0 ⇒ đạt ngưỡng recall (AC-A.5 về mặt ranking) nhưng chưa phải lần đo chính thức"
+    },
+    "dispatches_0300": {
+      "taReview2_467": "session ses_d7f9c51d1ffe21Cq4f9S1ubQMi — read-only trên 73ac55a5 + 55e55bca (spec 4a4f4873): verify 32 gap vòng 1 + đánh giá số đo interim mới + khuyến nghị protocol/corpus cho lần đo chính thức T+3 + gate test",
+      "dev468_sliceC": "session ses_d7f9a9865ffeuS6CudMiSxjoua — lát C 468: N1 migration 009 (content_hash + next_attempt_at + partial unique dedupe) · N2 backoff.ts (5s→15min ±20%) · N3 estimator CHARS_PER_TOKEN 4→3.0 (4 file) + margin 1 lần · N4 retryAllFailed gate theo error class · N5 reconcileOrphans loại trừ dead-letter · N6 split PendingTaskRepositoryWrites (201 dòng) + sửa PENDING_TASKS_COLUMNS của HttpServerDbBootstrap · N7 drain runner batch+resumable · N8 CLI kb:backlog:* (PLAN mặc định, 3 điều kiện APPLY, header argv/env/mode)"
     },
     "saTddAmend_467": {
       "status": "✅ ĐÃ XONG — commit 4a4f4873 (documents/SA4E-467/TDD.md, +317/-60, 2.472 → 2.729 dòng; pathspec tường minh; staged rỗng sau commit). SM đã VERIFY LẠI bằng đọc file (không tin báo cáo) — 8/8 điểm PASS.",
