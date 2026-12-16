@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot851_done_fidelity_guards_submit_finding_required_closing_directives_refuted_pass_severity_fidelity_meta_preamble_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T11:00:00.000Z",
+  "currentPhase": "dot852_done_recovery_unblocked_nhanhAB_chay_that_severity_bold_heading_family_verifier_negation_window_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T13:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,20 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot852_audit_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.5.1)",
+      "scope": "va 4 loi audit dot 8.5/8.5.1 — commit 4663ce4a (7 file)",
+      "fixes": [
+        "P0 Nhanh A/B bi continuationBlocked chan chet: armDot85Recovery return TRUE ca Nhanh B; continuationBlocked(state, sessionCtx, recovered) — recovered bo qua !shouldContinueWork (tra false cho ca TOKEN_HEADROOM lẫn aborted) + khong tang checkpoints; compactAndResume + onToolEvent emit block context-compaction sau compact (user thay the giua 2 turn)",
+        "P1 claimedSeverityOf ho **Severity:** bold + heading parenthetical (HIGH — ...) + emoji; heading line map File/F-xx BEN DUOI (citationBelow <=4 dong)",
+        "P1 refutedBanner dung scopeFamilyRows (het nham verifier scope khac: #658938 GAP khong nhan thay #658935 REFUTED)",
+        "P2 negation window 32 chars, 1-3 tu, khong \\b (tieng Viet dau) — 'chưa đưa vào [CONFIRMED]' giu tag; khang dinh khong anchor van demote"
+      ],
+      "tests": "moi 10 PASS (dot852-recovery 4 tich hop runWorkerWorkLoop thuc te + dot852-fidelity 6 replay dfbfb54d nguyen van); regression peer 730, hm1 53",
+      "verification": "tsc 0 · size-scan OK (worker-work-loop-run 197 dòng) · Canonical Gate FULL GATE_FAIL=0: full vitest 877 file 6669 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 0AEB955C77FF8425A181C118D5B4241F52A8FC1B75DA9CA5F8AB1758DB98041D, bundle AA35BFAFA620DCD15892E66BB6AA227574FB86D2F3D022C392A6C0F8F9E0DE88 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG dung file dong bang; KHONG noi long SA4E-450"
     },
     "dot851_fidelity_guards": {
       "status": "done",
