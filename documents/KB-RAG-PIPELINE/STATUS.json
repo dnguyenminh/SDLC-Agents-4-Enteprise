@@ -460,6 +460,15 @@
       "owner": "devops-agent (session ses_d7f2c8d1)",
       "stillPending": "Re-queue 14.886 context_overflow + T+3 re-embed 581 (467) + lần đo AC-A.4/A.5 chính thức (14.591 dòng) ⇒ TẤT CẢ cần backend restart với build mới trước"
     },
+    "incident_parallelDevSessions_0510": {
+      "status": "⚠️ NEAR-MISS — 2 dev-session cùng owner scope (467) chạy song song trên cùng cây. KHÔNG mất dữ liệu.",
+      "detail": "Session DEV 467 cũ (ses_d81a2be14 — batch 1+2, đã commit 73ac55a5 + 55e55bca) báo lại sau cùng; phát hiện vector-writer.ts / model-space-guard.ts đã bị sửa giữa chừng (mtime 04:50→04:54) + file mới (migrate-backfill.mjs, kb-vector-model-space-paths.it.test.ts, pg-fixture-tasks.ts) ⇒ đúng là session batch 3 đang làm trên cùng file.",
+      "actionsTakenByOldSession": "DỪNG ngay · KHÔNG sửa file 467 nào · gỡ edit trùng lặp của chính nó trong model-space-guard.ts (isMissingColumn trùng readCorpusModelsSafe) · git diff --cached rỗng · đề xuất KHÔNG dispatch thêm dev-agent cho 467",
+      "smVerification": "PASS — model-space-guard.ts 171 dòng có MODEL_MISMATCH_CODE(L21) · checkModelSpace(L76) · readCorpusModels(L109) · readCorpusModelsSafe(L140) · guardModelSpace(L150) · guardLiveWrite(L166) ⇒ thiết kế batch 3 nguyên vẹn, KHÔNG còn isMissingColumn trùng. git status: 10 path WIP của batch 3, staged rỗng.",
+      "smAction": "KHÔNG dispatch thêm dev-agent cho 467 · chuyển gap checklist (KB entry 658991, đo trên code đã commit) cho session batch 3 đang chạy: bảng G-1..G-7 + U-21 kèm lệnh kiểm tra, nhấn mạnh F3..F9 + wording D-4 README/UG + artefact legacy chỉ orienting",
+      "kbNote": "Session cũ ingest: implementation summary 658974 + lesson 658975 (batch 1+2) + gap analysis 658991 (TDD v3.0). session saTddAmend_467_r3: 658977/658978. dev468 lat C: 658989/658990.",
+      "taGateNote": "Batch 3 (TDD v3.0) sẽ cần 1 vòng TA RIÊNG — vòng TA của 467 đã hết vòng theo charter (vòng 2 là cuối). SM sẽ xử lý sau khi batch 3 commit."
+    },
     "saTddAmend_467": {
       "status": "✅ ĐÃ XONG — commit 4a4f4873 (documents/SA4E-467/TDD.md, +317/-60, 2.472 → 2.729 dòng; pathspec tường minh; staged rỗng sau commit). SM đã VERIFY LẠI bằng đọc file (không tin báo cáo) — 8/8 điểm PASS.",
       "session": "ses_d804c65beffeQj4PKLYxvpSheI (lượt 1 chết vì HTTP 429 → dispatch lại cùng session → hoàn tất)",

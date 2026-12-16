@@ -1401,3 +1401,30 @@ User chọn **Option A**: giữ `container_name: postgres-sa4e` (tách biệt pr
 
 29. **Đo cả "code đã build" lẫn "process đang chạy"** trước khi gọi một lệnh ghi vào DB: `dist/` có estimator `/3` (mtime 03:58) **không** có nghĩa process PID 41092 (start 02:12) đang dùng nó. ⇒ dùng **mtime của `dist`** **và** **start time của process** để kết luận "môi trường đang chạy có khớp code không".
 30. **Restart là hành động có collateral damage**: backend đang phục vụ session khác ⇒ SM **hỏi user** thay vì tự restart ⇒ user chọn *hoãn + pilot nhỏ, không phụ thuộc estimator* ⇒ vẫn tiến được mà không gián đoạn ai.
+
+---
+
+## 2026-12-17 05:10 — ⚠️ **NEAR-MISS: 2 dev-session cùng sửa 1 cây** (đã xử lý, KHÔNG mất dữ liệu) — session DEV 467 cũ tự dừng đúng + SM verify không lost-edit
+
+### 1. Diễn biến
+
+Session DEV 467 **cũ** (`ses_d81a2be14ffeP1yAgAtQDuGyYP` — batch 1+2, đã commit `73ac55a5` + `55e55bca`) **báo lại sau cùng**. Khi đọc `vector-writer.ts` / `model-space-guard.ts` để làm G-2, nó thấy các file **đã bị sửa giữa chừng** (mtime 04:50 → 04:54) + có file mới (`migrate-backfill.mjs`, `kb-vector-model-space-paths.it.test.ts`, `pg-fixture-tasks.ts`) ⇒ **đúng là session batch 3 đang làm trên cùng cây, cùng file**.
+
+**Hành động của session cũ (đúng chuẩn):** ⛔ **dừng ngay** · ⛔ **không sửa file 467 nào** để không chồng/lost-edit · ✅ **gỡ lại đúng edit trùng lặp của chính nó** trong `model-space-guard.ts` (nó thêm `isMissingColumn` trùng ý với `readCorpusModelsSafe` của session kia) để giữ thiết kế của session mới · ✅ xác nhận `git diff --cached` **rỗng** · ✅ báo cáo + đề xuất **KHÔNG** dispatch thêm dev-agent cho 467.
+
+### 2. SM verify — **KHÔNG lost-edit**
+
+`backend/src/modules/memory/vector/model-space-guard.ts` (171 dòng) hiện có: `MODEL_MISMATCH_CODE` (L21) · `checkModelSpace` (L76) · `readCorpusModels` (L109) · **`readCorpusModelsSafe` (L140)** · `guardModelSpace` (L150) · **`guardLiveWrite` (L166)** ⇒ **thiết kế của session batch 3 nguyên vẹn**, **không** còn `isMissingColumn` trùng. `git status` xác nhận **10 path** đang sửa/untracked là WIP của batch 3, staged rỗng.
+
+⇒ **Không mất dữ liệu.** Nhưng đây là **near-miss** do **2 session cùng owner scope (467) chạy song song** — không phải do 429.
+
+### 3. SM xử lý
+
+- **KHÔNG** dispatch thêm dev-agent cho 467 (đúng như session cũ đề xuất).
+- **Chuyển gap checklist** của session cũ (KB entry **658991**) cho session batch 3 đang chạy: bảng **G-1…G-7 + U-21** kèm lệnh kiểm tra cụ thể, nhấn mạnh **F3…F9** (session cũ đo thấy chưa mục nào bị đụng tới vì batch 3 mới bắt đầu ở F1/F2) — kèm 2 mục bổ sung từ SA: wording D-4 trong README/UG + artefact legacy `kb-vector-benchmark-apply.report.json` **chỉ orienting**.
+
+### 4. Bài học
+
+31. **Session cũ "báo lại sau cùng" là nguồn rủi ro thật**: nó chạy song song với session mới trên **cùng cây, cùng scope** ⇒ phải có quy tắc "session nào đang sửa file X thì session kia không đụng X". Ở đây session cũ **tự phát hiện + tự dừng + tự gỡ edit trùng** ⇒ chỉ cần SM **verify lại** (đọc file, đọc `git status`) chứ không cần rollback.
+32. **"Không mất dữ liệu" là kết luận có bằng chứng**: SM đã đọc `model-space-guard.ts` (171 dòng, 6 export đúng vị trí) + `git status` (10 path, staged rỗng) ⇒ **xác nhận** thay vì tin lời báo cáo.
+33. **Gap analysis của session cũ vẫn có giá trị**: nó đo gap trên code **đã commit** (trước khi batch 3 sửa) ⇒ là **checklist độc lập** để SM dùng để đòi session đang chạy báo cáo đủ 7 nhóm G — thay vì tin báo cáo tự kê của chính session đó.
