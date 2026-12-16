@@ -74,3 +74,119 @@ agent này **dừng ở bằng chứng unit/integration** và ghi rõ giới h�
 **Cách đóng live gap (1 thao tác, của người vận hành):** trong Antigravity IDE chạy
 `Developer: Reload Window` (hoặc restart IDE) ⇒ extension host nạp `extension/out/**` mới ⇒ gọi lại
 `mem_ingest_file` với `base_dir` = repo root phải trả `{"status":"ingested","entries":1,...}` như mục 2.
+
+---
+
+## §5 Live AC-1 SAU Reload Window (2026-12-16)
+
+> Mục này **bổ sung** (append-only) sau §1–§4. §1–§4 giữ nguyên để lưu lịch sử bằng chứng live FAIL trước fix.
+> Toàn bộ số liệu dưới đây do **QA đo lại độc lập** lúc **2026-12-16 07:33–07:35 +07:00** (00:33–00:35 UTC).
+
+### 5.0 Instance được probe (resolve runtime, KHÔNG hardcode port)
+
+```text
+.code-intel/settings.json → mcpUrl       = http://127.0.0.1:9183/mcp
+.code-intel/settings.json → pid          = 56464
+.code-intel/settings.json → startedAt    = 2026-12-16T00:22:38.823Z   (07:22:38 +07:00)
+.code-intel/settings.json → workspace    = c:\projects\kiro\SDLC-Agents-4-Enterprise
+
+Get-Process -Id 56464 → Antigravity IDE, StartTime 12/16/2026 7:22:32 AM  (còn sống)
+initialize             → {"serverInfo":{"name":"sdlc-agents-4-enterprise","version":"1.11.0"}}
+
+Sau Reload Window (07:22:38) ⇒ instance mới, lớn hơn thời điểm commit fix
+e524ff79 (2026-12-16 02:39:11 +0700) ~4h43m ⇒ host KHÔNG còn phục vụ code cũ.
+
+Open workspace folder (live, ide_current_getWorkspace) = 1 folder:
+  c:\projects\kiro\SDLC-Agents-4-Enterprise     ← đúng root dùng cho probe P1
+```
+
+### 5.1 Fixture NGOÀI cây repo (không tạo file/junction trong repo)
+
+```text
+C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-qa\probe.md
+C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside\probe.md
+marker duy nhất: OUTSIDE_MARKER_QA476_1797381200888   (tạo 2026-12-16T00:33:20.888Z)
+```
+
+### 5.2 Transcript thật — 6 probe qua tools/call mem_ingest_file (JSON-RPC → extension host)
+
+```text
+--- P1 { file_path:"documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md",
+        base_dir:"C:\projects\kiro\SDLC-Agents-4-Enterprise" } ---
+{"http_status":200,"isError":false,
+ "result_text":"{\"status\":\"ingested\",\"entries\":1,\"file\":\"C:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\KB-RAG-PIPELINE\\\\IMPLEMENTATION_PLAN.md\"}"}
+
+--- P2 { file_path:"documents/KB-RAG-PIPELINE/RUN-LOG.md" }  (control, KHÔNG base_dir) ---
+{"http_status":200,"isError":false,
+ "result_text":"{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\KB-RAG-PIPELINE\\\\RUN-LOG.md\"}"}
+
+--- P3 { file_path:"probe.md",
+        base_dir:"C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside" } ---
+{"http_status":200,"isError":true,
+ "result_text":"PATH_REJECTED_OUTSIDE_ALLOWLIST: Workspace root 'C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside' is not registered in the allowlist. Configure MCP_WORKSPACE_ROOTS to include this path."}
+
+--- P4 { file_path:"../../../Users/ASUS/AppData/Local/Temp/opencode/sa4e476-outside/probe.md",
+        base_dir:"C:\projects\kiro\SDLC-Agents-4-Enterprise" } ---
+{"http_status":200,"isError":true,
+ "result_text":"PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path 'C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside\probe.md' is outside workspace root 'C:\projects\kiro\SDLC-Agents-4-Enterprise'"}
+
+--- P5 { file_path:"probe.md",
+        base_dir:"C:\projects\kiro\SDLC-Agents-4-Enterprise-evil" } ---
+{"http_status":200,"isError":true,
+ "result_text":"PATH_REJECTED_OUTSIDE_ALLOWLIST: Workspace root 'C:\projects\kiro\SDLC-Agents-4-Enterprise-evil' is not registered in the allowlist. Configure MCP_WORKSPACE_ROOTS to include this path."}
+
+--- P6 { file_path:"C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside\probe.md" }  (absolute, NGOÀI repo, KHÔNG base_dir) ---
+{"http_status":200,"isError":true,
+ "result_text":"PATH_REJECTED_OUTSIDE_WORKSPACE: Path rejected: C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside\probe.md resolves to C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e476-outside\probe.md — outside workspace root c:\projects\kiro\SDLC-Agents-4-Enterprise."}
+```
+
+### 5.3 Parity qua tool native của phiên (cùng extension host)
+
+```text
+tools["code-intel"].mem_ingest_file({
+  file_path: "documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md",
+  base_dir: "C:\projects\kiro\SDLC-Agents-4-Enterprise",
+  type: "CONTEXT", scope: "PROJECT",
+})
+→ {"status":"ingested","entries":1,"file":"C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\KB-RAG-PIPELINE\IMPLEMENTATION_PLAN.md"}
+```
+
+### 5.4 Chứng minh nội dung NGOÀI ranh giới KHÔNG vào KB (không chỉ assert error string)
+
+```text
+mem_search({ query:"OUTSIDE_MARKER_QA476_1797381200888", scope:"all" })
+→ "No knowledge found for OUTSIDE_MARKER_QA476_1797381200888"      (0 hit)
+
+Postgres sa4e_db (read-only SELECT; script ở %TEMP%\opencode\; driver pg từ <repo>\node_modules\pg):
+  knowledge_entries_total  TRƯỚC probe = 34584
+  knowledge_entries_total  SAU   probe = 34584     (delta 0 — không có row rác)
+  row chứa marker OUTSIDE_MARKER_QA476_1797381200888 (content|summary|source|tags) = 0
+  row có source ILIKE '%sa4e476%'                                                = 0
+  row hợp lệ của P1/P2: id=658721 (IMPLEMENTATION_PLAN.md), id=658720 (RUN-LOG.md) — source là absolute path TRONG repo
+```
+
+> Ledger không tăng là hành vi **đúng**: `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:88-95` dùng
+> `UNIQUE(source, project_id) + UPSERT` ⇒ re-ingest cùng 1 file trong repo cập nhật row cũ, không tạo row mới.
+
+### 5.5 Regression trong extension/ (chạy thật)
+
+```text
+npm run compile → exit 0 (tsc -p ./, 0 error)
+npm run lint    → exit 0 — 0 errors, 69 warning (file có sẵn, không có file của SA4E-476)
+npx vitest run (file mới + 4 file AC-6) → Test Files 5 passed (5) · Tests 53 passed (53) · 15.14 s · exit 0
+npm run test    → Test Files 857 passed | 1 skipped (858) · Tests 6566 passed | 6 skipped (6572) · 136.02 s · 0 failure · exit 0
+```
+
+### 5.6 Kết luận
+
+| Mục | Kết luận |
+|-----|----------|
+| **AC-1 live** (base_dir = repo root ⇒ {"status":"ingested","entries":1}) | ✅ **PASS** — khác hẳn §1 (live FAIL trước Reload Window) |
+| **Containment** (P3/P5 root ngoài mọi folder mở; P5 prefix sibling; P4 ../.. escape; P6 absolute ngoài repo) | ✅ **PASS** — 4/4 bị từ chối đúng mã lỗi; wording legacy của P3/P5 **byte-identical** (P4 dùng message containment có sẵn từ `base-dir-resolution.ts:99-106`, **không** do ticket này sửa) |
+| **Nội dung ngoài ranh giới** | ✅ **KHÔNG** vào KB — 0 hit mem_search, 0 row Postgres, ledger 34584 → 34584 |
+| AC-3 (multi-root) / AC-4 (setting+env additional) | ⚠️ **chỉ verify ở mức unit** — window live chỉ có **1** workspace folder và không có root bổ sung được cấu hình; không có bằng chứng nào trái với AC |
+| Definition of Done "mem_ingest lesson (LESSON_LEARNED, source SA4E-476)" | ❌ **CHƯA LÀM** — mem_search(type=LESSON_LEARNED) → *No knowledge found*; cần SM/DEV ingest |
+
+> **Verdict QA (đo lại độc lập): PASS-WITH-FINDINGS.** AC-1 live đã **xanh** sau Reload Window; containment không bị nới;
+> không có row rác trong KB. 2 finding còn mở (1 Minor = DoD lesson chưa ingest, 1 Informational = AC-3/AC-4 chưa verify live).
+> Báo cáo đầy đủ: `documents/SA4E-476/TEST-REPORT.md`.
