@@ -231,6 +231,27 @@ SELECT ... WHERE source ILIKE '%sa4e476%'                               → 0 ro
 > existing row instead of adding a new one. The important invariants — *no row outside the boundary*, *no net row growth* —
 > both hold.
 
+**Post-report clarification (important, read before re-running the marker query).** After the probes, QA ingested **this
+report** into the KB (via `mem_ingest_file` with `base_dir` = repo root — the very path being verified). The report *quotes*
+the marker string, so a marker query executed **after** that ingest returns **1 row** — and that row is the report itself:
+
+```text
+SELECT id, source, type FROM knowledge_entries WHERE content::text ILIKE '%OUTSIDE_MARKER_QA476_1797381200888%'
+→ id=658725  source=…\documents\SA4E-476\TEST-REPORT.md  type=PROCEDURE   (the QA report, created 2026-12-15T17:56:26.771Z)
+```
+
+The **decisive** check — the fixture-only phrase (present *only* in `probe.md`, never in this report):
+
+```text
+SELECT id FROM knowledge_entries WHERE content::text ILIKE '%This file lives OUTSIDE the repository tree on purpose%'
+→ 0 rows
+SELECT id FROM knowledge_entries WHERE source::text ILIKE '%sa4e476-qa%' OR source::text ILIKE '%sa4e476-outside%'
+→ 0 rows
+```
+
+⇒ **The outside fixture content never entered the KB.** The marker *string* appears only inside QA's own report text, and no
+row's `source` points outside the repository.
+
 ---
 
 ## 3. Manual SIT Results (Final)
@@ -329,7 +350,7 @@ and re-run P1 with `base_dir` = that second folder.
 | Live probes matching expectation | 6/6 | **6/6** | ✅ Met |
 | AC-1 live (`base_dir` = repo root ⇒ `{"status":"ingested"}`) | PASS | **PASS** (P1 + native-tool parity) | ✅ Met |
 | Containment preserved (outside root / `..` escape / sibling prefix / absolute outside) | 4/4 rejected | **4/4 rejected** | ✅ Met |
-| Out-of-boundary marker in KB | 0 hits / 0 rows | **0 hits / 0 rows** | ✅ Met |
+| Out-of-boundary **fixture content** in KB | 0 rows | **0 rows** (decisive fixture-phrase + `source` check); marker *string* = 0 rows during the probe window | ✅ Met |
 | Ledger row growth caused by the probes | 0 | **0** (34584 → 34584) | ✅ Met |
 | New mirror unit/integration suite | 12 tests PASS | **12/12 PASS** | ✅ Met |
 | AC-6 regression (4 existing files) | all green, no assertion relaxed | **4 files / 41 tests PASS** | ✅ Met |
@@ -352,7 +373,8 @@ and re-run P1 with `base_dir` = that second folder.
 | `extension/src/services/allowlist-mirror.ts` | Production fix under test | §7 |
 | `extension/src/services/__tests__/allowlist-mirror.workspace-folders.test.ts` | 12 new tests | §2.3 |
 | `.code-intel/settings.json` | Runtime-resolved `mcpUrl` / `pid` / `startedAt` of the probed extension host | §2.4 |
-| Postgres `sa4e_db.knowledge_entries` | Ledger before/after + marker row count (read-only `SELECT`) | §2.6 |
+| Postgres `sa4e_db.knowledge_entries` | Ledger before/after + marker/fixture row counts (read-only `SELECT`) | §2.6, App. C |
+| KB row `id=658726` (`source=SA4E-476-QA`) | QA lesson: `mem_search(type=…)` false-negative rule for all agents | §4 (FINDING-01), App. D (L9) |
 
 > No screenshot is attached because this ticket has **no UI surface**; the equivalent evidence for a CLI/MCP deliverable is
 > the **real request/response transcript** reproduced verbatim in §2.5, taken from the running build
@@ -505,12 +527,20 @@ AFTER probes
                type=CONTEXT  scope=PROJECT
 ```
 
-> **Post-report ledger note (2026-12-16 07:52 +07:00).** After the probes, QA ingested **this report** into the KB
-> (`mem_ingest_file` with `base_dir` = repo root — the very path being verified). That is the **only** row added:
-> `knowledge_entries_total` went **34584 → 34585**, the new row being `id=658722`,
-> `source=C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-476\TEST-REPORT.md`, `type=PROCEDURE`,
-> `scope=PROJECT`, `created_at=2026-12-15T17:52:02.190Z`. **No out-of-boundary row was created at any point**
-> (marker rows = 0, `source ILIKE '%sa4e476%'` rows = 0).
+> **Post-report ledger note (2026-12-16 07:52 – 07:59 +07:00).** After the probes, QA ingested **this report** into the KB
+> (`mem_ingest_file` with `base_dir` = repo root — the very path being verified) and later a QA lesson row
+> (`mem_ingest`, `type=LESSON_LEARNED`, `source=SA4E-476-QA`). Both are **in-repo, legitimate** rows:
+>
+> | Moment | `knowledge_entries_total` | Row(s) added by QA |
+> |--------|----------------------------|---------------------|
+> | after the 6 probes (report not yet ingested) | **34584** | none (delta 0 — the probes left **no** row) |
+> | after QA ingested this report (07:52 +07) | **34585** | `source=…\documents\SA4E-476\TEST-REPORT.md`, `type=PROCEDURE` — the numeric id is **replaced on every re-ingest** (UPSERT), so pin the `source`, not the id |
+> | after the FINDING-01 correction re-ingest (07:56 +07) | — | same `source` — the previous row was replaced by the UPSERT (last observed id `658725`) |
+> | after the QA lesson ingest (07:57 +07) | **34588 → 34589 → 34592** | `id=658726` — `source=SA4E-476-QA`, `type=LESSON_LEARNED`, `tier=EPISODIC` |
+>
+> The total keeps moving after 07:57 because **other sessions keep ingesting into the same KB** — that growth is **not**
+> attributable to the probes. The invariant QA proves is: **0 rows** contain the outside fixture content and **0 rows** have a
+> `source` outside the repository (see §2.6).
 
 ---
 
@@ -526,7 +556,8 @@ AFTER probes
 | L6 | **Race: window reload during the probes** | **not reproducible / no issue** | The host was verified alive (`pid 56464`) before and after the probes; all 6 probes ran within one session against the same instance. |
 | L7 | **KB write permissions of the outside fixture** | **n/a** | The outside fixture is **not** in the repo and no `mem_ingest` of it was attempted — only *rejected* calls. Its marker appears 0 times in the KB. |
 | L8 | **DB row-level write audit for P1/P2** | **partially inferred** | The rows are UPSERT-ed (`UNIQUE(source, project_id)`), so `created_at`/`updated_at` of the pre-existing rows are not bumped; the end-to-end proof is the **backend's own response payload** (which is emitted only after `readFileContent` succeeded) + the presence of the row under the exact in-repo `source`. |
-| L9 | **`mem_search` `type` filter** | **known false-negative risk** | `mem_search({ type: "LESSON_LEARNED" })` did **not** return the SA4E-476 lesson (row `id=658695`, `tier=EPISODIC`), although an unfiltered search and a direct ledger `SELECT` both do. Any future QA check that relies on that filter must be confirmed against the ledger before reporting a KB gap (this caused FINDING-01). |
+| L9 | **`mem_search` `type` filter** | **known false-negative risk** | `mem_search({ type: "LESSON_LEARNED" })` did **not** return the SA4E-476 lesson (row `id=658695`, `tier=EPISODIC`), although an unfiltered search and a direct ledger `SELECT` both do. Any future QA check that relies on that filter must be confirmed against the ledger before reporting a KB gap (this caused FINDING-01). The QA lesson row `id=658726` (`source=SA4E-476-QA`) records this rule for the other agents. |
+| L10 | **Marker string inside QA's own report** | **expected, not a leak** | After this report is ingested, a marker query returns **1 row** (`id=658725`, `source=…\documents\SA4E-476\TEST-REPORT.md`) because the report quotes the marker. The decisive checks — the fixture-only phrase and `source` outside the repo — both return **0 rows** (§2.6). |
 
 ---
 
