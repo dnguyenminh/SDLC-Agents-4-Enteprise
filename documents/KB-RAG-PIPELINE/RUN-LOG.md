@@ -206,3 +206,34 @@ SM kiểm tra hạ tầng **trước** khi giao DEV, tránh DEV mất ngày làm
 6. **Bổ sung cho SA**: TDD/benchmark chuyển từ "test stack `sa4e-test`" sang **`sa4e_db_uat`**; tiền đề hạ tầng `vector` 0.8.x trên PG 16.x **đã thoả**; **giữ nguyên** yêu cầu fail-safe verify version thật trước khi migrate.
 
 **An toàn:** mọi lệng chỉ nhắm `sa4e_db_uat` · **không** `DROP DATABASE sa4e_db` · **không** `docker compose down -v` / `volume rm` / `prune` / `docker rm -f sa4e-postgres` · **không** kill backend port 48721 · prod backup đã có + validate (672 TOC entries).
+
+### Restore dataset prod → `sa4e_db_uat` — **HOÀN TẤT, 0 lỗi** (2026-12-16 ~11:05–11:30)
+
+| Bước | Lệnh | Kết quả |
+|---|---|---|
+| Copy dump | `docker cp backend/backups/sa4e_db_2026-12-16-10-40-49.dump sa4e-postgres:/tmp/sa4e_db_uat_seed.dump` | **119s**, 3.308.886.901 byte |
+| Drop extension (tránh xung đột `EXTENSION - vector` trong TOC) | `psql -d sa4e_db_uat -c "DROP EXTENSION IF EXISTS vector CASCADE;"` | `DROP EXTENSION` ⇒ UAT còn 0 bảng / 0 extension |
+| **Restore** | `pg_restore -U sa4e_user -d sa4e_db_uat --jobs=4 --no-owner --no-privileges -v /tmp/sa4e_db_uat_seed.dump` | **EXITCODE=0** · log **1.796 dòng** · **0 dòng lỗi** · DB UAT **7.998 MB** |
+
+**Kiểm chứng prod ↔ UAT:**
+
+| Bảng | Prod (đo 11:2x) | UAT (snapshot 10:40:49) | Kết luận |
+|---|---|---|---|
+| `code_embedding` | 1.462.086 | 1.462.086 | ✅ MATCH |
+| `code_chunk` | 1.517.669 | 1.517.669 | ✅ MATCH |
+| `graph_edges` | 118.335 | 118.335 | ✅ MATCH |
+| `knowledge_vectors` | 0 | 0 | ✅ MATCH |
+| `knowledge_entries` có vector | 2.591 | 2.591 | ✅ MATCH |
+| `CODE_ENRICHMENT` FAILED | 15.372 | 15.372 | ✅ MATCH |
+| `CODE_ENRICHMENT` PENDING | 3.911 | 3.911 | ✅ MATCH |
+| `VECTOR_EMBEDDING` PENDING | 244 | 244 | ✅ MATCH |
+| `knowledge_entries` | 34.664 | 34.629 | ⚠️ **+35** — prod ingest thêm sau thời điểm dump |
+| `pending_tasks` | 110.625 | 110.590 | ⚠️ **+35** — 35 task `TAG_ENRICHMENT` mới |
+| `graph_nodes` | 133.459 | 133.424 | ⚠️ **+35** — 35 node theo 35 entry mới |
+| `TAG_ENRICHMENT` PENDING | 5.258 | 5.223 | ⚠️ **+35** — cùng nguyên nhân |
+
+⇒ **3 chênh lệch đều là do prod tiếp tục ingest sau 10:40:49, KHÔNG phải lỗi restore.** UAT là **snapshot đóng băng** — đây là ưu thế (mọi lần chạy lại cho kết quả giống nhau).
+
+**⚠️ Hệ quả phát hiện — baseline prod là mục tiêu di động:** `TAG_ENRICHMENT` PENDING đã đi **5.223 (10:40) → 5.258 (11:2x)** ⇒ backlog **tự sinh** theo tốc độ ingest ⇒ **AC-B.3 ("pending về 0")** không thể là tiêu chí tuyệt đối ⇒ phải chốt ngưỡng **theo tốc độ / steady-state**.
+
+**Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/uat-db-provisioning.md` + `uat-db-provisioning-restore.log` (1.796 dòng, 0 lỗi).

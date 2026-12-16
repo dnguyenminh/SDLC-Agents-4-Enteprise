@@ -948,6 +948,23 @@ QA **đo lại độc lập** (không tin báo cáo implementer): probe end-to-e
 - **Tiền đề hạ tầng** cho TDD: `vector` **0.8.x** trên PG **16.x** — **đã thoả** (cùng server prod), không còn phụ thuộc DevOps sửa docker.
 - **Fail-safe vẫn giữ**: script migrate phải **verify version thật** (`select version()`, `extversion`) **trước khi chạy**; thiếu extension ⇒ từ chối chạy kèm log, **không** fallback im lặng.
 
+### ✅ UAT DB đã sẵn sàng (restore 2026-12-16 ~11:25, 0 lỗi)
+
+`pg_restore -d sa4e_db_uat --jobs=4 --no-owner --no-privileges` từ dump prod ⇒ **EXITCODE=0**, log 1.796 dòng, **0 lỗi**, DB UAT **7.998 MB**.
+
+| Bảng | Prod (đo 11:2x) | UAT (snapshot 10:40:49) |
+|---|---|---|
+| `code_embedding` / `code_chunk` | 1.462.086 / 1.517.669 | ✅ **khớp tuyệt đối** |
+| `graph_edges` / `knowledge_vectors` | 118.335 / 0 | ✅ **khớp tuyệt đối** |
+| `knowledge_entries` có vector | 2.591 | ✅ **khớp** |
+| `CODE_ENRICHMENT` FAILED / PENDING | 15.372 / 3.911 | ✅ **khớp** |
+| `VECTOR_EMBEDDING` PENDING | 244 | ✅ **khớp** |
+| `knowledge_entries` / `pending_tasks` / `graph_nodes` / `TAG_ENRICHMENT` PENDING | 34.664 / 110.625 / 133.459 / 5.258 | 34.629 / 110.590 / 133.424 / 5.223 (**+35** — prod ingest thêm sau 10:40:49, **không** phải lỗi restore) |
+
+⇒ UAT là **snapshot đóng băng** ⇒ mọi lần chạy lại cho kết quả giống nhau. Bằng chứng: `documents/KB-RAG-PIPELINE/evidence/uat-db-provisioning.md` + `uat-db-provisioning-restore.log`.
+
+**⚠️ Baseline prod là mục tiêu di động:** `TAG_ENRICHMENT` PENDING **5.223 (10:40) → 5.258 (11:2x)** ⇒ backlog tự sinh theo tốc độ ingest ⇒ **AC-B.3 phải chốt ngưỡng theo tốc độ/steady-state**, không phải "về 0" tuyệt đối. SM sẽ chốt sau khi có đề xuất từ TDD.
+
 ---
 
 ## ⚠️ SỰ CỐ 2026-12-16 — Mất WIP trong shared tree (bài học bắt buộc cho AI sau)

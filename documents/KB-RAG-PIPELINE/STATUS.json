@@ -103,7 +103,19 @@
       "note": "Drop extension vector đã tạo trước khi restore vì TOC dump chứa `EXTENSION - vector` (tránh xung đột create extension)",
       "safety": "Mọi thao tác chỉ nhắm `sa4e_db_uat`. KHÔNG có script nào DROP DATABASE sa4e_db. `db:uat:down` yêu cầu --yes. Prod backup đã validate (672 TOC entries).",
       "benchmarks": "AC-A.4 (p95 >=5x tren >=10.000 chunk) và AC-A.5 (recall@10 >=0.95x exact-scan) chạy trên `sa4e_db_uat`; >=10k chunk bằng seed synthetic BỔ SUNG vào UAT DB (không sửa prod)",
-      "devopsOwner": "devops-agent — script db:uat:info|backup|reset|down + cách trỏ backend về sa4e_db_uat (KHÔNG sửa backend/.code-intel/database.json đang chạy thật)"
+      "devopsOwner": "devops-agent — script db:uat:info|backup|reset|down + cách trỏ backend về sa4e_db_uat (KHÔNG sửa backend/.code-intel/database.json đang chạy thật)",
+      "restoreVerified": {
+        "at": "2026-12-16 ~11:25",
+        "command": "pg_restore -U sa4e_user -d sa4e_db_uat --jobs=4 --no-owner --no-privileges -v /tmp/sa4e_db_uat_seed.dump",
+        "exitCode": 0,
+        "logLines": 1796,
+        "errorLines": 0,
+        "uatDbSize": "7998 MB",
+        "snapshotAt": "2026-12-16 10:40:49 (thời điểm dump prod)",
+        "match": "code_embedding 1462086 · code_chunk 1517669 · graph_edges 118335 · knowledge_vectors 0 · ke_with_vector 2591 · CODE_ENRICHMENT FAILED 15372 · PENDING CODE 3911 · PENDING VECTOR 244 — MATCH tuyệt đối",
+        "expectedDiff": "knowledge_entries prod 34664 vs uat 34629 (+35) · pending_tasks 110625 vs 110590 (+35) · graph_nodes 133459 vs 133424 (+35) · TAG_ENRICHMENT PENDING 5258 vs 5223 (+35) ⇒ prod tiếp tục ingest sau thời điểm dump; UAT là snapshot đóng băng, KHÔNG phải lỗi restore",
+        "evidence": "documents/KB-RAG-PIPELINE/evidence/uat-db-provisioning.md + uat-db-provisioning-restore.log (1796 dòng, 0 lỗi)"
+      }
     }
   },
   "ragMaturity": {
