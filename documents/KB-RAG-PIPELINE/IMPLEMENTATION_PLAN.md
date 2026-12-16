@@ -1074,20 +1074,25 @@ SA đã bàn giao CLI contract cho **cả 2 TDD** (commit `083c8b16` + `17f4bb4a
 
 ---
 
-## 📍 TRẠNG THÁI WAVE 0' (cập nhật 2026-12-16 ~16:20)
+## 📍 TRẠNG THÁI WAVE 0' (cập nhật 2026-12-16 23:50 — sau review TA)
 
 | Hạng mục | Trạng thái |
 |---|---|
 | Hạ tầng UAT | ✅ `sa4e_db_uat` trong prod Postgres (PG 16.13 + pgvector 0.8.2) — **đã bị xoá sạch 1 lần, đã khôi phục 100 %, verify parity tuyệt đối** |
-| Backup prod | ✅ `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,08 GB · TOC 672 · validated) |
-| TDD 467 | ✅ audit #2 sửa xong (`f2e023c7`) — SM verify đạt; **đang** sửa CLI theo chuẩn mới |
-| TDD 468 | ✅ owner dead-letter đúng (`a605290d`, 16/16 test pass) — **đang** sửa CLI theo chuẩn mới |
-| Slice T+0 (468) | ✅ `dead-letter.ts` + `models.ts` — SM verified |
-| Hợp đồng dead-letter | ✅ canonical **4 tham số** `markDeadLettered(db, taskId, errorClass, error)` + `decideDeadLetter(error)`; `context_overflow ⇒ requeue_after_fix` |
-| Audit provenance | ✅ 2.010 ONNX / 581 hash — xác nhận bằng **2 phép đo độc lập** (mẫu 400 dòng + test không phụ thuộc text) |
-| Text drift | ✅ đo mẫu 150 dòng phân tầng: **41,3 %** drift · **≥ 2 công thức embed lịch sử** ⇒ `content_hash` = khoá re-index, **không** phải bằng chứng provenance |
+| Backup prod | ✅ `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,08 GB · TOC 672 · validated) · UAT: `sa4e_db_uat_2026-12-16-22-17-57.dump` (3,33 GB · TOC 703) |
+| TDD 467 | 🔄 **SA đang amend 7 nhóm** sau review TA (§4.8.1 `tsx` · §4.8.4+D-2 phạm vi rollback · §12.1 5 env mới · §9.3 G-1 + protocol P-1…P-9 · §4.8.3 V-1/V-5/V-6/V-11 · §6.1/§10.2 + §4.3/§12.5 · §15 tiêu chí ký AC-A.3/A.9) |
+| TDD 468 | ✅ owner dead-letter đúng (`a605290d`, 16/16 test pass) — CLI contract đã đóng (`81593209`) |
+| Slice T+0 (468) | ✅ `dead-letter.ts` + `models.ts` — SM verified (16/16 test) |
+| DEV 467 T+1 | ✅ commit `553c7076` (98 file) — SM verify: **2.591 dòng / 2.010 ONNX / 581 hash bị cách ly / 0 hash trong cột `embedding`** · V-1…V-10 pass · **prod zero-write** (re-verify lúc 23:47: 6 cột legacy, 0 dòng, không HNSW) |
+| Review TA 467 | 🔴 **`CHANGES_REQUESTED`** — 32 gap (3 BLOCKER · 13 MAJOR · 16 MINOR); SM **verify lại độc lập** ⇒ xác nhận **3/3 BLOCKER là thật** (rollback `DELETE` không WHERE · guard RE-A-2 không nối · G-1 false gate pass) |
+| Fix đang chạy | 🔄 **DEV batch 2** (3 BLOCKER + 9 MAJOR + 13 MINOR) **+** **SA amend TDD** — chạy song song |
+| AC-A.4 / A.5 | ⏸️ **CHƯA KÝ** — artefact hiện tại **PROVISIONAL** (`p95Ratio 4,75×` < 5×; chẩn đoán: artefact phép đo + quy mô corpus, **không** phải defect thiết kế). Lần đo chính thức **sau re-embed (T+3)** với protocol **P-1…P-9** (`p95_net` tách overhead + bootstrap 95% CI). `KB_VECTOR_BENCH_INTERIM=1` chỉ để lấy số liệu tạm |
+| AC-A.1 (đạt) | ✅ 2.591 dòng có provenance đầy đủ; **AC-A.1b** (2.591 searchable sau pass re-embed ONNX) ⏳ chờ T+3 |
 | ONNX | ✅ cache-first, **không** cần network — warm **35,6 ms/embed** ⇒ 581 dòng ≈ **21–34 s**; F-1 đã loại bỏ |
 | Baseline test | ✅ 8 file fail (môi trường) — xem mục trên |
-| Thiếu | ⛔ **script `kb:vector:*` + `kb:backlog:*` chưa có** ⇒ DEV 467 chưa dispatch (chờ SA xong CLI) |
+| D7 (`src/admin/**`) | ✅ **không** đổi config chung — SM đã **thử** lệnh `npx tsc --noEmit … src/admin/db/kb-embeddings.ts` ⇒ **exit 0** ⇒ DEV chỉ cần dán transcript vào evidence |
+| Rủi ro rollout prod | 🔴 `ensureKbVectorSchema()` chạy DDL 008 **lúc startup** ⇒ deploy backend **SẼ** thêm cột `embedding` + HNSW vào prod ⇒ **KHÔNG** phải deploy "zero-write" ⇒ cần backup validate + cửa sổ bảo trì + thông báo + nêu trong DPG |
 | Blocked | `SA4E-477` (F-9 primitive write-safe) — **không** chặn wave 0' |
-| Thứ tự | T+0 ✅ → **T+1** (467 implementation + 468 lát C) → T+2 (drain trên UAT) → T+3 (re-embed 581) → **QA 467** → **QA 468** → prod **chỉ sau QA sign-off** |
+| Thứ tự (**đã sửa** ⛔ D8) | T+0 ✅ → **T+1** (467 implement + batch 1 + batch 2) → **T+1.5 (468 lát C)** → **T+2** (drain trên UAT) → **T+3** (re-embed 581) → **QA 467** → **QA 468** → prod **chỉ sau QA sign-off** |
+
+> **Vì sao thêm T+1.5:** pass re-embed của 467 cần re-enqueue mang `content_hash` ⇒ cột đó chỉ tồn tại sau **migration 009 của 468**; `next_attempt_at` (backoff 5 s→15 phút) do `backoff.ts` của 468 sở hữu ⇒ **T+3 không thể chạy trước lát C**.
