@@ -40,19 +40,15 @@ function thinkingConversation(): Message[] {
     { role: 'user', content: 'First query' } as Message,
     {
       role: 'assistant',
-      content: [
-        { type: 'thinking', thinking: 'Very long historical thinking block '.repeat(200) },
-        { type: 'toolCall', id: 'tc-old-1', name: 'search_symbols', arguments: { q: 'status' } },
-      ],
+      content: [{ type: 'thinking', thinking: 'Very long historical thinking block '.repeat(200) },
+        { type: 'toolCall', id: 'tc-old-1', name: 'search_symbols', arguments: { q: 'status' } }],
       usage: { totalTokens: 1500, input: 1400, output: 100 },
     } as unknown as Message,
     { role: 'toolResult', toolCallId: 'tc-old-1', content: [{ type: 'text', text: 'result' }] } as unknown as Message,
     {
       role: 'assistant',
-      content: [
-        { type: 'thinking', thinking: 'Another long historical thinking block '.repeat(200) },
-        { type: 'text', text: 'Here is the answer.' },
-      ],
+      content: [{ type: 'thinking', thinking: 'Another long historical thinking block '.repeat(200) },
+        { type: 'text', text: 'Here is the answer.' }],
       usage: { totalTokens: 2000, input: 1900, output: 100 },
     } as unknown as Message,
     { role: 'user', content: 'Second query' } as Message,
