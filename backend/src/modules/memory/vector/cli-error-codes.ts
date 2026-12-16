@@ -18,4 +18,8 @@ export const CLI_ERROR_CODES = {
   MODEL_MISMATCH: 'KB_VECTOR_MODEL_MISMATCH',
   /** M9 — `pending_tasks.content_hash` is missing (SA4E-468 migration 009). */
   CONTENT_HASH_COLUMN_MISSING: 'KB_VECTOR_CONTENT_HASH_COLUMN_MISSING',
+  /** G-3 — the ≥10k benchmark artefact is not an admissible V-7 proof. */
+  V7_PROOF_INVALID: 'KB_VECTOR_V7_PROOF_INVALID',
+  /** G-6 — the startup ensure does NOT create the `vector` extension. */
+  EXTENSION_MISSING: 'KB_VECTOR_EXTENSION_MISSING',
 } as const;

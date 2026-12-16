@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-16T19:26:27.984Z",
+  "capturedAt": "2026-12-16T23:35:12.428Z",
   "database": "sa4e_db_uat",
   "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
   "requests": [
@@ -63,15 +63,15 @@
             "legacyTextDrift": {
               "measured": true,
               "population": 2010,
+              "populationSource": "legacy_bytea_converted",
               "wholePopulation": true,
               "recipe": "summary_content_4000",
               "threshold": 0.95,
               "drifted": 839,
               "driftedRate": 0.4174,
-              "measuredAt": "2026-12-16T16:49:14.005Z",
-              "populationSource": "legacy_bytea_converted"
+              "measuredAt": "2026-12-16T23:12:44.680Z"
             },
-            "measuredAt": "2026-12-16T19:26:28.061Z"
+            "measuredAt": "2026-12-16T23:35:12.502Z"
           },
           "error": null
         }

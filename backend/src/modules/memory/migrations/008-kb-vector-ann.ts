@@ -51,8 +51,13 @@ export interface PgVectorMigrationInfo {
 export interface Migrate008Options {
   /**
    * Attempt `CREATE EXTENSION IF NOT EXISTS vector` when the extension is
-   * missing (the startup path). The CLI pre-flight sets it to `false`: the
-   * creation of an extension is a DBA action, never a script side effect.
+   * missing.
+   *
+   * G-6 (TDD v3.0) — the DEFAULT is `false` and the STARTUP ensure keeps it
+   * `false`: the creation of an extension is a DBA action, never a side effect
+   * of the server boot. A target without pgvector therefore fails with
+   * `KB_VECTOR_EXTENSION_MISSING` (the startup-ensure code) — the script
+   * pre-flight keeps its own code, `KB_VECTOR_NO_PGVECTOR`.
    */
   readonly createExtensionIfMissing?: boolean;
   /** Run the ivfflat fallback index (only when HNSW is unavailable). */
@@ -117,18 +122,25 @@ export async function migrate008KbVectorAnn(
   const database = dbRow?.db ?? '';
 
   let extVersion = await readExtensionVersion(adapter);
+  if (!extVersion && options.createExtensionIfMissing === true) {
+    // G-6 — ONLY the explicit DBA path creates the extension.
+    await exec(adapter, 'CREATE EXTENSION IF NOT EXISTS vector');
+    extVersion = await readExtensionVersion(adapter);
+  }
   if (!extVersion) {
-    if (options.createExtensionIfMissing !== false) {
-      await exec(adapter, 'CREATE EXTENSION IF NOT EXISTS vector');
-      extVersion = await readExtensionVersion(adapter);
-    }
-    if (!extVersion) {
-      throw new KbVectorMigrationError(
-        PGVECTOR_ERRORS.NO_PGVECTOR,
-        'kb-vector-ann: the pgvector extension is missing — install it before migrating',
-        { database, pgVersion },
-      );
-    }
+    // G-6 — the startup ensure NEVER creates the extension ⇒ a target without
+    // pgvector fails with `KB_VECTOR_EXTENSION_MISSING` (the DBA must install
+    // it out-of-band). `KB_VECTOR_NO_PGVECTOR` stays the code of the explicit
+    // creation path that still did not yield a usable extension.
+    const creationAttempted = options.createExtensionIfMissing === true;
+    throw new KbVectorMigrationError(
+      creationAttempted ? PGVECTOR_ERRORS.NO_PGVECTOR : PGVECTOR_ERRORS.EXTENSION_MISSING,
+      creationAttempted
+        ? 'kb-vector-ann: the pgvector extension is missing — install it before migrating'
+        : 'kb-vector-ann: the pgvector extension is missing — the startup ensure never creates it '
+          + '(a DBA action): install pgvector out-of-band and restart',
+      { database, pgVersion },
+    );
   }
   if (compareSemver(extVersion, MIN_PGVECTOR) < 0) {
     throw new KbVectorMigrationError(

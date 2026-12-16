@@ -142,8 +142,8 @@ npm run kb:vector:benchmark:plan          # chỉ đọc
 | 1 | Chạy `npm run kb:vector:benchmark:plan` | `gates.passed: true`, `corpus.corpusRows: 2010` (chỉ corpus thật) — hoặc exit ≠ 0 với `KB_VECTOR_BENCH_STALE_CORPUS` nếu corpus còn dòng cũ |
 | 2 | Chạy `…:benchmark:apply` | `corpus.seededRows: 12000`, `corpus.corpusRows: 14010`, `queries: 200` |
 | 3 | Đọc `recall.recallAt10` | median-of-3: `0.992` tại `ef_search = 80…100` (recall thấp nhất của 1 câu: `0.80`; `recall.perQuery` = 200 số thật, không `null`) |
-| 4 | Đọc `latency` | median-of-3: ANN p95 `9 ms` vs exact-scan p95 `49 ms` ⇒ `p95Ratio: 5.44`; bỏ overhead giao dịch ở cả hai vế ⇒ `p95RatioNet: 8.80` |
-| 5 | Đọc `explain.usesIndex` | `true` — kế hoạch `Index Scan using idx_kv_embedding_hnsw` |
+| 4 | Đọc `latency` | median-of-3: ANN p95 `9 ms` vs exact-scan p95 `49 ms` ⇒ `p95Ratio: 5.44`; bỏ overhead giao dịch ở cả hai vế ⇒ `p95RatioNet: 8.80` — **xem cảnh báo G-5 bên dưới** |
+| 5 | Đọc `explain.ann.usesIndex` | `true` — kế hoạch `Index Scan using idx_kv_embedding_hnsw` (schema M4: `explain.ann` / `explain.exact`) |
 | 6 | Đọc `cleanup` | `deletedVectors: 12000`, `deletedEntries: 12000` — dữ liệu seed đã được dọn |
 | 7 | Đọc `querySets[]` | `QS-A` (synthetic held-out, **chính**) và `QS-B` (real, **chỉ để đối chiếu xếp hạng** — `notMeaningful: true` cho độ trễ) |
 | 8 | Đọc `protocol` | `p1_interleaved` (exact→ANN→exact→ANN), `p2_warmupQueries: 20`, `p3_repetitions: 5`, `p4_verdictMetric: ratio_net`, `p7_exactArmForcesSeqScan`, `p8_confidenceInterval` (bootstrap 10.000 lần) |
@@ -154,6 +154,32 @@ npm run kb:vector:benchmark:plan          # chỉ đọc
 > của **cả hai** vế); `p95RatioNet` là cùng phép đo nhưng **trừ overhead đã đo** ở cả hai vế.
 > Chi tiết đầy đủ (median-of-3, bảng trade-off `ef_search`, giới hạn của phép đo synthetic):
 > [`evidence/kb-vector-ac-a4-analysis.md`](evidence/kb-vector-ac-a4-analysis.md).
+
+> ⚠️ **Đính chính G-5 (TDD v3.0 §0 D-4):** các con số ở bước 4 **không diễn giải được** khi corpus
+> dưới ~10.000 dòng. Lý do **KHÔNG** phải "index không được dùng" — ở quy mô này **lựa chọn plan của
+> PostgreSQL phụ thuộc *shape của câu hỏi***: vế ANN của benchmark chọn
+> `Index Scan using idx_kv_embedding_hnsw` (server `Execution Time 0,652 ms`) trong khi EXPLAIN cùng
+> shape ở `verify-vectors` chọn `Seq Scan` ⇒ **plan không ổn định**, và **tỉ lệ phía client** bị
+> *floor giao thức* + *lượng tử 1 ms của `Date.now()`* chi phối. **Tỉ lệ phía server** của chính lần
+> chạy đó đã là **7,93×** (`5,173 / 0,652`) ⇒ lỗi nằm ở **phép đo phía client + quy mô corpus**, KHÔNG
+> phải ở HNSW. Lần đo chính thức (AC-A.4/A.5) **phải** chạy trên corpus **≥ 10.000 dòng** (chuỗi T+3).
+
+#### 4.2.1 Chụp EXPLAIN của shape THẬT (có `JOIN knowledge_entries`)
+
+```bash
+npm run kb:vector:benchmark:explain
+```
+
+Lệnh **chỉ đọc** (mode cố định `PLAN`): không seed corpus, không ghi DB. Nó chụp
+`EXPLAIN (ANALYZE, BUFFERS)` của **đúng câu hỏi của runtime** (`KbVectorStore.annSearch` — có
+`JOIN knowledge_entries e ON e.id = v.entry_id`) và xuất artefact
+[`evidence/kb-vector-real-shape-explain.report.json`](evidence/kb-vector-real-shape-explain.report.json).
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy lệnh | `realShapeVerdict.hasJoin: true` — plan của shape thật (kèm `natural`: plan tự nhiên của planner) |
+| 2 | Đọc `realShapeVerdict.usesIndex` | `true` khi corpus ≥ 10.000 dòng (khi đó plan là `Index Scan using idx_kv_embedding_hnsw`) |
+| 3 | Đọc `corpus.searchable` | Số dòng searchable của corpus hiện tại — quyết định tính **diễn giải được** của tỉ lệ |
 
 ### 4.3 Quay lui (rollback) khi cần
 

@@ -14,7 +14,8 @@ import {
 import { summariseArm } from '../../../../src/modules/memory/vector/benchmark-protocol.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
 import { rebuildIndex, seedCorpus } from './benchmark-corpus.mjs';
-import { explainArm } from './benchmark-explain.mjs';
+import { measureClockResolutionMs, nowMs } from './benchmark-clock.mjs';
+import { captureExplainEvidence } from './benchmark-evidence.mjs';
 import { buildLimits, buildProvisional } from './benchmark-limits.mjs';
 import { measureInterleaved } from './benchmark-protocol.mjs';
 import {
@@ -56,6 +57,9 @@ export async function runBenchmark(conn, engine, options) {
     recall: {},
     explain: null,
     indexBuildMs: null,
+    // P-4a (G-4) — the measured resolution of the client clock, published
+    // next to the numbers (the reader must know the quantum of the timer).
+    clockResolutionMs: measureClockResolutionMs(),
   };
 
   artefact.gates = await measureGates(conn);
@@ -100,7 +104,6 @@ export async function runBenchmark(conn, engine, options) {
       latency: summariseArm(measured.annMedians),
     });
   }
-
   const chosen = points.find((p) => p.recall.mean >= 0.95 && p.recall.min >= 0.8) ?? points[0];
   const measured = measurements.get(chosen.efSearch);
   const exactStats = summariseArm(measured.exactMedians);
@@ -123,14 +126,21 @@ export async function runBenchmark(conn, engine, options) {
     mean: chosen.recall.mean,
   };
 
-  const verdict = publishVerdict(measured, chosen, overhead, { seed, resamples: bootstrapResamples });
-  Object.assign(artefact, verdict);
+  // P-5 / P-7 / P-6a — the plan of BOTH arms (the exact arm MUST show a Seq
+  // Scan) + the plan of EVERY swept `ef_search` (P-6a) + the EXPLAIN of the
+  // REAL production shape (the JOIN included — C-A.3-2).
+  // The capture happens BEFORE the verdict: the server-side ratio (P-8a) is
+  // a co-primary metric of the verdict ⇒ the verdict needs the evidence.
+  const evidence = await captureExplainEvidence(conn, { model, efSweep, chosenEf: chosen.efSearch });
+  artefact.explain = evidence.explain;
+  artefact.explainByEf = evidence.explainByEf;
 
-  // P-5 / P-7 — the plan of BOTH arms (the exact arm MUST show a Seq Scan).
-  artefact.explain = {
-    ann: await explainArm(conn, { arm: 'ann', model, efSearch: chosen.efSearch }),
-    exact: await explainArm(conn, { arm: 'exact', model }),
-  };
+  const verdict = publishVerdict(measured, chosen, overhead, {
+    seed,
+    resamples: bootstrapResamples,
+    server: { exactMs: evidence.exact.executionTimeMs, annMs: evidence.ann.executionTimeMs },
+  });
+  Object.assign(artefact, verdict);
 
   // P-1 … P-9 — the protocol declaration of the run.
   artefact.protocol = {
@@ -141,10 +151,13 @@ export async function runBenchmark(conn, engine, options) {
     p3_corpusStatistic: 'p95 over the per-query medians',
     p4_overhead: 'measured separately per arm shape (BEGIN + SET LOCAL + COMMIT)',
     p4_verdictMetric: 'ratio_net',
+    p4a_clientClock: `performance.now() (clockResolutionMs = ${artefact.clockResolutionMs})`,
     p5_serverSideCrossCheck: 'EXPLAIN (ANALYZE, FORMAT JSON) of both arms',
     p6_oneConnectionOneShape: true,
+    p6a_annPlanPinned: 'SET LOCAL enable_seqscan = off — the plan is published per swept ef_search (explainByEf[])',
     p7_exactArmForcesSeqScan: 'SET LOCAL enable_indexscan = off + enable_bitmapscan = off',
     p8_confidenceInterval: `bootstrap ${verdict.bootstrap95CI.resamples} resamples of the paired per-query medians`,
+    p8a_serverSideRatio: 'ratio_server = executionTimeMs(exact) / executionTimeMs(ann) — a CO-PRIMARY metric',
     p9_officialRun: 'after the re-embed (the pre-re-embed run is provisional at best)',
   };
 
@@ -167,12 +180,19 @@ export async function runBenchmark(conn, engine, options) {
     interim: artefact.interim === true,
     staleRows: artefact.staleRows,
   });
-  artefact.durationMs = Date.now() - startedAt;
+  artefact.durationMs = nowMs() - startedAt;
   artefact.realQuerySet = await measureRealQuerySet(conn, real, {
     model, repetitions, warmup, efSearch: chosen.efSearch,
   });
+  // G-3 — the corpus contract: `seededRows` (how many rows THIS run seeded)
+  // and `cleanedUp` (whether this run left a seeded residue behind). A PLAN
+  // run seeds nothing ⇒ nothing to clean ⇒ `cleanedUp: true`.
+  artefact.corpus.cleanedUp = true;
   if (mode === 'APPLY' && !keepSeed) {
     artefact.cleanup = await cleanupSeed(conn, runId);
+    artefact.corpus.cleanedUp = true;
+  } else if (mode === 'APPLY') {
+    artefact.corpus.cleanedUp = false;
   }
   return artefact;
 }

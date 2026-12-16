@@ -17,6 +17,10 @@ import {
   rawRatio,
   summariseArm,
 } from '../benchmark-protocol.js';
+import {
+  buildExplainByEf,
+  serverRatio,
+} from '../benchmark-explain-by-ef.js';
 
 describe('SA4E-467 the protocol helpers', () => {
   it('uses the floor(q * n) quantile convention (the repo convention)', () => {
@@ -73,6 +77,32 @@ describe('SA4E-467 P-4 — the raw and the net ratio', () => {
     expect(netP95(2, 4)).toBe(0.1);
     expect(netRatio(50, 10, 4, 2)).toBe(5.75);
     expect(rawRatio(50, 10)).toBe(5);
+  });
+});
+
+describe('SA4E-467 P-8a — the server-side ratio (the co-primary metric)', () => {
+  it('divides the server-side execution times of the two arms', () => {
+    expect(serverRatio(40, 5)).toBe(8);
+    expect(serverRatio(0.652, 0.082)).toBe(7.95);
+  });
+
+  it('publishes null (never 0) when a measurement is missing', () => {
+    expect(serverRatio(null, 5)).toBeNull();
+    expect(serverRatio(40, null)).toBeNull();
+    expect(serverRatio(0, 5)).toBeNull();
+    expect(serverRatio(40, 0)).toBeNull();
+  });
+
+  it('publishes one entry per swept ef_search with its server-side ratio (P-6a)', () => {
+    const entries = buildExplainByEf([
+      { efSearch: 40, plan: 'Index Scan', executionTimeMs: 10, usesIndex: true, usesSeqScan: false },
+      { efSearch: 100, plan: 'Index Scan', executionTimeMs: 5, usesIndex: true, usesSeqScan: false },
+    ], 40);
+    expect(entries).toHaveLength(2);
+    expect(entries[0].efSearch).toBe(40);
+    expect(entries[0].ratioServer).toBe(4);
+    expect(entries[1].ratioServer).toBe(8);
+    expect(entries[1].usesIndex).toBe(true);
   });
 });
 

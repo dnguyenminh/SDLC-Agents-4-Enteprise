@@ -21,6 +21,7 @@ import {
 } from './kb-vector-lib.mjs';
 import { explainAnn, measureAgreement } from './lib/verify/verify-checks.mjs';
 import { evaluateV7 } from './lib/verify/verify-explain.mjs';
+import { explainRealShape } from './lib/benchmark/benchmark-realshape.mjs';
 import { measureDrift, verifyReembed } from './lib/verify/verify-embedding.mjs';
 import {
   buildPopulationChecks,
@@ -97,6 +98,17 @@ async function runChecks(conn, engine) {
   checks.push(buildSampleAgreementCheck(sample.rows));
 
   const explain = await explainAnn(conn, ACTIVE_MODEL);
+  // G-7 / C-A.3-2 — the EXPLAIN of the REAL production query shape (the
+  // `JOIN knowledge_entries` included) is captured in the SAME run and
+  // published as `explain.realShape` — a single-table plan would NOT prove
+  // that the production query (which joins) can use the index. The PINNED
+  // capture (the measured condition, P-6a) and the NATURAL one (the
+  // planner's own choice) are both published.
+  const realShapePinned = await explainRealShape(conn, { model: ACTIVE_MODEL });
+  const realShapeNatural = await explainRealShape(conn, {
+    model: ACTIVE_MODEL, pinSequentialScan: false,
+  });
+  const realShape = { ...realShapePinned, natural: realShapeNatural };
   // V-7 (TDD §4.8.3): the ANN plan on the ≥10k corpus must use the HNSW
   // index. On a smaller corpus the planner legitimately prefers a sequential
   // scan ⇒ the ≥10k proof of the benchmark decides.
@@ -106,7 +118,12 @@ async function runChecks(conn, engine) {
   const reembed = await verifyReembed(conn, {
     model: ACTIVE_MODEL, cacheDir: CACHE_DIR, sampleSize: REEMBED_SAMPLE,
   });
-  add('V-6', `re-embed check over ${reembed.sampled} ONNX rows (cosine >= 0.95)`, 'min >= 0.95',
+  // The description carries the distribution (the count below the threshold)
+  // so the report line explains itself: a text drift (a minority of the rows)
+  // is not a model mismatch (all of them) — V-10 measures the same thing over
+  // the whole population (REPORTING-ONLY, §4.6.1b).
+  add('V-6', `re-embed check over ${reembed.sampled} ONNX rows (cosine >= 0.95 for every row; `
+    + `${reembed.belowThreshold ?? 0} below the threshold)`, 'min >= 0.95',
     reembed.min, reembed.min >= 0.95);
 
   const drift = DRIFT_MEASURE
@@ -126,7 +143,7 @@ async function runChecks(conn, engine) {
     expectedTotal: EXPECTED_TOTAL,
     byteIdentity,
     agreement,
-    explain,
+    explain: { ...explain, realShape },
     explainVerdict: v7,
     reembed,
     drift,

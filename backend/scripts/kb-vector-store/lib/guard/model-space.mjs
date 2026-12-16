@@ -9,8 +9,23 @@
  * `backend/src/modules/memory/vector/model-space-guard.ts` (unit-tested
  * there); this module only wires it to the raw `pg` client of the scripts.
  */
-import { checkModelSpace } from '../../../../src/modules/memory/vector/model-space-guard.ts';
+import {
+  checkModelSpace,
+  readCorpusModels,
+} from '../../../../src/modules/memory/vector/model-space-guard.ts';
 import { RefusalError } from '../kb-vector-errors.mjs';
+
+/**
+ * The `pg` client as a `ModelSpaceReader`.
+ *
+ * The measurement lives in ONE place (the TypeScript module) — the scripts
+ * never re-implement the SQL ⇒ no drift between the CLI and the runtime.
+ */
+function asReader(client) {
+  return {
+    allAsync: async (sql) => (await client.query(sql)).rows,
+  };
+}
 
 /**
  * The distinct models of the SEARCHABLE corpus.
@@ -18,13 +33,8 @@ import { RefusalError } from '../kb-vector-errors.mjs';
  * Only the rows that carry an embedding count: the quarantined rows
  * (`needs_reindex = true`) hold `embedding = NULL` and live in no space.
  */
-export async function readCorpusModels(client) {
-  const res = await client.query(
-    `SELECT DISTINCT model FROM knowledge_vectors
-      WHERE embedding IS NOT NULL AND needs_reindex = FALSE AND model IS NOT NULL
-      ORDER BY model`,
-  );
-  return res.rows.map((r) => r.model).filter(Boolean);
+export async function readCorpusModelsOf(client) {
+  return readCorpusModels(asReader(client));
 }
 
 /**
@@ -34,7 +44,7 @@ export async function readCorpusModels(client) {
  * + the corpus models are logged (the evidence of the refusal).
  */
 export async function assertModelSpace(client, activeModel, logger) {
-  const corpusModels = await readCorpusModels(client);
+  const corpusModels = await readCorpusModelsOf(client);
   const guard = checkModelSpace({ corpusModels, activeModel });
   if (!guard.ok) {
     logger?.error(

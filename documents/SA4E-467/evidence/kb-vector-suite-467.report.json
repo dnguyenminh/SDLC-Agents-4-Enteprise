@@ -1,12 +1,12 @@
 {
   "gate": "SA4E-467 no-silent-skip (U-20 / TDD §16)",
-  "measuredAt": "2026-12-16T19:26:45.103Z",
-  "suites": 19,
+  "measuredAt": "2026-12-16T23:35:34.612Z",
+  "suites": 21,
   "skippedTests": 0,
-  "executedTests": 158,
-  "passedTests": 158,
+  "executedTests": 182,
+  "passedTests": 182,
   "failedTests": 0,
-  "totalTests": 158,
+  "totalTests": 182,
   "files": [
     {
       "file": "backend/tests/integration/sa4e-467-kb-vector-auth.it.test.ts",
@@ -38,14 +38,14 @@
     },
     {
       "file": "backend/src/modules/memory/vector/__tests__/ann-plan-evidence.test.ts",
-      "passed": 6,
+      "passed": 8,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []
     },
     {
       "file": "backend/src/modules/memory/vector/__tests__/benchmark-protocol.test.ts",
-      "passed": 10,
+      "passed": 13,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []
@@ -79,6 +79,13 @@
       "skippedTests": []
     },
     {
+      "file": "backend/src/modules/memory/vector/__tests__/kb-vector-model-space-paths.it.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
       "file": "backend/src/modules/memory/vector/__tests__/kb-vector-write-guards.it.test.ts",
       "passed": 6,
       "failed": 0,
@@ -87,7 +94,7 @@
     },
     {
       "file": "backend/src/modules/memory/vector/__tests__/migration-008.test.ts",
-      "passed": 15,
+      "passed": 17,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []
@@ -136,7 +143,14 @@
     },
     {
       "file": "backend/src/modules/memory/vector/__tests__/vector-writer.test.ts",
-      "passed": 7,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-sampling.test.ts",
+      "passed": 8,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []

@@ -1,0 +1,21 @@
+
+=== database ===
+[{"db":"sa4e_db","pg":"PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit"}]
+
+=== knowledge_vectors rows ===
+[{"c":0}]
+
+=== knowledge_vectors columns ===
+[{"column_name":"created_at","data_type":"timestamp without time zone"},{"column_name":"dimensions","data_type":"integer"},{"column_name":"entry_id","data_type":"integer"},{"column_name":"id","data_type":"integer"},{"column_name":"model","data_type":"text"},{"column_name":"vector","data_type":"bytea"}]
+
+=== knowledge_vectors indexes ===
+[{"indexname":"idx_kv_entry","indexdef":"CREATE INDEX idx_kv_entry ON public.knowledge_vectors USING btree (entry_id)"},{"indexname":"knowledge_vectors_pkey","indexdef":"CREATE UNIQUE INDEX knowledge_vectors_pkey ON public.knowledge_vectors USING btree (id)"}]
+
+=== pending_tasks columns count ===
+[{"c":17}]
+
+=== pending_tasks statuses ===
+[{"status":"COMPLETED","c":85532},{"status":"FAILED","c":15372},{"status":"PENDING","c":7361},{"status":"PROCESSING","c":1}]
+
+=== dead_lettered_at not null ===
+[{"c":0}]

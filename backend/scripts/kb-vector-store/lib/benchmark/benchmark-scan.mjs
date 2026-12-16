@@ -7,30 +7,35 @@
  * WITH and WITHOUT the fixed per-transaction overhead.
  */
 import { summariseLatency } from '../../../../src/modules/memory/vector/benchmark-recall.ts';
+import { nowMs } from './benchmark-clock.mjs';
 
 /**
  * The FIXED transaction overhead — an EMPTY transaction, measured per shape.
  *
  * The exact scan opens a transaction with two `SET LOCAL` statements, the ANN
- * scan with one ⇒ each shape gets its own overhead. The overhead is reported
- * ALONGSIDE the raw p95 (never instead of it).
+ * scan with two (`hnsw.ef_search` + the P-6a pin `enable_seqscan = off`) ⇒
+ * each shape gets its own overhead. The overhead is reported ALONGSIDE the
+ * raw p95 (never instead of it).
+ *
+ * P-4a (G-4) — the timer is sub-millisecond (`performance.now()`).
  */
 export async function measureOverhead(conn, iterations, efSearch) {
   const annShape = [];
   const exactShape = [];
   for (let i = 0; i < iterations; i += 1) {
-    let startedMs = Date.now();
+    let startedMs = nowMs();
     await conn.client.query('BEGIN');
     await conn.client.query(`SET LOCAL hnsw.ef_search = ${efSearch}`);
+    await conn.client.query('SET LOCAL enable_seqscan = off');
     await conn.client.query('COMMIT');
-    annShape.push(Date.now() - startedMs);
+    annShape.push(nowMs() - startedMs);
 
-    startedMs = Date.now();
+    startedMs = nowMs();
     await conn.client.query('BEGIN');
     await conn.client.query('SET LOCAL enable_indexscan = off');
     await conn.client.query('SET LOCAL enable_bitmapscan = off');
     await conn.client.query('COMMIT');
-    exactShape.push(Date.now() - startedMs);
+    exactShape.push(nowMs() - startedMs);
   }
   const ann = summariseLatency(annShape);
   const exact = summariseLatency(exactShape);

@@ -67,7 +67,9 @@ try {
 printHeader(argv, env, mode);
 if (refusal) refuse(refusal);
 
-const started = Date.now();
+// P-4a (G-4) — the harness clock is sub-millisecond (`performance.now()`),
+// never `Date.now()` (a 1 ms quantum would land directly on the p95 ratio).
+const started = performance.now();
 let conn = null;
 let lockTaken = false;
 try {

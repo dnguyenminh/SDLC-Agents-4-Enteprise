@@ -20,7 +20,11 @@ const logger = pino({ level: 'silent' });
 const MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
 
 /** A fake adapter that records the statements it receives. */
-function fakeAdapter(options: { engine?: 'sqlite' | 'postgresql'; hasEmbedding?: boolean } = {}) {
+function fakeAdapter(options: {
+  engine?: 'sqlite' | 'postgresql';
+  hasEmbedding?: boolean;
+  corpusModels?: string[];
+} = {}) {
   const executed: Array<{ sql: string; params: unknown[] }> = [];
   const adapter = {
     getEngine: () => options.engine ?? 'postgresql',
@@ -33,7 +37,8 @@ function fakeAdapter(options: { engine?: 'sqlite' | 'postgresql'; hasEmbedding?:
       if (sql.includes('information_schema.columns')) {
         return options.hasEmbedding === false ? [] : [{ column_name: 'embedding' }];
       }
-      return [];
+      // The model-space guard reads the distinct models of the searchable corpus.
+      return (options.corpusModels ?? []).map((model) => ({ model }));
     }),
     execAsync: vi.fn(async () => undefined),
     transactionAsync: vi.fn(async (fn: () => Promise<unknown>) => fn()),
@@ -73,6 +78,22 @@ describe('SA4E-467 deriveLiveProvenance', () => {
     });
     expect(provenance.needsReindex).toBe(true);
     expect(provenance.dimensions).toBe(3);
+  });
+
+  it('W-4 — quarantines EVERY model other than the active one (not only the hash)', () => {
+    const provenance = deriveLiveProvenance({
+      entryId: 1, vector: onnxVector(), modelId: 'other/model-v1', text: 'a b',
+    }, MODEL);
+    expect(provenance.needsReindex).toBe(true);
+    expect(provenance.backendKind).toBe('onnx');
+    expect(provenance.model).toBe('other/model-v1');
+  });
+
+  it('W-4 — keeps a vector of the active model comparable', () => {
+    const provenance = deriveLiveProvenance({
+      entryId: 1, vector: onnxVector(), modelId: MODEL, text: 'a b',
+    }, MODEL);
+    expect(provenance.needsReindex).toBe(false);
   });
 });
 
@@ -117,5 +138,23 @@ describe('SA4E-467 persistLiveEmbedding', () => {
       entryId: 7, vector: onnxVector(), modelId: MODEL, text: 'summary content',
     });
     expect(executed[0].sql).toContain('ON CONFLICT(entry_id) DO UPDATE');
+  });
+
+  it('G-2 (c) — refuses a model that differs from the corpus (ZERO write)', async () => {
+    const { adapter, executed } = fakeAdapter({ corpusModels: ['other/model-v1'] });
+    resetEmbeddingColumnProbe(adapter);
+    await expect(persistLiveEmbedding(adapter, logger, {
+      entryId: 7, vector: onnxVector(), modelId: MODEL, text: 'summary content',
+    })).rejects.toMatchObject({ code: 'KB_VECTOR_MODEL_MISMATCH' });
+    expect(executed).toHaveLength(0);
+  });
+
+  it('G-2 (c) — writes when the corpus holds the same model', async () => {
+    const { adapter, executed } = fakeAdapter({ corpusModels: [MODEL] });
+    resetEmbeddingColumnProbe(adapter);
+    await persistLiveEmbedding(adapter, logger, {
+      entryId: 7, vector: onnxVector(), modelId: MODEL, text: 'summary content',
+    });
+    expect(executed).toHaveLength(1);
   });
 });

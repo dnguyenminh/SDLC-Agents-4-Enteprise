@@ -60,11 +60,25 @@ describe('SA4E-467 the 008 version helpers', () => {
 });
 
 describe('SA4E-467 the 008 version gate', () => {
-  it('aborts with KB_VECTOR_NO_PGVECTOR and ZERO writes when the extension is missing', async () => {
+  it('G-6 — aborts with KB_VECTOR_EXTENSION_MISSING and ZERO writes when the extension is missing', async () => {
     const { adapter, executed } = fakeAdapter({ extversion: undefined });
     await expect(migrate008KbVectorAnn(adapter, { createExtensionIfMissing: false }))
-      .rejects.toMatchObject({ code: PGVECTOR_ERRORS.NO_PGVECTOR });
+      .rejects.toMatchObject({ code: PGVECTOR_ERRORS.EXTENSION_MISSING });
     expect(executed).toHaveLength(0);
+  });
+
+  it('G-6 — the DEFAULT (startup ensure) never creates the extension', async () => {
+    const { adapter, executed } = fakeAdapter({ extversion: undefined });
+    await expect(migrate008KbVectorAnn(adapter))
+      .rejects.toMatchObject({ code: PGVECTOR_ERRORS.EXTENSION_MISSING });
+    expect(executed.join('\n')).not.toContain('CREATE EXTENSION');
+  });
+
+  it('G-6 — the explicit creation path keeps KB_VECTOR_NO_PGVECTOR', async () => {
+    const { adapter, executed } = fakeAdapter({ extversion: undefined });
+    await expect(migrate008KbVectorAnn(adapter, { createExtensionIfMissing: true }))
+      .rejects.toMatchObject({ code: PGVECTOR_ERRORS.NO_PGVECTOR });
+    expect(executed.join('\n')).toContain('CREATE EXTENSION');
   });
 
   it('aborts with KB_VECTOR_PGVECTOR_TOO_OLD and ZERO writes below 0.5.0', async () => {

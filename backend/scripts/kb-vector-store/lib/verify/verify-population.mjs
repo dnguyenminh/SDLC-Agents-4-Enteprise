@@ -4,7 +4,7 @@
  * SA4E-467 (TDD §4.8.3, N5). The checks that can be answered by SQL run as
  * SQL over the WHOLE population — never over a sample.
  */
-import { measureAgreement } from './verify-checks.mjs';
+import { compareRepresentations, measureAgreement } from './verify-checks.mjs';
 
 /** One check entry of the report. */
 function check(id, description, expected, actual, passed) {
@@ -36,15 +36,51 @@ export async function readPopulationCounts(conn) {
  * different rankings for the same query (a silent, total recall failure of
  * the fallback). A sample cannot see a systematic drift ⇒ the gate is the
  * whole population.
+ *
+ * pgvector 0.8.2 has NO `vector::bytea` cast (the cast list is `vector` →
+ * `real[]` / `halfvec` / `sparsevec` only) ⇒ the comparison runs over the
+ * FLOAT VALUES: the exact float32 of the legacy bytea against the float32 of
+ * the pgvector literal (the pgvector text output is the shortest round-trip
+ * form of a float32 ⇒ an untouched row has a max difference of exactly `0`).
  */
 export async function measureByteIdentity(conn) {
-  const res = await conn.client.query(
-    `SELECT COUNT(*)::int AS divergent
-       FROM knowledge_vectors
-      WHERE embedding IS NOT NULL AND embedding::bytea <> vector`);
-  const total = await conn.client.query(
+  const counts = await conn.client.query(
     'SELECT COUNT(*)::int AS c FROM knowledge_vectors WHERE embedding IS NOT NULL');
-  return { divergent: res.rows[0].divergent, population: total.rows[0].c };
+  const population = counts.rows[0].c;
+  const batchSize = 500;
+  let divergent = 0;
+  let compared = 0;
+  let maxDiff = 0;
+  const reasons = [];
+
+  for (let offset = 0; offset < population; offset += batchSize) {
+    const rows = await conn.client.query(
+      `SELECT entry_id, vector, embedding::text AS embedding
+         FROM knowledge_vectors
+        WHERE embedding IS NOT NULL
+        ORDER BY entry_id
+        LIMIT $1 OFFSET $2`,
+      [batchSize, offset]);
+    for (const row of rows.rows) {
+      const verdict = compareRepresentations(row);
+      compared += 1;
+      if (!verdict.identical) {
+        divergent += 1;
+        if (verdict.reason) reasons.push(`entry ${row.entry_id}: ${verdict.reason}`);
+      } else if (verdict.maxDiff !== null && verdict.maxDiff > maxDiff) {
+        maxDiff = verdict.maxDiff;
+      }
+    }
+  }
+
+  return {
+    divergent,
+    population,
+    compared,
+    maxDiff,
+    method: 'exact float32 comparison of the legacy bytea and the pgvector literal (no vector::bytea cast in pgvector 0.8.2)',
+    reasons: reasons.slice(0, 10),
+  };
 }
 
 /**

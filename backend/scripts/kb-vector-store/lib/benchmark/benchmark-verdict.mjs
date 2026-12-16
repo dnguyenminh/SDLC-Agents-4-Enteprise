@@ -15,6 +15,7 @@ import {
   rawRatio,
   summariseArm,
 } from '../../../../src/modules/memory/vector/benchmark-protocol.ts';
+import { serverRatio } from '../../../../src/modules/memory/vector/benchmark-explain-by-ef.ts';
 
 /** The AC-A.4 threshold of the net ratio. */
 export const RATIO_NET_THRESHOLD = 5;
@@ -23,9 +24,11 @@ export const RATIO_NET_THRESHOLD = 5;
  * Publish the latency block, the ratios, the CI and the verdict.
  *
  * `measured` is the interleaved measurement of the CHOSEN `ef_search`.
+ * `server` is the P-8a server-side evidence of the chosen point
+ * (`{ exactMs, annMs }` — the `Execution Time` of both arms).
  */
 export function publishVerdict(measured, chosen, overhead, options) {
-  const { seed, resamples } = options;
+  const { seed, resamples, server } = options;
   const exactStats = summariseArm(measured.exactMedians);
   const annStats = summariseArm(measured.annMedians);
 
@@ -64,12 +67,26 @@ export function publishVerdict(measured, chosen, overhead, options) {
     annOverheadMs: overhead.annShape.p95Ms,
   });
 
+  // P-8a (G-4) — the SERVER-SIDE ratio is a CO-PRIMARY metric: it is
+  // published NEXT TO the client-side ratio, never instead of it. The
+  // client-side ratio is the AC's wording (the observable latency, round trip
+  // + transaction overhead included); the server-side ratio is the ground
+  // truth of the index (the query cost alone).
+  const ratioServer = serverRatio(server?.exactMs ?? null, server?.annMs ?? null);
+
   return {
     latency,
     p95_raw: p95Raw,
     p95_net: p95Net,
     ratio_raw: rawRatio(p95Raw.exact, p95Raw.ann),
     ratio_net: ratioNet,
+    ratio_server: ratioServer,
+    server: {
+      exactExecutionTimeMs: server?.exactMs ?? null,
+      annExecutionTimeMs: server?.annMs ?? null,
+      ratioServer,
+      coPrimary: true,
+    },
     bootstrap95CI,
     verdict: {
       metric: 'ratio_net',
@@ -78,6 +95,10 @@ export function publishVerdict(measured, chosen, overhead, options) {
       passed: ratioNet >= RATIO_NET_THRESHOLD,
       ciLowerBound: bootstrap95CI.lower,
       weakResult: bootstrap95CI.lower < RATIO_NET_THRESHOLD,
+      // The co-primary server-side verdict — read NEXT TO the client-side one.
+      ratioServer,
+      serverPassed: ratioServer === null ? null : ratioServer >= RATIO_NET_THRESHOLD,
+      serverIsCoPrimary: true,
     },
   };
 }

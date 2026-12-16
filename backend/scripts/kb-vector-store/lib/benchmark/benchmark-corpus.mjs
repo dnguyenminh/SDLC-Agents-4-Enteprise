@@ -9,6 +9,7 @@ import { toPgVectorLiteral } from '../../../../src/modules/memory/vector/bytea-t
 import { buildEmbeddingText } from '../../../../src/modules/memory/vector/provenance.ts';
 import { mulberry32 } from '../../../../src/modules/memory/vector/benchmark-protocol.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
+import { nowMs } from './benchmark-clock.mjs';
 
 /** The vocabulary of the synthetic corpus (realistic engineering text). */
 const VOCAB = [
@@ -90,14 +91,14 @@ export async function seedCorpus(conn, options) {
 
 /** Rebuild the HNSW index and measure the build time (APPLY only). */
 export async function rebuildIndex(conn) {
-  const startedMs = Date.now();
+  const startedMs = nowMs();
   await conn.client.query('DROP INDEX IF EXISTS idx_kv_embedding_hnsw');
   await conn.client.query(
     `CREATE INDEX idx_kv_embedding_hnsw
        ON knowledge_vectors USING hnsw (embedding vector_cosine_ops)
        WITH (m = 16, ef_construction = 64)`);
   await conn.client.query('ANALYZE knowledge_vectors');
-  return Date.now() - startedMs;
+  return nowMs() - startedMs;
 }
 
 /** B-4 — the held-out query vectors (REAL ONNX) live in `benchmark-queriesets.mjs`. */

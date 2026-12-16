@@ -22,13 +22,19 @@ string, and the authority is always the environment (`KB_VECTOR_*`).
 | `npm run kb:vector:drain:plan` / `:apply` | Drains the `VECTOR_EMBEDDING` task queue | PLAN / APPLY | apply only |
 | `npm run kb:vector:rollback:plan` / `:apply` | Drops the ANN + provenance DDL | PLAN / APPLY | apply only |
 | `npm run kb:vector:benchmark:plan` / `:apply` | The recall@10 / p95 benchmark | PLAN / APPLY | apply only (seeds 12,000 rows) |
+| `npm run kb:vector:benchmark:explain` | Captures the EXPLAIN of the **real** production query shape (the `JOIN knowledge_entries` included) — the T+3-7 artefact | PLAN (fixed) | no |
 
 The non-suffixed aliases (`kb:vector:migrate`, `kb:vector:drain`,
 `kb:vector:rollback`, `kb:vector:benchmark`) default to **PLAN**.
 
-`verify`, `verify:drift` and `benchmark:plan` are **read-only**: their mode is
-FIXED to PLAN. Setting `KB_VECTOR_MODE=apply` on them exits `2` with
-`KB_VECTOR_MODE_CONFLICT`.
+`verify`, `verify:drift`, `benchmark:plan` and `benchmark:explain` are
+**read-only**: their mode is FIXED to PLAN. Setting `KB_VECTOR_MODE=apply` on
+them exits `2` with `KB_VECTOR_MODE_CONFLICT`.
+
+> **The CLI contract K1** — the flag of a command lives **INSIDE** its alias
+> (never `npm run x -- --flag`: npm ≥ 11.12.0 swallows the flag after one
+> `--`). `benchmark:explain` therefore has its own alias instead of a flag on
+> `benchmark:plan`.
 
 ### 1.1 The folder layout
 
@@ -65,11 +71,11 @@ The PURE parts (the recall statistics, the ANN plan verdict) live in
 | `KB_VECTOR_ALLOW_WRITE` | `1` enables the write path | `0` |
 | `KB_VECTOR_ALLOW_PROD` | `1` allows a run against `sa4e_db` | `0` |
 | `KB_VECTOR_BACKUP_VERIFIED` | `1` asserts that a verified backup exists | `0` |
-| `KB_VECTOR_LIMIT` | The maximum number of rows processed (the drain: 244) | unlimited (the drain: 244) |
-| `KB_VECTOR_BATCH_SIZE` | The batch size of the writes (the migrate: 500, the drain: 50) | 100 (the migrate: 500, the drain: 50) |
-| `KB_VECTOR_CONCURRENCY` | The ONNX inference concurrency | 16 (the drain: 2) |
-| `KB_VECTOR_SAMPLE` | The sample size of the verification | 200 |
-| `KB_VECTOR_REEMBED_SAMPLE` | The number of quarantined rows to re-embed | 50 |
+| `KB_VECTOR_LIMIT` | The maximum number of rows processed | `0` = unlimited (the migrate) · `244` (the drain) |
+| `KB_VECTOR_BATCH_SIZE` | The batch size of the writes | `500` (the migrate) · `50` (the drain) |
+| `KB_VECTOR_CONCURRENCY` | The ONNX inference concurrency | `16` (the migrate) · `2` (the drain) |
+| `KB_VECTOR_SAMPLE` | The sample size of the verification (V-2 … V-4) | `200` |
+| `KB_VECTOR_REEMBED_SAMPLE` | The number of quarantined rows to re-embed (V-6 — the **stratified** sample) | `50` |
 | `KB_VECTOR_EXPECTED_TOTAL` | The expected row count of V-1 (the assertion is `count === expectedTotal`, never `> 0`) | 2591 |
 | `KB_VECTOR_DRIFT_MEASURE` | `1` enables the drift measurement | `0` |
 | `KB_VECTOR_DRIFT_LIMIT` | The population of the drift measurement (0 = all) | 0 |
@@ -88,6 +94,21 @@ The PURE parts (the recall statistics, the ANN plan verdict) live in
 | `KB_VECTOR_MIN_PG_MAJOR` | The minimum PostgreSQL major version — it may only **LOWER** the gate (12) | 12 |
 | `KB_VECTOR_MIN_PGVECTOR` | The minimum pgvector version — it may only **LOWER** the gate (0.5.0) | 0.5.0 |
 | `KB_VECTOR_EVIDENCE_DIR` | The directory of the artefacts (relative to the repo root) | `documents/SA4E-467/evidence` |
+
+### 2.1 The connection-level variables (TDD §12.1)
+
+The `KB_VECTOR_*` variables configure the 467 layer; the connection itself is
+resolved by §7 of this runbook from the environment:
+
+| Variable | Meaning | Default |
+|----------|---------|---------|
+| `DATABASE_URL` / `DATABASE_URL_FILE` | The PostgreSQL connection (the container secret) | the prod Docker secret |
+| `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` | The standard libpq variables — inherited from `DATABASE_URL` | the `database.json` credential store |
+| `CODE_INTEL_PORT` | The backend HTTP port (the health endpoint of the runtime) | `48721` |
+
+The DevOps UAT layer has its own signals (`DB_UAT_APPLY=1` · `DB_UAT_DOWN=1` ·
+`DB_UAT_TARGET` · `DB_UAT_SOURCE`) — they belong to `db:uat:*`, not to the
+`kb:vector:*` layer.
 
 `KB_VECTOR_MARK_STALE=1` **and** `KB_VECTOR_REQUEUE_STALE=1` together are a
 mutual exclusion ⇒ exit `2` with `KB_VECTOR_MODE_CONFLICT` and ZERO writes.
@@ -122,23 +143,24 @@ argv: [...] · env: KB_VECTOR_MODE=plan KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTO
 
 ## 5. The refusal codes
 
-| Code | Meaning |
-|------|---------|
-| `KB_VECTOR_MODE_CONFLICT` | Two mode signals disagree (or a read-only command got `apply`) |
-| `KB_VECTOR_WRITE_NOT_ALLOWED` | `KB_VECTOR_ALLOW_WRITE` is not `1` |
-| `KB_VECTOR_BACKUP_NOT_VERIFIED` | `KB_VECTOR_BACKUP_VERIFIED` is not `1` |
-| `KB_VECTOR_PROD_NOT_ALLOWED` | The measured database is prod and `KB_VECTOR_ALLOW_PROD` is not `1` |
-| `KB_VECTOR_TARGET_NOT_ALLOWED` | The measured database is not in the allow-list |
-| `KB_VECTOR_TARGET_MISMATCH` | The measured database differs from the declared target |
-| `KB_VECTOR_NO_PGVECTOR` | The `vector` extension is missing (zero writes) |
-| `KB_VECTOR_PGVECTOR_TOO_OLD` | pgvector < 0.5.0 (zero writes) |
-| `KB_VECTOR_UNSUPPORTED_PG_VERSION` | PostgreSQL < 12 (zero writes) |
-| `KB_VECTOR_MIGRATION_ALREADY_RUNNING` | Another run holds the advisory lock |
-| `KB_VECTOR_NO_DATABASE_URL` | The connection could not be opened |
-| `KB_VECTOR_MODEL_MISMATCH` | The searchable corpus lives in another vector space (RE-A-2) — ZERO writes |
-| `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` | `pending_tasks.content_hash` is missing (SA4E-468 migration 009 must land first) — ZERO writes |
-| `KB_VECTOR_BENCH_STALE_CORPUS` | The benchmark corpus still holds stale rows (G-1 fails) — ZERO writes |
-| `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` | The rollback found live (`live_onnx`) rows — ZERO writes unless `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` |
+| Code | Meaning | Layer |
+|------|---------|-------|
+| `KB_VECTOR_MODE_CONFLICT` | Two mode signals disagree (or a read-only command got `apply`) | the CLI |
+| `KB_VECTOR_WRITE_NOT_ALLOWED` | `KB_VECTOR_ALLOW_WRITE` is not `1` | the CLI |
+| `KB_VECTOR_BACKUP_NOT_VERIFIED` | `KB_VECTOR_BACKUP_VERIFIED` is not `1` | the CLI |
+| `KB_VECTOR_PROD_NOT_ALLOWED` | The measured database is prod and `KB_VECTOR_ALLOW_PROD` is not `1` | the CLI |
+| `KB_VECTOR_WRONG_DATABASE` | The measured database is not in the allow-list, or it differs from the declared target | the CLI |
+| `KB_VECTOR_NO_PGVECTOR` | The `vector` extension is missing (zero writes) | the **script** pre-flight |
+| `KB_VECTOR_EXTENSION_MISSING` | The `vector` extension is missing — the **startup-ensure** NEVER creates it (a DBA action) | the startup-ensure |
+| `KB_VECTOR_PGVECTOR_TOO_OLD` | pgvector < 0.5.0 (zero writes) | the pre-flight |
+| `KB_VECTOR_UNSUPPORTED_PG_VERSION` | PostgreSQL < 12 (zero writes) | the pre-flight |
+| `KB_VECTOR_MIGRATION_ALREADY_RUNNING` | Another run holds the advisory lock | the CLI |
+| `KB_VECTOR_NO_DATABASE_URL` | The connection could not be opened | the pre-flight |
+| `KB_VECTOR_MODEL_MISMATCH` | The searchable corpus lives in another vector space (RE-A-2) — ZERO writes | the guard (the three write paths) |
+| `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` | `pending_tasks.content_hash` is missing (SA4E-468 migration 009 must land first) — ZERO writes | the migration |
+| `KB_VECTOR_BENCH_STALE_CORPUS` | The benchmark corpus still holds stale rows (G-1 fails) — ZERO writes | the benchmark |
+| `KB_VECTOR_V7_PROOF_INVALID` | The ≥10k benchmark artefact is **not an admissible V-7 proof** (a legacy `explain` schema, `gates.passed !== true`, `provisional === true` or `staleRows !== 0`) — the artefact is **engineering data only** | the V-7 reader |
+| `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` | The rollback found live (`live_onnx`) rows — ZERO writes unless `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` | the rollback |
 
 ---
 
@@ -161,8 +183,8 @@ npm run kb:vector:migrate:apply
 # 4. The verification — V-1 … V-10.
 npm run kb:vector:verify
 
-# 5. The limited re-embed proof (the ONNX backend, a bounded sample).
-$env:KB_VECTOR_REEMBED_SAMPLE='20'
+# 5. The limited re-embed proof (the ONNX backend, a bounded stratified sample).
+$env:KB_VECTOR_REEMBED_SAMPLE='50'
 npm run kb:vector:verify:drift
 
 # 6. The benchmark (the recall@10 / p95 artefact).
@@ -235,6 +257,47 @@ seeded corpus). The verdict is published in `explainVerdict`:
 - no ≥10k proof yet → the check is NOT APPLICABLE (it never fails on a small
   corpus).
 
+> **The plan depends on the table shape, not only on the index.** Below 10,000
+> rows the planner legitimately prefers a sequential scan (the whole table fits
+> in the cache and the top-N sort is cheaper) ⇒ **the ratio measured on a
+> sub-10k corpus is NOT interpretable** — it compares "a cached sequential
+> scan" with "an index scan", not "exact" with "ANN". The sub-10k numbers are
+> engineering data only; the interpretable measurement is the ≥10k corpus
+> (the T+3 chain of §12.5).
+
+> **⛔ CORRECTED CONCLUSION (TDD v3.0 §0 D-4 / §9.3.1 G-5).** The reason is
+> **NOT** "the index is not used". Below ~10,000 rows the planner's choice
+> depends on the **SHAPE of the query**: the benchmark's ANN arm chose
+> `Index Scan using idx_kv_embedding_hnsw` (`usesIndex: true`, server
+> `Execution Time 0,652 ms`) while the same shape in `verify-vectors` chose a
+> `Seq Scan` ⇒ the plan is **unstable at that scale** and the exact arm of the
+> same shape may well be a `Seq Scan` ⇒ **the client-side ratio on a sub-10k
+> corpus is NOT interpretable** (the protocol floor + the 1 ms quantisation of
+> `Date.now()` dominate it). The **server-side** ratio of that very run was
+> already **7,93×** (`5,173 / 0,652`) ⇒ the defect was in the **client-side
+> measurement + the corpus size**, NOT in HNSW. The official measurement MUST
+> run on a corpus of **≥ 10,000 rows** (§12.5 T+3).
+
+### 9.1.1 The admissibility of the ≥10k proof (G-3)
+
+The V-7 reader is STRICT — it reads the **M4** `explain` schema
+(`explain.ann.usesIndex` + `explain.exact.usesSeqScan`) and applies the
+**evidence-acceptance rule** (TDD §9.3.4):
+
+```
+gates.passed === true   AND   provisional === false   AND   staleRows === 0
+```
+
+An artefact that fails one of those conditions — or that carries the **legacy
+flat** `explain` (`{ "plan": "…", "usesIndex": true }`) — is **REJECTED** with
+`KB_VECTOR_V7_PROOF_INVALID` and published in `explainVerdict.proofRejection`.
+A rejected artefact is **engineering data only**: it can never sign V-7, and
+the reader never treats a missing field as `false`.
+
+⇒ The legacy `kb-vector-benchmark-apply.report.json` (a flat `explain`, a
+`gates.g1 = true` next to `staleRows = 581`) is **orienting only** — it has
+**no evidentiary value** for V-7, AC-A.4 or AC-A.5.
+
 ### 9.2 The benchmark guard G-1 (the stale corpus)
 
 The benchmark measures the RECALL of the ANN path — a recall measured on a
@@ -290,6 +353,11 @@ transaction (`BEGIN` + `SET LOCAL hnsw.ef_search` + the SELECT + `COMMIT`),
 so when the deadline fires the transaction is closed by the transaction
 wrapper and the connection returns to the pool in a clean state. The server
 finishes the statement on its own; the read path has already degraded.
+
+⇒ **The accepted limitation (F7):** the guard bounds the LATENCY observed by
+the CALLER, not the server-side work. `pg_cancel_backend` would need a second
+connection and a backend PID, and it would cancel work that may still be
+useful ⇒ the behaviour is **documented, not changed**.
 
 ---
 

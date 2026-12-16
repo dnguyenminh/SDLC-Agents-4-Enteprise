@@ -8,6 +8,12 @@
 import { buildEmbeddingText } from '../../../../src/modules/memory/vector/provenance.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
 import { cosine, parsePgVector } from './verify-checks.mjs';
+import {
+  buildDriftQuery,
+  buildReembedLadder,
+  REEMBED_COSINE_THRESHOLD,
+  summariseReembedScores,
+} from './verify-sampling.mjs';
 
 /** Load the REAL ONNX backend (cache-first, no network on a cache hit). */
 async function loadEmbedder(model, cacheDir) {
@@ -15,6 +21,9 @@ async function loadEmbedder(model, cacheDir) {
     modelId: model, cacheDir, loggerName: 'kb-vector-verify', assertOnnx: false,
   });
 }
+
+/** The cosine threshold of V-6 and of the V-10 drift metric. */
+export { REEMBED_COSINE_THRESHOLD };
 
 /**
  * V-6 — the re-embed verification over the ONNX group only.
@@ -24,6 +33,14 @@ async function loadEmbedder(model, cacheDir) {
  * technique as the §4.6.1b audit). A `first-N` sample takes the lowest ids
  * only ⇒ a biased slice of a corpus whose id order correlates with the
  * ingest history.
+ *
+ * The criterion of the TDD is `≥ 0.95` for EVERY sampled row. The report
+ * therefore publishes the whole distribution (the per-row cosine + the count
+ * below the threshold) and NOT only the min/p50: a reader must be able to
+ * tell a *model mismatch* (every row far below the threshold) from a *text
+ * drift* (a minority of the rows below it) — the two have the same min but a
+ * completely different meaning. The text drift is measured over the whole
+ * population by V-10 (REPORTING-ONLY, §4.6.1b).
  */
 export async function verifyReembed(conn, options) {
   const { model, cacheDir, sampleSize } = options;
@@ -34,11 +51,7 @@ export async function verifyReembed(conn, options) {
       ORDER BY v.entry_id`);
   const all = ids.rows.map((r) => Number(r.entry_id));
   if (all.length === 0) return { sampled: 0, min: null, p50: null, skipped: 'no ONNX rows' };
-  const ladder = [];
-  for (let i = 0; i < sampleSize; i += 1) {
-    const index = Math.floor((i * all.length) / sampleSize);
-    if (index < all.length && !ladder.includes(all[index])) ladder.push(all[index]);
-  }
+  const ladder = buildReembedLadder(all, sampleSize);
   const rows = await conn.client.query(
     `SELECT v.entry_id, v.embedding::text AS embedding, e.summary, e.content, e.type
        FROM knowledge_vectors v
@@ -49,19 +62,18 @@ export async function verifyReembed(conn, options) {
     [ladder]);
   if (rows.rowCount === 0) return { sampled: 0, min: null, p50: null, skipped: 'no ONNX rows' };
   const embedder = await loadEmbedder(model, cacheDir);
-  const scores = [];
+  const scored = [];
   for (const row of rows.rows) {
     const fresh = await embedder(buildEmbeddingText(row.summary, row.content));
     const stored = parsePgVector(row.embedding);
-    scores.push(cosine(stored, fresh));
+    scored.push({ entryId: Number(row.entry_id), cosine: cosine(stored, fresh) });
   }
-  scores.sort((a, b) => a - b);
+  const summary = summariseReembedScores(scored, REEMBED_COSINE_THRESHOLD);
   return {
-    sampled: scores.length,
+    ...summary,
     population: all.length,
     stratification: 'entry_id ladder — floor(i * N / sampleSize)',
-    min: Number(scores[0].toFixed(6)),
-    p50: Number(scores[Math.floor(scores.length / 2)].toFixed(6)),
+    criterion: 'every sampled row >= 0.95 (TDD §4.8.3 V-6)',
     model,
   };
 }
@@ -79,15 +91,8 @@ export const DRIFT_POPULATION_SOURCE = 'legacy_bytea_converted';
 
 export async function measureDrift(conn, options) {
   const { model, cacheDir, limit } = options;
-  const limitSql = limit > 0 ? ' LIMIT $1' : '';
-  const rows = await conn.client.query(
-    `SELECT v.entry_id, v.embedding::text AS embedding, e.summary, e.content
-       FROM knowledge_vectors v
-       JOIN knowledge_entries e ON e.id = v.entry_id
-      WHERE v.embedding IS NOT NULL AND v.needs_reindex = FALSE
-        AND v.provenance_source = $2
-      ORDER BY v.entry_id${limitSql}`,
-    limit > 0 ? [limit, DRIFT_POPULATION_SOURCE] : [DRIFT_POPULATION_SOURCE]);
+  const query = buildDriftQuery(limit, DRIFT_POPULATION_SOURCE);
+  const rows = await conn.client.query(query.sql, query.params);
   const embedder = await loadEmbedder(model, cacheDir);
   let drifted = 0;
   for (const row of rows.rows) {

@@ -7,17 +7,27 @@
  *   - the provenance columns (model / dimensions / content_hash / backend_kind /
  *     needs_reindex / provenance_source / provenance_confidence)
  *
- * Two rules are enforced here (TDD §4.6.2):
+ * Three rules are enforced here (TDD §4.6.2 / §4.6.5 G-2):
  *   1. a vector from the hash backend is NOT comparable with the ONNX space ⇒
  *      it is stored with `embedding = NULL` + `needs_reindex = true`;
  *   2. a dimension other than 384 is NOT storable in `vector(384)` ⇒ the same
- *      quarantine applies and the mismatch is logged (AC-A.7).
+ *      quarantine applies and the mismatch is logged (AC-A.7);
+ *   3. G-2 (c) — RE-A-2: the model of the write is compared with the DISTINCT
+ *      models of the SEARCHABLE corpus BEFORE the first write ⇒ a mismatch
+ *      means ZERO write (`KB_VECTOR_MODEL_MISMATCH` + `skipped.model_mismatch`
+ *      + a `warn` log). It is ABSOLUTELY forbidden to write a vector of a
+ *      second ONNX space into the same corpus (R-14, Critical).
  */
 
 import type { Logger } from 'pino';
 import type { DatabaseEngine } from '../../../database/adapters/DatabaseAdapter.js';
 import { EMBEDDING_DIMENSIONS, toPgVectorLiteral } from './bytea-to-vector.js';
-import { contentHash, HASH_BACKEND_MODEL } from './provenance.js';
+import { vectorRuntimeMetrics } from './ann-circuit-breaker.js';
+import {
+  guardLiveWrite,
+  KbVectorModelMismatchError,
+} from './model-space-guard.js';
+import { contentHash, DEFAULT_ACTIVE_MODEL, HASH_BACKEND_MODEL } from './provenance.js';
 import type { VectorBackendKind, VectorProvenanceConfidence, VectorProvenanceSource } from './models.js';
 
 /**
@@ -54,9 +64,12 @@ export async function hasPgVectorColumn(db: VectorSqlRunner): Promise<boolean> {
   if (db.getEngine() !== 'postgresql') return false;
   const cached = embeddingColumnProbe.get(db);
   if (cached) return cached;
+  // The probe is SCHEMA-scoped (`current_schema()`) — the search path of the
+  // connection may point at a test / staging schema whose table carries the
+  // column even when `public` does not (and the other way round).
   const probe = db.allAsync<{ column_name: string }>(
     `SELECT column_name FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'knowledge_vectors'
+      WHERE table_schema = current_schema() AND table_name = 'knowledge_vectors'
         AND column_name = 'embedding'`,
   ).then((rows) => rows.length > 0).catch(() => false);
   embeddingColumnProbe.set(db, probe);
@@ -80,11 +93,22 @@ export interface LiveProvenance {
   contentHash: string;
 }
 
-/** Derive the provenance of a live embedding write (TDD §4.6.3). */
-export function deriveLiveProvenance(write: LiveEmbeddingWrite): LiveProvenance {
+/**
+ * Derive the provenance of a live embedding write (TDD §4.6.3).
+ *
+ * G-2 (c) / W-4 (TDD v3.0): the quarantine is derived from EVERY model other
+ * than the ACTIVE model — not only from the hash backend. A different ONNX
+ * model id with the same 384 dimensions is NOT comparable with the corpus
+ * space ⇒ `needsReindex = true` ⇒ the write stores NO pgvector value.
+ */
+export function deriveLiveProvenance(
+  write: LiveEmbeddingWrite,
+  activeModel: string = DEFAULT_ACTIVE_MODEL,
+): LiveProvenance {
   const isHash = write.modelId === HASH_BACKEND_MODEL;
   const dimensions = write.vector.length;
-  const storable = !isHash && dimensions === EMBEDDING_DIMENSIONS;
+  const otherSpace = !isHash && write.modelId !== activeModel;
+  const storable = !isHash && !otherSpace && dimensions === EMBEDDING_DIMENSIONS;
   return {
     backendKind: isHash ? 'hash' : 'onnx',
     model: write.modelId,
@@ -102,13 +126,36 @@ export function deriveLiveProvenance(write: LiveEmbeddingWrite): LiveProvenance 
  * The UPSERT targets `(entry_id)` — the UNIQUE index `idx_kv_entry_uidx`
  * (TDD §4.3 step 4) is REQUIRED for `ON CONFLICT (entry_id)` to work on
  * PostgreSQL (the D-2 ordering constraint).
+ *
+ * G-2 (c) — the model-space guard runs BEFORE the first write. On a mismatch
+ * the writer writes NOTHING: it records `skipped.model_mismatch`, logs a
+ * `warn` and raises `KB_VECTOR_MODEL_MISMATCH`.
  */
 export async function persistLiveEmbedding(
   db: VectorSqlRunner,
   logger: Logger,
   write: LiveEmbeddingWrite,
 ): Promise<void> {
-  const provenance = deriveLiveProvenance(write);
+  const guard = await guardLiveWrite(db, write.modelId);
+  if (!guard.ok) {
+    vectorRuntimeMetrics.recordSkipped('model_mismatch');
+    logger.warn(
+      { entryId: write.entryId, model: write.modelId, corpusModels: guard.corpusModels,
+        code: guard.code, component: 'KbVectorWriter' },
+      'The embedding model does not match the searchable corpus — the write is refused (KB_VECTOR_MODEL_MISMATCH)',
+    );
+    throw new KbVectorModelMismatchError(guard.reason ?? 'the model does not match the corpus space', {
+      targetModel: write.modelId,
+      corpusModels: guard.corpusModels,
+    });
+  }
+
+  // The space this write joins: the guard has just verified that the model of
+  // the write IS the corpus space (or that the corpus is empty ⇒ the write
+  // establishes it). ⇒ the model rule of the provenance never fires here; the
+  // hash + dimension rules still do.
+  const spaceModel = guard.corpusModels[0] ?? write.modelId;
+  const provenance = deriveLiveProvenance(write, spaceModel);
   const buf = Buffer.from(new Float32Array(write.vector).buffer);
   const pgVector = provenance.needsReindex
     ? null

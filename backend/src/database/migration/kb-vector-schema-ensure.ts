@@ -19,12 +19,21 @@ import { migrate008KbVectorAnn } from '../../modules/memory/migrations/008-kb-ve
  * never created on an empty table and then filled row-by-row (a weaker graph
  * ⇒ a pessimistic recall).
  *
+ * G-6 (TDD v3.0): the startup ensure NEVER creates the `vector` extension
+ * (`createExtensionIfMissing: false`) — the installation of an extension is a
+ * DBA action, executed out-of-band. A target without pgvector therefore fails
+ * with `KB_VECTOR_EXTENSION_MISSING` (the code of the startup-ensure path);
+ * the script pre-flight keeps its own code, `KB_VECTOR_NO_PGVECTOR`.
+ *
  * A failure is logged with its machine-readable code but never aborts the
  * startup: the server still boots (the read path degrades to the exact scan).
  */
 export async function ensureKbVectorSchema(adapter: DatabaseAdapter, logger: Logger): Promise<void> {
   try {
-    const info = await migrate008KbVectorAnn(adapter, { buildAnnIndex: false });
+    const info = await migrate008KbVectorAnn(adapter, {
+      buildAnnIndex: false,
+      createExtensionIfMissing: false,
+    });
     logger.info(
       { pgvectorVersion: info.pgvectorVersion, database: info.database },
       '[pg-schema-ensure] KB vector store v2 (pgvector/HNSW) verified/created',

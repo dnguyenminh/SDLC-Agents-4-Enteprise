@@ -1,9 +1,13 @@
 /**
  * benchmark-explain.mjs — the server-side plan evidence of both arms.
  *
- * SA4E-467 (TDD §9.3, P-5 / P-7). The EXPLAIN of the EXACT arm must show a
- * real `Seq Scan` — without that proof the "exact" arm may silently use the
- * HNSW index and the comparison degenerates into "index vs index".
+ * SA4E-467 (TDD §9.3, P-5 / P-7 / P-6a). The EXPLAIN of the EXACT arm must
+ * show a real `Seq Scan` — without that proof the "exact" arm may silently
+ * use the HNSW index and the comparison degenerates into "index vs index".
+ *
+ * P-6a (G-4) — the ANN arm's plan is PINNED (`enable_seqscan = off`) exactly
+ * like the measured ANN queries ⇒ the published plan is the plan of the
+ * measurement, not the plan the planner would have chosen on its own.
  *
  * The `Execution Time` of the JSON plan is the server-side ground truth of
  * the query cost; the client-side timer measures the round trip.
@@ -38,6 +42,8 @@ export async function explainArm(conn, options) {
     await conn.client.query('SET LOCAL enable_bitmapscan = off');
   } else {
     await conn.client.query(`SET LOCAL hnsw.ef_search = ${efSearch}`);
+    // P-6a (G-4) — the SAME pin as the measured ANN queries.
+    await conn.client.query('SET LOCAL enable_seqscan = off');
   }
   const res = await conn.client.query(
     `EXPLAIN (ANALYZE, FORMAT JSON) ${BENCHMARK_QUERY}`,

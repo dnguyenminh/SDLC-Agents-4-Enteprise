@@ -1,10 +1,11 @@
 {
   "measured": true,
   "population": 2010,
+  "populationSource": "legacy_bytea_converted",
   "wholePopulation": true,
   "recipe": "summary_content_4000",
   "threshold": 0.95,
   "drifted": 839,
   "driftedRate": 0.4174,
-  "measuredAt": "2026-12-16T16:49:14.005Z"
+  "measuredAt": "2026-12-16T23:12:44.680Z"
 }

@@ -10,6 +10,7 @@ import {
   ANN_PLAN_CORPUS_THRESHOLD,
   evaluateAnnPlan,
   planUsesAnnIndex,
+  V7_PROOF_INVALID_CODE,
 } from '../ann-plan-evidence.js';
 
 const INDEX_PLAN = 'Limit -> Index Scan using idx_kv_embedding_hnsw on knowledge_vectors';
@@ -46,6 +47,7 @@ describe('SA4E-467 the V-7 plan evaluation', () => {
       file: 'kb-vector-benchmark-apply.report.json',
       corpusRows: 14_010,
       usesIndex: true,
+      usesSeqScan: true,
     };
     const verdict = evaluateAnnPlan(SEQ_PLAN, 2_010, proof);
     expect(verdict.passed).toBe(true);
@@ -58,7 +60,33 @@ describe('SA4E-467 the V-7 plan evaluation', () => {
       file: 'kb-vector-benchmark-apply.report.json',
       corpusRows: 14_010,
       usesIndex: false,
+      usesSeqScan: true,
     });
     expect(verdict.passed).toBe(false);
+  });
+
+  it('G-3 — fails when the exact arm of the proof was NOT a sequential scan', () => {
+    const verdict = evaluateAnnPlan(SEQ_PLAN, 2_010, {
+      file: 'kb-vector-benchmark-apply.report.json',
+      corpusRows: 14_010,
+      usesIndex: true,
+      usesSeqScan: false,
+    });
+    expect(verdict.passed).toBe(false);
+  });
+
+  it('G-3 — publishes the rejection of an inadmissible artefact (never a silent pass)', () => {
+    const rejection = {
+      code: V7_PROOF_INVALID_CODE,
+      file: 'kb-vector-benchmark-apply.report.json',
+      reason: 'staleRows !== 0 (measured 581)',
+      checks: ['staleRows !== 0 (measured 581)'],
+    };
+    const verdict = evaluateAnnPlan(SEQ_PLAN, 2_010, null, rejection);
+    expect(verdict.passed).toBe(true);
+    expect(verdict.benchmarkProof).toBeNull();
+    expect(verdict.proofRejection).toEqual(rejection);
+    expect(verdict.actual).toContain(V7_PROOF_INVALID_CODE);
+    expect(verdict.actual).toContain('REJECTED');
   });
 });

@@ -23,6 +23,16 @@ export const PGVECTOR_ERRORS = {
   NO_PGVECTOR: 'KB_VECTOR_NO_PGVECTOR',
   PGVECTOR_TOO_OLD: 'KB_VECTOR_PGVECTOR_TOO_OLD',
   UNSUPPORTED_PG_VERSION: 'KB_VECTOR_UNSUPPORTED_PG_VERSION',
+  /**
+   * G-6 (TDD v3.0) — the `vector` extension is MISSING and the caller did not
+   * ask for its creation.
+   *
+   * The startup ensure NEVER creates an extension (a DBA action, executed
+   * out-of-band) ⇒ a target without pgvector fails with THIS code.
+   * `KB_VECTOR_NO_PGVECTOR` stays the code of the SCRIPT pre-flight (the
+   * operator surface) — the two codes are deliberately distinct.
+   */
+  EXTENSION_MISSING: 'KB_VECTOR_EXTENSION_MISSING',
 } as const;
 
 /** A migration abort carrying a machine-readable code (TDD §5.5). */

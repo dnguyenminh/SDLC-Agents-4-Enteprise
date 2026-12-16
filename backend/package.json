@@ -57,6 +57,7 @@
     "kb:vector:benchmark": "tsx scripts/kb-vector-store/benchmark-ann.mjs",
     "kb:vector:benchmark:plan": "tsx scripts/kb-vector-store/benchmark-ann.mjs --dry-run",
     "kb:vector:benchmark:apply": "tsx scripts/kb-vector-store/benchmark-ann.mjs --apply",
+    "kb:vector:benchmark:explain": "tsx scripts/kb-vector-store/capture-real-shape.mjs",
     "kb:backlog:drain": "tsx scripts/kb-backlog/drain-backlog.mjs",
     "kb:backlog:drain:plan": "tsx scripts/kb-backlog/drain-backlog.mjs --dry-run",
     "kb:backlog:drain:apply": "tsx scripts/kb-backlog/drain-backlog.mjs --apply",

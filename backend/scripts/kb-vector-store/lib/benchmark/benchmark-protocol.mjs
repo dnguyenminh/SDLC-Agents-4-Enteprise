@@ -8,8 +8,14 @@
  *   - P-3 R = 5 repetitions per query per arm, the per-query statistic is the
  *     MEDIAN of the 5;
  *   - P-4 the fixed overhead is measured separately (`measureOverhead`);
+ *   - P-4a (G-4) the client timer is SUB-MILLISECOND (`performance.now()`,
+ *     never `Date.now()`);
  *   - P-6 the same connection, the same LIMIT, `SET LOCAL` inside the
- *     transaction.
+ *     transaction;
+ *   - P-6a (G-4) the ANN arm's plan is PINNED (`enable_seqscan = off`) ⇒ the
+ *     measured ANN arm is provably the HNSW path;
+ *   - P-7 the exact arm keeps the opposite pin (`enable_indexscan = off` +
+ *     `enable_bitmapscan = off`) ⇒ the two arms are pinned to opposite plans.
  *
  * The statistics live in
  * `backend/src/modules/memory/vector/benchmark-protocol.ts` (pure, unit
@@ -19,10 +25,11 @@ import {
   perQueryMedians,
   summariseArm,
 } from '../../../../src/modules/memory/vector/benchmark-protocol.ts';
+import { nowMs } from './benchmark-clock.mjs';
 
 /** One exact-scan query (the sequential plan is forced — P-7). */
 export async function runExactQuery(conn, query, model) {
-  const startedMs = Date.now();
+  const startedMs = nowMs();
   await conn.client.query('BEGIN');
   await conn.client.query('SET LOCAL enable_indexscan = off');
   await conn.client.query('SET LOCAL enable_bitmapscan = off');
@@ -35,14 +42,22 @@ export async function runExactQuery(conn, query, model) {
     [model, query.literal],
   );
   await conn.client.query('COMMIT');
-  return { latencyMs: Date.now() - startedMs, top10: res.rows.map((r) => Number(r.entry_id)) };
+  return { latencyMs: nowMs() - startedMs, top10: res.rows.map((r) => Number(r.entry_id)) };
 }
 
-/** One ANN query at the given `ef_search`. */
+/**
+ * One ANN query at the given `ef_search`.
+ *
+ * P-6a (G-4) — the plan is PINNED: `enable_seqscan = off` forbids the
+ * planner from falling back to a sequential scan ⇒ the measured ANN arm is
+ * provably the HNSW path (the plan of each swept `ef` is published in
+ * `explainByEf[]`).
+ */
 export async function runAnnQuery(conn, query, efSearch, model) {
-  const startedMs = Date.now();
+  const startedMs = nowMs();
   await conn.client.query('BEGIN');
   await conn.client.query(`SET LOCAL hnsw.ef_search = ${efSearch}`);
+  await conn.client.query('SET LOCAL enable_seqscan = off');
   const res = await conn.client.query(
     `SELECT v.entry_id FROM knowledge_vectors v
       WHERE v.embedding IS NOT NULL AND v.needs_reindex = FALSE
@@ -52,7 +67,7 @@ export async function runAnnQuery(conn, query, efSearch, model) {
     [model, query.literal],
   );
   await conn.client.query('COMMIT');
-  return { latencyMs: Date.now() - startedMs, top10: res.rows.map((r) => Number(r.entry_id)) };
+  return { latencyMs: nowMs() - startedMs, top10: res.rows.map((r) => Number(r.entry_id)) };
 }
 
 /** P-2 — the warm-up: 20 queries per arm, executed and DISCARDED. */

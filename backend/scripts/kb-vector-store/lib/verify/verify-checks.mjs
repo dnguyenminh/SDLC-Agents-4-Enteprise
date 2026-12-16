@@ -4,7 +4,11 @@
  * SA4E-467 (TDD §4.8.3). V-4 / V-5 compare the legacy `bytea` with the new
  * `pgvector` column; V-7 proves that the planner uses the HNSW index.
  */
-import { decodeFloat32Vector, toPgVectorLiteral } from '../../../../src/modules/memory/vector/bytea-to-vector.ts';
+import {
+  bytesToFloat32Array,
+  decodeFloat32Vector,
+  toPgVectorLiteral,
+} from '../../../../src/modules/memory/vector/bytea-to-vector.ts';
 
 /** V-4 + V-5 — the bytea / pgvector agreement over the sample. */
 export function measureAgreement(rows) {
@@ -42,6 +46,37 @@ export function cosine(a, b) {
   for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
   if (na === 0 || nb === 0) return 0;
   return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+/**
+ * V-5 — compare the legacy `bytea` with the `pgvector` literal of ONE row.
+ *
+ * pgvector 0.8.2 has NO `vector::bytea` cast (the cast list is `vector` →
+ * `real[]` / `halfvec` / `sparsevec` only) ⇒ the two representations are
+ * compared over their FLOAT VALUES: the exact float32 of the legacy bytea
+ * against the float32 of the pgvector literal. The pgvector text output is
+ * the shortest round-trip form of a float32 ⇒ the comparison is EXACT (the
+ * max difference of an untouched row is `0`).
+ */
+export function compareRepresentations(row) {
+  const legacy = bytesToFloat32Array(row.vector);
+  if (!legacy) {
+    return { identical: false, maxDiff: null, reason: 'the legacy bytea is not decodable' };
+  }
+  const pg = parsePgVector(row.embedding);
+  if (!pg || pg.length !== legacy.length) {
+    return {
+      identical: false,
+      maxDiff: null,
+      reason: `dimension mismatch (the bytea has ${legacy.length}, the pgvector has ${pg?.length ?? 0})`,
+    };
+  }
+  let maxDiff = 0;
+  for (let i = 0; i < legacy.length; i += 1) {
+    const diff = Math.abs(Math.fround(pg[i]) - legacy[i]);
+    if (diff > maxDiff) maxDiff = diff;
+  }
+  return { identical: maxDiff === 0, maxDiff, reason: null };
 }
 
 /** V-7 — the EXPLAIN of the ANN query. */

@@ -28,13 +28,11 @@ import {
 } from './kb-vector-lib.mjs';
 import { currentChecksum, readLegacyRows } from './lib/migrate/migrate-plan.mjs';
 import {
-  applyDdl,
-  applyRows,
-  buildAnnIndex,
   hasPendingTaskContentHash,
   markStale,
   requeueStale,
 } from './lib/migrate/migrate-apply.mjs';
+import { applyBackfill } from './lib/migrate/migrate-backfill.mjs';
 import { assertModelSpace } from './lib/guard/model-space.mjs';
 
 const argv = process.argv.slice(2);
@@ -151,16 +149,26 @@ async function runMigration(conn, engine) {
         );
       }
     }
-    await applyDdl(conn);
-    await applyRows(conn, plan, BATCH_SIZE);
-    // M12 — the ANN index is built (or rebuilt) AFTER the backfill.
-    report.annIndex = await buildAnnIndex(conn);
+    // G-2 (a) — the RE-A-2 guard runs BEFORE the first write of the backfill:
+    // the DDL → the guard → the batch writer (a mismatch aborts with ZERO
+    // rows written — the guard is NEVER evaluated lazily per row).
+    // M12 / T+3-4 — the backfill closes with the index rebuild + the ANALYZE
+    // (the operator never needs a manual `psql`).
+    const backfill = await applyBackfill(conn, plan, BATCH_SIZE, {
+      activeModel: ACTIVE_MODEL,
+      logger,
+    });
+    report.modelSpace = {
+      corpusModels: backfill.corpusModels,
+      targetModel: backfill.activeModel,
+    };
+    report.annIndex = backfill.annIndex;
     if (MARK_STALE) report.markedStale = await markStale(conn, ACTIVE_MODEL);
     if (REQUEUE_STALE) {
       // B2 (RE-A-2) — the re-enqueue feeds the drain, which writes embeddings
-      // ⇒ the model-space guard runs BEFORE the tasks are created.
-      const guard = await assertModelSpace(conn.client, ACTIVE_MODEL, logger);
-      report.modelSpace = { corpusModels: guard.corpusModels, targetModel: guard.activeModel };
+      // ⇒ the model-space guard is re-checked BEFORE the tasks are created.
+      const recheck = await assertModelSpace(conn.client, ACTIVE_MODEL, logger);
+      report.modelSpace = { corpusModels: recheck.corpusModels, targetModel: recheck.activeModel };
       report.requeued = await requeueStale(conn, LIMIT);
     }
     report.checksumAfter = await currentChecksum(conn);

@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pino from 'pino';
 import { createPgFixture, type PgFixture } from './pg-fixture.js';
+import { createPendingTasks } from './pg-fixture-tasks.js';
 import { NO_PG_REASON, requireDependency } from './skip-guard.js';
 
 const logger = pino({ level: 'silent' });
@@ -32,19 +33,9 @@ async function insertSearchable(model: string, entryId: number): Promise<void> {
 /**
  * Create the `pending_tasks` table INSIDE the fixture schema.
  *
- * The table is qualified with the schema name: the search path also contains
- * `public` (the UAT table) ⇒ an unqualified CREATE would be skipped
- * (`IF NOT EXISTS` sees the visible relation) and the test would run against
- * the UAT table.
+ * The helper lives in `pg-fixture-tasks.ts` — it is shared with the
+ * model-space IT suite (no duplicated fixture helper).
  */
-async function createPendingTasks(schema: string, withContentHash = true): Promise<void> {
-  await fixture!.client.query(
-    `CREATE TABLE IF NOT EXISTS "${schema}".pending_tasks (
-       id SERIAL PRIMARY KEY, task_type TEXT, entry_id INTEGER, status TEXT, payload TEXT,
-       retry_count INTEGER DEFAULT 0, max_retries INTEGER DEFAULT 3, priority INTEGER DEFAULT 0,
-       error TEXT, started_at TIMESTAMPTZ, completed_at TIMESTAMPTZ,
-       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()${withContentHash ? ', content_hash TEXT' : ''})`);
-}
 
 describe('SA4E-467 B2/M9/M12 the write-path guards (real PostgreSQL + pgvector)', () => {
   beforeAll(async () => {
@@ -100,7 +91,7 @@ describe('SA4E-467 B2/M9/M12 the write-path guards (real PostgreSQL + pgvector)'
     const pg = requireDependency(ctx, fixture, NO_PG_REASON);
     const { hasPendingTaskContentHash } = await import(
       '../../../../../scripts/kb-vector-store/lib/migrate/migrate-apply.mjs');
-    await createPendingTasks(pg.schema, true);
+    await createPendingTasks(pg.client, pg.schema, true);
     expect(await hasPendingTaskContentHash({ client: pg.client })).toBe(true);
     await pg.client.query(`ALTER TABLE "${pg.schema}".pending_tasks DROP COLUMN content_hash`);
     expect(await hasPendingTaskContentHash({ client: pg.client })).toBe(false);
@@ -130,7 +121,7 @@ describe('SA4E-467 B2/M9/M12 the write-path guards (real PostgreSQL + pgvector)'
 
   it('M10 — a FAILED task carries no completed_at (the real drain path)', async (ctx) => {
     const pg = requireDependency(ctx, fixture, NO_PG_REASON);
-    await createPendingTasks(pg.schema, true);
+    await createPendingTasks(pg.client, pg.schema, true);
     const inserted = await pg.client.query(
       `INSERT INTO "${pg.schema}".pending_tasks (task_type, entry_id, status, payload)
        VALUES ('VECTOR_EMBEDDING', 1, 'PENDING', '{"text":"x"}') RETURNING id`);
