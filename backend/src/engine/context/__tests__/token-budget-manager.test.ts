@@ -16,18 +16,22 @@ describe('TokenBudgetManager construction', () => {
 });
 
 describe('TokenBudgetManager.estimateTokens', () => {
-  it('estimates ~4 chars per token for strings', () => {
+  // SA4E-468: the ratio moved from 4 to 3 chars/token (the conservative
+  // ratio of `token-estimator.ts`). The old `char/4` heuristic
+  // UNDER-estimated the dense Pega prompts and let 14,886 prompts exceed
+  // the provider's 32,768-token context window (TDD §5.1).
+  it('estimates ~3 chars per token for strings', () => {
     const m = new TokenBudgetManager(500);
-    expect(m.estimateTokens('abcd')).toBe(1);
+    expect(m.estimateTokens('abcd')).toBe(2);
     expect(m.estimateTokens('')).toBe(0);
     expect(m.estimateTokens('abcde')).toBe(2);
-    expect(m.estimateTokens('a'.repeat(400))).toBe(100);
+    expect(m.estimateTokens('a'.repeat(400))).toBe(134);
   });
 
   it('JSON-stringifies non-string content', () => {
     const m = new TokenBudgetManager(500);
-    expect(m.estimateTokens({ a: 1 })).toBe(Math.ceil('{"a":1}'.length / 4));
-    expect(m.estimateTokens([1, 2])).toBe(Math.ceil('[1,2]'.length / 4));
+    expect(m.estimateTokens({ a: 1 })).toBe(Math.ceil('{"a":1}'.length / 3));
+    expect(m.estimateTokens([1, 2])).toBe(Math.ceil('[1,2]'.length / 3));
   });
 });
 
@@ -80,7 +84,8 @@ describe('TokenBudgetManager.truncateToFit', () => {
     const m = new TokenBudgetManager(1000);
     m.consume(980);
     const out = m.truncateToFit('x'.repeat(100));
-    expect(out).toBe('x'.repeat(80) + '\n... (truncated)');
+    // SA4E-468: maxChars = remaining (20) * CHARS_PER_TOKEN (3) = 60.
+    expect(out).toBe('x'.repeat(60) + '\n... (truncated)');
   });
 
   it('truncates arrays to the first fitting items', () => {
@@ -103,7 +108,8 @@ describe('TokenBudgetManager.truncateToFit', () => {
     m.consume(900);
     const out = m.truncateToFit({ huge: 'y'.repeat(1000) });
     expect(typeof out).toBe('string');
-    expect(out.length).toBe(400);
+    // SA4E-468: maxChars = remaining (100) * CHARS_PER_TOKEN (3) = 300.
+    expect(out.length).toBe(300);
   });
 });
 

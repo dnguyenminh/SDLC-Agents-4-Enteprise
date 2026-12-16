@@ -96,7 +96,11 @@ describe('SA4E-209: CodeEnrichmentHandler delegation (pega_flow fix)', () => {
     const worker = new TaskWorker(db, engine, logger, {});
     const repo = (worker as any).repo;
     vi.spyOn(repo, 'markFailed').mockResolvedValue(undefined);
-    vi.spyOn(repo, 'resetForRetry').mockResolvedValue(undefined);
+    // SA4E-468: a transient error is DEFERRED with the backoff gate
+    // (`deferForRetry`) instead of an immediate reset — the claim query skips
+    // the row until `next_attempt_at` (TDD §7.2.2).
+    vi.spyOn(repo, 'deferForRetry').mockResolvedValue(undefined);
+    vi.spyOn(repo, 'markTaskDeadLettered').mockResolvedValue(undefined);
 
     const mockHandler = {
       enrichSymbol: vi.fn().mockRejectedValue(new Error('llm_timeout')),
@@ -124,9 +128,9 @@ describe('SA4E-209: CodeEnrichmentHandler delegation (pega_flow fix)', () => {
 
     await (worker as any).processTask(task);
 
-    // Error caught by handleTaskError → marks failed + resets for retry
+    // Error caught by handleTaskError → marks failed + defers for retry
     expect(mockHandler.enrichSymbol).toHaveBeenCalled();
     expect(repo.markFailed).toHaveBeenCalledWith(12, 'llm_timeout');
-    expect(repo.resetForRetry).toHaveBeenCalledWith(12);
+    expect(repo.deferForRetry).toHaveBeenCalledWith(12, expect.any(String), 'timeout');
   });
 });

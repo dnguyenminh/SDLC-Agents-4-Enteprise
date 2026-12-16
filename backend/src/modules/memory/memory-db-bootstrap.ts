@@ -13,6 +13,7 @@ import { migrate003PendingTasks } from './migrations/003-pending-tasks.js';
 import { migrate004ResetSequences } from './migrations/004-reset-sequences.js';
 import { migrate005UniqueSourceProject } from './migrations/005-unique-source-project.js';
 import { migrate006PendingTasksProjectId } from './migrations/006-pending-tasks-project-id.js';
+import { migrate009PendingTaskBacklog } from './migrations/009-pending-task-backlog.js';
 import { resolveEngineAdapter } from '../../database/factory/resolveEngineAdapter.js';
 import type { BuilderConfig } from './MemoryModuleBuilder.js';
 import type { MemoryModule } from './MemoryModule.js';
@@ -68,7 +69,7 @@ async function initSqliteSchema(
   await memAdapter.execAsync(MEMORY_SCHEMA);
 }
 
-/** Run versioned migrations via DatabaseAdapter (001–006 + SA4E-79 007). */
+/** Run versioned migrations via DatabaseAdapter (001–006 + SA4E-79 007 + SA4E-468 009). */
 async function runVersionedMigrations(memAdapter: DatabaseAdapter, logger: Logger): Promise<void> {
   await migrate001AddScopeColumns(memAdapter);
   await migrate002AddEvolutionColumns(memAdapter);
@@ -84,6 +85,14 @@ async function runVersionedMigrations(memAdapter: DatabaseAdapter, logger: Logge
     if (!String(err).includes('duplicate column') && !String(err).includes('already exists')) {
       logger.warn({ err }, '[MemoryModuleBuilder] Migration 007 issue (non-fatal)');
     }
+  });
+
+  // SA4E-468: the backlog columns (content_hash / next_attempt_at / error_class),
+  // the partial unique dedupe index and the safe content-hash backfill.
+  // TDD §10.7.4 H-2 — the 009 migration is invoked from THIS runner (the memory
+  // module owns it; the PG schema-ensure file belongs to SA4E-467).
+  await migrate009PendingTaskBacklog(memAdapter).catch(err => {
+    logger.warn({ err }, '[MemoryModuleBuilder] Migration 009 issue (non-fatal)');
   });
 }
 

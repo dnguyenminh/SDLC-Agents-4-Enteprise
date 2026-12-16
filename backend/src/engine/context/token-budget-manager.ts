@@ -1,6 +1,17 @@
 /**
  * KSA-158/159: Token Budget Manager — estimates tokens and assembles context within budget.
+ *
+ * SA4E-468: the character ratio moved from 4 to 3 (the conservative ratio of
+ * `token-estimator.ts`). The old `char/4` heuristic UNDER-estimated the dense
+ * Pega prompts by at least 6.7 % and let 14,886 prompts through the provider's
+ * 32,768-token window (TDD §5.1).
  */
+
+/**
+ * The conservative character ratio — MUST match `token-estimator.ts`
+ * (`CONSERVATIVE_CHARS_PER_TOKEN`) so the two estimators can never disagree.
+ */
+export const CHARS_PER_TOKEN = 3;
 
 export class TokenBudgetManager {
   private budget: number;
@@ -15,10 +26,10 @@ export class TokenBudgetManager {
     return dummy.estimateTokens(content);
   }
 
-  /** Estimate token count for content (~4 chars per token). */
+  /** Estimate token count for content (~3 chars per token — conservative). */
   estimateTokens(content: any): number {
     const text = typeof content === 'string' ? content : JSON.stringify(content);
-    return Math.ceil(text.length / 4);
+    return Math.ceil(text.length / CHARS_PER_TOKEN);
   }
 
   /** Check if tokens can fit within remaining budget. */
@@ -53,7 +64,7 @@ export class TokenBudgetManager {
 
   /** Truncate content to fit remaining budget. */
   truncateToFit(content: any): any {
-    const maxChars = this.remaining() * 4;
+    const maxChars = this.remaining() * CHARS_PER_TOKEN;
 
     if (typeof content === 'string') {
       if (content.length <= maxChars) return content;

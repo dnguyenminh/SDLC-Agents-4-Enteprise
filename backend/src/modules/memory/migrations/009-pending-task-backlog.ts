@@ -1,0 +1,159 @@
+/**
+ * 009-pending-task-backlog — the backlog migration — SA4E-468 (TDD §7.1.3).
+ *
+ * Idempotent by construction: every statement is `IF NOT EXISTS` or a
+ * column-add that tolerates an existing column. The backfill is SAFE: a row
+ * whose payload cannot be parsed keeps the empty hash, and the empty hash is
+ * EXCLUDED from the partial unique index — a broken payload can never block
+ * the queue and can never lose data.
+ *
+ * The runner lives here; the DDL lives in `009-pending-task-backlog-ddl.ts`
+ * and the backfill in `009-pending-task-backlog-backfill.ts` (the 200-line
+ * gate — BR-18).
+ *
+ * OWNED BY SA4E-468. Registered in the memory-module migration runner
+ * (`memory-db-bootstrap.ts`, TDD §10.7.4 H-2).
+ */
+import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
+import { backfillContentHash } from './009-pending-task-backlog-backfill.js';
+import {
+  addColumnStatements, BACKLOG_INDEX_STATEMENTS, DEDUPE_INDEX_NAME,
+} from './009-pending-task-backlog-ddl.js';
+
+export {
+  addColumnStatements, BACKLOG_COLUMNS, BACKLOG_INDEX_STATEMENTS,
+  DEDUPE_INDEX_NAME, ERROR_CLASS_INDEX_NAME, NEXT_ATTEMPT_INDEX_NAME,
+} from './009-pending-task-backlog-ddl.js';
+export { backfillContentHash } from './009-pending-task-backlog-backfill.js';
+
+/** The default number of rows the backfill hashes per run. */
+export const DEFAULT_BACKFILL_LIMIT = 20_000;
+
+/** The options of the migration. */
+export interface Migrate009Options {
+  /** The number of rows to hash (default `DEFAULT_BACKFILL_LIMIT`). */
+  readonly backfillLimit?: number;
+  /** The task type the backfill covers (default `CODE_ENRICHMENT`). */
+  readonly backfillTaskType?: string;
+  /** Set `false` to skip the backfill (the columns + the indexes only). */
+  readonly backfill?: boolean;
+}
+
+/** The measured outcome of one migration run. */
+export interface PendingTaskBacklogMigrationResult {
+  readonly engine: string;
+  readonly database: string;
+  readonly columnsAdded: string[];
+  readonly indexesCreated: string[];
+  readonly backfilled: number;
+  readonly backfillSkipped: number;
+  readonly dedupeIndexReady: boolean;
+  readonly statements: string[];
+}
+
+/** Run the 009 migration — idempotent, safe, cross-engine. */
+export async function migrate009PendingTaskBacklog(
+  db: DatabaseAdapter, options: Migrate009Options = {},
+): Promise<PendingTaskBacklogMigrationResult> {
+  const dialect = new DialectHelper(db.getEngine());
+  const statements: string[] = [];
+  const before = await readColumns(db, dialect);
+
+  // 1) The columns — add the missing ones.
+  const columnsAdded: string[] = [];
+  for (const sql of addColumnStatements(db.getEngine())) {
+    const column = columnOf(sql);
+    if (before.has(column)) continue;
+    try {
+      await db.execAsync(sql);
+      columnsAdded.push(column);
+      statements.push(sql.trim().split('\n')[0]);
+    } catch (err) {
+      if (!isDuplicateColumn(err)) throw err;
+    }
+  }
+
+  // 2) The backfill — the hash of the pre-existing CODE_ENRICHMENT rows.
+  const limit = Math.max(0, Math.trunc(options.backfillLimit ?? DEFAULT_BACKFILL_LIMIT));
+  const taskType = options.backfillTaskType ?? 'CODE_ENRICHMENT';
+  const backfill = options.backfill === false
+    ? { backfilled: 0, backfillSkipped: 0 }
+    : await backfillContentHash(db, taskType, limit);
+
+  // 3) The indexes — the dedupe index is the safety net of the create path.
+  const indexesCreated: string[] = [];
+  for (const sql of BACKLOG_INDEX_STATEMENTS) {
+    try {
+      await db.execAsync(sql);
+      indexesCreated.push(indexNameOf(sql));
+      statements.push(sql.trim().split('\n')[0]);
+    } catch (err) {
+      console.warn('[migration-009] index creation failed (non-fatal):', (err as Error).message);
+    }
+  }
+  const dedupeIndexReady = await hasIndex(db, dialect, DEDUPE_INDEX_NAME);
+
+  return {
+    engine: db.getEngine(),
+    database: await readDatabase(db),
+    columnsAdded,
+    indexesCreated,
+    backfilled: backfill.backfilled,
+    backfillSkipped: backfill.backfillSkipped,
+    dedupeIndexReady,
+    statements,
+  };
+}
+
+/** The columns of `pending_tasks` in the live schema. */
+async function readColumns(db: DatabaseAdapter, dialect: DialectHelper): Promise<Set<string>> {
+  const rows = await db.allAsync<{ name: string }>(dialect.columnExistsQuery('pending_tasks'));
+  return new Set(rows.map((row) => row.name));
+}
+
+/** The measured database name (`''` when the engine has no such function). */
+async function readDatabase(db: DatabaseAdapter): Promise<string> {
+  try {
+    const row = await db.getAsync<{ db: string }>('SELECT current_database() AS db');
+    return row?.db ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Does the named index exist? */
+async function hasIndex(db: DatabaseAdapter, dialect: DialectHelper, name: string): Promise<boolean> {
+  try {
+    if (dialect.engine === 'postgresql') {
+      const row = await db.getAsync<{ cnt: number }>(
+        `SELECT COUNT(*) AS cnt FROM pg_indexes WHERE indexname = ?`, [name],
+      );
+      return Number(row?.cnt ?? 0) > 0;
+    }
+    const row = await db.getAsync<{ cnt: number }>(
+      `SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type = 'index' AND name = ?`, [name],
+    );
+    return Number(row?.cnt ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** The column name of an `ALTER TABLE ... ADD COLUMN` statement. */
+function columnOf(sql: string): string {
+  const match = /ADD COLUMN(?: IF NOT EXISTS)?\s+(\w+)/i.exec(sql);
+  return match ? match[1] : '';
+}
+
+/** The index name of a `CREATE INDEX` statement. */
+function indexNameOf(sql: string): string {
+  const match = /CREATE\s+(?:UNIQUE\s+)?INDEX(?:\s+IF\s+NOT\s+EXISTS)?\s+(\w+)/i.exec(sql);
+  return match ? match[1] : '';
+}
+
+/** Is the error a "the column already exists" error? */
+function isDuplicateColumn(err: unknown): boolean {
+  const message = String((err as Error)?.message ?? err).toLowerCase();
+  return message.includes('duplicate column') || message.includes('already exists');
+}

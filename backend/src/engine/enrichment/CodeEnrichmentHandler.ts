@@ -31,6 +31,7 @@ import { parseEnrichmentResponse } from './enrichment-response-parser.js';
 import { storeEnrichmentResults } from './enrichment-result-store.js';
 import { BudgetGuard } from './budget-guard.js';
 import { ReductionPipeline, ReductionContext } from './reduction-pipeline.js';
+import { defaultTokenEstimator, type TokenEstimator } from './token-estimator.js';
 
 /** LLM call timeout in milliseconds (BR-02). Env override: LLM_ENRICH_TIMEOUT_MS. Default 120s for slow local models. */
 const LLM_TIMEOUT_MS = parseInt(process.env.LLM_ENRICH_TIMEOUT_MS || '120000', 10);
@@ -64,6 +65,11 @@ export class CodeEnrichmentHandler {
   private readonly schemaContext: EnrichmentSchemaContextLoader;
   private readonly windowDiscovery: ContextWindowDiscovery;
   private readonly reductionPipeline: ReductionPipeline;
+  /**
+   * SA4E-468: ONE conservative estimator per handler — the guard and the
+   * prompt builder must never disagree (TDD §5.3, defect B).
+   */
+  private readonly estimator: TokenEstimator = defaultTokenEstimator;
 
   constructor(
     private readonly adapter: DatabaseAdapter,
@@ -115,13 +121,16 @@ export class CodeEnrichmentHandler {
 
     const windowInfo = await this.windowDiscovery.getContextWindow();
 
-    // Calculate dynamic budget
+    // Calculate dynamic budget.
+    // SA4E-468: the guard applies the 15 % safety margin EXACTLY ONCE and
+    // returns the authoritative `inputBudget` — the handler must NOT apply it
+    // again (TDD §5.3: the margin lives in the guard, nowhere else).
     const promptOverheadTokens = 2000; // estimate for system prompt + schema + signature + instructions
     const budgetDecision = BudgetGuard.check({
       digest: context.bodyText || '',
       window: windowInfo,
       promptOverheadTokens,
-    });
+    }, this.estimator);
 
     const inputBudget = budgetDecision.inputBudget;
 

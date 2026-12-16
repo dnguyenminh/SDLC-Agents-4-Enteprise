@@ -57,6 +57,13 @@
     "kb:vector:benchmark": "tsx scripts/kb-vector-store/benchmark-ann.mjs",
     "kb:vector:benchmark:plan": "tsx scripts/kb-vector-store/benchmark-ann.mjs --dry-run",
     "kb:vector:benchmark:apply": "tsx scripts/kb-vector-store/benchmark-ann.mjs --apply",
+    "kb:backlog:drain": "tsx scripts/kb-backlog/drain-backlog.mjs",
+    "kb:backlog:drain:plan": "tsx scripts/kb-backlog/drain-backlog.mjs --dry-run",
+    "kb:backlog:drain:apply": "tsx scripts/kb-backlog/drain-backlog.mjs --apply",
+    "kb:backlog:requeue": "tsx scripts/kb-backlog/requeue-backlog.mjs",
+    "kb:backlog:requeue:plan": "tsx scripts/kb-backlog/requeue-backlog.mjs --dry-run",
+    "kb:backlog:requeue:apply": "tsx scripts/kb-backlog/requeue-backlog.mjs --apply",
+    "kb:backlog:metrics": "tsx scripts/kb-backlog/backlog-metrics.mjs",
     "check:ci": "npm run lint && npm run lint:lines && npm run build && npm run test:unit && npm run test:contract",
     "prepare": "node -e \"process.exit(0)\""
   },
