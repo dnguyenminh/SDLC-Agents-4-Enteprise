@@ -4,7 +4,7 @@
   "workstream": "KB-RAG-PIPELINE",
   "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-459",
   "status": "READY_FOR_EXECUTION",
-  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). Wave 0' (SA4E-467 + SA4E-468) KHÔNG còn bị chặn bởi R8/R9. Toàn bộ 2 lớp path-boundary (backend + extension mirror) đã đóng và verify live.",
+  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). WAVE 0' ĐANG CHẠY: SA4E-467 + SA4E-468 chuyển In Progress — đo thực tế phát hiện 3+4 BLOCKER THIẾT KẾ (bytea ≠ pgvector; knowledge_vectors rỗng; thiếu 4 cột provenance; không có bảng failed_tasks; dead_lettered_at có sẵn nhưng chưa dùng; error_message NULL toàn bộ) ⇒ SA đang viết TDD delta trước khi DEV code. Wave 0' (SA4E-467 + SA4E-468) KHÔNG còn bị chặn bởi R8/R9.",
   "createdAt": "2026-12-15",
   "updatedAt": "2026-12-16",
   "coordinator": "SM",
@@ -51,6 +51,39 @@
     "citations": 0,
     "quality_scores": 0,
     "kb_promotion_queue": 0
+  },
+  "wave0Measurement2026_12_16": {
+    "measuredAt": "2026-12-16 ~10:40 (read-only SELECT trên PostgreSQL sa4e_db, backup prod đã tạo lúc 10:40:49)",
+    "pgvector": "extension `vector` v0.8.2 CÓ sẵn (xác nhận lại R8 bằng đo) ⇒ HNSW khả dụng",
+    "blocker467": [
+      "Cột vector là `bytea` (knowledge_entries.vector 2.591 dòng octet_length=1536=384×float32; knowledge_vectors.vector bytea) ⇒ pgvector KHÔNG tạo được HNSW/ivfflat trên cột bytea ⇒ bắt buộc DDL (cột vector(384) hoặc bảng shadow) + backfill + index",
+      "knowledge_vectors rỗng (0 dòng) trong khi 2.591 vector legacy nằm ở knowledge_entries.vector (đường ghi cũ) ⇒ AC-A.1 'migrate 2.591 vector đã có' cần migrate TỪ knowledge_entries.vector; 2.591 vector này KHÔNG có provenance (bytea không mang model/dimension)",
+      "knowledge_vectors thiếu 4 cột AC yêu cầu: content_hash, source, backend_kind, needs_reindex ⇒ cần DDL bổ sung",
+      "PG có cột legacy knowledge_entries.vector còn SQLite không có (SQLITE_ERROR: no such column: vector) ⇒ parity AC-A.9 vỡ ngay ở tầng schema",
+      "AC-A.4 đòi đo p95 trên >=10.000 chunk nhưng prod chỉ có 2.591 ⇒ benchmark phải chạy trên test stack sa4e-test với >=10k dòng (AC-A.4 cho phép ghi rõ lý do nếu không đạt)",
+      "Không có index ANN nào trên bất kỳ cột vector nào (quét toàn bộ pg_indexes)"
+    ],
+    "blocker468": [
+      "KHÔNG có bảng `failed_tasks` — 15.372 task fail nằm trong `pending_tasks` với status='FAILED'",
+      "Cột `dead_lettered_at` ĐÃ TỒN TẠI nhưng toàn bộ NULL ⇒ cơ chế dead-letter có cột chưa ai dùng ⇒ tái dùng thay vì tạo bảng mới",
+      "Phải group lỗi theo cột `error`; `error_message` NULL ở toàn bộ 15.372 dòng ⇒ group-by error_message trả 1 nhóm rỗng (false conclusion)",
+      "Root cause lộ ra: OpenAI 400 context overflow (max 32768 tokens, prompt >= 31969 input + 800 output = 32769) trên symbol Pega Data-Mobile-Application-Branding-Asset; tất cả 15.372 đều retry_count=3=max_retries ⇒ đã hết retry",
+      "Bảng pending_tasks không có unique index nào ngoài pkey ⇒ dedupe (entry_id, task_type, content_hash) phải quyết định: thêm constraint hay dedupe ở tầng code",
+      "Bảng knowledge_entries KHÔNG có cột session_id ⇒ cơ chế session isolation không nằm ở cột đó, phải truy code để xác định (SA đang làm)"
+    ],
+    "baselineDrift": {
+      "knowledge_entries": "34.564 (ticket, 2026-12-15) → 34.631 (đo 2026-12-16)",
+      "worker_finding": "28.562 / 82,7% (ticket) → 28.590 / 82,6% (đo)",
+      "pending_tag_enrichment": "5.158 (ticket) → 5.223 (đo)",
+      "pending_code_enrichment": "4.003 (ticket) → 3.911 (đo)",
+      "pending_vector_embedding": "244 (ticket) → 244 (đo)",
+      "pending_total": "9.405 (ticket) → 9.378 (đo)",
+      "failed_code_enrichment": "15.372 (ticket) → 15.372 (đo, không đổi)",
+      "ke_with_vector": "2.591 → 2.591 (đo), nhưng nằm ở knowledge_entries.vector; knowledge_vectors = 0"
+    },
+    "ownership": "SA4E-467 sở hữu 244 task VECTOR_EMBEDDING; SA4E-468 chỉ drain TAG_ENRICHMENT + CODE_ENRICHMENT (5.223 + 3.911) ⇒ chống drain trùng",
+    "backup": "npm run db:backup (prod) lúc 2026-12-16 10:40:49 ⇒ backend/backups/sa4e_db_2026-12-16-10-40-49.dump (3,3 GB)",
+    "currentStep": "sa-agent viết documents/SA4E-467/TDD.md + documents/SA4E-468/TDD.md (TDD delta) — DEV chưa được code cho tới khi TDD chốt"
   },
   "ragMaturity": {
     "semantic": "yellow — có cho code, chưa cho KB",

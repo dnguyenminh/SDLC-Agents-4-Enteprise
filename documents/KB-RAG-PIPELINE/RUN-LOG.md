@@ -118,3 +118,33 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 **F-7:** wording sai trong `README.md` / `ac9-live-proof.md` / `unit-test-output.md` đã được sửa thành đính chính.
 
 **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/symlink-escape-fix.md` (290 dòng) + `backend/src/shared/__tests__/sa4e-475-symlink-escape.test.ts` (192 dòng) + `real-path-containment.test.ts` (181 dòng) + `sa4e-475-junction-fixture.ts`. KB: `IMPLEMENTATION_SUMMARY` 658708, `LESSON_LEARNED` 658709.
+
+---
+
+## 2026-12-16 ~10:40 — Bắt đầu WAVE 0' (`SA4E-467` + `SA4E-468`) — đo thực tế phát hiện BLOCKER THIẾT KẾ
+
+**User chốt:** ưu tiên wave 0' · **KHÔNG** dựng worktree riêng (tiếp tục trong shared tree, giữ nguyên guardrail).
+
+**Backup prod trước khi chạm DB:** `npm run db:backup` lúc **10:40:49** ⇒ `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,3 GB).
+
+**Đo read-only trên `sa4e_db` (SELECT) — kết quả làm sập giả định trong AC:**
+
+### `SA4E-467` — 3 blocker
+1. **Cột vector là `bytea`, không phải kiểu pgvector** ⇒ HNSW/ivfflat **không tạo được** trên cột hiện tại (`knowledge_entries.vector` 2.591 dòng, `octet_length=1536` = 384 × float32; `knowledge_vectors.vector` cũng bytea). ⇒ **bắt buộc DDL** + backfill + index.
+2. **`knowledge_vectors` rỗng (0 dòng)** — 2.591 vector legacy nằm ở `knowledge_entries.vector` (đường ghi cũ) ⇒ AC-A.1 phải migrate **từ đó**, và các vector này **không có provenance** (bytea không mang model/dimension). Thêm: bảng thiếu **4 cột** (`content_hash`, `source`, `backend_kind`, `needs_reindex`). PG có cột legacy còn SQLite không ⇒ **parity AC-A.9 vỡ ở tầng schema**.
+3. **AC-A.4 đòi ≥10.000 chunk** nhưng prod chỉ có 2.591 ⇒ benchmark phải chạy trên **test stack `sa4e-test`**.
+
+✅ R8 xác nhận lại bằng đo: `pg_extension` có **`vector` 0.8.2** ⇒ HNSW khả dụng.
+
+### `SA4E-468` — 4 blocker
+1. **KHÔNG có bảng `failed_tasks`** — 15.372 task fail nằm trong `pending_tasks` (`status='FAILED'`).
+2. **`dead_lettered_at` ĐÃ có** nhưng toàn bộ NULL ⇒ tái dùng cột này thay vì tạo bảng mới.
+3. Phải group lỗi theo **`error`**; `error_message` **NULL toàn bộ** ⇒ group-by `error_message` trả 1 nhóm rỗng (false conclusion).
+4. **Root cause:** OpenAI 400 **context overflow** (max 32.768 tokens; prompt ≥ 31.969 input + 800 output = 32.769) trên symbol Pega `Data-Mobile-Application-Branding-Asset`; tất cả 15.372 đều `retry_count = 3 = max_retries`.
+
+### Baseline đã trôi (ticket đo 2026-12-15 → đo lại 2026-12-16)
+`knowledge_entries` 34.564 → **34.631** · `WORKER_FINDING` 28.562 (82,7%) → **28.590 (82,6%)** · pending TAG 5.158 → **5.223** · pending CODE 4.003 → **3.911** · pending VECTOR 244 → **244** · tổng pending 9.405 → **9.378** · failed 15.372 → **15.372** (không đổi).
+
+**Phân công:** `SA4E-467` **sở hữu** 244 task `VECTOR_EMBEDDING`; `SA4E-468` **không** drain lại ⇒ chống trùng.
+
+**Bước hiện tại:** SM giao **sa-agent** viết `documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md` (TDD delta) — chốt chiến lược schema, cơ chế bytea→vector, xử lý vector legacy thiếu provenance, dead-letter/dedupe/backoff/metric, cờ `include_worker_findings` + **xác định cơ chế session isolation thật**, benchmark ≥10k, và ma trận quyền sở hữu file giữa 2 ticket. **DEV chưa code cho tới khi TDD chốt.** Cả 2 ticket đã chuyển **In Progress** trên Jira.
