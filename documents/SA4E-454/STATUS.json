@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot85_done_real_deep_compaction_80_highwater_7section_continue_thinking_per_step_tier_unknown_recall_refuted_banner_sanitizer_subsection_ux_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T09:30:00.000Z",
+  "currentPhase": "dot851_done_fidelity_guards_submit_finding_required_closing_directives_refuted_pass_severity_fidelity_meta_preamble_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T11:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,22 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot851_fidelity_guards": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.5)",
+      "scope": "bo sung chong ao giac & trung thuc bao cao sau dot 8.5 (live dfbfb54d) — commit ea953a21 (13 file)",
+      "fixes": [
+        "Muc 1 leaf prompt: 'Read-only = NO edits; ALWAYS submit_finding every verified defect (LOW/MEDIUM too)' trong PREAMBLE + buildLeafWorkerSystemPrompt (0/8 Doer submit vi 'read-only' bi hieu lam cam; Golden Bug LOW bi bo); gom cau autonomy de giu 2 budget pin: prompt <=600, leaf static <=8400",
+        "Muc 2A closing directives VI/EN: +3 quy tac fidelity (giu nguyen severity bang HOST-VERIFIED / khong dua REFUTED vao confirmed / khong mo dau bang cau meta EN) giu 1 dong + moi cum assert cu",
+        "Muc 2B report-refuted-findings.ts: refutedKbIds ca 2 round cua scope family REFUTED (scopeFamilyRows + scopeStatus); dong ngoai section Refuted trich #id thuoc family => [SYSTEM-CHECK: REFUTED by verifier] + downgradeBlock/Ancestors; DENIAL_RE + idempotent",
+        "Muc 2C report-severity-fidelity.ts: rank LOW=1/MEDIUM=2/HIGH=3/CRITICAL=4; claimedRank > maxVerifiedRank (tren TAT CA record cua file) => [SYSTEM-CHECK: verified severity is LOW, not HIGH]; idempotent",
+        "Muc 3 report-meta-preamble.ts: cat meta-preamble EN (3 dieu kien CUC CHET: heading sau + pre-block 1-2 dong <=220 chars khong citation + khop opener); khop => cat tu heading; khong => byte-exact; wire vao sanitizeReport dau tien",
+        "Ngon ngu: demoteUnanchoredVerdict guard NEGATION (not/never/chua/khong truoc [CONFIRMED]) — cau phu dinh khong bien thanh [UNVERIFIED]"
+      ],
+      "tests": "moi 16 PASS (dot851-fidelity-guards 8 + dot851-severity-preamble 8); cap nhat m3-live-usage (header Compaction in/out moi) + dot841-gateway-switch (dot 8.5 giu capture) + dot85-workloop-recovery (import module moi); regression sanitizer 65 + 12factors/lens/ac/bb1-bb2/coordinator-polish 79",
+      "verification": "tsc 0 · size-scan moi .ts OK (chat-tabroute .js debt co san ngoai gate) · Canonical Gate FULL GATE_FAIL=0: full vitest 875 file 6659 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 72CFD40BD5381D9BDA08D2236429B88BFB126EAB66C2F97E59703E4AE572F41A, bundle 6565BF2D7D8A3E77D714D2B8636938A829AB6B72F0986F0C28D4A14B5C6D11D2 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG dung file dong bang (role-guidance-data, small-tier-coordinator-prompt, findings-directive, scripts/scorecard); KHONG noi long SA4E-450; KHONG hardcode ten model"
     },
     "dot85_real_deep_compaction": {
       "status": "done",
