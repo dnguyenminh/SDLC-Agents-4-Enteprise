@@ -8,7 +8,7 @@
 | Title | Extension allowlist-mirror không đăng ký workspace root mặc định → `base_dir` = repo root bị chặn (SA4E-475 follow-up) |
 | Fix under test | commit `e524ff7919b80a70ea25e9922f6a50955dbebf17` — "fix(extension): register open workspace folders in the allowlist mirror (SA4E-476)" (2026-12-16 02:39:11 +0700) |
 | Executed By | QA Agent (independent re-measurement) |
-| Date | 2026-12-16 (07:22 – 07:45 +07:00) |
+| Date | 2026-12-16 (07:22 – 08:00 +07:00 — probes/gates 07:22–07:45, final review + ledger hardening 07:45–08:00) |
 | Environment | Extension host MCP (Antigravity IDE, pid **56464**, started **2026-12-16T00:22:38.823Z**) → `mcpUrl` resolved at runtime from `.code-intel/settings.json` = `http://127.0.0.1:9183/mcp` · serverInfo `sdlc-agents-4-enterprise` v1.11.0 |
 | Workspace under test | 1 open workspace folder (live, via `ide_current_getWorkspace`): `c:\projects\kiro\SDLC-Agents-4-Enterprise` |
 | Backend KB store | PostgreSQL `sa4e_db` @ `localhost:5432` (user `sa4e_user`) — read-only `SELECT` only |
