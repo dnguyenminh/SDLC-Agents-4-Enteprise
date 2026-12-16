@@ -535,3 +535,108 @@ const PENDING_TASKS_COLUMNS = 'id, task_type, entry_id, status, payload, error, 
 - **T+0 XONG & ĐÃ KIỂM CHỨNG.** 467 **được phép** import `markDeadLettered` / `decideDeadLetter` từ `backend/src/modules/memory/task-queue/dead-letter.ts`.
 - **SA đang sửa TDD 467** (audit #2 text drift + `content_hash` + **chữ ký 4 tham số** §11.3) — cùng 1 commit.
 - **Lát C (468)** phải gồm: `error-classifier.ts` (thay thế `decideDeadLetter` theo TDD §4) · `content-hash.ts` · `backoff.ts` · `backlog-drain.ts` · `metrics/corpus-metrics.ts` · migration `009-pending-task-backlog` · fix root cause context overflow (`engine/enrichment/**`) · `include_worker_findings` · metric endpoint · **fix `PENDING_TASKS_COLUMNS`** (mục 5) · **split `PendingTaskRepositoryWrites.ts`** (> 200 dòng) · **đường re-enqueue cho các task `context_overflow`** đã `FAILED` với `retry_count = max_retries` (15.372 dòng prod — nếu không có đường này thì fix overflow không bao giờ được áp dụng lại).
+
+---
+
+## 2026-12-16 ~16:10 — 🚨 **INCIDENT #2 (SEV-1, UAT only): `sa4e_db_uat` BỊ XOÁ SẠCH** ⇒ đã khôi phục 100 % ⇒ phát hiện **nguyên nhân gốc thứ 2: npm nuốt flag CLI** ⇒ **blocker cấp wave 0'** ⇒ chuẩn CLI mới
+
+### 1. Diễn biến (SM dựng lại từ bằng chứng, không phỏng đoán)
+
+| Thời điểm | Sự kiện |
+|---|---|
+| 14:18–14:23 | `db:uat:backup` OK → `sa4e_db_uat_2026-12-16-14-18-10.dump` (3,08 GB) |
+| 15:06–15:10 | `db:uat:backup` OK → `sa4e_db_uat_2026-12-16-15-06-08.dump` (3,08 GB) |
+| 15:18:59 | `db:uat:reset -- --dry-run` → transcript ghi *"DRY RUN — no database changes performed"*, exit 0 |
+| 15:19:48 | `db:uat:backup` OK → **`sa4e_db_uat_2026-12-16-15-19-48.dump` (3,08 GB · TOC 672 · PG 16.13)** ⇒ **đây là bản dùng để khôi phục** |
+| ~15:2x–15:4x | 🚨 **UAT DB bị xoá sạch** — `db:uat:reset` chạy ở chế độ **apply** ⇒ `drop schema public cascade` thành công ⇒ `pg_restore` **thất bại** ⇒ script dừng ⇒ DB **rỗng vĩnh viễn** (không có rollback) |
+| 15:41 | DevOps commit `3be56e43` (tooling `db:uat:*`) |
+| ~16:0x | SM chạy `npm run db:uat:reset -- --dry-run` ⇒ **KHÔNG phải dry-run!** ⇒ script chạy apply ⇒ lộ ra sự cố (`schema "public" does not exist`) |
+| ~16:05 | SM khôi phục: `CREATE SCHEMA public` + `GRANT` + `pg_restore --jobs=4 --no-owner --no-privileges` ⇒ **EXIT 0, 0 lỗi** |
+
+### 2. Phạm vi thiệt hại + **prod KHÔNG bị đụng**
+
+| Đối tượng | Trạng thái |
+|---|---|
+| `sa4e_db` (**prod**) | ✅ **KHÔNG bị đụng** (không có `DROP DATABASE`, không `docker compose down -v`, không volume rm/prune, không `docker rm -f sa4e-postgres`) |
+| `sa4e_db_uat` (UAT) | 🚨 đã xoá sạch ⇒ **đã khôi phục 100 %** |
+
+**Verify sau khôi phục (SM chạy lại, không tin lời):** `public` schema ✅ · extension `vector` **0.8.2** ✅ · **103 bảng** ✅ · `knowledge_entries` **34.629** · `knowledge_vectors` **0** · `pending_tasks` **110.590** · `code_embedding` **1.462.086** ✅ · `code_chunk` **1.517.669** ✅ · `knowledge_entries.vector` **2.591** ✅ ⇒ **khớp tuyệt đối** baseline prod (lệch +35 `knowledge_entries` do prod ingest tiếp tục trong lúc restore).
+
+### 3. 🚨 **NGUYÊN NHÂN GỐC #1** — script `db:uat:reset` **KHÔNG nguyên tử**
+
+`backend/scripts/db/uat-db-reset.mjs:75-78`:
+```js
+execPsql(conn, UAT_DATABASE, 'drop schema public cascade;');                              // 75 — PHÁ HỎNG trước
+execPsql(conn, UAT_DATABASE, 'drop extension if exists vector; create extension vector;'); // 76
+execPgRestore(conn, UAT_DATABASE, containerPath);                                          // 78 — lỗi ⇒ DB rỗng vĩnh viễn
+```
+⇒ **xoá schema TRƯỚC, restore SAU** ⇒ bất kỳ lỗi nào ở bước restore cũng để lại DB không còn schema. **Không** rollback, **không** staging, **không** `--exit-on-error`.
+
+### 4. 🚨🚨 **NGUYÊN NHÂN GỐC #2** — **npm 11.12.0 NUỐT MỌI FLAG `--xxx`** khi chạy qua `npm run`
+
+SM đo bằng probe tương lai (`argv-probe.mjs`, `package.json` tạm trong `C:\Users\ASUS\AppData\Local\Temp\opencode\`, **không** đụng DB):
+
+| Lệnh | ARGV script thực sự nhận | Kết luận |
+|---|---|---|
+| `npm run probe -- --dry-run` | **`[]`** | ⛔ nuốt |
+| `npm run probe -- --apply` | **`[]`** | ⛔ nuốt |
+| `npm run probe -- --source x` | **`[]`** | ⛔ nuốt |
+| `npm run probe -- --foo bar` | **`[]`** | ⛔ nuốt |
+| `npm run probe -- --i-have-a-backup` | **`[]`** | ⛔ nuốt |
+| `npm run probe -- apply` (positional) | `["apply"]` | ✅ sống |
+| **`npm run probe -- -- --dry-run --source x`** (HAI dấu `--`) | **`["--dry-run","--source","x"]`** | ✅ **workaround** |
+| **alias `package.json`: `"probe:apply": "node argv-probe.mjs --apply --limit 100"`** → `npm run probe:apply` | **`["--apply","--limit","100"]`** | ✅ **kênh chính** |
+| **env var** `PROBE_APPLY=1` → `process.env.PROBE_APPLY` | ✅ nguyên vẹn | ✅ **kênh phụ** |
+
+**Đã loại trừ mọi giả thuyết khác:** `npm config get script-shell` = `null` · `dry-run` = `false` · `node-options` = `null`; `.npmrc` người dùng (`C:\Users\ASUS\.npmrc`) chỉ có `ignore-scripts=true` ⇒ thử `--ignore-scripts=false` **và** `npm_config_ignore_scripts=false` ⇒ **vẫn nuốt** ⇒ **không** phải `ignore-scripts`. `npm view npm version` = 12.2.3 ⇒ 11.12.0 không phải mới nhất, nhưng **hành vi trên máy này là như vậy** và đó mới là điều kiện của wave 0'.
+
+⇒ **Mối liên hệ nhân quả của sự cố:** `db:uat:reset` có **mặc định = APPLY** ⇒ khi SM gọi `npm run db:uat:reset -- --dry-run`, cờ bị nuốt ⇒ script chạy **apply** ⇒ xoá schema ⇒ restore lỗi ⇒ DB rỗng. **Nếu mặc định là PLAN thì sự cố này không thể xảy ra.**
+
+⇒ **Hệ quả cấp wave 0' (nghiêm trọng hơn sự cố):** toàn bộ thiết kế CLI của TDD `SA4E-467` / `SA4E-468` đang ghi dạng `npm run kb:vector:migrate -- --apply`, `npm run kb:backlog:drain -- --dry-run` ⇒ **KHÔNG chạy được** ⇒ DEV sẽ implement sai (script luôn ở mode mặc định) ⇒ QA không thể verify ⇒ **wave 0' bị chặn**.
+
+### 5. 🛡️ **SM CHỐT CHUẨN CLI MỚI** (áp dụng `kb:vector:*` + `kb:backlog:*`; DevOps áp dụng cho `db:uat:*`)
+
+1. **SAFE BY DEFAULT** — **không** lệnh nào mặc định ghi DB; mặc định luôn là **PLAN (read-only)**.
+2. **3 kênh truyền tham số:**
+   - **K1 — alias `package.json`** (kênh **chính**, miễn nhiễm npm 100 %): `kb:vector:migrate:plan` / `:apply` · `kb:vector:drain:plan` / `:apply` · `kb:vector:verify` / `verify:drift` · `kb:vector:rollback:plan` / `:apply` · `kb:backlog:drain:plan` / `:apply` · `kb:backlog:requeue:plan` / `:apply` · `kb:backlog:metrics`.
+   - **K2 — biến môi trường** (kênh **phụ**, cho giá trị động): `KB_VECTOR_MODE` / `KB_VECTOR_TARGET_DB` / `KB_VECTOR_ALLOW_WRITE` / `KB_VECTOR_ALLOW_PROD` / `KB_VECTOR_BACKUP_VERIFIED` / `KB_VECTOR_LIMIT` / `KB_VECTOR_BATCH_SIZE` / `KB_VECTOR_CONCURRENCY` / `KB_VECTOR_SAMPLE` / `KB_VECTOR_REEMBED_SAMPLE` / `KB_VECTOR_DRIFT_MEASURE` — và `KB_BACKLOG_MODE` / `KB_BACKLOG_TARGET_DB` / `KB_BACKLOG_ALLOW_WRITE` / `KB_BACKLOG_ALLOW_PROD` / `KB_BACKLOG_BACKUP_VERIFIED` / `KB_BACKLOG_LIMIT` / `KB_BACKLOG_BATCH_SIZE` / `KB_BACKLOG_CONCURRENCY` / `KB_BACKLOG_TASK_TYPE` / `KB_BACKLOG_PROJECT`. Nhóm tooling UAT của DevOps dùng tiền tố riêng `DB_UAT_*`.
+   - **K3 — flag dòng lệnh** (chỉ khi gọi `node` trực tiếp / container exec). Qua `npm run` bắt buộc **hai** dấu `--`: `npm run kb:vector:migrate -- -- --apply`.
+3. **Mode APPLY cần 3 điều kiện ĐỒNG THỜI:** target DB allow-list (`sa4e_db_uat`; prod `sa4e_db` chỉ khi có `*_ALLOW_PROD=1`) **+** `*_ALLOW_WRITE=1` **+** `*_BACKUP_VERIFIED=1` ⇒ nếu npm nuốt mọi cờ thì script **vẫn ở PLAN** ⇒ **fail-safe**, không bao giờ "apply nhầm"; thiếu điều kiện nào ⇒ **abort**, in đúng 1 dòng lý do, **zero write**.
+4. **Header tự chứng minh chế độ** (mọi script, dòng đầu): `argv: [...] · env: KB_VECTOR_MODE=… KB_VECTOR_TARGET_DB=… KB_VECTOR_ALLOW_WRITE=… · mode: PLAN|APPLY` ⇒ log tự chứng minh nó thực sự chạy ở mode nào (bài học trực tiếp từ sự cố: transcript ghi "DRY RUN" nhưng script đã chạy apply).
+5. **Mọi lệnh ví dụ trong 2 TDD phải dùng alias**; dạng `npm run x -- --flag` bị cấm trong tài liệu (trừ khi ghi rõ là dạng **hai** dấu `--`).
+
+### 6. Hành động
+
+- **DevOps** (session `ses_d828589b8ffeCIBnEpYcmQqWas`) — sửa `uat-db-reset.mjs`: **đảo mặc định thành PLAN**; **restore qua DB staging + verify + swap** (`sa4e_db_uat_restore` → rename) ⇒ lỗi restore **không** đụng DB đích; `pg_restore --exit-on-error`; preflight đọc header archive (`TOC Entries`, version) và abort nếu dump hỏng; hỗ trợ 3 kênh §5; verify thật trên **DB scratch riêng** (`sa4e_db_uat_scratch`) — **không** chạy apply lên `sa4e_db_uat`.
+- **SA** (session `ses_d83034779ffejf0jq3ypUZdI8I`) — sửa **CLI của CẢ 2 TDD** theo §5 + thêm mục *"CLI contract (npm ≥ 11.12.0)"* vào 467 §4.8.2.1 và 468 §8.3.
+- **SM** — sửa `STATUS.json` (mục 7) + validate bằng **Node `JSON.parse`** (nghiêm) thay vì `ConvertFrom-Json` (khoan dung).
+
+### 7. 🚨 Phát hiện thêm — `STATUS.json` **KHÔNG phải JSON hợp lệ** (lỗi tiền ẩn của chính SM)
+
+| Hạng mục | Kết quả |
+|---|---|
+| Triệu chứng | `STATUS.json` có **dấu phẩy tay** trước `}` cuối cùng ⇒ **INVALID** theo RFC 8259; Node `JSON.parse` **fail** (`position 48493, line 432`) |
+| Vì sao lọt lưới | **PowerShell `ConvertFrom-Json` (Newtonsoft) CHẤP NHẬN trailing comma** ⇒ lần validate của SM ở commit `9d7fb6d6` là **FALSE NEGATIVE** |
+| Có từ khi nào | **ÍT NHẤT từ commit `56ee1645`** — trailing comma được **kế thừa** qua `c5d5191c` → `c702b05b` → `9d7fb6d6` (đã kiểm tra từng bản bằng `git show`) |
+| Sửa | xoá trailing comma trong commit này; **quy tắc mới: file trạng thái máy-đọc-được phải validate bằng Node `JSON.parse`**, không dùng `ConvertFrom-Json` |
+
+### 8. ✅ SM verify thêm — TDD 467 audit #2 của SA (`f2e023c7`)
+
+| Hạng mục | Kết quả SM |
+|---|---|
+| Commit | `f2e023c7` — 1 file (`documents/SA4E-467/TDD.md`), **+212 / −37**, `git diff --cached` **rỗng** |
+| §4.6.1a | ✅ bảng test **không phụ thuộc text** (`cosine` tới mean ONNX; min 0,1395 > max hash 0,0918; gap 0,0477) + chỉ rõ **5 dòng biên KHÔNG được skip** |
+| §4.6.1b | ✅ bảng **text drift** (recipe A 58,7 % · B 14,0 % · không khớp 23,3 % · drift 41,3 %) + kết luận *"Recipe D = Recipe B ⇒ cắt 4.000 ký tự vô dụng"* |
+| §4.6.3 | ✅ `content_hash` = **khoá re-index/dedupe của text hiện tại**, **KHÔNG** phải bằng chứng provenance + hộp cảnh báo cho DEV |
+| §4.6.4 | ✅ dòng "đúng không gian nhưng text drift" ⇒ `needs_reindex` **vẫn `false`** + đếm vào metric, **không** gate |
+| §4.6.5 | ✅ chốt **recipe A** cho pass re-embed + chi phí **đo thật** (35,6/42,2/57,9 ms/embed · 581 ≈ 21–34 s) + **F-1 → removed** |
+| §6.1 / §10.2 / §9.3 / §15 | ✅ metric `legacy_text_drift_rate` (đo **toàn bộ 2.010**, ≈ 80 s, **REPORTING-ONLY**) + **AC-A.1c** (ngưỡng đề xuất ≤ 50 %, hiện ≈ 41 %, **không chặn**) + S-7 (drift **không** làm sai phép đo recall@10) |
+| §11.3 | ✅ **chữ ký 4 tham số** `markDeadLettered(db, taskId, decision.errorClass, rawError)` + `decideDeadLetter(rawError)` + bảng phân loại + **`context_overflow ⇒ requeue_after_fix`** (KHÔNG dead-letter) |
+| Không đổi | ✅ Option A · không thêm cột · không thêm `TaskStatus` thứ 5 · G-1…G-4 · benchmark 12k ONNX · ma trận quyền sở hữu file · T+0…T+3 |
+
+### 9. Bài học
+
+1. **"Mặc định an toàn" là hàng phòng thủ duy nhất**: sự cố này xảy ra **chỉ vì** mặc định của `db:uat:reset` là *apply*. Một tool phá huỷ dữ liệu mà mặc định là *ghi* là **một lỗ thiết kế**, không phải "người dùng quên cờ".
+2. **Xoá trước, khôi phục sau = không nguyên tử**: mọi thao tác phá huỷ phải có **staging + verify + swap** hoặc **rollback**.
+3. **Lớp trừu tượng của công cụ CLI có thể âm thầm đổi hành vi**: `npm run x -- --flag` **không** còn là cách truyền cờ đáng tin cậy ⇒ phải có **kênh truyền tham số không phụ thuộc lớp trừu tượng** (env var / alias trong `package.json`).
+4. **Validator phải đúng ngữ nghĩa, không chỉ "không báo lỗi"**: `ConvertFrom-Json` im lặng là **tệ hơn** là báo lỗi sai.

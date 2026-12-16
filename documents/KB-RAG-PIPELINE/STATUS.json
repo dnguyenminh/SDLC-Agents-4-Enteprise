@@ -6,7 +6,7 @@
   "status": "READY_FOR_EXECUTION",
   "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). WAVE 0' ĐANG CHẠY: SA4E-467 + SA4E-468 In Progress. TDD delta 467+468 đã xong (5ddd6b87) ⇒ SM audit độc lập phát hiện SAI kết luận provenance của SA (mẫu 400 dòng không đại diện) ⇒ thực tế 2.010 ONNX + 581 hash-fallback (22,4%) ⇒ TDD 467 đã sửa (3589cb2a: §4.6.5 re-embed 581, §9.3 gate G-1..G-4, AC-A.1b) ⇒ SM CHỐT Q-6 (AC-A.1 = 2.591 provenance đầy đủ; AC-A.1b = 2.591 searchable sau re-embed) ⇒ DEV gate MỞ. DEV slice T+0 (468 dead-letter.ts + models.ts) đang chạy; DevOps db:uat:* đang chạy (đã bắt bug quoteIdent thiếu export). Wave 0' KHÔNG bị chặn bởi R8/R9.",
   "createdAt": "2026-12-15",
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-16 ~16:15",
   "coordinator": "SM",
   "implementationPlan": "documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md",
   "runLog": "documents/KB-RAG-PIPELINE/RUN-LOG.md",
@@ -429,4 +429,75 @@
     "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
   },
   "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726],
+  "incidentUatDbWipe": {
+    "id": "INC-W0-02",
+    "severity": "SEV-1 (UAT only — prod untouched, no data loss)",
+    "status": "RECOVERED 100% — root-cause fix dispatched to DevOps (in progress)",
+    "occurredAt": "2026-12-16 ~15:20–16:05",
+    "target": "sa4e_db_uat (the dedicated UAT database inside the prod Postgres instance)",
+    "impact": "public schema dropped, vector extension dropped, 0 tables — the UAT corpus was left empty. PROD sa4e_db was NEVER touched.",
+    "recovery": {
+      "method": "pg_restore from backend/backups/sa4e_db_uat_2026-12-16-15-19-48.dump (3.08 GB, TOC 672 entries, PG 16.13)",
+      "steps": ["CREATE SCHEMA public + GRANT ALL TO sa4e_user", "pg_restore --jobs=4 --no-owner --no-privileges (no --clean — the DB was empty)", "verify by query"],
+      "exitCode": 0,
+      "verified": "public schema OK · vector 0.8.2 OK · 103 tables · knowledge_entries 34,629 · knowledge_vectors 0 · pending_tasks 110,590 · code_embedding 1,462,086 · code_chunk 1,517,669 · knowledge_entries.vector 2,591 ⇒ parity with the prod baseline"
+    },
+    "rootCauses": [
+      "RC-1: backend/scripts/db/uat-db-reset.mjs is NOT atomic — 'drop schema public cascade' runs BEFORE pg_restore; any restore failure leaves the target empty (no rollback, no staging, no --exit-on-error).",
+      "RC-2: npm 11.12.0 on this machine DROPS every --xxx argument after a single '--' (npm run x -- --dry-run ⇒ the script receives argv=[]). The reset script's DEFAULT was APPLY, so the swallowed --dry-run meant it ran in apply mode and destroyed the schema. NOT caused by ignore-scripts (proved: --ignore-scripts=false still swallows)."
+    ],
+    "devOpsFixDispatched": "invert the default to PLAN · restore via a staging DB + verify + swap · pg_restore --exit-on-error · archive-header preflight · 3 argument channels · verify on a scratch DB (sa4e_db_uat_scratch), never on sa4e_db_uat",
+    "evidence": "documents/KB-RAG-PIPELINE/evidence/uat-db/ (DevOps transcripts) + the INCIDENT #2 entry in RUN-LOG.md"
+  },
+  "npmArgBug": {
+    "id": "NPM-ARG-11",
+    "severity": "BLOCKER (wave 0')",
+    "npmVersion": "11.12.0 (npm view npm version => 12.2.3 is the latest; the behaviour of this machine is what counts)",
+    "symptom": "npm run <script> -- --flag ⇒ the script receives argv=[] — every --xxx flag is swallowed",
+    "proof": [
+      "npm run probe -- --dry-run      => argv []            (swallowed)",
+      "npm run probe -- --apply        => argv []            (swallowed)",
+      "npm run probe -- --source x     => argv []            (swallowed)",
+      "npm run probe -- --foo bar      => argv []            (swallowed)",
+      "npm run probe -- apply          => argv [apply]      (positional survives)",
+      "npm run probe -- -- --dry-run   => argv [--dry-run]   (TWO '--' works)",
+      "package.json alias \"probe:apply\": \"node argv-probe.mjs --apply --limit 100\" => npm run probe:apply => argv [--apply,--limit,100]  (WORKS)",
+      "env var PROBE_APPLY=1 => process.env.PROBE_APPLY === '1'  (WORKS)"
+    ],
+    "ruledOut": [
+      "ignore-scripts=true in C:\\Users\\ASUS\\.npmrc (tested --ignore-scripts=false and npm_config_ignore_scripts=false — still swallowed)",
+      "npm config script-shell = null",
+      "npm config dry-run = false",
+      "npm config node-options = null"
+    ],
+    "smDecision": "CLI standard: (1) SAFE BY DEFAULT — every script defaults to PLAN, never writes; (2) 3 channels — K1 package.json alias (primary, npm-proof) / K2 environment variable / K3 direct node invocation (through npm only with TWO '--'); (3) the write mode requires 3 simultaneous conditions (target allow-list + ALLOW_WRITE + BACKUP_VERIFIED) ⇒ a swallowed flag leaves the script in PLAN (fail-safe); (4) every script prints a header proving its effective mode.",
+    "canonicalEnvVars": {
+      "SA4E-467": ["KB_VECTOR_MODE", "KB_VECTOR_TARGET_DB", "KB_VECTOR_ALLOW_WRITE", "KB_VECTOR_ALLOW_PROD", "KB_VECTOR_BACKUP_VERIFIED", "KB_VECTOR_LIMIT", "KB_VECTOR_BATCH_SIZE", "KB_VECTOR_CONCURRENCY", "KB_VECTOR_SAMPLE", "KB_VECTOR_REEMBED_SAMPLE", "KB_VECTOR_DRIFT_MEASURE"],
+      "SA4E-468": ["KB_BACKLOG_MODE", "KB_BACKLOG_TARGET_DB", "KB_BACKLOG_ALLOW_WRITE", "KB_BACKLOG_ALLOW_PROD", "KB_BACKLOG_BACKUP_VERIFIED", "KB_BACKLOG_LIMIT", "KB_BACKLOG_BATCH_SIZE", "KB_BACKLOG_CONCURRENCY", "KB_BACKLOG_TASK_TYPE", "KB_BACKLOG_PROJECT"],
+      "devOpsUat": ["DB_UAT_MODE", "DB_UAT_TARGET_DB", "DB_UAT_SOURCE", "DB_UAT_ALLOW_DROP"]
+    },
+    "canonicalAliases": ["kb:vector:migrate:plan", "kb:vector:migrate:apply", "kb:vector:drain:plan", "kb:vector:drain:apply", "kb:vector:verify", "kb:vector:verify:drift", "kb:vector:rollback:plan", "kb:vector:rollback:apply", "kb:backlog:drain:plan", "kb:backlog:drain:apply", "kb:backlog:requeue:plan", "kb:backlog:requeue:apply", "kb:backlog:metrics", "db:uat:reset:plan", "db:uat:reset:apply", "db:uat:down:yes"],
+    "dispatched": "SA — revise the CLI sections of BOTH TDD 467 and TDD 468 (session ses_d83034779ffejf0jq3ypUZdI8I); DevOps — fix the db:uat:* scripts (session ses_d828589b8ffeCIBnEpYcmQqWas)"
+  },
+  "statusJsonDefect": {
+    "found": "2026-12-16 ~16:10 (SM, while validating the incident entry)",
+    "symptom": "STATUS.json had a trailing comma before the final '}' ⇒ INVALID per RFC 8259 (Node JSON.parse fails at position 48493, line 432). PowerShell ConvertFrom-Json ACCEPTS it (Newtonsoft is lenient) ⇒ the SM's earlier validation was a FALSE NEGATIVE.",
+    "presentSince": "at least commit 56ee1645 — the trailing comma was inherited across c5d5191c → c702b05b → 9d7fb6d6 (each version checked with git show)",
+    "fix": "trailing comma removed in this commit",
+    "rule": "machine-readable state files are validated with Node JSON.parse (strict), NOT PowerShell ConvertFrom-Json"
+  },
+  "saTddAudit2_467": {
+    "commit": "f2e023c7",
+    "scope": "documents/SA4E-467/TDD.md — +212 / −37, git diff --cached empty after commit",
+    "smVerified": [
+      "§4.6.1a — text-independent separation test (cosine to the ONNX mean: min 0,1395 > hash max 0,0918, gap 0,0477) + the 5 borderline rows must NOT be skipped",
+      "§4.6.1b — text drift table (recipe A 58,7 % · B 14,0 % · neither 23,3 % · drift 41,3 %) + Recipe D = Recipe B (the 4,000-char cut is useless)",
+      "§4.6.3 — content_hash = the re-index/dedupe key of the CURRENT text, NOT provenance evidence",
+      "§4.6.4 — a drifted row in the right space keeps needs_reindex=false and is only counted in the metric",
+      "§4.6.5 — recipe A for the re-embed + the measured cost (35,6/42,2/57,9 ms per embed; 581 ≈ 21–34 s) + F-1 removed",
+      "§6.1 / §10.2 / §9.3 / §15 — legacy_text_drift_rate over the whole 2,010 (≈ 80 s, REPORTING-ONLY) + AC-A.1c (≤ 50 % proposed, ≈ 41 % measured, never blocking) + S-7 (drift does not bias recall@10)",
+      "§11.3 — the 4-parameter markDeadLettered(db, taskId, decision.errorClass, rawError) + decideDeadLetter(rawError) + context_overflow ⇒ requeue_after_fix (never dead-lettered)"
+    ],
+    "unchanged": "Option A · no new column · no 5th TaskStatus · G-1…G-4 · the 12k-ONNX benchmark · the file-ownership matrix · T+0…T+3"
+  }
 }
