@@ -1291,3 +1291,78 @@ SM đã ghi: *"ở 2.010 dòng planner **chưa** dùng index ⇒ latency ratio v
 | **DEV 468 lát C (hoàn tất)** | `ses_d7f9a98` | Tách **4 file >200 dòng** (`009-pending-task-backlog.ts` 235 · `PendingTaskRepositoryWrites.ts` 217 · `backlog-cli-contract.ts` 216 · `backlog-metrics.ts` 202) + test 217 · chạy gate (`build`/`lint`/`lint:lines`/`test:unit`) · commit pathspec tường minh · KB sync · verify prod · số liệu UAT sau thay đổi |
 
 > **DEV 467 batch 3** (F1 guard 3 write path · F2 fix V-7 reader + tái sinh verify report · F3 tái sinh evidence · F4 size gate phủ `.mjs` · F5 README · F6 startup-ensure · F8 orphan) sẽ dispatch **ngay khi 1 agent trong 2 agent trên xong** để giữ concurrency ≤ 2.
+
+---
+
+## 2026-12-17 04:30 — ✅ **SA amend TDD 467 v3.0 XONG** (`3ccf76f9`, 2.901 dòng) + ✅ **DEV 468 lát C XONG** (`3176df3e`, 46 file) — SM verify **7/7 + 7/8**; 🔵 **quyết định compose drift: Option A (user duyệt)**
+
+### 1. SA amend TDD 467 v3.0 (`3ccf76f9`) — SM verify **7/7 PASS** (đọc file, không tin báo cáo)
+
+`documents/SA4E-467/TDD.md`: **2.729 → 2.901 dòng** (+172; `215 insertions / 43 deletions`) · version **3.0** · pathspec tường minh · staged rỗng · **chỉ** đụng TDD (không đụng `evidence/`, `UG.md`, code).
+
+| G | Kiểm chứng SM đọc file | KQ |
+|---|---|---|
+| **G-1** | `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` ở §4.6.5 R-2 + §7.2a RE-A-6 + §12.5 + test **E-20**; `KB_VECTOR_CONTENT_HASH_UNAVAILABLE` **retired** (chỉ còn 1 lần trong câu "that name is retired") | ✅ |
+| **G-2** | L807 "RE-A-2 MUST be enforced on **EXACTLY THREE** write paths — the list is **exhaustive**" + bảng L813/814/815 (**applyRows** / **drain-batch writer** / **`persistLiveEmbedding`**) + ma trận **W-1…W-5** "ZERO-Write" L2637-2641 + `deriveLiveProvenance` loại **mọi** model khác `ACTIVE_MODEL` + `vector-writer.ts` ở bảng "modify (G-2, v3.0)" L1429 | ✅ |
+| **G-3** | §9.3.4: `corpus.seededRows` + `corpus.cleanedUp` **MANDATORY** (L2032-2033) + quy tắc chấp nhận bằng chứng L2055-2056 (`gates.passed === true` ∧ `provisional === false` ∧ `staleRows === 0` ⇒ *engineering data only*) + V-7 reader đọc `explain.ann.usesIndex` + `explain.exact.usesSeqScan`, artefact `explain` phẳng (pre-M4) ⇒ **reject** `KB_VECTOR_V7_PROOF_INVALID` (L1107) + test **E-19** | ✅ |
+| **G-4** | **P-4a** (L1966) timer `performance.now()`, **không** `Date.now()` · **P-6a** (L1969) `SET LOCAL enable_seqscan = off` + publish plan theo từng `ef_search` · **P-8a** (L1972) server-side `Execution Time` ratio là **co-primary** + bảng metric `ratio_server` (L1984) | ✅ |
+| **G-5** | L1867 "THE PREMISE OF THIS PARAGRAPH IS CORRECTED (the TA corrected the SM's record)" + L1943 (plan phụ thuộc shape, ANN chọn `Index Scan`, `Execution Time 0,652 ms`) + L1953 (**server-side ratio 5,173/0,652 = 7,93×**) + sửa cả §0 D-4 / §9.3 / §9.3.3 QS-B / §15.1a C-A.3-4 | ✅ |
+| **G-6** | L4.3 startup-ensure **feature-detect** extension ⇒ thiếu ⇒ fail `KB_VECTOR_EXTENSION_MISSING` (**không** `CREATE EXTENSION`) + **không** tạo HNSW (migrate/backfill script sở hữu) + DDL order columns→backfill→build/REINDEX→ANALYZE + R-17 (prod deploy **vẫn** không zero-write) + FV-2 dời sang **sau** step 14b | ✅ |
+| **G-7** | §12.5 khối **T+3-1…T+3-10** (seed 12.000 PRNG `20261216` + 2.591 = **14.591** → REINDEX+ANALYZE → đo **không** `KB_VECTOR_BENCH_INTERIM` → QS-A/QS-B → **capture EXPLAIN có `JOIN knowledge_entries`** (C-A.3-2) → cleanup/keep-seed → ngưỡng `ratio_net ≥5×` · recall ≥0,95 · per-query ≥0,80 · CI dưới ≥4,0× → escape clause 100.000 chunk) + ràng buộc **T+3 SAU lát C 468** (L2432, L2443-2444) | ✅ |
+
+**2 điểm SA mở (SM xử lý):**
+- **G-6 — hai mã lỗi, không phải một** ⇒ **SM CHẤP NHẬN** lựa chọn của SA: `KB_VECTOR_NO_PGVECTOR` = **script** (operator, đã ship + FV-12) · `KB_VECTOR_EXTENSION_MISSING` = **startup-ensure** (lớp khác) ⇒ **đừng** đổi tên `KB_VECTOR_NO_PGVECTOR`.
+- **G-7 T+3-7 — chưa có alias capture EXPLAIN có `JOIN`** ⇒ DEV batch 3 phải **thêm alias** (K1 cấm ad-hoc flag) — đã đưa vào prompt DEV batch 3 (F9.5).
+
+### 2. DEV 468 lát C (`3176df3e`) — SM verify **8/8 nhóm** bằng đọc code + đo trạng thái DB
+
+**Commit**: `3176df3e` · 46 file · +3.766 / −224 · staged **rỗng** · version **1.56.0** (không bump) · `backend/package.json` diff **chỉ** khối `kb:backlog:*` (**7 alias**) ⇒ `kb:vector:*` + `db:uat:*` **nguyên vẹn** (đã đọc diff) · **45 file `.ts`/`.mjs` ⇒ 0 file > 200 dòng** (SM đo).
+
+| N | Bằng chứng SM đọc | KQ |
+|---|---|---|
+| **N1** migration 009 | `009-pending-task-backlog-ddl.ts:11` 3 cột · `:55-63` index (dedupe partial-unique + next_attempt + error_class) · `009-pending-task-backlog.ts` + `-backfill.ts` · đăng ký `memory-db-bootstrap.ts` | ✅ |
+| **N2** backoff | `backoff.ts:24` BASE=5.000 · `:27` MAX=900.000 · `:30` JITTER=0.2 · `:36` floor rate_limit 30.000 · `:63-72` `computeBackoffMs` (clamp trần) | ✅ |
+| **N3** estimator | `token-estimator.ts:24` 3.0 chars/token · `:27` SAFETY_MARGIN=0.85 · `:38` `TOKEN_ESTIMATOR_VERSION='sa4e-468/3.0/0.85'` · `budget-guard.ts:43` margin áp **1 lần** | ✅ |
+| **N4** re-queue theo error class | `PendingTaskRepositoryRequeue.ts:24` `RETRY_ALL_MAX_LIMIT=500` · `:82` `projectScope` bắt buộc · `:96` `decideDeadLetter` (hợp đồng T+0) · `:98-103` terminal ⇒ **dead-letter** · `:104-107` `requeue_after_fix` ⇒ chỉ khi `allowContextOverflow` · `:151-153` transient ⇒ `next_attempt_at` = `computeBackoff` · `:119` loại `dead_lettered_at IS NOT NULL` | ✅ |
+| **N5** reconcile latent delete | `PendingTaskRepositoryHousekeeping.ts:31-34` thiếu cột ⇒ **fail-closed** (xoá 0 + warn) · `:35,41,50` `AND dead_lettered_at IS NULL` cho **cả 2** DELETE | ✅ |
+| **N6** split + SQLite rebuild | `PendingTaskRepository{Base,Claims,Writes,Requeue,Housekeeping,Reads}.ts` (chain, API công khai không đổi) · `HttpServerDbBootstrap.ts:95-108` DDL có `error_message`/`updated_at`/`claimed_at`/`dead_lettered_at` + 3 cột mới · `:123-126` `PENDING_TASKS_COLUMNS` đủ | ✅ |
+| **N7** drain batch+resumable | `backlog-drain.ts:73` `planBacklogDrain` (read-only) · `:88-93` `runBacklogDrain` giới hạn limit/batchSize | ✅ |
+| **N8** CLI | `backlog-cli-modes.ts:50-66` **PLAN mặc định** + conflict ⇒ refuse · `backlog-cli-guards.ts:64-84` target allow-list (prod cần `ALLOW_PROD=1`) · `:87-98` `ALLOW_WRITE=1` **và** `BACKUP_VERIFIED=1` · 9 mã lỗi machine-readable · alias 7 lệnh, cờ **nằm trong** chuỗi alias | ✅ |
+
+**SM re-verify độc lập (read-only, script riêng của SM `sm-verify-468-prod-uat.mjs`):**
+
+| | **PROD `sa4e_db`** | **UAT `sa4e_db_uat`** |
+|---|---|---|
+| `pending_tasks` cột | **17 (legacy)** — không `content_hash`/`next_attempt_at`/`error_class` | **20** (3 cột mới) |
+| `knowledge_vectors` cột | **6 (legacy)** | **14** |
+| index `knowledge_vectors` | **2 btree** — **KHÔNG HNSW** | **6** (có `idx_kv_embedding_hnsw` vector_cosine_ops m=16/ef=64) |
+| index backlog | — | **5** (dedupe partial-unique + next_attempt + error_class + 2 sẵn có) |
+| `dead_lettered_at` NOT NULL | — | **20** |
+| `content_hash` populated | — | **20** |
+| FAILED `CODE_ENRICHMENT` | 15.372 | **15.372 (không đổi ⇒ dead-letter KHÔNG xoá)** |
+
+⇒ **PROD ZERO-WRITE XÁC NHẬN** (lần thứ 3 trong ngày, bằng công cụ riêng của SM).
+
+### 3. 🔵 **D12 — SM PHÊ DUYỆT 1 DEVIATION của DEV 468** (mới, ngoài charter)
+
+Index dedupe thực tế: `UNIQUE (entry_id, task_type, content_hash) WHERE content_hash <> '' AND status IN ('PENDING','PROCESSING')` — **thêm** predicate `status IN ('PENDING','PROCESSING')` ngoài `content_hash <> ''` của charter SM.
+
+**Lý do phê duyệt:** predicate `status` là **BẮT BUỘC** cho re-enqueue 581 dòng của **467 (T+3)** — dòng cũ `FAILED` + dòng mới `PENDING` cùng `(entry_id, task_type, content_hash)` ⇒ unique toàn bảng sẽ **chặn** re-enqueue ⇒ T+3 không chạy được. DEV đã ghi rõ lý do trong `009-pending-task-backlog-ddl.ts:47-53`. ⇒ **SM chấp thuận** (đây là *siết chặt có kiểm soát*, không phải nới lỏng: dòng `COMPLETED`/`FAILED` không chặn task mới ⇒ queue vẫn chạy lại được).
+
+### 4. Các deviation khác của DEV 468 — SM đánh giá
+
+| Deviation | SM |
+|---|---|
+| Budget = (32.768 − 800 − **2.000**) × 0,85 = **25.472** token (theo TDD §5.3), **không** phải ~27.228 của SM (SM bỏ sót overhead 2.000) | ✅ **Số học TDD đúng** ⇒ SM nhận đính chính của DEV |
+| Backoff **clamp cứng** ở 15 phút (công thức tham chiếu TDD có thể vượt trần 20 %) | ✅ **đúng charter** ("không vượt 15 phút") — deviation đã ghi rõ trong `backoff.ts:16-20` |
+| Drain runner quản lý **queue** (dead-letter pass + re-queue pass + progress), **không** tạo đường dispatch LLM thứ hai (`TaskWorker` hiện hữu vẫn thực thi) | ✅ **đúng "no workaround"** — không tạo embedder loop thứ hai |
+| `reconcileOrphans` thiếu cột ⇒ **fail-closed** (xoá 0 + warn) thay vì bỏ qua điều kiện | ✅ **mạnh hơn** yêu cầu ⇒ SM chấp thuận |
+| Migration backfill giới hạn **10/pass** (không mass-update 15.372 dòng) | ✅ đúng "plan trước, apply sau" ⇒ SM quyết định lệnh chạy thật |
+
+### 5. Test gate — SM **không** re-run (lý do)
+
+DEV báo `test:unit` **589/590 file PASS · 4.783 test PASS · 1 fail** = `repo-map-service.test.ts` (baseline, assert perf <500 ms; **chạy riêng: 5/5 PASS**) + `per-tool-base-dir.file-tools.test.ts` (**14/14 PASS** chạy riêng) ⇒ **không** file fail mới. ⇒ SM **cố ý không** re-run lúc này (đang chạy song song **DEV 467 batch 3** ⇒ tranh CPU gây flaky) — **QA** chạy độc lập theo gate: ≥575 file pass, fail đúng 2 file đã biết, 0 file fail mới.
+
+### 6. 🔵 **QUYẾT ĐỊNH COMPOSE DRIFT — user duyệt Option A**
+
+User chọn **Option A**: giữ `container_name: postgres-sa4e` (tách biệt prod `sa4e-postgres`), **chỉ** align image → `pgvector/pgvector:pg16` ⇒ fallback reproduce được PG 16 + pgvector 0.8.2 + HNSW. ⛔ **KHÔNG** đổi tên container, **KHÔNG** dùng volume `sa4e_postgres_data`, **KHÔNG** chạy bất kỳ lệnh `docker compose` nào (chỉ sửa YAML). Hàng đợi: **DevOps** (owner của infra config).
