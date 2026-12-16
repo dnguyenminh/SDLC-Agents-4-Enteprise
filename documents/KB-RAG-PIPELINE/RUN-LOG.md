@@ -1139,3 +1139,47 @@ npx tsc --noEmit --module ESNext --moduleResolution bundler --target ES2022 --li
 21. **Sub-agent chết giữa chừng ≠ mất việc**: trước khi dispatch lại, SM **đo trạng thái cây** (`git diff --cached`, `git log`, `git status`, grep theo tên hàm) để biết **còn gì** và **còn thiếu gì** ⇒ prompt mới cụ thể theo trạng thái thật ⇒ không lãng phí lượt viết lại thứ đã xong.
 22. **429 là lỗi tầng provider, không phải lỗi nghiệp vụ** ⇒ **không** rollback, **không** revert, **không** commit thay; chỉ dispatch lại với prompt ngắn + bản đồ trạng thái.
 23. **Index sạch là tín hiệu an toàn**: nếu `git diff --cached` = 0 thì không có trạng thái stage nửa chừng cần dọn.
+
+---
+
+## 2026-12-17 00:15 — ✅ **SA amend TDD 467 XONG** (commit `4a4f4873`) — SM verify lại **8/8 điểm PASS**; chuyển spec chính thức cho DEV
+
+### 1. Kết quả SA
+
+`documents/SA4E-467/TDD.md`: **+317 / −60**, **2.472 → 2.729 dòng**; pathspec tường minh; `git diff --cached` **rỗng** sau commit; không đụng `backend/**`, `evidence/**`, `UG.md`, `KB-RAG-PIPELINE/**`.
+
+| N | Nội dung đã viết vào TDD |
+|---|---|
+| **N1** | §4.8.1 + K3: alias **`tsx`** (script `.mjs` import module `.ts` ⇒ `node` chết `ERR_UNKNOWN_FILE_EXTENSION`) + giữ nguyên cấm `npm run <script> -- --flag`; K3 chỉ khi gọi trực tiếp, qua npm phải có **hai** dấu `--` |
+| **N2** | §4.8.4.1/.2 + drill **D-2/D-2a**: `DELETE … WHERE provenance_source IN ('legacy_bytea_converted','legacy_bytea_hash_space','onnx_reembed','benchmark_seed')` · giữ `live_onnx` · **refuse** exit≠0, zero-write, mã **`KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT`** trừ `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` · report `preservedLiveRows` + `deletedBySource` · **D-2 = "0 rows OF THE TICKET"** + drill 3 khẳng định |
+| **N3** | §12.1: **6 env** mới đúng tên DEV sẽ implement; version floor **chỉ hạ được** (giá trị cao hơn ⇒ bị ignore + warning) |
+| **N4** | §9.3 + §9.3.1–9.3.5: **G-1 đúng nghĩa** (`COUNT(*) WHERE needs_reindex=true=0`; ghi rõ shipped `stale_in_onnx===0` = false pass) + **P-1…P-9** bắt buộc + **2 query set** (synthetic held-out + 200 truy vấn thật, ranking-only) + artefact contract (`provisional`, `staleRows`, `gates.g1`, `top10_exact`, min/p5/p50/mean, `breakdown.provenanceSource`, EXPLAIN cả 2 vế, `ratio_raw`/`ratio_net`, `bootstrap95CI`, `querySets[]`, `limits[]`) + escape clause có lý do định lượng + phương án ≥100.000 chunk ONNX (ratio ≥5×, recall ≥0,95, per-query ≥0,80, CI dưới ≥4,0×) |
+| **N5** | §4.8.3: V-1 **parameterised** · V-5 **byte-identity toàn population** · V-6 **stratified 50** (lần T+1 chỉ 20 = limitation) · **V-11** pin drift population = `legacy_bytea_converted` (2.010) + `populationSource` |
+| **N6** | §6.1/§6.2/§10.2 + §4.6.5/§7.2a + §4.3 + §11.2 + §5.6.5: `skippedByReason` theo **reason** + `byProvenanceSource` riêng · `/health`: `degraded_total` + `breaker` + `skipped.{undecodable,dimension_mismatch,model_mismatch}` · re-enqueue **phải có** `content_hash` + `retry_count=0`, **abort** nếu thiếu cột (⇒ T+3 sau lát C 468) · FAILED **không** set `completed_at` · `next_attempt_at` theo `backoff.ts` của 468 · `markDeadLettered(db, taskId, …)` · **drain là canonical re-embed path** · RE-A-2 nối vào **mọi** write path · **DDL order = columns → backfill → build/REINDEX HNSW → ANALYZE** |
+| **N7** | §15.1a + §4.5/§5.1 + §12.5 + §14.1 (R-16/R-17): **C-A.3-1…4** (pg_indexes · EXPLAIN **query shape thật có JOIN knowledge_entries** trên corpus ≥10.000 ⇒ Index Scan · `/health annAvailable:true mode:ann` · corpus 2.591 chỉ quan sát planner) · `snapshot-retrieval.ts` **ngoài scope** · `mem_search` = SA4E-461 · rủi ro `src/admin/**` (type-check riêng + manual review, **không** đổi shared config) · **prod deploy KHÔNG phải zero-write** (`ensureKbVectorSchema()` chạy DDL 008 mỗi start) ⇒ backup validated + maintenance window + REINDEX + SM gate |
+
+### 2. SM verify lại bằng **đọc file** (8/8 PASS — không tin báo cáo)
+
+| Điểm | Dòng kiểm chứng | Kết quả |
+|---|---|---|
+| (a) alias `tsx` | 866–871 | ✔ `tsx scripts/kb-vector-store/…` |
+| (b) rollback scope + D-2 | 1078 / 1090 / 1093 / 1127–1128 | ✔ mã `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` + `WHERE provenance_source IN (…)` + "0 rows OF THE TICKET" + D-2a 3 khẳng định |
+| (c) 6 env | §12.1 | ✔ `KB_VECTOR_BENCH_INTERIM` (4) · `…PRESERVE_LIVE` (5) · `…EVIDENCE_DIR` (5) · `…DRIFT_LIMIT` (1) · `…MIN_PG_MAJOR` (1) · `…MIN_PGVECTOR` (1) |
+| (d) G-1 + P-1…P-9 | 1834 / 1879 / 1885–1893 | ✔ "G-1 implemented with the WRONG predicate ⇒ FALSE GATE PASS" + §9.3.1 protocol + `p95_net` + bootstrap CI |
+| (e) AC-A.3 + ngoài scope | 101 / 104 / 178 / 195 | ✔ `snapshot-retrieval.ts` **NOT modified** + `mem_search` thuộc SA4E-461 + C-A.3-1…4 |
+| (f) cấm `npm run x -- --flag` | 886 / 892 | ✔ chỉ **giải thích cấm** (K1 alias / K2 env / K3 trực tiếp), không có mệnh lệnh dạng đó |
+| (g) DDL order | §4.3 / §12.5 | ✔ columns → backfill → HNSW/REINDEX → ANALYZE |
+| (h) §16 | 2616 / 2640 / 2641 | ✔ **U-19** (hash file-ingest lệch recipe A) + **U-20** (21 chỗ silent-PASS) |
+
+⇒ **SA không có điểm không đồng ý** với SM. **TDD AMENDMENT REQUESTED còn lại:** U-19, U-20 (đã ghi vào §16, không sửa code).
+
+### 3. Spec chính thức đã chuyển cho DEV (sửa lỗi đặt tên trong brief của SM)
+
+- Mã refuse rollback = **`KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT`** (SA đặt tên; brief SM ghi nhầm).
+- Cờ bypass = **`KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1`** (không phải `…ALLOW_LIVE`).
+- `/health` field names: `degraded_total`, `breaker`, `skipped.{undecodable,dimension_mismatch,model_mismatch}`.
+- DDL order: **columns → backfill → build/REINDEX HNSW → ANALYZE**.
+
+### 4. KB
+
+`mem_ingest_file` TDD 467 = **658968** · lesson SA (source `SA4E-459/sa-tdd-amend-467`) = **658969** (không ghi đè lesson `SA4E-459/ta-review-467` của SM).
