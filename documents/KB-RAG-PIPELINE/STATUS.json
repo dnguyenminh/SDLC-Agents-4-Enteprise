@@ -449,8 +449,23 @@
       "rationale": "Fallback compose phải reproduce được engine prod (PG 16.13 + pgvector 0.8.2 + HNSW) — `postgres:15-alpine` không có pgvector ⇒ không tạo được schema vector/HNSW ⇒ kết quả test misleading. Option A rủi ro thấp nhất: KHÔNG đụng container/volume prod.",
       "scope": "CHỈ sửa `backend/docker-compose.yml` (1 file). KHÔNG đổi tên container. KHÔNG dùng volume `sa4e_postgres_data`. KHÔNG chạy bất kỳ lệnh docker compose nào (chỉ sửa YAML).",
       "owner": "devops-agent",
-      "status": "DISPATCHED — session ses_d7f2c8d1affenA49mp7OqY21Un (2 nhiệm vụ: compose Option A + pilot re-queue UAT)",
+      "status": "✅ ĐÃ XONG — commit 87ef01b4 (1 file, +9/-1). SM verify: image → pgvector/pgvector:pg16 · container_name postgres-sa4e GIỮ NGUYÊN · không đụng volume/port/POSTGRES_INITDB_ARGS/service · comment giải thích 2 điều · docker compose config --quiet exit 0 (chỉ warning version obsolete có sẵn) · version 1.56.0 · KHÔNG chạy up/down/volume/prune/restart",
       "proposalFile": "C:/Users/ASUS/AppData/Local/Temp/opencode/compose-drift-proposal-KB-RAG-PIPELINE.md"
+    },
+    "pilotRequeue_uat_0540": {
+      "status": "⚠️ Cơ chế ĐÚNG nhưng lộ 4 LỖI THẬT ⇒ fix batch R1..R7 dispatch cho DEV 468 (session ses_d7f9a9865ffeuS6CudMiSxjoua)",
+      "command": "KB_BACKLOG_ALLOW_WRITE=1 KB_BACKLOG_BACKUP_VERIFIED=1 KB_BACKLOG_PROJECT=22b039993db3 KB_BACKLOG_LIMIT=500 npm run kb:backlog:requeue:apply (backup UAT trước: sa4e_db_uat_2026-12-17-04-57-00.dump, 3.317.178.164 byte, TOC 679 OK)",
+      "output": "{requeued:49, deadLettered:1, skippedTerminal:0, skippedContextOverflow:0, failedByClass:{invalid_utf8:1}} exit 0",
+      "smIndependentVerify": "PASS phần cơ chế — tổng pending_tasks 110.590 KHÔNG đổi (không tạo/xoá) · FAILED 15.372→15.323 · PENDING +49 · context_overflow 14.886 FAILED không đổi + 0 PENDING có error_class=context_overflow · dead_lettered_at NOT NULL = 21 (20 symbol_not_found + 1 invalid_utf8, dòng GIỮ không xoá) · backoff gate next_attempt_at = apply + 32,2..47,2s (kỳ vọng 5s×2³=40s ±20%) · retry_count=0 · error=NULL · started_at=NULL",
+      "defect_1_allowContextOverflowHardCoded": "🔴 HIGH — requeue-backlog.mjs:81 đặt allowContextOverflow: mode === 'APPLY' ⇒ KHÔNG có env knob tắt ⇒ APPLY LUÔN re-queue context_overflow ⇒ trái quyết định SM (context_overflow chỉ re-queue sau khi estimator /3 đã nạp; backend PID 41092 khởi động 16/12 02:12 ⇒ vẫn /4). Hệ quả: project 3e268111b055 có cửa sổ 500 ứng viên (ORDER BY id LIMIT 500, KHÔNG lọc class) chứa 457 context_overflow ⇒ không biểu đạt được pilot transient-only. DevOps DỪNG ĐÚNG, không tự sửa script của DEV 468.",
+      "defect_2_duplicateLive": "🔴 HIGH — 51 nhóm (entry_id, task_type) có 2 dòng PENDING (trước pilot = 2) ⇒ re-queue UPDATE FAILED→PENDING mà không kiểm tra đã có dòng live khác cùng khoá ⇒ worker sẽ xử lý cùng entry 2 lần (2 LLM call)",
+      "defect_3_completedAt": "🟠 MEDIUM — 49/49 dòng re-queue còn completed_at KHÔNG NULL trong khi status=PENDING ⇒ metric completed sai",
+      "defect_4_dedupeIndexInert": "🟠 MEDIUM — content_hash của MỌI dòng cũ = '' ⇒ WHERE content_hash <> '' loại hết ⇒ partial unique index KHÔNG chặn gì trên corpus hiện tại; nếu backfill thì 51 nhóm trùng sẽ làm CREATE UNIQUE INDEX FAIL",
+      "observation_workerIdle": "⚪ project 22b039993db3: 8.959 PENDING (49 gate mở) nhưng PROCESSING=0 + COMPLETED đứng yên 85.840 ⇒ worker không drain queue này ⇒ DEV 468 điều tra (R6), KHÔNG tự sửa policy worker",
+      "smDecisions": "D13 — GIỮ 49 dòng đã re-queue (task timeout hợp lệ; tổng dòng không đổi; worker idle ⇒ chưa có xử lý trùng; rủi ro còn lại ≤49 LLM call trùng, idempotent ⇒ không rollback bằng tay vì vi phạm no-workaround). D14 — dedupe CHƯA được bảo vệ trên dữ liệu thật; thứ tự đúng (1) resolve duplicate-live → (2) backfill content_hash → (3) bật index; QA KHÔNG được ký AC-B về dedupe cho tới khi có bằng chứng index thật sự chặn. D15 — fix batch R1..R7 dispatch.",
+      "fixBatchR1_R7": "R1 🔴 env KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW default OFF · R2 🔴 skip khi có dòng live cùng (entry_id, task_type) + skippedDuplicateLive (chạy được SQLite + PostgreSQL) · R3 🟠 clear completed_at · R4 🟠 set content_hash recipe A + skippedUnhashable · R5 ⚪ metric duplicateLiveTasks chính xác + cảnh báo (không abort) · R6 ⚪ điều tra worker idle (bằng chứng config/claim query/lọc next_attempt_at) · R7 🔵 KHÔNG backfill / KHÔNG tạo index / KHÔNG xoá-gộp — chỉ đề xuất",
+      "kbNote": "DevOps lesson 658992 (source SA4E-459/devops-compose-option-a-pilot-requeue)",
+      "prodUnchanged": "PASS — prod sa4e_db: knowledge_vectors 0 dòng / 6 cột legacy / 0 HNSW · pending_tasks 17 cột legacy · FAILED 15.372 · dead_lettered_at NOT NULL = 0 · chưa có cột backlog"
     },
     "runtimeEstimatorMismatch_0455": {
       "status": "🔴 PHÁT HIỆN CHẶN RE-QUEUE — backend đang chạy vẫn dùng estimator CŨ `/4`",

@@ -1428,3 +1428,57 @@ Session DEV 467 **cũ** (`ses_d81a2be14ffeP1yAgAtQDuGyYP` — batch 1+2, đã co
 31. **Session cũ "báo lại sau cùng" là nguồn rủi ro thật**: nó chạy song song với session mới trên **cùng cây, cùng scope** ⇒ phải có quy tắc "session nào đang sửa file X thì session kia không đụng X". Ở đây session cũ **tự phát hiện + tự dừng + tự gỡ edit trùng** ⇒ chỉ cần SM **verify lại** (đọc file, đọc `git status`) chứ không cần rollback.
 32. **"Không mất dữ liệu" là kết luận có bằng chứng**: SM đã đọc `model-space-guard.ts` (171 dòng, 6 export đúng vị trí) + `git status` (10 path, staged rỗng) ⇒ **xác nhận** thay vì tin lời báo cáo.
 33. **Gap analysis của session cũ vẫn có giá trị**: nó đo gap trên code **đã commit** (trước khi batch 3 sửa) ⇒ là **checklist độc lập** để SM dùng để đòi session đang chạy báo cáo đủ 7 nhóm G — thay vì tin báo cáo tự kê của chính session đó.
+
+---
+
+## 2026-12-17 05:40 — ✅ **Compose Option A xong** (`87ef01b4`) · ⚠️ **Pilot re-queue UAT**: cơ chế **đúng**, nhưng lộ **4 lỗi thật** ⇒ fix batch R1…R7 cho DEV 468
+
+### 1. DevOps — Compose Option A (`87ef01b4`) — SM verify **PASS**
+
+`backend/docker-compose.yml` (**1 file**, +9/−1): `image: postgres:15-alpine` → **`pgvector/pgvector:pg16`** · **`container_name: postgres-sa4e` GIỮ NGUYÊN** (tách biệt prod `sa4e-postgres` do `docker run` thủ công) · **không** đụng volume `postgres_data` / port publish / `POSTGRES_INITDB_ARGS` / service nào. Comment giải thích 2 điều: (i) pgvector **bắt buộc** vì schema có cột `vector` + index HNSW, (ii) tên container **cố ý khác** prod. `docker compose config --quiet` ⇒ exit 0 (chỉ warning `version is obsolete` có sẵn). version `1.56.0` không đổi. ⛔ **KHÔNG** chạy `up/down/volume/prune/restart` — SM xác nhận không có lệnh docker nguy hiểm nào được chạy.
+
+### 2. Pilot re-queue UAT — kết quả **cơ chế đúng**, nhưng **lộ 4 lỗi**
+
+**Lệnh**: `KB_BACKLOG_ALLOW_WRITE=1 KB_BACKLOG_BACKUP_VERIFIED=1 KB_BACKLOG_PROJECT=22b039993db3 KB_BACKLOG_LIMIT=500 npm run kb:backlog:requeue:apply` (backup UAT trước đó: `sa4e_db_uat_2026-12-17-04-57-00.dump`, **3.317.178.164 byte**, TOC 679 OK).
+**Output**: `{"requeued":49,"deadLettered":1,"skippedTerminal":0,"skippedContextOverflow":0,"failedByClass":{"invalid_utf8":1}}` exit 0.
+
+**SM kiểm chứng độc lập** (script riêng `sm-verify-pilot-requeue.mjs`, read-only):
+
+| Kiểm tra | Kết quả | Đánh giá |
+|---|---|---|
+| tổng `pending_tasks` | **110.590 — không đổi** (không tạo/xoá dòng) | ✅ |
+| FAILED / PENDING | 15.372 → **15.323** / +49 | ✅ |
+| `context_overflow` | **14.886 FAILED không đổi**, **0** dòng PENDING có `error_class='context_overflow'` | ✅ **không** chạm context_overflow |
+| dead-letter | **21** (20 `symbol_not_found` + 1 `invalid_utf8`) — dòng **giữ, không xoá** | ✅ |
+| backoff gate | `next_attempt_at` = apply + 32,2…47,2 s (kỳ vọng 5 s×2³=40 s ±20 %) · `retry_count=0` · `error=NULL` · `started_at=NULL` | ✅ |
+| **`completed_at`** | **49/49** dòng re-queue còn `completed_at` **KHÔNG NULL** trong khi `status='PENDING'` | 🔴 **Lỗi 3** |
+| **duplicate live** | **51 nhóm** `(entry_id, task_type)` có 2 dòng PENDING (trước pilot = **2**) | 🔴 **Lỗi 2** |
+| **`content_hash`** | **MỌI** dòng cũ = `''` ⇒ `WHERE content_hash <> ''` loại hết ⇒ **unique index inert** | 🟠 **Lỗi 4** |
+| worker | project `22b039993db3`: **8.959 PENDING** (49 gate mở) nhưng PROCESSING=0, COMPLETED đứng yên | ⚪ **Worker idle** |
+
+### 3. 🔴 Lỗi 1 — `allowContextOverflow` **hard-code** (phát hiện bởi DevOps, kịp bản lỗi)
+
+`backend/scripts/kb-backlog/requeue-backlog.mjs:81` ⇒ `allowContextOverflow: mode === 'APPLY'` ⇒ **không có env knob tắt** ⇒ APPLY **luôn** kéo `context_overflow` vào re-queue. Điều này **trái quyết định SM** (`context_overflow` chỉ re-queue **sau khi estimator `/3` đã sửa và nạp**; backend PID 41092 khởi động 16/12 02:12 ⇒ **vẫn `/4`**).
+
+⇒ Ở project `3e268111b055`, cửa sổ 500 ứng viên (`ORDER BY id LIMIT 500`, **không lọc theo class**) chứa **457 context_overflow** ⇒ **không** biểu đạt được pilot transient-only. **DevOps DỪNG đúng** (không tự sửa script của DEV 468, không tự suy diễn) ⇒ **hành vi đúng chuẩn SM**.
+
+### 4. 🔵 Quyết định SM sau pilot
+
+- **D13** — **giữ nguyên 49 dòng đã re-queue** (PENDING, gate đã mở): chúng là task `timeout` **hợp lệ** để retry; tổng dòng không đổi; worker đang idle ⇒ chưa có xử lý trùng nào xảy ra. Rủi ro còn lại khi worker chạy lại: **≤49 LLM call trùng** cho cùng entry (hậu quả idempotent) ⇒ chấp nhận được, **không** rollback bằng tay (vi phạm "no-workaround").
+- **D14** — **dedupe hiện CHƯA được bảo vệ trên dữ liệu thật**: `content_hash` đều `''` ⇒ index inert. Thứ tự đúng: **(1) resolve duplicate-live groups → (2) backfill `content_hash` → (3) bật index**. ⛔ Không backfill trước khi resolve — 51 nhóm trùng sẽ làm `CREATE UNIQUE INDEX` **fail**. ⇒ **QA không được ký AC-B về dedupe** cho tới khi có bằng chứng index thật sự chặn.
+- **D15** — fix batch **R1…R7** dispatch cho DEV 468 (session `ses_d7f9a98`):
+  | R | Mức | Nội dung |
+  |---|---|---|
+  | **R1** | 🔴 HIGH | env knob `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` **mặc định OFF** ⇒ APPLY không tự re-queue `context_overflow` |
+  | **R2** | 🔴 HIGH | re-queue **kiểm tra row live** cùng `(entry_id, task_type)` ⇒ **skip** + `skippedDuplicateLive` (chạy được trên SQLite **và** PostgreSQL) |
+  | **R3** | 🟠 MED | re-queue clear `completed_at` = NULL |
+  | **R4** | 🟠 MED | re-queue set `content_hash` theo **recipe A** (`computeContentHashFromStored`) + `skippedUnhashable` |
+  | **R5** | ⚪ INFO | metric `duplicateLiveTasks` chính xác + **cảnh báo** khi >0 (data condition, không abort) |
+  | **R6** | ⚪ OBS | **ĐIỀU TRA** worker không drain `CODE_ENRICHMENT` (bằng chứng: config/env, claim query, lọc `next_attempt_at` không) — **KHÔNG** tự sửa policy worker |
+  | **R7** | 🔵 DATA | **KHÔNG** backfill / **KHÔNG** tạo index / **KHÔNG** xoá-gộp dòng trùng — chỉ **đề xuất** cho SM |
+
+### 5. Bài học
+
+34. **Pilot nhỏ trên project ĐÚNG là công cụ tìm lỗi tốt nhất**: 49 dòng trên 1 project *"sạch"* đã lộ ra **4 lỗi** mà unit test không bắt được — vì lỗi nằm ở **tương tác giữa script, dữ liệu có sẵn, và quy tắc đã chốt** (`allowContextOverflow` hard-code, duplicate-live, `completed_at`, `content_hash` rỗng).
+35. **"Agent dừng đúng và báo lại" là hành vi cần được khen, không phải lỗi**: DevOps phát hiện pilot không thể biểu đạt transient-only trên `3e268111b055` ⇒ **dừng, không tự sửa script của agent khác, không tự suy diễn** ⇒ đúng vai SM/operator. Nếu nó "làm cho xong" thì ta sẽ re-queue 457 task `context_overflow` bằng estimator cũ.
+36. **Một feature "đã có" có thể là feature chưa từng hoạt động**: partial unique index dedupe được tạo đúng, nhưng vì `content_hash` mặc định `''` nên **không dòng nào** được index bảo vệ ⇒ "có index" ≠ "có dedupe". ⇒ phải kiểm chứng bằng **dữ liệu thật** (bao nhiêu dòng thực sự nằm trong vùng index), không bằng `pg_indexes`.
