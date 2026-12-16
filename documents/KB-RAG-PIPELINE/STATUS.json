@@ -91,7 +91,19 @@
       "composeDriftVsProd": "Prod thật: container sa4e-postgres, image pgvector/pgvector:pg16 (PG 16.13 Debian), pg_extension vector 0.8.2, port 127.0.0.1:5432, KHÔNG có label compose => start thủ công (docker run). Compose trong repo khai container_name postgres-sa4e + postgres:15-alpine => repo compose KHÔNG mô tả prod",
       "portNote": "obpm-postgres (Exited) map 0.0.0.0:5433 => test stack có thể phải đổi port; backend/.env.test hiện dùng localhost:5433",
       "owner": "devops-agent (đã giao) — sửa test stack; KHÔNG đụng prod; align compose với thực tế prod => đề xuất văn bản chờ SM/user duyệt",
-      "tddRequirement": "TDD phải nêu tiền đề hạ tầng (vector 0.8.x trên PG 16.x), phải verify version thật (select version(), extversion) TRONG script migrate trước khi chạy với fail-safe (thiếu extension => từ chối chạy kèm log, không fallback im lặng), và KHÔNG hardcode port test"
+      "tddRequirement": "TDD phải nêu tiền đề hạ tầng (vector 0.8.x trên PG 16.x), phải verify version thật (select version(), extversion) TRONG script migrate trước khi chạy với fail-safe (thiếu extension => từ chối chạy kèm log, không fallback im lặng), và KHÔNG hardcode port test",
+      "resolution": "USER QUYẾT ĐỊNH 2026-12-16 ~11:10: bỏ hướng docker test stack. UAT chạy trên DB riêng `sa4e_db_uat` NẰM TRONG prod Postgres instance (cùng server => cùng PG 16.13 + pgvector 0.8.2 => parity đúng với prod). Không dùng SQLite-like cho UAT. DevOps đã được pivot: dừng sửa docker test stack, xây script `db:uat:info|backup|reset|down`."
+    },
+    "uatDatabase": {
+      "name": "sa4e_db_uat",
+      "server": "prod Postgres instance (container sa4e-postgres, image pgvector/pgvector:pg16) — CÙNG SERVER với prod => cùng PG 16.13 + pgvector 0.8.2",
+      "owner": "sa4e_user",
+      "createdAt": "2026-12-16 ~11:05",
+      "seedStrategy": "restore đầy đủ dump prod `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,08 GB) vào `sa4e_db_uat` (pg_restore --jobs=4 --no-owner --no-privileges) => UAT có DỮ LIỆU THẬT (34.6k entries, 2.591 legacy vector, 15.372 failed tasks, 9.378 pending, 1.46M code_embedding, 1.52M code_chunk)",
+      "note": "Drop extension vector đã tạo trước khi restore vì TOC dump chứa `EXTENSION - vector` (tránh xung đột create extension)",
+      "safety": "Mọi thao tác chỉ nhắm `sa4e_db_uat`. KHÔNG có script nào DROP DATABASE sa4e_db. `db:uat:down` yêu cầu --yes. Prod backup đã validate (672 TOC entries).",
+      "benchmarks": "AC-A.4 (p95 >=5x tren >=10.000 chunk) và AC-A.5 (recall@10 >=0.95x exact-scan) chạy trên `sa4e_db_uat`; >=10k chunk bằng seed synthetic BỔ SUNG vào UAT DB (không sửa prod)",
+      "devopsOwner": "devops-agent — script db:uat:info|backup|reset|down + cách trỏ backend về sa4e_db_uat (KHÔNG sửa backend/.code-intel/database.json đang chạy thật)"
     }
   },
   "ragMaturity": {

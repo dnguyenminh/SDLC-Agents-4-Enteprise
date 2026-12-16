@@ -923,6 +923,33 @@ QA **đo lại độc lập** (không tin báo cáo implementer): probe end-to-e
 
 ---
 
+## ✅ QUYẾT ĐỊNH USER 2026-12-16 ~11:10 — UAT chạy trên **DB riêng trong prod Postgres** (bỏ hướng docker test stack)
+
+**User:** *"Đừng dùng SQL like để làm UAT, hãy tạo 1 database trong prod postgres để làm UAT, như vậy tốt hơn"*.
+
+**Lý do:** `backend/docker-compose.test.yml` dùng `postgres:15-alpine` **không pgvector** + `db:test:up` **hỏng** (thiếu 6 env var) + compose repo **lệch** prod thật ⇒ dựng stack riêng tạo ra môi trường **không giống prod** ⇒ sai parity.
+
+### Hạ tầng UAT mới
+
+| Hạng mục | Giá trị |
+|---|---|
+| **Database UAT** | **`sa4e_db_uat`** (owner `sa4e_user`) — **trong prod Postgres instance**, **KHÔNG** phải container riêng |
+| **Server** | container `sa4e-postgres`, image `pgvector/pgvector:pg16` — **cùng server với prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **parity đúng** |
+| **Seed dataset** | `pg_restore` đầy đủ dump prod `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,08 GB) ⇒ UAT có **dữ liệu thật**: 34.6k entries · 2.591 legacy vector · 15.372 failed · 9.378 pending · 1.46M `code_embedding` · 1.52M `code_chunk` · 133k/118k graph |
+| **Vì sao restore được** | Dump custom-format có `TABLE DATA` cho `knowledge_entries`/`knowledge_vectors`/`pending_tasks` (đã validate `pg_restore --list`: 672 TOC entries). Drop extension `vector` đã tạo trước khi restore (TOC chứa `EXTENSION - vector`) để tránh xung đột. |
+| **An toàn** | Mọi lệnh chỉ nhắm `sa4e_db_uat`. **KHÔNG** script nào `DROP DATABASE sa4e_db`. `db:uat:down` bắt buộc `--yes`. Prod backup đã có + validate. |
+| **Scripts (DevOps)** | `npm run db:uat:info` (PG version + `vector` version + fail-safe nếu thiếu) · `db:uat:backup` · `db:uat:reset [--dry-run]` · `db:uat:down [--yes]` — đọc creds từ `backend/.code-intel/database.json` (key `username`/`password`/`database`/`host`/`port`), **không hardcode** |
+| **Trỏ backend về UAT** | Qua **env** (`DATABASE_URL`/`DATABASE_ADAPTER`), **KHÔNG** sửa `backend/.code-intel/database.json` (đang chạy thật cho extension) |
+
+### Hệ quả lên AC của wave 0'
+- **AC-A.4 / A.5** (p95 ≥5× trên ≥10.000 chunk; recall@10 ≥0,95× exact-scan) → đo trên **`sa4e_db_uat`**; ≥10k chunk bằng **seed synthetic bổ sung** vào UAT DB (prod **không** bị đụng).
+- **AC-A.2** (drain 244 VECTOR_EMBEDDING) → chạy trên UAT DB trước; prod chỉ chạy **sau khi QA xác nhận**.
+- **AC-A.9** (parity SQLite + PG) → PG nhánh chính chạy trên `sa4e_db_uat`; SQLite nhánh brute-force BLOB.
+- **Tiền đề hạ tầng** cho TDD: `vector` **0.8.x** trên PG **16.x** — **đã thoả** (cùng server prod), không còn phụ thuộc DevOps sửa docker.
+- **Fail-safe vẫn giữ**: script migrate phải **verify version thật** (`select version()`, `extversion`) **trước khi chạy**; thiếu extension ⇒ từ chối chạy kèm log, **không** fallback im lặng.
+
+---
+
 ## ⚠️ SỰ CỐ 2026-12-16 — Mất WIP trong shared tree (bài học bắt buộc cho AI sau)
 
 Chi tiết đầy đủ: **`documents/KB-RAG-PIPELINE/RUN-LOG.md`**.

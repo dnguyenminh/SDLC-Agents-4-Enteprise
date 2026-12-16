@@ -177,3 +177,32 @@ SM kiểm tra hạ tầng **trước** khi giao DEV, tránh DEV mất ngày làm
 **Đã bổ sung dữ kiện cho `sa-agent`** (TDD delta): thiết kế **KHÔNG được giả định** test stack đã có pgvector; phải nêu **tiền đề hạ tầng** (`vector` 0.8.x trên PG 16.x), phải **verify version thật** (`select version()`, `extversion`) **trong script migrate trước khi chạy** với hành vi **fail-safe** (thiếu extension ⇒ từ chối chạy kèm log, **không** fallback im lặng); **không hardcode port test** (port `5433` đang bị container `obpm-postgres` đã Exited giữ ⇒ DevOps có thể đổi port).
 
 **Lưu ý port:** `obpm-postgres` (Exited) map `0.0.0.0:5433` ⇒ test stack có thể phải đổi port; `backend/.env.test` hiện dùng `localhost:5433`.
+
+---
+
+## 2026-12-16 ~11:10 — USER QUYẾT ĐỊNH: UAT chạy trên **DB riêng trong prod Postgres** (bỏ hướng docker test stack)
+
+**User:** *"Đừng dùng SQL like để làm UAT, hãy tạo 1 database trong prod postgres để làm UAT, như vậy tốt hơn"*.
+
+**Lý do:** test stack dùng `postgres:15-alpine` **không pgvector** + `db:test:up` **hỏng** (thiếu 6 env var) + compose repo **lệch** prod thật ⇒ dựng stack riêng tạo môi trường **không giống prod** ⇒ **parity sai**.
+
+### Pre-flight (read-only trên prod PG)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Role hiện tại | `sa4e_user` — `rolsuper=true`, `rolcreatedb=true` ⇒ tạo DB được trực tiếp, **không cần đụng docker** |
+| Server | PostgreSQL **16.13** (Debian 16.13-1.pgdg12+1), `max_connections=100`, `shared_buffers=128MB` |
+| `vector` trên server | `pg_available_extensions`: `vector` `default_version=0.8.2` ⇒ có sẵn trên server |
+| DB hiện có | `PegaRULES` (1.988 GB) · `obpm` · `obpm_e2e` · `postgres` · **`sa4e_db` (9.008 GB — PROD)** |
+| Disk | container: **916 GB free** (1007 GB total, 41 G used) · host C: **245 GB free** ⇒ restore đầy đủ khả thi |
+
+### Hành động
+
+1. **Tạo DB UAT `sa4e_db_uat`** (owner `sa4e_user`) + `CREATE EXTENSION vector` ⇒ **vector 0.8.2**, PG 16.13 ⇒ **cùng server prod ⇒ parity đúng**.
+2. **Copy dump prod** vào container: `docker cp backend/backups/sa4e_db_2026-12-16-10-40-49.dump sa4e-postgres:/tmp/sa4e_db_uat_seed.dump` (3.308.886.901 byte, **119s**).
+3. **Kiểm tra TOC**: dump chứa `EXTENSION - vector` ⇒ **drop extension đã tạo** trong `sa4e_db_uat` (`DROP EXTENSION IF EXISTS vector CASCADE` → `DROP EXTENSION`) để tránh xung đột `create extension` khi restore. Xác nhận UAT DB còn **0 bảng** / **0 extension** trước restore.
+4. **Restore đầy đủ** (chạy nền): `pg_restore -U sa4e_user -d sa4e_db_uat --jobs=4 --no-owner --no-privileges -v /tmp/sa4e_db_uat_seed.dump` ⇒ UAT có **dữ liệu thật** (34.6k entries · 2.591 legacy vector · 15.372 failed · 9.378 pending · 1.46M `code_embedding` · 1.52M `code_chunk` · 133k/118k graph).
+5. **Pivot DevOps** (`ses_d828589b8ffeCIBnEpYcmQqWas`): dừng sửa docker test stack (hoàn tác bằng `edit`/`write`, **không** `git restore`) · xây `db:uat:info|backup|reset|down` (đọc creds từ `backend/.code-intel/database.json`, **không hardcode** host/port/password) · cơ chế trỏ backend về `sa4e_db_uat` **qua env** (KHÔNG sửa `backend/.code-intel/database.json` đang chạy thật) · vẫn **chỉ đề xuất** (không commit) phần align `backend/docker-compose.yml` với prod thật.
+6. **Bổ sung cho SA**: TDD/benchmark chuyển từ "test stack `sa4e-test`" sang **`sa4e_db_uat`**; tiền đề hạ tầng `vector` 0.8.x trên PG 16.x **đã thoả**; **giữ nguyên** yêu cầu fail-safe verify version thật trước khi migrate.
+
+**An toàn:** mọi lệng chỉ nhắm `sa4e_db_uat` · **không** `DROP DATABASE sa4e_db` · **không** `docker compose down -v` / `volume rm` / `prune` / `docker rm -f sa4e-postgres` · **không** kill backend port 48721 · prod backup đã có + validate (672 TOC entries).
