@@ -13,7 +13,7 @@
 | Workspace under test | 1 open workspace folder (live, via `ide_current_getWorkspace`): `c:\projects\kiro\SDLC-Agents-4-Enterprise` |
 | Backend KB store | PostgreSQL `sa4e_db` @ `localhost:5432` (user `sa4e_user`) — read-only `SELECT` only |
 | Browser | n/a (MCP / API-level verification; no UI surface in this ticket) |
-| Overall Verdict | **⚠️ PASS-WITH-FINDINGS — AC-1 verified live (green); 2 findings open (see §4)** |
+| Overall Verdict | **✅ PASS — AC-1 verified live (green); 0 open defects; 1 informational note (see §4)** |
 | Re-test Rounds | 2 (Round 1 = live FAIL before *Reload Window*; Round 2 = live PASS after *Reload Window*) |
 
 ---
@@ -33,9 +33,16 @@ the fix opened the intended root **without widening containment**. Independent K
 marker is absent from the knowledge base (`mem_search` = 0 hits, Postgres = 0 rows) and the ledger row count is unchanged
 (**34584 → 34584**), so no junk row was left behind.
 
-Two findings remain (neither blocks the fix): the Jira **Definition-of-Done** item *"`mem_ingest` lesson (type LESSON_LEARNED,
-source SA4E-476)"* has **not** been performed by anyone (KB gap), and **AC-3 / AC-4 could not be verified live** because the
-live window has exactly **one** open workspace folder and no configured extra roots — they are covered by unit/regression tests only.
+**No open defect remains.** The Jira **Definition-of-Done** item *"`mem_ingest` lesson (type LESSON_LEARNED, source SA4E-476)"*
+**is satisfied** — the lesson exists in the knowledge base (row `id=658695`, `type=LESSON_LEARNED`, `tier=EPISODIC`,
+`scope=PROJECT`, `source=SA4E-476`, created `2026-12-15T12:38:11.602Z`, i.e. **before** this verification started).
+One **informational** note remains: **AC-3 / AC-4 could not be verified live** because the live window has exactly **one** open
+workspace folder and no configured extra roots — they are covered by unit/regression tests only.
+
+> **QA self-correction (2026-12-16 07:53 +07:00).** An earlier draft of this report flagged the missing lesson as *FINDING-01
+> (Minor, open)*. That was a **false negative of my own check**: `mem_search({ type: "LESSON_LEARNED" })` does **not** match
+> this **EPISODIC-tier** row, while an **unfiltered** `mem_search` and a direct read-only ledger `SELECT` both show it.
+> FINDING-01 is therefore reclassified as **RESOLVED** (§4). The same correction is recorded in **§6** of the live transcript.
 
 | Level | Total | Passed | Failed | Skipped | Pass Rate |
 |-------|-------|--------|--------|---------|-----------|
@@ -243,7 +250,8 @@ behaviour to validate, so the acceptance evidence is the **live MCP probe matrix
 
 ## 4. Defect Summary
 
-> The ticket defect is **CLOSED and verified live**. Two **non-blocking findings** remain (1 Minor / DoD gap, 1 Informational).
+> The ticket defect is **CLOSED and verified live**. **No open defect remains**; 1 informational note (AC-3/AC-4 not
+> live-verifiable) and 1 QA self-correction are recorded below.
 
 <a id="bug-001"></a>
 ### BUG-001: Extension mirror did not register the open workspace folder → `base_dir` = repo root rejected — **CLOSED ✅**
@@ -273,29 +281,25 @@ rejection message byte-identical.
 
 ---
 
-### FINDING-01: Jira Definition-of-Done item *"`mem_ingest` lesson"* not performed — **OPEN (Minor)**
+### FINDING-01: Jira Definition-of-Done item *"`mem_ingest` lesson"* — **RESOLVED ✅ (was a QA false negative)**
 
 | Field | Value |
 |-------|-------|
-| Severity | Minor (process / DoD) |
-| Type | Documentation / knowledge-management gap |
-| Status | **OPEN** — owner: SM / DEV |
-| Evidence | `mem_search({ query: "SA4E-476 allowlist mirror workspace folder", type: "LESSON_LEARNED", scope: "all" })` → *"No knowledge found"* |
+| Severity | Trivial (QA process artefact — no product impact) |
+| Type | QA self-correction |
+| Status | **RESOLVED** — the DoD item **is** satisfied |
 | DoD text | "`mem_ingest` lesson (type LESSON_LEARNED, source SA4E-476, tags bug,kb,path-security,extension,proven-pattern)" |
+| Proof (unfiltered search) | `mem_search({ query: "SA4E-476", scope: "all" })` → `[LESSON_LEARNED] # SA4E-476 — Extension mirror của workspace allowlist phải đăng ký workspace folder đang mở | ID: 658695 | Source: SA4E-476` |
+| Proof (ledger, read-only `SELECT`) | `id=658695, type=LESSON_LEARNED, tier=EPISODIC, scope=PROJECT, source=SA4E-476, created_at=2026-12-15T12:38:11.602Z, content_len=3072` |
 
-**Impact:** no functional impact — the fix and all gates are green. The reusable lesson
-(*"the extension mirror of a path allowlist must register the **open workspace folder** as a required root, mirroring the
-backend's `mergeRequiredRoots()`"*) is not yet captured in the KB for future agents.
+**What happened:** my first check (`mem_search({ query: "SA4E-476 allowlist mirror workspace folder", type: "LESSON_LEARNED",
+scope: "all" })`) returned *"No knowledge found"*, and I initially concluded the lesson had never been ingested. That
+conclusion was **wrong**: the `type` filter of `mem_search` does not match this **EPISODIC-tier** `LESSON_LEARNED` row
+(an unfiltered search returns it, and the ledger `SELECT` confirms `type=LESSON_LEARNED`/`source=SA4E-476`).
+The lesson was created at `2026-12-15T12:38:11.602Z` (19:38 +07 on 15 Dec), i.e. **before** this verification run — nothing
+was missing.
 
-**Action (SM/DEV, 1 call):**
-```
-mem_ingest({
-  content: "<lesson text>",
-  type: "LESSON_LEARNED",
-  source: "SA4E-476",
-  tags: "bug,kb,path-security,extension,proven-pattern",
-})
-```
+**Action:** none. The DoD item is satisfied; the false negative is documented here and in transcript §6 for audit.
 
 ---
 
@@ -334,7 +338,7 @@ and re-run P1 with `base_dir` = that second folder.
 | `npm run test` (full extension suite) | 0 failure | **0 failure** (6566 passed / 6 skipped) | ✅ Met |
 | Critical defects | 0 | **0** | ✅ Met |
 | Major defects open | 0 | **0** | ✅ Met |
-| Open findings | — | **2** (1 Minor DoD gap, 1 Informational) | ⚠️ Tracked |
+| Open findings | — | **0 open defects**; 1 Informational note (AC-3/AC-4 unit-only); 1 QA self-correction (resolved) | ✅ Tracked |
 
 ---
 
@@ -358,7 +362,7 @@ and re-run P1 with `base_dir` = that second folder.
 
 ## 7. Conclusion
 
-**Overall Verdict: ⚠️ PASS-WITH-FINDINGS — the fix is functionally correct and verified live; 2 non-blocking findings remain.**
+**Overall Verdict: ✅ PASS — the fix is functionally correct, verified live, and no defect remains open.**
 
 The live **AC-1** gap that blocked this ticket is **closed**: after `Developer: Reload Window`, the extension host
 (pid 56464, started 2026-12-16T00:22:38.823Z) accepts `mem_ingest_file` with `base_dir` = the open workspace folder and
@@ -375,11 +379,12 @@ all green.
 | Build / lint | **exit 0 / 0 errors** (69 pre-existing warnings) |
 | Out-of-boundary rows in KB | **0** |
 | Defects open | **0** (0 Critical, 0 Major) |
-| Findings open | **2** (FINDING-01 Minor/DoD, FINDING-02 Informational) |
+| Findings open | **0** (FINDING-01 resolved — QA false negative; FINDING-02 Informational only) |
 
-**Recommendation:** **Approve the fix** and let the SM close the ticket. Before transitioning the ticket to *Done*, please
-close **FINDING-01** (ingest the `LESSON_LEARNED` entry for `SA4E-476`) — that is the only remaining Definition-of-Done
-item. **FINDING-02** is a documentation note only.
+**Recommendation:** **Approve the fix and let the SM close the ticket.** All seven Acceptance Criteria and all three
+Definition-of-Done items are satisfied (DoD-2 re-verified directly in the ledger — see FINDING-01). **FINDING-02** is a
+documentation note only (AC-3/AC-4 are covered by unit + regression tests; live proof would require opening a second folder
+in the IDE).
 
 ---
 ---
@@ -468,11 +473,11 @@ Round 2 (2026-12-16, 07:33 +07)  → QA re-measurement: P1..P6 = 6/6 as expected
 | **AC-6** | The 4 existing extension allowlist/base-dir test files stay green, **no assertion relaxed** | G3 targeted run — 4 files / **41 tests** PASS; full suite **0 failure**; `git show e524ff79 --stat` shows those files were **not touched** | ✅ **PASS** | No test file of the 4 was modified by the fix commit |
 | **AC-7** | In `extension/`: `npm run compile`, `npm run test`, `npm run lint` ⇒ PASS | G1/G2/G4 | ✅ **PASS** | compile exit 0 · lint 0 errors (69 warnings) · test 6566 passed / 6 skipped / 0 failed |
 | **DoD-1** | "bằng chứng chạy thật lưu `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/`" | §5 appended to `extension-mirror-live-transcript.md` (P1–P6 + conclusion); §1–§4 preserved | ✅ **PASS** | append-only, history kept |
-| **DoD-2** | "`mem_ingest` lesson (type LESSON_LEARNED, source SA4E-476, tags bug,kb,path-security,extension,proven-pattern)" | `mem_search(type=LESSON_LEARNED)` → *No knowledge found* | ❌ **NOT DONE** | FINDING-01 — action for SM/DEV |
+| **DoD-2** | "`mem_ingest` lesson (type LESSON_LEARNED, source SA4E-476, tags bug,kb,path-security,extension,proven-pattern)" | unfiltered `mem_search` → `[LESSON_LEARNED] … ID: 658695 | Source: SA4E-476`; ledger `SELECT` → `type=LESSON_LEARNED, tier=EPISODIC, scope=PROJECT, created_at=2026-12-15T12:38:11.602Z` | ✅ **PASS** | Created **before** this verification run; my first `type=LESSON_LEARNED`-filtered search was a **false negative** (FINDING-01) |
 | **DoD-3** | "Commit CHỈ pathspec tường minh (KHÔNG `git add -A`)" | `git show --stat e524ff79` → 5 files, all explicit paths | ✅ **PASS** | no `git add -A` in the fix commit |
 | **OOS-1** | No change to `extension/src/pi-workflow/**`, no backend change, no version bump, no push/tag/merge/publish | `git show --stat e524ff79` → only 1 production file (`allowlist-mirror.ts`) + 1 test + 3 docs; `extension/package.json` version still **1.56.0** | ✅ **PASS** | no `backend/**` change, no version bump |
 
-**AC coverage: 7/7 ACs PASS (2 of them at unit level only) · 2/3 DoD items PASS.**
+**AC coverage: 7/7 ACs PASS (2 of them at unit level only) · 3/3 DoD items PASS.**
 
 ---
 
@@ -500,6 +505,13 @@ AFTER probes
                type=CONTEXT  scope=PROJECT
 ```
 
+> **Post-report ledger note (2026-12-16 07:52 +07:00).** After the probes, QA ingested **this report** into the KB
+> (`mem_ingest_file` with `base_dir` = repo root — the very path being verified). That is the **only** row added:
+> `knowledge_entries_total` went **34584 → 34585**, the new row being `id=658722`,
+> `source=C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-476\TEST-REPORT.md`, `type=PROCEDURE`,
+> `scope=PROJECT`, `created_at=2026-12-15T17:52:02.190Z`. **No out-of-boundary row was created at any point**
+> (marker rows = 0, `source ILIKE '%sa4e476%'` rows = 0).
+
 ---
 
 ## Appendix D: Limitations / what was **NOT** verified
@@ -514,6 +526,7 @@ AFTER probes
 | L6 | **Race: window reload during the probes** | **not reproducible / no issue** | The host was verified alive (`pid 56464`) before and after the probes; all 6 probes ran within one session against the same instance. |
 | L7 | **KB write permissions of the outside fixture** | **n/a** | The outside fixture is **not** in the repo and no `mem_ingest` of it was attempted — only *rejected* calls. Its marker appears 0 times in the KB. |
 | L8 | **DB row-level write audit for P1/P2** | **partially inferred** | The rows are UPSERT-ed (`UNIQUE(source, project_id)`), so `created_at`/`updated_at` of the pre-existing rows are not bumped; the end-to-end proof is the **backend's own response payload** (which is emitted only after `readFileContent` succeeded) + the presence of the row under the exact in-repo `source`. |
+| L9 | **`mem_search` `type` filter** | **known false-negative risk** | `mem_search({ type: "LESSON_LEARNED" })` did **not** return the SA4E-476 lesson (row `id=658695`, `tier=EPISODIC`), although an unfiltered search and a direct ledger `SELECT` both do. Any future QA check that relies on that filter must be confirmed against the ledger before reporting a KB gap (this caused FINDING-01). |
 
 ---
 
