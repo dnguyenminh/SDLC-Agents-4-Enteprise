@@ -779,7 +779,7 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 
 **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-fix.md` + `extension-mirror-live-transcript.md`. Test mới: `extension/src/services/__tests__/allowlist-mirror.workspace-folders.test.ts` (12 test: AC-1..AC-5 + integration trên đúng đường code `Base64ProxyService.proxyInput`).
 
-**Giới hạn (nói rõ):** extension host đang chạy **vẫn phục vụ code cũ** ⇒ live `mem_ingest_file` với `base_dir` = repo root còn bị từ chối; cần `Developer: Reload Window` (1 thao tác của người vận hành) mới nạp `extension/out/**` mới. Backend (SA4E-475) đã live và trả `{"status":"ingested","entries":1,...}`.
+**Giới hạn (đã GỠ — nói rõ lịch sử):** trước khi reload, extension host còn phục vụ code cũ ⇒ live `mem_ingest_file` với `base_dir` = repo root bị từ chối. **User đã chạy `Developer: Reload Window` (2026-12-16 ~07:22 +07)** ⇒ extension host restart (PID `56276` → `56464`, `startedAt 2026-12-16T00:22:38.823Z`) ⇒ **live AC-1 đã PASS**, xem mục "✅ QA verify live `SA4E-476`" bên dưới.
 
 ---
 
@@ -805,12 +805,12 @@ Tài liệu tạo ra trong phase nào đặt ở `documents/KB-RAG-PIPELINE/phas
 - **F-1 (Major)** — `backend/src/shared/legacy-path-gate.ts:44-52` không gọi `symlinkEscape()`; `backend/src/shared/path-safety.ts:37-42` chỉ so chuỗi ⇒ junction/symlink trỏ ra ngoài repo **không** bị chặn. Lỗ hổng **có sẵn** (commit `1ec86d35` chỉ **thu hẹp** bán kính), nhưng nằm trong AC-5 ⇒ phải sửa tận gốc: **một choke point real-path containment cho cả 3 nhánh**.
 - **F-2 (Major)** — test escape phải **chạy được trên Windows** (junction tạo dưới `%TEMP%\opencode`, không tạo junction trong repo).
 - **F-3 (Minor)** — `find_skill` giờ quét `<repo>/.code-intel/skills` (0 → 62 skills) do boundary đổi ⇒ cần tài liệu hoá.
-- **F-4 (Minor)** — mirror extension chưa nhận repo root ⇒ `SA4E-476` (đã fix ở `e524ff79`, chờ live AC-1 sau Reload Window).
+- **F-4 (Minor)** — mirror extension chưa nhận repo root ⇒ `SA4E-476` (đã fix ở `e524ff79`, **đã verify LIVE PASS** — commit QA `4d8bd930`+`a202fcb2`+`05562943`+`a2b7ccc8`).
 - **F-5/F-6** — AC-6 chưa có assertion tự động; `lint:lines` mặc định rỗng.
 
 **Ledger DB (PostgreSQL `sa4e_db.knowledge_entries`):** 34.564 (baseline) → 34.574 (QA probes hợp lệ) → **34.574 sau toàn bộ probe từ chối (0 side effect)** → 34.576 (ingest hợp lệ) → 34.577 (probe escape) → **34.576 (đã xoá row probe 658693)** ⇒ **không mất dữ liệu KB, không orphan**.
 
-**Không xác minh được (nói rõ):** live AC-9 qua wrapper 9183 ở cuối review (backend của extension mất listening socket) · hành vi "before" live của parent commit · fix `SA4E-476` · hành vi POSIX/macOS · multi-root concurrency · soak test.
+**Không xác minh được (nói rõ, lúc review `SA4E-475`):** live AC-9 qua wrapper 9183 ở cuối review (backend của extension mất listening socket) · hành vi "before" live của parent commit · fix `SA4E-476` (→ **đã verify live ở mục kế tiếp**) · hành vi POSIX/macOS · multi-root concurrency · soak test.
 
 ### ✅ Re-verify sau fix F-1/F-2 (commit `12b704bc`) — QA độc lập, commit `49ef3d8e`
 
@@ -831,6 +831,43 @@ QA **đo lại độc lập** (không tin báo cáo implementer): probe end-to-e
 **`SA4E-475` → Done.** Báo cáo: `documents/SA4E-475/TEST-REPORT.md` §11 (11.0–11.11), diff **insertions-only** (+315) ⇒ verdict gốc §1–§10 không bị xoá/sửa.
 
 **F-9 (Major, còn OPEN — đã tách `SA4E-477`, ngoài scope `SA4E-475`):** 4 consumer khác của `resolveWithinWorkspace` vẫn escape — `handleStreamWriteFile` (legacy branch → **ghi file ra ngoài ranh giới**), `AgentShieldScanner`, `getSourceSnippet`, `handleCodeContext`. Consumer **ghi** file cần file *chưa tồn tại* ⇒ cần **primitive write-safe mới** (thiết kế, không vá tay).
+
+---
+
+## ✅ QA verify LIVE `SA4E-476` — sau `Developer: Reload Window` (2026-12-16)
+
+**Verdict: `PASS` — AC-1 xanh LIVE.** Commit QA: `4d8bd930` → `a202fcb2` → `05562943` → `a2b7ccc8`.
+
+**Instance được probe (resolve runtime, không hardcode):** `mcpUrl` từ `.code-intel/settings.json` = `http://127.0.0.1:9183/mcp` · extension host PID `56464`, `startedAt 2026-12-16T00:22:38.823Z` (restart ~4h43m sau fix `e524ff79`) · `serverInfo` `sdlc-agents-4-enterprise` v1.11.0 · workspace folder live: **1** (`…\SDLC-Agents-4-Enterprise`).
+
+**Ma trận 6 probe (JSON-RPC `tools/call mem_ingest_file` qua extension host):**
+
+| # | Probe | Kết quả thật | Verdict |
+|---|---|---|---|
+| **P1** | `base_dir` = repo root | `{"status":"ingested","entries":1,...}` `isError:false` | ✅ **AC-1** |
+| P2 | control, không `base_dir` | `{"status":"ingested","entries":1,...}` | ✅ |
+| P3 | `base_dir` ngoài repo | `PATH_REJECTED_OUTSIDE_ALLOWLIST: Workspace root '…' is not registered in the allowlist` | ✅ |
+| P4 | `base_dir` = repo root + `file_path` `../../../…` | `PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path '…' is outside workspace root '…'` | ✅ |
+| P5 | `base_dir` = sibling prefix `<repo>-evil` | `PATH_REJECTED_OUTSIDE_ALLOWLIST: Workspace root '…-evil' is not registered…` | ✅ |
+| P6 | absolute path ngoài repo, không `base_dir` | `PATH_REJECTED_OUTSIDE_WORKSPACE: Path rejected: … outside workspace root …` | ✅ |
+
+**6/6 khớp kỳ vọng** (2 ingested + 4 bị từ chối đúng mã lỗi). P3/P5 wording legacy **byte-identical**; wording P4 là containment message có sẵn từ `base-dir-resolution.ts:99-106` (đối chiếu `e524ff79^` ⇒ **không** do ticket này sửa). Parity qua tool native: cùng `{"status":"ingested","entries":1}`.
+
+**Tầng nào chặn (SM đối chiếu code, không suy đoán từ message):** cả 4 probe tiêu cực bị chặn **ở tầng extension** (first line of defense), **chưa tới backend** — P3/P5: `extension/src/services/base-dir-resolution.ts:70` (`isRootAllowlisted` false) · P4: `base-dir-resolution.ts:99-106` (`isPathWithinRoot` false) · P6: `extension/src/backend-local-tools/fs-guards.ts:49-50`. Tầng backend có cổng tương đương, đã đo độc lập ở `SA4E-475` (`multi-worktree-path-resolver.ts:106-114`, `:139`, `:94-100`; `legacy-path-gate.ts:101`).
+
+**Ledger (`sa4e_db`, chỉ `SELECT`):** 34.584 trước 6 probe → **34.584 sau 6 probe (delta 0)** · `mem_search(marker)` = **0 hit** · `content ILIKE '%This file lives OUTSIDE the repository tree on purpose%'` = **0 rows** ⇒ nội dung ngoài ranh giới **không bao giờ** vào KB.
+
+**Gates (chạy thật trong `extension/`):** `npm run compile` exit **0** · `npm run lint` exit **0**, **0 error** (69 warning có sẵn) · targeted 5 file **53/53 PASS** · `npm run test` → **858 file: 857 passed | 1 skipped · 6.572 test: 6.566 passed | 6 skipped · 0 failure (136,02s)**.
+
+**Mapping AC:** AC-1 live ✅ · AC-2 ✅ (P3/P5 live + assert byte-identical) · AC-3 ✅ *mức UNIT* (chưa verify live) · AC-4 ✅ *mức UNIT* (chưa verify live) · AC-5 ✅ 12/12 · AC-6 ✅ 4 file/41 test · AC-7 ✅ · DoD-1/2/3 ✅ (lesson `id=658695`).
+
+**Không verify được (nói rõ):** AC-3 multi-root live (window chỉ có **1** workspace folder — mở folder thứ 2 sẽ gián đoạn phiên khác) · AC-4 extra-root live (chưa cấu hình root bổ sung) · không chạy lại backend (`SA4E-475`) · không test OS khác · không audit write-level từng row P1/P2 (UPSERT không bump `updated_at`).
+
+**Báo cáo:** `documents/SA4E-476/TEST-REPORT.md` (551 dòng) + `evidence/path-boundary-fix/extension-mirror-live-transcript.md` **§5–§6** (append-only: `git diff --numstat e524ff79..HEAD` = **173 insertions / 0 deletions** ⇒ §1–§4 (bằng chứng live FAIL cũ) còn nguyên lịch sử).
+
+**⇒ `SA4E-476` → Done.** Cả 2 lớp path-boundary (backend `SA4E-475` + extension mirror `SA4E-476`) đã đóng và **verify live**.
+
+**Vẫn OPEN — `SA4E-477` (Bug/High/security, id `14365`):** F-9 — 4 consumer khác của `resolveWithinWorkspace` vẫn escape (`handleStreamWriteFile` **ghi file ra ngoài ranh giới** · `AgentShieldScanner` · `getSourceSnippet` · `handleCodeContext`). P3–P6 chỉ phủ **đường `mem_ingest_file`** ⇒ **không** đồng nghĩa cả lớp lỗ hổng đã đóng.
 
 ---
 

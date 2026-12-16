@@ -4,7 +4,7 @@
   "workstream": "KB-RAG-PIPELINE",
   "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-459",
   "status": "READY_FOR_EXECUTION",
-  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix + QA re-verify PASS); SA4E-476 code xong, còn live AC-1 sau Reload Window (user tự reload); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). Wave 0' (SA4E-467 + SA4E-468) KHÔNG còn bị chặn bởi R8/R9.",
+  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). Wave 0' (SA4E-467 + SA4E-468) KHÔNG còn bị chặn bởi R8/R9. Toàn bộ 2 lớp path-boundary (backend + extension mirror) đã đóng và verify live.",
   "createdAt": "2026-12-15",
   "updatedAt": "2026-12-16",
   "coordinator": "SM",
@@ -32,8 +32,8 @@
     "source": "PostgreSQL sa4e_db (.code-intel/database.json)",
     "knowledge_entries": 34564,
     "knowledge_entries_after_qa_probes": 34574,
-    "knowledge_entries_current": 34579,
-    "knowledge_entries_note": "34564 baseline (2026-12-15) → 34574 sau probe QA hợp lệ → 34576 sau ingest hợp lệ → 34579 sau các probe bổ sung của QA (đều đã dọn row probe); probe escape row 658693 đã xoá ⇒ KHÔNG mất dữ liệu KB, KHÔNG orphan.",
+    "knowledge_entries_current": 34600,
+    "knowledge_entries_note": "34564 baseline (2026-12-15) → 34574 sau probe QA hợp lệ → 34576 sau ingest hợp lệ → 34579 sau các probe bổ sung của QA (đều đã dọn row probe) → 34582 sau artefact implementer SA4E-475 (658708/658709/658714) → 34584 sau live probe SA4E-476 (2 row hợp lệ 658717/658718) → 34600 hiện tại (tăng tiếp do phiên khác ingest, không phải probe). Probe escape row 658693 đã xoá ⇒ KHÔNG mất dữ liệu KB, KHÔNG orphan. Đo lại sau sự cố shared-tree: code_chunk 1.517.669 · code_embedding 1.462.086 · graph_nodes 133.397 · graph_edges 118.335 ⇒ code-index Postgres NGUYÊN VẸN; `backend/.code-intel/index.db` không tồn tại và backend/package.json KHÔNG có script `index` ⇒ engine active (PostgreSQL) là nguồn sự thật, không cần rebuild SQLite mirror.",
     "worker_finding": 28562,
     "worker_finding_pct": 82.7,
     "entries_with_vector": 2591,
@@ -102,7 +102,7 @@
         { "id": "F-1", "severity": "Major", "status": "CLOSED — fix 12b704bc + QA re-verify 49ef3d8e xác nhận PASS", "detail": "Nguyên nhân gốc: primitive dùng chung `resolveWithinWorkspace` (backend/src/shared/path-safety.ts:37-42) chỉ SO CHUỖI (lexical-only), KHÔNG realpath. Có 3 call site dùng chung: legacy-path-gate.ts:47 (nhánh relative — lỗ), multi-worktree-path-resolver.ts:55 (site #2, chưa ai nêu trước), dispatchers/helpers.ts:40 (đường đọc file). 2 nhánh khác ĐÃ gọi symlinkEscape() nên an toàn: legacy-path-gate.ts:58 (absolute), multi-worktree-path-resolver.ts:116 (base_dir). QA tái lập END-TO-END bằng module production thật + SQLite tạm: nội dung ngoài repo ĐÃ được đọc và GHI VÀO KB (row chứa marker OUTSIDE_MARKER) — không phải cosmetic. PRE-EXISTING: `git diff 1ec86d35^ 1ec86d35` KHÔNG đụng 5 file này ⇒ 1ec86d35 chỉ THU HẸP bán kính, không gây/đẩy rộng lỗ hổng. FIX (12b704bc): primitive DÙNG CHUNG `backend/src/shared/real-path-containment.ts` (172 dòng) — resolveContainedPath · symlinkEscape (nay so realpath(root) vs realpath(candidate) ⇒ hết false-positive khi root đứng sau junction) · canonicalRealPathSync (dùng .native ⇒ mở rộng 8.3 DOS) · nearestExistingRealPath · containsPath/containsFolded · stripDevicePrefix (\\\\?\\, \\\\?\\UNC\\) · isDriveRelativePath (C:foo); `engine/indexer/path-safety.ts` re-export mỏng (public API giữ nguyên cho 4 consumer) để dùng CHUNG implementation với pattern SA4E-223; `path-resolution-errors.ts` = message builder dùng chung (wording byte-identical). Đã áp cho site #1, #2, #3. `resolveWithinWorkspace` KHÔNG đổi (8 consumer production; realpath fail với file chưa tồn tại)." },
         { "id": "F-2", "severity": "Major", "status": "CLOSED — fix 12b704bc + QA re-verify 49ef3d8e xác nhận PASS", "detail": "Test symlink bị `return` sớm trên win32 (sa4e-475-file-access-boundary.test.ts:168-192) ⇒ escape KHÔNG được test trên Windows — đó là lý do F-1 lọt. FIX: bỏ skip, thêm fixture `sa4e-475-junction-fixture.ts` (junction qua fs.symlinkSync 'junction', không cần admin; fixture ngoài cây repo) + file test `sa4e-475-symlink-escape.test.ts` (192 dòng) + `real-path-containment.test.ts` (181 dòng). Ma trận 10 case CHẠY THẬT trên win32, 0 skip: T1 junction escape relative legacy · T2 absolute legacy · T3 base_dir · T4 resolver-no-base_dir (site #2) · T5 .. traversal · T6 sibling-prefix <repo>-evil · T7 case-insensitive (phải ACCEPT) · T8 NUL byte · T9 root nằm sau junction + file hợp lệ (phải ACCEPT, chống false-positive) · T10 end-to-end handleIngestFile assert row không chứa marker ngoài repo." },
         { "id": "F-3", "severity": "Minor", "status": "open — cần tài liệu hoá", "detail": "find_skill quét <repo>/.code-intel/skills (0 → 62 skills) do boundary đổi." },
-        { "id": "F-4", "severity": "Minor", "status": "closed bởi SA4E-476", "detail": "Mirror extension chưa nhận repo root." },
+        { "id": "F-4", "severity": "Minor", "status": "CLOSED — đã verify LIVE bởi SA4E-476 (QA verdict PASS)", "detail": "Mirror extension chưa nhận repo root. Đã đóng: SA4E-476 (e524ff79) + QA verify live (4d8bd930..a2b7ccc8) xác nhận P1 base_dir=repo root → {\"status\":\"ingested\",\"entries\":1}; P2 control ingested; P3/P4/P5/P6 bị từ chối đúng mã lỗi; ledger 34584 trước/sau 6 probe = delta 0, 0 row chứa marker ngoài ranh giới." },
         { "id": "F-5", "severity": "Minor", "status": "open", "detail": "AC-6 chưa có assertion tự động." },
         { "id": "F-6", "severity": "Trivial", "status": "open", "detail": "lint:lines mặc định rỗng." },
         { "id": "F-7", "severity": "Minor", "status": "FIXED trong 12b704bc — đã sửa wording; QA re-verify xác nhận 3 file evidence (README.md, ac9-live-proof.md, unit-test-output.md) đã có block '⚠️ Đính chính (F-7, QA review)'", "detail": "Commit message 1ec86d35 + evidence/path-boundary-fix/README.md ghi 'symlink escapes are still rejected' — câu này KHÔNG chính xác cho nhánh legacy-relative. Đã sửa thành đính chính (không xoá lịch sử). Lưu ý: commit message cũ vẫn ghi wording cũ (không sửa được sau khi commit) — cần đọc §11 của TEST-REPORT.md." },
@@ -114,7 +114,7 @@
         "legacy_absolute_repo_root": "{\"status\":\"ingested\",\"entries\":1}",
         "legacy_relative_repo_root": "{\"status\":\"ingested\",\"entries\":1}",
         "outside_repo": "PATH_REJECTED_OUTSIDE_WORKSPACE — chặn đúng, zero side effect",
-        "base_dir_repo_root": "BLOCKED ở tầng extension mirror → đã tách ticket SA4E-476",
+        "base_dir_repo_root": "PASS — live verified sau Reload Window (extension host PID 56464): {\"status\":\"ingested\",\"entries\":1}; 4/4 probe tiêu cực bị chặn đúng mã lỗi; ledger delta 0, 0 row chứa marker ngoài ranh giới",
         "dbOrphan": "không — ledger 34564 → 34574 → 34576, probe escape đã xoá, không mất dữ liệu KB"
       }
     },
@@ -140,9 +140,16 @@
       "fixScope": "Mirror phải LUÔN đăng ký open workspace folder root(s) làm required roots (đối xứng mergeRequiredRoots() của backend); setting/env là roots bổ sung; giữ message byte-identical; containment ngoài workspace vẫn chặn.",
       "owner": "dev-agent",
       "evidenceDir": "documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-fix.md",
+      "liveTranscript": "documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-live-transcript.md (§5 + §6 — append-only, 173 insertions / 0 deletions so với e524ff79)",
+      "qaReport": "documents/SA4E-476/TEST-REPORT.md",
       "commit": "e524ff79",
-      "tests": "npm run compile PASS · npm run lint 0 error · targeted 5 file 53/53 PASS · full extension suite 6511 PASS / 6 skipped / 0 fail",
-      "status": "In Progress — code đã commit; live AC-1 (base_dir = repo root → {\"status\":\"ingested\"}) còn chờ Developer: Reload Window vì extension host đang phục vụ code cũ"
+      "qaCommits": ["4d8bd930", "a202fcb2", "05562943", "a2b7ccc8"],
+      "qaVerdict": "PASS — AC-1 xanh LIVE sau Developer: Reload Window (extension host PID 56464, startedAt 2026-12-16T00:22:38.823Z)",
+      "tests": "npm run compile PASS (exit 0) · npm run lint 0 error (69 warning có sẵn) · targeted 5 file 53/53 PASS · full extension suite 858 file: 857 passed | 1 skipped; 6572 test: 6566 passed | 6 skipped | 0 failure (136.02s)",
+      "liveProbe": "P1 base_dir=repo root → {\"status\":\"ingested\",\"entries\":1} (AC-1) · P2 control không base_dir → ingested · P3 base_dir ngoài repo → PATH_REJECTED_OUTSIDE_ALLOWLIST · P4 traversal '..' → PATH_REJECTED_OUTSIDE_ALLOWLIST · P5 sibling prefix <repo>-evil → PATH_REJECTED_OUTSIDE_ALLOWLIST · P6 absolute ngoài repo → PATH_REJECTED_OUTSIDE_WORKSPACE. Cả 4 probe tiêu cực bị chặn ở TẦNG EXTENSION (base-dir-resolution.ts:70 allowlist admission / :99-106 containment / fs-guards.ts:49-50), chưa tới backend. Ledger 34584 trước/sau 6 probe = delta 0; mem_search(marker)=0 hit; content ILIKE '%This file lives OUTSIDE the repository tree on purpose%' = 0 rows.",
+      "acMapping": "AC-1 live PASS · AC-2 PASS (P3/P5 live + assert byte-identical) · AC-3 PASS ở mức UNIT (chưa verify live — window chỉ có 1 workspace folder) · AC-4 PASS ở mức UNIT (chưa verify live — không có extra root cấu hình) · AC-5 PASS (12/12) · AC-6 PASS (4 file/41 test) · AC-7 PASS · DoD-1/2/3 PASS (lesson id 658695)",
+      "notVerified": "AC-3 multi-root live (chỉ 1 workspace folder đang mở) · AC-4 extra-root live (chưa cấu hình root bổ sung) · không chạy lại backend (SA4E-475) · không test OS khác · không audit write-level từng row P1/P2 (UPSERT không bump updated_at)",
+      "status": "Done — fix e524ff79 + QA verify live (4d8bd930..a2b7ccc8) verdict PASS; AC-1 đã chứng minh bằng build thật sau Reload Window (evidence: real screenshot không cần — đây là API/MCP ⇒ transcript request/response thật)"
     }
   ],
   "qaVerdicts": [
@@ -163,6 +170,16 @@
       "report": "documents/SA4E-475/TEST-REPORT.md (section 11, insertions-only +315 — verdict gốc khong bi sua)",
       "verdict": "APPROVED_WITH_FINDINGS — F-1 CLOSED, F-2 CLOSED, AC-5 PASS, AC-7 PASS; F-9 Major OPEN (da tach SA4E-477)",
       "measured": "4 nhanh REJECT + 0 row + marker khong vao KB · T1..T10 PASS 0 skip (T7/T9 ACCEPT) · targeted 5 files 58/58 · build/lint exit 0 · 12 file toi da 195 dong · ledger 34579 → 34582 (+3 artefact implementer, audit probe QA = 0 match)",
+      "verifiedAt": "2026-12-16"
+    },
+    {
+      "ticket": "SA4E-476",
+      "phase": "QA verify live sau Developer: Reload Window",
+      "commit": "e524ff79",
+      "reportCommit": "4d8bd930 + a202fcb2 + 05562943 + a2b7ccc8",
+      "report": "documents/SA4E-476/TEST-REPORT.md (551 dong) + evidence/path-boundary-fix/extension-mirror-live-transcript.md §5-§6 (append-only 173/0)",
+      "verdict": "PASS — AC-1 xanh LIVE; AC-3/AC-4 PASS o muc UNIT (khong verify live)",
+      "measured": "6/6 probe dung ky vong (2 ingested + 4 rejected dung ma loi) · ledger 34584 truoc/sau = delta 0 · 0 row chua marker ngoai ranh gioi · compile exit 0 · lint 0 error · targeted 5 file 53/53 · full suite 858 file 6572 test 0 failure",
       "verifiedAt": "2026-12-16"
     }
   ],
@@ -241,5 +258,5 @@
     "noJunctionIntoSharedTree": "Không tạo junction/symlink trong cây repo; luôn đặt dưới C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\",
     "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
   },
-  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709]
+  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726],
 }

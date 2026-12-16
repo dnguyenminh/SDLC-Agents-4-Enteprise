@@ -71,10 +71,10 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 4. **Chiến lược commit mới (user chốt 2026-12-16):** làm xong phần nào → **test pass → commit ngay**, không gom lại. Commit bằng pathspec tường minh.
 5. **Cách ly lâu dài:** đề xuất mỗi AI một worktree riêng cho workstream `SA4E-459` (chờ user duyệt).
 
-### Rủi ro còn lại
+### Rủi ro còn lại (cập nhật sau khi đo)
 - `wt-sa4e475-parent` còn là **orphan dir** (không còn trong `git worktree list`) — sau khi gỡ junction nó vô hại, nhưng **không được** `rm -rf` theo kiểu xoá đệ quy mà không kiểm tra reparse point.
-- Backend QA của QA agent còn chạy ở port 48721 (PID 41092) — cần dọn sau khi chốt.
-- `backend/.code-intel/index.db` cần rebuild/reindex (code-index có thể stale).
+- ~~Backend QA port 48721 cần dọn~~ → **KHÔNG kill**: `extension/src/config/backend-url.ts:11` có `DEFAULT_BACKEND_URL = "http://127.0.0.1:48721"` ⇒ đó **chính là** backend mà extension đang dùng (extension host 9183 proxy REST tới đó). Giết nó là làm hỏng đúng đường live vừa PASS. Giữ nguyên.
+- ~~`backend/.code-intel/index.db` cần rebuild/reindex~~ → **KHÔNG áp dụng**: engine active = **PostgreSQL** `sa4e_db`; code-index nằm trong Postgres và **đo lại sau sự cố**: `code_chunk` 1.517.669 · `code_embedding` 1.462.086 · `graph_nodes` 133.397 · `graph_edges` 118.335 ⇒ khớp baseline trước sự cố ⇒ **nguyên vẹn**. `backend/package.json` **không có** script `index` ⇒ file SQLite đó không phải nguồn sự thật.
 
 ---
 
@@ -94,8 +94,8 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 | `SA4E-475` (backend path boundary = repo root) | `1ec86d35` → fix `12b704bc` → QA re-verify `49ef3d8e` | **DONE** — QA re-verify độc lập: **F-1 ✅ CLOSED · F-2 ✅ CLOSED · AC-5 → PASS** (4 nhánh REJECT + 0 row, marker không vào KB · T1–T10 PASS **0 skip** · targeted 58/58 · build/lint exit 0 · 12 file tối đa 195 dòng · ledger 34.579→34.582, audit probe QA = 0 match). 1 finding Major còn lại (**F-9**: 4 consumer khác vẫn escape, gồm `handleStreamWriteFile` ghi file ra ngoài) → **tách `SA4E-477`**, nằm ngoài scope ⇒ không chặn. |
 | `SA4E-475` QA report | `07081545` | `documents/SA4E-475/TEST-REPORT.md` (574 dòng) |
 | `SA4E-475` QA re-verify | `49ef3d8e` | `documents/SA4E-475/TEST-REPORT.md` §11 (11.0–11.11), diff **insertions-only** (+315) ⇒ verdict gốc §1–§10 không bị xoá/sửa |
-| `SA4E-476` (extension mirror đăng ký workspace folder) | `e524ff79` | Unit + integration 53/53 PASS, full extension suite 6.511 PASS / 0 fail. **Live AC-1 còn chờ** `Developer: Reload Window` (extension host đang phục vụ code cũ) — **user đã chốt: tự reload tay khi rảnh**, SM không tự reload (tránh gián đoạn phiên `SA4E-454`). |
-| `SA4E-477` (F-8 — 4 consumer còn lại vẫn escape) | — | **MỚI**, Bug/High/security, Jira id `14365`. Đã tách khỏi `SA4E-475` vì cần **thiết kế primitive write-safe mới** (consumer GHI file cần file chưa tồn tại ⇒ không áp realpath bắt buộc được). |
+| `SA4E-476` (extension mirror đăng ký workspace folder) | `e524ff79` → QA `4d8bd930`+`a202fcb2`+`05562943`+`a2b7ccc8` | **DONE** — user đã `Developer: Reload Window` (extension host PID `56464`, `startedAt 2026-12-16T00:22:38.823Z`). QA verify **LIVE**: **6/6 probe khớp kỳ vọng** (P1 `base_dir`=repo root → `{"status":"ingested","entries":1}` = **AC-1**; P2 control ingested; P3/P4/P5/P6 bị từ chối đúng mã lỗi). Ledger **34.584 → 34.584 (delta 0)**, `mem_search(marker)` = 0 hit, `content ILIKE '%…OUTSIDE the repository tree on purpose%'` = **0 rows** ⇒ nội dung ngoài ranh giới **không bao giờ** vào KB. Gates: compile exit 0 · lint 0 error · targeted 5 file 53/53 · full suite 858 file / 6.572 test / **0 failure**. Báo cáo: `documents/SA4E-476/TEST-REPORT.md` (551 dòng) + transcript §5–§6 (**append-only** 173/0). |
+| `SA4E-477` (F-8/F-9 — 4 consumer còn lại vẫn escape) | — | **MỚI**, Bug/High/security, Jira id `14365`. Đã tách khỏi `SA4E-475` vì cần **thiết kế primitive write-safe mới** (consumer GHI file cần file chưa tồn tại ⇒ không áp realpath bắt buộc được). |
 
 ### Fix F-1/F-2 của SA4E-475 — commit `12b704bc` (03:58:13)
 
