@@ -971,6 +971,11 @@ export async function markDeadLettered(
 
 Both drain runners filter **explicitly** by `task_type`; neither uses a type-agnostic "drain all pending" query.
 
+> **Cross-ticket note — the 581 re-embed tasks (SA4E-467, §4.6.5).** The 2,591 legacy vectors split into **2,010 ONNX** and **581 `sin-hash-fallback`** rows (measured on the full population, 2026-12-16 ~13:40). 467 re-embeds the 581 by **re-enqueueing** `VECTOR_EMBEDDING` tasks ⇒ the `VECTOR_EMBEDDING` PENDING count **temporarily becomes 244 + 581 = 825** during that window. This does **not** affect 468:
+> - 468 **never** claims a `VECTOR_EMBEDDING` row (the explicit `task_type` filter above) — the 581 are drained by **467**;
+> - the §8.5 threshold is evaluated on **468's two types only** (`pending_tasks` PENDING **of 468's types** ≤ 100), so the 581 do not move the verdict;
+> - the **global** counters (`queue.byStatus`) **do** include the 581 ⇒ the metric endpoint must always expose the per-type breakdown (`queue.pendingByType`, `queue.byStatusAndType`) so the two windows are never confused. The §11.2 metric set already provides both.
+
 ### 8.2 The drain algorithm
 
 | # | Step | Detail |
@@ -1373,7 +1378,8 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 | **T+1** | 467 lands the drain runner | depends on T+0 |
 | **T+1** | 468 lands the dedupe + the backoff + the drain runner | independent of 467 |
 | **T+2** | 468 runs the re-queue + the drain | requires T+0 + T+1 for 468, and T+0 for 467 (so the two drains do not fight over the queue) |
-| **T+2** | 467 runs the vector drain | requires the 468 dedupe to be live, otherwise duplicate `VECTOR_EMBEDDING` tasks can be re-created |
+| **T+2** | 467 runs the vector drain (the 244) | requires the 468 dedupe to be live, otherwise duplicate `VECTOR_EMBEDDING` tasks can be re-created |
+| **T+3** | 467 runs the **re-embed pass** for the 581 hash rows (`--requeue-stale` + a second drain, SA4E-467 §4.6.5) | it re-enqueues **581** `VECTOR_EMBEDDING` tasks ⇒ it runs **after** 468's drain window, so the two runners never compete for the same queue; the `VECTOR_EMBEDDING` PENDING count reaches **825** during that window and returns to 0 |
 
 > **Task-ownership rule (C-7).** 467 owns the 244 `VECTOR_EMBEDDING` tasks; 468 owns 9,133. Both drain runners filter explicitly by `task_type`.
 

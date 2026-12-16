@@ -55,7 +55,7 @@ The parent plan (§3.5.3) and the Jira description embed seven assumptions that 
 
 | # | Assumption in plan / Jira | Measured reality (2026-12-16) | TDD decision | Section |
 |---|---------------------------|-------------------------------|--------------|---------|
-| D-1 | *"backend là hash-fallback ⇒ `needs_reindex=true` ⇒ skip theo AC-A.7"* (IMPLEMENTATION_PLAN.md:886) | **FALSE.** 400/400 sampled legacy vectors have **mixed-sign** components (ONNX signature), L2 norm 1.0 ± 5e-7, and **cosine 0.9975 (p50 0.9979, min 0.9955)** against a fresh ONNX re-embed with `Xenova/paraphrase-multilingual-MiniLM-L12-v2`. The hash backend emits **only non-negative** components in [0,1) (`HashEmbeddingBackend.ts:22-25`) — 0/400 matched. | The 2,591 legacy vectors **are** ONNX vectors of the **current** model. Migrate with `backend_kind='onnx'`, `model='Xenova/paraphrase-multilingual-MiniLM-L12-v2'`, `needs_reindex=false`. **No row is skipped** for provenance reasons. | §4.6 |
+| D-1 | *"backend là hash-fallback ⇒ `needs_reindex=true` ⇒ skip theo AC-A.7"* (IMPLEMENTATION_PLAN.md:886) | **PARTIALLY FALSE — corrected 2026-12-16 ~13:40 by the SM's full-population audit** (`documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md`). The earlier SA conclusion ("400/400 sampled mixed-sign ⇒ 0/400 hash ⇒ 2.591/2.591 migratable, 0 skipped") was **sourced from a 400-row sample that fell entirely inside the ONNX group** — it was **not** representative. The **full 2,591-row** measurement splits the corpus into **2.010 ONNX (77.6 %)** and **581 hash (22.4 %)**. The hash group is proven by: **0/581** rows with a negative component (the hash backend emits only non-negative values, `HashEmbeddingBackend.ts:22-25`), L2 norm **exactly 1.0000000**, mean component **0.04412** vs the theoretical **0.0442**, max component **0.09586**, and a mean pairwise cosine of **0.7498 ≈ E[cos]=0.75** for two independent sin-hash vectors (the ONNX group's pairwise cosine is **0.5129**). | The **verdict function (§4.6.2) is unchanged and correct** — it skips the hash signature ⇒ the runtime behaviour is already right. What changes is the **measured outcome**: **2.010 rows migrate** as ONNX (`backend_kind='onnx'`, `needs_reindex=false`) and **581 rows are skipped** (`backend_kind='hash'`, `model='sin-hash-fallback'`, `needs_reindex=true`, `provenance_source='legacy_bytea_hash_space'`), then a **real ONNX re-embed pass** re-enqueues and re-embeds the 581 so the corpus ends with **2.591 rows in one vector space** (§4.6.4, §4.6.5). | §4.6, §4.6.4, §4.6.5 |
 | D-2 | Plan assumed the existing `knowledge_vectors` UPSERT works on PostgreSQL | **FALSE (newly measured).** PG `knowledge_vectors` has **no UNIQUE on `entry_id`** — only `knowledge_vectors_pkey` (id) and a non-unique `idx_kv_entry`. `EXPLAIN INSERT ... ON CONFLICT(entry_id) DO UPDATE` → `ERROR: there is no unique or exclusion constraint matching the ON CONFLICT specification`. SQLite *does* have `entry_id INTEGER NOT NULL UNIQUE` (`schema/tables.ts:52`) so the same code works there. | Migration **must** create `CREATE UNIQUE INDEX ... ON knowledge_vectors(entry_id)` **before** any drain or backfill. Without it AC-A.1/A.2/A.8 are unreachable on PG. | §4.3, §4.8 |
 | D-3 | *"PG có cột legacy còn SQLite không"* | Correct and **kept**. SQLite has no `knowledge_entries.vector` (see the SA4E-339 note at `code-summary.ts:110-114`); PG adds it via `pg-schema-ensure.ts:104`. | The ANN column is **PostgreSQL-only**. SQLite keeps `knowledge_vectors.vector BLOB` + brute-force cosine. Logical schema is identical across engines; only the ANN capability differs. | §4.2–§4.4 |
 | D-4 | AC-A.4 measures p95 on ≥10,000 chunks | Prod has **2,591** legacy vectors and **0** rows in `knowledge_vectors`. A 2,591-row HNSW is not a meaningful benchmark, and the planner will pick Seq Scan at that size. | Benchmark is built on a **generated 12,000-row corpus** on the **UAT database `sa4e_db_uat`** (the same server as prod ⇒ PG 16.13 + pgvector 0.8.2, D-8). Prod EXPLAIN evidence is collected separately and documented as "index not chosen at 2,591 rows — planner cost, not a defect". | §9.3, §4.9 |
@@ -183,7 +183,7 @@ The change is deliberately **localised to one subsystem**: the KB memory module'
 |-----------|---------------|----------------|------------|------------|
 | `KnowledgeVectorStore` (schema) | **new columns + index** | Canonical row per KB entry: bytea + pgvector + provenance | PG / SQLite DDL | §4.3, §4.4 |
 | `migrate008KbVectorAnn` | **new** | Idempotent PG DDL ensure: extension check, columns, UNIQUE index, HNSW index | `backend/src/modules/memory/migrations/008-kb-vector-ann.ts` | §4.8 |
-| `vector-migrate.mjs` | **new** | Backfill 2,591 legacy vectors with provenance verdict + report | Node script, `pg` | §4.8 |
+| `vector-migrate.mjs` | **new** | Backfill the 2,591 legacy vectors with the provenance verdict + report; also `--mark-stale` / `--requeue-stale` (the re-embed preparation, §4.6.5) | Node script, `pg` | §4.8 |
 | `vector-store.ts` (model/helpers) | **new** | bytea↔vector conversion, content hash, provenance verdict, shared types | TypeScript module | §4.5, §4.6 |
 | `KbVectorSearchService` | **new** | Indexed read path + degrade-with-warning fallback | TypeScript module | §5.2 |
 | `vector-drain.ts` | **new** | Bounded drain of the 244 `VECTOR_EMBEDDING` tasks + dead-letter | TypeScript module | §5.2, §11 |
@@ -197,10 +197,18 @@ The change is deliberately **localised to one subsystem**: the KB memory module'
 
 **Flow A — backfill of the 2,591 legacy vectors (offline, idempotent)**
 
-1. `vector-migrate.mjs --dry-run` → SELECTs the legacy rows, decodes each bytea, runs the provenance verdict, prints the report. **No DML.**
-2. `vector-migrate.mjs --apply` → for each eligible row: `INSERT ... ON CONFLICT (entry_id) DO UPDATE` into `knowledge_vectors` writing `vector` (bytea), `embedding` (pgvector), `model`, `dimensions`, `content_hash`, `source`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at`.
+1. `vector-migrate.mjs --dry-run` → SELECTs the legacy rows, decodes each bytea, runs the provenance verdict, prints the report. **No DML.** *Expected on the current corpus: `migrated = 2,010`, `skipped = 581` (reason `hash_backend_signature_not_comparable`) — §4.6.2.*
+2. `vector-migrate.mjs --apply` → for each eligible row: `INSERT ... ON CONFLICT (entry_id) DO UPDATE` into `knowledge_vectors` writing `vector` (bytea), `embedding` (pgvector), `model`, `dimensions`, `content_hash`, `source`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at`. **All 2,591 rows are written** (so the provenance is complete for every row); the 581 hash rows are written with `embedding = NULL`, `backend_kind='hash'`, `model='sin-hash-fallback'`, `needs_reindex=true`, `provenance_source='legacy_bytea_hash_space'` — the original bytes are preserved in the bytea column and the row is **quarantined** from the search space (§4.6.3).
 3. Report written to `documents/KB-RAG-PIPELINE/evidence/phase-0-vector-store/` (migrated / skipped / mismatch + reason per category).
-4. `verify-vectors.mjs` → re-reads the table, checks `vector_dims(embedding) = 384` for 100 %, checks `embedding <=> embedding` ≈ 0 for a sample of 200 rows, and re-embed-verifies a stratified sample of 50 rows against the live ONNX backend (`cosine ≥ 0.95`).
+4. `verify-vectors.mjs` → re-reads the table, checks `vector_dims(embedding) = 384` for 100 % of the non-null rows, checks `embedding <=> embedding` ≈ 0 for a sample of 200 rows, and re-embed-verifies a stratified sample of 50 rows **from the ONNX group only** against the live ONNX backend (`cosine ≥ 0.95`) — the hash group is **not comparable** and is therefore excluded from that check (§4.8.3 V-6).
+
+**Flow A2 — re-embed of the 581 quarantined hash rows into the ONNX space (offline, idempotent, §4.6.5)**
+
+5. `vector-migrate.mjs --mark-stale --apply` → the 581 rows are already `needs_reindex = true` from step 2; the mode exists for the **backend-switch** case and is a no-op here.
+6. `vector-migrate.mjs --requeue-stale --apply` → inserts a `VECTOR_EMBEDDING` task per stale `entry_id` (bounded by `--limit`, default 581). Reuses the existing task repository ⇒ the SA4E-468 dedupe applies.
+7. `drain-vectors.mjs --apply` → claims those tasks, embeds them with the **real ONNX backend** (**never** the hash backend — a hash fallback ⇒ **abort**, §4.6.5 F-1), then UPSERTs: `backend_kind='onnx'`, `model=<active>`, `needs_reindex=false`, `provenance_source='onnx_reembed'`, `provenance_confidence='verified_recompute'`, `embedded_at=NOW()`, `embedding` = the new pgvector value.
+8. `verify-vectors.mjs` → **2,591** rows with `embedding IS NOT NULL`, **0** with `needs_reindex = true`, **1** distinct `model`, **0** hash vectors in the ONNX column (V-1b / V-1c / V-1d / V-9).
+9. **Only now** may the benchmark (§9.3) and the recall/p95 measurement run — the gates G-1 … G-3 must pass first.
 
 **Flow B — indexed read (runtime)**
 
@@ -246,6 +254,7 @@ All values below are a **single read-only snapshot** of prod PostgreSQL `sa4e_db
 | `WORKER_FINDING` rows | **28,590 (82.5 %)** (snapshot B; snapshot A was 28,589) | 28,562 | +28 |
 | Searchable rows (excluding `WORKER_FINDING` + `WORKER_TASK`) | **5,439 (15.7 %)** (snapshot A) | 16,2 % (SM note) | — |
 | `knowledge_entries.vector IS NOT NULL` | **2,591 (7.5 %)** | 2,591 | = |
+| **The vector-space split of the 2,591 rows** | **2,010 ONNX (77.6 %) + 581 `sin-hash-fallback` (22.4 %)** — measured on the full population, 2026-12-16 ~13:40 | "2.591 vector legacy" | **the plan did not distinguish the two spaces** |
 | Distinct `octet_length(vector)` | **1 value: 1536** (= 384 × float32) | 1536 | = |
 | `knowledge_vectors` rows | **0** | 0 | = |
 | Rows with `vector` by type | DOCUMENT 4 · DESIGN 1 · ERROR_PATTERN 5 · ARCHITECTURE 249 · PROCEDURE 312 · CONTEXT 1,205 · IMPLEMENTATION_SUMMARY 3 · SPECIFICATION 5 · LESSON_LEARNED 37 · DECISION 23 · IMPLEMENTATION 1 · REQUIREMENT 425 · PEGA_SCHEMA 321 | — | — |
@@ -324,9 +333,9 @@ The **same** logical columns exist on both engines; only the physical type of th
 | `dimensions` | int | `integer` | `INTEGER` | 384 (existing column) |
 | `content_hash` | text | `text` | `TEXT` | sha256 of the exact embedding text (new) |
 | `source` | text | `text` | `TEXT` | the `source` of the entry at embed time (new) |
-| `backend_kind` | enum-ish text | `text` | `TEXT` | `'onnx' | 'hash'` (new) |
+| `backend_kind` | enum-ish text | `text` | `TEXT` | `'onnx' | 'hash' | 'unknown'` (new) — `unknown` = a row skipped for a reason other than the hash signature (e.g. a bad byte length) |
 | `needs_reindex` | bool | `boolean` | `INTEGER` | true ⇒ the vector is stale and must not be served (new) |
-| `provenance_source` | text | `text` | `TEXT` | `'legacy_bytea_converted' | 'live_onnx' | 'live_hash'` (new) |
+| `provenance_source` | text | `text` | `TEXT` | `'legacy_bytea_converted' | 'legacy_bytea_hash_space' | 'onnx_reembed' | 'live_onnx' | 'live_hash'` (new) |
 | `provenance_confidence` | text | `text` | `TEXT` | `'measured' | 'verified_recompute' | 'assumed'` (new) |
 | `embedded_at` | timestamp | `timestamptz` | `TEXT` | when the vector was produced (new) |
 | `created_at` | timestamp | `timestamp` | `TEXT` | row creation (existing column) |
@@ -553,17 +562,41 @@ The application-side decode is also **directly unit-testable** (no DB needed) an
 
 #### 4.6.1 What was measured
 
-| Test | Result | Meaning |
-|------|--------|---------|
-| `octet_length(vector)` distinct values | **1 value: 1536** | every legacy vector is 384 × float32 |
-| Component sign, 400-row sample | **400/400 mixed-sign** (178-208 negative components per vector) | **ONNX** signature. The hash backend produces **no negative component** (`HashEmbeddingBackend.ts:22-25` → `x - Math.floor(x)` ∈ [0,1)). 0/400 matched the hash signature. |
-| L2 norm, 400-row sample | min 0.99999964, p50 0.99999999, max 1.00000049 | L2-normalised — matches `OnnxEmbeddingBackend.ts:56-58` (`pooling: 'mean', normalize: true`) |
-| Cosine vs a **fresh ONNX re-embed** of `summary + ' ' + content` (current model) | **mean 0.9975, p50 0.9979, min 0.9955, max 0.9992** | same model, same recipe |
-| Cosine vs a re-embed of `content` only | mean 0.9658, p50 0.9829 | the recipe **includes `summary`** |
-| Cosine vs a re-embed of the **first 1000 chars** | 0.968-0.980 | the recipe is **not** truncated to 1,000 chars |
-| Cosine vs `prefix4000` vs `full` (10 rows ≥ 4,000 chars) | identical to 4 decimal places (0.9992/0.9992, 0.9983/0.9983, …) | the **ONNX tokenizer truncates at 512 tokens** (`max_position_embeddings: 512`, `model_max_length: 512`), so 4,000 chars vs the full text are indistinguishable at the embedding level. The 4,000-char slice in `crud-ingest.ts:87` / `crud-ingest-file.ts:111` is therefore **not** observable in the vector. |
+> **Correction (2026-12-16 ~13:40).** The first version of this section extrapolated a **400-row sample** to the whole population. That extrapolation was **wrong**: the sample fell entirely inside the ONNX group. The numbers below are the **full 2,591-row** measurement performed by the SM (read-only on `sa4e_db_uat`), reproduced in `documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md`. The SA's earlier 400-row figures are kept **only** where they are still valid, and are explicitly scoped to the ONNX group.
 
-**Conclusion (and the correction of D-1):** the 2,591 legacy vectors are ONNX vectors produced by the **currently configured model** `Xenova/paraphrase-multilingual-MiniLM-L12-v2` from the text `summary + ' ' + content`. Their provenance is **recoverable**, not "unknown".
+**Population-level facts (all 2,591 rows)**
+
+| Test | Population | Result | Meaning |
+|------|-----------|--------|---------|
+| `octet_length(vector)` distinct values | **2,591 / 2,591** | **1 value: 1536** | every legacy vector is 384 × float32 |
+| Dimensions | **2,591 / 2,591** | **384** | homogeneous |
+| L2 norm | **2,591 / 2,591** | min 0.9999995 · max 1.0000005 · avg 1.0 | all vectors are L2-normalised |
+| Components exactly `0` | **2,591 / 2,591** | **0** | no zero-padding |
+| Non-finite components | **2,591 / 2,591** | **0** | every row decodes to a finite float32 vector |
+
+**The two groups (the discriminator is the sign of the components)**
+
+| Indicator | **ONNX group** | **hash group** | Theoretical value for a normalised sin-hash | Meaning |
+|---|---|---|---|---|
+| Row count | **2,010** (77.6 %) | **581** (22.4 %) | — | the population is **not** homogeneous |
+| Rows with ≥ 1 negative component | **2,010** | **0** | the hash backend emits `x - Math.floor(x)` ∈ [0,1) ⇒ **no negative component** (`HashEmbeddingBackend.ts:22-25`) | the **sign test separates the two groups exactly** |
+| L2 norm | 0.9999995 – 1.0000005 | **exactly 1.0000000** | a float64 L2-normalised hash vector is exactly 1 | a second, independent confirmation |
+| min / max component | -0.23825 / 0.23155 | **0 / 0.09586** | the hash magnitude is bounded by ≈ 0.096 (the components are *not* re-centred) | the hash components are non-negative **and** small |
+| mean component | 0.00005 | **0.04412** | **0.0442** ✔ | the theoretical mean of a uniform [0,1) draw is 0.5 ⇒ after L2 normalisation the mean lands at ≈ 0.0442 — **the measurement matches the theory** |
+| std component | 0.05103 | 0.02565 | ≈ 0.0128 – 0.026 ✔ | consistent |
+| mean pairwise cosine within the group (sampled) | **0.5129** | **0.7498** | **E[cos] = 0.75 for two independent sin-hash vectors** ✔ | the hash group's pairwise cosine is **exactly** the random-vector expectation ⇒ the group is a **pseudo space with no shared semantics**; the ONNX group's 0.5129 shows a real semantic structure |
+| Norm of the corpus-mean vector | — | — | corpus-mean norm = **0.5566** (the random-vector threshold is 1/√N = 0.0196) | the corpus has a **shared semantic direction** — which is exactly what the hash group lacks |
+
+**Reproducibility probe on the hash group (5 rows, SM).** Re-running the exact `HashEmbeddingBackend` algorithm over three recipes (`summary + ' ' + content`, `content` only, `summary` only) does **not** reproduce the stored bytes bit-exactly (max abs diff ≈ 0.08 — the text hashed at ingest time differs from the text now in the DB, or a different recipe was used). **But** the cosine between the *recomputed* hash vector and the *stored* vector is **0.72 – 0.77 ≈ E[cos] = 0.75** — precisely the cosine of two *independent* hash vectors. That is the decisive evidence: the stored rows and the recomputed rows are **the same kind of object** (a hash vector), not the same bytes.
+
+**Recipe evidence (ONNX group only).** The re-embed probe (12 rows, taken from the ONNX-suspected set) gave cosine **mean 0.9975 / p50 0.9979 / min 0.9955** against a fresh ONNX embedding of `summary + ' ' + content` with the current model `Xenova/paraphrase-multilingual-MiniLM-L12-v2`; `content`-only scored **0.9658** (so the recipe includes `summary`), and the 4,000-char slice vs the full text was indistinguishable (the tokenizer truncates at 512 tokens).
+
+**Conclusion (the corrected D-1):** the 2,591 legacy vectors are **two different kinds of object**:
+
+- **2,010 rows** are genuine ONNX vectors of the **currently configured model**, produced from `summary + ' ' + content`. Their provenance is **recoverable** — they can be migrated as they are.
+- **581 rows** are **`sin-hash-fallback`** vectors: a *pseudo* space, **not comparable** with the ONNX space (`EmbeddingService.ts:17-21` states the invariant explicitly: *"vectors from the two backends are NOT comparable … Switching backends invalidates stored vectors — run a full reindex"*). They must be **skipped** on migration (AC-A.7) and **re-embedded with the real ONNX backend** before they may join the searchable corpus (§4.6.4, §4.6.5).
+
+> **The plan's assumption was half-right.** The plan said *"backend là hash-fallback ⇒ skip theo AC-A.7"*. The **skip rule is right** and the TDD's verdict function implements it correctly (§4.6.2). What was wrong was the claim that the **whole** corpus is ONNX.
 
 #### 4.6.2 The verdict function
 
@@ -588,11 +621,26 @@ export function classifyLegacyVector(decoded: DecodedVector | null, activeModel:
 }
 ```
 
-**Measured outcome for the current prod data:** 2,591 / 2,591 → `migratable` (confidence `measured`). **0 skipped.** This is the direct falsification of the plan's *"backend là hash-fallback ⇒ skip theo AC-A.7"*.
+**Measured outcome for the current prod data (corrected 2026-12-16 ~13:40):**
+
+| Verdict | Rows | `backend_kind` | `model` | `needs_reindex` | `embedding` (the pgvector column) |
+|---------|------|---------------|---------|-----------------|-----------------------------------|
+| `migratable` (confidence `measured`) | **2,010** | `onnx` | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | `false` | **written** — the bytea decoded and converted (384 dims) |
+| `skip` — `hash_backend_signature_not_comparable` | **581** (22.4 %) | `hash` | `sin-hash-fallback` | **`true`** | **NULL** — the row is **not** written into the ONNX space and is **not** in the HNSW index |
+
+⇒ **`migrated = 2,010`, `skipped = 581` (each with the concrete reason `hash_backend_signature_not_comparable`), `mismatch = 0`.**
+
+**The function above is unchanged and correct** — the sign test (`hasNegativeComponent`) is exactly the discriminator the full-population audit validated (2,010 rows with a negative component ↔ 2,010 ONNX; 581 rows without ↔ 581 hash). **The earlier error was in the measured conclusion, not in the verdict logic**: the first version of this TDD extrapolated a 400-row sample (which fell entirely inside the ONNX group) to the whole population and claimed *"2.591 / 2.591 → migratable, 0 skipped"*. **That claim is withdrawn.**
+
+**What the skip means operationally.** A skipped row is **not** lost: its raw bytes are preserved in the legacy bytea column (`knowledge_vectors.vector`, the byte-identity path of §4.5), its provenance is recorded, and it is **excluded from every ANN and exact-scan result** until it is re-embedded (§4.6.4). It is also **counted and reported** — `stale_vectors` in the stats endpoint (§10.2) — so the 581 can never be silently forgotten.
+
+> **Important for the implementer — `skip` does not mean "not written".** The verdict decides **what may be written into the `embedding` column**, not **whether the row exists**. A skipped row is still **inserted into `knowledge_vectors`** with its full provenance (Branch B of §4.6.3): `vector` (the original bytes), `model`, `dimensions`, `content_hash`, `source`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at` — and `embedding = NULL`. The `backend_kind` / `model` values for a skipped row are **derived from the skip reason** (the reason `hash_backend_signature_not_comparable` ⇒ `backend_kind='hash'`, `model='sin-hash-fallback'`); a skip with another reason (e.g. `byte_length_or_not_finite`) ⇒ `backend_kind='unknown'`, `model=NULL`, `needs_reindex=true`, `embedding=NULL`. This is what makes the **2,591 rows with a complete provenance** (AC-A.1) possible even though only **2,010** of them are searchable.
 
 #### 4.6.3 Row-level provenance written by the migration
 
-| Column | Value for a legacy row |
+**Branch A — the 2,010 ONNX rows (migrated as they are).**
+
+| Column | Value for a legacy ONNX row |
 |--------|-----------------------|
 | `model` | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (the active model id, `cfg.embeddingModelId`) |
 | `dimensions` | `384` |
@@ -603,6 +651,26 @@ export function classifyLegacyVector(decoded: DecodedVector | null, activeModel:
 | `provenance_source` | `legacy_bytea_converted` |
 | `provenance_confidence` | `measured`; upgraded to `verified_recompute` for rows included in the 50-row re-embed sample that passed `cosine ≥ 0.95` |
 | `embedded_at` | migration timestamp (the vector was produced earlier, but the row was produced now; the original timestamp is not recoverable from the bytea) |
+| `vector` (bytea) | the **original bytes**, copied verbatim (byte-identity preserved, §4.5) |
+| `embedding` (pgvector) | the converted 384-dim vector |
+
+**Branch B — the 581 hash rows (skipped, quarantined, re-embed pending).**
+
+| Column | Value for a legacy hash row |
+|--------|-----------------------|
+| `model` | **`sin-hash-fallback`** — the name of the pseudo space. **Not** the ONNX model id: a row must never claim a model whose space it does not belong to |
+| `dimensions` | `384` (the shape is identical — only the **space** differs) |
+| `backend_kind` | **`hash`** |
+| `needs_reindex` | **`true`** |
+| `content_hash` | sha256 hex of `summary + ' ' + content` **sliced to 4,000 chars** — the same recipe, so the hash is comparable with the ONNX branch and the re-embed can detect "the text changed since the vector was produced" |
+| `source` | `knowledge_entries.source` at migration time |
+| `provenance_source` | **`legacy_bytea_hash_space`** |
+| `provenance_confidence` | `measured` (the space classification is measured: sign + norm + mean + pairwise cosine, §4.6.1) |
+| `embedded_at` | migration timestamp (the row was produced now; the original timestamp is not recoverable) |
+| `vector` (bytea) | the **original bytes**, copied verbatim — the raw hash vector is **preserved** for forensics and is the fallback if the source text turns out to be unrecoverable |
+| `embedding` (pgvector) | **NULL** |
+
+> **The hard rule.** A hash-space vector is **never** written into the `embedding` column, and therefore **never** enters `idx_kv_embedding_hnsw` and **never** enters the exact-scan candidate set. If a future implementation chooses to write it into `embedding` anyway, the row **must** carry `needs_reindex = true` **and** be excluded from every query by the `WHERE needs_reindex = false` filter (AC-A.7) — **and** that implementation is **rejected by this design** because it would poison the ANN index with a foreign space and make the recall/p95 measurements meaningless.
 
 #### 4.6.4 Re-index policy (when the backend changes)
 
@@ -613,6 +681,64 @@ export function classifyLegacyVector(decoded: DecodedVector | null, activeModel:
 | `embedding.backend` config switches `onnx → hash` (or the reverse) | Every row with `backend_kind <> <active>` is marked `needs_reindex = true` by a dedicated pass in the migration runner (`--mark-stale` mode) and is **excluded from ANN results** (read-time filter) until re-embedded. |
 | `embeddingModelId` config changes | Same as above — a model change is also a vector-space change. |
 | `needs_reindex = true` row | Excluded from the ANN query (`WHERE needs_reindex = false`) **and** counted in the `stale_vectors` metric (§10.2). It is never silently scored. |
+| **The 581 legacy hash rows (this ticket)** | They are `needs_reindex = true` **from the start** (they were produced by a different backend). The **re-embed pass** of §4.6.5 brings them back into the ONNX space. This is the *same* mechanism as a backend switch — the corpus is simply **born in a mixed state** and must be normalised **once**. |
+
+#### 4.6.5 The re-embed pass for the 581 hash rows — bringing the corpus to a single vector space
+
+> **Why this pass exists.** After the migration alone, the searchable corpus is **2,010 ONNX rows** and **581 rows are quarantined** (`needs_reindex = true`). AC-A.1, AC-A.5 and the benchmark (§9.3) require a corpus that is **homogeneous in one vector space** — mixing a pseudo space into the ANN index would make the recall/p95 numbers meaningless (the SM's audit §4: *"581 vector hash sẽ bị ghi vào cùng không gian ONNX … đầu độc ANN index"*). The pass is therefore **not optional** — it is the difference between a correct corpus and a poisoned one.
+
+**The mechanism (4 steps, no new infrastructure).**
+
+| # | Step | Detail | Guard |
+|---|------|--------|-------|
+| R-1 | **mark stale** | `migrate-vectors.mjs --mark-stale --apply` sets `needs_reindex = true` + `backend_kind = 'hash'` + `model = 'sin-hash-fallback'` for the 581 rows (already the migration's default for them) | the write guard: target = `sa4e_db_uat`, `--i-have-a-backup` + `KB_VECTOR_ALLOW_WRITE=1`; `--allow-prod` for prod |
+| R-2 | **re-enqueue** | a new mode `--requeue-stale --apply` inserts a `VECTOR_EMBEDDING` task for each of the 581 `entry_id`s (`status='PENDING'`, `entry_id`, `task_type='VECTOR_EMBEDDING'`), reusing the existing task repository (`PendingTaskRepositoryWrites.create`) so the dedupe rules of 468 apply | the same write guard; **bounded** by `--limit` (default 581) |
+| R-3 | **drain (re-embed)** | `drain-vectors.mjs --apply` processes the new tasks through the **real ONNX backend** (`EmbeddingService` → `OnnxEmbeddingBackend`), then UPSERTs into `knowledge_vectors` on `entry_id`: `backend_kind='onnx'`, `model='Xenova/paraphrase-multilingual-MiniLM-L12-v2'`, `needs_reindex=false`, `provenance_source='onnx_reembed'`, `provenance_confidence='verified_recompute'`, `embedded_at=NOW()`, `embedding` = the new pgvector value | the same write guard; the UPSERT requires `idx_kv_entry_uidx` (D-2) — already created by the migration |
+| R-4 | **verify** | `verify-vectors.mjs` re-runs V-1 … V-9; the expected state is now **2,591 rows with `embedding IS NOT NULL` and `needs_reindex = false`**, all in the ONNX space | read-only |
+
+**Ordering (hard constraint).**
+
+```
+migrate (2,010 ONNX + 581 quarantined)
+   → mark-stale + requeue-stale (581 VECTOR_EMBEDDING tasks)
+      → drain (real ONNX re-embed)
+         → verify  ⇒  2,591 rows, one space, 0 stale
+            → ONLY NOW: the benchmark (§9.3) and the recall/p95 measurement
+```
+
+**The re-embed pass runs on the UAT first and on prod only after the QA sign-off** (§12.5) — it is a **write**, so it obeys exactly the same target guard, backup flag and `KB_VECTOR_ALLOW_WRITE=1` as the migration and the drain (§4.8.2.1 P-5/P-6).
+
+**Cost.**
+
+| Item | Value | Basis |
+|------|-------|-------|
+| Inference calls | **581** (one ONNX embedding per stale entry) | the 581 quarantined rows |
+| Text per call | `summary + ' ' + content`, truncated at the 4,000-char recipe / 512-token tokenizer limit | the same recipe as the migration (§4.6.3) |
+| Wall-clock (CPU, 1 thread) | **≈ 30 – 90 s** for 581 embeddings (≈ 50–150 ms/embedding on a 384-dim MiniLM-L12) | an order-of-magnitude estimate from the ONNX latency class; **not measured** — the DEV records the real duration in the drain report (`durationMs` / task count, the same field 468 uses) |
+| Wall-clock (the ONNX server, `mcr.microsoft.com/onnxruntime/server`) | **≈ 10 – 30 s** | the dev compose already runs that service (`docker-compose.dev.yml:68-70`) |
+| DB write volume | 581 UPSERTs on `knowledge_vectors` (1 row each) + 581 `pending_tasks` inserts + 581 task transitions | — |
+| Model cache | the model must already be in the container's cache (`/app/models-cache`); a **cold cache** means a one-off download (~90 MB) | `precache-embedding-model.mjs`, `backend/scripts/precache-embedding-model.mjs` |
+
+**The cost estimate above is an estimate, not a measurement** — it is listed in §16 as an unverified item (U-15) and the DEV records the real numbers in the drain report.
+
+**The failure modes and their abort rules.**
+
+| # | Failure mode | The rule |
+|---|--------------|----------|
+| F-1 | **The ONNX backend is unavailable / the model cache is empty / the model fails to load** | the re-embed **aborts** (non-zero exit, one-line reason). It must **never** fall back to the hash backend: writing a hash vector into `embedding` would silently poison the ONNX space. The `EmbeddingService` must therefore expose the **active backend** and the drain must **assert** `backendKind === 'onnx'` before it writes. A hash fallback ⇒ **abort the pass**, leave the 581 quarantined, and report them in `stale_vectors`. |
+| F-2 | **A single entry fails to embed** (an empty body, an encoding error) | that task goes through the normal failure path: transient ⇒ backoff + retry, terminal ⇒ dead-letter (`dead_lettered_at`, §11.3). The pass is **resumable** — the remaining rows still complete. The final state is reported, not forced. |
+| F-3 | **The text changed since the vector was produced** | the re-embed uses the **current** text ⇒ the new vector describes the current content. The old hash vector is not comparable anyway, so nothing is lost. The `content_hash` is recomputed from the current text ⇒ a `content_hash` change is the signal that the text moved. |
+| F-4 | **The active ONNX model id differs from the model id of the target space** (the one recorded on the 2,010 migrated ONNX rows, e.g. `Xenova/paraphrase-multilingual-MiniLM-L12-v2`) | the pass refuses to run (`KB_VECTOR_MODEL_MISMATCH`) — re-embedding into a different space would create the very mixing this pass exists to remove. **The comparison is against the ONNX rows' model id, NOT against the hash rows' `sin-hash-fallback`** — the hash rows are the ones being *replaced*, so their own model id is expected to differ. |
+
+**Acceptance for the re-embed pass (467-R).**
+
+| # | Criterion |
+|---|---------|
+| 467-R-1 | `SELECT COUNT(*) FROM knowledge_vectors WHERE needs_reindex = true` = **0** (after the pass) |
+| 467-R-2 | `SELECT COUNT(*) FROM knowledge_vectors WHERE embedding IS NOT NULL` = **2,591** |
+| 467-R-3 | `SELECT COUNT(DISTINCT model) FROM knowledge_vectors WHERE embedding IS NOT NULL` = **1** (`Xenova/paraphrase-multilingual-MiniLM-L12-v2`) |
+| 467-R-4 | `SELECT COUNT(*) FROM knowledge_vectors WHERE backend_kind = 'hash' AND embedding IS NOT NULL` = **0** — no hash vector ever reaches the ONNX column |
+| 467-R-5 | the re-embed pass is **re-runnable**: a second run reports `requeued = 0`, `re-embedded = 0` (the dedupe + the `needs_reindex = false` filter make it idempotent) |
 
 ---
 ### 4.7 Index strategy and rationale
@@ -659,11 +785,12 @@ New npm scripts in `backend/package.json` (owner: **SA4E-467**, §5.6):
 | `--apply` | Perform the UPSERT in batches of 500 inside a transaction | Yes — **requires** `--i-have-a-backup` or `KB_VECTOR_ALLOW_WRITE=1` in the env, otherwise it refuses to run |
 | `--verify-only` | Read-only verification of the current table state | No |
 | `--mark-stale` | Set `needs_reindex = true` for rows whose `backend_kind`/`model` differ from the active ones | Yes (guarded) |
+| `--requeue-stale` | **New (§4.6.5).** Insert a `VECTOR_EMBEDDING` task for every row with `needs_reindex = true` (the 581 hash rows) so the **real ONNX backend** re-embeds them. Bounded by `--limit` (default 581). Never enqueues a row that already has an open task (the dedupe of §7.1 of SA4E-468 applies) | Yes (guarded) |
 | `--limit N` / `--batch-size N` | Bound the work | — |
 | `--database <name>` | The **expected** target database. The script still re-reads `current_database()` after connecting and aborts on a mismatch | — (a guard, not a selector) |
 | `--allow-prod` | Permit the target **`sa4e_db`** (prod). Without it, a prod target is refused (P-5) | — (a guard) |
 
-**Idempotency (AC-A.8).** The UPSERT targets `(entry_id)` with a unique index. Running `--apply` twice yields **0** new rows and **0** errors; the second run reports `migrated=0, unchanged=2591`. The script asserts this by comparing the row count and a checksum of `(entry_id, content_hash, model, dimensions)` before and after.
+**Idempotency (AC-A.8).** The UPSERT targets `(entry_id)` with a unique index. Running `--apply` twice yields **0** new rows and **0** errors; the second run reports `migrated=0` (the 2,010 ONNX rows are already present and unchanged) and `skipped=581` (the hash rows are still hash ⇒ still skipped — their bytes and provenance are already recorded, so nothing is rewritten). The script asserts this by comparing the row count and a checksum of `(entry_id, content_hash, model, dimensions, backend_kind, needs_reindex)` before and after.
 
 **Safety.** The script **refuses** to write unless the target database is **`sa4e_db_uat`** (the UAT) — prod (`sa4e_db`) additionally requires `--allow-prod` **and** a verified backup — and unless the backup flag is present (§4.8.2.1 P-5). It never issues `DELETE`, `TRUNCATE` or `DROP` except in `rollback-vectors.mjs`, which itself requires `--i-have-a-backup` and prints the exact statements it will run.
 
@@ -769,14 +896,18 @@ export async function assertVectorPreFlight(client, { allowWrite, allowProd }) {
 
 | # | Check | Expected |
 |---|-------|----------|
-| V-1 | `SELECT COUNT(*) FROM knowledge_vectors WHERE embedding IS NOT NULL` | at least 2,591 |
+| V-1 | `SELECT COUNT(*) FROM knowledge_vectors` (provenance completeness) | **2,591** — every legacy row has `model`, `dimensions`, `content_hash`, `backend_kind`, `needs_reindex`, `source`, `provenance_source` (AC-A.1) |
+| V-1b | `SELECT COUNT(*) FROM knowledge_vectors WHERE embedding IS NOT NULL` | **2,010** right after the migration (the ONNX group) → **2,591** after the re-embed pass of §4.6.5 |
+| V-1c | `SELECT COUNT(*) FROM knowledge_vectors WHERE needs_reindex = true` | **581** right after the migration (the quarantined hash group) → **0** after the re-embed pass |
+| V-1d | `SELECT COUNT(*) FROM knowledge_vectors WHERE backend_kind = 'hash' AND embedding IS NOT NULL` | **0** — a hash vector must never reach the ONNX column (§4.6.3) |
 | V-2 | `SELECT COUNT(*) FROM knowledge_vectors WHERE vector_dims(embedding) <> 384` | 0 |
 | V-3 | `SELECT COUNT(*) FROM knowledge_vectors WHERE content_hash = '' OR model IS NULL OR dimensions IS NULL` | 0 |
 | V-4 | self-distance: `embedding <=> embedding` over a 200-row sample | max ≤ 1e-6 |
 | V-5 | bytea/pgvector agreement over a 200-row sample | 200/200 identical |
-| V-6 | **re-embed verification**: 50 rows stratified by type, re-embedded with the live ONNX backend, cosine vs the stored vector | ≥ 0.95 for every row; min/p50 recorded in the report |
-| V-7 | `EXPLAIN (ANALYZE, BUFFERS)` the ANN query on the ≥10k test corpus | plan shows `Index Scan using idx_kv_embedding_hnsw` (or a Bitmap Index Scan), **not** `Seq Scan` |
+| V-6 | **re-embed verification**: 50 rows stratified by type **from the ONNX group only**, re-embedded with the live ONNX backend, cosine vs the stored vector | ≥ 0.95 for every row; min/p50 recorded in the report. **The hash group is excluded from this check** — a hash vector is not comparable with an ONNX embedding (§4.6.1) |
+| V-7 | `EXPLAIN (ANALYZE, BUFFERS)` the ANN query on the ≥10k corpus | plan shows `Index Scan using idx_kv_embedding_hnsw` (or a Bitmap Index Scan), **not** `Seq Scan` |
 | V-8 | idempotency: run `--apply` twice, compare row count + checksum | identical |
+| V-9 | **space homogeneity**: `SELECT COUNT(DISTINCT model) FROM knowledge_vectors WHERE embedding IS NOT NULL` | **1** — the searchable corpus lives in exactly one vector space (§4.6.5 467-R-3) |
 
 #### 4.8.4 Rollback
 
@@ -807,9 +938,9 @@ ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedded_at;
 
 | # | Drill step | Environment | Pass criterion |
 |---|-------------|-------------|-----------------|
-| D-1 | migrate `--apply` on the UAT | `sa4e_db_uat` | V-1 … V-6 pass (§4.8.3) |
+| D-1 | migrate `--apply` on the UAT | `sa4e_db_uat` | V-1 … V-6 pass (§4.8.3): **2,591** rows with full provenance, **2,010** searchable, **581** quarantined |
 | D-2 | `npm run kb:vector:rollback -- --apply --i-have-a-backup` | `sa4e_db_uat` | the `embedding` column and the provenance columns are gone; `knowledge_vectors` is back to 0 rows; the **legacy bytea columns are untouched** |
-| D-3 | re-run the migration `--apply` | `sa4e_db_uat` | 2,591 rows migrated again; the report is identical to D-1 (**idempotent** — AC-A.8) |
+| D-3 | re-run the migration `--apply` | `sa4e_db_uat` | **2,010** rows migrated + **581** quarantined again; the report is identical to D-1 (**idempotent** — AC-A.8) |
 | D-4 | `npm run db:uat:reset --dry-run` then the reset | `sa4e_db_uat` | the UAT returns to the seeded prod dump state — the last-resort recovery of the UAT itself |
 
 > **Prod is not part of the drill.** The rollback on prod remains available (§4.8.4) but is only exercised if a prod step fails, and the prod backup (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) is the recovery path.
@@ -872,8 +1003,8 @@ LIMIT $1;
 
 | Quantity | Formula | Value |
 |----------|---------|-------|
-| Legacy vectors to migrate | measured | **2,591** |
-| Rows after the drain (if every pending task succeeds) | 2,591 + 244 | **2,835** |
+| Legacy vectors to migrate | measured | **2,591** (2,010 ONNX → migrated; 581 hash → quarantined, then re-embedded) |
+| Rows after the drain (if every pending task succeeds) | 2,591 (2,010 migrated + 581 re-embedded) + 244 | **2,835** |
 | Vector payload per row | 384 × 4 B | 1,536 B |
 | pgvector column size | 384 × 4 B + header | ~1,540 B |
 | Bytea column size (already present) | 1,536 B | 1,536 B |
@@ -1113,14 +1244,24 @@ Response `200`:
       "staleNeedsReindex": 0,
       "byModel": { "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2835 },
       "byBackendKind": { "onnx": 2835 },
-      "byProvenanceSource": { "legacy_bytea_converted": 2591, "live_onnx": 244 }
+      "byProvenanceSource": { "legacy_bytea_converted": 2010, "onnx_reembed": 581, "live_onnx": 244 }
     },
-    "legacyPool": { "knowledgeEntriesWithVector": 2591, "migrated": 2591, "skipped": 0 },
+    "legacyPool": {
+      "knowledgeEntriesWithVector": 2591,
+      "migrated": 2010,
+      "skipped": 581,
+      "skippedByReason": { "hash_backend_signature_not_comparable": 581 },
+      "reembedded": 581
+    },
+    "distinctModels": 1,
+    "hashRowsInOnnxColumn": 0,
     "measuredAt": "2026-12-16T11:40:00.000Z"
   },
   "error": null
 }
 ```
+
+> **The example is the state AFTER the re-embed pass** (§4.6.5). **Between the migration and the re-embed** the same endpoint reports `withEmbedding: 2010`, `staleNeedsReindex: 581`, `byModel` with **two** entries (`Xenova/paraphrase-multilingual-MiniLM-L12-v2`: 2010 + `sin-hash-fallback`: 581), `byProvenanceSource.legacy_bytea_hash_space: 581`, `legacyPool.migrated: 2010`, `legacyPool.skipped: 581`, `reembedded: 0`, `distinctModels: 1` (the ONNX space only — the hash rows have no `embedding`) and `hashRowsInOnnxColumn: 0`. The **transition is observable**, so the 581 can never be silently forgotten.
 
 Error responses: `401` (no/invalid JWT — handled by `jwtAuth`), `500` with `{ "data": null, "error": { "code": "INTERNAL_ERROR", "message": "..." } }` (`kb-api.ts:49`).
 
@@ -1148,8 +1289,8 @@ When the ANN path is unavailable, the endpoint still returns `200` with `annAvai
 
 | Command | Arguments | Exit code | Output |
 |---------|-----------|-----------|--------|
-| `npm run kb:vector:migrate` | `--dry-run` (default) · `--apply` · `--batch-size N` · `--limit N` · `--mark-stale` · `--i-have-a-backup` | 0 ok · 1 verification failure · 2 refused (no backup flag / DB not allow-listed) | JSON report on stdout + a Markdown report under `documents/KB-RAG-PIPELINE/evidence/phase-0-vector-store/` |
-| `npm run kb:vector:verify` | `--sample N` · `--reembed-sample N` | 0 ok · 1 check failed | The V-1 … V-8 checklist (§4.8.3) with actual numbers |
+| `npm run kb:vector:migrate` | `--dry-run` (default) · `--apply` · `--batch-size N` · `--limit N` · `--mark-stale` · `--requeue-stale` · `--i-have-a-backup` · `--allow-prod` | 0 ok · 1 verification failure · 2 refused (no backup flag / DB not allow-listed) | JSON report on stdout + a Markdown report under `documents/KB-RAG-PIPELINE/evidence/phase-0-vector-store/` |
+| `npm run kb:vector:verify` | `--sample N` · `--reembed-sample N` | 0 ok · 1 check failed | The V-1 … V-9 checklist (§4.8.3) with actual numbers |
 | `npm run kb:vector:drain` | `--limit N` · `--batch-size N` · `--concurrency N` · `--dry-run` (default) · `--apply` | 0 ok · 1 partial failure | The `VectorDrainReport` |
 | `npm run kb:vector:rollback` | `--apply` · `--i-have-a-backup` | 0 ok · 2 refused | The exact DDL it executed |
 
@@ -1159,10 +1300,10 @@ When the ANN path is unavailable, the endpoint still returns `200` with `annAvai
 {
   "mode": "dry-run",
   "scanned": 2591,
-  "migrated": 2591,
-  "skipped": 0,
+  "migrated": 2010,
+  "skipped": 581,
   "mismatch": 0,
-  "skippedByReason": {},
+  "skippedByReason": { "hash_backend_signature_not_comparable": 581 },
   "mismatchByReason": {},
   "byType": { "CONTEXT": 1205, "ARCHITECTURE": 249, "REQUIREMENT": 425, "PEGA_SCHEMA": 321 },
   "checksumBefore": "sha256:…",
@@ -1171,6 +1312,28 @@ When the ANN path is unavailable, the endpoint still returns `200` with `annAvai
   "measuredAt": "2026-12-16T11:40:00.000Z"
 }
 ```
+
+> **This example is the measured outcome for the current corpus** (§4.6.2). The `skipped` rows are **not lost**: they keep their original bytes, their provenance is recorded, and they are re-embedded by the pass of §4.6.5. The report also carries the **engine** fields (`pgVersion`, `pgvectorVersion`, `database`) so an artefact produced on the wrong engine is visible (§4.8.2.1).
+
+**Re-embed report shape (§4.6.5):**
+
+```json
+{
+  "mode": "apply",
+  "staleFound": 581,
+  "requeued": 581,
+  "reembedded": 581,
+  "failed": 0,
+  "deadLettered": 0,
+  "backendKind": "onnx",
+  "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+  "remainingStale": 0,
+  "durationMs": 41230,
+  "measuredAt": "2026-12-16T12:05:00.000Z"
+}
+```
+
+> The pass **aborts** (exit code 1, one-line reason) if `backendKind !== "onnx"` — a hash vector must never be written into the ONNX column (§4.6.5 F-1, §7.2a RE-A-1).
 
 ---
 ## 7. Integration Design
@@ -1197,6 +1360,28 @@ When the ANN path is unavailable, the endpoint still returns `200` with `annAvai
 | M-5 | Verification SELECTs (§4.8.3 V-1 … V-5) | PG read | 30 s | 1 x |
 
 **Transaction policy.** One transaction per batch, **not** one transaction for the whole migration: a 2,591-row transaction would hold locks for minutes. Because the write is an idempotent UPSERT on a unique index, a crash mid-run leaves a consistent partial state that a re-run completes (§4.8.2, AC-A.8).
+
+### 7.2a The re-embed sequence (the 581 hash rows → the ONNX space)
+
+This is the second external interaction of the ticket and it is a **write** sequence (§4.6.5).
+
+| # | Step | Interaction | Timeout | Retry / abort |
+|---|------|-------------|---------|---------------|
+| RE-1 | `SELECT entry_id FROM knowledge_vectors WHERE needs_reindex = true` (bounded by `--limit`, default 581) | PG read | 30 s per batch | 3 x exponential |
+| RE-2 | `--requeue-stale`: `INSERT` a `VECTOR_EMBEDDING` task per `entry_id` (`status='PENDING'`) | PG write | 60 s per batch | 3 x exponential; the dedupe rules of SA4E-468 prevent a double enqueue |
+| RE-3 | the drain claims the tasks and calls the **real ONNX backend** | in-process (transformers.js) or the ONNX server | **30 s per embedding** | a transient failure ⇒ the standard backoff (§11.2 D-5); a terminal failure ⇒ dead-letter (§11.3) |
+| RE-4 | the drain UPSERTs the new vector: `backend_kind='onnx'`, `model=<active>`, `needs_reindex=false`, `provenance_source='onnx_reembed'`, `provenance_confidence='verified_recompute'`, `embedded_at=NOW()` | PG write | 60 s per batch | the UPSERT requires `idx_kv_entry_uidx` (D-2) — already created by the migration |
+| RE-5 | `COMMIT` + the verification SELECTs (V-1b, V-1c, V-1d, V-9) | PG | 30 s | — |
+
+**The abort rules are the critical part.**
+
+| # | Condition | Behaviour |
+|---|-----------|-----------|
+| RE-A-1 | The active embedding backend is **not** `onnx` (the model failed to load, the cache is empty, or the config switched to the hash backend) | **abort the whole pass** — exit code ≠ 0, one-line reason. **Never** write a hash vector into `embedding`. The 581 stay quarantined and are reported in `stale_vectors` (§4.6.5 F-1) |
+| RE-A-2 | The active ONNX model id ≠ the model id of the target space (the one recorded on the 2,010 migrated ONNX rows) | **abort** (`KB_VECTOR_MODEL_MISMATCH`) — re-embedding into a different space would recreate the mixing this pass removes (F-4). The hash rows' own `sin-hash-fallback` id is **not** part of the comparison |
+| RE-A-3 | The target database is not `sa4e_db_uat` (or an explicitly allowed prod) | **abort** — the same target guard as the migration (§4.8.2.1 P-5) |
+| RE-A-4 | `KB_VECTOR_ALLOW_WRITE` / the backup flag is missing | **abort** (P-6) |
+| RE-A-5 | A single entry fails to embed | that task alone fails (backoff / dead-letter); the pass continues and is **resumable** (F-2) |
 
 **Concurrency policy.** The migration script refuses to start if another instance holds the advisory lock:
 
@@ -1351,15 +1536,29 @@ The breaker is **per process**, in-memory, and resets on restart. It is delibera
 
 > **The premise is now satisfied** — `vector` 0.8.x on PG 16.x (§4.3) — **but the runtime gate stays** (§4.8.2.1): the scripts still verify `version()` and `extversion` before the first write and refuse to run on a missing/older extension. The UAT and prod being the same server today is a **property of the current setup**, not a guarantee for the next environment.
 
+**Prerequisite — the corpus must be homogeneous in ONE vector space (hard gate).**
+
+> The 2,591 legacy rows are **two spaces**: 2,010 ONNX + 581 `sin-hash-fallback` (§4.6.1). The benchmark **must not** run on a mixed corpus: a hash vector in the index is a vector from a foreign space, and every distance to it is meaningless — the recall and the p95 would be **garbage numbers**. Therefore:
+
+| # | Gate | Condition |
+|---|------|-----------|
+| G-1 | The re-embed pass of §4.6.5 has completed | `SELECT COUNT(*) FROM knowledge_vectors WHERE needs_reindex = true` = **0** (467-R-1) |
+| G-2 | The searchable corpus lives in one space | `SELECT COUNT(DISTINCT model) FROM knowledge_vectors WHERE embedding IS NOT NULL` = **1** (V-9) |
+| G-3 | No hash vector is in the ANN column | `SELECT COUNT(*) FROM knowledge_vectors WHERE backend_kind = 'hash' AND embedding IS NOT NULL` = **0** (V-1d) |
+| G-4 | The **synthetic** seed uses the **real ONNX backend** | never random noise, never the hash backend — a hash-seeded corpus would make the whole measurement meaningless |
+
+**If G-1 … G-3 fail, the benchmark does not run and AC-A.4/A.5 stay unevidenced** — they are never reported from a mixed corpus.
+
 **Dataset generation (deterministic, seeded) — on the UAT only.**
 
 > **Hard boundary.** Every step below writes to **`sa4e_db_uat` only**. The script refuses any other target (§4.8.2.1 P-5). **Prod is never seeded.**
 
 | # | Step | Detail |
 |---|------|--------|
+| B-0 | **Normalise the corpus** | run the migration **and** the re-embed pass of §4.6.5 → the corpus holds **2,591 ONNX rows** (2,010 migrated + 581 re-embedded), all in one space (G-1 … G-3) |
 | B-1 | Select the UAT target | resolve the connection from the environment / `backend/.code-intel/database.json`; assert `current_database() = 'sa4e_db_uat'` (P-5) |
 | B-2 | Seed the schema | run the new `008-kb-vector-ann` migration against the UAT DB |
-| B-3 | Generate 12,000 rows | 12,000 synthetic `knowledge_entries` rows (type = `CONTEXT`, scope = `PROJECT`, deterministic summary/content from a seeded PRNG) + 12,000 `knowledge_vectors` rows with 384-dim vectors generated by the **real ONNX backend** over the synthetic text (not random noise — random vectors do not exercise the ANN ordering) |
+| B-3 | Generate 12,000 rows | 12,000 synthetic `knowledge_entries` rows (type = `CONTEXT`, scope = `PROJECT`, deterministic summary/content from a seeded PRNG) + 12,000 `knowledge_vectors` rows with 384-dim vectors generated by the **real ONNX backend** over the synthetic text (not random noise — random vectors do not exercise the ANN ordering, and **never** the hash backend — G-4) |
 | B-4 | Generate 200 query vectors | 200 held-out texts; each is embedded with the same backend; the ground-truth top-10 is computed by the **exact scan** over all 12,000 rows |
 | B-5 | Build the index | `CREATE INDEX ... USING hnsw (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)` + `ANALYZE` |
 
@@ -1370,8 +1569,9 @@ The breaker is **per process**, in-memory, and resets on restart. It is delibera
 | S-1 | **"The ANN path is >= 5x faster than the exact scan"** | **YES.** The comparison is **relative** (HNSW vs brute-force over the *same* 12,000 rows, the *same* queries, the *same* server). Both methods are measured on the same hardware and the same data, so the speed-up ratio is a property of the **index**, not of the data distribution. |
 | S-2 | **"The ANN path does not reduce recall"** (recall@10 >= 0.95 vs the exact scan) | **YES.** The ground truth is the exact scan **over the same corpus**, so the metric answers exactly the question the AC asks: *does the approximate index return (almost) the same neighbours as the exact scan?* |
 | S-3 | **"The ANN path preserves production ranking quality"** | **NOT PROVEN by synthetic data alone.** Synthetic vectors have no semantic structure, so the ANN may look *better* than it is on the real distribution (or worse, if the synthetic vectors are pathologically clustered). |
-| S-4 | How S-3 is mitigated | the UAT also holds the **2,591 real legacy vectors** (T-3). After the migration, the benchmark is re-run **on the real corpus** and the recall@10 on the real 2,591 rows is recorded alongside the synthetic result. It is reported as a **secondary, weaker** measurement (2,591 rows is below the planner's index-scan threshold, so the *latency* number there is not meaningful — only the *ranking agreement* is) |
+| S-4 | How S-3 is mitigated | the UAT also holds the **2,591 real vectors — all ONNX after the re-embed pass** (T-3, B-0). The benchmark is re-run **on the real corpus** and the recall@10 on the real 2,591 rows is recorded alongside the synthetic result. It is reported as a **secondary, weaker** measurement (2,591 rows is below the planner's index-scan threshold, so the *latency* number there is not meaningful — only the *ranking agreement* is) |
 | S-5 | If the synthetic corpus is suspected of skewing the measurement | the artefact must state the limitation explicitly and the 12,000-row corpus must be generated with the **real ONNX backend over realistic text** (B-3), never with random vectors — random vectors make the ANN/exact comparison meaningless because no semantic neighbourhood exists |
+| S-6 | **A hash-space vector must never enter any measurement** | the 581 quarantined rows are excluded from the corpus by G-1/G-3; a hash vector in the index would make every distance meaningless and the recall@10 a coin toss |
 
 **Measurement.**
 
@@ -1390,7 +1590,7 @@ The breaker is **per process**, in-memory, and resets on restart. It is delibera
 |--------|------------|
 | The formula | for a query set `Q` of `n` queries: `recall@10 = (1/n) * Σ_{q ∈ Q} | top10_exact(q) ∩ top10_ann(q) | / 10`, where `top10_exact(q)` is the exact-scan result (brute-force cosine over the **whole** corpus) and `top10_ann(q)` is the HNSW result for the **same** query vector, at the same `ef_search` |
 | The threshold | **recall@10 >= 0.95** averaged over the query set, **and** no single query below **0.80** (an average can hide a pathological query; the per-query minimum is recorded) |
-| The query set | **200** queries, taken from the **real** content of the UAT database: 200 rows sampled from `knowledge_entries` (stratified by type, excluding the rows used as corpus vectors), each query vector produced by the **same ONNX backend** over that row's `summary` (and, for a second slice, over its `content` truncated to the prompt budget) |
+| The query set | **200** queries, taken from the **real** content of the UAT database: 200 rows sampled from `knowledge_entries` (stratified by type, excluding the rows used as corpus vectors), each query vector produced by the **same ONNX backend** over that row's `summary` (and, for a second slice, over its `content` truncated to the prompt budget). **The query vector must be ONNX** — a hash-space query vector would be compared against an ONNX corpus and produce meaningless distances |
 | Why 200 | 200 queries x 10 neighbours = 2,000 ranked-pair observations. A binomial 95 % confidence interval on a recall of 0.95 with that sample size is roughly **±1.5 points**, which is enough to distinguish 0.95 from a regression to 0.90 while staying cheap to run. Fewer than 100 queries gives an interval of roughly ±2.2 points and is recorded as **insufficient** for a pass verdict |
 | The ground truth | computed **once** per corpus with the exact scan and cached in the artefact, so the ANN and the exact scan are compared against an **identical** ground truth (not two separately computed ones) |
 | The report | per-query recall (min / p5 / p50 / mean), the aggregated recall@10, the `ef_search` sweep, the p50/p95/p99 per mode, and the EXPLAIN output |
@@ -1448,9 +1648,12 @@ The repo has no metrics registry (no prom-client dependency). 467 therefore expo
 |--------|-----------|--------|
 | `kb_vector_rows_total` | rows in `knowledge_vectors` | `stats` |
 | `kb_vector_rows_with_embedding` | rows with a non-null `embedding` | `stats` |
-| `kb_vector_rows_needing_reindex` | rows with `needs_reindex = true` | `stats` |
-| `kb_vector_legacy_migrated` | rows with `provenance_source = 'legacy_bytea_converted'` | `stats` |
-| `kb_vector_legacy_skipped` | rows skipped by the migration (reason breakdown) | the migration report |
+| `kb_vector_rows_needing_reindex` | rows with `needs_reindex = true` — **581 right after the migration**, **0 after the re-embed pass** (§4.6.5) | `stats` |
+| `kb_vector_legacy_migrated` | rows with `provenance_source = 'legacy_bytea_converted'` — **2,010** on the current corpus | `stats` |
+| `kb_vector_legacy_skipped` | rows skipped by the migration (reason breakdown) — **581** × `hash_backend_signature_not_comparable` on the current corpus | the migration report |
+| `kb_vector_reembedded_total` | rows re-embedded by the pass of §4.6.5 (`provenance_source = 'onnx_reembed'`) — **581** on the current corpus | `stats` |
+| `kb_vector_distinct_models` | `COUNT(DISTINCT model)` over the rows with `embedding IS NOT NULL` — must be **1** (the corpus is homogeneous in one space, V-9) | `stats` |
+| `kb_vector_hash_rows_in_onnx_column` | rows with `backend_kind = 'hash' AND embedding IS NOT NULL` — must be **0** (a hash vector must never reach the ONNX column) | `stats` |
 | `kb_vector_ann_index_present` | 1/0 | `health` |
 | `kb_vector_search_degraded_total` | count of searches that used the fallback | process counter, exposed via `health` |
 | `kb_vector_search_skipped_dimension` | rows skipped for a dimension mismatch | process counter |
@@ -1474,7 +1677,8 @@ The global `/health` endpoint is at `backend/src/server/routes/health.ts:15` and
 |-------|-----------|----------|-----------|
 | ANN index missing | `kb_vector_ann_index_present = 0` while rows > 0 | **P2** | the feature silently degrades to an exact scan |
 | Fallback rate high | `kb_vector_search_degraded_total` increases on > 20 % of searches over 15 min | **P2** | an operator must fix the schema |
-| Stale vectors | `kb_vector_rows_needing_reindex > 0` | **P3** | informational — a model swap is expected to trigger it |
+| Stale vectors | `kb_vector_rows_needing_reindex > 0` | **P3** during the re-embed window (581 expected), **P2** after it (the count must be 0 — a residual means the corpus is still mixed, §9.3 G-1) | the re-embed pass of §4.6.5 must bring it to 0 |
+| Mixed vector spaces | `kb_vector_distinct_models > 1` or `kb_vector_hash_rows_in_onnx_column > 0` | **P2** | the corpus would be poisoned; the ANN measurements would be meaningless (§9.3 S-6, R-14) |
 | Migration drift | `kb_vector_rows_with_embedding < kb_vector_legacy_migrated + expected live rows` | **P3** | the drain or the migration did not complete |
 | Drain not progressing | `kb_vector_drain_remaining_total` unchanged for 30 min while the drain is enabled | **P2** | the drain is stuck |
 
@@ -1492,8 +1696,9 @@ The global `/health` endpoint is at `backend/src/server/routes/health.ts:15` and
 |--------|-------|
 | `VECTOR_EMBEDDING` PENDING | **244** rows / 244 distinct `entry_id` |
 | `knowledge_vectors` rows | **0** |
-| Legacy vectors still only in `knowledge_entries.vector` | **2,591** |
-| Rows expected after a successful migration + drain | 2,591 (migrated) + up to 244 (live embeddings) = **2,835** |
+| Legacy vectors still only in `knowledge_entries.vector` | **2,591** (2,010 ONNX + 581 `sin-hash-fallback`, §4.6.1) |
+| Rows expected after a successful migration + drain + **re-embed** | 2,591 (2,010 migrated + 581 re-embedded) + up to 244 (live embeddings) = **2,835** |
+| **The 581 stale rows are NOT part of the 244** | their `VECTOR_EMBEDDING` tasks are already **COMPLETED** (2,591 completed = the number of legacy vectors) ⇒ the drain of the 244 **does not cover them**; they need the separate re-embed pass of §4.6.5 |
 
 ### 11.2 Drain algorithm
 
@@ -1601,7 +1806,10 @@ The full dead-letter contract, the error classification and the retry policy are
 | FV-1 | `SELECT extversion FROM pg_extension WHERE extname='vector'` | `0.8.2` (already true) |
 | FV-2 | `SELECT indexname, indexdef FROM pg_indexes WHERE indexname='idx_kv_embedding_hnsw'` | one row; the index definition contains `USING hnsw (embedding vector_cosine_ops)` |
 | FV-3 | `SELECT indexname FROM pg_indexes WHERE indexname='idx_kv_entry_uidx'` | one row; the `ON CONFLICT(entry_id)` upsert now works on PG (D-2 fixed) |
-| FV-4 | `SELECT count(*) FROM knowledge_vectors WHERE embedding IS NOT NULL` | 2,591 after the migration; up to 2,835 after the drain |
+| FV-4 | `SELECT count(*) FROM knowledge_vectors WHERE embedding IS NOT NULL` | **2,010** right after the migration (the ONNX group) → **2,591** after the re-embed pass of §4.6.5 → up to **2,835** after the drain of the 244 live tasks |
+| FV-4b | `SELECT count(*) FROM knowledge_vectors WHERE needs_reindex = true` | **581** right after the migration (the quarantined hash group) → **0** after the re-embed pass (467-R-1) |
+| FV-4c | `SELECT count(DISTINCT model) FROM knowledge_vectors WHERE embedding IS NOT NULL` | **1** — the searchable corpus lives in exactly one vector space (V-9) |
+| FV-4d | `SELECT count(*) FROM knowledge_vectors WHERE backend_kind = 'hash' AND embedding IS NOT NULL` | **0** — no hash vector ever reaches the ONNX column (§4.6.3) |
 | FV-5 | `SELECT count(*) FROM knowledge_vectors WHERE vector_dims(embedding) <> 384` | 0 |
 | FV-6 | `SELECT count(*) FROM knowledge_vectors WHERE needs_reindex` | 0 |
 | FV-7 | `SELECT count(*) FROM pending_tasks WHERE task_type='VECTOR_EMBEDDING' AND status='PENDING'` | 0 (or all remaining rows dead-lettered) |
@@ -1618,21 +1826,24 @@ The full dead-letter contract, the error classification and the retry policy are
 |------|---------|-------------|------|
 | 1 | `npm run db:uat:backup` | prod host | the UAT backup exists (DevOps script; it reads the credentials from `backend/.code-intel/database.json`) |
 | 2 | `npm run db:uat:info` | prod host | the pre-flight reports **PG 16.13** and **pgvector 0.8.2** for `sa4e_db_uat` (§4.8.2.1) — the same engine as prod |
-| 3 | `npm run kb:vector:migrate -- --dry-run` | **UAT** (`sa4e_db_uat`) | the report shows `scanned = migrated + skipped + mismatch` **and** carries the measured `pgVersion` / `pgvectorVersion` / `database` |
-| 4 | `npm run kb:vector:migrate -- --apply --i-have-a-backup` | **UAT** | V-1 … V-6 pass (§4.8.3); the pre-flight confirms the target is `sa4e_db_uat` |
+| 3 | `npm run kb:vector:migrate -- --dry-run` | **UAT** (`sa4e_db_uat`) | the report shows `scanned = migrated + skipped + mismatch` **and** carries the measured `pgVersion` / `pgvectorVersion` / `database`. **Expected on the current corpus: `migrated = 2,010`, `skipped = 581` (reason `hash_backend_signature_not_comparable`)** (§4.6.2) |
+| 4 | `npm run kb:vector:migrate -- --apply --i-have-a-backup` | **UAT** | V-1 … V-6 pass (§4.8.3): **2,591** rows with full provenance, **2,010** searchable, **581** quarantined; the pre-flight confirms the target is `sa4e_db_uat` |
 | 5 | `npm run kb:vector:drain -- --dry-run` then `--apply` | **UAT** | the 244 `VECTOR_EMBEDDING` tasks are drained; 467-D-1 … 467-D-4 pass (AC-A.2) |
-| 6 | `npm run kb:vector:verify` + the benchmark (§9.3) | **UAT** | AC-A.3 / AC-A.4 / AC-A.5 pass; the artefact records the engine it ran on and the synthetic-data limitations (S-3 … S-5) |
-| 7 | the **rollback drill** | **UAT** | `npm run kb:vector:rollback -- --apply --i-have-a-backup` restores the pre-migration state, then the migration is re-applied successfully (§12.6) — **the drill happens before prod** |
-| 8 | **QA sign-off** | — | QA reviews the UAT artefacts (the migration report, the benchmark, the drain report, the rollback drill) and confirms the acceptance criteria. **Prod stays untouched until this gate passes** |
-| 9 | `npm run db:backup` | prod host | the prod backup exists (`backend/package.json:30`; the SM already took `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) |
-| 10 | deploy the backend (the DDL ensure runs on startup) | prod | `008-kb-vector-ann` applied; FV-2 / FV-3 pass; the startup ensure logs the measured `pgVersion` / `pgvectorVersion` |
-| 11 | `npm run kb:vector:migrate -- --dry-run` then `--apply --allow-prod --i-have-a-backup` | **prod** | the pre-flight passes on **PG 16.13 + pgvector 0.8.2** **and** the target is `sa4e_db` **and** `--allow-prod` was given; 2,591 rows migrated; V-1 … V-6 pass |
-| 12 | `npm run kb:vector:drain -- --dry-run` then `--apply --allow-prod` | **prod** | 467-D-1 … 467-D-4 pass (AC-A.2) |
-| 13 | `GET /api/v1/kb/vector/stats` + `/health` | prod | FV-8 passes |
+| 6 | **🆕 the re-embed pass for the 581 hash rows** (§4.6.5): `npm run kb:vector:migrate -- --requeue-stale --apply --i-have-a-backup` then `npm run kb:vector:drain -- --apply` | **UAT** | 467-R-1 … 467-R-5 pass: **0** stale, **2,591** searchable, **1** distinct model, **0** hash vectors in `embedding`. The `--requeue-stale` step is a **write** ⇒ it obeys the same target guard + `KB_VECTOR_ALLOW_WRITE=1` + backup flag; the drain inherits the target guard of the runner. If the ONNX backend is unavailable the pass **aborts** (F-1) and never writes a hash vector |
+| 7 | `npm run kb:vector:verify` + the benchmark (§9.3) | **UAT** | AC-A.3 / AC-A.4 / AC-A.5 pass; the gates G-1 … G-3 (§9.3) are satisfied **before** the benchmark runs; the artefact records the engine it ran on and the synthetic-data limitations (S-3 … S-6) |
+| 8 | the **rollback drill** | **UAT** | `npm run kb:vector:rollback -- --apply --i-have-a-backup` restores the pre-migration state, then the migration is re-applied successfully (§12.6) — **the drill happens before prod** |
+| 9 | **QA sign-off** | — | QA reviews the UAT artefacts (the migration report, the re-embed report, the benchmark, the drain report, the rollback drill) and confirms the acceptance criteria. **Prod stays untouched until this gate passes** |
+| 10 | `npm run db:backup` | prod host | the prod backup exists (`backend/package.json:30`; the SM already took `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) |
+| 11 | deploy the backend (the DDL ensure runs on startup) | prod | `008-kb-vector-ann` applied; FV-2 / FV-3 pass; the startup ensure logs the measured `pgVersion` / `pgvectorVersion` |
+| 12 | `npm run kb:vector:migrate -- --dry-run` then `--apply --allow-prod --i-have-a-backup` | **prod** | the pre-flight passes on **PG 16.13 + pgvector 0.8.2** **and** the target is `sa4e_db` **and** `--allow-prod` was given; **2,010** rows migrated + **581** quarantined; V-1 … V-6 pass |
+| 13 | `npm run kb:vector:drain -- --dry-run` then `--apply --allow-prod` | **prod** | 467-D-1 … 467-D-4 pass (AC-A.2) |
+| 14 | **🆕 the re-embed pass on prod** (§4.6.5): `--requeue-stale --apply --allow-prod --i-have-a-backup` then the drain | **prod** | 467-R-1 … 467-R-5 pass: **2,591** searchable in one space, **0** stale. The same abort rules apply (F-1 … F-4) |
+| 15 | **🆕 re-measure after the re-embed** | **prod** | the stats endpoint reports `stale_vectors = 0`; the corpus composition is re-read: `2,591` ONNX rows + up to `244` live = up to **2,835**. The AC-A.4/A.5 numbers are **re-measured** on the normalised corpus — the pre-re-embed numbers are **not** reported |
+| 16 | `GET /api/v1/kb/vector/stats` + `/health` | prod | FV-8 passes |
 
-**Stop conditions.** The operator aborts (and does not continue to the next step) if: the pre-flight fails (§4.8.2.1 — in particular a missing `vector` extension, an old `extversion`, or a target database that is neither `sa4e_db_uat` nor an explicitly allowed prod); the dry-run report shows `mismatch > 0`; V-2, V-5 or V-6 fails; the migration exceeds 10 minutes; `pg_try_advisory_lock` returns false; or **QA has not signed off** (step 8) before any prod step.
+**Stop conditions.** The operator aborts (and does not continue to the next step) if: the pre-flight fails (§4.8.2.1 — in particular a missing `vector` extension, an old `extversion`, or a target database that is neither `sa4e_db_uat` nor an explicitly allowed prod); the dry-run report shows `mismatch > 0` **or** a `skipped` count that is not explainable by the known 581 hash rows; V-2, V-5 or V-6 fails; the migration exceeds 10 minutes; `pg_try_advisory_lock` returns false; the **re-embed pass aborts** (§4.6.5 F-1 … F-4) or leaves `needs_reindex > 0`; the benchmark's gates G-1 … G-3 fail (§9.3); or **QA has not signed off** (step 9) before any prod step.
 
-> **Why this order is safe.** The UAT is a **separate database on the same server** ⇒ the migration, the drain, the benchmark **and the rollback drill** can all be executed at full fidelity (real engine, real corpus size, real plan shapes) with **zero** risk to prod's data. Only the final two steps touch prod, and they are gated on QA's sign-off.
+> **Why this order is safe.** The UAT is a **separate database on the same server** ⇒ the migration, the drain, the **re-embed**, the benchmark **and the rollback drill** can all be executed at full fidelity (real engine, real corpus size, real plan shapes) with **zero** risk to prod's data. Only the final steps touch prod, and they are gated on QA's sign-off.
 
 ### 12.6 Rollback strategy
 
@@ -1719,9 +1930,11 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 | E-2 | `GET /api/v1/kb/vector/stats` with an admin JWT | `200`; the body matches the `{ data, error }` envelope; `data.engine` is present; `data.vectors.totalRows` is a number | AC-A.1, AC-A.3 |
 | E-3 | `GET /api/v1/kb/vector/health` with an admin JWT | `200`; `data.mode` is `"exact_scan_fallback"` on SQLite; `data.annAvailable` is a boolean | AC-A.6 |
 | E-4 | `GET /api/v1/kb/vector/health` on a store whose HNSW index is missing | `200`; `annAvailable: false`; `notes[]` is non-empty — **the degradation is reported, never silent** | AC-A.6 |
-| E-5 | The migration CLI in dry-run | exit code 0; the JSON report has `scanned = migrated + skipped + mismatch` | AC-A.1, AC-A.8 |
+| E-5 | The migration CLI in dry-run | exit code 0; the JSON report has `scanned = migrated + skipped + mismatch`; every skipped row carries a concrete `reason` | AC-A.1, AC-A.8 |
 | E-6 | The migration CLI run twice | the second report shows `migrated: 0` and an unchanged checksum | AC-A.8 |
 | E-7 | The drain CLI in dry-run | exit code 0; `claimed: 0` (dry-run never claims) | AC-A.2 |
+| **E-8** | **The `--requeue-stale` CLI in dry-run** | exit code 0; the report states the number of stale rows it would enqueue (the **581** on the current corpus) and **`claimed: 0`** — the dry-run never writes | **AC-A.1b**, §4.6.5 |
+| **E-9** | **`GET /api/v1/kb/vector/stats` after the migration, before the re-embed** | the body exposes `staleVectors` (the 581), `legacyMigrated` (the 2,010), `legacySkipped` with the reason breakdown, `distinctModels` and `hashRowsInOnnxColumn` — **the 581 can never be silently forgotten** | **AC-A.1**, **AC-A.1b** |
 
 **Auth setup.** Use the existing admin fixture from `backend/tests/e2e/admin-api/fixtures.ts` (login with `ADMIN_INITIAL_PASSWORD` from `global-setup.ts:56`, then reuse the returned JWT). No new auth helper is needed.
 
@@ -1742,11 +1955,12 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 | I-1 | Apply `008-kb-vector-ann` twice | no error; the second run is a no-op | AC-A.8 |
 | I-2 | The UPSERT `ON CONFLICT (entry_id)` | succeeds — this is the D-2 regression test (it fails on PG without `idx_kv_entry_uidx`) | AC-A.1, AC-A.8 |
 | I-3 | Insert 12,000 vectors, build the HNSW index, run the ANN query | `EXPLAIN (ANALYZE, BUFFERS)` shows an index scan on `idx_kv_embedding_hnsw`, **not** a `Seq Scan` | AC-A.3 |
-| I-4 | recall@10 over 200 queries at `ef_search = 100` | >= 0.95 vs the exact scan | AC-A.5 |
+| I-4 | recall@10 over 200 queries at `ef_search = 100` | >= 0.95 vs the exact scan. **The fixture corpus and the query vectors are ONNX-only** (the test asserts `COUNT(DISTINCT model) = 1` and `COUNT(*) WHERE backend_kind='hash' AND embedding IS NOT NULL = 0` before it measures) — a mixed corpus makes the metric meaningless (§9.3 G-1 … G-3) | AC-A.5 |
 | I-5 | A row with `dimensions = 768` | it is **skipped**, not scored; `result.skipped.dimension === 1` | AC-A.7 |
 | I-6 | A row with a different `model` | it is skipped; `result.skipped.model === 1` | AC-A.7 |
 | I-7 | Drop the HNSW index, then search | the search still succeeds with `mode: "exact_scan_fallback"`, `degraded: true`, and a warn log is emitted | AC-A.6 |
 | I-8 | `SET LOCAL hnsw.ef_search` and the SELECT on **different** pooled connections | the implementation must use one client for both (the test asserts the knob is actually applied — e.g. by asserting the effective `ef_search` inside the transaction) | §9.6 |
+| **I-9** | **A quarantined hash row (`backend_kind='hash'`, `needs_reindex=true`, `embedding IS NULL`) is in the table** | it is **never returned** by the ANN query **nor** by the exact-scan fallback — the read filter is `model = <active> AND dimensions = 384 AND needs_reindex = false` (§4.7 Q-1 / Q-2) | **AC-A.7**, §4.6.3 |
 
 **File:** `backend/src/modules/memory/vector/__tests__/vector-migrate.it.test.ts`
 
@@ -1754,17 +1968,20 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 |---|-----------|-----------|-----|
 | M-1 | A legacy row whose bytea is 1,536 B of mixed-sign, L2-normalised float32 | it is migrated with `backend_kind='onnx'`, `needs_reindex=false`, `provenance_source='legacy_bytea_converted'` | AC-A.1, AC-A.7 |
 | M-2 | A legacy row whose bytea is **not** 1,536 B | it is skipped with the reason `byte_length_or_not_finite`; the report counts it under `skippedByReason` | AC-A.1, AC-A.7 |
-| M-3 | A legacy row with all-non-negative components (the hash signature) | it is skipped with `hash_backend_signature_not_comparable` and `needs_reindex=true` | AC-A.7 |
+| M-3 | A legacy row with all-non-negative components (the hash signature) | it is skipped with `hash_backend_signature_not_comparable` and `needs_reindex=true`; its `embedding` is **NULL** and its original bytes are preserved in the bytea column | AC-A.7 |
 | M-4 | The migration on an empty corpus | 0 rows, exit code 0, no error | AC-A.8 |
 | M-5 | The bytea round-trip | the bytea written and the bytea decoded back from the `embedding` column are byte-identical | AC-A.1 |
 | M-6 | The report shape | `scanned = migrated + skipped + mismatch`; every skipped row has a concrete `reason` | AC-A.1 |
+| **M-7** | **The migration on a corpus that mixes the two measured profiles** (2,010 ONNX-shaped + 581 hash-shaped fixtures, §4.6.1) | the report shows `migrated = 2,010`, `skipped = 581` (reason `hash_backend_signature_not_comparable`), `mismatch = 0`; `COUNT(*) WHERE needs_reindex = true` = 581 and `COUNT(*) WHERE backend_kind='hash' AND embedding IS NOT NULL` = 0 | **AC-A.1**, **AC-A.7** |
+| **M-8** | **The re-embed UPSERT on a stale row** | after the re-embed the row carries `backend_kind='onnx'`, `model=<active>`, `needs_reindex=false`, `provenance_source='onnx_reembed'`, `provenance_confidence='verified_recompute'`, a non-null `embedding`, and the original bytea is **still preserved** | **AC-A.1b**, §4.6.5 |
 
 ### 13.6 Unit test design
 
 | File | Key cases |
 |------|-----------|
 | `bytea-to-vector.test.ts` | a 1,536-B buffer decodes to 384 float32 values; a **misaligned** `byteOffset` does not throw (the `Buffer.from` copy); a non-1,536-B buffer returns null; a NaN/Infinity buffer returns null; the pgvector literal round-trips through the `vector` input function with a max absolute error <= 1e-6 |
-| `provenance.test.ts` | the ONNX signature ⇒ `migratable`; the hash signature ⇒ `skip`; an out-of-range L2 norm ⇒ `skip`; the content hash is stable and matches the `summary + ' ' + content` recipe sliced to 4,000 chars |
+| `provenance.test.ts` | the ONNX signature (a negative component present) ⇒ `migratable`; the hash signature (**no** negative component) ⇒ `skip` with the reason `hash_backend_signature_not_comparable`; an out-of-range L2 norm ⇒ `skip`; the content hash is stable and matches the `summary + ' ' + content` recipe sliced to 4,000 chars. **The fixture uses the two measured population profiles** — 2,010 ONNX-shaped and 581 hash-shaped vectors (§4.6.1) — so the classifier is tested against the real distribution, not a synthetic one |
+| `re-embed.test.ts` (new, §4.6.5) | the re-embed pass aborts when the active backend is **not** `onnx` (no hash vector is ever written); it aborts on a model mismatch; it refuses a target other than the UAT; it is re-runnable (`requeued = 0` on the second run); a failing entry is dead-lettered and the pass continues |
 | `vector-search.test.ts` | the ANN strategy is used when the index is present; the exact-scan strategy is used on SQLite; any ANN error ⇒ the fallback + `degraded: true`; the circuit breaker opens after 5 failures and closes after a success in `half_open`; a dimension/model mismatch is skipped and counted |
 | `vector-drain.test.ts` | the drain claims only `VECTOR_EMBEDDING` rows; a terminal failure calls `markDeadLettered` **exactly once**; a transient failure does **not** dead-letter; the report counters add up |
 
@@ -1772,7 +1989,7 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 
 | Item | Reason |
 |------|--------|
-| The p95 target on prod | prod has 2,591 vectors — the benchmark runs on the generated 12,000-row corpus on the **UAT database `sa4e_db_uat`** (the same server as prod) (§9.3) |
+| The p95 target on prod | prod has 2,591 vectors (2,010 ONNX + 581 hash, the latter searchable only after the re-embed) — the benchmark runs on the generated 12,000-row corpus on the **UAT database `sa4e_db_uat`** (the same server as prod) (§9.3) |
 | The ANN query inside `mem_search` | that wiring is **SA4E-461**; 467 delivers the substrate and the service |
 | The UI | 467 adds no screen (§12.3) |
 
@@ -1786,7 +2003,9 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 |---|------|----------|------------|------------|-------|
 | R-1 | The migration runs against the wrong database | **Critical** | Low | the allow-list + `--i-have-a-backup` + the advisory lock (§4.8.2, §7.2) | 467 |
 | R-2 | The `ON CONFLICT(entry_id)` upsert keeps failing on PG because the UNIQUE index is missing | **Critical** | **Observed** | `008-kb-vector-ann` creates `idx_kv_entry_uidx` **before** any drain (§4.3) | 467 |
-| R-3 | The provenance verdict is wrong and 2,591 vectors land in the wrong vector space | **Critical** | Low | 400-row sign/norm probe + a 50-row re-embed verification at `cosine >= 0.95` (§4.6, §4.8.3 V-6) | 467 |
+| R-3 | The provenance verdict is wrong and vectors land in the wrong vector space | **Critical** | Low | the **full-population** audit already validated the discriminator (2,010 ONNX / 581 hash, zero overlap) (§4.6.1); the runtime verdict re-validates each row; the 581 hash rows are quarantined (`embedding = NULL`, `needs_reindex = true`) and **never** enter the ANN index (V-1d); a 50-row re-embed verification at `cosine >= 0.95` runs on the ONNX group only (§4.8.3 V-6) | 467 |
+| R-14 | **The re-embed pass silently falls back to the hash backend** (the model cache is empty / the model fails to load) ⇒ 581 hash vectors are written into the ONNX column and **poison the ANN index** | **Critical** | Low | the drain **asserts `backendKind === 'onnx'`** before it writes and **aborts** the whole pass otherwise (§4.6.5 F-1, §7.2a RE-A-1); `V-1d` (`backend_kind='hash' AND embedding IS NOT NULL` = 0) and `V-9` (`COUNT(DISTINCT model)` = 1) are **hard gates** before the benchmark and before prod | 467 |
+| R-15 | The re-embed pass fails on a subset of the 581 (an empty body / an encoding error) ⇒ the corpus stays **partially** normalised | Medium | Medium | the pass is **resumable**; a failed task goes through the standard backoff / dead-letter path (§4.6.5 F-2); the residual count is reported in `stale_vectors` and **blocks** the benchmark gates G-1 … G-3 (§9.3) — the ticket is not closed with a mixed corpus | 467 |
 | R-4 | The ANN path silently degrades and nobody notices | High | Medium | the fallback always logs a warn and sets `degraded: true`; the `health` endpoint reports `annAvailable`; the `exact_scan_fallback` mode is visible in every result | 467 |
 | R-5 | The legacy `knowledge_entries.vector` column is duplicated with `knowledge_vectors.vector` (storage + a future divergence risk) | Medium | High | accepted for this ticket; the removal is deferred to a follow-up because `pg-schema-ensure.ts:104` recreates the legacy column on every startup | future ticket |
 | R-6 | PG has **no FK** from `knowledge_vectors.entry_id` to `knowledge_entries.id` (SQLite does) | Medium | Medium | the deletion is handled in application code (`crud.ts:135-153`); the FK is **not** added here because it would introduce a new failure mode on delete without a validation pass — documented, not hidden | future ticket |
@@ -1804,7 +2023,7 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 |---|-----------|----------------------|
 | C-1 | no writes to prod `sa4e_db` by the SA agent | §1.5 (C-1) — the SA only ran SELECTs |
 | C-2 | git / worktree / docker guardrails | respected — no stash, no reset, no destructive docker command |
-| C-3 | the migration is proven on the **UAT database `sa4e_db_uat`** first, and prod only after QA signs off | §12.5 steps 3-8 (UAT + the rollback drill), step 8 (QA gate), steps 10-13 (prod) |
+| C-3 | the migration is proven on the **UAT database `sa4e_db_uat`** first, and prod only after QA signs off | §12.5 steps 3-9 (UAT: migrate → drain → **re-embed** → benchmark → rollback drill → QA), steps 12-16 (prod) |
 | C-4 | no version bump, no push/tag/merge/publish | respected |
 | C-5 | files <= 200 lines, functions <= 20 lines | every new module in §5.1 is split accordingly |
 | C-6 | do not touch `extension/src/pi-workflow/**` or the McpClientManager test | respected |
@@ -1819,6 +2038,7 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 | Q-3 | Who removes the 2 duplicate `TAG_ENRICHMENT` PENDING rows (measured: 5,222 rows / 5,220 distinct `entry_id`)? | they are 468's scope | **468** |
 | Q-4 | Should the HNSW index be created `CONCURRENTLY` on prod? | the table has 0 rows today, so it is unnecessary | **no** — plain `CREATE INDEX`; `CONCURRENTLY` is documented in the runbook for a future large table |
 | Q-5 | Is `hnsw.ef_search = 100` the right production default? | it is a recall/latency trade-off | **100**, then tune with the benchmark artefact (§9.3) |
+| **Q-6** | **Is AC-A.1 read as *"2,591 rows carry a full provenance"* or as *"2,591 rows are searchable after the migration"*?** | The corpus is **two spaces**: 2,010 ONNX + 581 `sin-hash-fallback` (§4.6.1). The wording decides whether the **re-embed pass** (§4.6.5, 581 ONNX inferences) is **inside** AC-A.1 or a **separate acceptance item** — and therefore whether the ticket is closeable at step 5 or only after step 7 of §12.5 | **SA's proposal: accept the reading as "2,591 rows carry a full, measured provenance" for AC-A.1 (the migration's own contract), and track the 581 → 2,591 searchable normalisation as an explicit, separately-verifiable sub-criterion of AC-A.1** (`AC-A.1b`: `needs_reindex = 0` ∧ `COUNT(DISTINCT model) = 1` ∧ `2,591` searchable). Rationale: (a) the migration's job is to make the provenance **true and visible**, and it does that for **all** 2,591 rows; (b) writing a hash vector into the ONNX column to satisfy a literal reading would **violate** AC-A.7 and poison the ANN index — the two readings are **mutually exclusive**, so the SM must pick the one that keeps AC-A.7; (c) the re-embed is still **inside** the ticket's scope and **inside** the AC-A.1 evidence (the two criteria are reported together), so nothing is deferred to another ticket |
 
 ---
 
@@ -1828,24 +2048,27 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 
 | AC | Requirement (paraphrase) | Design section | Evidence / verification | Status |
 |----|--------------------------|----------------|--------------------------|--------|
-| AC-A.1 | Migrate the 2,591 legacy vectors into the vector store, carrying the model, the dimensions and a content hash; report the migrated / skipped / mismatched counts with a concrete reason | §4.2, §4.5, §4.6, §4.8.2, §4.8.3, §6.3 | the migration report (JSON + Markdown) with `scanned = migrated + skipped + mismatch` and a `reason` per skipped row; `migrate-vectors.mjs --dry-run` | **Designed** |
-| AC-A.2 | Drain the 244 `VECTOR_EMBEDDING` backlog tasks | §11 | `VECTOR_EMBEDDING` PENDING = 0, or every remaining row dead-lettered with a reason (§11.4) | **Designed** |
+| AC-A.1 | Migrate the 2,591 legacy vectors into the vector store, carrying the model, the dimensions and a content hash; report the migrated / skipped / mismatched counts with a concrete reason | §4.2, §4.5, §4.6, §4.8.2, §4.8.3, §6.3 | the migration report (JSON + Markdown) with `scanned = migrated + skipped + mismatch` and a `reason` per skipped row; `migrate-vectors.mjs --dry-run`. **Expected on the current corpus: `migrated = 2,010`, `skipped = 581` (reason `hash_backend_signature_not_comparable`), `mismatch = 0`** (§4.6.2). **All 2,591 rows carry a full, measured provenance** (`model`, `dimensions`, `content_hash`, `backend_kind`, `needs_reindex`, `source`, `provenance_source`) — V-1. **2,010 are searchable immediately** (the ONNX space); the **581 hash rows are `needs_reindex = true`** and are excluded from the searchable set until the **re-embed pass** of §4.6.5 turns them into ONNX vectors. **The final target of the ticket is 2,591 searchable rows in one vector space** (467-R-1 … 467-R-5). *The two readings of this AC are recorded in Q-6 — the SA's proposal: AC-A.1 = "2,591 rows with full provenance", plus the explicit sub-criterion AC-A.1b = "2,591 searchable after the re-embed"* | **Designed** |
+| **AC-A.1b** | *(the SA's proposed sub-criterion of AC-A.1 — pending the SM's decision, Q-6)* The corpus ends in **one vector space**: 0 stale, 2,591 searchable, 1 distinct model, 0 hash vectors in `embedding` | §4.6.5, §7.2a, §12.5 steps 6 / 14 | 467-R-1 … 467-R-5 + V-1b / V-1c / V-1d / V-9; the re-embed report (581 inferences, the duration recorded) | **Designed** |
+| AC-A.2 | Drain the 244 `VECTOR_EMBEDDING` backlog tasks | §11 | `VECTOR_EMBEDDING` PENDING = 0, or every remaining row dead-lettered with a reason (§11.4). **Scope note (important):** the 244 PENDING tasks are **not** the same as the 581 stale rows — the 581 entries already have a **COMPLETED** `VECTOR_EMBEDDING` task (2,591 completed = the number of legacy vectors), so **the drain of the 244 does NOT cover the 581**. The 581 are brought back by the **separate re-embed pass** of §4.6.5 (`--requeue-stale` + a second drain), which is a **distinct acceptance item** (AC-A.1b) and must not be reported as covered by AC-A.2 | **Designed** |
 | AC-A.3 | Use pgvector with an HNSW ANN index and actually read through it | §4.1, §4.3, §4.7, §4.9 Q-1, §7.3, §9.3 | `EXPLAIN (ANALYZE, BUFFERS)` on the 12,000-row corpus shows an index scan on `idx_kv_embedding_hnsw`; `/api/v1/kb/vector/health` reports `annAvailable: true` | **Designed** |
-| AC-A.4 | Measure p95 on a corpus of >= 10,000 chunks | §9.3, §12.5 | the benchmark artefact on the **UAT database `sa4e_db_uat`** (the same server as prod) (§9.3 B-1 … B-5) | **Designed** |
-| AC-A.5 | Keep the quality of the ANN results close to the exact scan (recall) | §9.3 | recall@10 >= 0.95 over 200 held-out queries against the exact-scan ground truth, measured on the **UAT database `sa4e_db_uat`** (§9.3) | **Designed** |
+| AC-A.4 | Measure p95 on a corpus of >= 10,000 chunks | §9.3, §12.5 | the benchmark artefact on the **UAT database `sa4e_db_uat`** (the same server as prod) (§9.3 B-0 … B-5). **Precondition:** the corpus must be **homogeneous in one vector space** — the gates G-1 … G-3 (§9.3) must pass first, and the synthetic seed uses the **real ONNX backend** (never random noise, never the hash backend) | **Designed** |
+| AC-A.5 | Keep the quality of the ANN results close to the exact scan (recall) | §9.3 | recall@10 >= 0.95 over 200 held-out queries against the exact-scan ground truth, measured on the **UAT database `sa4e_db_uat`** (§9.3). **The measured corpus must contain only ONNX vectors**: 2,010 migrated + 581 re-embedded (or the 12,000 synthetic ONNX rows) — **a hash-space vector must never enter the corpus or the query set**, otherwise the distance is meaningless and the metric is a coin toss (§9.3 S-6, G-1 … G-3) | **Designed** |
 | AC-A.6 | If the ANN path is unavailable, degrade gracefully **and warn** — never fail silently | §5.5, §7.3 R-6, §7.5, §9.2 | the fallback sets `degraded: true`, logs a warn with `fallback: 'exact_scan'` and is reported by `/health` | **Designed** |
-| AC-A.7 | A dimension or model mismatch must be skipped and logged, not break the query | §4.6.4, §4.9 Q-1, §5.5, §13.5 I-5 / I-6 | the ANN query filters on `model = ? AND dimensions = 384 AND needs_reindex = false`; the application re-validates each row and counts the skips | **Designed** |
+| AC-A.7 | A dimension or model mismatch must be skipped and logged, not break the query | §4.6.2, §4.6.3, §4.6.4, §4.6.5, §4.9 Q-1, §5.5, §13.5 I-5 / I-6 | the ANN query filters on `model = ? AND dimensions = 384 AND needs_reindex = false`; the application re-validates each row and counts the skips. **The 581 hash rows are exactly this case — a deliberate, measured skip**: they are logged with the reason `hash_backend_signature_not_comparable`, they carry `needs_reindex = true`, they are **never** written into the ONNX column (V-1d = 0), and they are brought back by the **re-embed mechanism** of §4.6.5 (not by ignoring them) | **Designed** |
 | AC-A.8 | The migration must be idempotent — running it twice changes nothing | §4.8.2, §4.3, §13.5 I-1, §13.4 E-6 | the UPSERT targets a unique index; the second run reports `migrated: 0` and an unchanged checksum | **Designed** |
 | AC-A.9 | SQLite keeps the same logical behaviour (no pgvector dependency) | §4.2, §4.4, §9.2, §13.4 E-3 | the same columns and the same semantics; the SQLite read path is a brute-force cosine; the E2E suite runs on SQLite and asserts `mode: 'exact_scan_fallback'`. **A valid parity requires the same PG version + the same extension version** — the PG branch runs on the UAT database `sa4e_db_uat` ⇒ PG 16.13 + pgvector 0.8.2, i.e. **identical to prod**; the SQLite branch must return the **same top-k** for the same query vector, which the integration suite asserts by computing both rankings from the same fixtures (§13.5) | **Designed** |
 | AC-A.10 | Unit + integration tests executed against a real engine (no mocked DB) | §13.2, §13.5, §13.6 | the integration suite runs against the **UAT database `sa4e_db_uat`** (primary) or a Testcontainers PostgreSQL with pgvector (`backend/tests/integration/pg-memory.test.ts` pattern, **pgvector image**) | **Designed** |
 
-> **Evidence status for AC-A.3 / AC-A.4 / AC-A.5 / AC-A.9 / AC-A.10.** The design is complete, and the **infrastructure premise is now satisfied** (D-8): the UAT database `sa4e_db_uat` lives **inside the prod Postgres instance** ⇒ PG 16.13 + pgvector 0.8.2 ⇒ the measurement runs on the **exact** engine prod uses.
+> **Evidence status for AC-A.1 / AC-A.1b / AC-A.2 / AC-A.3 / AC-A.4 / AC-A.5 / AC-A.9 / AC-A.10.** The design is complete, and the **infrastructure premise is now satisfied** (D-8): the UAT database `sa4e_db_uat` lives **inside the prod Postgres instance** ⇒ PG 16.13 + pgvector 0.8.2 ⇒ the measurement runs on the **exact** engine prod uses.
+> - **AC-A.1** is proven by the migration report + V-1 (**2,591** rows with full provenance, **2,010** migrated, **581** skipped with a concrete reason). **AC-A.1b** (the proposal of Q-6) additionally requires the **re-embed pass** of §4.6.5 ⇒ **2,591** searchable in one space (467-R-1 … 467-R-5).
+> - **AC-A.2** covers the **244 PENDING** tasks **only**; the **581** stale rows are a **separate** scope (AC-A.1b) because their `VECTOR_EMBEDDING` tasks are already **COMPLETED** (§4.6.5, §15 AC-A.2).
 > - **AC-A.3 / AC-A.5** are proven in the **integration** layer against the UAT database (a Testcontainers pgvector image is the hermetic fallback) (§13.5).
-> - **AC-A.4** (the 12,000-row benchmark) runs on the UAT database; the corpus is **seeded synthetically there** (never on prod) and the artefact records the **limitations** of a synthetic corpus (S-3 … S-5) (§9.3).
+> - **AC-A.4** (the 12,000-row benchmark) runs on the UAT database; the corpus is **seeded synthetically there** (never on prod), it uses the **real ONNX backend**, and the artefact records the **limitations** of a synthetic corpus (S-3 … S-6) (§9.3).
 > - **AC-A.9** (the SQLite parity) is provable **today** — the E2E suite runs on SQLite and asserts `mode: 'exact_scan_fallback'`; the parity is **logical** (the same columns and semantics), because SQLite has no vector type (§4.2, §4.4), plus the **same top-k** assertion against the PG branch (§13.5).
 > - **AC-A.10** is satisfiable today for the unit/E2E layers; the PG integration layer runs against the UAT database or a Testcontainers pgvector image.
 >
-> The **remaining** gate is the **ordering**: the UAT steps (§12.5 steps 3-8) and the **QA sign-off** (step 8) must complete **before** any prod step (steps 10-13). No criterion may be reported as evidenced on an engine that does not match prod (**pgvector 0.8.x / PG 16.x**).
+> The **remaining** gate is the **ordering**: the UAT steps (§12.5 steps 3-9) and the **QA sign-off** (step 9) must complete **before** any prod step (steps 12-16). No criterion may be reported as evidenced on an engine that does not match prod (**pgvector 0.8.x / PG 16.x**), and **no criterion may be reported from a corpus that mixes the ONNX and the hash space** (§9.3 G-1 … G-3).
 
 ### 15.1 Requirement → design mapping (for the SM's traceability check)
 
@@ -1853,8 +2076,9 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 |---|-------------|-------|
 | R-8 (Jira decision 2026-12-16): pgvector is available; HNSW preferred, ivfflat as the fallback | §4.3 (HNSW DDL + the ivfflat fallback), §4.7 | 
 | Scope: the vector row carries the model, the dimensions, a content hash, the backend kind, `needs_reindex`, the source and the provenance | §4.2, §4.3, §4.4 | 
-| Scope: the 2,591 legacy vectors are migrated, not re-embedded | §4.6 (measured provenance ⇒ no re-embed needed) | 
+| Scope: the 2,591 legacy vectors are migrated **with a measured provenance verdict** — the 2,010 ONNX rows are migrated as they are; the **581 hash rows are skipped, quarantined and re-embedded with the real ONNX backend** so the corpus ends with 2,591 rows in one space | §4.6 (the measured split), §4.6.4, §4.6.5 (the re-embed pass), §7.2a | 
 | Scope: the drain of the 244 `VECTOR_EMBEDDING` tasks | §11 | 
+| Scope: the **separate** re-embed of the 581 stale rows (their tasks are already COMPLETED ⇒ outside the 244) | §4.6.5, §12.5 steps 6 / 14, §15 AC-A.1b |
 | Out of scope: ANN for the `code_embedding` code path (1,462,086 rows) | §1.2, §5.6.3 (`snapshot-retrieval.ts` is **not** modified) | 
 | Out of scope: the RRF wiring of the vector path into `mem_search` | §1.2 — that is **SA4E-461** | 
 
@@ -1869,9 +2093,9 @@ The following are **chưa xác minh** (not verified) as of 2026-12-16. They must
 | U-1 | The exact wording of AC-A.1 … AC-A.10 | the Jira AC list was retrieved earlier in the session but the verbatim text is not retained in this document; the mappings in §15 use paraphrases | the DEV/QA agent re-reads the Jira issue and checks the §15 mapping cell by cell |
 | U-2 | The p95 numbers and the recall@10 on a >= 10,000-chunk corpus | the benchmark corpus does not exist yet and must not be created on prod | run §9.3 on the **UAT database `sa4e_db_uat`** (seeded synthetically there) and store the artefact |
 | U-3 | Whether the HNSW index is actually chosen by the planner at 10 k rows | prod holds 2,591 vectors and 0 rows in `knowledge_vectors`, so no ANN plan can be observed there | §9.3 B-5 + I-3 |
-| U-4 | The exact re-embed cosine for the **whole** 2,591-row corpus | only a 400-row sample (sign/norm) and a 12-row re-embed probe were performed | the migration's `--reembed-sample` pass (N=50 stratified) + the report |
+| U-4 | The exact re-embed cosine for the **whole** ONNX group (2,010 rows) | the recipe evidence comes from a 12-row re-embed probe on the ONNX group; the hash group cannot be compared at all (it is a different space) | the migration's `--reembed-sample` pass (N=50 stratified, ONNX group only) + the report |
 | U-5 | Whether the production `DATABASE_URL` uses TLS | the connection string is a Docker secret and was not inspected (SA has no write/read mandate on secrets) | the DevOps agent confirms it before the prod migration (§12.2) |
-| U-6 | Whether the ONNX model can be loaded in the prod container (model cache warm, memory limit 1 GB) | the SA did not start the prod container | the deploy smoke test (§12.5 step 10) |
+| U-6 | Whether the ONNX model can be loaded in the prod container (model cache warm, memory limit 1 GB) | the SA did not start the prod container | the deploy smoke test (§12.5 step 11) + the re-embed pass (§12.5 step 14) — a cold cache must be warmed **before** the re-embed, otherwise the pass aborts by design (§4.6.5 F-1) |
 | U-7 | The exact wall-clock duration of the migration and the HNSW build on prod | not executed (no writes allowed) | the dry-run report (§12.5 step 3) gives the read-side estimate |
 | U-8 | Whether `kb:embeddings` (101 rows with a bytea `vector`) or `embeddings` (0 rows) need the same treatment | they are **not** KB vectors and were excluded from scope | explicitly out of scope; a future ticket if the MCP tool embeddings become searchable |
 | U-9 | The number of `knowledge_entries` rows that have a vector but **no** corresponding task | the drain covers only the 244 tasks; the migration covers the 2,591 legacy rows independently | §4.9 Q-3 (`provenance/staleness sweep`) after the migration |
@@ -1879,7 +2103,9 @@ The following are **chưa xác minh** (not verified) as of 2026-12-16. They must
 | U-11 | The **final UAT endpoint** (host/port/credentials) and the exact `db:uat:*` script names | the DevOps `db:uat:*` scripts are being finalised; the SA must not hardcode the connection | the scripts read the endpoint from `backend/.code-intel/database.json` via `DATABASE_URL` / `PGHOST` + `PGPORT` (never hardcoded); the pre-flight records the measured engine in the artefact (§4.8.2.1) |
 | U-12 | Whether the repo compose will be aligned with the real prod topology (`pgvector/pgvector:pg16`, manually started, no compose labels) | that alignment awaits the SM/user's approval and is **outside** 467's scope | the SM decides; 467's design is immune to the outcome because the version gate is runtime-verified and the UAT already runs on the prod server |
 | U-13 | The exact wording of the DevOps `db:uat:info` / `db:uat:backup` / `db:uat:reset` / `db:uat:down` CLI contract (flags, exit codes) | the scripts are in flight and 467 may only reference them | the DEV implements the 467 scripts against the **documented** behaviour of §4.8.2.1 (the fail-safe contract), and aligns the exact flag names with DevOps in the implementation PR |
-| U-14 | The **synthetic corpus fidelity** on the UAT: the ANN/exact comparison is valid on any corpus, but a production-quality ranking claim is not (§9.3 S-3) | a synthetic corpus cannot reproduce the real semantic distribution | the benchmark artefact states the limitation explicitly; the **real** 2,591-row corpus is measured separately as a secondary evidence (S-4) |
+| U-14 | The **synthetic corpus fidelity** on the UAT: the ANN/exact comparison is valid on any corpus, but a production-quality ranking claim is not (§9.3 S-3) | a synthetic corpus cannot reproduce the real semantic distribution | the benchmark artefact states the limitation explicitly; the **real** corpus (2,591 ONNX rows after the re-embed) is measured separately as a secondary evidence (S-4) |
+| **U-15** | **The real cost of the re-embed pass** (the wall-clock for 581 ONNX inferences, the cold-cache download, the memory profile) | the estimate in §4.6.5 is an **order-of-magnitude estimate**, not a measurement | the DEV records the real `durationMs` / task count in the re-embed drain report and the model-cache state in the runbook; the estimate is corrected afterwards |
+| **U-16** | Whether the **text** behind the 581 hash rows is still present and complete enough to re-embed | the audit proved the *space*, not the *text quality*; a row whose content is empty would fail to re-embed | the re-embed pass itself: every failure is logged per `entry_id` with the reason, dead-lettered if terminal (§4.6.5 F-2), and the residual count is reported in `stale_vectors` |
 
 ---
 
@@ -1894,6 +2120,19 @@ docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -t -A -F "|" -c "<SELECT>
 No DML, no DDL and no `ANALYZE` was issued against prod during this session. The backup taken by the SM is `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`.
 
 **Second snapshot (the SM's later re-measure, 2026-12-16).** `knowledge_entries` = **34,631**, `WORKER_FINDING` = **28,590** (snapshot A was 34,628 / 28,589). `knowledge_entries.vector` = **2,591** (unchanged). `code_embedding` = **1,462,086** rows, bytea (out of scope).
+
+**Third measurement — the full-population vector-provenance audit (2026-12-16 ~13:40).** The SM measured **all 2,591** legacy vectors on the **UAT database `sa4e_db_uat`** (read-only). The audit is reproduced in `documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md`; §4.6.1 carries the full table. Headline facts:
+
+| Fact | Value | How it was obtained |
+|------|-------|---------------------|
+| The population | **2,591 / 2,591** rows decoded (384 float32 each, 1,536 B) | a full scan of the bytea column, no sampling |
+| The split | **2,010 ONNX (77.6 %) + 581 `sin-hash-fallback` (22.4 %)** | the sign test (a negative component present ⇒ ONNX) + the L2 norm + the mean component + the within-group pairwise cosine |
+| The hash group's signature | **0 / 581** rows with a negative component; L2 **exactly 1.0000000**; mean component **0.04412** (theory **0.0442**); max component **0.09586** | the same full scan |
+| The hash group's semantics | mean pairwise cosine **0.7498 ≈ E[cos]=0.75** (the ONNX group's is **0.5129**) ⇒ a pseudo space with no shared semantics | the within-group pairwise cosine over the group |
+| The corpus-mean norm | **0.5566** (the random-vector threshold is 1/√N = 0.0196) ⇒ the corpus has a shared semantic direction | the corpus-mean vector |
+| The reproducibility probe | the recomputed hash vectors are **not** bit-identical (max abs diff ≈ 0.08) but their cosine vs the stored ones is **0.72 – 0.77** ⇒ same *kind* of object, different bytes | 5 rows, three recipes |
+
+> **Correction of the earlier conclusion.** The first version of this TDD extrapolated a **400-row sample** (which fell entirely inside the ONNX group) and claimed *"2.591 / 2.591 migratable, 0 skipped"*. **That claim is withdrawn** — the full-population measurement supersedes it (§4.6.1, D-1).
 
 **Infrastructure facts (read-only, re-verified 2026-12-16).**
 
@@ -1926,6 +2165,10 @@ No DML, no DDL and no `ANALYZE` was issued against prod during this session. The
 | `HNSW` | Hierarchical Navigable Small World — a graph index for approximate nearest-neighbour search |
 | `ivfflat` | the inverted-file ANN index; the fallback when HNSW is unavailable |
 | `ONNX` | the inference format used by the local embedding backend (`@huggingface/transformers`) |
+| `sin-hash-fallback` | the **pseudo** embedding space produced by the hash backend (`HashEmbeddingBackend.ts:15-34`) — the components are `x - Math.floor(x)` ∈ [0,1), L2-normalised. Its vectors are **not comparable** with the ONNX space (the signature: **no negative component**, L2 exactly 1, mean component ≈ 0.0442) |
+| **hash space** | the vector space of `sin-hash-fallback`; a vector from it is a *foreign object* for an ONNX query — it must never enter the `embedding` column nor the ANN index (§4.6.3) |
+| **re-embed** | the pass that re-runs the **real ONNX backend** over a stale/quarantined entry and rewrites its `embedding` + provenance so the corpus ends in one space (§4.6.5) |
+| `needs_reindex` | the flag that marks a row as **not comparable** with the active backend — such rows are excluded from every query until they are re-embedded |
 | `provenance` | the recorded origin of a vector: model, backend kind, source text hash and how it was obtained |
 | `dead-letter` | a terminal task failure that is retained for inspection but is excluded from the retry path |
 | `recall@10` | the fraction of the exact-scan top-10 that is present in the ANN top-10 |
