@@ -127,8 +127,7 @@ export function planLegacyMigration(
       source: row.source ?? null,
       backendKind: identity.backendKind,
       needsReindex: identity.needsReindex,
-      provenanceSource: identity.model === HASH_BACKEND_MODEL
-        ? 'legacy_bytea_hash_space' : 'legacy_bytea_converted',
+      provenanceSource: identity.provenanceSource,
       provenanceConfidence: 'measured',
     });
   }

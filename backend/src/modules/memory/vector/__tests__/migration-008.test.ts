@@ -9,6 +9,7 @@ import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdap
 import {
   compareSemver,
   KbVectorMigrationError,
+  MIGRATE_008_ANN_INDEX_STATEMENTS,
   MIGRATE_008_STATEMENTS,
   migrate008KbVectorAnn,
   MIN_PG_MAJOR,
@@ -88,13 +89,28 @@ describe('SA4E-467 the 008 version gate', () => {
 });
 
 describe('SA4E-467 the 008 DDL', () => {
-  it('runs every statement and ends with ANALYZE', async () => {
+  it('runs every statement (the ANN index is deferred — M12)', async () => {
     const { adapter, executed } = fakeAdapter({ extversion: '0.8.2' });
-    const info = await migrate008KbVectorAnn(adapter);
-    expect(executed).toHaveLength(MIGRATE_008_STATEMENTS.length + 1);
-    expect(executed[executed.length - 1]).toBe('ANALYZE knowledge_vectors');
+    const info = await migrate008KbVectorAnn(adapter, { buildAnnIndex: false });
+    expect(executed).toHaveLength(MIGRATE_008_STATEMENTS.length);
     expect(info.pgvectorVersion).toBe('0.8.2');
     expect(info.database).toBe('sa4e_db_uat');
+  });
+
+  it('defers the ANN index until the backfill is done (M12, TDD §4.3 N6)', async () => {
+    const { adapter, executed } = fakeAdapter({ extversion: '0.8.2' });
+    await migrate008KbVectorAnn(adapter, { buildAnnIndex: false });
+    const all = executed.join('\n');
+    expect(all).not.toContain('hnsw');
+    expect(all).not.toContain('ivfflat');
+  });
+
+  it('builds the ANN index + ANALYZE on demand (the deferred step 4)', async () => {
+    const { adapter, executed } = fakeAdapter({ extversion: '0.8.2' });
+    await migrate008KbVectorAnn(adapter, { buildAnnIndex: true });
+    const all = executed.join('\n');
+    expect(all).toContain('hnsw');
+    expect(executed[executed.length - 1]).toBe('ANALYZE knowledge_vectors');
   });
 
   it('is idempotent (every statement is IF NOT EXISTS / ADD COLUMN IF NOT EXISTS)', () => {
@@ -111,7 +127,7 @@ describe('SA4E-467 the 008 DDL', () => {
   });
 
   it('creates the HNSW index with the cosine opclass and the TDD parameters', () => {
-    const hnsw = MIGRATE_008_STATEMENTS.find((s) => s.includes('hnsw'));
+    const hnsw = MIGRATE_008_ANN_INDEX_STATEMENTS.find((s) => s.includes('hnsw'));
     expect(hnsw).toBeDefined();
     expect(hnsw).toContain('vector_cosine_ops');
     expect(hnsw).toContain('m = 16');

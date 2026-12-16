@@ -13,12 +13,18 @@ import { migrate008KbVectorAnn } from '../../modules/memory/migrations/008-kb-ve
 /**
  * Verify / create the pgvector schema of the KB vector store.
  *
+ * M12 (TDD §4.3 N6): the startup ensure creates the COLUMNS and the
+ * operational indexes only — the HNSW index is built (or REINDEXed) AFTER
+ * the backfill and the re-embed by the migration script, so the index is
+ * never created on an empty table and then filled row-by-row (a weaker graph
+ * ⇒ a pessimistic recall).
+ *
  * A failure is logged with its machine-readable code but never aborts the
  * startup: the server still boots (the read path degrades to the exact scan).
  */
 export async function ensureKbVectorSchema(adapter: DatabaseAdapter, logger: Logger): Promise<void> {
   try {
-    const info = await migrate008KbVectorAnn(adapter);
+    const info = await migrate008KbVectorAnn(adapter, { buildAnnIndex: false });
     logger.info(
       { pgvectorVersion: info.pgvectorVersion, database: info.database },
       '[pg-schema-ensure] KB vector store v2 (pgvector/HNSW) verified/created',

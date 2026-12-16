@@ -6,54 +6,41 @@
  * lives in a dedicated schema that the teardown drops; the production tables
  * are never touched. The corpus is built with the REAL ONNX backend
  * (TDD §9.3 G-4) — a mixed or synthetic corpus would make the recall metric
- * meaningless.
+ * meaningless. A missing target SKIPS the test with a reason (U-20) — never a
+ * silent pass.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pino from 'pino';
-import { createPgFixture, type PgFixture } from './pg-fixture.js';
 import { migrate008KbVectorAnn } from '../../migrations/008-kb-vector-ann.js';
 import { KbVectorStore, HNSW_INDEX_NAME } from '../vector-store.js';
 import { VectorSearchService } from '../vector-search.js';
 import { toPgVectorLiteral } from '../bytea-to-vector.js';
 import {
-  buildOnnxCorpus, toBytes, toLiteral, MODEL, CORPUS_SIZE, QUERY_COUNT,
-  type OnnxCorpus,
+  toBytes, toLiteral, MODEL, CORPUS_SIZE, QUERY_COUNT,
 } from './onnx-corpus.js';
-import { DIMENSIONS, exactTop10, recordingAdapter, seedCorpus } from './ann-test-helpers.js';
+import { DIMENSIONS, exactTop10, recordingAdapter } from './ann-test-helpers.js';
 import { insertRow } from './ann-skip-fixtures.js';
+import { NO_CORPUS_REASON, NO_PG_REASON, requireDependency } from './skip-guard.js';
+import {
+  annCorpus, annFixture, setupAnnFixture, teardownAnnFixture,
+} from './ann-suite-fixture.js';
 
 const logger = pino({ level: 'silent' });
-let fixture: PgFixture | null = null;
-let corpus: OnnxCorpus | null = null;
 
 describe('SA4E-467 the ANN read path (real PostgreSQL + pgvector)', () => {
-  beforeAll(async () => {
-    fixture = await createPgFixture();
-    if (!fixture) {
-      logger.warn('[SA4E-467] no PostgreSQL target is configured — the suite is skipped');
-      return;
-    }
-    corpus = await buildOnnxCorpus();
-    await seedCorpus(fixture, corpus.corpus);
-    await migrate008KbVectorAnn(fixture.adapter);
-  }, 900_000);
+  beforeAll(setupAnnFixture, 900_000);
+  afterAll(teardownAnnFixture);
 
-  afterAll(async () => {
-    await fixture?.cleanup();
-    fixture = null;
-    corpus = null;
-  });
-
-  it('I-1 — the 008 migration is idempotent (a second run is a no-op)', async () => {
-    if (!fixture) return;
-    const before = await fixture.client.query(
+  it('I-1 — the 008 migration is idempotent (a second run is a no-op)', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const before = await pg.client.query(
       `SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() ORDER BY indexname`);
-    const info = await migrate008KbVectorAnn(fixture.adapter);
+    const info = await migrate008KbVectorAnn(pg.adapter);
     expect(info.pgvectorVersion).toBeTruthy();
-    const after = await fixture.client.query(
+    const after = await pg.client.query(
       `SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() ORDER BY indexname`);
     expect(after.rows.map((r) => r.indexname)).toEqual(before.rows.map((r) => r.indexname));
-    const columns = await fixture.client.query(
+    const columns = await pg.client.query(
       `SELECT column_name FROM information_schema.columns
         WHERE table_schema = current_schema() AND table_name = 'knowledge_vectors'
         ORDER BY column_name`);
@@ -61,10 +48,10 @@ describe('SA4E-467 the ANN read path (real PostgreSQL + pgvector)', () => {
     expect(columns.rows.map((r) => r.column_name)).toContain('needs_reindex');
   }, 120_000);
 
-  it('I-2 — the UPSERT on ON CONFLICT (entry_id) succeeds (the D-2 regression)', async () => {
-    if (!fixture) return;
-    const store = new KbVectorStore(fixture.adapter, logger);
-    const vector = corpus!.corpus[0];
+  it('I-2 — the UPSERT on ON CONFLICT (entry_id) succeeds (the D-2 regression)', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const store = new KbVectorStore(pg.adapter, logger);
+    const vector = annCorpus()!.corpus[0];
     await store.upsert({
       entryId: 1,
       vector: toBytes(vector),
@@ -78,14 +65,14 @@ describe('SA4E-467 the ANN read path (real PostgreSQL + pgvector)', () => {
       provenanceSource: 'onnx_reembed',
       provenanceConfidence: 'verified_recompute',
     });
-    const row = await fixture.client.query(
+    const row = await pg.client.query(
       'SELECT COUNT(*)::int AS n FROM knowledge_vectors WHERE entry_id = 1');
     expect(row.rows[0].n).toBe(1);
   });
-  it('I-3 — the planner uses the HNSW index (not a Seq Scan)', async () => {
-    if (!fixture) return;
-    const query = toLiteral(corpus!.queries[0]);
-    const plan = await fixture.client.query(
+  it('I-3 — the planner uses the HNSW index (not a Seq Scan)', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const query = toLiteral(annCorpus()!.queries[0]);
+    const plan = await pg.client.query(
       `EXPLAIN (ANALYZE, BUFFERS)
        SELECT v.entry_id FROM knowledge_vectors v
         WHERE v.embedding IS NOT NULL AND v.needs_reindex = FALSE
@@ -98,19 +85,20 @@ describe('SA4E-467 the ANN read path (real PostgreSQL + pgvector)', () => {
     expect(text).not.toMatch(/Seq Scan on knowledge_vectors/);
   }, 120_000);
 
-  it('I-4 — recall@10 over 200 queries at ef_search = 100 is >= 0.95', async () => {
-    if (!fixture || !corpus) return;
-    const gate = await fixture.client.query(
+  it('I-4 — recall@10 over 200 queries at ef_search = 100 is >= 0.95', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const onnx = requireDependency(ctx, annCorpus(), NO_CORPUS_REASON);
+    const gate = await pg.client.query(
       `SELECT COUNT(DISTINCT model)::int AS models,
               COUNT(*) FILTER (WHERE backend_kind = 'hash' AND embedding IS NOT NULL)::int AS hash_in_onnx
          FROM knowledge_vectors WHERE embedding IS NOT NULL`);
     expect(gate.rows[0].models).toBe(1);
     expect(gate.rows[0].hash_in_onnx).toBe(0);
-    const store = new KbVectorStore(fixture.adapter, logger);
+    const store = new KbVectorStore(pg.adapter, logger);
     const candidates = await store.exactCandidates();
     let recallSum = 0;
     for (let i = 0; i < QUERY_COUNT; i++) {
-      const query = corpus!.queries[i];
+      const query = onnx.queries[i];
       const truth = new Set(exactTop10(candidates, query));
       const hits = await store.annSearch(toPgVectorLiteral(query), {
         limit: 10, efSearch: 100, model: MODEL,
@@ -123,47 +111,54 @@ describe('SA4E-467 the ANN read path (real PostgreSQL + pgvector)', () => {
     expect(recall).toBeGreaterThanOrEqual(0.95);
   }, 600_000);
 
-  it('I-5 — a row with dimensions = 768 is skipped, not scored', async () => {
-    if (!fixture || !corpus) return;
-    await insertRow(fixture, 900001, corpus.corpus[0], { dimensions: 768 });
-    const store = new KbVectorStore(fixture.adapter, logger);
+  it('I-5 — a row with dimensions = 768 is skipped, not scored', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const onnx = requireDependency(ctx, annCorpus(), NO_CORPUS_REASON);
+    await insertRow(pg, 900001, onnx.corpus[0], { dimensions: 768 });
+    const store = new KbVectorStore(pg.adapter, logger);
     const service = new VectorSearchService(store, logger);
-    const result = await service.search(corpus.queries[0]);
+    const result = await service.search(onnx.queries[0]);
     expect(result.skipped.dimension).toBe(1);
     expect(result.hits.every((h) => h.entryId !== 900001)).toBe(true);
   });
 
-  it('I-6 — a row with another model is skipped, not scored', async () => {
-    if (!fixture || !corpus) return;
-    await insertRow(fixture, 900002, corpus.corpus[0], { model: 'other-model' });
-    const store = new KbVectorStore(fixture.adapter, logger);
+  it('I-6 — a row with another model is skipped, not scored', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const onnx = requireDependency(ctx, annCorpus(), NO_CORPUS_REASON);
+    await insertRow(pg, 900002, onnx.corpus[0], { model: 'other-model' });
+    const store = new KbVectorStore(pg.adapter, logger);
     const service = new VectorSearchService(store, logger);
-    const result = await service.search(corpus.queries[0]);
+    const result = await service.search(onnx.queries[0]);
     expect(result.skipped.model).toBe(1);
     expect(result.hits.every((h) => h.entryId !== 900002)).toBe(true);
   });
 
-  it('I-7 — dropping the HNSW index degrades to the exact scan (never silently)', async () => {
-    if (!fixture || !corpus) return;
-    await fixture.client.query(`DROP INDEX IF EXISTS ${HNSW_INDEX_NAME}`);
+  it('I-7 — dropping the HNSW index degrades to the exact scan (never silently)', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const onnx = requireDependency(ctx, annCorpus(), NO_CORPUS_REASON);
+    // The index is dropped in the FIXTURE schema only — the search path also
+    // contains `public` (the pgvector type must stay resolvable) ⇒ an
+    // unqualified DROP would hit the UAT index of the public schema.
+    await pg.client.query(`DROP INDEX IF EXISTS "${pg.schema}"."${HNSW_INDEX_NAME}"`);
     try {
-      const store = new KbVectorStore(fixture.adapter, logger);
+      const store = new KbVectorStore(pg.adapter, logger);
       const service = new VectorSearchService(store, logger);
-      const result = await service.search(corpus.queries[0]);
+      const result = await service.search(onnx.queries[0]);
       expect(result.mode).toBe('exact_scan_fallback');
       expect(result.degraded).toBe(true);
       expect(result.hits.length).toBeGreaterThan(0);
     } finally {
-      await migrate008KbVectorAnn(fixture.adapter);
+      await migrate008KbVectorAnn(pg.adapter);
     }
   }, 120_000);
 
-  it('I-8 — SET LOCAL hnsw.ef_search and the SELECT share ONE connection', async () => {
-    if (!fixture) return;
+  it('I-8 — SET LOCAL hnsw.ef_search and the SELECT share ONE connection', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const onnx = requireDependency(ctx, annCorpus(), NO_CORPUS_REASON);
     const events: string[] = [];
-    const adapter = recordingAdapter(fixture.adapter, events);
+    const adapter = recordingAdapter(pg.adapter, events);
     const store = new KbVectorStore(adapter, logger);
-    await store.annSearch(toLiteral(corpus!.queries[0]), { limit: 10, efSearch: 100, model: MODEL });
+    await store.annSearch(toLiteral(onnx.queries[0]), { limit: 10, efSearch: 100, model: MODEL });
     const setEvent = events.find((e) => e.includes('SET LOCAL hnsw.ef_search'));
     const selectEvent = events.find((e) => e.includes('ORDER BY v.embedding'));
     expect(setEvent).toBeDefined();
@@ -171,29 +166,30 @@ describe('SA4E-467 the ANN read path (real PostgreSQL + pgvector)', () => {
     expect(setEvent!.startsWith('TX')).toBe(true);
     expect(selectEvent!.startsWith('TX')).toBe(true);
     // The knob is SESSION scoped — another pooled connection would lose it.
-    await fixture.client.query('BEGIN');
-    await fixture.client.query('SET LOCAL hnsw.ef_search = 42');
-    const shown = await fixture.client.query('SHOW hnsw.ef_search');
+    await pg.client.query('BEGIN');
+    await pg.client.query('SET LOCAL hnsw.ef_search = 42');
+    const shown = await pg.client.query('SHOW hnsw.ef_search');
     expect(Number(Object.values(shown.rows[0])[0])).toBe(42);
-    await fixture.client.query('ROLLBACK');
+    await pg.client.query('ROLLBACK');
   });
-  it('I-9 — a quarantined hash row is never returned by either strategy', async () => {
-    if (!fixture || !corpus) return;
-    await insertRow(fixture, 900003, corpus.corpus[0], {
+  it('I-9 — a quarantined hash row is never returned by either strategy', async (ctx) => {
+    const pg = requireDependency(ctx, annFixture(), NO_PG_REASON);
+    const onnx = requireDependency(ctx, annCorpus(), NO_CORPUS_REASON);
+    await insertRow(pg, 900003, onnx.corpus[0], {
       model: 'sin-hash-fallback', backendKind: 'hash', needsReindex: true, embedding: null,
     });
-    const store = new KbVectorStore(fixture.adapter, logger);
+    const store = new KbVectorStore(pg.adapter, logger);
     const service = new VectorSearchService(store, logger);
-    const ann = await service.search(corpus.queries[0]);
+    const ann = await service.search(onnx.queries[0]);
     expect(ann.hits.every((h) => h.entryId !== 900003)).toBe(true);
-    await fixture.client.query('DROP INDEX IF EXISTS ' + HNSW_INDEX_NAME);
+    await pg.client.query(`DROP INDEX IF EXISTS "${pg.schema}"."${HNSW_INDEX_NAME}"`);
     try {
-      await migrate008KbVectorAnn(fixture.adapter);
-      const fallbackService = new VectorSearchService(new KbVectorStore(fixture.adapter, logger), logger);
-      const exact = await fallbackService.search(corpus.queries[0]);
+      await migrate008KbVectorAnn(pg.adapter);
+      const fallbackService = new VectorSearchService(new KbVectorStore(pg.adapter, logger), logger);
+      const exact = await fallbackService.search(onnx.queries[0]);
       expect(exact.hits.every((h) => h.entryId !== 900003)).toBe(true);
     } finally {
-      await migrate008KbVectorAnn(fixture.adapter);
+      await migrate008KbVectorAnn(pg.adapter);
     }
   }, 120_000);
 });

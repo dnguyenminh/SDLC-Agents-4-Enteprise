@@ -8,8 +8,8 @@
   "errors": [],
   "backendKind": null,
   "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
-  "durationMs": 56,
-  "measuredAt": "2026-12-16T15:06:02.441Z",
+  "durationMs": 71,
+  "measuredAt": "2026-12-16T16:49:15.593Z",
   "engine": {
     "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
     "pgMajor": 16,

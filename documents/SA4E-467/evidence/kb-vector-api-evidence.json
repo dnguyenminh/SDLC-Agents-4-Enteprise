@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-16T15:12:10.731Z",
+  "capturedAt": "2026-12-16T19:26:27.984Z",
   "database": "sa4e_db_uat",
   "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
   "requests": [
@@ -54,7 +54,7 @@
               "migrated": 2010,
               "skipped": 581,
               "skippedByReason": {
-                "legacy_bytea_hash_space": 581
+                "hash_backend_signature_not_comparable": 581
               },
               "reembedded": 0
             },
@@ -68,9 +68,10 @@
               "threshold": 0.95,
               "drifted": 839,
               "driftedRate": 0.4174,
-              "measuredAt": "2026-12-16T14:37:33.966Z"
+              "measuredAt": "2026-12-16T16:49:14.005Z",
+              "populationSource": "legacy_bytea_converted"
             },
-            "measuredAt": "2026-12-16T15:12:10.820Z"
+            "measuredAt": "2026-12-16T19:26:28.061Z"
           },
           "error": null
         }
@@ -89,9 +90,20 @@
         "status": 200,
         "body": {
           "data": {
+            "degraded_total": 0,
+            "breaker": {
+              "state": "closed",
+              "consecutiveFailures": 0,
+              "openedAt": null
+            },
+            "skipped": {
+              "undecodable": 0,
+              "dimension_mismatch": 0,
+              "model_mismatch": 0
+            },
             "annAvailable": true,
             "mode": "ann",
-            "probeLatencyMs": 4,
+            "probeLatencyMs": 3,
             "notes": []
           },
           "error": null

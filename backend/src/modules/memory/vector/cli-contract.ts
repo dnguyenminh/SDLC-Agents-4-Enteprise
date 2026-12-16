@@ -24,13 +24,9 @@ export const CONTRACT_ENV_VARS = [
 ] as const;
 
 /** The machine-readable refusal codes (TDD §4.8.2.1). */
-export const CLI_ERROR_CODES = {
-  MODE_CONFLICT: 'KB_VECTOR_MODE_CONFLICT',
-  WRONG_DATABASE: 'KB_VECTOR_WRONG_DATABASE',
-  PROD_NOT_ALLOWED: 'KB_VECTOR_PROD_NOT_ALLOWED',
-  WRITE_NOT_ALLOWED: 'KB_VECTOR_WRITE_NOT_ALLOWED',
-  BACKUP_NOT_VERIFIED: 'KB_VECTOR_BACKUP_NOT_VERIFIED',
-} as const;
+export { CLI_ERROR_CODES } from './cli-error-codes.js';
+
+import { CLI_ERROR_CODES } from './cli-error-codes.js';
 
 /** The UAT database — the default (and the only writable target by default). */
 export const UAT_DATABASE = 'sa4e_db_uat';

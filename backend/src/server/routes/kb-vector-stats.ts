@@ -1,14 +1,25 @@
 /**
- * The stats payload of the KB vector store — SA4E-467 (TDD §6.1).
+ * The operational payloads of the KB vector store — SA4E-467 (TDD §6.1, §6.2).
+ *
+ *   buildStats  — the counters of the store (engine-aware, §6.1)
+ *   buildHealth — the liveness probe of the ANN path + the read-path
+ *                 degradation counters (§6.2)
  *
  * ENGINE PARITY: the `embedding` column is PostgreSQL-only (TDD §4.4 D-3) —
  * SQLite keeps the BLOB `vector` column as its ANN source. The SQL therefore
  * adapts to the measured schema instead of assuming pgvector.
  */
 
+import type { Logger } from 'pino';
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { HNSW_INDEX_NAME } from '../../modules/memory/vector/vector-store.js';
+import {
+  vectorRuntimeMetrics,
+  type VectorRuntimeMetrics,
+} from '../../modules/memory/vector/ann-circuit-breaker.js';
 import { readDriftArtefact } from './kb-vector-drift-artefact.js';
+import { buildLegacyPool } from './kb-vector-legacy-pool.js';
+import { groupCount, hasColumn } from './kb-vector-schema-probe.js';
 
 /** The stats payload (TDD §6.1). */
 export async function buildStats(db: DatabaseAdapter): Promise<Record<string, unknown>> {
@@ -16,7 +27,6 @@ export async function buildStats(db: DatabaseAdapter): Promise<Record<string, un
   const isPostgres = engine === 'postgresql';
   const hasEmbeddingColumn = await hasColumn(db, 'knowledge_vectors', 'embedding');
   const hasLegacyVector = await hasColumn(db, 'knowledge_entries', 'vector');
-
   const pgvector = isPostgres
     ? await db.getAsync<{ extversion: string }>(
       "SELECT extversion FROM pg_extension WHERE extname = 'vector'")
@@ -47,11 +57,10 @@ export async function buildStats(db: DatabaseAdapter): Promise<Record<string, un
   const byModel = await groupCount(db, 'model');
   const byBackendKind = await groupCount(db, 'backend_kind');
   const byProvenanceSource = await groupCount(db, 'provenance_source');
-  const legacy = hasLegacyVector
-    ? await db.getAsync<{ with_vector: number }>(
-      'SELECT COUNT(*) AS with_vector FROM knowledge_entries WHERE vector IS NOT NULL')
-    : undefined;
-  const skippedByReason = await groupCount(db, 'provenance_source', 'legacy_bytea_hash_space');
+  // N6: `legacyPool.skippedByReason` is keyed by the SKIP REASON (the
+  // migration artefact) — the provenance vocabulary stays in
+  // `vectors.byProvenanceSource`.
+  const legacyPool = await buildLegacyPool(db, hasLegacyVector);
 
   return {
     engine,
@@ -72,13 +81,7 @@ export async function buildStats(db: DatabaseAdapter): Promise<Record<string, un
       byBackendKind,
       byProvenanceSource,
     },
-    legacyPool: {
-      knowledgeEntriesWithVector: Number(legacy?.with_vector ?? 0),
-      migrated: Number(byProvenanceSource.legacy_bytea_converted ?? 0),
-      skipped: Number(skippedByReason.legacy_bytea_hash_space ?? 0),
-      skippedByReason,
-      reembedded: Number(byProvenanceSource.onnx_reembed ?? 0),
-    },
+    legacyPool,
     // The searchable corpus lives in exactly ONE vector space (TDD §6.1 / V-9):
     // the quarantined rows hold no embedding and are therefore excluded.
     distinctModels: Number(vectors?.distinct_models ?? 0),
@@ -88,37 +91,73 @@ export async function buildStats(db: DatabaseAdapter): Promise<Record<string, un
   };
 }
 
-/** The group-by counts of one column. */
-export async function groupCount(
+/**
+ * The health payload (TDD §6.2) — a diagnostic, never an outage.
+ *
+ * Beside the liveness snapshot the payload exposes the DEGRADATION counters
+ * of the read path (`degraded_total`, `skipped.*`) and the state of the ANN
+ * circuit breaker: a boolean `annAvailable` is only a snapshot, the counters
+ * show the RATE of the degradation.
+ */
+export async function buildHealth(
   db: DatabaseAdapter,
-  column: string,
-  filter?: string,
-): Promise<Record<string, number>> {
-  const where = filter ? ` WHERE ${column} = ?` : '';
-  const params = filter ? [filter] : [];
-  const rows = await db.allAsync<{ key: string | null; cnt: number }>(
-    `SELECT ${column} AS key, COUNT(*) AS cnt FROM knowledge_vectors${where} GROUP BY 1`,
-    params,
-  );
-  const out: Record<string, number> = {};
-  for (const row of rows) out[String(row.key ?? 'null')] = Number(row.cnt);
-  return out;
+  logger: Logger,
+  metrics: VectorRuntimeMetrics = vectorRuntimeMetrics,
+): Promise<Record<string, unknown>> {
+  const notes: string[] = [];
+  const counters = healthCounters(metrics);
+  if (db.getEngine() !== 'postgresql') {
+    notes.push('the engine is not PostgreSQL — the ANN path is unavailable, the exact scan is used');
+    return { ...counters, annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
+  }
+  const ext = await db.getAsync<{ extversion: string }>(
+    "SELECT extversion FROM pg_extension WHERE extname = 'vector'");
+  if (!ext?.extversion) {
+    notes.push('the pgvector extension is missing — the ANN path is unavailable');
+    return { ...counters, annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
+  }
+  const index = await db.getAsync<{ indexdef: string }>(
+    'SELECT indexdef FROM pg_indexes WHERE schemaname = ? AND indexname = ?',
+    ['public', HNSW_INDEX_NAME]);
+  if (!index?.indexdef) {
+    notes.push(`the ${HNSW_INDEX_NAME} index is missing — the ANN path is unavailable`);
+    return { ...counters, annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
+  }
+  const sample = await db.getAsync<{ embedding: string }>(
+    'SELECT embedding::text AS embedding FROM knowledge_vectors WHERE embedding IS NOT NULL LIMIT 1');
+  if (!sample?.embedding) {
+    notes.push('no vector row carries a pgvector embedding — the ANN path has nothing to scan');
+    return { ...counters, annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
+  }
+  const started = Date.now();
+  try {
+    await db.allAsync(
+      `SELECT v.entry_id FROM knowledge_vectors v
+        WHERE v.embedding IS NOT NULL AND v.needs_reindex = FALSE
+          AND v.dimensions = 384
+        ORDER BY v.embedding <=> ?::vector LIMIT 10`,
+      [sample.embedding],
+    );
+  } catch (err) {
+    logger.warn({ err }, '[KbVector] the ANN probe failed');
+    notes.push('the ANN probe failed — the exact scan is used');
+    return { ...counters, annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
+  }
+  return { ...counters, annAvailable: true, mode: 'ann', probeLatencyMs: Date.now() - started, notes };
 }
 
-/** true when the column exists — the schema is engine-specific (TDD §4.4). */
-export async function hasColumn(
-  db: DatabaseAdapter,
-  table: string,
-  column: string,
-): Promise<boolean> {
-  if (db.getEngine() === 'postgresql') {
-    const row = await db.getAsync<{ cnt: number }>(
-      `SELECT COUNT(*) AS cnt FROM information_schema.columns
-        WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?`,
-      [table, column]);
-    return Number(row?.cnt ?? 0) > 0;
-  }
-  const rows = await db.allAsync<{ name: string }>(
-    `SELECT name FROM pragma_table_info('${table}')`);
-  return rows.some((r) => r.name === column);
+/** The degradation counters + the breaker state of the read path (TDD §6.2). */
+function healthCounters(metrics: VectorRuntimeMetrics): Record<string, unknown> {
+  const snapshot = metrics.snapshot();
+  return {
+    degraded_total: snapshot.degradedTotal,
+    breaker: snapshot.breaker,
+    skipped: {
+      undecodable: snapshot.skipped.undecodable,
+      dimension_mismatch: snapshot.skipped.dimension_mismatch,
+      model_mismatch: snapshot.skipped.model_mismatch,
+    },
+  };
 }
+/** The group-by counts of one column. */
+export { groupCount, hasColumn } from './kb-vector-schema-probe.js';

@@ -30,6 +30,30 @@ The non-suffixed aliases (`kb:vector:migrate`, `kb:vector:drain`,
 FIXED to PLAN. Setting `KB_VECTOR_MODE=apply` on them exits `2` with
 `KB_VECTOR_MODE_CONFLICT`.
 
+### 1.1 The folder layout
+
+Every file stays ≤ 200 lines (the repo standard). The five entry points keep
+their name and their behaviour; the implementation lives in `lib/`:
+
+| File | Responsibility |
+|------|----------------|
+| `kb-vector-lib.mjs` | the public façade of the shared runtime |
+| `lib/kb-vector-errors.mjs` | the refusal codes, the header, `refuse()` |
+| `lib/kb-vector-mode.mjs` | the mode resolution (K1/K2/K3) |
+| `lib/kb-vector-db.mjs` | the connection, the pre-flight (P-1…P-8), the advisory lock |
+| `lib/kb-vector-evidence.mjs` | the JSON artefacts of `evidence/` |
+| `lib/kb-vector-onnx.mjs` | the REAL ONNX backend loader (cache-first) |
+| `lib/benchmark/**` | the corpus, the scans, the report of the benchmark |
+| `lib/migrate/**` | the read side / the write side of the backfill |
+| `lib/verify/**` | the checks, the embedding checks, the ANN plan evidence |
+| `lib/drain/**` | the task lifecycle of the bounded drain |
+| `lib/guard/**` | the model-space guard (RE-A-2) of every embedding write path |
+| `lib/rollback/**` | the rollback scope (the ticket rows vs the live rows) |
+| `check-suite-467.mjs` | the no-silent-skip gate of the 467 suite (U-20) |
+
+The PURE parts (the recall statistics, the ANN plan verdict) live in
+`backend/src/modules/memory/vector/` and are unit-tested there.
+
 ---
 
 ## 2. The environment variables
@@ -41,15 +65,29 @@ FIXED to PLAN. Setting `KB_VECTOR_MODE=apply` on them exits `2` with
 | `KB_VECTOR_ALLOW_WRITE` | `1` enables the write path | `0` |
 | `KB_VECTOR_ALLOW_PROD` | `1` allows a run against `sa4e_db` | `0` |
 | `KB_VECTOR_BACKUP_VERIFIED` | `1` asserts that a verified backup exists | `0` |
-| `KB_VECTOR_LIMIT` | The maximum number of rows processed | unlimited |
-| `KB_VECTOR_BATCH_SIZE` | The batch size of the writes | 100 |
-| `KB_VECTOR_CONCURRENCY` | The ONNX inference concurrency | 16 |
-| `KB_VECTOR_SAMPLE` | The sample size of the verification | 100 |
-| `KB_VECTOR_REEMBED_SAMPLE` | The number of quarantined rows to re-embed | 0 (none) |
+| `KB_VECTOR_LIMIT` | The maximum number of rows processed (the drain: 244) | unlimited (the drain: 244) |
+| `KB_VECTOR_BATCH_SIZE` | The batch size of the writes (the migrate: 500, the drain: 50) | 100 (the migrate: 500, the drain: 50) |
+| `KB_VECTOR_CONCURRENCY` | The ONNX inference concurrency | 16 (the drain: 2) |
+| `KB_VECTOR_SAMPLE` | The sample size of the verification | 200 |
+| `KB_VECTOR_REEMBED_SAMPLE` | The number of quarantined rows to re-embed | 50 |
+| `KB_VECTOR_EXPECTED_TOTAL` | The expected row count of V-1 (the assertion is `count === expectedTotal`, never `> 0`) | 2591 |
 | `KB_VECTOR_DRIFT_MEASURE` | `1` enables the drift measurement | `0` |
 | `KB_VECTOR_DRIFT_LIMIT` | The population of the drift measurement (0 = all) | 0 |
 | `KB_VECTOR_MARK_STALE` | `1` marks the stale rows | `0` |
 | `KB_VECTOR_REQUEUE_STALE` | `1` re-queues the stale rows | `0` |
+| `KB_VECTOR_ROLLBACK_PRESERVE_LIVE` | `1` allows the rollback to delete the live (`live_onnx`) rows | `0` (the rollback refuses) |
+| `KB_VECTOR_BENCH_SEED` | The PRNG seed of the synthetic corpus | `20261216` |
+| `KB_VECTOR_BENCH_CORPUS` | The number of seeded rows | `12000` |
+| `KB_VECTOR_BENCH_QUERIES` | The number of held-out queries | `200` |
+| `KB_VECTOR_BENCH_KEEP_SEED` | `1` keeps the seeded corpus (the cleanup is skipped) | `1` |
+| `KB_VECTOR_BENCH_REPETITIONS` | The repetitions per query per arm (P-3) | `5` |
+| `KB_VECTOR_BENCH_WARMUP` | The warm-up queries per arm (P-2) | `20` |
+| `KB_VECTOR_BENCH_BOOTSTRAP` | The paired bootstrap resamples of the 95 % CI (P-8) | `10000` |
+| `KB_VECTOR_BENCH_INTERIM` | `1` allows an INTERIM artefact on a stale corpus (the artefact is flagged `provisional`) | `0` (the benchmark refuses) |
+| `KB_VECTOR_BENCH_RUN_LABEL` | A label that adds a run-labelled artefact (`kb-vector-benchmark-apply-<label>.report.json`) | — |
+| `KB_VECTOR_MIN_PG_MAJOR` | The minimum PostgreSQL major version — it may only **LOWER** the gate (12) | 12 |
+| `KB_VECTOR_MIN_PGVECTOR` | The minimum pgvector version — it may only **LOWER** the gate (0.5.0) | 0.5.0 |
+| `KB_VECTOR_EVIDENCE_DIR` | The directory of the artefacts (relative to the repo root) | `documents/SA4E-467/evidence` |
 
 `KB_VECTOR_MARK_STALE=1` **and** `KB_VECTOR_REQUEUE_STALE=1` together are a
 mutual exclusion ⇒ exit `2` with `KB_VECTOR_MODE_CONFLICT` and ZERO writes.
@@ -97,6 +135,10 @@ argv: [...] · env: KB_VECTOR_MODE=plan KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTO
 | `KB_VECTOR_UNSUPPORTED_PG_VERSION` | PostgreSQL < 12 (zero writes) |
 | `KB_VECTOR_MIGRATION_ALREADY_RUNNING` | Another run holds the advisory lock |
 | `KB_VECTOR_NO_DATABASE_URL` | The connection could not be opened |
+| `KB_VECTOR_MODEL_MISMATCH` | The searchable corpus lives in another vector space (RE-A-2) — ZERO writes |
+| `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` | `pending_tasks.content_hash` is missing (SA4E-468 migration 009 must land first) — ZERO writes |
+| `KB_VECTOR_BENCH_STALE_CORPUS` | The benchmark corpus still holds stale rows (G-1 fails) — ZERO writes |
+| `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` | The rollback found live (`live_onnx`) rows — ZERO writes unless `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` |
 
 ---
 
@@ -164,12 +206,90 @@ The scripts write their reports under `documents/SA4E-467/evidence/`:
 | `kb-vector-verify.report.json` | the verification (V-1 … V-10) |
 | `kb-vector-drift.json` | the drift measurement (served by the API) |
 | `kb-vector-benchmark.json` | the benchmark (recall@10, p50/p95/p99, EXPLAIN) |
+| `kb-vector-benchmark-{plan,apply}.report.json` | the benchmark (the same content) |
+| `kb-vector-benchmark-{plan,apply}-<label>.report.json` | the benchmark (one labelled run — the median-of-3 drill) |
+| `kb-vector-benchmark-median-of-3.{json,md}` | the median summary of the three labelled runs |
 | `kb-vector-drain-{plan,apply}.report.json` | the drain |
 | `kb-vector-rollback-{plan,apply}.report.json` | the rollback drill |
+| `kb-vector-suite-467.report.json` | the no-silent-skip gate of the 467 suite (U-20) |
 
 The `*.log` files next to them are the **console transcripts** captured by the
 operator (`Tee-Object`) — the transcript always starts with the self-proving
 header, the `*.report.json` is the machine-readable artefact.
+
+### 9.1 The V-7 check and the corpus size
+
+TDD §4.8.3 defines **V-7 on the ≥10k corpus**: `EXPLAIN (ANALYZE, BUFFERS)`
+the ANN query and expect `Index Scan using idx_kv_embedding_hnsw` — not a
+`Seq Scan`. On a SMALL corpus the PostgreSQL planner legitimately prefers a
+sequential scan (the whole table fits in the cache and the top-N sort is
+cheaper) — that is not a defect of the ANN index.
+
+The verifier therefore measures the plan of the current database **and** reads
+the ≥10k proof from the benchmark artefact
+(`kb-vector-benchmark-apply.report.json`, the EXPLAIN of the 12,000-row
+seeded corpus). The verdict is published in `explainVerdict`:
+
+- corpus ≥ 10,000 → the plan of THIS database decides;
+- corpus < 10,000 → the ≥10k benchmark proof decides;
+- no ≥10k proof yet → the check is NOT APPLICABLE (it never fails on a small
+  corpus).
+
+### 9.2 The benchmark guard G-1 (the stale corpus)
+
+The benchmark measures the RECALL of the ANN path — a recall measured on a
+corpus that still holds stale rows (`needs_reindex = true`) is meaningless:
+the stale rows live in no vector space. G-1 is therefore
+`COUNT(*) WHERE needs_reindex = true = 0` and `gates.g1` publishes it.
+
+- Without `KB_VECTOR_BENCH_INTERIM=1` the benchmark **refuses** with
+  `KB_VECTOR_BENCH_STALE_CORPUS` and writes NOTHING.
+- With `KB_VECTOR_BENCH_INTERIM=1` the artefact is published as an **interim**
+  measurement: it carries `provisional: true`, `provisionalReason`,
+  `interim: true`, `gates.g1: false` and the raw `staleRows`, and the console
+  prints the banner **"KHÔNG PHẢI BẰNG CHỨNG AC-A.4/A.5"** — the artefact is
+  engineering data, never the proof of AC-A.4 / AC-A.5.
+
+### 9.3 The rollback scope (B1)
+
+The rollback deletes **the rows of this ticket only** —
+`provenance_source IN ('legacy_bytea_converted', 'legacy_bytea_hash_space',
+'onnx_reembed', 'benchmark_seed')`. The live rows (`live_onnx`) of the running
+system are NEVER touched.
+
+- A rollback that finds live rows **refuses**: exit ≠ 0 with
+  `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` and **ZERO writes**. The report
+  carries `preservedLiveRows`, `deletedBySource` and
+  `refusedBecauseLiveRows: true`.
+- `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` is the explicit opt-in that deletes the
+  live rows as well.
+- "0 rows of the ticket" is the D-2 acceptance criterion — NOT "0 rows in
+  total": the live rows may (and must) survive.
+
+### 9.4 The no-silent-skip gate (U-20)
+
+```bash
+node backend/scripts/kb-vector-store/check-suite-467.mjs
+```
+
+The gate runs the 467 suites and counts `skippedTests` / `executedTests`. A
+skipped test (a missing fixture, an unreachable database) is never a green
+run ⇒ the gate exits `≠ 0` when `skippedTests > 0` and writes
+`kb-vector-suite-467.report.json`.
+
+### 9.5 The timeout behaviour of the ANN path
+
+The ANN deadline is enforced **in the application**: `withTimeout()`
+(`src/modules/memory/vector/vector-timeout.ts`) rejects the query with
+`ann_timeout_after_<ms>ms` when the budget is exceeded, and the read path
+degrades to the exact scan (the breaker records the failure).
+
+The in-flight statement is **NOT** cancelled by the server: the service uses
+**no `pg_cancel_backend`** and needs none — the query runs inside a
+transaction (`BEGIN` + `SET LOCAL hnsw.ef_search` + the SELECT + `COMMIT`),
+so when the deadline fires the transaction is closed by the transaction
+wrapper and the connection returns to the pool in a clean state. The server
+finishes the statement on its own; the read path has already degraded.
 
 ---
 

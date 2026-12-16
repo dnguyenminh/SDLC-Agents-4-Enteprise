@@ -9,12 +9,22 @@
 import type { Logger } from 'pino';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
-import { decodeFloat32Vector, EMBEDDING_DIMENSIONS } from './bytea-to-vector.js';
-import { toKnowledgeVectorRow, toSearchHit, type StoreRow } from './vector-store-mapper.js';
+import { EMBEDDING_DIMENSIONS } from './bytea-to-vector.js';
+import {
+  toExactCandidate,
+  toKnowledgeVectorRow,
+  toSearchHit,
+  type AnnSearchHit,
+  type ExactCandidate,
+  type StoreRow,
+} from './vector-store-mapper.js';
 import { buildUpsertParams, buildUpsertSql } from './vector-store-sql.js';
+import {
+  vectorRuntimeMetrics,
+  type VectorRuntimeMetrics,
+} from './ann-circuit-breaker.js';
 import type {
   KnowledgeVectorRow,
-  VectorSearchHit,
 } from './models.js';
 
 /** The HNSW index name (TDD §4.3). */
@@ -23,16 +33,8 @@ export const HNSW_INDEX_NAME = 'idx_kv_embedding_hnsw';
 /** The UNIQUE index on entry_id — required by the ON CONFLICT upsert (D-2). */
 export const ENTRY_UNIQUE_INDEX = 'idx_kv_entry_uidx';
 
-/** One candidate of the exact-scan strategy (decoded in the app layer). */
-export interface ExactCandidate {
-  readonly entryId: number;
-  readonly values: Float32Array;
-  readonly model: string | null;
-  readonly dimensions: number;
-  readonly source: string | null;
-  readonly type: string;
-  readonly summary: string;
-}
+/** The exact-scan candidate contract (re-exported for the read paths). */
+export type { ExactCandidate } from './vector-store-mapper.js';
 
 export class KbVectorStore {
   private readonly dialect: DialectHelper;
@@ -40,6 +42,7 @@ export class KbVectorStore {
   constructor(
     private readonly db: DatabaseAdapter,
     private readonly logger: Logger,
+    private readonly metrics: VectorRuntimeMetrics = vectorRuntimeMetrics,
   ) {
     this.dialect = new DialectHelper(db.getEngine());
   }
@@ -104,18 +107,20 @@ export class KbVectorStore {
    *
    * The `SET LOCAL hnsw.ef_search` and the SELECT MUST run on the SAME
    * connection — otherwise a pooled connection loses the knob (TDD §9.6).
+   * `model` + `dimensions` are selected so the application can re-validate
+   * EVERY returned row (TDD §7.3 R-5 — defence in depth).
    */
   async annSearch(
     queryLiteral: string,
     options: { limit: number; efSearch: number; model: string },
-  ): Promise<VectorSearchHit[]> {
+  ): Promise<AnnSearchHit[]> {
     if (!this.isPostgres) throw new Error('ANN search requires PostgreSQL + pgvector');
     const ef = Math.min(Math.max(Math.trunc(options.efSearch), 10), 1000);
     const limit = Math.min(Math.max(Math.trunc(options.limit), 1), 100);
     return this.db.transactionAsync(async () => {
       await this.db.runAsync(`SET LOCAL hnsw.ef_search = ${ef}`);
       const rows = await this.db.allAsync<StoreRow>(
-        `SELECT v.entry_id, v.embedding <=> ?::vector AS distance,
+        `SELECT v.entry_id, v.embedding <=> ?::vector AS distance, v.model, v.dimensions,
                 e.source, e.type, e.summary
          FROM knowledge_vectors v
          JOIN knowledge_entries e ON e.id = v.entry_id
@@ -134,10 +139,8 @@ export class KbVectorStore {
   /**
    * The count of the rows the read filter EXCLUDES (AC-A.7).
    *
-   * The ANN path filters in SQL (`model = ? AND dimensions = 384 AND
-   * needs_reindex = false`), so the excluded rows never reach the application
-   * layer. The counters are therefore read from a dedicated count query with
-   * the SAME precedence as the exact scan (the model mismatch wins).
+   * The counters are read from a dedicated count query with the SAME
+   * precedence as the exact scan (the model mismatch wins).
    */
   async countMismatches(
     model: string,
@@ -172,17 +175,16 @@ export class KbVectorStore {
     );
     const candidates: ExactCandidate[] = [];
     for (const row of rows) {
-      const decoded = decodeFloat32Vector(row.vector as Buffer);
-      if (!decoded) continue;
-      candidates.push({
-        entryId: Number(row.entry_id),
-        values: decoded.values,
-        model: row.model ?? null,
-        dimensions: Number(row.dimensions ?? 0),
-        source: row.source ?? null,
-        type: row.type ?? '',
-        summary: row.summary ?? '',
-      });
+      const result = toExactCandidate(row);
+      if (!result.ok) {
+        this.metrics.recordSkipped('undecodable');
+        this.logger.warn(
+          { entry_id: Number(row.entry_id), reason: result.reason, component: 'KbVectorStore' },
+          'The stored bytea could not be decoded — the row is skipped',
+        );
+        continue;
+      }
+      candidates.push(result.candidate);
     }
     return candidates;
   }

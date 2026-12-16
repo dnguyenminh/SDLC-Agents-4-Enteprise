@@ -16,8 +16,7 @@ import { Hono } from 'hono';
 import type { Logger } from 'pino';
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { jwtAuth } from '../middleware/jwt-auth.js';
-import { HNSW_INDEX_NAME } from '../../modules/memory/vector/vector-store.js';
-import { buildStats } from './kb-vector-stats.js';
+import { buildHealth, buildStats } from './kb-vector-stats.js';
 
 /** The Hono environment of the routes (the JWT binds the project context). */
 type VectorEnv = { Variables: { projectContext: any } };
@@ -48,45 +47,5 @@ export function createKbVectorRoutes(db: DatabaseAdapter, logger: Logger): Hono<
   return api;
 }
 
-/** The health payload (TDD §6.2) — a diagnostic, never an outage. */
-export async function buildHealth(db: DatabaseAdapter, logger: Logger): Promise<Record<string, unknown>> {
-  const notes: string[] = [];
-  if (db.getEngine() !== 'postgresql') {
-    notes.push('the engine is not PostgreSQL — the ANN path is unavailable, the exact scan is used');
-    return { annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
-  }
-  const ext = await db.getAsync<{ extversion: string }>(
-    "SELECT extversion FROM pg_extension WHERE extname = 'vector'");
-  if (!ext?.extversion) {
-    notes.push('the pgvector extension is missing — the ANN path is unavailable');
-    return { annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
-  }
-  const index = await db.getAsync<{ indexdef: string }>(
-    'SELECT indexdef FROM pg_indexes WHERE schemaname = ? AND indexname = ?',
-    ['public', HNSW_INDEX_NAME]);
-  if (!index?.indexdef) {
-    notes.push(`the ${HNSW_INDEX_NAME} index is missing — the ANN path is unavailable`);
-    return { annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
-  }
-  const sample = await db.getAsync<{ embedding: string }>(
-    'SELECT embedding::text AS embedding FROM knowledge_vectors WHERE embedding IS NOT NULL LIMIT 1');
-  if (!sample?.embedding) {
-    notes.push('no vector row carries a pgvector embedding — the ANN path has nothing to scan');
-    return { annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
-  }
-  const started = Date.now();
-  try {
-    await db.allAsync(
-      `SELECT v.entry_id FROM knowledge_vectors v
-        WHERE v.embedding IS NOT NULL AND v.needs_reindex = FALSE
-          AND v.dimensions = 384
-        ORDER BY v.embedding <=> ?::vector LIMIT 10`,
-      [sample.embedding],
-    );
-  } catch (err) {
-    logger.warn({ err }, '[KbVector] the ANN probe failed');
-    notes.push('the ANN probe failed — the exact scan is used');
-    return { annAvailable: false, mode: 'exact_scan_fallback', probeLatencyMs: null, notes };
-  }
-  return { annAvailable: true, mode: 'ann', probeLatencyMs: Date.now() - started, notes };
-}
+/** The health payload builder (TDD §6.2) — re-exported for the callers. */
+export { buildHealth };

@@ -9,60 +9,16 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
-import { buildStats } from '../kb-vector-stats.js';
+import pino from 'pino';
+import { buildHealth, buildStats } from '../kb-vector-stats.js';
 import { readDriftArtefact } from '../kb-vector-drift-artefact.js';
+import { stubAdapter } from './kb-vector-stats-stub.js';
+import {
+  AnnCircuitBreaker,
+  VectorRuntimeMetrics,
+} from '../../../modules/memory/vector/ann-circuit-breaker.js';
 
-/** The scripted answers of the stub adapter. */
-interface StubAnswers {
-  /** The columns of the SQLite tables (`pragma_table_info`). */
-  sqliteColumns?: string[];
-  /** The pgvector extension version. */
-  pgvectorVersion?: string;
-  /** The HNSW index definition. */
-  indexDef?: string;
-  /** The aggregate counters of `knowledge_vectors`. */
-  counters?: Record<string, number>;
-  /** The group-by rows per column. */
-  groups?: Record<string, Array<{ key: string | null; cnt: number }>>;
-  /** The legacy `knowledge_entries` counter. */
-  legacyWithVector?: number;
-  /** The columns that exist on PostgreSQL. */
-  postgresColumns?: string[];
-}
-
-/** A stub adapter with a scripted answer per SQL shape. */
-function stubAdapter(
-  engine: 'postgresql' | 'sqlite',
-  answers: StubAnswers,
-): DatabaseAdapter {
-  return {
-    getEngine: () => engine,
-    isConnected: () => true,
-    runAsync: async () => ({ changes: 0, lastInsertRowid: 0 }),
-    getAsync: async (sql: string) => {
-      if (sql.includes('pg_extension')) return { extversion: answers.pgvectorVersion } as never;
-      if (sql.includes('pg_indexes')) return { indexdef: answers.indexDef } as never;
-      if (sql.includes('information_schema.columns')) {
-        const wanted = /column_name = \?/.test(sql) ? 'embedding' : 'embedding';
-        return { cnt: (answers.postgresColumns ?? []).includes(wanted) ? 1 : 0 } as never;
-      }
-      if (sql.includes('total_rows')) return answers.counters as never;
-      if (sql.includes('with_vector')) return { with_vector: answers.legacyWithVector ?? 0 } as never;
-      return undefined as never;
-    },
-    allAsync: async (sql: string) => {
-      const group = /SELECT\s+(\w+)\s+AS\s+key/.exec(sql);
-      if (group) return (answers.groups?.[group[1]] ?? []) as never;
-      if (sql.includes('pragma_table_info')) {
-        return (answers.sqliteColumns ?? []).map((name) => ({ name })) as never;
-      }
-      return [] as never;
-    },
-    execAsync: async () => undefined,
-    transactionAsync: async <T>(fn: () => Promise<T>) => fn(),
-  } as unknown as DatabaseAdapter;
-}
+const logger = pino({ level: 'silent' });
 
 describe('SA4E-467 the KB vector stats payload', () => {
   it('counts the distinct models of the SEARCHABLE corpus only', async () => {
@@ -83,6 +39,9 @@ describe('SA4E-467 the KB vector stats payload', () => {
         ],
       },
       legacyWithVector: 2591,
+      // A database without a migration artefact ⇒ the DB-derived fallback.
+      database: 'sa4e_db_uat_stub',
+      quarantined: 581,
     });
     const stats = await buildStats(db) as any;
     expect(stats.engine).toBe('postgresql');
@@ -98,6 +57,12 @@ describe('SA4E-467 the KB vector stats payload', () => {
     expect(stats.legacyPool.knowledgeEntriesWithVector).toBe(2591);
     expect(stats.legacyPool.migrated).toBe(2010);
     expect(stats.legacyPool.skipped).toBe(581);
+    expect(stats.legacyPool.reembedded).toBe(0);
+    // N6: the keys of `skippedByReason` are the REASON codes of the verdict
+    // function — never the `provenance_source` values.
+    expect(Object.keys(stats.legacyPool.skippedByReason).every(
+      (key) => !key.startsWith('legacy_bytea'),
+    )).toBe(true);
   });
 
   it('degrades to the BLOB source on SQLite (no pgvector column)', async () => {
@@ -136,5 +101,44 @@ describe('SA4E-467 the KB vector stats payload', () => {
     expect(artefact.measured).toBe(true);
     expect(artefact.drifted).toBe(839);
     expect(artefact.driftedRate).toBe(0.4174);
+  });
+});
+
+describe('SA4E-467 the health payload exposes the degradation counters (M13)', () => {
+  it('exposes degraded_total, the breaker state and the three skip counters', async () => {
+    const db = stubAdapter('postgresql', {
+      postgresColumns: ['embedding'],
+      pgvectorVersion: '0.8.2',
+      indexDef: 'CREATE INDEX idx_kv_embedding_hnsw USING hnsw (embedding vector_cosine_ops)',
+    });
+    const metrics = new VectorRuntimeMetrics();
+    const breaker = new AnnCircuitBreaker();
+    for (let i = 0; i < 5; i++) breaker.recordFailure();
+    metrics.attachBreaker(breaker);
+    metrics.recordDegraded(3);
+    metrics.recordSkipped('undecodable', 2);
+    metrics.recordSkipped('dimension_mismatch', 7);
+    metrics.recordSkipped('model_mismatch', 5);
+    const health = await buildHealth(db, logger, metrics) as any;
+    expect(health.annAvailable).toBe(true);
+    expect(health.mode).toBe('ann');
+    expect(typeof health.probeLatencyMs).toBe('number');
+    expect(health.degraded_total).toBe(3);
+    expect(health.breaker.state).toBe('open');
+    expect(health.breaker.consecutiveFailures).toBe(5);
+    expect(health.breaker.openedAt).not.toBeNull();
+    expect(health.skipped).toEqual({ undecodable: 2, dimension_mismatch: 7, model_mismatch: 5 });
+  });
+
+  it('exposes the counters even when the ANN path is unavailable', async () => {
+    const db = stubAdapter('sqlite', { sqliteColumns: ['vector'] });
+    const metrics = new VectorRuntimeMetrics();
+    metrics.recordDegraded();
+    const health = await buildHealth(db, logger, metrics) as any;
+    expect(health.annAvailable).toBe(false);
+    expect(health.mode).toBe('exact_scan_fallback');
+    expect(health.degraded_total).toBe(1);
+    expect(health.breaker).toEqual({ state: 'closed', consecutiveFailures: 0, openedAt: null });
+    expect(health.skipped).toEqual({ undecodable: 0, dimension_mismatch: 0, model_mismatch: 0 });
   });
 });

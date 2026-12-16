@@ -13,7 +13,7 @@ Kho tri thức đã chuyển sang tìm kiếm vector gần nhất (ANN) bằng `
 ## 1. KB Vector Store v2 là gì?
 
 - Kho tri thức có ~2.600 mục đã có vector. Bản cũ lưu vector dạng `bytea` và mỗi lần tìm kiếm phải quét hết bảng.
-- Bản mới thêm cột `embedding vector(384)` + chỉ mục HNSW: truy vấn "10 mục gần nhất" trả lời trong **~8 ms** thay vì **~38 ms** (đo trên 14.010 dòng, 200 câu hỏi).
+- Bản mới thêm cột `embedding vector(384)` + chỉ mục HNSW: truy vấn "10 mục gần nhất" trả lời trong **~9 ms** thay vì **~49 ms** (median của 3 lần đo trên 14.010 dòng, 200 câu hỏi ⇒ **5,44×**; bỏ overhead giao dịch ở cả hai vế ⇒ **8,80×**).
 - Mỗi vector còn mang **provenance** (vector gốc từ đâu, cần re-embed hay không) để không bao giờ so sánh vector của hai "không gian" khác nhau.
 - Có **API vận hành** (`/api/v1/kb/vector/stats`, `/api/v1/kb/vector/health`) để theo dõi trạng thái.
 
@@ -130,16 +130,30 @@ npm run kb:vector:benchmark:plan          # chỉ đọc
 # (muốn đo trên corpus 12.000 dòng thật thì dùng :apply — cần 3 điều kiện, và tự dọn dữ liệu seed)
 ```
 
+> ⚠️ **Cổng G-1:** phép đo recall chỉ có nghĩa khi corpus **không còn dòng cũ** (`needs_reindex = true`).
+> Khi corpus còn dòng cũ, lệnh **từ chối chạy** (`KB_VECTOR_BENCH_STALE_CORPUS`, exit ≠ 0, **không ghi gì**).
+> Chỉ khi cần số liệu kỹ thuật tạm thời mới bật `KB_VECTOR_BENCH_INTERIM=1` — artefact khi đó
+> mang `provisional: true`, `interim: true`, `gates.g1: false`, `staleRows` và **không phải** bằng chứng AC-A.4/A.5.
+
 **User Actions:**
 
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
-| 1 | Chạy `npm run kb:vector:benchmark:plan` | `gates.passed: true`, `corpus.corpusRows: 2010` (chỉ corpus thật) |
+| 1 | Chạy `npm run kb:vector:benchmark:plan` | `gates.passed: true`, `corpus.corpusRows: 2010` (chỉ corpus thật) — hoặc exit ≠ 0 với `KB_VECTOR_BENCH_STALE_CORPUS` nếu corpus còn dòng cũ |
 | 2 | Chạy `…:benchmark:apply` | `corpus.seededRows: 12000`, `corpus.corpusRows: 14010`, `queries: 200` |
-| 3 | Đọc `recall.recallAt10` | `0.989` tại `ef_search = 80` (recall thấp nhất của 1 câu: `0.80`) |
-| 4 | Đọc `latency` | ANN p95 `8 ms` vs exact-scan p95 `38 ms` (`p95Ratio: 4.75`) |
+| 3 | Đọc `recall.recallAt10` | median-of-3: `0.992` tại `ef_search = 80…100` (recall thấp nhất của 1 câu: `0.80`; `recall.perQuery` = 200 số thật, không `null`) |
+| 4 | Đọc `latency` | median-of-3: ANN p95 `9 ms` vs exact-scan p95 `49 ms` ⇒ `p95Ratio: 5.44`; bỏ overhead giao dịch ở cả hai vế ⇒ `p95RatioNet: 8.80` |
 | 5 | Đọc `explain.usesIndex` | `true` — kế hoạch `Index Scan using idx_kv_embedding_hnsw` |
 | 6 | Đọc `cleanup` | `deletedVectors: 12000`, `deletedEntries: 12000` — dữ liệu seed đã được dọn |
+| 7 | Đọc `querySets[]` | `QS-A` (synthetic held-out, **chính**) và `QS-B` (real, **chỉ để đối chiếu xếp hạng** — `notMeaningful: true` cho độ trễ) |
+| 8 | Đọc `protocol` | `p1_interleaved` (exact→ANN→exact→ANN), `p2_warmupQueries: 20`, `p3_repetitions: 5`, `p4_verdictMetric: ratio_net`, `p7_exactArmForcesSeqScan`, `p8_confidenceInterval` (bootstrap 10.000 lần) |
+| 9 | Đọc `bootstrap95CI` | Khoảng tin 95 % của tỉ lệ p95 (net) |
+| 10 | Đọc `limits[]` | Tự khai các giới hạn của phép đo (corpus synthetic, QS-B chỉ để đối chiếu, overhead đã trừ ở cả hai vế…) |
+
+> **Vì sao có hai tỉ lệ?** `p95Ratio` là phép đo **thô** (gồm overhead giao dịch `BEGIN`+`SET LOCAL`+`COMMIT`
+> của **cả hai** vế); `p95RatioNet` là cùng phép đo nhưng **trừ overhead đã đo** ở cả hai vế.
+> Chi tiết đầy đủ (median-of-3, bảng trade-off `ef_search`, giới hạn của phép đo synthetic):
+> [`evidence/kb-vector-ac-a4-analysis.md`](evidence/kb-vector-ac-a4-analysis.md).
 
 ### 4.3 Quay lui (rollback) khi cần
 
@@ -149,15 +163,29 @@ $env:KB_VECTOR_BACKUP_VERIFIED='1'
 npm run kb:vector:rollback:apply
 ```
 
+> ⚠️ **Phạm vi xoá:** rollback chỉ xoá **dòng của chính ticket này**
+> (`provenance_source` ∈ `legacy_bytea_converted`, `legacy_bytea_hash_space`, `onnx_reembed`, `benchmark_seed`).
+> Dòng **live** (`live_onnx`) của hệ thống đang chạy **luôn được giữ** — nếu phát hiện dòng live,
+> lệnh **từ chối** (`KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT`, exit ≠ 0, **không ghi gì**).
+> Muốn vẫn quay lui phần của ticket thì đặt `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1`.
+
 **User Actions:**
 
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
-| 1 | Chạy lệnh (sau khi backup) | Exit `0` |
-| 2 | Kiểm tra bảng | `knowledge_vectors` về **0 dòng**, cột về **6** (bỏ `embedding` + 7 cột provenance), chỉ mục HNSW bị gỡ |
-| 3 | Chạy lại `kb:vector:migrate:apply` | Dữ liệu quay lại đúng trạng thái trước rollback (`scanned: 2591`, `migrated: 2010`, `skipped: 581`) |
+| 1 | Chạy lệnh (sau khi backup) | Exit `0` — hoặc exit ≠ 0 kèm `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` nếu còn dòng live |
+| 2 | Kiểm tra bảng | `knowledge_vectors` **mất hết dòng của ticket** (cột về **6**, bỏ `embedding` + 7 cột provenance, chỉ mục HNSW bị gỡ) — **dòng live vẫn còn** |
+| 3 | Đọc artefact `kb-vector-rollback-apply.report.json` | `deletedBySource` (số dòng xoá theo từng nguồn), `preservedLiveRows` (số dòng live được giữ), `refusedBecauseLiveRows` |
+| 4 | Chạy lại `kb:vector:migrate:apply` | Dữ liệu quay lại đúng trạng thái trước rollback (`scanned: 2591`, `migrated: 2010`, `skipped: 581`) |
 
-> ℹ️ Chỉ mục `idx_kv_entry_uidx` **được giữ lại** khi rollback (theo thiết kế) — cột `entry_id` vẫn là duy nhất.
+> ℹ️ Chỉ mục `idx_kv_entry_uidx` **được giữ lại** khi rollback (theo thiết khoạch) — cột `entry_id` vẫn là duy nhất.
+> ℹ️ **Tiêu chí D-2 là "0 dòng CỦA TICKET"**, không phải "0 dòng tổng" — dòng live phải còn.
+
+> 📋 **Khoan drill D-2a (chạy thật trên UAT):** transcript đầy đủ tại
+> [`evidence/kb-vector-rollback-drill-d2a.log`](evidence/kb-vector-rollback-drill-d2a.log)
+> và tóm tắt máy đọc được tại [`evidence/kb-vector-rollback-drill-d2a.json`](evidence/kb-vector-rollback-drill-d2a.json).
+> Drill gồm 3 bước: ① chèn một dòng live giả → rollback ⇒ dòng live **còn**, dòng của ticket **mất**;
+> ② rollback lần 2 ⇒ **từ chối** (exit ≠ 0, không ghi gì); ③ `migrate:apply` ⇒ **2.591 dòng** trở lại.
 
 ---
 
@@ -194,14 +222,15 @@ X-Project-Id: default
     },
     "legacyPool": {
       "knowledgeEntriesWithVector": 2591, "migrated": 2010, "skipped": 581,
-      "skippedByReason": { "legacy_bytea_hash_space": 581 }, "reembedded": 0
+      "skippedByReason": { "hash_backend_signature_not_comparable": 581 }, "reembedded": 0
     },
     "distinctModels": 1,
     "hashRowsInOnnxColumn": 0,
     "legacyTextDrift": {
       "measured": true, "population": 2010, "wholePopulation": true,
       "recipe": "summary_content_4000", "threshold": 0.95,
-      "drifted": 839, "driftedRate": 0.4174, "measuredAt": "2026-12-16T14:37:33.966Z"
+      "drifted": 839, "driftedRate": 0.4174, "measuredAt": "2026-12-16T14:37:33.966Z",
+      "populationSource": "legacy_bytea_converted"
     },
     "measuredAt": "2026-12-16T15:12:10.820Z"
   },
@@ -210,6 +239,11 @@ X-Project-Id: default
 ```
 
 **Ý nghĩa các số quan trọng:** `withEmbedding` = số vector **đã** nằm trong không gian ONNX (được tìm kiếm được) · `staleNeedsReindex` = số vector đang bị cách ly (chưa re-embed) · `distinctModels: 1` = toàn bộ corpus tìm kiếm được chỉ nằm trong **một** không gian vector · `hashRowsInOnnxColumn: 0` = không có vector hash nào lẫn vào cột ONNX.
+
+> ℹ️ **Hai từ vựng khác nhau — đừng đọc lẫn:**
+> `legacyPool.skippedByReason` ghi **lý do bị bỏ qua** (mã của hàm phán quyết: `hash_backend_signature_not_comparable`,
+> `byte_length_or_not_finite`, `l2_norm_out_of_range:<giá trị>`), còn `vectors.byProvenanceSource` ghi **vector đến từ đâu**
+> (`legacy_bytea_converted`, `legacy_bytea_hash_space`, `onnx_reembed`, `benchmark_seed`, `live_onnx`).
 
 ### 5.2 `GET /api/v1/kb/vector/health` — ANN có sẵn sàng không
 
@@ -225,12 +259,25 @@ X-Project-Id: default
 
 ```json
 {
-  "data": { "annAvailable": true, "mode": "ann", "probeLatencyMs": 4, "notes": [] },
+  "data": {
+    "degraded_total": 0,
+    "breaker": { "state": "closed", "consecutiveFailures": 0, "openedAt": null },
+    "skipped": { "undecodable": 0, "dimension_mismatch": 0, "model_mismatch": 0 },
+    "annAvailable": true, "mode": "ann", "probeLatencyMs": 3, "notes": []
+  },
   "error": null
 }
 ```
 
 `mode: "ann"` = đang dùng chỉ mục HNSW. Nếu HNSW không có (ví dụ SQLite), `mode` sẽ là `"exact_scan_fallback"`.
+
+| Trường | Ý nghĩa | Khi nào tăng |
+|---------|----------|-------------|
+| `degraded_total` | Số lần đọc phải **lùi về exact scan** (ANN lỗi / timeout) | ANN không ổn định |
+| `breaker.state` | Trạng thái cầu dao: `closed` (bình thường) · `open` (đang cắt ANN) · `half_open` (đang thử 1 probe) | `open` ⇒ đọc chậm hơn nhưng vẫn đúng |
+| `skipped.undecodable` | Số dòng `bytea` cũ **không giải mã được** (đã log kèm `entry_id`) | Dữ liệu bytea hỏng |
+| `skipped.dimension_mismatch` | Số dòng ANN trả về có **số chiều ≠ 384** | Model/cột lệch |
+| `skipped.model_mismatch` | Số dòng ANN trả về có **model ≠ model đang hoạt động** | Corpus lẫn 2 không gian vector |
 
 ### 5.3 Không có token → bị từ chối
 
@@ -266,6 +313,10 @@ X-Project-Id: default
 | `KB_VECTOR_NO_PGVECTOR` / `KB_VECTOR_PGVECTOR_TOO_OLD` (exit 2) | Thiếu extension hoặc quá cũ | Cài `pgvector ≥ 0.5.0` rồi chạy lại — lệnh đã **không ghi gì** |
 | `KB_VECTOR_MIGRATION_ALREADY_RUNNING` (exit 2) | Có tiến trình khác giữ khoá | Chờ tiến trình kia xong rồi chạy lại |
 | `KB_VECTOR_TARGET_NOT_ALLOWED` / `KB_VECTOR_TARGET_MISMATCH` (exit 2) | Tên DB không nằm trong danh sách cho phép, hoặc DB thật khác DB khai báo | Kiểm tra `KB_VECTOR_TARGET_DB`; server luôn đọc `current_database()` |
+| `KB_VECTOR_MODEL_MISMATCH` (exit 2) | Corpus tìm kiếm được nằm ở **không gian vector khác** với model đang hoạt động | Lệnh **từ chối, không ghi gì**; log in ra model đích vs model của corpus. Re-embed lại corpus bằng model đang hoạt động rồi chạy lại |
+| `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` (exit 2) | Bảng `pending_tasks` chưa có cột `content_hash` | Cần migration **009 của SA4E-468** chạy trước; lệnh từ chối trước khi ghi bất kỳ dòng nào |
+| `KB_VECTOR_BENCH_STALE_CORPUS` (exit 2) | Corpus còn dòng cũ (`needs_reindex = true`) ⇒ cổng G-1 fail | Re-embed hết rồi đo lại; chỉ dùng `KB_VECTOR_BENCH_INTERIM=1` cho số liệu kỹ thuật tạm |
+| `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` (exit 2) | Còn dòng live (`live_onnx`) mà ticket này không sở hữu | Rollback **từ chối, không ghi gì**; đặt `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` để chỉ quay lui phần của ticket |
 | `stats` báo `withEmbedding` không tăng sau `migrate:apply` | 581 dòng hash bị cách ly (đúng thiết kế) | Chạy re-embed ở phase sau (`migrate:apply` + `KB_VECTOR_REQUEUE_STALE=1` rồi `drain:apply`) |
 | `health` báo `mode: "exact_scan_fallback"` | Chưa có chỉ mục HNSW (SQLite hoặc chưa migrate) | Kiểm tra `annIndex.present` trong `stats`; trên PG hãy chạy `migrate:apply` |
 | `legacyTextDrift.measured: false` | Chưa chạy đo drift | `npm run kb:vector:verify:drift` |
@@ -278,7 +329,7 @@ X-Project-Id: default
 ## 7. FAQ
 
 **Hỏi:** Migration có xoá dữ liệu cũ không?
-**Đáp:** Không. Cột `vector` (bytea) cũ được giữ nguyên; bản mới thêm cột `embedding` song song. Rollback cũng chỉ gỡ phần thêm mới (ngoại trừ dòng dữ liệu do chính migration này tạo ra trong `knowledge_vectors`).
+**Đáp:** Không. Cột `vector` (bytea) cũ được giữ nguyên; bản mới thêm cột `embedding` song song. Rollback cũng chỉ gỡ phần thêm mới — và chỉ xoá **dòng của chính ticket này**; dòng live (`live_onnx`) của hệ thống đang chạy được giữ nguyên (lệnh **từ chối** nếu gặp dòng live, trừ khi đặt `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1`).
 
 **Hỏi:** Tại sao 581 mục "bị bỏ qua"?
 **Đáp:** 581 vector đó do backend hash sinh ra (mọi thành phần ≥ 0, chuẩn L2 = 1) — khác không gian vector với ONNX nên **không thể so sánh**. Chúng được đánh dấu `needs_reindex` và sẽ được re-embed bằng ONNX thật ở phase tiếp theo.
@@ -291,6 +342,12 @@ X-Project-Id: default
 
 **Hỏi:** Hai người chạy cùng lúc thì sao?
 **Đáp:** Lệnh ghi lấy khoá tư vấn (`advisory lock`); người thứ hai nhận `KB_VECTOR_MIGRATION_ALREADY_RUNNING` và exit 2 — không ghi gì.
+
+**Hỏ:** Tại sao `benchmark:plan` từ chối chạy khi tôi chỉ muốn xem số liệu?
+**Đáp:** Vì corpus còn dòng cũ thì phép đo recall vô nghĩa (vector của dòng cũ không nằm trong không gian ONNX). Lệnh dừng trước khi ghi bất kỳ dòng nào. Nếu bạn chỉ cần số liệu kỹ thuật tạm, chạy với `KB_VECTOR_BENCH_INTERIM=1` — artefact sẽ được đánh dấu `provisional: true` và in banner **"KHÔNG PHẢI BẰNG CHỨNG AC-A.4/A.5"**.
+
+**Hỏ:** Bao giờ chỉ mục HNSW được dựng lại?
+**Đáp:** Sau khi backfill xong (`columns → backfill → build/REINDEX HNSW → ANALYZE`) — không bao giờ dựng trước khi có dữ liệu. Artefact của lần migrate ghi `annIndex.indexRebuiltAfterBackfill: true` kèm mốc thời gian.
 
 **Hỏi:** Khi nào được chạy trên prod?
 **Đáp:** Khi QA ký sign-off trên artefact UAT **và** có chỉ thị rõ ràng từ SM; khi đó cần thêm `KB_VECTOR_ALLOW_PROD=1` cùng 2 điều kiện còn lại.

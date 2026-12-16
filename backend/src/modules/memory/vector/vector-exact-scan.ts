@@ -1,20 +1,76 @@
 /**
- * The exact-scan strategy of the KB vector read path — SA4E-467 (TDD §9.2).
+ * The row handling of the KB vector read path — SA4E-467 (TDD §7.3 R-5, §9.2).
  *
- * The O(N) cosine scan in RAM. The dimension / model validation happens HERE
- * (not in SQL) so a mismatch is SKIPPED and COUNTED (AC-A.7) instead of
- * being silently filtered away.
+ * The pure logic of the two strategies: the O(N) cosine scan of the exact-scan
+ * fallback and the per-row validation of the ANN result set (defence in
+ * depth). The dimension / model validation happens HERE (not in SQL) so a
+ * mismatch is SKIPPED and COUNTED (AC-A.7) instead of being silently filtered
+ * away.
  */
 
 import type { Logger } from 'pino';
 import { cosineSimilarity, EMBEDDING_DIMENSIONS } from './bytea-to-vector.js';
-import type { ExactCandidate } from './vector-store.js';
+import type { AnnSearchHit, ExactCandidate } from './vector-store-mapper.js';
 import type { VectorSearchHit } from './models.js';
+import type { VectorRuntimeMetrics } from './ann-circuit-breaker.js';
 
 /** The skip counters of one query. */
 export interface SkipCounters {
   dimension: number;
   model: number;
+}
+
+/** The reason vocabulary of the per-row validation (TDD §6.2). */
+export type RowSkipReason = 'dimension_mismatch' | 'model_mismatch';
+
+/** A row that failed the per-row validation (the reason is logged). */
+export interface RowSkip {
+  readonly entryId: number;
+  readonly reason: RowSkipReason;
+  readonly expected: string | number;
+  readonly actual: string | number | null;
+}
+
+/** The outcome of the per-row validation of the ANN result set. */
+export interface AnnValidation {
+  readonly hits: VectorSearchHit[];
+  readonly skips: RowSkip[];
+}
+
+/**
+ * Validate EVERY row the ANN query returned (defence in depth — TDD §7.3 R-5).
+ *
+ * The SQL filter already enforces `dimensions = 384 AND model = ?`; the
+ * application re-checks both fields on EVERY returned row, so a row that
+ * slipped through the filter is skipped and counted, never scored. The
+ * precedence is the one of the exact scan: the model mismatch wins.
+ */
+export function validateAnnRows(
+  rows: readonly AnnSearchHit[],
+  model: string,
+  skipped: SkipCounters,
+): AnnValidation {
+  const hits: VectorSearchHit[] = [];
+  const skips: RowSkip[] = [];
+  for (const row of rows) {
+    if (row.model !== model) {
+      skipped.model += 1;
+      skips.push({
+        entryId: row.entryId, reason: 'model_mismatch', expected: model, actual: row.model,
+      });
+      continue;
+    }
+    if (row.dimensions !== EMBEDDING_DIMENSIONS) {
+      skipped.dimension += 1;
+      skips.push({
+        entryId: row.entryId, reason: 'dimension_mismatch',
+        expected: EMBEDDING_DIMENSIONS, actual: row.dimensions,
+      });
+      continue;
+    }
+    hits.push(row);
+  }
+  return { hits, skips };
 }
 
 /**
@@ -53,6 +109,29 @@ export function logSkipped(logger: Logger, skipped: SkipCounters): void {
     logger.warn(
       { skipped, component: 'KbVectorSearch' },
       'Some vector rows were skipped (dimension / model mismatch)',
+    );
+  }
+}
+
+/**
+ * Log + count every row the per-row validation skipped (never silent).
+ *
+ * The reason and the `entry_id` of the row are part of the log line — an
+ * operator must be able to find the offending row (TDD §6.2).
+ */
+export function logRowSkips(
+  logger: Logger,
+  metrics: VectorRuntimeMetrics,
+  skips: readonly RowSkip[],
+): void {
+  for (const skip of skips) {
+    metrics.recordSkipped(skip.reason);
+    logger.warn(
+      {
+        entry_id: skip.entryId, reason: skip.reason, expected: skip.expected,
+        actual: skip.actual, component: 'KbVectorSearch',
+      },
+      'An ANN row failed the per-row validation — the row is skipped',
     );
   }
 }

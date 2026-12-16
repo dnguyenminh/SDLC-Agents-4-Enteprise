@@ -1,0 +1,11 @@
+=== SA4E-467 BATCH 2 — the PROD state re-verification (READ-ONLY) ===
+captured at: 2026-12-17T02:27:01+07:00
+target: sa4e_db (prod) — NEVER written by SA4E-467
+the probe only runs SELECT statements; the connection is closed right after.=== PROD sa4e_db — READ-ONLY probe ===
+current_database: sa4e_db
+knowledge_vectors columns (6): created_at, dimensions, entry_id, id, model, vector
+knowledge_vectors rows: 0
+indexes: [{"schemaname":"public","indexname":"idx_kv_entry"},{"schemaname":"public","indexname":"knowledge_vectors_pkey"}]
+pgvector: [{"extname":"vector","extversion":"0.8.2"}]
+table exists: true
+

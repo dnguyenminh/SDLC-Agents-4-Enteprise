@@ -7,10 +7,19 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import pino from 'pino';
+import type { Logger } from 'pino';
 import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
 import { KbVectorStore } from '../vector-store.js';
+import { VectorRuntimeMetrics } from '../ann-circuit-breaker.js';
 
 const logger = pino({ level: 'silent' });
+
+/** A logger stub that captures the WARN payloads. */
+function warnSpy(): { logger: Logger; warns: Array<Record<string, any>> } {
+  const warns: Array<Record<string, any>> = [];
+  const logger = { warn: (p: Record<string, any>) => warns.push(p) } as unknown as Logger;
+  return { logger, warns };
+}
 
 /** A captured statement. */
 interface Captured {
@@ -144,5 +153,31 @@ describe('SA4E-467 KbVectorStore.annSearch', () => {
     const store = new KbVectorStore(adapter, logger);
     await expect(store.annSearch('[0.1]', { limit: 10, efSearch: 100, model: 'm' }))
       .rejects.toThrow(/PostgreSQL/);
+  });
+});
+
+describe('SA4E-467 the undecodable bytea is never dropped silently (M7)', () => {
+  it('logs the entry_id + the reason and counts every skipped row', async () => {
+    const corrupt = Buffer.alloc(1536);
+    corrupt.writeFloatLE(Number.NaN, 0);
+    const { adapter } = fakeAdapter('sqlite', [
+      { entry_id: 7, vector: Buffer.alloc(10), model: 'm', dimensions: 384,
+        source: 's', type: 'CONTEXT', summary: 'x' },
+      { entry_id: 8, vector: corrupt, model: 'm', dimensions: 384,
+        source: 's', type: 'CONTEXT', summary: 'x' },
+      { entry_id: 9, vector: Buffer.alloc(1536), model: 'm', dimensions: 384,
+        source: 's', type: 'CONTEXT', summary: 'x' },
+    ]);
+    const { logger: spy, warns } = warnSpy();
+    const metrics = new VectorRuntimeMetrics();
+    const store = new KbVectorStore(adapter, spy, metrics);
+    const candidates = await store.exactCandidates();
+    expect(candidates.map((c) => c.entryId)).toEqual([9]);
+    expect(metrics.snapshot().skipped.undecodable).toBe(2);
+    expect(warns).toHaveLength(2);
+    expect(warns[0].entry_id).toBe(7);
+    expect(warns[0].reason).toBe('unexpected_byte_length');
+    expect(warns[1].entry_id).toBe(8);
+    expect(warns[1].reason).toBe('non_finite_component');
   });
 });

@@ -25,15 +25,24 @@
   },
   "checksumBefore": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "checksumAfter": "sha256:53d49c11f3810d4dc68156a5117c5c6ead20015c46c7ecd5dcd24b7e2bf93504",
-  "durationMs": 5227,
-  "measuredAt": "2026-12-16T14:54:11.695Z",
+  "durationMs": 4597,
+  "measuredAt": "2026-12-16T19:12:12.498Z",
   "engine": {
     "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
     "pgMajor": 16,
     "pgvectorVersion": "0.8.2",
+    "minPgMajor": 12,
+    "minPgvector": "0.5.0",
     "database": "sa4e_db_uat",
     "host": "database.json",
     "endpoint": "database.json:sa4e_db_uat",
     "target": "uat"
+  },
+  "annIndex": {
+    "indexRebuiltAfterBackfill": true,
+    "indexName": "idx_kv_embedding_hnsw",
+    "action": "created",
+    "rebuiltAt": "2026-12-16T19:12:15.882Z",
+    "buildMs": 161
   }
 }

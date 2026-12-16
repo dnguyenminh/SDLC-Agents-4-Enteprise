@@ -13,6 +13,7 @@ import { seedLegacyPopulation } from './pg-fixture-schema.js';
 import { planLegacyMigration, applyMigrationPlan } from '../vector-migration.js';
 import { EMBEDDING_DIMENSIONS } from '../bytea-to-vector.js';
 import { hashBytes, literalOf, onnxBytes } from './vector-fixtures.js';
+import { NO_PG_REASON, requireDependency } from './skip-guard.js';
 
 const logger = pino({ level: 'silent' });
 const MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
@@ -49,8 +50,8 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     fixture = null;
   });
 
-  it('M-1 — migrates a mixed-sign legacy row with the ONNX provenance', async () => {
-    if (!fixture) return;
+  it('M-1 — migrates a mixed-sign legacy row with the ONNX provenance', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
     const id = await insertLegacy(onnxBytes(1));
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
     const row = plan.rows.find((r) => r.entryId === id);
@@ -61,8 +62,8 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(row!.embedding).not.toBeNull();
   });
 
-  it('M-2 — skips a legacy row whose bytea is not 1,536 B', async () => {
-    if (!fixture) return;
+  it('M-2 — skips a legacy row whose bytea is not 1,536 B', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
     const id = await insertLegacy(Buffer.alloc(100));
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
     const row = plan.rows.find((r) => r.entryId === id);
@@ -72,8 +73,8 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(plan.skippedByReason.byte_length_or_not_finite).toBeGreaterThan(0);
   });
 
-  it('M-3 — quarantines a hash-signature row and preserves its bytes', async () => {
-    if (!fixture) return;
+  it('M-3 — quarantines a hash-signature row and preserves its bytes', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
     const bytes = hashBytes(2);
     const id = await insertLegacy(bytes);
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
@@ -82,8 +83,8 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(row!.needsReindex).toBe(true);
     expect(row!.embedding).toBeNull();
     expect(plan.skippedByReason.hash_backend_signature_not_comparable).toBeGreaterThan(0);
-    await applyMigrationPlan(fixture.adapter, [row!]);
-    const stored = await fixture.client.query(
+    await applyMigrationPlan(pg.adapter, [row!]);
+    const stored = await pg.client.query(
       'SELECT vector, embedding FROM knowledge_vectors WHERE entry_id = $1', [id]);
     expect(stored.rows[0].embedding).toBeNull();
     expect(Buffer.compare(stored.rows[0].vector as Buffer, bytes)).toBe(0);
@@ -96,14 +97,14 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(plan.skipped).toBe(0);
   });
 
-  it('M-5 — the bytea round-trip is lossless (the bytea and the pgvector agree byte-for-byte)', async () => {
-    if (!fixture) return;
+  it('M-5 — the bytea round-trip is lossless (the bytea and the pgvector agree byte-for-byte)', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
     const bytes = onnxBytes(3);
     const id = await insertLegacy(bytes);
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
     const row = plan.rows.find((r) => r.entryId === id)!;
-    await applyMigrationPlan(fixture.adapter, [row]);
-    const stored = await fixture.client.query(
+    await applyMigrationPlan(pg.adapter, [row]);
+    const stored = await pg.client.query(
       'SELECT embedding::text AS embedding FROM knowledge_vectors WHERE entry_id = $1', [id]);
     const decoded = stored.rows[0].embedding as string;
     const values = JSON.parse(decoded) as number[];
@@ -113,8 +114,8 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(Buffer.compare(reencoded, bytes)).toBe(0);
   });
 
-  it('M-6 — the report shape: scanned = migrated + skipped + mismatch', async () => {
-    if (!fixture) return;
+  it('M-6 — the report shape: scanned = migrated + skipped + mismatch', async (ctx) => {
+    requireDependency(ctx, fixture, NO_PG_REASON);
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
     expect(plan.scanned).toBe(plan.migrated + plan.skipped + plan.mismatch);
     for (const reason of Object.keys(plan.skippedByReason)) {
@@ -122,19 +123,19 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     }
   });
 
-  it('M-7 — the mixed population: the ONNX group migrates, the hash group is quarantined', async () => {
-    if (!fixture) return;
-    await fixture.client.query('TRUNCATE knowledge_entries, knowledge_vectors');
+  it('M-7 — the mixed population: the ONNX group migrates, the hash group is quarantined', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
+    await pg.client.query('TRUNCATE knowledge_entries, knowledge_vectors');
     // The two MEASURED population profiles (§4.6.1): 2,010 ONNX-shaped +
     // 581 hash-shaped legacy vectors.
-    await seedLegacyPopulation(fixture.client, 2010, 581);
+    await seedLegacyPopulation(pg.client, 2010, 581);
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
     expect(plan.migrated).toBe(2010);
     expect(plan.skipped).toBe(581);
     expect(plan.mismatch).toBe(0);
     expect(plan.skippedByReason.hash_backend_signature_not_comparable).toBe(581);
-    await applyMigrationPlan(fixture.adapter, plan.rows, 500);
-    const counts = await fixture.client.query(
+    await applyMigrationPlan(pg.adapter, plan.rows, 500);
+    const counts = await pg.client.query(
       `SELECT COUNT(*) FILTER (WHERE needs_reindex = TRUE)::int AS stale,
               COUNT(*) FILTER (WHERE backend_kind = 'hash' AND embedding IS NOT NULL)::int AS hash_in_onnx,
               COUNT(*) FILTER (WHERE embedding IS NOT NULL)::int AS searchable,
@@ -146,28 +147,28 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(counts.rows[0].models).toBe(2); // the ONNX model + the hash pseudo model
   }, 600_000);
 
-  it('M-8 — the re-embed UPSERT on a stale row clears the quarantine', async () => {
-    if (!fixture) return;
+  it('M-8 — the re-embed UPSERT on a stale row clears the quarantine', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
     // Independent fixture: a hash-signature row is migrated (quarantined) and
     // then re-embedded with the real ONNX space.
-    await fixture.client.query('TRUNCATE knowledge_entries, knowledge_vectors');
+    await pg.client.query('TRUNCATE knowledge_entries, knowledge_vectors');
     const bytes = hashBytes(777);
     const id = await insertLegacy(bytes);
     const plan = planLegacyMigration(await readLegacyRows(), MODEL);
-    await applyMigrationPlan(fixture.adapter, plan.rows);
-    const quarantined = await fixture.client.query(
+    await applyMigrationPlan(pg.adapter, plan.rows);
+    const quarantined = await pg.client.query(
       'SELECT backend_kind, needs_reindex FROM knowledge_vectors WHERE entry_id = $1', [id]);
     expect(quarantined.rows[0].needs_reindex).toBe(true);
 
     const onnx = onnxBytes(999);
-    await fixture.client.query(
+    await pg.client.query(
       `UPDATE knowledge_vectors
           SET vector = $2, embedding = $3::vector, model = $4, backend_kind = 'onnx',
               needs_reindex = FALSE, provenance_source = 'onnx_reembed',
               provenance_confidence = 'verified_recompute', embedded_at = NOW()
         WHERE entry_id = $1`,
       [id, onnx, literalOf(onnx), MODEL]);
-    const row = await fixture.client.query(
+    const row = await pg.client.query(
       'SELECT backend_kind, needs_reindex, provenance_source, provenance_confidence, embedding, vector FROM knowledge_vectors WHERE entry_id = $1',
       [id]);
     expect(row.rows[0].backend_kind).toBe('onnx');

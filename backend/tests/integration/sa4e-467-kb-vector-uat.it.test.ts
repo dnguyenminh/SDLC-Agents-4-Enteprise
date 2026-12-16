@@ -21,6 +21,7 @@ import pino from 'pino';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pgAdapter } from '../../src/modules/memory/vector/__tests__/pg-fixture.js';
+import { NO_PG_REASON, requireDependency } from '../../src/modules/memory/vector/__tests__/skip-guard.js';
 
 const logger = pino({ level: 'silent' });
 const UAT_DATABASE = 'sa4e_db_uat';
@@ -81,8 +82,8 @@ afterAll(async () => {
 });
 
 describe('SA4E-467 the KB vector API against the live UAT PostgreSQL', () => {
-  it('E-2 — GET /stats answers 200 with the real UAT counters', async () => {
-    if (!client) return;
+  it('E-2 — GET /stats answers 200 with the real UAT counters', async (ctx) => {
+    requireDependency(ctx, client, NO_PG_REASON);
     const res = await app.request('/api/v1/kb/vector/stats', {
       headers: { Authorization: `Bearer ${token}`, 'X-Project-Id': 'default' },
     });
@@ -99,8 +100,8 @@ describe('SA4E-467 the KB vector API against the live UAT PostgreSQL', () => {
     expect(typeof body.data.legacyTextDrift.driftedRate).toBe('number');
   });
 
-  it('E-3 — GET /health reports the ANN path as available on the UAT', async () => {
-    if (!client) return;
+  it('E-3 — GET /health reports the ANN path as available on the UAT', async (ctx) => {
+    requireDependency(ctx, client, NO_PG_REASON);
     const res = await app.request('/api/v1/kb/vector/health', {
       headers: { Authorization: `Bearer ${token}`, 'X-Project-Id': 'default' },
     });
@@ -112,8 +113,8 @@ describe('SA4E-467 the KB vector API against the live UAT PostgreSQL', () => {
     expect(typeof body.data.probeLatencyMs).toBe('number');
   });
 
-  it('captures the real request/response evidence for the User Guide', async () => {
-    if (!client) return;
+  it('captures the real request/response evidence for the User Guide', async (ctx) => {
+    requireDependency(ctx, client, NO_PG_REASON);
     const captured: any = {
       capturedAt: new Date().toISOString(),
       database,

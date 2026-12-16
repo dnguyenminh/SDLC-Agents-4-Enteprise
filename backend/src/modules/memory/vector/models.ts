@@ -14,6 +14,7 @@ export type VectorBackendKind = 'onnx' | 'hash' | 'unknown';
 export type VectorProvenanceSource =
   | 'legacy_bytea_converted'
   | 'legacy_bytea_hash_space'
+  | 'legacy_bytea_unclassified'
   | 'onnx_reembed'
   | 'live_onnx'
   | 'live_hash';

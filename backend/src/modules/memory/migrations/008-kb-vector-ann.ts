@@ -10,30 +10,33 @@
  */
 
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import {
+  MIGRATE_008_ANN_INDEX_STATEMENTS,
+  MIGRATE_008_IVFFLAT_STATEMENTS,
+  MIGRATE_008_STATEMENTS,
+} from './008-kb-vector-ann-ddl.js';
+import {
+  compareSemver,
+  exec,
+  KbVectorMigrationError,
+  MIN_PG_MAJOR,
+  MIN_PGVECTOR,
+  parsePgMajor,
+  PGVECTOR_ERRORS,
+  readExtensionVersion,
+} from './008-kb-vector-ann-guard.js';
 
-/** The minimum PostgreSQL major version this migration depends on (TDD §4.3). */
-export const MIN_PG_MAJOR = 12;
-
-/** The minimum pgvector version (the `vector(N)` type + HNSW). */
-export const MIN_PGVECTOR = '0.5.0';
-
-/** The pgvector SQLSTATE codes meaning "already exists / nothing to do". */
-export const IDEMPOTENT_SQLSTATES = new Set(['42P07', '42710', '42701', '42P01']);
-
-/** The machine-readable abort codes (TDD §4.8.2.1). */
-export const PGVECTOR_ERRORS = {
-  NO_PGVECTOR: 'KB_VECTOR_NO_PGVECTOR',
-  PGVECTOR_TOO_OLD: 'KB_VECTOR_PGVECTOR_TOO_OLD',
-  UNSUPPORTED_PG_VERSION: 'KB_VECTOR_UNSUPPORTED_PG_VERSION',
-} as const;
-
-/** A migration abort carrying a machine-readable code (TDD §5.5). */
-export class KbVectorMigrationError extends Error {
-  constructor(readonly code: string, message: string, readonly measured: Record<string, unknown> = {}) {
-    super(message);
-    this.name = 'KbVectorMigrationError';
-  }
-}
+export {
+  compareSemver,
+  exec,
+  IDEMPOTENT_SQLSTATES,
+  KbVectorMigrationError,
+  MIN_PG_MAJOR,
+  MIN_PGVECTOR,
+  parsePgMajor,
+  PGVECTOR_ERRORS,
+  readExtensionVersion,
+} from './008-kb-vector-ann-guard.js';
 
 /** The measured engine metadata of one migration run (TDD §4.8.2.1). */
 export interface PgVectorMigrationInfo {
@@ -54,53 +57,31 @@ export interface Migrate008Options {
   readonly createExtensionIfMissing?: boolean;
   /** Run the ivfflat fallback index (only when HNSW is unavailable). */
   readonly useIvfflatFallback?: boolean;
+  /**
+   * Build the ANN index in the SAME run (M12).
+   *
+   * The startup ensure passes `false`: the index must be built AFTER the
+   * backfill and the re-embed, never on an empty table (TDD §4.3 N6).
+   */
+  readonly buildAnnIndex?: boolean;
 }
 
 /** Compare two `major.minor.patch` strings; returns <0, 0, >0. */
-export function compareSemver(a: string, b: string): number {
-  const pa = String(a).split('.').map(Number);
-  const pb = String(b).split('.').map(Number);
-  for (let i = 0; i < 3; i += 1) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d !== 0) return d;
-  }
-  return 0;
-}
-
-/** The pg major version of a `SELECT version()` result. */
-export function parsePgMajor(versionText: string): number {
-  const match = /PostgreSQL\s+(\d+)/i.exec(versionText);
-  return match ? Number(match[1]) : 0;
-}
-
-/** The DDL statements of the migration, in execution order (TDD §4.3). */
-export const MIGRATE_008_STATEMENTS: readonly string[] = [
-  `ALTER TABLE knowledge_vectors
-     ADD COLUMN IF NOT EXISTS embedding vector(384)`,
-  `ALTER TABLE knowledge_vectors
-     ADD COLUMN IF NOT EXISTS content_hash          TEXT NOT NULL DEFAULT '',
-     ADD COLUMN IF NOT EXISTS source                TEXT,
-     ADD COLUMN IF NOT EXISTS backend_kind          TEXT NOT NULL DEFAULT 'onnx',
-     ADD COLUMN IF NOT EXISTS needs_reindex         BOOLEAN NOT NULL DEFAULT FALSE,
-     ADD COLUMN IF NOT EXISTS provenance_source     TEXT,
-     ADD COLUMN IF NOT EXISTS provenance_confidence TEXT,
-     ADD COLUMN IF NOT EXISTS embedded_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS idx_kv_entry_uidx ON knowledge_vectors(entry_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_kv_embedding_hnsw
-     ON knowledge_vectors USING hnsw (embedding vector_cosine_ops)
-     WITH (m = 16, ef_construction = 64)`,
-  `CREATE INDEX IF NOT EXISTS idx_kv_needs_reindex ON knowledge_vectors(needs_reindex)
-     WHERE needs_reindex`,
-  `CREATE INDEX IF NOT EXISTS idx_kv_model ON knowledge_vectors(model)`,
-];
-
-/** The ivfflat fallback statements (TDD §4.3). */
-export const MIGRATE_008_IVFFLAT_STATEMENTS: readonly string[] = [
-  `CREATE INDEX IF NOT EXISTS idx_kv_embedding_ivfflat
-     ON knowledge_vectors USING ivfflat (embedding vector_cosine_ops)
-     WITH (lists = 100)`,
-  `ANALYZE knowledge_vectors`,
-];
+/**
+ * The DDL statements of the migration, in execution order (TDD §4.3).
+ *
+ * M12 (TDD §4.3 N6): the HNSW index is **NOT** part of this list. The index
+ * must be built (or REINDEXed) AFTER the backfill and the re-embed — an
+ * index created on an empty table and filled row-by-row holds a weaker graph
+ * ⇒ the published recall would be pessimistic (see
+ * `MIGRATE_008_ANN_INDEX_STATEMENTS`).
+ */
+export {
+  HNSW_INDEX_NAME,
+  MIGRATE_008_ANN_INDEX_STATEMENTS,
+  MIGRATE_008_IVFFLAT_STATEMENTS,
+  MIGRATE_008_STATEMENTS,
+} from './008-kb-vector-ann-ddl.js';
 
 /**
  * Run the 008 migration.
@@ -162,36 +143,39 @@ export async function migrate008KbVectorAnn(
     await exec(adapter, sql);
     statements.push(sql.trim().split('\n')[0]);
   }
-  if (options.useIvfflatFallback) {
-    for (const sql of MIGRATE_008_IVFFLAT_STATEMENTS) {
-      await exec(adapter, sql);
-      statements.push(sql.trim().split('\n')[0]);
-    }
+  // M12: the ANN index is built AFTER the backfill and the re-embed
+  // (`buildKbVectorAnnIndex`). The startup ensure therefore only guarantees
+  // the columns and the operational indexes — it never creates the index on
+  // an empty table.
+  if (options.buildAnnIndex !== false) {
+    statements.push(...(await buildKbVectorAnnIndex(adapter, {
+      useIvfflatFallback: options.useIvfflatFallback,
+    })));
   }
-  await exec(adapter, 'ANALYZE knowledge_vectors');
-  statements.push('ANALYZE knowledge_vectors');
 
   return { pgVersion, pgMajor, pgvectorVersion: extVersion, database, statements };
 }
 
-/** Read the installed pgvector version (empty string when absent). */
-export async function readExtensionVersion(adapter: DatabaseAdapter): Promise<string> {
-  const row = await adapter.getAsync<{ extversion: string }>(
-    "SELECT extversion FROM pg_extension WHERE extname = 'vector'",
-  );
-  return row?.extversion ?? '';
-}
-
 /**
- * Execute a DDL statement; the "already exists" SQLSTATEs are ignored, every
- * other error is re-thrown so the caller sees the real failure (TDD §5.5).
+ * M12 — build (or rebuild) the ANN index AFTER the backfill.
+ *
+ * The index is created when it does not exist and REINDEXed when the startup
+ * ensure already created it. `ANALYZE` closes the sequence.
  */
-export async function exec(adapter: DatabaseAdapter, sql: string): Promise<void> {
-  try {
-    await adapter.runAsync(sql, []);
-  } catch (err) {
-    const code = (err as { code?: string }).code;
-    if (code && IDEMPOTENT_SQLSTATES.has(code)) return;
-    throw err;
+export async function buildKbVectorAnnIndex(
+  adapter: DatabaseAdapter,
+  options: { useIvfflatFallback?: boolean } = {},
+): Promise<string[]> {
+  const executed: string[] = [];
+  for (const sql of MIGRATE_008_ANN_INDEX_STATEMENTS) {
+    await exec(adapter, sql);
+    executed.push(sql.trim().split('\n')[0]);
   }
+  if (options.useIvfflatFallback) {
+    for (const sql of MIGRATE_008_IVFFLAT_STATEMENTS) {
+      await exec(adapter, sql);
+      executed.push(sql.trim().split('\n')[0]);
+    }
+  }
+  return executed;
 }

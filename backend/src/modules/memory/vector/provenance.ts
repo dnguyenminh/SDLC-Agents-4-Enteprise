@@ -12,7 +12,12 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { DecodedVector, ProvenanceVerdict, VectorBackendKind } from './models.js';
+import type {
+  DecodedVector,
+  ProvenanceVerdict,
+  VectorBackendKind,
+  VectorProvenanceSource,
+} from './models.js';
 
 /** The active ONNX model id (TDD §4.6.3). */
 export const DEFAULT_ACTIVE_MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
@@ -26,6 +31,29 @@ export const EMBEDDING_TEXT_LIMIT = 4000;
 /**
  * Recipe A — the current production embedding recipe:
  * `` `${summary} ${content}`.slice(0, 4000) `` (`crud-ingest.ts:87`).
+ *
+ * KNOWN DIVERGENCE (reported to the SA — the fix belongs to the ingest path,
+ * NOT to this ticket):
+ *
+ *   - `crud-ingest.ts:87` builds the embedding text from the IN-MEMORY
+ *     `f.summary` / `f.content`;
+ *   - `crud-ingest-file.ts:111` builds it from the IN-MEMORY `summary`
+ *     (the first line of the first section, trimmed and truncated to 120
+ *     chars) and `cleanText` (the file content with the NUL bytes removed);
+ *   - THIS function rebuilds the text from the STORED ROW
+ *     (`knowledge_entries.summary` + `knowledge_entries.content`).
+ *
+ * The three texts are equal ONLY while the stored row still holds exactly the
+ * values of the insert. They diverge as soon as the row is rewritten (a
+ * re-ingest, the enrichment pass, a manual edit) or when the summary/content
+ * are normalised by the engine ⇒ the `content_hash` of the stored row and the
+ * `content_hash` of the queued task describe two different texts.
+ *
+ * Consequence for the re-embed detection (TDD §4.6.5): the hash comparison
+ * can report "the text changed" for a row whose text did NOT change (and the
+ * opposite). The SA4E-467 scripts therefore treat the hash as a RE-INDEX KEY
+ * (never as a provenance proof) — the decision is escalated to the SA to
+ * align the ingest recipe with the stored-row recipe.
  */
 export function buildEmbeddingText(
   summary: string | null | undefined,
@@ -65,14 +93,31 @@ export function classifyLegacyVector(
 /**
  * The identity a SKIPPED row carries (TDD §4.6.2 "skip does not mean not
  * written"): the hash reason ⇒ the pseudo space, any other reason ⇒ unknown.
+ *
+ * The `provenanceSource` separates the two skip families: a row that was
+ * classified into the hash pseudo-space is `legacy_bytea_hash_space`, a row
+ * whose bytea could not be classified at all (undecodable / out-of-range
+ * norm) is `legacy_bytea_unclassified` — it was NOT converted, so it must
+ * never claim `legacy_bytea_converted`.
  */
 export function skipRowIdentity(reason: string): {
   backendKind: VectorBackendKind;
   model: string | null;
   needsReindex: boolean;
+  provenanceSource: VectorProvenanceSource;
 } {
   if (reason === 'hash_backend_signature_not_comparable') {
-    return { backendKind: 'hash', model: HASH_BACKEND_MODEL, needsReindex: true };
+    return {
+      backendKind: 'hash',
+      model: HASH_BACKEND_MODEL,
+      needsReindex: true,
+      provenanceSource: 'legacy_bytea_hash_space',
+    };
   }
-  return { backendKind: 'unknown', model: null, needsReindex: true };
+  return {
+    backendKind: 'unknown',
+    model: null,
+    needsReindex: true,
+    provenanceSource: 'legacy_bytea_unclassified',
+  };
 }
