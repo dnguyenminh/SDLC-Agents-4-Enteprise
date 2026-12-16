@@ -1482,3 +1482,38 @@ Session DEV 467 **cũ** (`ses_d81a2be14ffeP1yAgAtQDuGyYP` — batch 1+2, đã co
 34. **Pilot nhỏ trên project ĐÚNG là công cụ tìm lỗi tốt nhất**: 49 dòng trên 1 project *"sạch"* đã lộ ra **4 lỗi** mà unit test không bắt được — vì lỗi nằm ở **tương tác giữa script, dữ liệu có sẵn, và quy tắc đã chốt** (`allowContextOverflow` hard-code, duplicate-live, `completed_at`, `content_hash` rỗng).
 35. **"Agent dừng đúng và báo lại" là hành vi cần được khen, không phải lỗi**: DevOps phát hiện pilot không thể biểu đạt transient-only trên `3e268111b055` ⇒ **dừng, không tự sửa script của agent khác, không tự suy diễn** ⇒ đúng vai SM/operator. Nếu nó "làm cho xong" thì ta sẽ re-queue 457 task `context_overflow` bằng estimator cũ.
 36. **Một feature "đã có" có thể là feature chưa từng hoạt động**: partial unique index dedupe được tạo đúng, nhưng vì `content_hash` mặc định `''` nên **không dòng nào** được index bảo vệ ⇒ "có index" ≠ "có dedupe". ⇒ phải kiểm chứng bằng **dữ liệu thật** (bao nhiêu dòng thực sự nằm trong vùng index), không bằng `pg_indexes`.
+
+---
+
+## 2026-12-17 06:05 — 🔍 **SM tìm ra NGUYÊN NHÂN GỐC R6 (worker idle trên UAT)**: *không có consumer nào trỏ tới UAT* ⇒ **không phải bug**, không sửa policy worker
+
+### 1. Vì sao SM điều tra thay DEV 468
+
+DevOps báo "worker idle trên UAT" (project `22b039993db3`: 8.959 PENDING, 49 gate mở, PROCESSING=0, COMPLETED đứng yên). Nếu kết luận sai ⇒ DEV sẽ sửa policy worker / claim query / TDD ⇒ **thay đổi hành vi sản phẩm không cần thiết** (vi phạm "no-workaround" và "root-cause-only"). ⇒ SM tự điều tra **read-only** (không chồng file với agent đang chạy).
+
+### 2. Bằng chứng SM đo (4 bước)
+
+| # | Kiểm tra | Kết quả | Suy ra |
+|---|---|---|---|
+| **1** | Worker có bị disable không? | `backend/src/modules/memory/memory-services-wiring.ts:50-51` → `new TaskWorker(memAdapter!, …)` + `worker.start()` — **không điều kiện** | ⇒ worker **có** chạy |
+| **2** | Claim query có tôn trọng `next_attempt_at` không? | `PendingTaskRepositoryClaims.ts:86-108` → `claimBatch()` có `AND ${await this.backoffGate()}`; `backoffGate()` = **feature-detect** `hasColumn('next_attempt_at')` ⇒ `'1 = 1'` nếu chưa có cột, ngược lại lọc `(next_attempt_at IS NULL OR next_attempt_at <= now())` | ⇒ claim **đã** đúng; **không** sửa claim query |
+| **3** | Instance duy nhất đang chạy trỏ DB nào? | `backend/.code-intel/database.json`: `activeEngine = "postgresql"`, `engines.postgresql.database = "sa4e_db"` ⇒ **PROD**. PID 41092: `node --require …tsx/preflight.cjs --import …tsx/loader.mjs src/index.ts --port 48721` ⇒ dùng đúng `database.json` | ⇒ worker của instance này poll **`sa4e_db` (PROD)** |
+| **4** | Có instance nào poll `sa4e_db_uat` không? | **KHÔNG** — chỉ 1 backend process listen 48721 (PID 41092) | ⇒ **UAT không có consumer** |
+
+### 3. 🔵 Kết luận + quyết định
+
+- **R6 = hành vi ĐÚNG, KHÔNG phải bug.** "Worker idle trên UAT" chính là điều kiện **"UAT là DB riêng, không có instance nào chạy trên nó"**. Bằng chứng loại trừ được 2 giả thuyết còn lại (worker bị tắt / claim query sai).
+- ⛔ **KHÔNG** sửa policy worker · ⛔ **KHÔNG** sửa claim query · ⛔ **KHÔNG** TDD amendment cho R6.
+- **Đã forward bằng chứng cho DEV 468** (`ses_d7f9a98`) để session đó chỉ **xác nhận** thay vì đề xuất sửa.
+- ⛔ **KHÔNG** sửa `backend/.code-intel/database.json` — đó là **prod config** của instance đang chạy (sửa ⇒ đổi target của instance sống ⇒ nguy hiểm).
+
+### 4. 🔵 Hệ quả cho kế hoạch T+2/T+3 (SM chốt)
+
+Cơ chế trỏ backend sang DB khác đã có sẵn trong code: `backend/src/database/config/seedEngineFromEnv.ts:29-43` — `DATABASE_URL_FILE` (ưu tiên) → `DATABASE_URL` (fallback) + `DATABASE_ADAPTER` (tên adapter), seed `database.json` **idempotent**.
+
+⇒ Để worker xử lý queue UAT cần **1 instance riêng** trỏ `sa4e_db_uat` **và** build có estimator `/3`. ⛔ **KHÔNG** dùng instance hiện tại (trỏ prod) cho UAT — sẽ biến UAT thành prod. ⇒ **SM sẽ hỏi user** trước khi khởi chạy instance riêng (nó sẽ gọi LLM thật, và cần backend **restart** với build mới ⇒ cùng quyết định "hoãn restart" đã chốt).
+
+### 5. Bài học
+
+37. **"Worker idle" trên DB riêng là hằng số kiến trúc, không phải triệu chứng**: chỉ cần so **instance nào đang chạy** với **DB nào nó trỏ tới** (`database.json` `activeEngine` + `engines.*.database` + command line của process) là đủ để loại trừ toàn bộ giả thuyết "worker bị tắt / query sai".
+38. **Cùng một tận hiểm với `dist/`**: bài học 29 (đo cả "code đã build" lẫn "process đang chạy") mở rộng thành **"đo cả *consumer nào* đang chạy và nó *phục vụ DB nào*"** — trước khi kết luận một queue "bị kẹt".

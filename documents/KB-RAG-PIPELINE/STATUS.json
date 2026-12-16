@@ -467,6 +467,13 @@
       "kbNote": "DevOps lesson 658992 (source SA4E-459/devops-compose-option-a-pilot-requeue)",
       "prodUnchanged": "PASS — prod sa4e_db: knowledge_vectors 0 dòng / 6 cột legacy / 0 HNSW · pending_tasks 17 cột legacy · FAILED 15.372 · dead_lettered_at NOT NULL = 0 · chưa có cột backlog"
     },
+    "r6_rootCause_0605": {
+      "status": "🔍 SM ĐÃ TÌM RA NGUYÊN NHÂN GỐC — R6 KHÔNG PHẢI BUG: không có consumer nào trỏ tới UAT",
+      "evidence": "(1) TaskWorker.start() KHÔNG điều kiện — memory-services-wiring.ts:50-51 ⇒ worker CÓ chạy. (2) claimBatch() ĐÃ có backoff gate feature-detect — PendingTaskRepositoryClaims.ts:86-108 ⇒ claim ĐÚNG, không sửa. (3) backend/.code-intel/database.json: activeEngine=postgresql, engines.postgresql.database=sa4e_db ⇒ PROD; PID 41092 cmdline = node --require tsx/preflight.cjs --import tsx/loader.mjs src/index.ts --port 48721 ⇒ dùng đúng database.json ⇒ poll PROD. (4) Chỉ 1 backend process listen 48721 ⇒ KHÔNG có instance nào poll sa4e_db_uat.",
+      "smDecision": "R6 = hành vi ĐÚNG (UAT là DB riêng, không có instance nào chạy trên nó) ⇒ KHÔNG sửa policy worker, KHÔNG sửa claim query, KHÔNG TDD amendment. ĐÃ forward bằng chứng cho DEV 468 (ses_d7f9a98) để chỉ XÁC NHẬN. ⛔ KHÔNG sửa backend/.code-intel/database.json (prod config của instance sống).",
+      "planImplication": "Để worker xử lý queue UAT cần 1 INSTANCE RIÊNG trỏ sa4e_db_uat + build có estimator /3. Cơ chế có sẵn: seedEngineFromEnv.ts:29-43 (DATABASE_URL_FILE > DATABASE_URL + DATABASE_ADAPTER, seed idempotent). ⛔ KHÔNG dùng instance hiện tại (trỏ prod) cho UAT. SM sẽ HỎI USER trước khi khởi chạy instance riêng (nó gọi LLM thật + cần restart backend với build mới ⇒ cùng quyết định hoãn restart đã chốt).",
+      "kbNote": "Chưa ingest — sẽ ingest cùng lesson sau khi DEV 468 commit fix batch (tránh lesson trùng)"
+    },
     "runtimeEstimatorMismatch_0455": {
       "status": "🔴 PHÁT HIỆN CHẶN RE-QUEUE — backend đang chạy vẫn dùng estimator CŨ `/4`",
       "evidence": "Process listen 48721 = PID 41092, node, start = 16/12/2026 02:12:10 (TRƯỚC khi build estimator mới) · backend/dist/engine/enrichment/token-estimator.js CÓ (mtime 17/12 03:58:28) với CONSERVATIVE_CHARS_PER_TOKEN=3.0 + TOKEN_ESTIMATOR_VERSION='sa4e-468/3.0/0.85' · backend/dist/engine/context/token-budget-manager.js CHARS_PER_TOKEN=3 ⇒ CODE MỚI ĐÃ BUILD nhưng PROCESS CHƯA NẠP ⇒ worker sẽ FAIL LẠI mọi task context_overflow",
