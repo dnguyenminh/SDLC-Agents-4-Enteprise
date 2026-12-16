@@ -1,16 +1,10 @@
 /**
  * SA4E-445 — the worker WORK LOOP: an auto-spawned sub-agent behaves like a
  * NORMAL agent (keep using tools until the task is done) instead of reporting
- * after one tool call. Small 16K models stop early for three reasons, each
- * needing a different continuation: intent-only stop, batch checkpoint
- * (TOOL_BUDGET 25 / TOKEN_HEADROOM 70% → CONTINUE with a fresh batch), and a
- * premature "final report" after 1–2 tool calls.
- *
- * The loop continues until the worker did real work (MIN_WORKER_TOOL_CALLS) and
- * stops on its own, or hits a hard stop (abort / circuit breaker). SA4E-445
- * v2.7: NO round cap — a worker works until done; only auto-spawned workers run
- * it. Fix #9: the time / file / finding budgets are enforced HERE (host-side):
- * a budget stop runs the SYNTHESIS turn; the finding budget condenses (fail-safe).
+ * after one tool call. Continuations: intent-only stop, batch checkpoint
+ * (TOOL_BUDGET / TOKEN_HEADROOM), a premature "final report", and — dot 8.5 —
+ * a REAL `session.compact()` cycle that SHRINKS the context and CONTINUES.
+ * Budgets (time/file/finding) are enforced HERE host-side (fail-safe).
  */
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import { logger } from '../../logger.js';
@@ -19,13 +13,17 @@ import { budgetStop } from './worker-work-loop-budget.js';
 import {
   MAX_CHECKPOINT_CONTINUES,
   MIN_WORKER_TOOL_CALLS,
+  THINKING_CAP_CONTINUE_PROMPT,
+  canContinueAfterThinkingCap,
   continuationPromptFor,
   shouldContinueWork,
 } from './worker-work-loop-policy.js';
+import { compactAndResume } from './worker-compaction-resume.js';
 import {
   applyTurn, continuationOptions, initialState, reportContext, stopped,
 } from './worker-work-loop-state.js';
 import { createThinkingAccumulator, captureThinking, exploreThinkingSink } from './worker-thinking-fallback.js';
+import { toolEventWithStepReset } from './worker-thinking-step-reset.js';
 import { hasRawToolCallXml } from './worker-raw-tool-call.js';
 import { maybeCompactForHeadroom, publishTripCompaction } from './worker-context-compaction.js';
 import { runSynthesisTurn } from './worker-synthesis-turn.js';
@@ -46,10 +44,48 @@ import type {
  */
 function exploreThinking(
   host: PeerSessionTurnExecutor, onThinking?: (t: string) => void, sessionCtx?: WorkerLoopSessionContext,
-): ((t: string) => void) | undefined {
-  return exploreThinkingSink(
+  onToolEvent?: (e: ToolLiveEvent) => void,
+): { sink: ((t: string) => void) | undefined; toolEvents?: (e: ToolLiveEvent) => void } {
+  const sink = exploreThinkingSink(
     () => host.abort?.(), onThinking, sessionCtx?.nCtx, sessionCtx?.maxOutputTokens, sessionCtx?.isVerifier,
   ) ?? onThinking;
+  const toolEvents = toolEventWithStepReset(sink as never, onToolEvent);
+  return { sink, toolEvents };
+}
+
+/** The budget gate of ONE continuation turn (true = blocked). */
+function continuationBlocked(
+  state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
+): boolean {
+  if (stopped(sessionCtx)) return true;
+  if (state.result.stopReason === 'batch-budget-reached' && ++state.checkpoints > MAX_CHECKPOINT_CONTINUES) return true;
+  const stop = budgetStop(state.startedAt, state.result, sessionCtx);
+  if (stop) { state.budgetStop = stop; return true; }
+  return !shouldContinueWork(state.result, state.totalTools);
+}
+
+/** The dot 8.5 recovery arms (Nhánh A: compact; Nhánh B: one thinking-cap continue). */
+async function armDot85Recovery(
+  host: PeerSessionTurnExecutor, state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
+): Promise<boolean> {
+  if (await compactAndResume(host, state, sessionCtx)) return true;
+  if (canContinueAfterThinkingCap(state, sessionCtx)) {
+    state.thinkingCapContinues = (state.thinkingCapContinues ?? 0) + 1;
+    state.continuePrompt = THINKING_CAP_CONTINUE_PROMPT;
+  }
+  return false;
+}
+
+/** The prompt of ONE continuation turn (the dot 8.5 override wins). */
+async function continuationPromptOf(
+  state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext, onToolEvent?: (e: ToolLiveEvent) => void,
+): Promise<string> {
+  if (state.continuePrompt) {
+    const p = state.continuePrompt;
+    state.continuePrompt = undefined;
+    return p;
+  }
+  return await maybeCompactForHeadroom(state, continuationPromptFor(state.result), sessionCtx, onToolEvent);
 }
 
 /** Run the continuation turns until the worker stops, a hard stop happens or a budget is hit. */
@@ -58,22 +94,19 @@ async function continueWorkerWork(
   onToolEvent?: (e: ToolLiveEvent) => void, onThinking?: (text: string) => void,
   sessionCtx?: WorkerLoopSessionContext, resetThinking?: () => void,
 ): Promise<void> {
-  while (shouldContinueWork(state.result, state.totalTools)) {
-    if (stopped(sessionCtx)) break;
-    if (state.result.stopReason === 'batch-budget-reached' && ++state.checkpoints > MAX_CHECKPOINT_CONTINUES) break;
-    const stop = budgetStop(state.startedAt, state.result, sessionCtx);
-    if (stop) { state.budgetStop = stop; break; }
+  const exploration = exploreThinking(host, onThinking, sessionCtx, onToolEvent);
+  while (true) {
+    await armDot85Recovery(host, state, sessionCtx);
+    if (continuationBlocked(state, sessionCtx)) break;
     // SA4E-445 JJ12: resetTurn between turns — thinking of turn N+1 must never
     // be concatenated onto the tail of turn N's thinking.
     resetThinking?.();
-    const prompt = await maybeCompactForHeadroom(state, continuationPromptFor(state.result), sessionCtx, onToolEvent);
+    const prompt = await continuationPromptOf(state, sessionCtx, onToolEvent);
     const next = await host.promptTurn(
-      prompt, continuationOptions(opts, state), onToolEvent, exploreThinking(host, onThinking, sessionCtx),
+      prompt, continuationOptions(opts, state), exploration.toolEvents ?? onToolEvent, exploration.sink,
     );
     const alive = applyTurn(state, next);
-    // SA4E-445 FIX (UAT 2026-11-30): the compaction block is published the
-    // moment the trip is OBSERVED — NOT at the next prompt build. A trip in
-    // the LAST turn has no next prompt, so the checkpoint had no block.
+    // SA4E-445: the compaction block publishes the moment the trip is OBSERVED.
     await publishTripCompaction(state, sessionCtx, onToolEvent, true);
     if (!alive) break;
     reportContext(state, sessionCtx);
@@ -81,17 +114,9 @@ async function continueWorkerWork(
 }
 
 /**
- * True when the worker stopped without a report — the synthesis turn must run.
- *
- * SA4E-445 Vòng 6.1 (A2): an ABORTED worker MUST synthesize — the turn was
- * cut mid-flight, so its text is a narration, never a report. Without this
- * rule the worker died silently and the coordinator got the pre-tool
- * scratchpad (live run `preuat-qwen16k-r6`: 2/6 aborted workers never
- * reached the forced report turn).
- *
- * SA4E-445 PHẦN 9 (CC3): a reply made of RAW TOOL-CALL XML is not a report —
- * the model had no schema to call and wrote the call as text (UAT
- * 2026-11-30, tab `4072cc67`).
+ * True when the worker stopped without a report — the synthesis turn must run
+ * (an ABORTED worker MUST synthesize: the cut text is narration, not a report;
+ * a RAW TOOL-CALL XML reply is not a report either — PHẦN 9 CC3).
  */
 function needsSynthesis(state: WorkerLoopState): boolean {
   // fix #9: a budget stop ALWAYS ends with a synthesis turn — the worker must
@@ -126,12 +151,8 @@ async function maybeSynthesize(
 }
 
 /**
- * SA4E-445 A2: the continuation + synthesis phases.
- *
- * A worker that was CUT (watchdog / abort) in iteration 2+ or during the
- * synthesis turn must NOT lose everything it already verified: the error is
- * swallowed ONLY when a partial report exists. A worker that never produced
- * anything still fails.
+ * SA4E-445 A2: the continuation + synthesis phases (the error is swallowed
+ * ONLY when a partial report exists — a worker with nothing still fails).
  */
 async function runLoopPhases(
   host: PeerSessionTurnExecutor, state: WorkerLoopState, opts: { turnOrigin: 'peer' },
@@ -140,9 +161,7 @@ async function runLoopPhases(
 ): Promise<void> {
   try {
     await continueWorkerWork(host, state, opts, onToolEvent, onThinking, sessionCtx, resetThinking);
-    // JJ12 AC#2: the synthesis + forced turns reset the accumulator too — the
-    // forced turn must not glue onto the synthesis turn's tail (the L25+L27
-    // seam of `58954f4f`).
+    // JJ12 AC#2: the synthesis + forced turns reset the accumulator too.
     await maybeSynthesize(host, state, opts, onToolEvent, onThinking, sessionCtx, resetThinking);
   } catch (err) {
     if (!hasPartialResult(state)) throw err;

@@ -25,6 +25,27 @@ import {
 } from './compaction-summary-headers.js';
 import { emptySections, type CompactionSections } from './compaction-sections.js';
 
+/**
+ * SA4E-454 dot 8.5 Muc 2 — TRUE for the model's ECHOED template line: a bullet
+ * that is NOTHING but a parenthesised instruction FROM THE FRAME (live
+ * `dfbfb54d`: the digest block shipped `- (what the user ultimately wants)`
+ * as "content"). Only the KNOWN template openers count — a parenthesised
+ * note with REAL content (e.g. `(the cast is unsafe at line 12)`) survives,
+ * and `"(none)"` is the only honest template value kept.
+ */
+const PLACEHOLDER_OPENERS = [
+  'what the user', 'concrete next', 'work already', 'work in flight', 'blockers /',
+  'constraints the user', 'choices made', 'file paths referenced', 'critical facts',
+];
+
+export function isPlaceholderBullet(line: string): boolean {
+  const t = (line ?? '').trim().replace(/^[-*•]\s*|^\d+[.)]\s*/, '');
+  if (!/^\([^)]+\)$/.test(t)) return false;
+  const lower = t.toLowerCase();
+  if (lower === '(none)') return false;
+  return PLACEHOLDER_OPENERS.some((op) => lower.startsWith(`(${op}`));
+}
+
 /** Split a reply into its bullet lines (the model may use `-`, `*` or a number). */
 function bulletLines(raw: string): string[] {
   const out: string[] = [];
@@ -35,7 +56,7 @@ function bulletLines(raw: string): string[] {
     if (m) { out.push(m[1].trim()); continue; }
     out.push(t);
   }
-  return out.filter((l) => l.length > 0);
+  return out.filter((l) => l.length > 0 && !isPlaceholderBullet(l));
 }
 
 /** The state of the parser (the buckets + the bucket of the current line). */

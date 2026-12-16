@@ -36,6 +36,8 @@ export interface HostAssemblyInput {
   toolLockState?: ToolLockState;
   /** SA4E-454 1B-D: shared coordinator-gate state (tool_call hook at nCtx>16K). */
   coordinatorGateState?: CoordinatorGateState;
+  /** SA4E-454 dot 8.5 Muc 2: the digest LLM of the DEEP compaction. */
+  deepCompactionLlm?: unknown;
 }
 
 /**
@@ -103,11 +105,11 @@ export function modelForSession(model: unknown, budget: ContextBudget): unknown 
   };
 }
 
-/** The resource loader of ONE host (the context files the SDK sends). */
-export function buildLoader(input: HostAssemblyInput): unknown {
+/** The loader params of ONE host (from the assembly input + the parts). */
+function loaderParamsOf(input: HostAssemblyInput): Record<string, unknown> {
   const { parts, gate } = input;
   const { opts, governance, runtime } = parts;
-  return buildHostResourceLoader(parts.piCoding, {
+  return {
     opts, agentDir: parts.agentDir, settingsManager: governance.settingsManager,
     workspacePrompt: governance.workspacePrompt, budget: governance.budget,
     steeringBudget: gate.steeringBudget, tierSmall: gate.tierSmall,
@@ -117,13 +119,20 @@ export function buildLoader(input: HostAssemblyInput): unknown {
     toolSchemaTokens: input.effectiveToolSchemaTokens,
     dropSteeringEscalated: gate.gate.outcome.escalations.includes('drop-steering'),
     modelMaxTokens: input.modelMaxTokens,
-    // SA4E-445 B1: the loop judge runs on the session's OWN provider, so it
-    // inherits the session's credentials and price table.
+    // SA4E-445 B1: the loop judge runs on the session's OWN provider.
     judgeModels: parts.modelRuntime as never,
     judgeModel: parts.model as never,
     toolLockState: input.toolLockState,
     coordinatorGateState: input.coordinatorGateState,
-  });
+    // SA4E-454 dot 8.5 Muc 2: the REAL deep compaction (session_before_compact).
+    deepCompactionLlm: input.deepCompactionLlm,
+  };
+}
+
+/** The resource loader of ONE host (the context files the SDK sends). */
+export function buildLoader(input: HostAssemblyInput): unknown {
+  const { parts } = input;
+  return buildHostResourceLoader(parts.piCoding, loaderParamsOf(input) as never);
 }
 
 /** The custom tools of ONE host (the session's tool set). */

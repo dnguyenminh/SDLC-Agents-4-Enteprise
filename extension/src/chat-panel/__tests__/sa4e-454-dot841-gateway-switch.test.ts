@@ -95,12 +95,16 @@ describe("SA4E-454 dot 8.4.1 Muc 3 — a switch ends the stale gateway capture +
     setProviderContext({ ...STALE_CTX });
   });
 
-  it("Bonsai-8B first-winner → applyExplicitModelSwitch('qwen-text') RESETS the capture + probe + moves the cached host", async () => {
+  it("Bonsai-8B first-winner → applyExplicitModelSwitch('qwen-text') RESETS the probe + moves the cached host", async () => {
     const engine = engineStub();
     await applyExplicitModelSwitch({ model: "qwen-text", providerId: "lmstudio" }, "lmstudio", deps(engine));
-    // 1. the first-winner providerContext is GONE (a later host re-captures fresh).
-    expect(getSessionHostGatewayContext()).toBeUndefined();
-    expect(getProviderContext()).toBeUndefined();
+    // 1. dot 8.5 Muc 7.4: a SAME-provider switch KEEPS the capture (baseUrl/
+    //    bridge/credentials survive) but with the NEW model + a cleared nCtx
+    //    (the probe re-detects the new model's window).
+    const kept = getSessionHostGatewayContext();
+    expect(kept?.configuredModelId).toBe("qwen-text");
+    expect(kept?.nCtxDetected).toBeUndefined();
+    expect(getProviderContext()?.configuredModelId).toBe("qwen-text");
     // 2. the window probe is reset — detectContextWindowEarly() re-detects n_ctx.
     expect(engine.contextProbeState.probeDone).toBe(false);
     expect(engine.contextProbeState.detectedWindow).toBeUndefined();

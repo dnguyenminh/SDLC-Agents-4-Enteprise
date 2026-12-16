@@ -54,8 +54,14 @@ async function buildTurnPlan(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: 
   return { effectivePrompt, maxContinues, autoDelegation };
 }
 
+/** The RESOLVED window of ONE turn (dot 8.5 Muc 4 — the host truth wins). */
+function turnNCtxOf(ctx: SessionTurnCtx, host: SessionHost): number | undefined {
+  return host.getContextWindow?.() ?? ctx.getDetectedContextWindow() ?? ctx.getModelContextWindow?.();
+}
+
 /** The loop input of ONE turn (the prompt + the stream callbacks). */
 function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: SessionHost, tabId: string, plan: TurnPlan): StreamLoopTurnInput<SessionTurnResult> {
+  const nCtx = turnNCtxOf(ctx, host);
   return {
     promptTurn: host.promptTurn as unknown as LoopPromptTurnFn,
     streamHandler: ctx.streamHandler,
@@ -68,9 +74,7 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     abortActiveSession: () => { void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch(() => {}); },
     sessionId: tabId,
     workspaceRoot: ctx.workspaceRoot,
-    // SA4E-454 dot 8.4: probe first, registry model window as fallback — the
-    // thinking-cap recovery must know the real window ("tier unknown" is gone).
-    nCtx: ctx.getDetectedContextWindow() ?? ctx.getModelContextWindow?.(),
+    nCtx,
     // SA4E-454: the user override of the thinking ceiling is read ONCE per
     // turn (the per-token loop must never touch the VS Code configuration).
     thinkingCapChars: harnessThinkingCapOverride(),

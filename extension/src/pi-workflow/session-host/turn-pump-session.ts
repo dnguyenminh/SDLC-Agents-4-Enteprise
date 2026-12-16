@@ -13,6 +13,7 @@ import { forwardContextUsage, withContextUsage } from './turn-context-usage.js';
 import type { TurnImage } from './types.js';
 import { logger } from '../../logger.js';
 import { requestSessionAbort } from './session-abort.js';
+import { forwardCompactionEvents } from './turn-pump-compaction.js';
 
 /** Per-session pump configuration shared by every prompt of the session. */
 export interface TurnPumpContext {
@@ -160,6 +161,9 @@ function onPumpEvent(
   // forwarded BEFORE the trip gate so a tripped turn still reports its retry
   // lifecycle to the working bar.
   forwardAutoRetryStatus(event, hooks);
+  // SA4E-454 dot 8.5 Muc 2: the compaction lifecycle (BEFORE the trip gate —
+  // a tripped turn's summary block + gauge drop still surface).
+  forwardCompactionEvents(event, ctx, hooks);
   // SA4E-454 m3 Bug #5: realtime live-context report on every assistant message_end.
   forwardContextUsage(event, hooks, ctx.budget?.nCtx);
   guards.guard.observe(event);

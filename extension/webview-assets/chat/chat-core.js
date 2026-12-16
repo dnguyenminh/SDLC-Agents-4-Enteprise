@@ -134,6 +134,7 @@
 
   // SA4E-454 dot 8.1 Muc 2/3: compact token text "35.1K / 128K (27%)" shared by
   // the header label (chat-context-usage.js) and the subagent rail meta.
+  // SA4E-454 dot 8.5 Muc 7: an UNKNOWN window shows "0 / —" — never a fake 128K.
   S.fmtCompactTokens = function (tokenCount, maxTokens) {
     function k(n) {
       if (n >= 1000) {
@@ -142,6 +143,7 @@
       }
       return String(Math.round(n));
     }
+    if (!(maxTokens > 0)) return k(tokenCount || 0) + " / \u2014";
     var pct = maxTokens > 0 ? Math.min(100, Math.round((tokenCount / maxTokens) * 100)) : 0;
     return k(tokenCount || 0) + " / " + k(maxTokens || 0) + " (" + pct + "%)";
   };

@@ -99,3 +99,32 @@ export function proportionalHeadroomRatio(usable: number): number {
 export function proportionalRecallChars(usable: number): number {
   return clamp(6_000, Math.floor(usable * 0.30 * 3.5), 36_000);
 }
+
+/**
+ * SA4E-454 dot 8.5 Muc 1 — the Pi SDK CompactionSettings, PROPORTIONAL.
+ *
+ * LIVE EVIDENCE (dogfood `dfbfb54d`, 12/12 qwen-text 32K): the SDK default
+ * `{ reserveTokens: 16384, keepRecentTokens: 20000 }` auto-triggered at ~50%
+ * of a 32K window and KEPT 20K recent tokens ⇒ compaction never shrank the
+ * context (9/11 workers were aborted at 35–58% with zero shrinkage).
+ *
+ * `reserveTokens = nCtx − ⌊usable × 0.80⌋` ⇒ the SDK `shouldCompact` fires
+ * EXACTLY at the 80% high-water of usable (~22.5K on 32K, ~92K on 128K).
+ * `keepRecentTokens = clamp(1500, ⌊usable × 0.15⌋, 12000)` ⇒ 32K keeps ~4.2K
+ * recent and folds ~18K+ old tokens (context really drops ~23K → ~5-6K);
+ * 128K keeps ~12K (~95K → ~15K).
+ */
+export function proportionalCompactionSettings(
+  nCtx: number, usable: number,
+): { reserveTokens: number; keepRecentTokens: number } {
+  const reserveTokens = Math.max(2_048, Math.floor(nCtx) - Math.floor(usable * 0.80));
+  return { reserveTokens, keepRecentTokens: clamp(1_500, Math.floor(usable * 0.15), 12_000) };
+}
+
+/**
+ * SA4E-454 dot 8.5 Muc 1 — the output budget of ONE compaction summary call:
+ * 8% of usable, [1K, 4K] tokens (16K → ~1K, 32K → ~2.2K, 128K+ → 4K).
+ */
+export function proportionalCompactionMaxOutputTokens(usable: number): number {
+  return clamp(1_000, Math.floor(usable * 0.08), 4_000);
+}

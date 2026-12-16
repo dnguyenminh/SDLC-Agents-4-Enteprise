@@ -7,6 +7,7 @@ import { runWorkerWorkLoop } from './worker-work-loop.js';
 import { withWorkerWatchdog } from './worker-watchdog.js';
 import { isPeerStopped } from './peer-stop.js';
 import { createThinkingAccumulator, exploreThinkingSink } from './worker-thinking-fallback.js';
+import { toolEventWithStepReset, type WorkerThinkingSink } from './worker-thinking-step-reset.js';
 import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { emitPeerContext } from './peer-context-event.js';
 import { getAgentRuns } from './agent-runs.js';
@@ -102,29 +103,38 @@ function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoop
 }
 
 /**
+ * The FIRST turn's exploration sink + tool events (dot 8.5 Muc 3: the sink is
+ * PER-STEP — every tool-call boundary resets the counter; the accumulated
+ * 184 + 7.009 + 2.939 = 10.132c used to cut 9/11 workers at 35–58% context).
+ */
+function explorationOf(
+  ctx: TurnContext, cap: { fn?: (t: string) => void; get: () => string | undefined },
+  onToolEvent?: (e: never) => void,
+): { sink?: WorkerThinkingSink; toolEvents?: (e: never) => void } {
+  const { peer, host } = ctx;
+  if (!peer.spawnedByPeer) return { sink: cap.fn as WorkerThinkingSink | undefined, toolEvents: onToolEvent };
+  const sink = exploreThinkingSink(
+    () => host.abort?.(), cap.fn, peer.nCtxDetected, undefined, peer.isVerifier === true,
+  ) as WorkerThinkingSink | undefined;
+  return { sink: (sink ?? cap.fn) as WorkerThinkingSink | undefined, toolEvents: toolEventWithStepReset(sink, onToolEvent) };
+}
+
+/**
  * The turn body: the model call, then the bounded worker work loop.
  *
  * Exported for the SA4E-445 JJ12 AC#3 tests (the first turn's thinking-cap
  * stop must be asserted at the REAL entry point, not through a re-implementation).
  */
 export async function runTurnBody(ctx: TurnContext): Promise<TurnResult> {
-  const { peer, host, onToolEvent, onThinking, ebvVerify, wrapped } = ctx;
-  // SA4E-454 dot 8.4: the exploration cap is PROPORTIONAL at EVERY window
-  // (no `16384` cliff — dogfood 2026-12-16: 32K workers burned 24K–40K chars
-  // of thinking and a verifier died stop=length at 8.192 output tokens).
+  const { peer, host, onToolEvent, onThinking, wrapped } = ctx;
+  // SA4E-454 dot 8.4: the exploration cap is PROPORTIONAL at EVERY window.
   const nCtx = typeof peer.nCtxDetected === 'number' && peer.nCtxDetected > 0 ? peer.nCtxDetected : undefined;
   const thinkCap = nCtx !== undefined
     ? proportionalThinkingCapChars(usableFromNCtx(nCtx), undefined, peer.isVerifier === true)
     : undefined;
   const cap = thinkingCapture(onThinking, thinkCap);
-  // JJ12 AC#3: a WORKER exploration turn STOPS at the cap instead of burning
-  // the whole output budget on monologue — the captured analysis survives in
-  // `cap.get()` for the synthesis turn. A normal (non-worker) peer turn keeps
-  // the soft cap only: aborting it would lose its reply entirely.
-  const explore = peer.spawnedByPeer
-    ? exploreThinkingSink(() => host.abort?.(), cap.fn, peer.nCtxDetected, undefined, peer.isVerifier === true) ?? cap.fn
-    : cap.fn;
-  const first = await host.promptTurn(wrapped, peerTurnOptions(ctx), onToolEvent, explore);
+  const exploration = explorationOf(ctx, cap, onToolEvent);
+  const first = await host.promptTurn(wrapped, peerTurnOptions(ctx), exploration.toolEvents as never, exploration.sink);
   if (!peer.spawnedByPeer) return first;
   const opts = peerTurnOptions(ctx) as { turnOrigin: 'peer' };
   return await runWorkerWorkLoop(host, first, opts, onToolEvent, onThinking, workerContextOf(ctx, cap.get()));

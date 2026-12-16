@@ -23,6 +23,7 @@ import {
 import { targetEntries } from './worker-findings-recall-target.js';
 import { isRawThinkingEntry, isRawThinkingBody, RAW_THINKING_NOTICE } from './worker-findings-recall-raw-thinking.js';
 import { pullLatestVerifierSummary } from './worker-findings-recall-verifier.js';
+import { refutedBanner } from './recall-refuted-banner.js';
 // SA4E-445 W2/W7: re-export the extracted helpers (the public API is unchanged).
 export { selectByQuerySections } from './recall-sections.js';
 export { detectScopeMismatch } from './recall-scope-mismatch.js';
@@ -43,13 +44,9 @@ function rawThinkingNotice(e: WorkerFindingIndexEntry): RecalledPart {
 /** LLM selection of the parts of ONE entry that answer the query. */
 async function selectRelevant(llm: BriefLlm, query: string, body: string, cap: number): Promise<string> {
   const out = await llm.chat([
-    {
-      role: 'system',
-      content:
-        'You extract evidence for a coordinator. From the worker output, copy ONLY the parts that answer the ' +
-        'QUESTION: keep file:line, symptom, root cause and any [CONFIRMED]/[REFUTED]/[CORRECTED] verdict verbatim. ' +
-        `Never add facts. If nothing is relevant reply exactly "${NONE}". Max ${cap} chars, no preamble.`,
-    },
+    { role: 'system', content: 'You extract evidence for a coordinator. From the worker output, copy ONLY the parts that answer the ' +
+      'QUESTION: keep file:line, symptom, root cause and any [CONFIRMED]/[REFUTED]/[CORRECTED] verdict verbatim. ' +
+      `Never add facts. If nothing is relevant reply exactly "${NONE}". Max ${cap} chars, no preamble.` },
     { role: 'user', content: `QUESTION: ${query}\n\nWORKER OUTPUT:\n${body}` },
   ], { maxTokens: withReasoningHeadroom(Math.ceil(cap / 3)) }); // ~3 chars/token + reasoning headroom
   return out.trim();
@@ -113,12 +110,12 @@ async function recallFromLocalPath(e: WorkerFindingIndexEntry, req: RecallReques
     return { text: `${label(e)} RECALL ERROR: local copy unreadable.`, viaLlm: false, irrelevant: true, verified: false, refs: [] };
   }
 }
-
-/** Recall one entry: fetch from KB, then LLM-select (plain excerpt if the LLM is absent/fails). */
+/** Recall one entry: fetch from KB, then LLM-select (plain excerpt fallback). */
 async function recallOne(e: WorkerFindingIndexEntry, req: RecallRequest, cap: number, llm?: BriefLlm): Promise<RecalledPart> {
   if (e.kbId === null) return await recallFromLocalPath(e, req, cap, llm);
   const mismatch = req.ids?.length ? detectScopeMismatch(e, req.query) : undefined;
   if (mismatch) return { text: mismatch, viaLlm: false, irrelevant: true, verified: false, refs: [] as string[] };
+  const banner = refutedBanner(e, req.sessionId, req.workspaceRoot ?? '');
   const verifierSummary = await pullLatestVerifierSummary(e, req, req.workspaceRoot ?? '');
   if (isRawThinkingEntry(e)) return rawThinkingNotice(e); // K2: banner/raw-thinking row
   const kb = recallKb();
@@ -128,10 +125,11 @@ async function recallOne(e: WorkerFindingIndexEntry, req: RecallRequest, cap: nu
   }
   if (isRawThinkingBody(outcome.body)) return rawThinkingNotice(e); // K2: raw-thinking body in KB
   const baseText = await selectPart(kb, e, req, cap, outcome.body, llm);
+  const withBanner = banner ? `${banner}\n${baseText.text}` : baseText.text;
   if (verifierSummary) {
-    return { text: `${verifierSummary}\n${baseText.text}`, viaLlm: baseText.viaLlm, verified: baseText.verified, refs: baseText.refs };
+    return { text: `${verifierSummary}\n${withBanner}`, viaLlm: baseText.viaLlm, verified: baseText.verified, refs: baseText.refs };
   }
-  return baseText;
+  return { ...baseText, text: withBanner };
 }
 
 /**

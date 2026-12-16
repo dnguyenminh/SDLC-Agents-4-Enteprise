@@ -62,6 +62,13 @@ export interface PeerSessionTurnExecutor {
    * the deterministic heuristic.
    */
   compactLlm?: SessionHostLlm;
+  /**
+   * SA4E-454 dot 8.5 Muc 3 — the REAL deep compaction of the worker session
+   * (Pi SDK `AgentSession.compact()`): `TOKEN_HEADROOM_REACHED` on a HIGH
+   * window compacts and CONTINUES the work loop instead of forcing synthesis.
+   * Undefined → the loop keeps the synthesis fallback.
+   */
+  compact?(customInstructions?: string): Promise<{ summary?: string; tokensBefore?: number; tokensAfter?: number }>;
 }
 
 /**

@@ -6,6 +6,7 @@ import { createToolFeedbackExtension } from './tool-feedback-extension.js';
 import { getAgentRuns } from '../peer/agent-runs.js';
 import { DEFAULT_TOOL_CALL_BUDGET, estimateStringTokens } from './dynamic-tool-budget.js';
 import { createSmallContextPayloadExtension } from './payload-max-tokens-floor.js';
+import { deepCompactionExtension } from './deep-compaction-extension.js';
 import { createCostLedgerExtension } from '../economizer/cost-ledger-extension.js';
 import { createLoopJudgeExtension } from '../economizer/loop-judge-extension.js';
 import { createManualExtension } from '../economizer/manual-extension.js';
@@ -58,6 +59,20 @@ function toolFeedbackExtension(p: HostResourceLoaderParams, safeThresholdTokens:
   });
 }
 
+/** The gate/lock extensions (SA4E-454 1B-D) of the loader. */
+function lockGateExtensions(p: HostResourceLoaderParams): unknown[] {
+  return [
+    ...(p.toolLockState ? [createToolLockExtension(p.toolLockState)] : []),
+    ...(p.coordinatorGateState ? [createCoordinatorGateExtension(p.coordinatorGateState)] : []),
+  ];
+}
+
+/** The DEEP compaction factory (dot 8.5 Muc 2) — every window ABOVE the 16K tier. */
+function deepCompactionFactories(p: HostResourceLoaderParams): unknown[] {
+  if (p.budget.nCtx <= 16384) return [];
+  return [deepCompactionExtension({ nCtx: p.budget.nCtx, llm: p.deepCompactionLlm as never })];
+}
+
 export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble?: string): unknown[] {
   const historyBudgetTokens = resolveEffectiveHistoryBudget(
     p.budget, p.opts.isPeerWorker, estimatedStaticTokensOf(p, leafPreamble),
@@ -70,11 +85,8 @@ export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble
     ...(p.peerExtensionFactories as never[]),
     createSessionEvictionExtension(evictionOpts),
     toolFeedbackExtension(p, memSafeThresholdTokens(evictionOpts)),
-    // SA4E-454 1B-D: at nCtx>16K the lock/gate callbacks only flip these
-    // states and the tool_call hooks enforce them (the tool array stays
-    // immutable). At ≤16K the states stay untouched ⇒ the hooks no-op.
-    ...(p.toolLockState ? [createToolLockExtension(p.toolLockState)] : []),
-    ...(p.coordinatorGateState ? [createCoordinatorGateExtension(p.coordinatorGateState)] : []),
+    ...deepCompactionFactories(p),
+    ...lockGateExtensions(p),
     ...buildEconomizerExtensions(p), ...payloadExtensions(p),
   ];
 }

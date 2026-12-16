@@ -50,9 +50,21 @@ export function isUnanchoredVerdict(lines: readonly string[], index: number): bo
   return windowHasNoAnchor(lines, index);
 }
 
-/** The demoted line — EVERY tag of the line becomes [UNVERIFIED]. */
+/**
+ * SA4E-454 dot 8.5 Muc 6 — a NEGATED verdict tag is a plain-language DENIAL,
+ * never a claim: "chưa đưa vào [CONFIRMED]" / "not [CONFIRMED]" / "không
+ * [CONFIRMED]" must NOT become "[UNVERIFIED]" (a denial says the OPPOSITE).
+ */
+const VERDICT_NEGATION_RE = /\b(?:not|never|chưa|không)\s*$/i;
+
+function demoteTag(tag: string, offset: number, line: string): string {
+  const before = line.slice(Math.max(0, offset - 8), offset);
+  return VERDICT_NEGATION_RE.test(before.trimEnd()) ? tag : ANCHORED_VERDICT_REPLACEMENT;
+}
+
+/** The demoted line — every UNNEGATED tag of the line becomes [UNVERIFIED]. */
 export function demoteUnanchoredVerdict(line: string): string {
-  return line.replace(ANCHORED_VERDICT_TAG_G, ANCHORED_VERDICT_REPLACEMENT);
+  return line.replace(ANCHORED_VERDICT_TAG_G, demoteTag);
 }
 
 /** The pass: every UNANCHORED verdict tag of the text is demoted. */

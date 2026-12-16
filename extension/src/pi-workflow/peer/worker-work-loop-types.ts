@@ -169,4 +169,18 @@ export interface WorkerLoopState {
   digestFallbackCount?: number;
   /** SA4E-445 FIX: the context counter the whole worker loop ended at. */
   usedTokens?: number;
+  /**
+   * SA4E-454 dot 8.5 Muc 3: the REAL `session.compact()` cycles of this run
+   * (max `MAX_COMPACTION_CYCLES`). A successful cycle SHRINKS the context
+   * (`24K → 5K`) and the loop CONTINUES from the `Next Move` section.
+   */
+  compactionCycles?: number;
+  /**
+   * SA4E-454 dot 8.5 Muc 3 — Nhánh B: an `aborted` (thinking-cap) turn below
+   * the 80% high-water continues ONCE with the tools OPEN (no compact, no
+   * synthesis) — the per-step cap (Muc 3.1) owns the counter now.
+   */
+  thinkingCapContinues?: number;
+  /** dot 8.5 Muc 3: the OVERRIDE prompt of the next continuation turn (A or B). */
+  continuePrompt?: string;
 }

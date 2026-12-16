@@ -2,6 +2,7 @@
 import type { Message } from '@earendil-works/pi-ai';
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
+import { proportionalCompactionSettings } from '../../pi-agent/proportional-budget.js';
 import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget.js';
 import type { EvidenceCompactionResult, EvidenceCompactorOptions } from '../transcript-compaction/evidence-compactor.js';
 import { stripHistoricalThinking } from '../transcript-compaction/thinking-stripper.js';
@@ -50,6 +51,31 @@ export function disableCompactionInMemory<T extends object>(settingsManager: T):
           const origFn = Reflect.get(target, 'getCompactionSettings', target);
           const base = typeof origFn === 'function' ? origFn.apply(target, args) : {};
           return { ...(base && typeof base === 'object' ? base : {}), enabled: false };
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
+
+/**
+ * SA4E-454 dot 8.5 Muc 1 — PROPORTIONAL compaction on a HIGH window (in-memory
+ * Proxy, NEVER written to disk): `shouldCompact` fires at the 80% high-water
+ * of usable and only ~15% recent tokens survive — the context really SHRINKS
+ * (the SDK default `{ reserveTokens: 16384, keepRecentTokens: 20000 }` never
+ * shrank a 32K window: dogfood `dfbfb54d`, 9/11 workers aborted at 35–58%).
+ */
+export function configureProportionalCompactionInMemory<T extends object>(settingsManager: T, budget: ContextBudget): T {
+  const settings = proportionalCompactionSettings(budget.nCtx, usableTokensOf(budget));
+  return new Proxy(settingsManager, {
+    get(target, prop, receiver) {
+      if (prop === 'getCompactionEnabled') return () => true;
+      if (prop === 'getCompactionSettings') {
+        return (...args: unknown[]) => {
+          const origFn = Reflect.get(target, 'getCompactionSettings', target);
+          const base = typeof origFn === 'function' ? origFn.apply(target, args) : {};
+          return { ...(base && typeof base === 'object' ? base : {}), ...settings };
         };
       }
       const value = Reflect.get(target, prop, receiver);

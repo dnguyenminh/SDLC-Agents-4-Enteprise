@@ -49,6 +49,7 @@ import { downgradeConfirmedScopes } from './report-confirmed-pass.js';
 import { downgradeExecutionProof } from './report-execution-proof-pass.js';
 import { downgradePartialReadClaims } from './report-coverage-proof-pass.js';
 import { blockFailure } from './report-block-verdict.js';
+import { trySubsectionRescue } from './report-subsection-anchor.js';
 import { ANCHOR_CITATION_RE, demoteUnanchoredVerdicts, isUnanchoredVerdict } from './report-verdict-anchor.js';
 
 /** A verdict-marker HEADING — the confirmed-scope pass owns it. */
@@ -104,7 +105,10 @@ function downgradeMarkerBlocks(lines: readonly string[], out: string[], root: st
     // SA4E-454 dot 8: include the heading above in the VERIFIED text — a real
     // finding whose file:line sits on that heading must NOT be downgraded.
     const above = headingWithCitationAbove(lines, i);
-    const failure = blockFailure(lines.slice(above, end).join('\n'), root);
+    let failure = blockFailure(lines.slice(above, end).join('\n'), root);
+    // SA4E-454 dot 8.5 Muc 6: a marker bullet whose `###` subsection verifies
+    // on disk is a HOST-VERIFIED finding — anchor it inline, never downgrade.
+    if (failure && trySubsectionRescue(lines, out, i, end, root)) { i = end - 1; continue; }
     if (!failure) { attachHeadingAnchor(lines, out, i, above); continue; }
     downgraded += downgradeBlock(out, i, end, failure.reason);
     downgraded += downgradeAncestors(lines, out, i, failure.reason);

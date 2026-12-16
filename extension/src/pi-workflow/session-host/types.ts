@@ -154,22 +154,21 @@ export interface SessionHost {
   getEnginePin?(): EngineSessionPin | undefined;
   /** SA4E-411 Wave 5 (Gap #5): stage -> approve -> apply/discard patch against /api/engine. */
   executeStagedPatch?(patchInput: StagedPatchInput, approvalGate: PatchApprovalGate): Promise<StagedPatchExecutionResult>;
-  /**
-   * Abort the in-flight AgentSession turn (user cancel / turn timeout).
-   * The SDK settles aborted runs with stopReason "aborted" — promptTurn
-   * resolves (never rejects), so the turn stays on the session path.
-   */
+  /** Abort the in-flight turn (the SDK settles aborted runs with "aborted"). */
   abort(): Promise<void>;
   dispose(): void;
-  /**
-   * SA4E-445 coordinator gate: while this tab awaits its spawned children,
-   * shrink the ACTIVE tool set (engine exploration + peer poll/discover) so the
-   * model cannot burn the turn polling or re-exploring; `false` restores the
-   * full loadout. Applied by the SDK on the next agent request; best-effort.
-   */
+  /** SA4E-445 coordinator gate: shrink/restore the ACTIVE tool set of the tab
+   * while it awaits its spawned children (best-effort, SDK-side). */
   setCoordinatorGate?(closed: boolean): void;
   /** SA4E-454 1D-2: session-scoped model switch (`setModel(..., {persist:false})`, never global). */
   setModelId?(modelId: string): Promise<boolean>;
+  /**
+   * SA4E-454 dot 8.5 Muc 4 — the RESOLVED window of THIS host (`budget.nCtx`).
+   * The stream loop's FIRST source for the thinking-cap tier (the probe and
+   * the legacy engine window read undefined on the session-first path ⇒
+   * `(tier unknown)` + a 4.000c cut on a 32K coordinator, `dfbfb54d`).
+   */
+  getContextWindow?(): number;
   /** SA4E-454 m3 Bug #6: `/compact` — Pi SDK `AgentSession.compact()` on this tab's live session. */
   compact?(customInstructions?: string): Promise<{ summary?: string; tokensBefore?: number; tokensAfter?: number }>;
   /**

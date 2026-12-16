@@ -17,6 +17,7 @@ import { isIntentOnly } from './worker-intent-filter.js';
 import { isRawThinkingText } from './worker-verified-report.js';
 import { withWorkerThinkingCap } from './worker-thinking-cap.js';
 import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
+import type { WorkerThinkingSink } from './worker-thinking-step-reset.js';
 
 /** Minimum length of a thinking block worth remembering. */
 export const MIN_THINKING_CHARS = 200;
@@ -31,7 +32,10 @@ export function exploreThinkingSink(
 ): ((t: string) => void) | undefined {
   if (!onThinking || typeof nCtx !== 'number' || nCtx <= 0) return undefined;
   const cap = proportionalThinkingCapChars(usableFromNCtx(nCtx), maxOutputTokens, isVerifier === true);
-  return withWorkerThinkingCap({ cap, abort, onThinking }).onThinking;
+  const state = withWorkerThinkingCap({ cap, abort, onThinking });
+  const sink = state.onThinking as WorkerThinkingSink;
+  sink.resetStep = () => state.resetStep();
+  return sink;
 }
 
 /** Hard cap on the remembered buffer (a session must not grow it without bound). */

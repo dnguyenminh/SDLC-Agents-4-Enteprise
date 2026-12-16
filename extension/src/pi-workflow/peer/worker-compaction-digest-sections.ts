@@ -47,6 +47,8 @@ export interface DigestSectionInput {
   toolErrors?: readonly string[];
   /** The reads that found nothing (the evidence gaps). */
   evidenceGaps?: readonly string[];
+  /** SA4E-454 dot 8.5 Muc 2: the window — >16384 lifts the 3-lines-per-section cap. */
+  nCtx?: number;
 }
 
 /** The text of a list (capped — the prompt stays small). */
@@ -74,13 +76,19 @@ function inputLines(input: DigestSectionInput): string[] {
 }
 
 /** The OUTPUT half of the digest prompt (the shared frame + the rules). */
-function outputLines(): string[] {
+function outputLines(nCtx?: number): string[] {
+  // SA4E-454 dot 8.5 Muc 2: no embedded `(...)` template lines — the rule says
+  // WHAT the parser drops instead of showing a template the model echoes back
+  // (live `dfbfb54d`: `- (what the user ultimately wants)` shipped as content).
+  const depthRule = nCtx !== undefined && nCtx > 16384
+    ? '- the Objective / Requirements / Work State (all three subsections) / Next Move / Relevant Files sections stay COMPLETE — list EVERY unfinished check, open question, unread file and next step; the Decisions and Important Context sections follow the rules below'
+    : '- the Objective / Requirements / Work State / Next Move / Relevant Files sections carry at most 3 lines each; the Decisions and Important Context sections follow the rules below';
   return [
     'Reply with EXACTLY these 7 sections and nothing else:',
     ...compactionSectionSkeleton(),
     '',
-    '- every placeholder line (the ones in parentheses) must be REPLACED by a real item or dropped',
-    '- the Objective / Requirements / Work State / Next Move / Relevant Files sections carry at most 3 lines each; the Decisions and Important Context sections follow the rules below',
+    '- NEVER echo a placeholder or a parenthesised template line — every line must carry a REAL fact from the reasoning above (the parser drops any bare "(...)" line except a literal "(none)")',
+    depthRule,
     `- the flat legacy headers "${SUMMARY_DECISIONS_HEADER}" and "${SUMMARY_CONTEXT_HEADER}" are accepted as aliases of "## Decisions" and "## Important Context" — prefer the markdown headers above`,
     DECISIONS_RULE,
     ...CONTEXT_RULES,
@@ -94,5 +102,5 @@ function outputLines(): string[] {
  * @returns The prompt (the frame of the block + the rules).
  */
 export function buildDigestSectionPrompt(input: DigestSectionInput): string {
-  return [...inputLines(input), '', ...outputLines()].join('\n');
+  return [...inputLines(input), '', ...outputLines(input.nCtx)].join('\n');
 }

@@ -13,9 +13,8 @@
  * burn every output token before writing a single report line.
  *
  * THE FIX (two halves, both host-side):
- *   1. the thinking stream of the synthesis turn is capped at
- *      `WORKER_SYNTHESIS_MAX_THINKING_CHARS` — the turn is CUT the moment the
- *      cap is crossed, so the output budget survives for the report;
+ *   1. the synthesis thinking stream is capped at
+ *      `WORKER_SYNTHESIS_MAX_THINKING_CHARS` (cut the moment it is crossed);
  *   2. the cut turn is followed by EXACTLY ONE forced turn with
  *      `WORKER_SYNTHESIS_DIRECT_PROMPT` (no speculation, no reconstruction).
  */
@@ -73,6 +72,14 @@ export interface WorkerThinkingCap {
   capped: boolean;
   /** The thinking chars seen in this turn. */
   chars: number;
+  /**
+   * SA4E-454 dot 8.5 Muc 3 — reset the counter for the NEXT assistant STEP.
+   * LIVE EVIDENCE (`dfbfb54d`, Verifier #1 `01a27e79`): the counter ACCUMULATED
+   * across tool calls (184 + 7.009 + 2.939 = 10.132c) and the turn was cut at
+   * 37% context — 9/11 workers died the same way. The cap is PER STEP: a tool
+   * call boundary resets it (`chars = 0; capped = false`).
+   */
+  resetStep: () => void;
 }
 
 /** The options of the worker thinking cap. */
@@ -87,15 +94,9 @@ export interface WorkerThinkingCapOptions {
    * SA4E-445 PHẦN 16 (`II2` L2) — kill the turn when the cap is crossed?
    *
    * `true` (default) = the SYNTHESIS turn: the monologue is cut so the output
-   * budget survives for the report. `false` = the FORCED report turn: the
-   * cap is still COUNTED (`capped = true`) but the turn is NOT killed.
-   *
-   * WHY: an abort ALWAYS ends the turn with `textLen = 0` — the model never
-   * reaches the report. LIVE EVIDENCE (UAT 2026-12-01, worker
-   * `qa-agent → e2e/src/screenplay/tasks`): the synthesis turn was aborted at
-   * 2.402 thinking chars and the forced turn at 4.805 — BOTH with
-   * `textLen = 0` ⇒ the worker shipped no report at all and the pipeline
-   * fell back to a truncated thinking monologue.
+   * budget survives for the report. `false` = the FORCED report turn: the cap
+   * is still COUNTED but NOT killed (an abort ALWAYS ends the turn with
+   * `textLen = 0` — live UAT 2026-12-01: BOTH turns died `textLen = 0`).
    */
   abortOnCap?: boolean;
 }
@@ -103,7 +104,7 @@ export interface WorkerThinkingCapOptions {
 /** Wrap the thinking stream with the cap of a worker synthesis turn. */
 export function withWorkerThinkingCap(opts: WorkerThinkingCapOptions): WorkerThinkingCap {
   const cap = opts.cap ?? WORKER_SYNTHESIS_MAX_THINKING_CHARS;
-  const state: WorkerThinkingCap = { onThinking: () => undefined, capped: false, chars: 0 };
+  const state: WorkerThinkingCap = { onThinking: () => undefined, capped: false, chars: 0, resetStep: () => undefined };
   state.onThinking = (delta: string): void => {
     if (!delta) return;
     state.chars += delta.length;
@@ -113,6 +114,8 @@ export function withWorkerThinkingCap(opts: WorkerThinkingCapOptions): WorkerThi
     }
     opts.onThinking?.(delta);
   };
+  // SA4E-454 dot 8.5 Muc 3: a NEW assistant step owns a FRESH output budget.
+  state.resetStep = (): void => { state.chars = 0; state.capped = false; };
   return state;
 }
 

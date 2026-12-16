@@ -22,7 +22,7 @@ import { resolveSessionGovernance } from './governance.js';
 import { resolvePersonaForTier } from './persona-tier.js';
 import { allEngineContextFiles, initEngineContext } from './engine-context.js';
 import { buildSessionLoadout } from './loadout.js';
-import { disableCompactionInMemory } from './session-eviction-hook.js';
+import { configureProportionalCompactionInMemory, disableCompactionInMemory } from './session-eviction-hook.js';
 import { createModelRuntime } from './model-resolution.js';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
@@ -147,10 +147,15 @@ export async function resolveHostGovernance(
   const { budget, shouldCompress, tier } = resolveSessionGovernance(
     piCoding, opts, model, opts.workspaceRoot, agentDir, workspacePrompt,
   );
-  // DEFECT-CHAT16K-10: disable SDK built-in LLM auto-compaction purely in-memory
-  // on small tier (<=16K) so deterministic SA4E-421 eviction owns context control.
-  const settingsManager = tier === 'small' && rawSettingsManager && typeof rawSettingsManager === 'object'
-    ? disableCompactionInMemory(rawSettingsManager as object)
+  // DEFECT-CHAT16K-10: small tier (<=16K) disables the SDK auto-compaction
+  // in-memory (deterministic SA4E-421 eviction owns context control).
+  // SA4E-454 dot 8.5 Muc 1: a HIGH window (>16K) instead gets PROPORTIONAL
+  // compaction (80% high-water, ~15% recent kept) — the SDK defaults never
+  // shrank the context (dogfood `dfbfb54d`: 9/11 workers aborted 35–58%).
+  const settingsManager = rawSettingsManager && typeof rawSettingsManager === 'object'
+    ? (tier === 'small'
+      ? disableCompactionInMemory(rawSettingsManager as object)
+      : configureProportionalCompactionInMemory(rawSettingsManager as object, budget))
     : rawSettingsManager;
   return { workspacePrompt, tierPersona, budget, shouldCompress, tier, settingsManager, sessionManager };
 }

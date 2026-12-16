@@ -17,10 +17,8 @@
  *   - the trip metadata must survive an EMPTY turn (a brake often produces no
  *     output at all — dropping it hid the trip from the publisher).
  *
- * SA4E-445 PHẦN 9 (CC4) — THE DIGEST IS LLM-BASED (RUN-LOG #43/#44):
- *   The digest of a trip is computed ONCE (an LLM call, then the heuristic
- *   fail-open) and cached on the state, so the published block and the prompt
- *   injection carry the SAME digest and the worker pays for ONE call.
+ * SA4E-445 PHẦN 9 (CC4) — THE DIGEST IS LLM-BASED: computed ONCE per trip
+ * (LLM, then the heuristic fail-open) and cached on the state.
  *
  * (The block BUILDER lives in worker-context-compaction-block.ts.)
  */
@@ -151,15 +149,17 @@ async function digestOf(
  * SA4E-445 FIX: the publication is bound to the TRIP, not to the prompt build —
  * a trip in the final turn (no next prompt) still gets its block.
  *
- * SA4E-445 Vòng 6.2 (HM1): the block is published for a CUT turn too (the
- * thinking budget), and the event carries the canonical reason of the trip.
+ * SA4E-445 Vòng 6.2 (HM1): the block is published for a CUT turn too.
  */
 export async function publishTripCompaction(
   state: WorkerLoopState, sessionCtx: WorkerLoopSessionContext | undefined,
   onToolEvent?: (e: ToolLiveEvent) => void, isSynthesis?: boolean,
 ): Promise<string> {
   const ctx = compactionContext(sessionCtx);
-  if (!ctx || !needsCompactionForTurn(state)) return '';
+  if (!ctx) return '';
+  // SA4E-454 dot 8.5 Muc 1: the 80% high-water — below it the cut turn is the
+  // thinking-cap continue path's business (Muc 3), never a compaction trip.
+  if (!needsCompactionForTurn(state, { usedTokens: state.result.usedTokens ?? state.usedTokens, nCtx: ctx.nCtx })) return '';
   const trips = tripsOf(state);
   if ((state.compactedTrip ?? 0) >= trips) return '';
   const before = countersOf(state);
@@ -192,7 +192,8 @@ export async function maybeCompactForHeadroom(
   onToolEvent?: (e: ToolLiveEvent) => void, isSynthesis?: boolean,
 ): Promise<string> {
   const ctx = compactionContext(sessionCtx);
-  if (!ctx || !needsCompactionForTurn(state)) return prompt;
+  if (!ctx) return prompt;
+  if (!needsCompactionForTurn(state, { usedTokens: state.result.usedTokens ?? state.usedTokens, nCtx: ctx.nCtx })) return prompt;
   await publishTripCompaction(state, ctx, onToolEvent, isSynthesis);
   return `${prompt}\n\n${await digestOf(state, ctx, isSynthesis)}`;
 }

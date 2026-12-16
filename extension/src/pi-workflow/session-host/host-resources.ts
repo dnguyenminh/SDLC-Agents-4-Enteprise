@@ -1,8 +1,7 @@
 /**
  * Session-host resource & tool assembly helpers (SA4E-411 DEFECT-LIVE-01/02):
- *  - Skips legacy skeleton extraction when engine RepoMap is pinned & active.
- *  - Suppresses heavy third-party Pi extensions on small tier (<=16K) or pinned engine.
- *  - Omits redundant legacy `read_method` custom tool when enginePin is active.
+ * skips legacy skeleton on a pinned RepoMap, suppresses heavy Pi extensions
+ * on small tier / pinned engine, omits the legacy `read_method` tool.
  */
 import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import { scopedSteering } from '../../pi-agent/scoped-steering.js';
@@ -83,10 +82,11 @@ export interface HostResourceLoaderParams {
   judgeModels?: JudgeModels;
   /** The model the judge uses for its one-shot verdict. */
   judgeModel?: { id: string; cost?: { input: number; output: number; cacheRead: number; cacheWrite: number } };
-  /** SA4E-454 1B-D: shared synthesis-lock state (enforced via tool_call hook at nCtx>16K). */
+  /** SA4E-454 1B-D: shared synthesis-lock + coordinator-gate state (nCtx>16K hooks). */
   toolLockState?: ToolLockState;
-  /** SA4E-454 1B-D: shared coordinator-gate state (enforced via tool_call hook at nCtx>16K). */
   coordinatorGateState?: CoordinatorGateState;
+  /** SA4E-454 dot 8.5 Muc 2: the digest LLM of the DEEP compaction (session_before_compact). */
+  deepCompactionLlm?: unknown;
 }
 
 function buildLoaderOverrides(p: HostResourceLoaderParams) {

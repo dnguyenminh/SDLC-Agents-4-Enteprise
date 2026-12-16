@@ -63,6 +63,12 @@ export class PeerSessionExecutor implements PeerSessionTurnExecutor {
     return this.host.compactLlm;
   }
 
+  /** SA4E-454 dot 8.5 Muc 3: the REAL deep compaction of the worker session. */
+  async compact(customInstructions?: string): Promise<{ summary?: string; tokensBefore?: number; tokensAfter?: number }> {
+    if (!this.host.compact) return {};
+    return await this.host.compact(customInstructions);
+  }
+
   async promptTurn(
     text: string,
     opts?: SessionTurnOptions,

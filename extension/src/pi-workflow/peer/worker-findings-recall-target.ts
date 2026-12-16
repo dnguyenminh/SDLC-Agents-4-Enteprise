@@ -20,10 +20,29 @@ function isCompactorRow(e: WorkerFindingIndexEntry): boolean {
   return e.role === 'compactor' || (e.scope ?? '').startsWith('temp-kb:');
 }
 
+/**
+ * SA4E-454 dot 8.5 Muc 5 — the KB ids the QUERY names inline (`#658910`).
+ * The coordinator used to cite `#<kbId>` inside `query` WITHOUT `ids` — the
+ * recall then returned ALL 11 entries (49.5K chars duplicated). When every
+ * `#id` in the query matches a REAL index row, recall only those rows.
+ */
+function idsFromQuery(req: RecallRequest): number[] | undefined {
+  if (req.ids?.length) return undefined;
+  const named = [...req.query.matchAll(/#(\d{4,})/g)].map((m) => Number(m[1]));
+  if (named.length === 0) return undefined;
+  const all = readWorkerFindingsIndex(req.sessionId, req.workspaceRoot);
+  const knownKbIds = new Set(all.map((e) => e.kbId).filter((id): id is number => id !== null));
+  const matched = [...new Set(named)].filter((id) => knownKbIds.has(id));
+  // no match ⇒ keep the old whole-index behaviour (the ids were prose, not refs)
+  return matched.length > 0 ? matched : undefined;
+}
+
 /** Entries the request targets, split into recallable rows and gaps. */
 export function targetEntries(req: RecallRequest): { rows: WorkerFindingIndexEntry[]; gaps: string[] } {
   const all = readWorkerFindingsIndex(req.sessionId, req.workspaceRoot).filter((e) => !isCompactorRow(e));
-  const wanted = req.ids?.length ? all.filter((e) => e.kbId !== null && req.ids!.includes(e.kbId)) : all;
+  const queryIds = idsFromQuery(req);
+  const ids = req.ids?.length ? req.ids : queryIds;
+  const wanted = ids?.length ? all.filter((e) => e.kbId !== null && ids.includes(e.kbId)) : all;
   const gaps = wanted.filter((e) => e.kbId === null).map((e) => `${e.scope} r${e.round}: not stored (${e.error ?? 'KB error'})`);
   // SA4E-445 v2.7: an id that is not in this session's index is reported as such
   // (UAT: the coordinator invented #621043 and got "No stored worker findings").

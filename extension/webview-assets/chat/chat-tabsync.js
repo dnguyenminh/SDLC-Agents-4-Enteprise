@@ -80,9 +80,15 @@
     var targetTabId = payload.tabId || S.activeTabId;
     var tab = S.getTab(targetTabId);
     if (!tab) tab = S.getTab(S.activeTabId);
+    // SA4E-454 dot 8.5 Muc 7: remember the REAL window — new tabs inherit it
+    // instead of the bogus default `0 / 128K` (S.currentMaxTokens was never set).
+    if (payload.maxTokens > 0) S.currentMaxTokens = payload.maxTokens;
     if (tab) {
       tab.tokenCount = payload.tokenCount;
       tab.maxTokens = payload.maxTokens;
+      // dot 8.5 Muc 7: the server truth SNAPS the live stream estimate away.
+      tab._baseTokenCount = undefined;
+      tab._liveStreamChars = 0;
       // SA4E-454 m3 Bug #5: the REALTIME live-usage payload has no breakdown —
       // keep the last known breakdown instead of wiping it with undefined.
       if (payload.breakdown) tab.breakdown = payload.breakdown;

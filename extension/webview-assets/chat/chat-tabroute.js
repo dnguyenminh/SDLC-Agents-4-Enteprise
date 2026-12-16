@@ -9,6 +9,27 @@
   "use strict";
   var S = window.ChatState;
 
+  // SA4E-454 dot 8.5 Muc 7 — the LIVE STREAM estimate: streamed chars on top of
+  // the turn's base count, snapped back to the server truth on the next
+  // tab:contextUpdate / streamComplete.
+  function estimateLiveStreamTokens(tab, delta) {
+    if (tab._baseTokenCount === undefined) tab._baseTokenCount = tab.tokenCount || 0;
+    tab._liveStreamChars = (tab._liveStreamChars || 0) + delta;
+    var now = Date.now();
+    if (now - (tab._lastLiveGauge || 0) < 400) return;
+    tab._lastLiveGauge = now;
+    tab.tokenCount = (tab._baseTokenCount || 0) + Math.ceil(tab._liveStreamChars / 4);
+    if (tab.parentTabId && S.updateSubagentRailItem) S.updateSubagentRailItem(tab.id);
+    if (tab.id === S.activeTabId && S.updateContextIcon && tab.maxTokens > 0) {
+      S.updateContextIcon(tab.tokenCount, tab.maxTokens);
+    }
+  }
+
+  function resetLiveStreamEstimate(tab) {
+    tab._baseTokenCount = undefined;
+    tab._liveStreamChars = 0;
+  }
+
   S.routeStreamEvent = function (msg) {
     var targetTabId = S.getMessageTargetTabId(msg);
     var tab = S.getTab(targetTabId);
@@ -18,11 +39,16 @@
     switch (msg.type) {
       case "chat:streamChunk":
         tab.streaming = true; // per-tab streaming flag (drives the working bar on switch)
+        // SA4E-454 dot 8.5 Muc 7: the context gauge used to FREEZE while the
+        // model streamed "Thinking..." for minutes — estimate ~1 token / 4
+        // streamed chars (throttled) on top of the turn's base count.
+        estimateLiveStreamTokens(tab, typeof msg.content === "string" ? msg.content.length : 0);
         S.handleStreamChunk(msg, targetTabId);
         break;
       case "chat:streamComplete":
         S.handleStreamComplete(msg, targetTabId);
         tab.streaming = false;
+        resetLiveStreamEstimate(tab);
         if (!isActive) { tab.unread = (tab.unread || 0) + 1; }
         break;
       case "chat:toolCall":

@@ -62,6 +62,8 @@ function buildAssemblyInput(
     effectiveMinLoadout,
     effectiveToolSchemaTokens: effectiveSchemaTokens(parts, effectiveMinLoadout),
     modelMaxTokens: resolveModelMaxTokens(parts.model, parts.governance.budget),
+    // SA4E-454 dot 8.5 Muc 2: the fail-open digest LLM of the DEEP compaction.
+    deepCompactionLlm: peer.compactLlm,
   };
 }
 

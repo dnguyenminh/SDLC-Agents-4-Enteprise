@@ -26,7 +26,7 @@ import { writeLlmSetting } from "../../config/write-llm-setting";
 import { syncFlatFromProfile } from "../../panels/settings/settings-provider-sync";
 // SA4E-454 dot 8.4.1 Muc 3: stale gateway capture + window probe must not
 // survive a model/provider/profile switch (13/13 subagents stayed on the OLD model).
-import { resetSessionHostGatewayContext } from "../../pi-workflow/peer/session-gateway";
+import { resetSessionHostGatewayContext, getSessionHostGatewayContext, setSessionHostGatewayContext } from "../../pi-workflow/peer/session-gateway";
 import { probeStateOf, resetContextProbeState } from "../../pi-workflow/pi-adapter-context-probe";
 
 const ACTIVE_KEY = "sdlcAgents.llm.activeProfileId";
@@ -127,19 +127,34 @@ async function syncOpenTabModel(msg: ModelSwitchMsg, deps: ModelSwitchDeps): Pro
  * Apply one EXPLICIT model pick. Returns true when the provider/profile
  * changed (the caller refreshes status + evicts nothing here — see above).
  */
+/** The gateway capture AFTER the switch (dot 8.5 Muc 7.4 — same-tab keep). */
+function captureAfterSwitch(
+  msg: ModelSwitchMsg, sameProvider: boolean,
+  prev: ReturnType<typeof getSessionHostGatewayContext>,
+): void {
+  resetSessionHostGatewayContext();
+  // dot 8.5 Muc 7.4: a SAME-tab model switch (no evict) KEEPS the capture
+  // (baseUrl/bridge/credentials) with the NEW model — wiping it made the
+  // worker spawns lose the coordinator's provider until the next turn.
+  if (sameProvider && prev) {
+    setSessionHostGatewayContext({ ...prev, configuredModelId: msg.model, nCtxDetected: undefined }, { force: true });
+  }
+}
+
 export async function applyExplicitModelSwitch(
   msg: ModelSwitchMsg, currentProviderId: string, deps: ModelSwitchDeps,
 ): Promise<boolean> {
   const prevProfileId = deps.globalState?.get<string>(ACTIVE_KEY) || "";
+  const prevProviderId = getSetting<string>("llm.provider", "llm.provider", currentProviderId);
   const switched = msg.profileId
     ? (await switchToProfile(msg, deps)) !== null
     : await writeFlatPick(msg, currentProviderId, deps);
   invalidateProviderTurnConfigCache();
   evictIfChanged(currentProviderId, prevProfileId, deps);
-  // SA4E-454 dot 8.4.1 Muc 3: ALWAYS drop the stale first-winner capture +
-  // the window probe (the new model may have a different n_ctx), and move the
-  // open tab's cached host to the new model (no-op after a provider evict).
-  resetSessionHostGatewayContext();
+  const sameProvider = getSetting<string>("llm.provider", "llm.provider", currentProviderId) === prevProviderId
+    && (deps.globalState?.get<string>(ACTIVE_KEY) || "") === prevProfileId;
+  // SA4E-454 dot 8.4.1 Muc 3: drop the stale capture + probe on EVERY switch.
+  captureAfterSwitch(msg, sameProvider, getSessionHostGatewayContext());
   const probe = probeStateOf(deps.getEngine());
   if (probe) resetContextProbeState(probe);
   await syncOpenTabModel(msg, deps);

@@ -42,7 +42,11 @@
     // user's model choice carries over consistently instead of resetting to a
     // server-routed default they can't see.
     var inheritedModel = (S.currentModel && S.currentModel !== "auto") ? S.currentModel : undefined;
-    var newTab = { id: crypto.randomUUID(), name: "Chat " + S.tabCounter, messages: [], tokenCount: 0, maxTokens: 128000, model: inheritedModel };
+    // SA4E-454 dot 8.5 Muc 7: inherit the REAL window (the active tab's, else
+    // the last contextUpdate's) — the hard `128000` default lied "0 / 128K".
+    var active = S.getTab(S.activeTabId);
+    var inheritedMax = (active && active.maxTokens) || S.currentMaxTokens || 0;
+    var newTab = { id: crypto.randomUUID(), name: "Chat " + S.tabCounter, messages: [], tokenCount: 0, maxTokens: inheritedMax, model: inheritedModel };
     S.tabs.push(newTab);
     S.switchToTab(newTab.id);
     S.renderTabBar();
@@ -80,8 +84,10 @@ S.createTabFromHost = function (msg) {
     name: title,
     messages: [],
     tokenCount: 0,
-    maxTokens: payload.maxTokens || S.currentMaxTokens || 128000,
-    model: payload.model,
+    // SA4E-454 dot 8.5 Muc 7: a spawned tab INHERITS the parent's window+model
+    // (the hard 128000 default showed "0 / 128K" + a WRONG model name).
+    maxTokens: payload.maxTokens || (parentTab && parentTab.maxTokens) || S.currentMaxTokens || 0,
+    model: payload.model || (parentTab && parentTab.model) || undefined,
     // SA4E-445: parent (caller) tab id — enables the "back to parent" link.
     parentTabId: parentTabId,
     // SA4E-454 dot 8.1 Muc 3: subagent-rail fields (forwarded from the host).

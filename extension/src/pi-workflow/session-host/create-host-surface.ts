@@ -137,6 +137,8 @@ function surfaceBaseOf(input: HostSurfaceInput): Omit<SessionHost, "promptTurn" 
   return {
     getSessionFile: getFile,
     getEnginePin: () => enginePin,
+    // SA4E-454 dot 8.5 Muc 4: the resolved window of THIS host (budget truth).
+    getContextWindow: () => input.budget.nCtx,
     ...stagedPatchOf(input),
     abort: async () => { try { await (session as { abort?: () => Promise<void> }).abort?.(); } catch { /* best-effort */ } },
     // SA4E-445 coordinator gate: engine tools have no per-call seam, so the
