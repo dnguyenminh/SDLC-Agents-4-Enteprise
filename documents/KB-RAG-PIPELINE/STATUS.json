@@ -430,7 +430,7 @@
     "noJunctionIntoSharedTree": "Không tạo junction/symlink trong cây repo; luôn đặt dưới C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\",
     "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
   },
-  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726, 658870, 658873, 658874],
+  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726, 658870, 658873, 658874, 658877, 658878, 658880, 658884, 658886],
   "incidentUatDbWipe": {
     "id": "INC-W0-02",
     "severity": "SEV-1 (UAT only — prod untouched, no data loss)",
