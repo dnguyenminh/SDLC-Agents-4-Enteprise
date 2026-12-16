@@ -153,6 +153,73 @@
         "devGate": "MỞ — DEV được implement SA4E-467 theo TDD đã sửa."
       },
       "evidence": "documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md (script đọc-only ngoài repo: legacy-vector-provenance-check.cjs / anisotropy-check / group-stats / hash-reproduce)"
+    },
+    "textDriftAudit": {
+      "at": "2026-12-16 ~15:40 (SM kiểm chứng độc lập, read-only trên sa4e_db_uat + ONNX thật từ backend/dist)",
+      "trigger": "Sau khi SA sửa provenance, SM kiểm tra phần '2.010 hợp lệ' có thực sự mô tả text hiện tại không",
+      "test1_spaceIndependent": {
+        "method": "cosine(row, mean direction của 2.010 dòng ONNX) — KHÔNG dùng text ⇒ không bị ảnh hưởng bởi drift",
+        "onnxGroup": "mean 0.6712 · p05 0.3470 · p50 0.7518 · p95 0.8521 · min 0.1395 · max 0.9260 · bucket<0.20 = 5 · bucket>=0.60 = 1323",
+        "hashGroup": "mean 0.0035 · p05 -0.0375 · p50 0.0047 · p95 0.0371 · min -0.0657 · max 0.0918 · bucket<0.20 = 581 (100%)",
+        "result": "KHÔNG CHỒNG LẤN — min(ONNX)=0.1395 > max(hash)=0.0918, gap 0.0477 ⇒ xác nhận lần 2 độc lập kết luận 2.010/581. Hàm verdict §4.6.2 (hasNegativeComponent) ĐÚNG. 5 dòng biên (601109/102366/588564/588565/594816) là vector ONNX thật, text rất ngắn/nội dung đặc thù ⇒ KHÔNG được skip."
+      },
+      "test2_textDrift": {
+        "sample": "150 dòng ONNX, chọn phân tầng theo id (deterministic floor(i*2010/150)) — đại diện cả dải id",
+        "recipeA_currentProduction": "`${summary} ${content}`.slice(0,4000) — crud-ingest.ts:87",
+        "cosineA": "mean 0.8561 · p10 0.5006 · p50 0.9912 · p90 0.9991 · min 0.0658",
+        "fresh_ge_0_95": "88/150 = 58.7%",
+        "drifted_lt_0_95": "62/150 = 41.3% (trong đó 15/150 = 10% dưới 0.50)",
+        "recipeD_equals_B": "recipe D (`content` không cắt) == recipe B (`content`.slice(0,4000)) ⇒ cắt 4.000 ký tự KHÔNG có tác dụng (tokenizer cắt ở 512 token) — xác nhận phần §4.6.1 hiện tại của TDD"
+      },
+      "test3_recipeSplit": {
+        "recipeA_summaryPlusContent": "88/150 = 58.7%",
+        "recipeB_contentOnly": "21/150 = 14.0% ⇒ tồn tại công thức lịch sử thứ 2",
+        "tie": "6/150 = 4.0%",
+        "neither": "35/150 = 23.3% ⇒ text đã đổi nhiều kể từ lúc ingest",
+        "consequence": "`content_hash` = sha256 của TEXT HIỆN TẠI (recipe A) KHÔNG phải hash của text đã sinh ra vector ⇒ phải định nghĩa lại thành khoá re-index/dedupe, không phải bằng chứng provenance của vector"
+      },
+      "test4_f1_cleared": {
+        "onnxBackendLoads": "CÓ — cache-first, KHÔNG cần network (backend/.code-intel/models-cache/Xenova/paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quantized.onnx = 118.308.126 byte)",
+        "coldLoadMs": "1569 / 1824 (2 lần đo)",
+        "warmLatencyMsPerEmbed": "35.6 (mẫu 150) · 42.2 (mẫu 26) · 57.9 (mẫu 30, text dài hơn)",
+        "projected581": "≈ 21–34 s tuần tự CPU (ước lượng của SA '30–90 s' nằm trong khoảng, hơi lạc quan)",
+        "verdict": "RỦI RO F-1 (ONNX không khả dụng ⇒ abort pass re-embed) ĐÃ ĐƯỢC LOẠI BỎ. U-15 chuyển từ 'unverified' sang 'measured'."
+      },
+      "smDecisions": [
+        "1. Tách 2.010 / 581 giữ nguyên (xác nhận 2 phương pháp độc lập)",
+        "2. Hàm verdict §4.6.2 giữ nguyên — KHÔNG thêm điều kiện cosine-to-mean vào verdict (5 dòng biên hợp lệ sẽ bị skip oan)",
+        "3. `content_hash` = khoá re-index/dedupe của text HIỆN TẠI; KHÔNG thêm cột DB mới",
+        "4. Drift = metric được đo & báo cáo (`legacy_text_drift_rate`), KHÔNG phải gate chặn — ANN cần đồng nhất KHÔNG GIAN (đã đạt), không cần đồng nhất TEXT",
+        "5. KHÔNG re-embed 2.010 trong ticket 467 (là thay đổi ngữ nghĩa corpus, ngoài scope AC-A.1) — đề xuất ticket re-index riêng; chi phí nếu làm ≈ 80 s",
+        "6. Pass re-embed 581 dùng recipe A (đúng crud-ingest.ts:87)",
+        "7. F-1 đã loại bỏ; cập nhật U-15 bằng số đo thật"
+      ],
+      "action": "Đã trả TDD về sa-agent (session ses_d83034779ffejf0jq3ypUZdI8I) sửa §4.6.1/.3/.4/.5 + §6.1/§10.2 + §9.3 + §15 (AC-A.1 wording + AC-A.1c) + §16. Không chặn implement.",
+      "evidence": "documents/KB-RAG-PIPELINE/evidence/legacy-vector-text-drift-audit.md (script ngoài repo: reembed-feasibility-check.mjs / vector-space-vs-text-drift-check.mjs / vector-drift-recipe-split.mjs / borderline-onnx-rows.mjs)"
+    },
+    "sliceT0_468": {
+      "status": "DONE + SM-verified (commit a605290d, 2026-12-16 ~15:55)",
+      "files": "backend/src/modules/memory/task-queue/dead-letter.ts (164, mới) · __tests__/dead-letter.test.ts (199, mới) · models.ts (+8: content_hash? next_attempt_at? error_class? dead_lettered_at?)",
+      "smVerification": "vitest targeted 16/16 PASS (SM chạy lại) · git diff --cached rỗng sau commit · dead_lettered_at có thật tại migrations/003-pending-tasks.ts:51 · semantics §7.3.1 đúng (status FAILED, không DELETE, set dead_lettered_at, error giữ raw, error_class lưu class, clear next_attempt_at) · fail-closed throw nếu thiếu cột marker",
+      "contract": {
+        "canonical": "markDeadLettered(db, taskId, errorClass, error) — 4 tham số (468 là owner; TDD 467 §11.3 ghi 3 tham số ⇒ SAI ⇒ đã giao SA sửa)",
+        "pureHelper": "decideDeadLetter(error) -> { errorClass, action, terminal, reason } — dùng để quyết định, KHÔNG tự viết SQL dead-letter (H-3)",
+        "classification": "terminal/dead_letter: symbol_not_found, entry_not_found, invalid_payload, invalid_json, invalid_utf8, auth, budget | transient/retry_with_backoff: network, provider_5xx, timeout, rate_limit, unknown | context_overflow => requeue_after_fix (KHÔNG dead-letter — root cause sửa ở lát C)"
+      },
+      "testBaseline": {
+        "establishedAt": "2026-12-16 ~15:50 (SM chạy npm run test:unit toàn bộ)",
+        "result": "8 file fail / 579 pass · 11 test fail / 4575 pass (588 file)",
+        "failingFiles": "src/engine/map/__tests__/repo-map-service.test.ts (1 — assert perf budget <500ms, chạy 1353ms) · src/server/routes/__tests__/legacy-pin-guard.it.test.ts (1 — timeout 30s) · src/server/routes/__tests__/engine-routes.it.test.ts (1 — timeout 30s) · src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts (1 — timeout 61s) · src/server/routes/__tests__/incremental-snapshot.it.test.ts (1 — timeout 62s) · src/server/routes/__tests__/engine-sse-live.it.test.ts (2 — timeout 60s) · src/server/routes/__tests__/engine-agent-routes.it.test.ts (2 — timeout 60s) · src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts (2 — timeout 123s)",
+        "rootCause": "KHÔNG file nào trong task-queue/ ⇒ không liên quan lát T+0. Phần lớn là timeout do tải máy (shared tree ~276 file WIP + nhiều session song song), 1 file là assert perf budget phụ thuộc tải máy.",
+        "gate": "QA so với baseline: phải ≥ 579 file pass và fail ĐÚNG 8 file này; KHÔNG được có file fail mới. KHÔNG yêu cầu 0 fail (không khả thi trên máy đang chạy nhiều session).",
+        "note": "Lần chạy của DEV: 10 fail / 4576 pass — chênh 1 do assert perf budget lúc pass/lúc fail theo tải máy."
+      },
+      "newDefectFound": {
+        "where": "backend/src/server/HttpServerDbBootstrap.ts:106 — PENDING_TASKS_COLUMNS không chứa dead_lettered_at (cũng không error_message/updated_at/claimed_at)",
+        "impact": "rebuildPendingTasksWithoutFk() (dòng 112-128) rebuild bảng pending_tasks mỗi lần khởi động backend ở SQLite local ⇒ MẤT cột dead_lettered_at ⇒ markDeadLettered fail-closed (throw) ⇒ dead-letter KHÔNG hoạt động trên SQLite local",
+        "owner": "SM gán cho SA4E-468 lát C (cùng file PendingTaskRepositoryWrites.ts vốn đã > 200 dòng ⇒ phải split trước khi sửa)"
+      },
+      "sliceC_468_required": ["error-classifier.ts (thay thế decideDeadLetter theo TDD §4)", "content-hash.ts", "backoff.ts", "backlog-drain.ts", "metrics/corpus-metrics.ts", "migration 009-pending-task-backlog", "fix root cause context overflow (engine/enrichment/**)", "include_worker_findings", "metric endpoint", "fix PENDING_TASKS_COLUMNS (mất dead_lettered_at)", "split PendingTaskRepositoryWrites.ts (>200 dòng)", "đường re-enqueue cho task context_overflow đã FAILED với retry_count=max_retries (15.372 dòng prod — nếu không có thì fix overflow không bao giờ áp dụng lại)"]
     }
   },
   "ragMaturity": {

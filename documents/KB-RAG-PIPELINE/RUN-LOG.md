@@ -372,3 +372,166 @@ Các script `db:uat:*` **không** hề được chạy trước khi agent chết
 ### 4. Thứ tự wave 0' cập nhật
 
 `T+0` 468 land `dead-letter.ts` + `models.ts` (đang chạy) → `T+1` **467 implementation** (schema 008 + migrate + ANN read path + **`--requeue-stale`** + benchmark 12k ONNX, **chưa** chạy drain) + 468 dedupe/backoff/drain runner → `T+2` chạy drain 468 (TAG+CODE) **và** drain 244 `VECTOR_EMBEDDING` trên `sa4e_db_uat` → **`T+3` pass re-embed 581** (`--requeue-stale` + drain, ONNX thật) → **QA verify 467 → QA verify 468** → prod chỉ sau QA sign-off.
+
+---
+
+## 2026-12-16 ~15:40 — SM kiểm chứng **audit #2**: tách không gian XÁC NHẬN (test #2) + phát hiện **text drift** & **ngữ nghĩa `content_hash` sai**
+
+### 1. Vì sao audit lần 2
+
+Audit #1 đã sửa phần **"vector này thuộc không gian nào"** (2.010 ONNX / 581 hash). Câu hỏi còn lại: **2.010 dòng "ONNX" có còn mô tả đúng nội dung hiện tại, và `content_hash` trong TDD có đúng nghĩa không?**
+
+### 2. Test #2 — **tách không gian, không dùng text** ⇒ **XÁC NHẬN lần 2**
+
+Dựng vector trung bình của 2.010 dòng ONNX ⇒ đo `cosine(row, mean_onnx)` cho **toàn bộ 2.591 dòng**:
+
+| Chỉ số | **ONNX (2.010)** | **hash (581)** |
+|---|---|---|
+| mean | **0,6712** | **0,0035** |
+| p05 | 0,3470 | −0,0375 |
+| p50 | 0,7518 | 0,0047 |
+| p95 | 0,8521 | 0,0371 |
+| min | **0,1395** | −0,0657 |
+| max | 0,9260 | **0,0918** |
+| bucket `< 0,20` | **5** | **581 (100 %)** |
+| bucket `≥ 0,60` | 1.323 | 0 |
+
+⇒ **không chồng lấn**: `min(ONNX)=0,1395 > max(hash)=0,0918` (gap 0,0477). **Kết luận 2.010/581 ĐÚNG**; hàm verdict §4.6.2 **ĐÚNG**.
+5 dòng biên (`601109`, `102366` = `"test"/"test"` 8 ký tự, `588564`, `588565`, `594816`) là vector ONNX thật, chỉ là text rất ngắn/nội dung đặc thù ⇒ **KHÔNG được skip**.
+
+### 3. 🚨 Phát hiện A — **TEXT DRIFT: 41,3 % dòng ONNX không còn mô tả text hiện tại**
+
+Mẫu **150 dòng phân tầng theo id** (deterministic `floor(i*2010/150)`) — đại diện cả dải id, không còn lỗi "mẫu rơi toàn một nhóm".
+**Recipe A** = công thức production hiện tại: `` `${summary} ${content}`.slice(0,4000) `` (`crud-ingest.ts:87`)
+
+| Chỉ số | **Recipe A** | Recipe B (`content` only) | Recipe D (`content` không cắt) |
+|---|---|---|---|
+| mean | **0,8561** | 0,8646 | 0,8646 (= B) |
+| p10 / p50 / p90 | 0,5006 / **0,9912** / 0,9991 | 0,4285 / 0,9550 / 0,9858 | — |
+| min / max | 0,0658 / 1,0000 | 0,0842 / 0,9963 | — |
+| **≥ 0,95 (còn tươi)** | **88/150 = 58,7 %** | 90/150 = 60,0 % | — |
+| **< 0,95 (đã drift)** | **62/150 = 41,3 %** (15/150 dưới 0,50) | 60/150 = 40,0 % | — |
+
+**Recipe D = Recipe B** ⇒ cắt 4.000 ký tự **không có tác dụng** (tokenizer cắt ở 512 token) — **xác nhận** phần §4.6.1 hiện tại của TDD.
+
+### 4. 🚨 Phát hiện B — **≥ 2 công thức embed lịch sử** ⇒ `content_hash` sai nghĩa
+
+| Kết quả (mẫu 150) | Số dòng | Tỉ lệ |
+|---|---|---|
+| **Recipe A** thắng (`summary + ' ' + content`) | 88 | **58,7 %** |
+| **Recipe B** thắng (`content` only) | 21 | **14,0 %** |
+| Tie (A ≈ B) | 6 | 4,0 % |
+| **Không khớp công thức nào** | 35 | **23,3 %** |
+
+⇒ **`content_hash` = sha256 của TEXT HIỆN TẠI (recipe A) KHÔNG phải hash của text đã sinh ra vector**: ≥ 14 % dòng được embed bằng `content` only; 23,3 % dòng text đã sinh vector không còn là text hiện tại.
+
+### 5. ✅ Phát hiện C — **F-1 (ONNX không khả dụng) ĐÃ LOẠI BỎ** + latency thật
+
+| Hạng mục | Giá trị đo được |
+|---|---|
+| ONNX backend nạp được? | ✅ **CÓ** — cache-first, **không cần network** (`model_quantized.onnx` **118.308.126 byte**) |
+| Cold load | **1.569 ms** / **1.824 ms** (2 lần đo) |
+| Warm latency | **35,6 ms/embed** (mẫu 150) · **42,2** (mẫu 26) · **57,9** (mẫu 30, text dài hơn) |
+| **Dự đoán 581 dòng (tuần tự, CPU)** | **≈ 21 – 34 s** (ước lượng của SA "30 – 90 s" ⇒ trong khoảng, hơi lạc quan) |
+| Model id / dtype / device | `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, `q8`, `cpu` — khớp `cfg.embeddingModelId` |
+
+*(Đo bằng chính `backend/dist/engine/parsers/embedding/OnnxEmbeddingBackend.js` — bản compiled của production.)*
+
+### 6. Hành động
+
+- **Đã trả TDD về `sa-agent`** (session `ses_d83034779ffejf0jq3ypUZdI8I`) sửa: §4.6.1 (thêm test không phụ thuộc text + mục text drift + sửa "produced from summary + ' ' + content") · §4.6.3 (`content_hash` = khoá re-index, **không** phải bằng chứng provenance) · §4.6.4 (hàng drift trong re-index policy) · §4.6.5 (chốt **recipe A** cho pass re-embed + cập nhật chi phí bằng số đo) · §6.1/§10.2 (metric **`legacy_text_drift_rate`**, đo trên **toàn bộ 2.010** ≈ 80 s) · §9.3 (drift **không** làm sai phép đo recall@10 vì ANN và exact-scan dùng cùng corpus) · §15 (AC-A.1 wording + **AC-A.1c** = tiêu chí **báo cáo**, không chặn) · §16 (U-15 chuyển sang *measured*).
+- **7 quyết định của SM** đã chốt (không cần hỏi lại): tách 2.010/581 giữ nguyên · **KHÔNG** thêm điều kiện `cosine-to-mean` vào verdict · `content_hash` = khoá re-index/dedupe (không thêm cột) · drift = metric **không chặn** · **KHÔNG** re-embed 2.010 trong 467 (là thay đổi ngữ nghĩa corpus, ngoài scope; đề xuất ticket riêng) · pass re-embed 581 dùng **recipe A** · F-1 đã loại bỏ.
+- **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/legacy-vector-text-drift-audit.md` (4 script read-only đặt ngoài repo).
+
+### 7. Bài học
+
+*Phân biệt "sai không gian vector" với "text đã drift" là hai câu hỏi khác nhau, cần hai phép đo khác nhau.* Test dựa trên text (re-embed rồi so cosine) **không** phân biệt được; test dựa trên **hướng trung bình không gian** thì có — và nó cho kết luận mạnh hơn (không chồng lấn) trong khi vẫn độc lập với text.
+
+---
+
+## 2026-12-16 ~15:55 — **Slice T+0 của `SA4E-468` XONG** (DEV commit `a605290d`) ⇒ SM kiểm chứng ⇒ chốt **hợp đồng dead-letter** + lập **baseline test** + phát hiện **1 defect thật** ở SQLite
+
+### 1. DEV đã làm (3 file, +371 dòng, commit `a605290d`, `git diff --cached` rỗng sau commit)
+
+| File | Hành động | Dòng |
+|---|---|---|
+| `backend/src/modules/memory/task-queue/dead-letter.ts` | **tạo mới** | 164 |
+| `backend/src/modules/memory/task-queue/__tests__/dead-letter.test.ts` | **tạo mới** | 199 |
+| `backend/src/modules/memory/task-queue/models.ts` | sửa: `PendingTask` += `content_hash?` `next_attempt_at?` `error_class?` `dead_lettered_at?` (đều `string \| null`, optional ⇒ **không** đổi hành vi cũ) | +8 |
+
+**Không** đụng `PendingTaskRepositoryWrites.ts`, `task-lifecycle.ts`, `package.json`, mọi file của 467, migration/backfill/dedupe/backoff (đúng phạm vi lát).
+
+### 2. SM kiểm chứng độc lập
+
+| Hạng mục | Kết quả SM |
+|---|---|
+| `npx vitest run src/modules/memory/task-queue/__tests__/dead-letter.test.ts` | ✅ **16/16 pass**, exit **0** (chạy lại bởi SM, không tin báo cáo) |
+| `git show --stat a605290d` | ✅ 3 file, +371 · `git diff --cached` **rỗng** |
+| `dead_lettered_at` có thật trong migration? | ✅ `backend/src/modules/memory/migrations/003-pending-tasks.ts:51` → `dead_lettered_at TEXT` |
+| Semantics §7.3.1 | ✅ giữ `status='FAILED'` · **không** DELETE · set `dead_lettered_at` · `error` giữ raw · `error_class` lưu class · clear `next_attempt_at` |
+| Fail-closed | ✅ `markDeadLettered` **throw** nếu thiếu cột `dead_lettered_at` (đúng: không có marker ⇒ không có dead-letter ⇒ task âm thầm quay lại retry path) |
+| `npm run build` / `lint` / `lint:lines` | ✅ 0 error (theo báo cáo DEV; gate `MAX_LINES=200` pass) |
+
+### 3. 🚦 SM CHỐT **hợp đồng dead-letter** (lệch chữ ký giữa 2 TDD)
+
+| TDD | Chữ ký ghi trong tài liệu |
+|---|---|
+| **`SA4E-468` §7.3.2** (468 là **owner** file) | `markDeadLettered(db, taskId, errorClass, error)` — 4 tham số |
+| **`SA4E-467` §11.3** (H-3) | `markDeadLettered(adapter, taskId, reason)` — 3 tham số ⇒ **SAI** |
+
+⇒ **Canonical = 4 tham số** (vì `error_class` lưu **classification** còn `error` lưu **raw text** — hai cột khác nhau, cần cả hai). **SA đã được giao sửa TDD 467 §11.3** (session `ses_d83034779ffejf0jq3ypUZdI8I`) + cập nhật §10.7 với tên export cụ thể.
+
+**Contract chính thức cho 467 (đã commit, ổn định):**
+
+```ts
+// backend/src/modules/memory/task-queue/dead-letter.ts
+export function decideDeadLetter(error: string | null | undefined): DeadLetterDecision   // :100 — PURE, không DB
+export async function markDeadLettered(
+  db: DatabaseAdapter, taskId: number, errorClass: string, error: string,
+): Promise<void>                                                                            // :131
+export interface DeadLetterDecision {
+  readonly errorClass: string;
+  readonly action: 'dead_letter' | 'retry_with_backoff' | 'requeue_after_fix';
+  readonly terminal: boolean;
+  readonly reason: string;
+}
+```
+
+**Cách dùng đúng trong 467:** `const d = decideDeadLetter(rawError);` → nếu `d.terminal` thì `await markDeadLettered(db, taskId, d.errorClass, rawError);` ⇒ **467 KHÔNG tự viết SQL dead-letter** (đúng H-3: SQL chỉ tồn tại **một nơi**).
+
+**Phân loại:** terminal ⇒ `dead_letter`: `symbol_not_found` · `entry_not_found` · `invalid_payload` · `invalid_json` · `invalid_utf8` · `auth` · `budget` — transient ⇒ `retry_with_backoff`: `network` · `provider_5xx` · `timeout` · `rate_limit` · `unknown` — **`context_overflow` ⇒ `requeue_after_fix`** (KHÔNG dead-letter: root cause overflow sẽ sửa ở lát C của 468, task phải còn sống để re-enqueue sau khi sửa).
+
+### 4. ✅ **Baseline test** — SM chạy `npm run test:unit` toàn bộ: **8 file fail / 579 pass**, **11 test fail / 4575 pass** (588 file)
+
+| File fail | Số test | Thời gian | Phân loại |
+|---|---|---|---|
+| `src/engine/map/__tests__/repo-map-service.test.ts` | 1 | 1.533 s | **assert perf budget `< 500 ms`** (chạy 1.353 s) |
+| `src/server/routes/__tests__/legacy-pin-guard.it.test.ts` | 1 | 30,3 s | **timeout** |
+| `src/server/routes/__tests__/engine-routes.it.test.ts` | 1 | 30,9 s | **timeout** |
+| `src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts` | 1 | 61,6 s | **timeout** |
+| `src/server/routes/__tests__/incremental-snapshot.it.test.ts` | 1 | 62,1 s | **timeout** |
+| `src/server/routes/__tests__/engine-sse-live.it.test.ts` | 2 | 60,0 s | **timeout** |
+| `src/server/routes/__tests__/engine-agent-routes.it.test.ts` | 2 | 60,6 s | **timeout** |
+| `src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts` | 2 | 123,3 s | **timeout** |
+
+⇒ **KHÔNG file nào trong `task-queue/`** ⇒ **KHÔNG liên quan lát T+0**. Phần lớn là **timeout do tải máy** (shared tree có ~276 file WIP của phiên khác + nhiều session chạy song song), 1 file là **assert perf budget** phụ thuộc tải máy.
+
+**⇒ Baseline chính thức của wave 0' (SM):** `test:unit` phải có **≥ 579 file pass** và **fail đúng 8 file này**; **không được** có file fail **mới**. QA so với baseline này, **không** yêu cầu 0 fail (yêu cầu đó không khả thi trên máy đang chạy nhiều session).
+
+*(Lưu ý: lần chạy của DEV cho kết quả 10 fail / 4576 pass — chênh 1 test với SM do assert perf budget lúc pass/lúc fail theo tải máy ⇒ củng cố kết luận "môi trường", không phải code.)*
+
+### 5. 🚨 Phát hiện **defect thật** (chưa ai nhắc): SQLite startup **đánh rơi** `dead_lettered_at`
+
+`backend/src/server/HttpServerDbBootstrap.ts:106`:
+```ts
+const PENDING_TASKS_COLUMNS = 'id, task_type, entry_id, status, payload, error, retry_count, max_retries, project_id, priority, created_at, started_at, completed_at';
+```
+⇒ `rebuildPendingTasksWithoutFk()` (dòng 112–128) **copy không cột** `dead_lettered_at` (cũng không `error_message`, `updated_at`, `claimed_at`) ⇒ mỗi lần khởi động backend ở **SQLite local**, bảng `pending_tasks` bị rebuild **mất cột `dead_lettered_at`** ⇒ `markDeadLettered` **fail-closed** (throw) ⇒ **dead-letter không hoạt động trên SQLite local**.
+
+⇒ **YÊU CẦU LÁT C (468):** migration `009-pending-task-backlog` + sửa `PENDING_TASKS_COLUMNS` để **copy đủ cột**, hoặc bỏ hẳn cơ chế rebuild này. **Owner:** `HttpServerDbBootstrap.ts` chưa nằm trong ma trận quyền sở hữu file của 2 TDD ⇒ SM gán cho **468 lát C** (cùng file `PendingTaskRepositoryWrites.ts` vốn đã vượt 200 dòng ⇒ phải **split** trước khi sửa).
+
+### 6. Hành động / trạng thái
+
+- **T+0 XONG & ĐÃ KIỂM CHỨNG.** 467 **được phép** import `markDeadLettered` / `decideDeadLetter` từ `backend/src/modules/memory/task-queue/dead-letter.ts`.
+- **SA đang sửa TDD 467** (audit #2 text drift + `content_hash` + **chữ ký 4 tham số** §11.3) — cùng 1 commit.
+- **Lát C (468)** phải gồm: `error-classifier.ts` (thay thế `decideDeadLetter` theo TDD §4) · `content-hash.ts` · `backoff.ts` · `backlog-drain.ts` · `metrics/corpus-metrics.ts` · migration `009-pending-task-backlog` · fix root cause context overflow (`engine/enrichment/**`) · `include_worker_findings` · metric endpoint · **fix `PENDING_TASKS_COLUMNS`** (mục 5) · **split `PendingTaskRepositoryWrites.ts`** (> 200 dòng) · **đường re-enqueue cho các task `context_overflow`** đã `FAILED` với `retry_count = max_retries` (15.372 dòng prod — nếu không có đường này thì fix overflow không bao giờ được áp dụng lại).
