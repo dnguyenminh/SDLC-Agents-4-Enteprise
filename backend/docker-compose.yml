@@ -61,8 +61,16 @@ services:
 
   # Database service - production uses external managed PostgreSQL
   # This compose service is a fallback for local-prod-consistent testing only
+  # (SA4E-459: same engine family as prod - PostgreSQL 16 + pgvector).
   postgres:
-    image: postgres:15-alpine
+    # SA4E-459: pgvector is REQUIRED - the knowledge schema has a `vector`
+    # column + an HNSW index, so without the extension the fallback DB cannot
+    # create that schema. Tag is pinned to `pg16` (never `latest`), matching the
+    # prod engine (PG16 + pgvector).
+    image: pgvector/pgvector:pg16
+    # SA4E-459: the container name stays `postgres-sa4e` on purpose - it is NOT
+    # `sa4e-postgres`, which is the PROD container created by a manual
+    # `docker run` (not by compose). The two names must never collide.
     container_name: postgres-sa4e
     environment:
       - POSTGRES_USER=${POSTGRES_USER:?POSTGRES_USER is required}
