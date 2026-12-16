@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot832_done_workspace_shadow_fix_model_pin_connected_sync_gate_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-16T09:30:00.000Z",
+  "currentPhase": "dot84_done_proportional_budget_ssot_no_cliffs_verifier_bare_filename_rail_gauge_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-16T10:45:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -202,6 +202,24 @@
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
     },
+    "dot84_proportional_budget_and_scope_rail": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3.2)",
+      "scope": "ngan sach ti le lien tuc (SSOT proportional-budget, xoa vach da 16K/32K) + fix Verifier OUT_OF_SCOPE bare-filename + Left Rail Coordinator gauge + fallback report NO REPORT rows — commit baca4f35 (25 file, +660/-127)",
+      "fixes": [
+        "proportional-budget.ts (101 dong): clamp + usableFromNCtx + 6 cong thuc lien tuc theo usable — baseAgents 12% [1K,8K], skeleton coord 14% [0,12K] / worker 8% floor 1.2K, thinking 9%/12% x [1.6K,4K]/[2K,6K] tok cross 55%/60% maxOutputTokens x4 chars, headroom reserve 15% [3K,8K] <=85%, recall 30%x3.5 [6K,36K]; KHONG hardcode model/16384/32768; staticBudget 0.70 SA4E-355 giu nguyen",
+        "gate-context-files XOA nhanh !tierSmall + host-resources applyBaseAgentsCap chay moi tier + computeMaxBaseAgentsTokens min(remaining, propCap) — 32K coordinator het phình AGENTS.md 28K chars (68% cua so)",
+        "create-host-gate resolveSkeletonBudget = min(remainingStatic, propSkeletonCap); verifier giu 0; XOA WORKER_SKELETON_MAX_WINDOW=16384 + isWorkerLean",
+        "exploreThinkingSink/exploreThinkingHitCap/dispatch cap luot dau: BO condition nCtx>16384, dung proportionalThinkingCapChars moi nCtx (16K van 8000 chars); WorkerLoopSessionContext + maxOutputTokens?",
+        "recall tiers 16K/32K/>32K -> proportionalRecallChars (MAX 32000->36000); guardOptions tokenHeadroomRatio = proportionalHeadroomRatio(usable) (het cat non 62% cua so tren 32K+; guard default 0.70 giu cho test)",
+        "scope-decision.resolveBareScopePath + tool-feedback-extension: bare filename ton tai trong scope -> rewrite <scope>/<file> thay vi chan OUT_OF_SCOPE; ../ + missing van chan; delegation-verifier-spec: block [HOST-VERIFIED FINDINGS] full-path dau brief + chi thị dung full path",
+        "chat-subagent-rail.js: root tab cap nhat .subagent-meta coordinator in-place (khong return som); fallback-coordinator-sections.scopeSection + unreportedRuns: dong NO REPORT cho run chet khong co entry index (het thut dong Verifier #4)",
+        "adapter SessionTurnCtx.getModelContextWindow (engine-guarded) fallback nCtx stream loop — het 'tier unknown' L8 recovery; adapter-core.ts (501 dong size debt) KHONG dung — guard dat o wiring (deviation ghi chu RUN-LOG)"
+      ],
+      "tests": "moi: sa4e-454-dot84-proportional-budget (10) + sa4e-454-dot84-scope-and-rail (7) = 17 PASS; cap nhat sa4e-454-dot8-recall-tiers (pin so cu -> contract cong thuc, ghi ro trong commit); regression 84/84 + 707/708 (1 flake solo PASS) + 353+21 + 51/51",
+      "verification": "tsc 0 · size-scan 24 file 0 violation moi (guardOptions 25->20 SLOC, sessionTurnCtx 21->20, 4 file ve <=200) · design gate chat run_1797392116621_kfadnzb1 0.5/32 baseline 0 moi · Canonical Gate FULL (sau cleanup 3cfa5204) GATE_FAIL=0: full vitest 861 file 6595 pass 0 fail, PHAND-18 count 0, SIZE=0, dead=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 3339F91DB3774333D81B92118138B9B82A1394C7890BF6E71FBB1C2AB65C605C, bundle 0B9E9FA9844EADBF399E159D12CEA3019EF0A8AFB1F1CA69DF3787F2B3DEBE17 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450; debt co san adapter-core.ts (501) + chat-subagent-rail.js (295, .js ngoai gate SIZE) giu nguyen — khong toi fix core file"
+    },
     "dot832_workspace_shadow_and_model_pin": {
       "status": "done",
       "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3.1)",
@@ -250,5 +268,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 8.3.2 da xong (fix 404 workspace-shadow qua writeLlmSetting mirror scope, chan silent model hijack PI_MODEL_UNRESOLVED, giu Connected sau Test OK + 2 P2 key-sync). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. UAT dogfood #4 tren Antigravity IDE sau khi deploy dot 8.3.2."
+  "next": "DUNG — dot 8.4 da xong (SSOT proportional-budget xoá vách đá 16K/32K cho base-agents/skeleton/thinking/recall/headroom, fix Verifier OUT_OF_SCOPE bare-filename + full-path-first brief, Left Rail Coordinator gauge in-place, fallback report NO REPORT rows, het tier unknown L8). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. UAT dogfood #5 tren Antigravity IDE sau khi deploy dot 8.4 (LMStudio 32K: coordinator KHONG con chet stop=length sau 'Let', verifier song sot qua stop=length, golden bug F-03 giu [CONFIRMED], rail Coordinator gauge chay)."
 }
