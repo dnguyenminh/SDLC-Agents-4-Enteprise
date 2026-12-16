@@ -81,15 +81,21 @@ export function coordinatorLanguageLine(tabId: string | undefined): string | und
  * report must follow the language of the ORIGINAL USER REQUEST); any other
  * request keeps the same GAPS rule in the language of the request.
  */
-const VI_CLOSING_DIRECTIVE =
+export const VI_CLOSING_DIRECTIVE =
   '⚠️ BẮT BUỘC: Viết TOÀN BỘ báo cáo cuối bằng TIẾNG VIỆT (theo ngôn ngữ yêu cầu gốc). '
   + 'Mọi scope có STATUS: NO FINDINGS là ĐÃ REVIEW SẠCH — TUYỆT ĐỐI KHÔNG đưa vào mục GAPS '
-  + '(chỉ đưa scope STATUS: GAP / UNVERIFIED / DEAD vào GAPS).';
+  + '(chỉ đưa scope STATUS: GAP / UNVERIFIED / DEAD vào GAPS). '
+  + 'GIỮ NGUYÊN mức severity của bảng [HOST-VERIFIED STRUCTURED FINDINGS] — KHÔNG tự nâng LOW/MEDIUM lên HIGH/CRITICAL. '
+  + 'TUYỆT ĐỐI KHÔNG đưa finding/scope có trạng thái REFUTED vào mục lỗi đã xác thực. '
+  + 'Bắt đầu thẳng vào tiêu đề báo cáo — KHÔNG mở đầu bằng câu thinking/meta tiếng Anh.';
 
-const EN_CLOSING_DIRECTIVE =
+export const EN_CLOSING_DIRECTIVE =
   '⚠️ MANDATORY: Write the ENTIRE final report in the language of the ORIGINAL USER REQUEST. '
   + 'Every scope with STATUS: NO FINDINGS is ALREADY REVIEWED CLEAN — NEVER list it under GAPS '
-  + '(only scopes with STATUS: GAP / UNVERIFIED / DEAD belong in GAPS).';
+  + '(only scopes with STATUS: GAP / UNVERIFIED / DEAD belong in GAPS). '
+  + 'KEEP the EXACT severity of the [HOST-VERIFIED STRUCTURED FINDINGS] table — NEVER inflate LOW/MEDIUM to HIGH/CRITICAL. '
+  + 'NEVER put a REFUTED finding/scope into the confirmed-defects section. '
+  + 'Start directly at the report title — NEVER open with an English thinking/meta sentence.';
 
 /** The closing directive of the coordinator of this tab (never empty). */
 export function coordinatorClosingDirective(tabId: string | undefined): string {

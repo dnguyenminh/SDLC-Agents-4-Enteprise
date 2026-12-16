@@ -2,42 +2,12 @@
  * SA4E-445 — report sanitizer (hard enforcement of the system-check).
  *
  * A coordinator (small model) may tag a finding CONFIRMED even when its
- * citation is fabricated (file/line does not exist) and the recall marker said
- * UNVERIFIED. This deterministic pass re-checks every CONFIRMED block against
- * the REAL workspace and DOWNGRADES it to UNVERIFIED when a cited file/symbol
- * does not verify — the model cannot get away with a fabricated CONFIRMED.
- *
- * SA4E-445 D5 (UAT 2026-11-26 — the real coordinator report):
- * the marker is NOT always the bracketed `[CONFIRMED]` tag. The report that
- * shipped used the heading form and put the evidence on the NEXT line:
- *
- *   ### CONFIRMED — #3: Negotiation retry cap = 4
- *   - Round-2 verdict: CONFIRMED
- *   - Evidence: backend/src/agent/negotiation/negotiation-constants.ts:8 → …
- *
- * A line-local, bracket-only check therefore caught NOTHING. The sanitizer now
- * recognises every CONFIRMED token, verifies the WHOLE BLOCK and downgrades
- * EVERY marker of a block whose citation does not verify.
- *
- * SA4E-445 fix #2 (UAT 2026-11-26, tab 8cae5559) — the title-case marker was
- * never checked (case-SENSITIVE token) and a CONFIRMED claim was only checked
- * for the EXISTENCE of its citation, never for the TRUTH of the claim (now
- * `checkInjectionClaim`, see injection-claim-check.ts).
- *
- * SA4E-445 fix #5 (UAT 2026-11-26) — a cited file:line existed but its CONTENT
- * did not support the claim (the code had moved): the cited LINE RANGE is now
- * re-checked against the quoted evidence (finding-line-content.ts).
- *
- * SA4E-445 U6/W4 (UAT 2026-11-28, msg[233]) — the Vietnamese assertion
- * `CÓ THẬT` was invisible to the English-only marker, a finding under a
- * SUB-heading was outside the parent block, and a report WITHOUT any verdict
- * marker (a fabricated `FP` table) escaped the check entirely. The missing-
- * citation pass (report-missing-citations-pass.ts) now ALWAYS runs.
- *
- * SA4E-450 (the live r15 report — 4 fabricated coordinator findings):
- * the CONFIRMED-SCOPE pass (report-confirmed-pass.ts) verifies EVERY block of
- * a verdict-marker heading (F-01..F-04 sat under ONE `[CONFIRMED]` heading),
- * labels the failing block IN-BAND and downgrades the shared heading.
+ * citation is fabricated — this deterministic pipeline re-checks every claim
+ * against the REAL workspace and downgrades what does not verify. The pass
+ * catalogue (one concern per file): marker blocks, missing citations,
+ * confirmed scopes, unknown KB ids, gap symbols, execution/coverage proofs
+ * and — dot 8.5.1 — REFUTED resurrection, severity inflation and the English
+ * meta-preamble cutter. SA4E-450 rules are NEVER relaxed here.
  */
 import { hasVerdictMarker } from './report-verdict-marker.js';
 import { blockEnd, downgradeAncestors, downgradeBlock } from './report-block-downgrade.js';
@@ -50,6 +20,9 @@ import { downgradeExecutionProof } from './report-execution-proof-pass.js';
 import { downgradePartialReadClaims } from './report-coverage-proof-pass.js';
 import { blockFailure } from './report-block-verdict.js';
 import { trySubsectionRescue } from './report-subsection-anchor.js';
+import { downgradeRefutedFindings } from './report-refuted-findings.js';
+import { downgradeSeverityFidelity } from './report-severity-fidelity.js';
+import { stripMetaPreamble } from './report-meta-preamble.js';
 import { ANCHOR_CITATION_RE, demoteUnanchoredVerdicts, isUnanchoredVerdict } from './report-verdict-anchor.js';
 
 /** A verdict-marker HEADING — the confirmed-scope pass owns it. */
@@ -139,29 +112,42 @@ function downgradePointers(lines: readonly string[], out: string[], root: string
   return downgraded;
 }
 
-/** Run every downgrade pass of the sanitizer; returns how many markers changed. */
-function runDowngradePasses(
+/** The SA4E-450 verdict/citation/scope passes (the canonical downgrade order). */
+function runCorePasses(lines: readonly string[], out: string[], root: string, sessionId?: string): number {
+  // The VERDICT-MARKER pass runs FIRST: a marker must be rewritten while the
+  // line still carries it (the note appended later reads as a negated claim).
+  let downgraded = downgradeMarkerBlocks(lines, out, root);
+  // SA4E-450: the MISSING-FILE pass labels a fabricated citation canonically;
+  // the CONFIRMED-scope pass then labels only what is still unlabelled.
+  downgraded += downgradeMissingCitations(lines, out, root);
+  downgraded += downgradeConfirmedScopes(lines, out, root);
+  return downgraded;
+}
+
+/** The POINTER + EVIDENCE + FIDELITY passes (in-band labels, run after the core). */
+function runPointerAndFidelityPasses(
   lines: readonly string[], out: string[], root: string, sessionId?: string,
 ): number {
-  // SA4E-445 W4: always run every pass (even without a [CONFIRMED] marker).
-  // The VERDICT-MARKER pass runs FIRST: a marker must be rewritten while the
-  // line still carries it (the system note appended later makes the line read
-  // as a negated claim — "verified: … UNVERIFIED" — never downgraded).
-  let downgraded = downgradeMarkerBlocks(lines, out, root);
-  // SA4E-450: the MISSING-FILE pass runs next — its note is the canonical
-  // label of a fabricated citation ("file not found: …"); the scope pass then
-  // labels only what is still unlabelled (a DRIFT).
-  downgraded += downgradeMissingCitations(lines, out, root);
-  // SA4E-450 S3/S4: the CONFIRMED scope (a verdict heading + every block of
-  // it) is verified block by block. It runs LAST so it never overwrites the
-  // canonical note of the missing-file pass.
-  downgraded += downgradeConfirmedScopes(lines, out, root);
-  downgraded += downgradePointers(lines, out, root, sessionId);
+  let downgraded = downgradePointers(lines, out, root, sessionId);
   // SA4E-454 M2 (H3/H4): the two EVIDENCE gates run LAST (they append a soft
   // in-band note to the working copy and skip every line an earlier pass
   // already labelled — the canonical notes of the other passes stay intact).
   downgraded += downgradeExecutionProof(lines, out, root, sessionId);
   downgraded += downgradePartialReadClaims(lines, out, root, sessionId);
+  // SA4E-454 dot 8.5.1 Muc 2B/2C: the fidelity gates (REFUTED resurrection +
+  // severity inflation) run LAST — they only label what earlier passes left.
+  downgraded += downgradeRefutedFindings(lines, out, root, sessionId);
+  downgraded += downgradeSeverityFidelity(lines, out, root, sessionId);
+  return downgraded;
+}
+
+/** Run every downgrade pass of the sanitizer; returns how many markers changed. */
+function runDowngradePasses(
+  lines: readonly string[], out: string[], root: string, sessionId?: string,
+): number {
+  // SA4E-445 W4: always run every pass (even without a [CONFIRMED] marker).
+  let downgraded = runCorePasses(lines, out, root, sessionId);
+  downgraded += runPointerAndFidelityPasses(lines, out, root, sessionId);
   return downgraded;
 }
 
@@ -177,7 +163,10 @@ function finalizeText(text: string, downgraded: number, root: string, sessionId?
 /** Downgrade every verdict-marker block; returns how many markers changed. */
 export function sanitizeReport(text: string, workspaceRoot: string, sessionId?: string): { text: string; downgraded: number } {
   if (!text) return { text, downgraded: 0 };
-  const lines = text.split('\n');
+  // SA4E-454 dot 8.5.1 Muc 3: the English meta-preamble is cut FIRST (it is
+  // thinking leakage above the report heading — never report content).
+  const stripped = stripMetaPreamble(text);
+  const lines = stripped.split('\n');
   const out = [...lines];
   const downgraded = runDowngradePasses(lines, out, workspaceRoot, sessionId);
   const body = downgraded > 0 ? flagSummaryHeader(out.join('\n'), downgraded) : out.join('\n');
