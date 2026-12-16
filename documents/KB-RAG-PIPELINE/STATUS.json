@@ -397,6 +397,25 @@
       "command": "npx tsc --noEmit --module ESNext --moduleResolution bundler --target ES2022 --lib ES2022 --strict --esModuleInterop --skipLibCheck --resolveJsonModule --forceConsistentCasingInFileNames src/admin/db/kb-embeddings.ts",
       "result": "EXIT 0 — không lỗi (SM đã tự chạy lúc ~23:45)",
       "note": "Lệnh type-check cả các file được import ⇒ là kiểm tra thực cho file, không chỉ parse. DEV cần dán nguyên lệnh + transcript vào documents/SA4E-467/evidence/."
+    },
+    "incidentProvider429_2358": {
+      "severity": "LOW — KHÔNG mất dữ liệu, KHÔNG mất code/TDD/artefact; lỗi tầng provider (rate-limit), không phải lỗi nghiệp vụ",
+      "at": "2026-12-16 ~23:58 (+07:00)",
+      "agentsHit": [
+        "sa-agent ses_d804c65beffeQj4PKLYxvpSheI (amend TDD 467) — mất báo cáo; bản sửa TDD VẪN trong cây (+185/-38, 2619 dòng) chưa commit",
+        "dev-agent ses_d81a2be14ffeP1yAgAtQDuGyYP (batch 2) — mất báo cáo; batch 1 (F-1..F-4) ĐÃ XONG trong cây; batch 2 mới tạo được model-space-guard.ts"
+      ],
+      "smMeasuredState": {
+        "index_clean": true,
+        "git_diff_cached_count": 0,
+        "newCommits": 0,
+        "package_json_diff_vs_HEAD": "không khác ⇒ hotspot package.json CHƯA bị đụng ⇒ lát C 468 an toàn",
+        "tracked_modified": 56,
+        "batch1_done": "benchmark-recall.ts + test · ann-plan-evidence.ts + test · lib/** tách script · artefact median-of-3 (run1/2/3) · kb-vector-ac-a4-analysis.md · UG.md + evidence",
+        "batch2_todo": ["B1 rollback scope/refusal/drill", "B2 nối guard RE-A-2", "B3 KB_VECTOR_BENCH_INTERIM + G-1 đúng nghĩa", "M5 drift population legacy_bytea_converted", "M6 skipIf (grep ra 0 chỗ)", "M11 xoá re-embed.ts + re-embed.test.ts"]
+      },
+      "recovery": "Dispatch lại CÙNG session với prompt ngắn + bản đồ trạng thái đã đo (không yêu cầu viết lại). Sub-sub-agent M6 của DEV (ses_d803c51b) vẫn chạy.",
+      "noAction": "Không rollback / không revert / không commit thay — index sạch, không có commit rác"
     }
   },
   "ragMaturity": {

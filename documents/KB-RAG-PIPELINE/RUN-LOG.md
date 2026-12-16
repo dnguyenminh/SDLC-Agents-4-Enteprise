@@ -1106,3 +1106,36 @@ npx tsc --noEmit --module ESNext --moduleResolution bundler --target ES2022 --li
 ⇒ **exit 0**, không có lỗi ⇒ file **có** type hợp lệ (kể cả khi repo build không đưa nó vào `tsc`) ⇒ rủi ro "zero static analysis" của D7 **được giảm** mà **không** cần đổi `tsconfig.json`/`eslint.config.js` chung (blast radius toàn backend). SM khuyến nghị DEV **dán nguyên lệnh + transcript** vào `documents/SA4E-467/evidence/`.
 
 > Lưu ý: lệnh này type-check **cả** các file được import ⇒ nên nó là kiểm tra **thực** cho file, không chỉ là parse.
+
+---
+
+## 2026-12-16 23:58 — ⚠️ **INCIDENT #3 (KHÔNG MẤT DỮ LIỆU)**: provider **HTTP 429** làm **2 sub-agent chết giữa chừng** (SA + DEV) — SM **đo lại trạng thái cây** và dispatch lại
+
+### 1. Triệu chứng
+
+| Agent | Session | Lỗi | Mất gì |
+|---|---|---|---|
+| `sa-agent` (amend TDD 467) | `ses_d804c65beffeQj4PKLYxvpSheI` | `HTTP 429 Too Many Requests` (lần 1) | **mất báo cáo**; **bản sửa TDD vẫn còn trong cây** (+185/−38, file 2.619 dòng) nhưng **chưa commit** |
+| `dev-agent` (batch 2) | `ses_d81a2be14ffeP1yAgAtQDuGyYP` | `HTTP 429 Too Many Requests` | **mất báo cáo**; batch 1 (F-1…F-4) **đã xong trong cây**; batch 2 mới tạo được `model-space-guard.ts` |
+
+⇒ **Không mất code, không mất TDD, không mất artefact.** Lỗi ở tầng provider (rate-limit), **không** phải lỗi logic ⇒ không cần rollback gì.
+
+### 2. SM đo lại trạng thái thay vì đoán (read-only, ~23:58)
+
+- `git diff --cached` ⇒ **0** ⇒ index **sạch**, không có trạng thái stage nửa chừng.
+- `git log` ⇒ không có commit mới ⇒ **không** có commit rác.
+- `backend/package.json` vs `HEAD` ⇒ **không khác** ⇒ hotspot `package.json` **chưa bị** đụng (an toàn cho lát C 468).
+- 56 file tracked đang modified + các file untracked mới (evidence/log của batch 1) ⇒ toàn bộ là công việc của DEV 467.
+- **Batch 2 chưa làm** (grep xác nhận): B1 (rollback scope) · B2 (nối guard RE-A-2) · B3 (`KB_VECTOR_BENCH_INTERIM`/G-1) · M5 (drift population) · M6 (skipIf — **0** chỗ) · M11 (`re-embed.ts` **còn**).
+
+### 3. Khôi phục
+
+- **SA**: dispatch lại cùng session với prompt **ngắn gọn** (kiểm 5 điểm (a)–(e) rồi commit + báo cáo ≤ 25 dòng) — không yêu cầu viết lại TDD.
+- **DEV**: dispatch lại cùng session với **bản đồ trạng thái đã đo** (batch 1 xong / batch 2 mới tạo `model-space-guard.ts` / 6 mục còn lại) + nhắc lại brief batch 2 đầy đủ ⇒ DEV tiếp tục, không làm lại.
+- Sub-sub-agent do DEV tự spawn (`ses_d803c51b` — M6 skip transparency) **vẫn chạy** ⇒ không bị giết.
+
+### 4. Bài học
+
+21. **Sub-agent chết giữa chừng ≠ mất việc**: trước khi dispatch lại, SM **đo trạng thái cây** (`git diff --cached`, `git log`, `git status`, grep theo tên hàm) để biết **còn gì** và **còn thiếu gì** ⇒ prompt mới cụ thể theo trạng thái thật ⇒ không lãng phí lượt viết lại thứ đã xong.
+22. **429 là lỗi tầng provider, không phải lỗi nghiệp vụ** ⇒ **không** rollback, **không** revert, **không** commit thay; chỉ dispatch lại với prompt ngắn + bản đồ trạng thái.
+23. **Index sạch là tín hiệu an toàn**: nếu `git diff --cached` = 0 thì không có trạng thái stage nửa chừng cần dọn.
