@@ -207,12 +207,14 @@
         "classification": "terminal/dead_letter: symbol_not_found, entry_not_found, invalid_payload, invalid_json, invalid_utf8, auth, budget | transient/retry_with_backoff: network, provider_5xx, timeout, rate_limit, unknown | context_overflow => requeue_after_fix (KHÔNG dead-letter — root cause sửa ở lát C)"
       },
       "testBaseline": {
-        "establishedAt": "2026-12-16 ~15:50 (SM chạy npm run test:unit toàn bộ)",
-        "result": "8 file fail / 579 pass · 11 test fail / 4575 pass (588 file)",
-        "failingFiles": "src/engine/map/__tests__/repo-map-service.test.ts (1 — assert perf budget <500ms, chạy 1353ms) · src/server/routes/__tests__/legacy-pin-guard.it.test.ts (1 — timeout 30s) · src/server/routes/__tests__/engine-routes.it.test.ts (1 — timeout 30s) · src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts (1 — timeout 61s) · src/server/routes/__tests__/incremental-snapshot.it.test.ts (1 — timeout 62s) · src/server/routes/__tests__/engine-sse-live.it.test.ts (2 — timeout 60s) · src/server/routes/__tests__/engine-agent-routes.it.test.ts (2 — timeout 60s) · src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts (2 — timeout 123s)",
-        "rootCause": "KHÔNG file nào trong task-queue/ ⇒ không liên quan lát T+0. Phần lớn là timeout do tải máy (shared tree ~276 file WIP + nhiều session song song), 1 file là assert perf budget phụ thuộc tải máy.",
-        "gate": "QA so với baseline: phải ≥ 579 file pass và fail ĐÚNG 8 file này; KHÔNG được có file fail mới. KHÔNG yêu cầu 0 fail (không khả thi trên máy đang chạy nhiều session).",
-        "note": "Lần chạy của DEV: 10 fail / 4576 pass — chênh 1 do assert perf budget lúc pass/lúc fail theo tải máy."
+        "establishedAt": "2026-12-16 ~16:27 (SM đo lại bằng Out-File — KHÔNG capture bị cắt)",
+        "result": "8 file fail / 555 pass (563 file) · 10 test fail / 4524 pass / 4 skip (4538 test) · duration 94,95 s · exit 1",
+        "failingFiles": "src/engine/map/__tests__/repo-map-service.test.ts (1 — assert perf budget <500ms, chạy 1783ms) · src/server/routes/__tests__/legacy-pin-guard.it.test.ts (1 — timeout 30s) · src/server/routes/__tests__/engine-routes.it.test.ts (1 — timeout 30s) · src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts (1 — timeout 62.9s) · src/server/routes/__tests__/incremental-snapshot.it.test.ts (1 — timeout 62.3s) · src/server/routes/__tests__/engine-sse-live.it.test.ts (2 — timeout 30s ×2) · src/server/routes/__tests__/engine-agent-routes.it.test.ts (2 — timeout 30s ×2) · src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts (1 — timeout 70.4s)",
+        "rootCause": "KHÔNG file nào trong task-queue/ ⇒ không liên quan lát T+0. 9/10 test fail là timeout do tải máy (shared tree ~276 file WIP + nhiều session song song), 1 test là assert perf budget phụ thuộc tải máy.",
+        "gate": "QA so với baseline: phải ≥ 555 file pass và fail ĐÚNG 8 file này (được đổi thời gian/assert perf budget, KHÔNG được đổi tập file); KHÔNG được có file fail mới; mọi file của modules/memory/vector/**, modules/memory/task-queue/**, scripts/kb-vector-store/** phải pass 100%. KHÔNG yêu cầu 0 fail (không khả thi trên máy đang chạy nhiều session).",
+        "evidence": "documents/KB-RAG-PIPELINE/evidence/wave0-test-baseline-2026-12-16.md (log gốc 0,99 MB ở %LOCALAPPDATA%\\Temp\\opencode\\test-unit-baseline-2026-12-16.log)",
+        "correction": "Bản ghi đầu (commit 8b91fb0b) ghi SAI (579 pass / 588 file · 11 fail / 4575 pass) — lấy từ một capture ĐÃ BỊ CẮT nên không có dòng summary. Số đúng ở trên (khớp claim của DEV: 4524 pass / 10 fail ⇒ claim 'pre-existing' là ĐÚNG, SM xác nhận độc lập). Danh sách 8 file trong bản đầu đã đúng; chỉ tổng số sai.",
+        "lesson": "Một capture đã bị truncate KHÔNG phải là một phép đo — nếu dòng summary không nằm trong file capture thì không được suy ra số tổng từ output đã cắt."
       },
       "newDefectFound": {
         "where": "backend/src/server/HttpServerDbBootstrap.ts:106 — PENDING_TASKS_COLUMNS không chứa dead_lettered_at (cũng không error_message/updated_at/claimed_at)",

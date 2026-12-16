@@ -501,24 +501,28 @@ export interface DeadLetterDecision {
 
 **Phân loại:** terminal ⇒ `dead_letter`: `symbol_not_found` · `entry_not_found` · `invalid_payload` · `invalid_json` · `invalid_utf8` · `auth` · `budget` — transient ⇒ `retry_with_backoff`: `network` · `provider_5xx` · `timeout` · `rate_limit` · `unknown` — **`context_overflow` ⇒ `requeue_after_fix`** (KHÔNG dead-letter: root cause overflow sẽ sửa ở lát C của 468, task phải còn sống để re-enqueue sau khi sửa).
 
-### 4. ✅ **Baseline test** — SM chạy `npm run test:unit` toàn bộ: **8 file fail / 579 pass**, **11 test fail / 4575 pass** (588 file)
+### 4. ✅ **Baseline test** — SM đo lại `npm run test:unit` toàn bộ: **8 file fail / 555 pass (563 file)** · **10 test fail / 4524 pass / 4 skip (4538 test)** — duration **94,95 s**, exit 1
 
-| File fail | Số test | Thời gian | Phân loại |
-|---|---|---|---|
-| `src/engine/map/__tests__/repo-map-service.test.ts` | 1 | 1.533 s | **assert perf budget `< 500 ms`** (chạy 1.353 s) |
-| `src/server/routes/__tests__/legacy-pin-guard.it.test.ts` | 1 | 30,3 s | **timeout** |
-| `src/server/routes/__tests__/engine-routes.it.test.ts` | 1 | 30,9 s | **timeout** |
-| `src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts` | 1 | 61,6 s | **timeout** |
-| `src/server/routes/__tests__/incremental-snapshot.it.test.ts` | 1 | 62,1 s | **timeout** |
-| `src/server/routes/__tests__/engine-sse-live.it.test.ts` | 2 | 60,0 s | **timeout** |
-| `src/server/routes/__tests__/engine-agent-routes.it.test.ts` | 2 | 60,6 s | **timeout** |
-| `src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts` | 2 | 123,3 s | **timeout** |
+| # | File fail | Test fail | Thời gian | Phân loại |
+|---|---|---|---|---|
+| 1 | `src/engine/map/__tests__/repo-map-service.test.ts` | 1 | 2.070 s | **assert perf budget `< 500 ms`** (chạy **1.783 ms**) |
+| 2 | `src/server/routes/__tests__/legacy-pin-guard.it.test.ts` | 1 | 30,534 s | **timeout 30 s** |
+| 3 | `src/server/routes/__tests__/engine-routes.it.test.ts` | 1 | 30,979 s | **timeout 30 s** |
+| 4 | `src/engine/pipeline/__tests__/snapshot-rename-delete.it.test.ts` | 1 | 62,861 s | **timeout** |
+| 5 | `src/server/routes/__tests__/incremental-snapshot.it.test.ts` | 1 | 62,344 s | **timeout** |
+| 6 | `src/server/routes/__tests__/engine-sse-live.it.test.ts` | 2 | 60,016 s | **timeout 30 s × 2** |
+| 7 | `src/server/routes/__tests__/engine-agent-routes.it.test.ts` | 2 | 61,119 s | **timeout 30 s × 2** |
+| 8 | `src/engine/pipeline/__tests__/snapshot-index-bridge.it.test.ts` | 1 | 70,449 s | **timeout** |
 
-⇒ **KHÔNG file nào trong `task-queue/`** ⇒ **KHÔNG liên quan lát T+0**. Phần lớn là **timeout do tải máy** (shared tree có ~276 file WIP của phiên khác + nhiều session chạy song song), 1 file là **assert perf budget** phụ thuộc tải máy.
+⇒ **KHÔNG file nào trong `task-queue/`** ⇒ **KHÔNG liên quan lát T+0**. **9/10 test fail là timeout** do tải máy (shared tree có ~276 file WIP của phiên khác + nhiều session chạy song song), **1 test là assert perf budget** phụ thuộc tải máy.
 
-**⇒ Baseline chính thức của wave 0' (SM):** `test:unit` phải có **≥ 579 file pass** và **fail đúng 8 file này**; **không được** có file fail **mới**. QA so với baseline này, **không** yêu cầu 0 fail (yêu cầu đó không khả thi trên máy đang chạy nhiều session).
+**⇒ Baseline chính thức của wave 0' (SM):** `test:unit` phải có **≥ 555 file pass** và fail **đúng 8 file** này; **không được** có file fail **mới**; mọi file của `modules/memory/vector/**` · `modules/memory/task-queue/**` · `scripts/kb-vector-store/**` phải **pass 100 %**. QA so với baseline này, **không** yêu cầu 0 fail (yêu cầu đó không khả thi trên máy đang chạy nhiều session).
 
-*(Lưu ý: lần chạy của DEV cho kết quả 10 fail / 4576 pass — chênh 1 test với SM do assert perf budget lúc pass/lúc fail theo tải máy ⇒ củng cố kết luận "môi trường", không phải code.)*
+**Bằng chứng đầy đủ:** `documents/KB-RAG-PIPELINE/evidence/wave0-test-baseline-2026-12-16.md` (log gốc 0,99 MB / 5.783 dòng ở `%LOCALAPPDATA%\Temp\opencode\test-unit-baseline-2026-12-16.log`).
+
+> **🚨 ĐÍNH CHÍNH (SM, 2026-12-16 ~16:40) — bản ghi đầu SAI.** Mục này lúc đầu (commit `8b91fb0b`) ghi `579 pass / 588 file` và `11 test fail / 4575 pass`. Số đó lấy từ **một lần capture đã bị cắt** (`Select-String … | Select-Object -First 60` ⇒ dòng summary **không có** trong file output) ⇒ **sai**. SM đo lại bằng `Out-File` (không cắt) + đọc trực tiếp `Test Files` / `Tests` ⇒ **số đúng: 8 failed | 555 passed (563) · 10 failed | 4524 passed | 4 skipped (4538)**. Danh sách **8 file** trong bản đầu **đã đúng**; chỉ **tổng số** bị sai. *(Khớp đúng với claim của DEV: 4.524 pass / 10 fail ⇒ claim "pre-existing" của DEV là **đúng**, và SM đã xác nhận độc lập.)*
+>
+> **Bài học bổ sung:** một capture **đã bị truncate** không phải là một phép đo — nếu dòng summary không nằm trong file capture thì **không** được suy ra số tổng từ output đã cắt.
 
 ### 5. 🚨 Phát hiện **defect thật** (chưa ai nhắc): SQLite startup **đánh rơi** `dead_lettered_at`
 
@@ -561,6 +565,8 @@ const PENDING_TASKS_COLUMNS = 'id, task_type, entry_id, status, payload, error, 
 | `sa4e_db_uat` (UAT) | 🚨 đã xoá sạch ⇒ **đã khôi phục 100 %** |
 
 **Verify sau khôi phục (SM chạy lại, không tin lời):** `public` schema ✅ · extension `vector` **0.8.2** ✅ · **103 bảng** ✅ · `knowledge_entries` **34.629** · `knowledge_vectors` **0** · `pending_tasks` **110.590** · `code_embedding` **1.462.086** ✅ · `code_chunk` **1.517.669** ✅ · `knowledge_entries.vector` **2.591** ✅ ⇒ **khớp tuyệt đối** baseline prod (lệch +35 `knowledge_entries` do prod ingest tiếp tục trong lúc restore).
+
+**Verify prod (read-only, SM chạy lúc ~16:35 ⇒ chứng minh "prod KHÔNG bị đụng" bằng số liệu sống):** `sa4e_db` → **105 bảng** · `vector` **0.8.2** ✅ · `knowledge_entries` **34.670** · `knowledge_vectors` **0** · `knowledge_entries.vector` **2.591** ✅ · `pending_tasks` **108.161** (FAILED **15.372** · PENDING **7.245**) · `code_embedding` **1.462.086** ✅ · `code_chunk` **1.517.669** ✅ · `graph_nodes` **133.636** · `graph_edges` **120.936** · `dead_lettered_at IS NOT NULL` = **0** (chưa task nào bị dead-letter ở prod ⇒ lát C chưa chạy, đúng kế hoạch) · danh sách DB trong server vẫn có **cả `sa4e_db` lẫn `sa4e_db_uat`** ⇒ **không** có `DROP DATABASE` nào xảy ra.
 
 ### 3. 🚨 **NGUYÊN NHÂN GỐC #1** — script `db:uat:reset` **KHÔNG nguyên tử**
 

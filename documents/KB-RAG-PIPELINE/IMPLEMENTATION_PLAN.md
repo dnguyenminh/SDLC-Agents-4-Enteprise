@@ -1041,9 +1041,9 @@ Trong lúc điều tra **INCIDENT #2** (`sa4e_db_uat` bị xoá sạch — **đ�
 | **7** | Thao tác **phá huỷ** phải **nguyên tử**: restore vào DB staging → verify → **swap** (rename); **không** drop DB đích trước khi bản thay thế đã được chứng minh tốt |
 | **8** | Dạng `npm run x -- --flag` **bị cấm** trong tài liệu (trừ khi ghi rõ là dạng **hai** dấu `--`) |
 
-### Baseline test của wave 0' (SM lập 2026-12-16 ~15:50)
+### Baseline test của wave 0' (SM lập 2026-12-16 ~16:27, đo lại bằng `Out-File`)
 
-`npm run test:unit` toàn bộ: **8 file fail / 579 pass** · **11 test fail / 4575 pass** (588 file). Không file nào trong `task-queue/` ⇒ không liên quan lát T+0; phần lớn là **timeout do tải máy** (shared tree nhiều session), 1 file là assert perf budget `< 500 ms`. ⇒ **Gate cho QA:** phải **≥ 579 file pass** và fail **đúng 8 file này**, **không** được có file fail mới — **không** yêu cầu 0 fail (không khả thi trên máy đang chạy nhiều session).
+`npm run test:unit` toàn bộ: **8 file fail / 555 pass (563 file)** · **10 test fail / 4524 pass / 4 skip (4538 test)** · duration **94,95 s**. Không file nào trong `task-queue/` ⇒ không liên quan lát T+0; **9/10 test fail là timeout** do tải máy (shared tree nhiều session), **1 test là assert perf budget** `< 500 ms`. ⇒ **Gate cho QA:** phải **≥ 555 file pass** và fail **đúng 8 file** đó, **không** được có file fail mới — **không** yêu cầu 0 fail (không khả thi trên máy đang chạy nhiều session). Bằng chứng: `documents/KB-RAG-PIPELINE/evidence/wave0-test-baseline-2026-12-16.md`.
 
 ---
 
