@@ -1070,3 +1070,39 @@ SM đã nghi ngờ *"đường đọc ANN chưa thay exact-scan JS"* ⇒ **SAI**
 17. **Một `DELETE` không có `WHERE` là rủi ro mất dữ liệu — kể cả khi "đúng nghĩa" với tiêu chí DDL.** Tiêu chí "0 dòng" của TDD đã **đẩy** implement sang hành vi phá huỷ mà không ai nhìn thấy hệ quả với dữ liệu **sinh ra sau** thời điểm viết script ⇒ mọi script phá huỷ phải **scope theo nguồn** + **refuse** khi còn dữ liệu không thuộc phạm vi.
 18. **"Green test" không phải bằng chứng nếu test có thể tự bỏ qua**: 21 chỗ `if (!fixture) return;` ⇒ CI xanh mà **không** chạy PG/ONNX thật ⇒ AC-A.10 ("bằng chứng chạy thật") không thể ký nếu thiếu cơ chế **skip hiển thị** + **gate đòi log không skip**.
 19. **Thứ tự phụ thuộc phải được suy ra từ *schema*, không từ lịch trình**: `content_hash` chỉ tồn tại sau migration 009 của 468 ⇒ re-embed (467) **không** thể chạy trước lát C ⇒ thứ tự wave phải sửa lại, không phải chạy theo thứ tự đã vẽ.
+20. **Đừng kết luận "chưa nối" từ một tìm kiếm hẹp**: SM nghi ngờ *"đường đọc ANN chưa thay exact-scan JS của `snapshot-retrieval.ts`"* ⇒ **sai** — file đó quét corpus **CODE** (`code_embedding`), **ngoài scope** 467 theo TDD §5.6.3 + Out of scope của Jira ⇒ sửa nó là vi phạm scope. Đường ANN của KB = `KbVectorSearchService` / `KbVectorStore.annSearch`; **chưa** nối `mem_search` thuộc **SA4E-461** ⇒ AC-A.3 **không** được diễn giải quá mức.
+
+---
+
+## 2026-12-16 23:47 — 🔒 SM re-verify **prod zero-write** (độc lập) + **lệnh type-check riêng** cho file `src/admin/**` (D7) — đã thử, exit 0
+
+> SM chạy read-only trong lúc DEV 467 batch 2 + SA amend TDD đang chạy song song (cây dùng chung) ⇒ **không** chạm file của họ.
+
+### 1. Prod `sa4e_db` — zero-write **vẫn đúng** (đo lại lúc ~23:45)
+
+| Chỉ số | Giá trị | Kết luận |
+|---|---|---|
+| `knowledge_vectors` | **0 dòng** | chưa migrate |
+| Cột của `knowledge_vectors` | **6** (`id, entry_id, vector, model, dimensions, created_at`) | **không** có cột `embedding` |
+| Index của `knowledge_vectors` | **2** (`idx_kv_entry` btree + `knowledge_vectors_pkey` unique btree) | **không** có HNSW / IVFFlat |
+| `knowledge_entries` có `vector` (legacy bytea) | 2.591 | parity với UAT |
+| `pending_tasks` | 108.191 (FAILED 15.372 · PENDING 7.286) | prod vẫn live, không bị script của UAT đụng |
+| `dead_lettered_at IS NOT NULL` | 0 | chưa có dead-letter ở prod (đúng — 468 chưa land) |
+| `code_embedding` / `code_chunk` | 1.492.668 / 1.548.251 | prod đang tăng tự nhiên (backend live) |
+| Danh sách DB trong server | `PegaRULES, obpm, obpm_e2e, postgres, sa4e_db, sa4e_db_uat` | không có DB staging mồ côi |
+
+⇒ Claim *"prod chưa bị đụng"* của commit `553c7076` **vẫn đúng** tại thời điểm kiểm tra (độc lập với báo cáo của DEV).
+
+### 2. D7 — đã **thử** lệnh type-check riêng cho `src/admin/db/kb-embeddings.ts` (file bị loại khỏi **cả** ESLint lẫn `tsc`)
+
+Chạy từ `backend/`:
+
+```
+npx tsc --noEmit --module ESNext --moduleResolution bundler --target ES2022 --lib ES2022 \
+  --strict --esModuleInterop --skipLibCheck --resolveJsonModule --forceConsistentCasingInFileNames \
+  src/admin/db/kb-embeddings.ts
+```
+
+⇒ **exit 0**, không có lỗi ⇒ file **có** type hợp lệ (kể cả khi repo build không đưa nó vào `tsc`) ⇒ rủi ro "zero static analysis" của D7 **được giảm** mà **không** cần đổi `tsconfig.json`/`eslint.config.js` chung (blast radius toàn backend). SM khuyến nghị DEV **dán nguyên lệnh + transcript** vào `documents/SA4E-467/evidence/`.
+
+> Lưu ý: lệnh này type-check **cả** các file được import ⇒ nên nó là kiểm tra **thực** cho file, không chỉ là parse.

@@ -371,6 +371,32 @@
       "revisedAt": "2026-12-16 23:35 (quyết định D8)",
       "order": "T+1 (467 implement + batch 1 + batch 2) → T+1.5 (468 lát C — TẠO pending_tasks.content_hash + backoff.ts) → T+2 (drain 244 VECTOR_EMBEDDING + TAG/CODE) → T+3 (re-embed 581 ONNX recipe A) → QA 467 → QA 468 → prod (migrate + drain + re-embed sau QA sign-off)",
       "reason": "re-enqueue của pass re-embed cần cột pending_tasks.content_hash (migration 009 của 468) và next_attempt_at theo backoff.ts (468) ⇒ T+3 không thể chạy trước lát C"
+    },
+    "prodReverify_467_2347": {
+      "checkedAt": "2026-12-16 23:47 (+07:00) — SM đo read-only, độc lập với báo cáo DEV",
+      "db": "sa4e_db (prod)",
+      "knowledge_vectors_rows": 0,
+      "knowledge_vectors_columns": 6,
+      "column_list": ["id", "entry_id", "vector", "model", "dimensions", "created_at"],
+      "has_embedding_column": false,
+      "indexes": ["idx_kv_entry (btree)", "knowledge_vectors_pkey (unique btree)"],
+      "has_hnsw_index": false,
+      "knowledge_entries_with_vector": 2591,
+      "pending_tasks": 108191,
+      "pending_tasks_failed": 15372,
+      "pending_tasks_pending": 7286,
+      "dead_lettered_at_notnull": 0,
+      "code_embedding": 1492668,
+      "code_chunk": 1548251,
+      "databases_on_server": ["PegaRULES", "obpm", "obpm_e2e", "postgres", "sa4e_db", "sa4e_db_uat"],
+      "conclusion": "Claim 'prod chưa bị đụng' của commit 553c7076 VẪN ĐÚNG — chưa migrate, không cột embedding, không HNSW, không DB staging mồ côi"
+    },
+    "adminTypecheckCommand_467": {
+      "purpose": "D7 — type-check riêng cho file bị loại khỏi CẢ ESLint (backend/eslint.config.js:29) LẪN tsc (backend/tsconfig.json:19) ⇒ không cần đổi config chung (blast radius toàn backend)",
+      "cwd": "backend/",
+      "command": "npx tsc --noEmit --module ESNext --moduleResolution bundler --target ES2022 --lib ES2022 --strict --esModuleInterop --skipLibCheck --resolveJsonModule --forceConsistentCasingInFileNames src/admin/db/kb-embeddings.ts",
+      "result": "EXIT 0 — không lỗi (SM đã tự chạy lúc ~23:45)",
+      "note": "Lệnh type-check cả các file được import ⇒ là kiểm tra thực cho file, không chỉ parse. DEV cần dán nguyên lệnh + transcript vào documents/SA4E-467/evidence/."
     }
   },
   "ragMaturity": {
