@@ -1014,3 +1014,59 @@ V-4 self-distance **7,45e-9** ≤ 1e-6 · V-5 bytea↔pgvector **100/100** · V-
 
 14. **"Pass/fail" của AC phải phân biệt 3 tầng**: (a) **lỗi implement** (đo được, sửa được) — ví dụ `perQuery = null`; (b) **artefact phép đo** — ví dụ overhead transaction làm loãng tỉ lệ; (c) **mâu thuẫn tiêu chí giữa Jira (có escape clause) và TDD (pass criterion cứng)**. SM đã ở trạng thái (c) ⇒ **không** ghi "FAIL" và **không** ghi "PASS" cho AC-A.4 lúc này; SM ghi *"cần quyết định"* + đo đủ dữ liệu để SA/TA chốt.
 15. **Artefact phải tự kiểm tra trước khi tin**: một artefact có `failed: []` vẫn có thể chứa **200 giá trị `null`** ở trường bắt buộc — vì `passed` chỉ kiểm tra các mục được viết, không kiểm tra **mọi trường mà TDD yêu cầu có mặt**.
+
+---
+
+## 2026-12-16 23:35 — 🔴 **TA REVIEW 467 → `CHANGES_REQUESTED`** · SM verify lại **3/3 BLOCKER là thật** · 2 wave mới (DEV batch 2 + SA sửa TDD)
+
+> Nguồn: `ta-agent` review **read-only** trên commit bất biến `553c7076` (98 file) — **32 gap**: 3 BLOCKER · 13 MAJOR · 16 MINOR. SM **không** tin báo cáo ⇒ đã **verify lại bằng đọc code/grep trực tiếp**.
+
+### 1. ✅ **SM ĐÃ XÁC NHẬN** các claim nặng (đọc code, không tin báo cáo)
+
+| # | Claim của TA | Kết quả verify của SM |
+|---|---|---|
+| **B1** | `rollback-vectors.mjs` chạy `DELETE FROM knowledge_vectors` **không WHERE** ⇒ xoá cả dòng `live_onnx` do `persistLiveEmbedding` ghi ⇒ **mất vector vĩnh viễn** (task đã `COMPLETED` ⇒ re-migration không khôi phục được) | **XÁC NHẬN** — `ROLLBACK_STATEMENTS[0] = 'DELETE FROM knowledge_vectors'`; file còn **tự thừa nhận** mâu thuẫn với TDD §4.8.4. ⇒ Claim của DEV số 4 ("xoá đúng các dòng ticket này tạo ra") là **SAI** khi chạy **sau** drain |
+| **B2** | Guard RE-A-2 (`KB_VECTOR_MODEL_MISMATCH`) **không** nối vào đường chạy thật | **XÁC NHẬN** — grep toàn repo: `checkReembedPreconditions` chỉ xuất hiện trong `re-embed.test.ts`; drain ghi `model = ACTIVE_MODEL` vô điều kiện ⇒ đổi model ⇒ corpus có **2 không gian vector** (R-14 Critical) |
+| **B3** | G-1 implement sai ⇒ `gates.passed: true` khi còn **581 stale** | **XÁC NHẬN** — artefact: `gates: { g1: true, stale: 581, staleInOnnxColumn: 0, passed: true }` ⇒ G-1 đang là `stale_in_onnx === 0`, không phải `COUNT(*) WHERE needs_reindex = true = 0` ⇒ **false gate pass**, vi phạm TDD §9.3 "if G-1…G-3 fail, the benchmark does not run" |
+| **M4** | `perQuery` = 200 × `null` + thiếu `p5` + ground truth không được cache | **XÁC NHẬN** (SM đã tìm từ vòng trước) + TA tìm thêm: thiếu `top10_exact` cache, thiếu EXPLAIN của **exact arm**, thiếu khai báo "query set là synthetic" |
+| **M5** | Drift population = mọi dòng searchable ⇒ **sau re-embed** sẽ thành 2.591 thay vì 2.010 | **XÁC NHẬN** (lập luận + artefact hiện tại `population: 2010`) ⇒ rate sau re-embed sẽ sai |
+| **M6** | Suite PG/UAT **im lặng PASS** khi không có DB | **XÁC NHẬN** — **21 chỗ** `if (!fixture) return;` / `if (!client) return;` (`kb-ann-search.it.test.ts` 10 · `vector-migrate.it.test.ts` 8 · `sa4e-467-kb-vector-uat.it.test.ts` 3) ⇒ CI xanh **không** chứng minh "bằng chứng chạy thật" (AC-A.10) |
+| **M7** | `markDeadLettered(db, row.entryId, …)` — truyền `entry_id` thay `task_id` | **XÁC NHẬN** — `re-embed.ts:121` |
+| **M8** | Dòng `FAILED` bị set `completed_at`; không có `next_attempt_at` ⇒ backoff D-5 không chạy | **XÁC NHẬN** — `lib/drain/drain-tasks.mjs:90-91` + `vector-drain.ts:187-188` |
+| **M9** | Re-enqueue **không** mang `content_hash` ⇒ lệch khoá dedupe của 468 | **XÁC NHẬN** — `lib/migrate/migrate-apply.mjs:83` (INSERT không có `content_hash`) |
+| **M10** | HNSW index tạo **trước** backfill ⇒ đồ thị yếu hơn benchmark | **XÁC NHẬN** (migrate apply DDL trước apply rows; benchmark rebuild index **sau** seeding) |
+
+### 2. 🚨 **ĐÍNH CHÍNH 1 GIẢ ĐỊNH CỦA SM** (TA làm rõ)
+
+SM đã nghi ngờ *"đường đọc ANN chưa thay exact-scan JS"* ⇒ **SAI**: `backend/src/engine/retrieval/snapshot-retrieval.ts:94-127` quét **`code_embedding`** (corpus **code**, 1.462.086 dòng) — **ngoài scope** 467 theo TDD §5.6.3 + Out of scope của Jira ⇒ **không được sửa** file đó. Đường đọc ANN của **KB** là `KbVectorSearchService` / `KbVectorStore.annSearch` ✔. **Nhưng:** service này **chưa** được nối vào `mem_search` (thuộc **SA4E-461**) ⇒ AC-A.3 **không được diễn giải quá mức** ⇒ SM chốt **tiêu chí ký QA** (mục 3.6).
+
+### 3. 🎯 **9 QUYẾT ĐỊNH CỦA SM** (TA hỏi 7 câu — SM trả lời; thêm 2 do TA phát hiện)
+
+1. **AC-A.4 — chấp nhận chẩn đoán của TA**: chủ yếu là **artefact phép đo** (overhead transaction tính vào cả hai vế + `Date.now()` lượng tử 1 ms ⇒ dải 4,46×–5,14× + không warm-up + không interleave + exact arm trả **4** round-trip còn ANN **3**) + phụ thuộc **quy mô corpus** (14.010 dòng ⇒ exact chỉ 38 ms nên overhead tỉ lệ lớn). **KHÔNG** phải defect thiết kế (filter áp sau HNSW là **không chọn lọc** ⇒ không gây mất recall). ⇒ **AC-A.4/A.5 CHƯA KÝ**; lần đo chính thức chạy **sau re-embed (T+3)** với **protocol P-1…P-9** của TA (interleave · warm-up 20 · R=5 median · tách overhead `p95_net` + giữ `p95_raw` · cross-check `EXPLAIN (ANALYZE, FORMAT JSON)` · cùng connection/LIMIT/ANALYZE · exact arm giữ `enable_indexscan/bitmapscan=off` **và lưu EXPLAIN exact arm** · p50/p95/p99/max/mean + ratio + **bootstrap 95 % CI** · lặp lại sau re-embed).
+2. **Artefact benchmark hiện tại = PROVISIONAL** ⇒ QA **không** được ký AC-A.4/A.5 trên nó; artefact phải có `provisional: true` + `provisionalReason`. Để vẫn lấy được số liệu ở T+1 ⇒ thêm cờ tường minh **`KB_VECTOR_BENCH_INTERIM=1`** (artefact kèm `interim: true`, `gates.g1: false`, `staleRows: 581`, banner "KHÔNG PHẢI BẰNG CHỨNG AC-A.4/A.5"); **mặc định không có cờ ⇒ refuse**. *(Đây KHÔNG phải nới tiêu chí: lần đo AC là lần không cờ này.)*
+3. **Rollback (Q3 của TA) — SM chọn phương án (a)**: scope `DELETE` theo nguồn của ticket; **giữ** dòng `live_onnx`; nếu còn dòng ngoài ticket ⇒ **refuse** trừ khi có cờ `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1`; **sửa tiêu chí D-2** thành "0 dòng **của ticket**" (không phải 0 dòng tổng) + drill 3 bước (tạo dòng live giả lập → rollback ⇒ dòng live còn → rollback lần 2 ⇒ refuse → re-apply ⇒ 2.591). ⇒ **SA ghi vào TDD §4.8.4 + D-2.**
+4. **Đăng ký env + hiệu chỉnh tiêu chí (Q4 của TA) — chuyển SA**: `KB_VECTOR_DRIFT_LIMIT` · `KB_VECTOR_BENCH_INTERIM` · `KB_VECTOR_ROLLBACK_PRESERVE_LIVE` · `KB_VECTOR_EVIDENCE_DIR` · `KB_VECTOR_MIN_PG_MAJOR` / `KB_VECTOR_MIN_PGVECTOR` (**chỉ cho phép HẠ**, không nâng — nâng là nới version gate) · alias `tsx` ở §4.8.1 + lý do · query-set definition ở §9.3 · V-1/V-5/V-6 ở §4.8.3.
+5. **AC-A.9 — SM giữ yêu cầu "cùng top-k giữa SQLite và PostgreSQL"** ⇒ DEV thêm assertion cross-engine; nếu SA thấy bất khả thi về kỹ thuật thì phải **amend rõ ràng kèm lý do** (SM chấp nhận khi có lý do kỹ thuật).
+6. **AC-A.3 — dùng đúng tiêu chí ký QA của TA**: (1) `pg_indexes` có `idx_kv_embedding_hnsw` với `vector_cosine_ops` + đúng `m=16, ef_construction=64` trên DB đích; (2) EXPLAIN của **query shape thật** (kèm `JOIN knowledge_entries`) trên corpus ≥ 10.000 dòng ⇒ `Index Scan using idx_kv_embedding_hnsw` và **không** `Seq Scan on knowledge_vectors`; (3) `/api/v1/kb/vector/health` trả `annAvailable: true, mode: "ann"`; (4) corpus thật 2.591 dòng chỉ là **quan sát chi phí planner** (dẫn chiếu §9.3/D-4). ⇒ ghi vào brief QA + comment Jira để AC không bị diễn giải quá mức.
+7. **`src/admin/**` (Q7 của TA) — SM KHÔNG đổi config chung** trong ticket này (pre-existing policy; blast radius = toàn bộ build backend). Thay vào đó: DEV **type-check riêng** `backend/src/admin/db/kb-embeddings.ts` bằng lệnh `tsc` chỉ định riêng (không sửa `tsconfig.json`) + dán transcript; SA ghi rủi ro "không qua static analysis" vào TDD.
+8. **⛔ THỨ TỰ PHỤ THUỘC MỚI (TA phát hiện) — `pending_tasks.content_hash` chỉ tồn tại sau migration 009 của 468** ⇒ **pass re-embed (T+3) PHẢI chạy SAU lát C của 468**; re-enqueue phải **feature-detect** cột này và **abort** nếu chưa có. ⇒ Sửa thứ tự wave: **T+1 (467 implement) → T+1.5 (468 lát C) → T+2 (drain 244 + TAG/CODE) → T+3 (re-embed 581)**.
+9. **🔴 RỦI RO ROLLOUT PROD MỚI (TA phát hiện, SM ghi nhận)**: `ensureKbVectorSchema()` chạy DDL 008 **lúc backend startup** ⇒ **deploy backend lên prod SẼ** thêm cột `embedding` + index HNSW vào `sa4e_db` (0 dòng) ⇒ đó **KHÔNG** phải deployment "zero-write" ⇒ phải nằm trong gate prod (backup prod đã validate + cửa sổ bảo trì + thông báo), và phải nêu trong DPG của DevOps.
+
+### 4. 🔀 **2 WAVE MỚI ĐÃ DISPATCH**
+
+| Wave | Agent | Session | Nội dung |
+|---|---|---|---|
+| **DEV batch 2** | `dev-agent` | `ses_d81a2be14ffeP1yAgAtQDuGyYP` | 3 BLOCKER (B1 rollback scope + refusal + drill · B2 nối guard RE-A-2 vào mọi đường ghi `embedding` · B3 G-1 đúng nghĩa + `KB_VECTOR_BENCH_INTERIM`) + 9 MAJOR (cache `top10_exact` + p5 + khai báo query set + EXPLAIN exact arm · drift population 2.010 · **test không silent-skip** · warn+bộ đếm bytea lỗi · validate per-row của ANN · re-enqueue mang `content_hash` · FAILED không set `completed_at` · `markDeadLettered` đúng `task_id` + **xoá `ReembedPass`** (một nguồn sự thật) · `REINDEX` HNSW sau backfill · expose metric `/health`) + 13 MINOR. **Không** đụng `package.json`, **không** sửa TDD, **không** ghi prod |
+| **SA** | `sa-agent` | `ses_d804c65beffeQj4PKLYxvpSheI` | Sửa TDD 467 theo **7 nhóm** N1…N7 (§4.8.1 `tsx` · §4.8.4 + D-2 phạm vi rollback · §12.1 đăng ký 5 env · §9.3 G-1 + protocol P-1…P-9 + query set + artefact contract + escape clause · §4.8.3 V-1/V-5/V-6 + V-11 population · §6.1/§10.2 + §4.6.5/§7.2a + §4.3/§12.5 · §15 tiêu chí ký AC-A.3/A.9 + rủi ro `src/admin/**` + rủi ro rollout prod) |
+
+### 5. ⏸️ Trạng thái gate hiện tại
+
+`SA4E-467` **chưa** đủ điều kiện QA ⇒ còn: TA gap (3 BLOCKER + 13 MAJOR) · TDD amendment (7 nhóm) · **T+3 re-embed 581** (AC-A.1b) · **T+2 drain** (AC-A.2) ⇒ rồi mới mở QA.
+`SA4E-468 lát C` **đã mở được** ngay sau khi DEV 467 batch 2 commit (hotspot `package.json`) — và theo quyết định #8, lát C **phải** land **trước** T+3 re-embed.
+
+### 6. Bài học
+
+16. **Review của agent khác phải được verify lại trước khi hành động** — TA tìm 3 BLOCKER; SM verify lại bằng đọc code và **xác nhận cả 3** ⇒ hành động (sửa code + sửa TDD) có cơ sở. Nếu chỉ chuyển tiếp báo cáo, SM sẽ hành động trên thông tin chưa kiểm chứng.
+17. **Một `DELETE` không có `WHERE` là rủi ro mất dữ liệu — kể cả khi "đúng nghĩa" với tiêu chí DDL.** Tiêu chí "0 dòng" của TDD đã **đẩy** implement sang hành vi phá huỷ mà không ai nhìn thấy hệ quả với dữ liệu **sinh ra sau** thời điểm viết script ⇒ mọi script phá huỷ phải **scope theo nguồn** + **refuse** khi còn dữ liệu không thuộc phạm vi.
+18. **"Green test" không phải bằng chứng nếu test có thể tự bỏ qua**: 21 chỗ `if (!fixture) return;` ⇒ CI xanh mà **không** chạy PG/ONNX thật ⇒ AC-A.10 ("bằng chứng chạy thật") không thể ký nếu thiếu cơ chế **skip hiển thị** + **gate đòi log không skip**.
+19. **Thứ tự phụ thuộc phải được suy ra từ *schema*, không từ lịch trình**: `content_hash` chỉ tồn tại sau migration 009 của 468 ⇒ re-embed (467) **không** thể chạy trước lát C ⇒ thứ tự wave phải sửa lại, không phải chạy theo thứ tự đã vẽ.

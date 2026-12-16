@@ -320,9 +320,57 @@
       "gate": "build + lint + lint:lines + test:unit >=575 file pass, fail đúng repo-map-service.test.ts, không file fail mới"
     },
     "taReview_467": {
-      "status": "DISPATCHED 2026-12-16 22:50 (session ses_d80716e84ffeelamZoB9aSBNGg) — read-only trên commit bất biến 553c7076",
-      "scope": "Q1 protocol đo AC-A.4 + escape clause vs pass criterion · Q2 artefact · Q3 5 sai lệch TDD↔code · Q4 size gate · Q5 AC-A.3/5/6/7/9/10 · Q6 rủi ro kiến trúc (đặc biệt: đường đọc ANN đã thay exact-scan JS của engine/retrieval/snapshot-retrieval.ts:94-127 chưa?)",
-      "expectedOutput": "VERDICT APPROVED | APPROVED_WITH_CONDITIONS | CHANGES_REQUIRED + bảng gap có mức độ + owner (DEV/SA/TA/SM). TA KHÔNG được sửa TDD (SA sở hữu) — nếu cần sửa TDD thì ghi 'TDD AMENDMENT REQUESTED' để SM chuyển SA"
+      "status": "ĐÃ XONG 2026-12-16 23:35 — VERDICT CHANGES_REQUESTED (32 gap: 3 BLOCKER · 13 MAJOR · 16 MINOR) · session ses_d80716e84ffeelamZoB9aSBNGg · review read-only trên commit bất biến 553c7076, không sửa gì",
+      "scope": "Q1 protocol đo AC-A.4 + escape clause vs pass criterion · Q2 artefact · Q3 5 sai lệch TDD↔code · Q4 size gate · Q5 AC-A.3/5/6/7/9/10 · Q6 rủi ro kiến trúc",
+      "expectedOutput": "VERDICT APPROVED | APPROVED_WITH_CONDITIONS | CHANGES_REQUIRED + bảng gap có mức độ + owner (DEV/SA/TA/SM). TA KHÔNG được sửa TDD (SA sở hữu) — nếu cần sửa TDD thì ghi 'TDD AMENDMENT REQUESTED' để SM chuyển SA",
+      "smIndependentlyVerified": {
+        "B1_rollback_unscoped_DELETE": "XÁC NHẬN — ROLLBACK_STATEMENTS[0]='DELETE FROM knowledge_vectors' không WHERE ⇒ xoá cả dòng live_onnx do persistLiveEmbedding ghi ⇒ mất vector vĩnh viễn (task đã COMPLETED ⇒ re-migration không khôi phục được). Claim số 4 của DEV là SAI khi chạy sau drain.",
+        "B2_reA2_guard_unwired": "XÁC NHẬN — grep toàn repo: checkReembedPreconditions chỉ xuất hiện trong re-embed.test.ts; drain ghi model=ACTIVE_MODEL vô điều kiện ⇒ đổi model ⇒ corpus có 2 không gian vector (R-14 Critical)",
+        "B3_G1_false_gate_pass": "XÁC NHẬN — artefact gates: {g1:true, stale:581, staleInOnnxColumn:0, passed:true} ⇒ G-1 đang là stale_in_onnx===0 chứ không phải COUNT(*) WHERE needs_reindex=true=0 ⇒ false gate pass, vi phạm TDD §9.3",
+        "M4_perQuery_null": "XÁC NHẬN (SM tìm vòng trước) + TA tìm thêm: thiếu top10_exact cache, thiếu EXPLAIN của exact arm, thiếu khai báo query set synthetic, thiếu p5",
+        "M5_drift_population": "XÁC NHẬN — drift lấy mọi dòng searchable ⇒ sau re-embed thành 2.591 thay vì 2.010 ⇒ rate sai",
+        "M6_silent_skip_tests": "XÁC NHẬN — 21 chỗ if(!fixture)return/if(!client)return (kb-ann-search 10 · vector-migrate 8 · uat 3) ⇒ CI xanh không chạy PG/ONNX thật ⇒ AC-A.10 không thể ký",
+        "M7_markDeadLettered_entry_id": "XÁC NHẬN — re-embed.ts:121 truyền row.entryId thay task_id",
+        "M8_completed_at_on_FAILED": "XÁC NHẬN — lib/drain/drain-tasks.mjs:90-91 + vector-drain.ts:187-188 set completed_at trên dòng FAILED; không có next_attempt_at ⇒ backoff D-5 không chạy",
+        "M9_reenqueue_no_content_hash": "XÁC NHẬN — lib/migrate/migrate-apply.mjs:83 INSERT không có content_hash ⇒ lệch khoá dedupe (entry_id, task_type, content_hash) của 468",
+        "M10_hnsw_before_backfill": "XÁC NHẬN — migrate apply DDL trước apply rows, benchmark rebuild index sau seeding ⇒ đồ thị prod yếu hơn ⇒ recall prod thấp hơn số đo"
+      },
+      "smCorrection": "SM nghi ngờ 'đường đọc ANN chưa thay exact-scan JS' ⇒ SAI: snapshot-retrieval.ts:94-127 quét code_embedding (corpus code, NGOÀI SCOPE 467 theo TDD §5.6.3 + Out of scope Jira) ⇒ không được sửa file đó. Đường ANN của KB = KbVectorSearchService/KbVectorStore.annSearch, nhưng CHƯA nối vào mem_search (thuộc SA4E-461) ⇒ AC-A.3 không được diễn giải quá mức."
+    },
+    "smDecisionsAfterTA": {
+      "decidedAt": "2026-12-16 23:35 (giờ hệ thống thật +07:00)",
+      "D1_AC_A4": "ACCEPT chẩn đoán TA: chủ yếu artefact phép đo (overhead transaction tính cả hai vế + Date.now() lượng tử 1ms ⇒ dải 4.46x-5.14x + không warm-up + không interleave + exact arm 4 round-trip vs ANN 3) + phụ thuộc quy mô corpus (14.010 dòng ⇒ exact chỉ 38ms). KHÔNG phải defect thiết kế (filter sau HNSW không chọn lọc). ⇒ AC-A.4/A.5 CHƯA KÝ; lần đo chính thức sau re-embed (T+3) với protocol P-1..P-9 của TA. AC-A.5 recall 0.989@ef80 đạt; ef_search chọn 80 ĐÚNG (nhỏ nhất thỏa recall>=0.95 VÀ min>=0.80; ef40 có min 0.6) + runtime default 100 ĐÚNG TDD.",
+      "D2_provisional": "Artefact benchmark hiện tại = PROVISIONAL ⇒ QA không được ký AC-A.4/A.5 trên nó. Thêm cờ tường minh KB_VECTOR_BENCH_INTERIM=1 (artefact: provisional:true, interim:true, gates.g1:false, staleRows + banner) để lấy số liệu ở T+1; mặc định không cờ ⇒ refuse khi staleRows>0. KHÔNG phải nới tiêu chí — lần đo AC là lần không cờ.",
+      "D3_rollback_scope": "Chọn phương án (a): scope DELETE theo provenance_source của ticket {legacy_bytea_converted, legacy_bytea_hash_space, onnx_reembed, benchmark_seed}; GIỮ dòng nguồn ngoài ticket (live_onnx); còn dòng ngoài ticket ⇒ REFUSE (exit≠0, zero write) trừ khi KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1; sửa tiêu chí D-2 thành '0 dòng CỦA TICKET'; drill 3 bước (tạo dòng live giả lập → rollback ⇒ dòng live còn → rollback lần 2 ⇒ refuse → re-apply ⇒ 2.591). SA ghi vào TDD §4.8.4 + D-2.",
+      "D4_env_and_criteria": "Chuyển SA: đăng ký KB_VECTOR_DRIFT_LIMIT · KB_VECTOR_BENCH_INTERIM · KB_VECTOR_ROLLBACK_PRESERVE_LIVE · KB_VECTOR_EVIDENCE_DIR · KB_VECTOR_MIN_PG_MAJOR/KB_VECTOR_MIN_PGVECTOR (CHỈ cho phép HẠ, không nâng — nâng là nới version gate) · alias tsx ở §4.8.1 + lý do · query-set definition §9.3 · V-1/V-5/V-6 §4.8.3.",
+      "D5_AC_A9": "GIỮ yêu cầu 'cùng top-k giữa SQLite và PostgreSQL' ⇒ DEV thêm assertion cross-engine; nếu SA thấy bất khả thi kỹ thuật thì phải amend rõ ràng kèm lý do (SM chấp nhận khi có lý do kỹ thuật).",
+      "D6_AC_A3_signoff": "Dùng đúng tiêu chí ký QA của TA: (1) pg_indexes có idx_kv_embedding_hnsw vector_cosine_ops + m=16/ef_construction=64 trên DB đích; (2) EXPLAIN của QUERY SHAPE THẬT (kèm JOIN knowledge_entries) trên corpus >=10.000 dòng ⇒ Index Scan using idx_kv_embedding_hnsw và KHÔNG Seq Scan on knowledge_vectors; (3) /api/v1/kb/vector/health trả annAvailable:true, mode:'ann'; (4) corpus thật 2.591 dòng chỉ là quan sát chi phí planner (dẫn chiếu §9.3/D-4). Ghi vào brief QA + comment Jira.",
+      "D7_admin_exclusion": "KHÔNG đổi config chung (eslint.config.js + tsconfig.json exclude src/admin/**) trong ticket này — pre-existing policy, blast radius toàn backend. Thay vào đó: DEV type-check RIÊNG file admin/db/kb-embeddings.ts bằng lệnh tsc chỉ định riêng + dán transcript; SA ghi rủi ro 'không qua static analysis' vào TDD.",
+      "D8_wave_order_DEPENDENCY": "⛔ THỨ TỰ PHỤ THUỘC MỚI: pending_tasks.content_hash chỉ tồn tại sau migration 009 của 468 ⇒ pass re-embed (T+3) PHẢI chạy SAU lát C 468; re-enqueue phải feature-detect cột này và ABORT nếu chưa có. ⇒ Sửa thứ tự wave: T+1 (467 implement) → T+1.5 (468 lát C) → T+2 (drain 244 + TAG/CODE) → T+3 (re-embed 581).",
+      "D9_prod_rollout_risk": "🔴 ensureKbVectorSchema() chạy DDL 008 LÚC BACKEND STARTUP ⇒ deploy backend lên prod SẼ thêm cột embedding + index HNSW vào sa4e_db (0 dòng) ⇒ KHÔNG phải deployment 'zero-write' ⇒ phải nằm trong gate prod (backup prod đã validate + cửa sổ bảo trì + thông báo) + nêu trong DPG của DevOps."
+    },
+    "dev467Batch2": {
+      "status": "DISPATCHED 2026-12-16 23:35 (session ses_d81a2be14ffeP1yAgAtQDuGyYP — nối tiếp batch 1 F-1..F-4)",
+      "blockers": "B1 rollback scope + refusal + drill 3 bước · B2 nối guard RE-A-2 (KB_VECTOR_MODEL_MISMATCH) vào MỌI đường ghi embedding · B3 G-1 đúng nghĩa + KB_VECTOR_BENCH_INTERIM",
+      "majors": "M4 artefact (top10_exact cache + p5 + khai báo query set synthetic + EXPLAIN exact arm + provenanceSource breakdown) · M5 drift population 2.010 (provenance_source=legacy_bytea_converted) + populationSource · M6 test KHÔNG silent-skip (21 chỗ if(!fixture)return) + skippedTests gate · M7 warn + bộ đếm bytea undecodable · M8 validate per-row cho ANN + per-row skip counters · M9 re-enqueue mang content_hash + feature-detect + abort nếu chưa có · M10 FAILED không set completed_at (next_attempt_at chờ backoff.ts của 468 — KHÔNG viết backoff thứ hai) · M11 xoá ReembedPass + re-embed.test.ts (drain là nguồn sự thật duy nhất) + sửa markDeadLettered task_id · M12 REINDEX HNSW sau backfill · M13 expose degraded_total + breaker + skipped trong /health",
+      "minors": "13 mục (bỏ CREATE EXTENSION khỏi applyDdl · MIN_PG/PGVECTOR chỉ hạ · skippedByReason theo lý do skip · provenance_source cho skip khác hash · markStale không relabel ONNX · V-5 byte-identity toàn population + V-6 stratified 50 · bỏ ANN_INDEX_CACHE_MS · half_open 1 probe · timeout cancel hoặc ghi nhận trung thực · KB_VECTOR_EVIDENCE_DIR · README defaults · V-1 assert tham số hóa · ghi nhận divergence hash file-ingest)",
+      "mustNotTouch": "backend/package.json (hotspot 468) · documents/SA4E-467/TDD.md (SA sở hữu) · config eslint/tsconfig chung (D7) · mem_search wiring (SA4E-461) · prod sa4e_db",
+      "gate": "build + lint + lint:lines + mọi file <=200 dòng + test:unit >=575 file pass (fail đúng repo-map-service.test.ts) + suite 467 phải chạy THẬT (skippedTests=0) + rollback drill mới + verify prod vẫn 6 cột legacy"
+    },
+    "saTddAmend_467": {
+      "status": "DISPATCHED 2026-12-16 23:35 (session ses_d804c65beffeQj4PKLYxvpSheI)",
+      "N1": "§4.8.1 — alias dùng tsx (script import module TS) + lý do; giữ quy tắc không dùng 'npm run x -- --flag'",
+      "N2": "§4.8.4 + D-2 — định nghĩa phạm vi DELETE của rollback (chỉ nguồn của ticket; giữ live_onnx; refuse nếu còn dòng ngoài ticket trừ KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1) + drill 3 bước",
+      "N3": "§12.1 — đăng ký 5 env mới + MIN_PG_MAJOR/MIN_PGVECTOR chỉ cho phép HẠ",
+      "N4": "§9.3 — G-1 đúng nghĩa (stale==0) + protocol đo P-1..P-9 + định nghĩa query set (synthetic held-out + bắt buộc lần đo thứ hai với 200 truy vấn thật) + artefact contract (provisional/staleRows/top10_exact/per-query min-p5-p50-mean/provenanceSource/EXPLAIN cả 2 vế/p95_raw+p95_net+bootstrap CI) + escape clause với phương án thay thế",
+      "N5": "§4.8.3 — V-1 assert tham số hóa (2.591) · V-5 byte-identity toàn population (embedding::bytea <> vector) + detector 2 nguồn sự thật · V-6 stratified 50 · thêm V-11 population = legacy_bytea_converted",
+      "N6": "§6.1/§10.2 + §4.6.5/§7.2a + §4.3/§12.5 — skippedByReason theo lý do skip + populationSource + /health metrics + re-enqueue mang content_hash + FAILED không set completed_at + next_attempt_at theo backoff.ts của 468 (điểm phụ thuộc) + markDeadLettered task_id + drain là nguồn duy nhất + guard RE-A-2 phải nối + thứ tự DDL (REINDEX sau backfill)",
+      "N7": "§15 + §4.5/§5.1 — tiêu chí ký AC-A.3 theo D6 + nêu rõ snapshot-retrieval.ts NGOÀI SCOPE + chưa nối mem_search (SA4E-461) + rủi ro src/admin/** không qua static analysis + rủi ro rollout prod (DDL 008 lúc startup)"
+    },
+    "waveOrderRevised": {
+      "revisedAt": "2026-12-16 23:35 (quyết định D8)",
+      "order": "T+1 (467 implement + batch 1 + batch 2) → T+1.5 (468 lát C — TẠO pending_tasks.content_hash + backoff.ts) → T+2 (drain 244 VECTOR_EMBEDDING + TAG/CODE) → T+3 (re-embed 581 ONNX recipe A) → QA 467 → QA 468 → prod (migrate + drain + re-embed sau QA sign-off)",
+      "reason": "re-enqueue của pass re-embed cần cột pending_tasks.content_hash (migration 009 của 468) và next_attempt_at theo backoff.ts (468) ⇒ T+3 không thể chạy trước lát C"
     }
   },
   "ragMaturity": {
