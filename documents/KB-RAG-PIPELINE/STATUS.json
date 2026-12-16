@@ -116,6 +116,35 @@
         "expectedDiff": "knowledge_entries prod 34664 vs uat 34629 (+35) · pending_tasks 110625 vs 110590 (+35) · graph_nodes 133459 vs 133424 (+35) · TAG_ENRICHMENT PENDING 5258 vs 5223 (+35) ⇒ prod tiếp tục ingest sau thời điểm dump; UAT là snapshot đóng băng, KHÔNG phải lỗi restore",
         "evidence": "documents/KB-RAG-PIPELINE/evidence/uat-db-provisioning.md + uat-db-provisioning-restore.log (1796 dòng, 0 lỗi)"
       }
+    },
+    "smDecisionsWave0": {
+      "decidedAt": "2026-12-16 ~13:40 (SM)",
+      "sa467": {
+        "Q-1_storageDuplication_bytea_plus_pgvector": "ACCEPT — additive + reversible cho wave 0'; giữ cột legacy để rollback; ticket gỡ cột legacy sẽ mở sau khi migration được chứng minh",
+        "Q-2_sqlite_embedding_blob": "NO — SQLite giữ 1 cột `vector` BLOB làm nguồn ANN; parity đạt ở tầng logic (§4.2), không nhân bản thêm cột",
+        "Q-3_2_duplicate_TAG_pending_rows": "Thuộc SA4E-468",
+        "Q-4_hnsw_index_concurrently": "NO lần này — bảng rỗng ở prod ⇒ CREATE INDEX thường; CONCURRENTLY ghi vào runbook cho bảng lớn tương lai",
+        "Q-5_hnsw_ef_search_100": "ACCEPT 100 làm mặc định, tune bằng artefact benchmark §9.3",
+        "AC-A.1_interpretation": "CHỜ SA sửa TDD sau audit provenance — SM đề xuất: 2.591 dòng có provenance đầy đủ; 2.010 searchable (ONNX) ngay sau migrate; 581 `needs_reindex=true` (hash space) + 1 pass re-embed ONNX để đạt 2.591 searchable. Sẽ chốt sau khi SA trả đề xuất."
+      },
+      "sa468": {
+        "Q-1_drain_threshold": "ACCEPT `PENDING <= 100 AND 0 non-terminal FAILED` trên MỘT snapshot có timestamp, KÈM điều kiện hội tụ (§8.4: backlog phải đang giảm). Với prod: re-baseline ngay trước prod run vì snapshot lệch (TAG pending 5.223→5.258 chỉ trong ~1h).",
+        "Q-2_292_symbol_not_found_rows": "KHÔNG xoá — dead-letter (AC-B.2 cấm xoá dòng để làm xanh); xoá là hành động admin-gated tường minh",
+        "Q-3_include_worker_findings_exposure": "CHỈ MCP tool trong wave 0' — không mở HTTP endpoint",
+        "Q-4_dead_lettered_rows_in_failure_payload": "CÓ — kèm cờ `deadLettered` để lọc; danh sách mặc định không đổi",
+        "Q-5_chars_per_token_3.0": "ACCEPT 3.0 + safety margin 15%, là giá trị config (không phải hằng số), tune sau phép đo F-2 trên 200 symbol",
+        "Q-6_drain_background_mode": "OFF by default — drain là hành động operator tường minh trong wave 0'"
+      },
+      "executionOrder": "Theo ma trận quyền sở hữu file của SA (TDD 468 §10.7.5): T+0 = 468 land `dead-letter.ts` + `models.ts` (467 drain runner import `markDeadLettered`) ⇒ T+1 = 467 implementation (schema 008 + migrate + ANN read path + benchmark 12k, CHƯA chạy drain) + 468 dedupe/backoff/drain runner ⇒ T+2 = chạy re-queue + drain 468 (TAG+CODE) và drain 244 VECTOR_EMBEDDING của 467 trên `sa4e_db_uat` ⇒ QA verify 467 rồi 468 ⇒ prod chỉ sau QA sign-off.",
+      "uatConnectionMechanism": "`CODE_INTEL_DATA_DIR` (config/index.ts:91-92) + `DATABASE_ADAPTER=postgresql` + `DATABASE_URL` ⇒ `seedEngineFromEnv.ts:99-114` ghi `database.json` vào data dir TUYÝ (temp) ⇒ KHÔNG đụng `backend/.code-intel/database.json` đang chạy thật cho extension. `admin/db/core.ts:30` resolve DATA_DIR = path.resolve(workspace, config.dataDir) ⇒ data dir tuyệt đối được chấp nhận."
+    },
+    "provenanceAudit": {
+      "at": "2026-12-16 ~13:40 (SM kiểm chứng độc lập, read-only trên sa4e_db_uat)",
+      "trigger": "Kết luận SA4E-467 TDD §4.6.1/§4.6.2: '2.591/2.591 migratable, 0 skipped' — chỉ dựa trên mẫu 400 dòng",
+      "finding": "SAI. Đo trên TOÀN BỘ 2.591 dòng: 2.010 ONNX (mixed-sign, L2 0.9999995-1.0000005, mean component 0.00005, cosine trong nhóm 0.5129) + 581 HASH-FALLBACK (22.4%, không component âm, L2 đúng 1.0000000, mean component 0.04412 vs lý thuyết 0.0442, max 0.09586, cosine trong nhóm 0.7498 ≈ E[cos]=0.75 của hai sin-hash độc lập). Thử tái tạo bit-exact bằng HashEmbeddingBackend cho 5 dòng nhóm hash: không khớp bit-exact (text lúc ingest khác) nhưng cosine 0.72-0.77 = đúng E[cos] hash-hash.",
+      "impact": "Nếu implement nguyên TDD: 581 vector hash bị ghi vào cùng không gian ONNX với backend_kind='onnx' => đầu độc ANN index, recall@10/p95 vô nghĩa, vi phạm AC-A.7. Hàm verdict §4.6.2 của SA ĐÚNG (nên runtime skip đúng 581) — sai là kết luận đo + kỳ vọng AC-A.1. Thêm: 581 task VECTOR_EMBEDDING đã COMPLETED ⇒ drain 244 (AC-A.2) KHÔNG phủ 581 ⇒ cần pass re-embed ONNX riêng.",
+      "action": "Đã trả TDD về sa-agent sửa (§4.6.1/.2/.3/.4, §9.3, §12, §15 AC-A.1/A.2/A.5/A.7 + câu hỏi mới cho SM về cách hiểu AC-A.1). DEV chưa được code tới khi TDD sửa xong.",
+      "evidence": "documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md (script đọc-only ngoài repo: legacy-vector-provenance-check.cjs / anisotropy-check / group-stats / hash-reproduce)"
     }
   },
   "ragMaturity": {

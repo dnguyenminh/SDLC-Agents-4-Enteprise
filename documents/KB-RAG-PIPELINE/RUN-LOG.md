@@ -237,3 +237,61 @@ SM kiểm tra hạ tầng **trước** khi giao DEV, tránh DEV mất ngày làm
 **⚠️ Hệ quả phát hiện — baseline prod là mục tiêu di động:** `TAG_ENRICHMENT` PENDING đã đi **5.223 (10:40) → 5.258 (11:2x)** ⇒ backlog **tự sinh** theo tốc độ ingest ⇒ **AC-B.3 ("pending về 0")** không thể là tiêu chí tuyệt đối ⇒ phải chốt ngưỡng **theo tốc độ / steady-state**.
 
 **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/uat-db-provisioning.md` + `uat-db-provisioning-restore.log` (1.796 dòng, 0 lỗi).
+
+---
+
+## 2026-12-16 ~13:40 — SA trả TDD delta ⇒ SM kiểm chứng ⇒ **phát hiện SAI LỆCH nghiêm trọng về provenance** (trả TDD về SA, DEV chưa được code)
+
+### 1. SA đã trả TDD delta (commit `5ddd6b87`)
+
+`documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md` — 2 file, `git diff --cached` rỗng sau commit, KB đã ingest (entry 658850 / 658851), **không** diagram, **không** ghi DB.
+
+**10 quyết định thiết kế SA chốt (SM chấp thuận):** Option A (cột `embedding vector(384)` trên `knowledge_vectors`, không shadow table) · decode bytea→vector **ở app** (`Buffer.from` → text literal → `CAST($n AS vector)`) · dead-letter **tái dùng cột `dead_lettered_at`** (giữ `status='FAILED'`, không DELETE, không thêm `TaskStatus`) · `include_worker_findings` **default false** + `source_prefix` hình dạng session **fail-closed** · dedupe `(entry_id, task_type, content_hash)` + partial unique index (PENDING/PROCESSING) · backoff thật (`next_attempt_at`, exponential 5 s → 15 phút, jitter ±20 %) · ngưỡng drain đề xuất `PENDING ≤ 100 AND 0 non-terminal FAILED` · UAT = `sa4e_db_uat` · **target guard**: mặc định UAT, prod cần `--allow-prod` + backup đã verify + `KB_*_ALLOW_WRITE=1`, script re-read `current_database()` sau khi connect, version gate (pgvector ≥ 0.5) ⇒ **zero write** khi abort.
+
+### 2. 🚨 SM kiểm chứng độc lập — **Kết luận provenance của SA SAI**
+
+SA kết luận (`TDD.md:559,591`): *"400-row sample → 400/400 mixed-sign … 0/400 hash signature"* ⇒ **"2.591 / 2.591 → migratable, 0 skipped"**, và coi đây là *"the direct falsification of the plan's 'backend là hash-fallback ⇒ skip theo AC-A.7'"*.
+
+**SM đo trên TOÀN BỘ 2.591 dòng** (read-only, `sa4e_db_uat`):
+
+| Chỉ số | **Nhóm ONNX** | **Nhóm hash** | Lý thuyết hash chuẩn hoá |
+|---|---|---|---|
+| Số dòng | **2.010** | **581** (22,4%) | — |
+| Có component âm | 2.010 | **0** | `x - Math.floor(x)` ∈ [0,1) ⇒ không âm (`HashEmbeddingBackend.ts:22-25`) |
+| L2 norm | 0.9999995 – 1.0000005 | **đúng 1.0000000** | chuẩn hoá float64 ⇒ ra đúng 1 |
+| min / max component | -0.23825 / 0.23155 | **0 / 0.09586** | max ≈ 0,096 |
+| mean component | 0.00005 | **0.04412** | **0.0442** ✔ |
+| **cosine trung bình trong nhóm** | **0.5129** | **0.7498** | **E[cos] = 0,75** cho hai sin-hash độc lập ✔ khớp chính xác |
+| Norm vector trung bình corpus | **0.5566** (ngưỡng ngẫu nhiên 0.0196 ⇒ có hướng ngữ nghĩa chung) | | |
+
+Thêm: tái tạo bằng đúng thuật toán `HashEmbeddingBackend` trên 5 dòng nhóm hash ⇒ **không** khớp bit-exact (text lúc ingest khác text hiện tại) **nhưng** cosine 0,72–0,77 ≈ **đúng E[cos] = 0,75** giữa hai vector hash độc lập ⇒ cùng không gian hash.
+
+⇒ **581 / 2.591 vector legacy thuộc không gian `sin-hash-fallback`** — không gian giả, **không so sánh được** với ONNX (`EmbeddingService.ts:17-21` nói rõ).
+
+### 3. Tác hại nếu implement nguyên TDD
+
+581 vector hash sẽ bị ghi vào cùng không gian ONNX mà vẫn gắn `backend_kind='onnx'` ⇒ **đầu độc ANN index** ⇒ recall@10 / p95 đo ra vô nghĩa, vi phạm **AC-A.7**.
+
+**Điểm tốt:** *hàm verdict* §4.6.2 của SA (`!hasNegativeComponent` ⇒ skip `hash_backend_signature_not_comparable`) là **đúng** ⇒ runtime sẽ skip đúng 581. Sai chỗ là **kết luận đo** + **kỳ vọng AC-A.1**.
+
+**Ảnh hưởng AC:** AC-A.1 (2.591 dòng "hợp lệ" — phải tách 2.010 searchable + 581 `needs_reindex`) · AC-A.2 (⚠️ 581 task `VECTOR_EMBEDDING` đã **COMPLETED** ⇒ **drain 244 KHÔNG phủ 581** ⇒ cần pass re-embed ONNX riêng) · AC-A.5 (corpus ANN phải đồng nhất không gian) · AC-A.7 (581 là skip **có chủ đích** + log + re-embed).
+
+### 4. Hành động
+
+- **Đã trả TDD về `sa-agent`** sửa: §4.6.1/.2/.3/.4 · §9.3 (cấm vector hash trong mọi phép đo) · §12 (thêm bước re-embed 581 vào execution plan) · §15 (AC-A.1/A.2/A.5/A.7) · thêm câu hỏi mới cho SM về cách hiểu AC-A.1.
+- **DEV chưa được code** cho `SA4E-467` cho tới khi TDD sửa xong.
+- **Bằng chứng:** `documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md` (4 script read-only đặt ngoài repo).
+
+### 5. SM đã chốt các câu hỏi còn lại của TDD
+
+**`SA4E-467`:** Q-1 storage duplication (bytea + pgvector) → **ACCEPT** (additive, giữ cột legacy để rollback, mở ticket gỡ sau) · Q-2 SQLite embedding BLOB → **NO** (giữ 1 BLOB, parity ở tầng logic) · Q-3 2 dòng TAG pending trùng → **thuộc 468** · Q-4 HNSW `CONCURRENTLY` → **NO** lần này (bảng rỗng), ghi vào runbook · Q-5 `hnsw.ef_search=100` → **ACCEPT**, tune bằng artefact benchmark.
+
+**`SA4E-468`:** Q-1 ngưỡng drain → **ACCEPT** `PENDING ≤ 100 AND 0 non-terminal FAILED` trên **một snapshot có timestamp** + điều kiện hội tụ (backlog phải đang giảm); **prod phải re-baseline ngay trước prod run** (snapshot lệch: TAG pending 5.223→5.258 trong ~1h) · Q-2 292 dòng `symbol_not_found` → **KHÔNG xoá**, dead-letter; xoá là hành động admin-gated · Q-3 `include_worker_findings` → **chỉ MCP tool** · Q-4 dead-letter trong payload failures → **có**, kèm cờ `deadLettered`, danh sách mặc định không đổi · Q-5 `CHARS_PER_TOKEN=3.0` + margin 15 % → **ACCEPT**, là config, tune sau F-2 · Q-6 drain background mode → **OFF by default**.
+
+### 6. Thứ tự thực thi wave 0' (theo ma trận quyền sở hữu file §10.7.5 của SA)
+
+`T+0` 468 land `dead-letter.ts` + `models.ts` → `T+1` 467 implementation (schema 008 + migrate + ANN read path + benchmark 12k, **chưa** chạy drain) + 468 dedupe/backoff/drain runner → `T+2` chạy re-queue + drain 468 (TAG+CODE) **và** drain 244 `VECTOR_EMBEDDING` của 467 **trên `sa4e_db_uat`** → **QA verify 467 → QA verify 468** → **prod chỉ sau QA sign-off**.
+
+### 7. Cơ chế trỏ backend về UAT (phát hiện thêm, không phá cấu hình đang chạy)
+
+`CODE_INTEL_DATA_DIR` (`config/index.ts:91-92`) + `DATABASE_ADAPTER=postgresql` + `DATABASE_URL` ⇒ `seedEngineFromEnv.ts:99-114` ghi `database.json` vào **data dir tùy ý** (temp) ⇒ **KHÔNG** đụng `backend/.code-intel/database.json` đang chạy thật cho extension. `admin/db/core.ts:30` resolve `DATA_DIR = path.resolve(workspace, config.dataDir)` ⇒ data dir **tuyệt đối** được chấp nhận.
