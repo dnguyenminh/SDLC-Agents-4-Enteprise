@@ -1,0 +1,19 @@
+# transcript: db:uat:info (post-fix, PG 16.13 + pgvector parity)
+# timestamp: 2026-12-16T16:38:54+07:00
+# cwd: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+# command: npm run db:uat:info
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:info
+> node scripts/db/uat-db-info.mjs
+
+[db:uat:info] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+UAT database: sa4e_db_uat
+Connection source: backend/.code-intel/database.json (active engine)
+Host/port: localhost:5432
+Server: PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+vector extension: 0.8.2
+[db:uat:info] OK — UAT database and pgvector preconditions satisfied
+
+
+# exit code: 0

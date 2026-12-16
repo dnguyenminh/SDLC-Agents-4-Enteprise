@@ -1,0 +1,1803 @@
+# command: pg_restore -d sa4e_db_uat_scratch_restore --jobs=4 --no-owner --no-privileges --exit-on-error -v /tmp/uat-reset-2026-12-16-16-49-25-sa4e_db_uat_2026-12-16-15-19-48.dump
+# started: 2026-12-16T09:54:30.745Z
+# exit code: 0
+
+--- stdout ---
+
+--- stderr ---
+pg_restore: connecting to database for restore
+pg_restore: processing item 4888 ENCODING ENCODING
+pg_restore: processing item 4889 STDSTRINGS STDSTRINGS
+pg_restore: processing item 4890 SEARCHPATH SEARCHPATH
+pg_restore: processing item 4891 DATABASE sa4e_db_uat
+pg_restore: processing item 2 EXTENSION vector
+pg_restore: creating EXTENSION "vector"
+pg_restore: processing item 4892 COMMENT EXTENSION vector
+pg_restore: creating COMMENT "EXTENSION vector"
+pg_restore: processing item 412 FUNCTION fn_16k_aevent_run_seq()
+pg_restore: creating FUNCTION "public.fn_16k_aevent_run_seq()"
+pg_restore: processing item 456 FUNCTION fn_16k_staged_patch_immutable()
+pg_restore: creating FUNCTION "public.fn_16k_staged_patch_immutable()"
+pg_restore: processing item 450 FUNCTION ke_tsvector_update()
+pg_restore: creating FUNCTION "public.ke_tsvector_update()"
+pg_restore: processing item 478 FUNCTION symbols_tsv_update()
+pg_restore: creating FUNCTION "public.symbols_tsv_update()"
+pg_restore: processing item 216 TABLE _migrations
+pg_restore: creating TABLE "public._migrations"
+pg_restore: processing item 217 SEQUENCE _migrations_id_seq
+pg_restore: creating SEQUENCE "public._migrations_id_seq"
+pg_restore: processing item 4893 SEQUENCE OWNED BY _migrations_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public._migrations_id_seq"
+pg_restore: processing item 218 TABLE access_groups
+pg_restore: creating TABLE "public.access_groups"
+pg_restore: processing item 219 TABLE agent_event
+pg_restore: creating TABLE "public.agent_event"
+pg_restore: processing item 220 SEQUENCE agent_event_id_seq
+pg_restore: creating SEQUENCE "public.agent_event_id_seq"
+pg_restore: processing item 221 TABLE agent_plan
+pg_restore: creating TABLE "public.agent_plan"
+pg_restore: processing item 222 TABLE agent_run
+pg_restore: creating TABLE "public.agent_run"
+pg_restore: processing item 223 TABLE agent_scope_config
+pg_restore: creating TABLE "public.agent_scope_config"
+pg_restore: processing item 224 SEQUENCE agent_scope_config_id_seq
+pg_restore: creating SEQUENCE "public.agent_scope_config_id_seq"
+pg_restore: processing item 4894 SEQUENCE OWNED BY agent_scope_config_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.agent_scope_config_id_seq"
+pg_restore: processing item 225 TABLE agent_state_transition
+pg_restore: creating TABLE "public.agent_state_transition"
+pg_restore: processing item 226 TABLE agent_step
+pg_restore: creating TABLE "public.agent_step"
+pg_restore: processing item 227 TABLE agent_tool_execution
+pg_restore: creating TABLE "public.agent_tool_execution"
+pg_restore: processing item 228 TABLE agent_workspace
+pg_restore: creating TABLE "public.agent_workspace"
+pg_restore: processing item 229 TABLE agents
+pg_restore: creating TABLE "public.agents"
+pg_restore: processing item 230 TABLE approval_request
+pg_restore: creating TABLE "public.approval_request"
+pg_restore: processing item 231 TABLE artifacts
+pg_restore: creating TABLE "public.artifacts"
+pg_restore: processing item 232 TABLE attachments
+pg_restore: creating TABLE "public.attachments"
+pg_restore: processing item 233 SEQUENCE attachments_id_seq
+pg_restore: creating SEQUENCE "public.attachments_id_seq"
+pg_restore: processing item 4895 SEQUENCE OWNED BY attachments_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.attachments_id_seq"
+pg_restore: processing item 234 TABLE audit_log
+pg_restore: creating TABLE "public.audit_log"
+pg_restore: processing item 235 TABLE body_embeddings
+pg_restore: creating TABLE "public.body_embeddings"
+pg_restore: processing item 236 SEQUENCE body_embeddings_id_seq
+pg_restore: creating SEQUENCE "public.body_embeddings_id_seq"
+pg_restore: processing item 4896 SEQUENCE OWNED BY body_embeddings_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.body_embeddings_id_seq"
+pg_restore: processing item 237 TABLE change_set
+pg_restore: creating TABLE "public.change_set"
+pg_restore: processing item 238 TABLE chat_session
+pg_restore: creating TABLE "public.chat_session"
+pg_restore: processing item 239 TABLE checkpoints
+pg_restore: creating TABLE "public.checkpoints"
+pg_restore: processing item 240 TABLE citations
+pg_restore: creating TABLE "public.citations"
+pg_restore: processing item 241 SEQUENCE citations_id_seq
+pg_restore: creating SEQUENCE "public.citations_id_seq"
+pg_restore: processing item 4897 SEQUENCE OWNED BY citations_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.citations_id_seq"
+pg_restore: processing item 242 TABLE code_chunk
+pg_restore: creating TABLE "public.code_chunk"
+pg_restore: processing item 243 TABLE code_chunk_fts
+pg_restore: creating TABLE "public.code_chunk_fts"
+pg_restore: processing item 244 TABLE code_embedding
+pg_restore: creating TABLE "public.code_embedding"
+pg_restore: processing item 245 TABLE code_imports
+pg_restore: creating TABLE "public.code_imports"
+pg_restore: processing item 246 SEQUENCE code_imports_id_seq
+pg_restore: creating SEQUENCE "public.code_imports_id_seq"
+pg_restore: processing item 4898 SEQUENCE OWNED BY code_imports_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.code_imports_id_seq"
+pg_restore: processing item 247 TABLE code_index_snapshot
+pg_restore: creating TABLE "public.code_index_snapshot"
+pg_restore: processing item 248 TABLE code_module
+pg_restore: creating TABLE "public.code_module"
+pg_restore: processing item 249 TABLE code_symbol
+pg_restore: creating TABLE "public.code_symbol"
+pg_restore: processing item 250 TABLE complexity
+pg_restore: creating TABLE "public.complexity"
+pg_restore: processing item 251 SEQUENCE complexity_id_seq
+pg_restore: creating SEQUENCE "public.complexity_id_seq"
+pg_restore: processing item 4899 SEQUENCE OWNED BY complexity_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.complexity_id_seq"
+pg_restore: processing item 252 TABLE config_changes
+pg_restore: creating TABLE "public.config_changes"
+pg_restore: processing item 253 SEQUENCE config_changes_id_seq
+pg_restore: creating SEQUENCE "public.config_changes_id_seq"
+pg_restore: processing item 4900 SEQUENCE OWNED BY config_changes_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.config_changes_id_seq"
+pg_restore: processing item 254 TABLE config_entries
+pg_restore: creating TABLE "public.config_entries"
+pg_restore: processing item 255 TABLE consolidation_log
+pg_restore: creating TABLE "public.consolidation_log"
+pg_restore: processing item 256 SEQUENCE consolidation_log_id_seq
+pg_restore: creating SEQUENCE "public.consolidation_log_id_seq"
+pg_restore: processing item 4901 SEQUENCE OWNED BY consolidation_log_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.consolidation_log_id_seq"
+pg_restore: processing item 257 TABLE conversation_turns
+pg_restore: creating TABLE "public.conversation_turns"
+pg_restore: processing item 258 SEQUENCE conversation_turns_id_seq
+pg_restore: creating SEQUENCE "public.conversation_turns_id_seq"
+pg_restore: processing item 4902 SEQUENCE OWNED BY conversation_turns_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.conversation_turns_id_seq"
+pg_restore: processing item 259 TABLE decay_config
+pg_restore: creating TABLE "public.decay_config"
+pg_restore: processing item 260 TABLE decisions
+pg_restore: creating TABLE "public.decisions"
+pg_restore: processing item 261 TABLE dependency_resolution_snapshot
+pg_restore: creating TABLE "public.dependency_resolution_snapshot"
+pg_restore: processing item 262 TABLE embedding_set
+pg_restore: creating TABLE "public.embedding_set"
+pg_restore: processing item 263 TABLE embeddings
+pg_restore: creating TABLE "public.embeddings"
+pg_restore: processing item 264 SEQUENCE embeddings_id_seq
+pg_restore: creating SEQUENCE "public.embeddings_id_seq"
+pg_restore: processing item 4903 SEQUENCE OWNED BY embeddings_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.embeddings_id_seq"
+pg_restore: processing item 265 TABLE entity_index
+pg_restore: creating TABLE "public.entity_index"
+pg_restore: processing item 266 SEQUENCE entity_index_id_seq
+pg_restore: creating SEQUENCE "public.entity_index_id_seq"
+pg_restore: processing item 4904 SEQUENCE OWNED BY entity_index_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.entity_index_id_seq"
+pg_restore: processing item 267 TABLE entra_sso_config
+pg_restore: creating TABLE "public.entra_sso_config"
+pg_restore: processing item 268 TABLE entry_outcomes
+pg_restore: creating TABLE "public.entry_outcomes"
+pg_restore: processing item 269 SEQUENCE entry_outcomes_id_seq
+pg_restore: creating SEQUENCE "public.entry_outcomes_id_seq"
+pg_restore: processing item 4905 SEQUENCE OWNED BY entry_outcomes_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.entry_outcomes_id_seq"
+pg_restore: processing item 270 TABLE entry_points
+pg_restore: creating TABLE "public.entry_points"
+pg_restore: processing item 271 SEQUENCE entry_points_id_seq
+pg_restore: creating SEQUENCE "public.entry_points_id_seq"
+pg_restore: processing item 4906 SEQUENCE OWNED BY entry_points_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.entry_points_id_seq"
+pg_restore: processing item 272 TABLE entry_tags
+pg_restore: creating TABLE "public.entry_tags"
+pg_restore: processing item 273 SEQUENCE knowledge_events_id_seq
+pg_restore: creating SEQUENCE "public.knowledge_events_id_seq"
+pg_restore: processing item 274 TABLE events
+pg_restore: creating TABLE "public.events"
+pg_restore: processing item 275 TABLE execution_run
+pg_restore: creating TABLE "public.execution_run"
+pg_restore: processing item 276 TABLE feedback
+pg_restore: creating TABLE "public.feedback"
+pg_restore: processing item 277 SEQUENCE feedback_id_seq
+pg_restore: creating SEQUENCE "public.feedback_id_seq"
+pg_restore: processing item 4907 SEQUENCE OWNED BY feedback_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.feedback_id_seq"
+pg_restore: processing item 278 TABLE file_checksums
+pg_restore: creating TABLE "public.file_checksums"
+pg_restore: processing item 279 TABLE file_content
+pg_restore: creating TABLE "public.file_content"
+pg_restore: processing item 280 TABLE file_index
+pg_restore: creating TABLE "public.file_index"
+pg_restore: processing item 281 TABLE files
+pg_restore: creating TABLE "public.files"
+pg_restore: processing item 282 SEQUENCE files_id_seq
+pg_restore: creating SEQUENCE "public.files_id_seq"
+pg_restore: processing item 4908 SEQUENCE OWNED BY files_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.files_id_seq"
+pg_restore: processing item 283 TABLE gateguard_audit
+pg_restore: creating TABLE "public.gateguard_audit"
+pg_restore: processing item 284 SEQUENCE gateguard_audit_id_seq
+pg_restore: creating SEQUENCE "public.gateguard_audit_id_seq"
+pg_restore: processing item 4909 SEQUENCE OWNED BY gateguard_audit_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.gateguard_audit_id_seq"
+pg_restore: processing item 285 TABLE gateguard_denylist
+pg_restore: creating TABLE "public.gateguard_denylist"
+pg_restore: processing item 286 TABLE git_commit
+pg_restore: creating TABLE "public.git_commit"
+pg_restore: processing item 287 TABLE git_commit_parent
+pg_restore: creating TABLE "public.git_commit_parent"
+pg_restore: processing item 288 TABLE git_commits
+pg_restore: creating TABLE "public.git_commits"
+pg_restore: processing item 289 TABLE git_index_meta
+pg_restore: creating TABLE "public.git_index_meta"
+pg_restore: processing item 290 TABLE git_ref
+pg_restore: creating TABLE "public.git_ref"
+pg_restore: processing item 291 TABLE graph_edges
+pg_restore: creating TABLE "public.graph_edges"
+pg_restore: processing item 292 SEQUENCE graph_edges_id_seq
+pg_restore: creating SEQUENCE "public.graph_edges_id_seq"
+pg_restore: processing item 4910 SEQUENCE OWNED BY graph_edges_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.graph_edges_id_seq"
+pg_restore: processing item 293 TABLE graph_meta
+pg_restore: creating TABLE "public.graph_meta"
+pg_restore: processing item 294 TABLE graph_nodes
+pg_restore: creating TABLE "public.graph_nodes"
+pg_restore: processing item 295 TABLE group_permissions
+pg_restore: creating TABLE "public.group_permissions"
+pg_restore: processing item 296 SEQUENCE group_permissions_id_seq
+pg_restore: creating SEQUENCE "public.group_permissions_id_seq"
+pg_restore: processing item 4911 SEQUENCE OWNED BY group_permissions_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.group_permissions_id_seq"
+pg_restore: processing item 297 TABLE index_file_status
+pg_restore: creating TABLE "public.index_file_status"
+pg_restore: processing item 298 TABLE index_operations
+pg_restore: creating TABLE "public.index_operations"
+pg_restore: processing item 299 TABLE kb_promotion_queue
+pg_restore: creating TABLE "public.kb_promotion_queue"
+pg_restore: processing item 300 TABLE kb_shared_grants
+pg_restore: creating TABLE "public.kb_shared_grants"
+pg_restore: processing item 301 TABLE knowledge_entries
+pg_restore: creating TABLE "public.knowledge_entries"
+pg_restore: processing item 302 SEQUENCE knowledge_entries_id_seq
+pg_restore: creating SEQUENCE "public.knowledge_entries_id_seq"
+pg_restore: processing item 4912 SEQUENCE OWNED BY knowledge_entries_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.knowledge_entries_id_seq"
+pg_restore: processing item 303 TABLE knowledge_graph_edges
+pg_restore: creating TABLE "public.knowledge_graph_edges"
+pg_restore: processing item 304 SEQUENCE knowledge_graph_edges_id_seq
+pg_restore: creating SEQUENCE "public.knowledge_graph_edges_id_seq"
+pg_restore: processing item 4913 SEQUENCE OWNED BY knowledge_graph_edges_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.knowledge_graph_edges_id_seq"
+pg_restore: processing item 305 TABLE knowledge_vectors
+pg_restore: creating TABLE "public.knowledge_vectors"
+pg_restore: processing item 306 SEQUENCE knowledge_vectors_id_seq
+pg_restore: creating SEQUENCE "public.knowledge_vectors_id_seq"
+pg_restore: processing item 4914 SEQUENCE OWNED BY knowledge_vectors_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.knowledge_vectors_id_seq"
+pg_restore: processing item 307 TABLE mcp_servers
+pg_restore: creating TABLE "public.mcp_servers"
+pg_restore: processing item 308 TABLE mcp_tools
+pg_restore: creating TABLE "public.mcp_tools"
+pg_restore: processing item 309 SEQUENCE mcp_tools_id_seq
+pg_restore: creating SEQUENCE "public.mcp_tools_id_seq"
+pg_restore: processing item 4915 SEQUENCE OWNED BY mcp_tools_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.mcp_tools_id_seq"
+pg_restore: processing item 310 TABLE memory_audit
+pg_restore: creating TABLE "public.memory_audit"
+pg_restore: processing item 311 SEQUENCE memory_audit_id_seq
+pg_restore: creating SEQUENCE "public.memory_audit_id_seq"
+pg_restore: processing item 4916 SEQUENCE OWNED BY memory_audit_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.memory_audit_id_seq"
+pg_restore: processing item 312 TABLE memory_sessions
+pg_restore: creating TABLE "public.memory_sessions"
+pg_restore: processing item 313 SEQUENCE memory_sessions_id_seq
+pg_restore: creating SEQUENCE "public.memory_sessions_id_seq"
+pg_restore: processing item 4917 SEQUENCE OWNED BY memory_sessions_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.memory_sessions_id_seq"
+pg_restore: processing item 314 TABLE messages
+pg_restore: creating TABLE "public.messages"
+pg_restore: processing item 315 TABLE modules
+pg_restore: creating TABLE "public.modules"
+pg_restore: processing item 316 SEQUENCE modules_id_seq
+pg_restore: creating SEQUENCE "public.modules_id_seq"
+pg_restore: processing item 4918 SEQUENCE OWNED BY modules_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.modules_id_seq"
+pg_restore: processing item 317 TABLE pega_category_counters
+pg_restore: creating TABLE "public.pega_category_counters"
+pg_restore: processing item 318 TABLE pega_reference_resolution
+pg_restore: creating TABLE "public.pega_reference_resolution"
+pg_restore: processing item 319 SEQUENCE pega_reference_resolution_id_seq
+pg_restore: creating SEQUENCE "public.pega_reference_resolution_id_seq"
+pg_restore: processing item 4919 SEQUENCE OWNED BY pega_reference_resolution_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.pega_reference_resolution_id_seq"
+pg_restore: processing item 320 TABLE pending_tasks
+pg_restore: creating TABLE "public.pending_tasks"
+pg_restore: processing item 321 SEQUENCE pending_tasks_id_seq
+pg_restore: creating SEQUENCE "public.pending_tasks_id_seq"
+pg_restore: processing item 4920 SEQUENCE OWNED BY pending_tasks_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.pending_tasks_id_seq"
+pg_restore: processing item 322 TABLE popular_queries
+pg_restore: creating TABLE "public.popular_queries"
+pg_restore: processing item 323 TABLE project_registry
+pg_restore: creating TABLE "public.project_registry"
+pg_restore: processing item 324 TABLE promotion_cooldowns
+pg_restore: creating TABLE "public.promotion_cooldowns"
+pg_restore: processing item 325 TABLE quality_scores
+pg_restore: creating TABLE "public.quality_scores"
+pg_restore: processing item 326 TABLE query_logs
+pg_restore: creating TABLE "public.query_logs"
+pg_restore: processing item 327 SEQUENCE query_logs_id_seq
+pg_restore: creating SEQUENCE "public.query_logs_id_seq"
+pg_restore: processing item 4921 SEQUENCE OWNED BY query_logs_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.query_logs_id_seq"
+pg_restore: processing item 328 TABLE refresh_tokens
+pg_restore: creating TABLE "public.refresh_tokens"
+pg_restore: processing item 329 TABLE relationship_evidence
+pg_restore: creating TABLE "public.relationship_evidence"
+pg_restore: processing item 330 TABLE relationships
+pg_restore: creating TABLE "public.relationships"
+pg_restore: processing item 331 SEQUENCE relationships_id_seq
+pg_restore: creating SEQUENCE "public.relationships_id_seq"
+pg_restore: processing item 4922 SEQUENCE OWNED BY relationships_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.relationships_id_seq"
+pg_restore: processing item 332 TABLE reminders
+pg_restore: creating TABLE "public.reminders"
+pg_restore: processing item 333 SEQUENCE reminders_id_seq
+pg_restore: creating SEQUENCE "public.reminders_id_seq"
+pg_restore: processing item 4923 SEQUENCE OWNED BY reminders_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.reminders_id_seq"
+pg_restore: processing item 334 TABLE repository
+pg_restore: creating TABLE "public.repository"
+pg_restore: processing item 335 TABLE repository_ref_index_state
+pg_restore: creating TABLE "public.repository_ref_index_state"
+pg_restore: processing item 336 TABLE retrieval_evidence
+pg_restore: creating TABLE "public.retrieval_evidence"
+pg_restore: processing item 337 TABLE search_log
+pg_restore: creating TABLE "public.search_log"
+pg_restore: processing item 338 SEQUENCE search_log_id_seq
+pg_restore: creating SEQUENCE "public.search_log_id_seq"
+pg_restore: processing item 4924 SEQUENCE OWNED BY search_log_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.search_log_id_seq"
+pg_restore: processing item 339 TABLE sessions
+pg_restore: creating TABLE "public.sessions"
+pg_restore: processing item 340 TABLE source_file_revision
+pg_restore: creating TABLE "public.source_file_revision"
+pg_restore: processing item 341 TABLE sso_providers
+pg_restore: creating TABLE "public.sso_providers"
+pg_restore: processing item 342 TABLE staged_patch
+pg_restore: creating TABLE "public.staged_patch"
+pg_restore: processing item 343 TABLE symbol_occurrence
+pg_restore: creating TABLE "public.symbol_occurrence"
+pg_restore: processing item 344 TABLE symbol_occurrence_resolution
+pg_restore: creating TABLE "public.symbol_occurrence_resolution"
+pg_restore: processing item 345 TABLE symbol_relationship
+pg_restore: creating TABLE "public.symbol_relationship"
+pg_restore: processing item 346 TABLE symbols
+pg_restore: creating TABLE "public.symbols"
+pg_restore: processing item 347 SEQUENCE symbols_id_seq
+pg_restore: creating SEQUENCE "public.symbols_id_seq"
+pg_restore: processing item 4925 SEQUENCE OWNED BY symbols_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.symbols_id_seq"
+pg_restore: processing item 348 TABLE tags
+pg_restore: creating TABLE "public.tags"
+pg_restore: processing item 349 SEQUENCE tags_id_seq
+pg_restore: creating SEQUENCE "public.tags_id_seq"
+pg_restore: processing item 4926 SEQUENCE OWNED BY tags_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.tags_id_seq"
+pg_restore: processing item 350 TABLE templates
+pg_restore: creating TABLE "public.templates"
+pg_restore: processing item 351 SEQUENCE templates_id_seq
+pg_restore: creating SEQUENCE "public.templates_id_seq"
+pg_restore: processing item 4927 SEQUENCE OWNED BY templates_id_seq
+pg_restore: creating SEQUENCE OWNED BY "public.templates_id_seq"
+pg_restore: processing item 352 TABLE threads
+pg_restore: creating TABLE "public.threads"
+pg_restore: processing item 353 TABLE tool_executions
+pg_restore: creating TABLE "public.tool_executions"
+pg_restore: processing item 354 TABLE tool_usage
+pg_restore: creating TABLE "public.tool_usage"
+pg_restore: processing item 355 TABLE users
+pg_restore: creating TABLE "public.users"
+pg_restore: processing item 3892 DEFAULT _migrations id
+pg_restore: creating DEFAULT "public._migrations id"
+pg_restore: processing item 3898 DEFAULT agent_scope_config id
+pg_restore: creating DEFAULT "public.agent_scope_config id"
+pg_restore: processing item 3910 DEFAULT attachments id
+pg_restore: creating DEFAULT "public.attachments id"
+pg_restore: processing item 3916 DEFAULT body_embeddings id
+pg_restore: creating DEFAULT "public.body_embeddings id"
+pg_restore: processing item 3928 DEFAULT citations id
+pg_restore: creating DEFAULT "public.citations id"
+pg_restore: processing item 3930 DEFAULT code_imports id
+pg_restore: creating DEFAULT "public.code_imports id"
+pg_restore: processing item 3935 DEFAULT complexity id
+pg_restore: creating DEFAULT "public.complexity id"
+pg_restore: processing item 3945 DEFAULT config_changes id
+pg_restore: creating DEFAULT "public.config_changes id"
+pg_restore: processing item 3952 DEFAULT consolidation_log id
+pg_restore: creating DEFAULT "public.consolidation_log id"
+pg_restore: processing item 3954 DEFAULT conversation_turns id
+pg_restore: creating DEFAULT "public.conversation_turns id"
+pg_restore: processing item 3959 DEFAULT embeddings id
+pg_restore: creating DEFAULT "public.embeddings id"
+pg_restore: processing item 3962 DEFAULT entity_index id
+pg_restore: creating DEFAULT "public.entity_index id"
+pg_restore: processing item 3964 DEFAULT entry_outcomes id
+pg_restore: creating DEFAULT "public.entry_outcomes id"
+pg_restore: processing item 3966 DEFAULT entry_points id
+pg_restore: creating DEFAULT "public.entry_points id"
+pg_restore: processing item 3971 DEFAULT feedback id
+pg_restore: creating DEFAULT "public.feedback id"
+pg_restore: processing item 3977 DEFAULT files id
+pg_restore: creating DEFAULT "public.files id"
+pg_restore: processing item 3985 DEFAULT gateguard_audit id
+pg_restore: creating DEFAULT "public.gateguard_audit id"
+pg_restore: processing item 3993 DEFAULT graph_edges id
+pg_restore: creating DEFAULT "public.graph_edges id"
+pg_restore: processing item 4005 DEFAULT group_permissions id
+pg_restore: creating DEFAULT "public.group_permissions id"
+pg_restore: processing item 4021 DEFAULT knowledge_entries id
+pg_restore: creating DEFAULT "public.knowledge_entries id"
+pg_restore: processing item 4035 DEFAULT knowledge_graph_edges id
+pg_restore: creating DEFAULT "public.knowledge_graph_edges id"
+pg_restore: processing item 4038 DEFAULT knowledge_vectors id
+pg_restore: creating DEFAULT "public.knowledge_vectors id"
+pg_restore: processing item 4043 DEFAULT mcp_tools id
+pg_restore: creating DEFAULT "public.mcp_tools id"
+pg_restore: processing item 4044 DEFAULT memory_audit id
+pg_restore: creating DEFAULT "public.memory_audit id"
+pg_restore: processing item 4046 DEFAULT memory_sessions id
+pg_restore: creating DEFAULT "public.memory_sessions id"
+pg_restore: processing item 4050 DEFAULT modules id
+pg_restore: creating DEFAULT "public.modules id"
+pg_restore: processing item 4058 DEFAULT pega_reference_resolution id
+pg_restore: creating DEFAULT "public.pega_reference_resolution id"
+pg_restore: processing item 4061 DEFAULT pending_tasks id
+pg_restore: creating DEFAULT "public.pending_tasks id"
+pg_restore: processing item 4079 DEFAULT query_logs id
+pg_restore: creating DEFAULT "public.query_logs id"
+pg_restore: processing item 4082 DEFAULT relationships id
+pg_restore: creating DEFAULT "public.relationships id"
+pg_restore: processing item 4084 DEFAULT reminders id
+pg_restore: creating DEFAULT "public.reminders id"
+pg_restore: processing item 4091 DEFAULT search_log id
+pg_restore: creating DEFAULT "public.search_log id"
+pg_restore: processing item 4111 DEFAULT symbols id
+pg_restore: creating DEFAULT "public.symbols id"
+pg_restore: processing item 4118 DEFAULT tags id
+pg_restore: creating DEFAULT "public.tags id"
+pg_restore: processing item 4120 DEFAULT templates id
+pg_restore: creating DEFAULT "public.templates id"
+pg_restore: entering main parallel loop
+pg_restore: launching item 4774 TABLE DATA code_embedding
+pg_restore: launching item 4779 TABLE DATA code_symbol
+pg_restore: launching item 4831 TABLE DATA knowledge_entries
+pg_restore: launching item 4859 TABLE DATA relationship_evidence
+pg_restore: processing data for table "public.code_embedding"
+pg_restore: processing data for table "public.code_symbol"
+pg_restore: processing data for table "public.knowledge_entries"
+pg_restore: processing data for table "public.relationship_evidence"
+pg_restore: finished item 4831 TABLE DATA knowledge_entries
+pg_restore: launching item 4381 INDEX idx_ke_access
+pg_restore: creating INDEX "public.idx_ke_access"
+pg_restore: finished item 4381 INDEX idx_ke_access
+pg_restore: launching item 4382 INDEX idx_ke_agent_name
+pg_restore: creating INDEX "public.idx_ke_agent_name"
+pg_restore: finished item 4382 INDEX idx_ke_agent_name
+pg_restore: launching item 4383 INDEX idx_ke_archived
+pg_restore: creating INDEX "public.idx_ke_archived"
+pg_restore: finished item 4383 INDEX idx_ke_archived
+pg_restore: launching item 4384 INDEX idx_ke_confidence
+pg_restore: creating INDEX "public.idx_ke_confidence"
+pg_restore: finished item 4384 INDEX idx_ke_confidence
+pg_restore: launching item 4385 INDEX idx_ke_created
+pg_restore: creating INDEX "public.idx_ke_created"
+pg_restore: finished item 4385 INDEX idx_ke_created
+pg_restore: launching item 4386 INDEX idx_ke_enrichment_pending
+pg_restore: creating INDEX "public.idx_ke_enrichment_pending"
+pg_restore: finished item 4386 INDEX idx_ke_enrichment_pending
+pg_restore: launching item 4387 INDEX idx_ke_expires
+pg_restore: creating INDEX "public.idx_ke_expires"
+pg_restore: finished item 4387 INDEX idx_ke_expires
+pg_restore: launching item 4388 INDEX idx_ke_expires_at
+pg_restore: creating INDEX "public.idx_ke_expires_at"
+pg_restore: finished item 4388 INDEX idx_ke_expires_at
+pg_restore: launching item 4389 INDEX idx_ke_needs_verification
+pg_restore: creating INDEX "public.idx_ke_needs_verification"
+pg_restore: finished item 4389 INDEX idx_ke_needs_verification
+pg_restore: launching item 4390 INDEX idx_ke_pinned
+pg_restore: creating INDEX "public.idx_ke_pinned"
+pg_restore: finished item 4390 INDEX idx_ke_pinned
+pg_restore: launching item 4391 INDEX idx_ke_project_id
+pg_restore: creating INDEX "public.idx_ke_project_id"
+pg_restore: finished item 4391 INDEX idx_ke_project_id
+pg_restore: launching item 4392 INDEX idx_ke_quality
+pg_restore: creating INDEX "public.idx_ke_quality"
+pg_restore: finished item 4392 INDEX idx_ke_quality
+pg_restore: launching item 4393 INDEX idx_ke_scope
+pg_restore: creating INDEX "public.idx_ke_scope"
+pg_restore: finished item 4393 INDEX idx_ke_scope
+pg_restore: launching item 4394 INDEX idx_ke_scope_project
+pg_restore: creating INDEX "public.idx_ke_scope_project"
+pg_restore: finished item 4394 INDEX idx_ke_scope_project
+pg_restore: launching item 4395 INDEX idx_ke_scope_user
+pg_restore: creating INDEX "public.idx_ke_scope_user"
+pg_restore: finished item 4395 INDEX idx_ke_scope_user
+pg_restore: launching item 4396 INDEX idx_ke_source
+pg_restore: creating INDEX "public.idx_ke_source"
+pg_restore: finished item 4396 INDEX idx_ke_source
+pg_restore: launching item 4397 INDEX idx_ke_source_project_unique
+pg_restore: creating INDEX "public.idx_ke_source_project_unique"
+pg_restore: finished item 4397 INDEX idx_ke_source_project_unique
+pg_restore: launching item 4398 INDEX idx_ke_tier
+pg_restore: creating INDEX "public.idx_ke_tier"
+pg_restore: finished item 4398 INDEX idx_ke_tier
+pg_restore: launching item 4399 INDEX idx_ke_tier_archived
+pg_restore: creating INDEX "public.idx_ke_tier_archived"
+pg_restore: finished item 4399 INDEX idx_ke_tier_archived
+pg_restore: launching item 4400 INDEX idx_ke_tsvector
+pg_restore: creating INDEX "public.idx_ke_tsvector"
+pg_restore: finished item 4859 TABLE DATA relationship_evidence
+pg_restore: launching item 4401 INDEX idx_ke_type
+pg_restore: creating INDEX "public.idx_ke_type"
+pg_restore: finished item 4401 INDEX idx_ke_type
+pg_restore: launching item 4402 INDEX idx_ke_updated_at
+pg_restore: creating INDEX "public.idx_ke_updated_at"
+pg_restore: finished item 4402 INDEX idx_ke_updated_at
+pg_restore: launching item 4403 INDEX idx_ke_user_id
+pg_restore: creating INDEX "public.idx_ke_user_id"
+pg_restore: finished item 4403 INDEX idx_ke_user_id
+pg_restore: launching item 4467 CONSTRAINT relationship_evidence relationship_evidence_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.relationship_evidence relationship_evidence_id_snapshot_id_key"
+pg_restore: finished item 4400 INDEX idx_ke_tsvector
+pg_restore: launching item 4405 CONSTRAINT knowledge_entries knowledge_entries_pkey
+pg_restore: creating CONSTRAINT "public.knowledge_entries knowledge_entries_pkey"
+pg_restore: finished item 4405 CONSTRAINT knowledge_entries knowledge_entries_pkey
+pg_restore: launching item 4600 TRIGGER knowledge_entries trg_ke_tsvector
+pg_restore: creating TRIGGER "public.knowledge_entries trg_ke_tsvector"
+pg_restore: finished item 4600 TRIGGER knowledge_entries trg_ke_tsvector
+pg_restore: launching item 4873 TABLE DATA symbol_occurrence
+pg_restore: processing data for table "public.symbol_occurrence"
+pg_restore: finished item 4467 CONSTRAINT relationship_evidence relationship_evidence_id_snapshot_id_key
+pg_restore: launching item 4469 CONSTRAINT relationship_evidence relationship_evidence_pkey
+pg_restore: creating CONSTRAINT "public.relationship_evidence relationship_evidence_pkey"
+pg_restore: finished item 4779 TABLE DATA code_symbol
+pg_restore: launching item 4245 CONSTRAINT code_symbol code_symbol_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.code_symbol code_symbol_id_snapshot_id_key"
+pg_restore: finished item 4469 CONSTRAINT relationship_evidence relationship_evidence_pkey
+pg_restore: launching item 4772 TABLE DATA code_chunk
+pg_restore: processing data for table "public.code_chunk"
+pg_restore: finished item 4245 CONSTRAINT code_symbol code_symbol_id_snapshot_id_key
+pg_restore: launching item 4247 CONSTRAINT code_symbol code_symbol_pkey
+pg_restore: creating CONSTRAINT "public.code_symbol code_symbol_pkey"
+pg_restore: finished item 4873 TABLE DATA symbol_occurrence
+pg_restore: launching item 4502 CONSTRAINT symbol_occurrence symbol_occurrence_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.symbol_occurrence symbol_occurrence_id_snapshot_id_key"
+pg_restore: finished item 4772 TABLE DATA code_chunk
+pg_restore: launching item 4220 CONSTRAINT code_chunk code_chunk_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.code_chunk code_chunk_id_snapshot_id_key"
+pg_restore: finished item 4247 CONSTRAINT code_symbol code_symbol_pkey
+pg_restore: launching item 4248 INDEX idx_16k_csym_snap_kind
+pg_restore: creating INDEX "public.idx_16k_csym_snap_kind"
+pg_restore: finished item 4502 CONSTRAINT symbol_occurrence symbol_occurrence_id_snapshot_id_key
+pg_restore: launching item 4249 INDEX idx_16k_csym_snapshot
+pg_restore: creating INDEX "public.idx_16k_csym_snapshot"
+pg_restore: finished item 4248 INDEX idx_16k_csym_snap_kind
+pg_restore: launching item 4581 FK CONSTRAINT relationship_evidence relationship_evidence_occurrence_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.relationship_evidence relationship_evidence_occurrence_id_snapshot_id_fkey"
+pg_restore: finished item 4249 INDEX idx_16k_csym_snapshot
+pg_restore: launching item 4565 FK CONSTRAINT code_symbol code_symbol_parent_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_symbol code_symbol_parent_id_snapshot_id_fkey"
+pg_restore: finished item 4220 CONSTRAINT code_chunk code_chunk_id_snapshot_id_key
+pg_restore: launching item 4222 CONSTRAINT code_chunk code_chunk_pkey
+pg_restore: creating CONSTRAINT "public.code_chunk code_chunk_pkey"
+pg_restore: finished item 4581 FK CONSTRAINT relationship_evidence relationship_evidence_occurrence_id_snapshot_id_fkey
+pg_restore: launching item 4504 CONSTRAINT symbol_occurrence symbol_occurrence_pkey
+pg_restore: creating CONSTRAINT "public.symbol_occurrence symbol_occurrence_pkey"
+pg_restore: finished item 4565 FK CONSTRAINT code_symbol code_symbol_parent_id_snapshot_id_fkey
+pg_restore: launching item 4773 TABLE DATA code_chunk_fts
+pg_restore: processing data for table "public.code_chunk_fts"
+pg_restore: finished item 4222 CONSTRAINT code_chunk code_chunk_pkey
+pg_restore: launching item 4557 FK CONSTRAINT code_chunk code_chunk_symbol_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_chunk code_chunk_symbol_id_snapshot_id_fkey"
+pg_restore: finished item 4557 FK CONSTRAINT code_chunk code_chunk_symbol_id_snapshot_id_fkey
+pg_restore: launching item 4224 CONSTRAINT code_chunk code_chunk_snapshot_id_sfr_id_chunk_index_key
+pg_restore: creating CONSTRAINT "public.code_chunk code_chunk_snapshot_id_sfr_id_chunk_index_key"
+pg_restore: finished item 4224 CONSTRAINT code_chunk code_chunk_snapshot_id_sfr_id_chunk_index_key
+pg_restore: launching item 4875 TABLE DATA symbol_relationship
+pg_restore: processing data for table "public.symbol_relationship"
+pg_restore: finished item 4504 CONSTRAINT symbol_occurrence symbol_occurrence_pkey
+pg_restore: launching item 4592 FK CONSTRAINT symbol_occurrence symbol_occurrence_symbol_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_occurrence symbol_occurrence_symbol_id_snapshot_id_fkey"
+pg_restore: finished item 4875 TABLE DATA symbol_relationship
+pg_restore: launching item 4510 CONSTRAINT symbol_relationship symbol_relationship_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.symbol_relationship symbol_relationship_id_snapshot_id_key"
+pg_restore: finished item 4773 TABLE DATA code_chunk_fts
+pg_restore: launching item 4558 FK CONSTRAINT code_chunk_fts code_chunk_fts_chunk_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_chunk_fts code_chunk_fts_chunk_id_fkey"
+pg_restore: finished item 4558 FK CONSTRAINT code_chunk_fts code_chunk_fts_chunk_id_fkey
+pg_restore: launching item 4226 CONSTRAINT code_chunk_fts code_chunk_fts_pkey
+pg_restore: creating CONSTRAINT "public.code_chunk_fts code_chunk_fts_pkey"
+pg_restore: finished item 4592 FK CONSTRAINT symbol_occurrence symbol_occurrence_symbol_id_snapshot_id_fkey
+pg_restore: launching item 4850 TABLE DATA pending_tasks
+pg_restore: processing data for table "public.pending_tasks"
+pg_restore: finished item 4510 CONSTRAINT symbol_relationship symbol_relationship_id_snapshot_id_key
+pg_restore: launching item 4595 FK CONSTRAINT symbol_relationship symbol_relationship_from_symbol_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_relationship symbol_relationship_from_symbol_id_snapshot_id_fkey"
+pg_restore: finished item 4595 FK CONSTRAINT symbol_relationship symbol_relationship_from_symbol_id_snapshot_id_fkey
+pg_restore: launching item 4597 FK CONSTRAINT symbol_relationship symbol_relationship_to_symbol_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_relationship symbol_relationship_to_symbol_id_snapshot_id_fkey"
+pg_restore: finished item 4597 FK CONSTRAINT symbol_relationship symbol_relationship_to_symbol_id_snapshot_id_fkey
+pg_restore: launching item 4582 FK CONSTRAINT relationship_evidence relationship_evidence_relationship_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.relationship_evidence relationship_evidence_relationship_id_snapshot_id_fkey"
+pg_restore: finished item 4226 CONSTRAINT code_chunk_fts code_chunk_fts_pkey
+pg_restore: launching item 4227 INDEX idx_code_chunk_fts_tsv
+pg_restore: creating INDEX "public.idx_code_chunk_fts_tsv"
+pg_restore: finished item 4582 FK CONSTRAINT relationship_evidence relationship_evidence_relationship_id_snapshot_id_fkey
+pg_restore: launching item 4512 CONSTRAINT symbol_relationship symbol_relationship_pkey
+pg_restore: creating CONSTRAINT "public.symbol_relationship symbol_relationship_pkey"
+pg_restore: finished item 4850 TABLE DATA pending_tasks
+pg_restore: launching item 4448 INDEX idx_pending_tasks_priority
+pg_restore: creating INDEX "public.idx_pending_tasks_priority"
+pg_restore: finished item 4448 INDEX idx_pending_tasks_priority
+pg_restore: launching item 4449 INDEX idx_pending_tasks_project_status
+pg_restore: creating INDEX "public.idx_pending_tasks_project_status"
+pg_restore: finished item 4449 INDEX idx_pending_tasks_project_status
+pg_restore: launching item 4451 CONSTRAINT pending_tasks pending_tasks_pkey
+pg_restore: creating CONSTRAINT "public.pending_tasks pending_tasks_pkey"
+pg_restore: finished item 4451 CONSTRAINT pending_tasks pending_tasks_pkey
+pg_restore: launching item 4765 TABLE DATA body_embeddings
+pg_restore: processing data for table "public.body_embeddings"
+pg_restore: finished item 4765 TABLE DATA body_embeddings
+pg_restore: launching item 4207 CONSTRAINT body_embeddings body_embeddings_pkey
+pg_restore: creating CONSTRAINT "public.body_embeddings body_embeddings_pkey"
+pg_restore: finished item 4207 CONSTRAINT body_embeddings body_embeddings_pkey
+pg_restore: launching item 4208 INDEX idx_body_embeddings_upsert
+pg_restore: creating INDEX "public.idx_body_embeddings_upsert"
+pg_restore: finished item 4208 INDEX idx_body_embeddings_upsert
+pg_restore: launching item 4209 INDEX idx_body_symbol
+pg_restore: creating INDEX "public.idx_body_symbol"
+pg_restore: finished item 4209 INDEX idx_body_symbol
+pg_restore: launching item 4876 TABLE DATA symbols
+pg_restore: processing data for table "public.symbols"
+pg_restore: finished item 4512 CONSTRAINT symbol_relationship symbol_relationship_pkey
+pg_restore: launching item 4870 TABLE DATA source_file_revision
+pg_restore: processing data for table "public.source_file_revision"
+pg_restore: finished item 4870 TABLE DATA source_file_revision
+pg_restore: launching item 4491 INDEX idx_16k_sfr_repo
+pg_restore: creating INDEX "public.idx_16k_sfr_repo"
+pg_restore: finished item 4491 INDEX idx_16k_sfr_repo
+pg_restore: launching item 4493 CONSTRAINT source_file_revision source_file_revision_commit_id_relative_path_key
+pg_restore: creating CONSTRAINT "public.source_file_revision source_file_revision_commit_id_relative_path_key"
+pg_restore: finished item 4493 CONSTRAINT source_file_revision source_file_revision_commit_id_relative_path_key
+pg_restore: launching item 4495 CONSTRAINT source_file_revision source_file_revision_pkey
+pg_restore: creating CONSTRAINT "public.source_file_revision source_file_revision_pkey"
+pg_restore: finished item 4876 TABLE DATA symbols
+pg_restore: launching item 4513 INDEX idx_sym_exported
+pg_restore: creating INDEX "public.idx_sym_exported"
+pg_restore: finished item 4513 INDEX idx_sym_exported
+pg_restore: launching item 4514 INDEX idx_sym_file_kind
+pg_restore: creating INDEX "public.idx_sym_file_kind"
+pg_restore: finished item 4495 CONSTRAINT source_file_revision source_file_revision_pkey
+pg_restore: launching item 4566 FK CONSTRAINT code_symbol code_symbol_sfr_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_symbol code_symbol_sfr_id_fkey"
+pg_restore: finished item 4514 INDEX idx_sym_file_kind
+pg_restore: launching item 4515 INDEX idx_sym_parent
+pg_restore: finished item 4566 FK CONSTRAINT code_symbol code_symbol_sfr_id_fkey
+pg_restore: launching item 4590 FK CONSTRAINT symbol_occurrence symbol_occurrence_sfr_id_fkey
+pg_restore: creating INDEX "public.idx_sym_parent"
+pg_restore: creating FK CONSTRAINT "public.symbol_occurrence symbol_occurrence_sfr_id_fkey"
+pg_restore: finished item 4515 INDEX idx_sym_parent
+pg_restore: launching item 4516 INDEX idx_symbols_file
+pg_restore: creating INDEX "public.idx_symbols_file"
+pg_restore: finished item 4516 INDEX idx_symbols_file
+pg_restore: launching item 4517 INDEX idx_symbols_kind
+pg_restore: creating INDEX "public.idx_symbols_kind"
+pg_restore: finished item 4517 INDEX idx_symbols_kind
+pg_restore: launching item 4518 INDEX idx_symbols_name
+pg_restore: creating INDEX "public.idx_symbols_name"
+pg_restore: finished item 4590 FK CONSTRAINT symbol_occurrence symbol_occurrence_sfr_id_fkey
+pg_restore: launching item 4555 FK CONSTRAINT code_chunk code_chunk_sfr_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_chunk code_chunk_sfr_id_fkey"
+pg_restore: finished item 4518 INDEX idx_symbols_name
+pg_restore: launching item 4519 INDEX idx_symbols_project
+pg_restore: creating INDEX "public.idx_symbols_project"
+pg_restore: finished item 4519 INDEX idx_symbols_project
+pg_restore: launching item 4520 INDEX idx_symbols_search_tsv
+pg_restore: creating INDEX "public.idx_symbols_search_tsv"
+pg_restore: finished item 4555 FK CONSTRAINT code_chunk code_chunk_sfr_id_fkey
+pg_restore: launching item 4824 TABLE DATA graph_nodes
+pg_restore: processing data for table "public.graph_nodes"
+pg_restore: finished item 4824 TABLE DATA graph_nodes
+pg_restore: launching item 4352 CONSTRAINT graph_nodes graph_nodes_pkey
+pg_restore: creating CONSTRAINT "public.graph_nodes graph_nodes_pkey"
+pg_restore: finished item 4520 INDEX idx_symbols_search_tsv
+pg_restore: launching item 4522 CONSTRAINT symbols symbols_pkey
+pg_restore: creating CONSTRAINT "public.symbols symbols_pkey"
+pg_restore: finished item 4352 CONSTRAINT graph_nodes graph_nodes_pkey
+pg_restore: launching item 4353 INDEX idx_graph_nodes_cluster
+pg_restore: creating INDEX "public.idx_graph_nodes_cluster"
+pg_restore: finished item 4522 CONSTRAINT symbols symbols_pkey
+pg_restore: launching item 4549 FK CONSTRAINT body_embeddings body_embeddings_symbol_id_fkey
+pg_restore: creating FK CONSTRAINT "public.body_embeddings body_embeddings_symbol_id_fkey"
+pg_restore: finished item 4353 INDEX idx_graph_nodes_cluster
+pg_restore: launching item 4354 INDEX idx_graph_nodes_level
+pg_restore: creating INDEX "public.idx_graph_nodes_level"
+pg_restore: finished item 4549 FK CONSTRAINT body_embeddings body_embeddings_symbol_id_fkey
+pg_restore: launching item 4602 TRIGGER symbols trg_symbols_tsv
+pg_restore: creating TRIGGER "public.symbols trg_symbols_tsv"
+pg_restore: finished item 4354 INDEX idx_graph_nodes_level
+pg_restore: launching item 4355 INDEX idx_graph_nodes_project
+pg_restore: creating INDEX "public.idx_graph_nodes_project"
+pg_restore: finished item 4602 TRIGGER symbols trg_symbols_tsv
+pg_restore: launching item 4356 INDEX idx_graph_nodes_x
+pg_restore: creating INDEX "public.idx_graph_nodes_x"
+pg_restore: finished item 4355 INDEX idx_graph_nodes_project
+pg_restore: launching item 4357 INDEX idx_graph_nodes_y
+pg_restore: creating INDEX "public.idx_graph_nodes_y"
+pg_restore: finished item 4356 INDEX idx_graph_nodes_x
+pg_restore: launching item 4358 INDEX idx_graph_nodes_z
+pg_restore: creating INDEX "public.idx_graph_nodes_z"
+pg_restore: finished item 4358 INDEX idx_graph_nodes_z
+pg_restore: launching item 4769 TABLE DATA checkpoints
+pg_restore: finished item 4357 INDEX idx_graph_nodes_y
+pg_restore: launching item 4811 TABLE DATA files
+pg_restore: processing data for table "public.checkpoints"
+pg_restore: processing data for table "public.files"
+pg_restore: finished item 4811 TABLE DATA files
+pg_restore: launching item 4318 CONSTRAINT files files_pkey
+pg_restore: creating CONSTRAINT "public.files files_pkey"
+pg_restore: finished item 4318 CONSTRAINT files files_pkey
+pg_restore: launching item 4598 FK CONSTRAINT symbols symbols_file_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbols symbols_file_id_fkey"
+pg_restore: finished item 4598 FK CONSTRAINT symbols symbols_file_id_fkey
+pg_restore: launching item 4320 CONSTRAINT files files_project_id_path_key
+pg_restore: creating CONSTRAINT "public.files files_project_id_path_key"
+pg_restore: finished item 4769 TABLE DATA checkpoints
+pg_restore: launching item 4215 CONSTRAINT checkpoints checkpoints_pkey
+pg_restore: creating CONSTRAINT "public.checkpoints checkpoints_pkey"
+pg_restore: finished item 4215 CONSTRAINT checkpoints checkpoints_pkey
+pg_restore: launching item 4860 TABLE DATA relationships
+pg_restore: processing data for table "public.relationships"
+pg_restore: finished item 4320 CONSTRAINT files files_project_id_path_key
+pg_restore: launching item 4321 INDEX idx_files_path
+pg_restore: creating INDEX "public.idx_files_path"
+pg_restore: finished item 4860 TABLE DATA relationships
+pg_restore: launching item 4322 INDEX idx_files_project
+pg_restore: creating INDEX "public.idx_files_project"
+pg_restore: finished item 4322 INDEX idx_files_project
+pg_restore: launching item 4323 INDEX idx_files_project_path
+pg_restore: creating INDEX "public.idx_files_project_path"
+pg_restore: finished item 4321 INDEX idx_files_path
+pg_restore: launching item 4324 INDEX idx_files_relpath
+pg_restore: creating INDEX "public.idx_files_relpath"
+pg_restore: finished item 4323 INDEX idx_files_project_path
+pg_restore: launching item 4470 INDEX idx_rel_source_kind
+pg_restore: creating INDEX "public.idx_rel_source_kind"
+pg_restore: finished item 4470 INDEX idx_rel_source_kind
+pg_restore: launching item 4472 CONSTRAINT relationships relationships_pkey
+pg_restore: creating CONSTRAINT "public.relationships relationships_pkey"
+pg_restore: finished item 4324 INDEX idx_files_relpath
+pg_restore: launching item 4821 TABLE DATA graph_edges
+pg_restore: processing data for table "public.graph_edges"
+pg_restore: finished item 4472 CONSTRAINT relationships relationships_pkey
+pg_restore: launching item 4840 TABLE DATA memory_audit
+pg_restore: processing data for table "public.memory_audit"
+pg_restore: finished item 4821 TABLE DATA graph_edges
+pg_restore: launching item 4344 CONSTRAINT graph_edges graph_edges_pkey
+pg_restore: creating CONSTRAINT "public.graph_edges graph_edges_pkey"
+pg_restore: finished item 4840 TABLE DATA memory_audit
+pg_restore: launching item 4422 INDEX idx_ma_created
+pg_restore: creating INDEX "public.idx_ma_created"
+pg_restore: finished item 4344 CONSTRAINT graph_edges graph_edges_pkey
+pg_restore: launching item 4345 INDEX idx_graph_edges_source
+pg_restore: creating INDEX "public.idx_graph_edges_source"
+pg_restore: finished item 4422 INDEX idx_ma_created
+pg_restore: launching item 4346 INDEX idx_graph_edges_source_target
+pg_restore: creating INDEX "public.idx_graph_edges_source_target"
+pg_restore: finished item 4345 INDEX idx_graph_edges_source
+pg_restore: launching item 4347 INDEX idx_graph_edges_target
+pg_restore: creating INDEX "public.idx_graph_edges_target"
+pg_restore: finished item 4346 INDEX idx_graph_edges_source_target
+pg_restore: launching item 4348 INDEX ux_graph_edges_source_target
+pg_restore: creating INDEX "public.ux_graph_edges_source_target"
+pg_restore: finished item 4347 INDEX idx_graph_edges_target
+pg_restore: launching item 4423 INDEX idx_ma_entry
+pg_restore: creating INDEX "public.idx_ma_entry"
+pg_restore: finished item 4423 INDEX idx_ma_entry
+pg_restore: launching item 4424 INDEX idx_ma_operation
+pg_restore: creating INDEX "public.idx_ma_operation"
+pg_restore: finished item 4424 INDEX idx_ma_operation
+pg_restore: launching item 4425 INDEX idx_ma_session
+pg_restore: creating INDEX "public.idx_ma_session"
+pg_restore: finished item 4348 INDEX ux_graph_edges_source_target
+pg_restore: launching item 4827 TABLE DATA index_file_status
+pg_restore: processing data for table "public.index_file_status"
+pg_restore: finished item 4827 TABLE DATA index_file_status
+pg_restore: launching item 4362 INDEX idx_ifs_checksum
+pg_restore: creating INDEX "public.idx_ifs_checksum"
+pg_restore: finished item 4425 INDEX idx_ma_session
+pg_restore: launching item 4427 CONSTRAINT memory_audit memory_audit_pkey
+pg_restore: creating CONSTRAINT "public.memory_audit memory_audit_pkey"
+pg_restore: finished item 4362 INDEX idx_ifs_checksum
+pg_restore: launching item 4363 INDEX idx_ifs_project_status
+pg_restore: creating INDEX "public.idx_ifs_project_status"
+pg_restore: finished item 4363 INDEX idx_ifs_project_status
+pg_restore: launching item 4364 INDEX idx_ifs_updated_at
+pg_restore: creating INDEX "public.idx_ifs_updated_at"
+pg_restore: finished item 4427 CONSTRAINT memory_audit memory_audit_pkey
+pg_restore: launching item 4365 INDEX idx_ifs_user_project
+pg_restore: creating INDEX "public.idx_ifs_user_project"
+pg_restore: finished item 4364 INDEX idx_ifs_updated_at
+pg_restore: launching item 4848 TABLE DATA pega_reference_resolution
+pg_restore: processing data for table "public.pega_reference_resolution"
+pg_restore: finished item 4365 INDEX idx_ifs_user_project
+pg_restore: launching item 4367 CONSTRAINT index_file_status index_file_status_pkey
+pg_restore: creating CONSTRAINT "public.index_file_status index_file_status_pkey"
+pg_restore: finished item 4367 CONSTRAINT index_file_status index_file_status_pkey
+pg_restore: launching item 4369 CONSTRAINT index_file_status index_file_status_user_id_project_id_relative_path_key
+pg_restore: creating CONSTRAINT "public.index_file_status index_file_status_user_id_project_id_relative_path_key"
+pg_restore: finished item 4848 TABLE DATA pega_reference_resolution
+pg_restore: launching item 4443 INDEX idx_pega_ref_project_status
+pg_restore: creating INDEX "public.idx_pega_ref_project_status"
+pg_restore: finished item 4369 CONSTRAINT index_file_status index_file_status_user_id_project_id_relative_path_key
+pg_restore: launching item 4444 INDEX idx_pega_ref_source
+pg_restore: creating INDEX "public.idx_pega_ref_source"
+pg_restore: finished item 4443 INDEX idx_pega_ref_project_status
+pg_restore: launching item 4445 INDEX idx_pega_ref_target
+pg_restore: creating INDEX "public.idx_pega_ref_target"
+pg_restore: finished item 4444 INDEX idx_pega_ref_source
+pg_restore: launching item 4808 TABLE DATA file_checksums
+pg_restore: processing data for table "public.file_checksums"
+pg_restore: finished item 4445 INDEX idx_pega_ref_target
+pg_restore: launching item 4447 CONSTRAINT pega_reference_resolution pega_reference_resolution_pkey
+pg_restore: creating CONSTRAINT "public.pega_reference_resolution pega_reference_resolution_pkey"
+pg_restore: finished item 4447 CONSTRAINT pega_reference_resolution pega_reference_resolution_pkey
+pg_restore: launching item 4858 TABLE DATA refresh_tokens
+pg_restore: finished item 4808 TABLE DATA file_checksums
+pg_restore: launching item 4308 CONSTRAINT file_checksums file_checksums_pkey
+pg_restore: processing data for table "public.refresh_tokens"
+pg_restore: creating CONSTRAINT "public.file_checksums file_checksums_pkey"
+pg_restore: finished item 4858 TABLE DATA refresh_tokens
+pg_restore: launching item 4462 INDEX idx_refresh_tokens_family
+pg_restore: finished item 4308 CONSTRAINT file_checksums file_checksums_pkey
+pg_restore: launching item 4309 INDEX idx_checksums_tenant
+pg_restore: creating INDEX "public.idx_refresh_tokens_family"
+pg_restore: creating INDEX "public.idx_checksums_tenant"
+pg_restore: finished item 4309 INDEX idx_checksums_tenant
+pg_restore: launching item 4310 INDEX idx_checksums_tenant_file
+pg_restore: creating INDEX "public.idx_checksums_tenant_file"
+pg_restore: finished item 4462 INDEX idx_refresh_tokens_family
+pg_restore: launching item 4463 INDEX idx_refresh_tokens_session
+pg_restore: creating INDEX "public.idx_refresh_tokens_session"
+pg_restore: finished item 4463 INDEX idx_refresh_tokens_session
+pg_restore: launching item 4465 CONSTRAINT refresh_tokens refresh_tokens_pkey
+pg_restore: creating CONSTRAINT "public.refresh_tokens refresh_tokens_pkey"
+pg_restore: finished item 4310 INDEX idx_checksums_tenant_file
+pg_restore: launching item 4838 TABLE DATA mcp_tools
+pg_restore: processing data for table "public.mcp_tools"
+pg_restore: finished item 4465 CONSTRAINT refresh_tokens refresh_tokens_pkey
+pg_restore: launching item 4844 TABLE DATA messages
+pg_restore: processing data for table "public.messages"
+pg_restore: finished item 4838 TABLE DATA mcp_tools
+pg_restore: launching item 4419 INDEX idx_mcp_tools_server
+pg_restore: creating INDEX "public.idx_mcp_tools_server"
+pg_restore: finished item 4844 TABLE DATA messages
+pg_restore: launching item 4432 INDEX idx_messages_thread
+pg_restore: creating INDEX "public.idx_messages_thread"
+pg_restore: finished item 4419 INDEX idx_mcp_tools_server
+pg_restore: launching item 4421 CONSTRAINT mcp_tools mcp_tools_pkey
+pg_restore: creating CONSTRAINT "public.mcp_tools mcp_tools_pkey"
+pg_restore: finished item 4432 INDEX idx_messages_thread
+pg_restore: launching item 4434 CONSTRAINT messages messages_pkey
+pg_restore: creating CONSTRAINT "public.messages messages_pkey"
+pg_restore: finished item 4421 CONSTRAINT mcp_tools mcp_tools_pkey
+pg_restore: launching item 4804 TABLE DATA events
+pg_restore: processing data for table "public.events"
+pg_restore: finished item 4434 CONSTRAINT messages messages_pkey
+pg_restore: launching item 4869 TABLE DATA sessions
+pg_restore: processing data for table "public.sessions"
+pg_restore: finished item 4804 TABLE DATA events
+pg_restore: launching item 4300 CONSTRAINT events events_pkey
+pg_restore: creating CONSTRAINT "public.events events_pkey"
+pg_restore: finished item 4869 TABLE DATA sessions
+pg_restore: launching item 4487 INDEX idx_sessions_token
+pg_restore: creating INDEX "public.idx_sessions_token"
+pg_restore: finished item 4300 CONSTRAINT events events_pkey
+pg_restore: launching item 4301 INDEX idx_events_thread
+pg_restore: creating INDEX "public.idx_events_thread"
+pg_restore: finished item 4487 INDEX idx_sessions_token
+pg_restore: launching item 4302 INDEX idx_knowledge_events_id
+pg_restore: creating INDEX "public.idx_knowledge_events_id"
+pg_restore: finished item 4302 INDEX idx_knowledge_events_id
+pg_restore: launching item 4488 INDEX idx_sessions_user
+pg_restore: creating INDEX "public.idx_sessions_user"
+pg_restore: finished item 4301 INDEX idx_events_thread
+pg_restore: launching item 4842 TABLE DATA memory_sessions
+pg_restore: processing data for table "public.memory_sessions"
+pg_restore: finished item 4488 INDEX idx_sessions_user
+pg_restore: launching item 4490 CONSTRAINT sessions sessions_pkey
+pg_restore: creating CONSTRAINT "public.sessions sessions_pkey"
+pg_restore: finished item 4842 TABLE DATA memory_sessions
+pg_restore: launching item 4428 INDEX idx_ms_session
+pg_restore: creating INDEX "public.idx_ms_session"
+pg_restore: finished item 4490 CONSTRAINT sessions sessions_pkey
+pg_restore: launching item 4580 FK CONSTRAINT refresh_tokens refresh_tokens_session_id_fkey
+pg_restore: creating FK CONSTRAINT "public.refresh_tokens refresh_tokens_session_id_fkey"
+pg_restore: finished item 4580 FK CONSTRAINT refresh_tokens refresh_tokens_session_id_fkey
+pg_restore: launching item 4429 INDEX idx_ms_status
+pg_restore: creating INDEX "public.idx_ms_status"
+pg_restore: finished item 4428 INDEX idx_ms_session
+pg_restore: launching item 4749 TABLE DATA agent_event
+pg_restore: processing data for table "public.agent_event"
+pg_restore: finished item 4429 INDEX idx_ms_status
+pg_restore: launching item 4431 CONSTRAINT memory_sessions memory_sessions_pkey
+pg_restore: creating CONSTRAINT "public.memory_sessions memory_sessions_pkey"
+pg_restore: finished item 4749 TABLE DATA agent_event
+pg_restore: launching item 4174 CONSTRAINT agent_event agent_event_pkey
+pg_restore: creating CONSTRAINT "public.agent_event agent_event_pkey"
+pg_restore: finished item 4431 CONSTRAINT memory_sessions memory_sessions_pkey
+pg_restore: launching item 4778 TABLE DATA code_module
+pg_restore: processing data for table "public.code_module"
+pg_restore: finished item 4174 CONSTRAINT agent_event agent_event_pkey
+pg_restore: launching item 4175 INDEX idx_16k_aevent_run
+pg_restore: creating INDEX "public.idx_16k_aevent_run"
+pg_restore: finished item 4778 TABLE DATA code_module
+pg_restore: launching item 4176 INDEX uq_16k_aevent_run_seq
+pg_restore: creating INDEX "public.uq_16k_aevent_run_seq"
+pg_restore: finished item 4175 INDEX idx_16k_aevent_run
+pg_restore: launching item 4239 CONSTRAINT code_module code_module_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.code_module code_module_id_snapshot_id_key"
+pg_restore: finished item 4176 INDEX uq_16k_aevent_run_seq
+pg_restore: launching item 4599 TRIGGER agent_event trg_16k_aevent_run_seq
+pg_restore: creating TRIGGER "public.agent_event trg_16k_aevent_run_seq"
+pg_restore: finished item 4599 TRIGGER agent_event trg_16k_aevent_run_seq
+pg_restore: launching item 4764 TABLE DATA audit_log
+pg_restore: processing data for table "public.audit_log"
+pg_restore: finished item 4239 CONSTRAINT code_module code_module_id_snapshot_id_key
+pg_restore: launching item 4564 FK CONSTRAINT code_symbol code_symbol_module_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_symbol code_symbol_module_id_snapshot_id_fkey"
+pg_restore: finished item 4764 TABLE DATA audit_log
+pg_restore: launching item 4203 CONSTRAINT audit_log audit_log_pkey
+pg_restore: creating CONSTRAINT "public.audit_log audit_log_pkey"
+pg_restore: finished item 4203 CONSTRAINT audit_log audit_log_pkey
+pg_restore: launching item 4204 INDEX idx_audit_timestamp
+pg_restore: creating INDEX "public.idx_audit_timestamp"
+pg_restore: finished item 4204 INDEX idx_audit_timestamp
+pg_restore: launching item 4205 INDEX idx_audit_user
+pg_restore: creating INDEX "public.idx_audit_user"
+pg_restore: finished item 4205 INDEX idx_audit_user
+pg_restore: launching item 4872 TABLE DATA staged_patch
+pg_restore: processing data for table "public.staged_patch"
+pg_restore: finished item 4872 TABLE DATA staged_patch
+pg_restore: launching item 4500 CONSTRAINT staged_patch staged_patch_pkey
+pg_restore: creating CONSTRAINT "public.staged_patch staged_patch_pkey"
+pg_restore: finished item 4564 FK CONSTRAINT code_symbol code_symbol_module_id_snapshot_id_fkey
+pg_restore: launching item 4241 CONSTRAINT code_module code_module_pkey
+pg_restore: creating CONSTRAINT "public.code_module code_module_pkey"
+pg_restore: finished item 4500 CONSTRAINT staged_patch staged_patch_pkey
+pg_restore: launching item 4601 TRIGGER staged_patch trg_16k_staged_patch_immutable
+pg_restore: creating TRIGGER "public.staged_patch trg_16k_staged_patch_immutable"
+pg_restore: finished item 4601 TRIGGER staged_patch trg_16k_staged_patch_immutable
+pg_restore: launching item 4791 TABLE DATA dependency_resolution_snapshot
+pg_restore: finished item 4241 CONSTRAINT code_module code_module_pkey
+pg_restore: launching item 4243 CONSTRAINT code_module code_module_snapshot_id_name_key
+pg_restore: creating CONSTRAINT "public.code_module code_module_snapshot_id_name_key"
+pg_restore: processing data for table "public.dependency_resolution_snapshot"
+pg_restore: finished item 4243 CONSTRAINT code_module code_module_snapshot_id_name_key
+pg_restore: launching item 4866 TABLE DATA retrieval_evidence
+pg_restore: processing data for table "public.retrieval_evidence"
+pg_restore: finished item 4791 TABLE DATA dependency_resolution_snapshot
+pg_restore: launching item 4568 FK CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_module_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.dependency_resolution_snapshot dependency_resolution_snapshot_module_id_snapshot_id_fkey"
+pg_restore: finished item 4866 TABLE DATA retrieval_evidence
+pg_restore: launching item 4482 CONSTRAINT retrieval_evidence retrieval_evidence_pkey
+pg_restore: creating CONSTRAINT "public.retrieval_evidence retrieval_evidence_pkey"
+pg_restore: finished item 4568 FK CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_module_id_snapshot_id_fkey
+pg_restore: launching item 4275 CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapsho_snapshot_id_module_id_dep_nam_key
+pg_restore: creating CONSTRAINT "public.dependency_resolution_snapshot dependency_resolution_snapsho_snapshot_id_module_id_dep_nam_key"
+pg_restore: finished item 4275 CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapsho_snapshot_id_module_id_dep_nam_key
+pg_restore: launching item 4277 CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.dependency_resolution_snapshot dependency_resolution_snapshot_id_snapshot_id_key"
+pg_restore: finished item 4482 CONSTRAINT retrieval_evidence retrieval_evidence_pkey
+pg_restore: launching item 4757 TABLE DATA agent_tool_execution
+pg_restore: processing data for table "public.agent_tool_execution"
+pg_restore: finished item 4277 CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_id_snapshot_id_key
+pg_restore: launching item 4279 CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_pkey
+pg_restore: creating CONSTRAINT "public.dependency_resolution_snapshot dependency_resolution_snapshot_pkey"
+pg_restore: finished item 4757 TABLE DATA agent_tool_execution
+pg_restore: launching item 4188 CONSTRAINT agent_tool_execution agent_tool_execution_pkey
+pg_restore: creating CONSTRAINT "public.agent_tool_execution agent_tool_execution_pkey"
+pg_restore: finished item 4279 CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_pkey
+pg_restore: launching item 4805 TABLE DATA execution_run
+pg_restore: processing data for table "public.execution_run"
+pg_restore: finished item 4188 CONSTRAINT agent_tool_execution agent_tool_execution_pkey
+pg_restore: launching item 4882 TABLE DATA threads
+pg_restore: processing data for table "public.threads"
+pg_restore: finished item 4805 TABLE DATA execution_run
+pg_restore: launching item 4304 CONSTRAINT execution_run execution_run_pkey
+pg_restore: creating CONSTRAINT "public.execution_run execution_run_pkey"
+pg_restore: finished item 4882 TABLE DATA threads
+pg_restore: launching item 4527 INDEX idx_threads_workspace
+pg_restore: creating INDEX "public.idx_threads_workspace"
+pg_restore: finished item 4304 CONSTRAINT execution_run execution_run_pkey
+pg_restore: launching item 4756 TABLE DATA agent_step
+pg_restore: processing data for table "public.agent_step"
+pg_restore: finished item 4527 INDEX idx_threads_workspace
+pg_restore: launching item 4529 CONSTRAINT threads threads_pkey
+pg_restore: creating CONSTRAINT "public.threads threads_pkey"
+pg_restore: finished item 4529 CONSTRAINT threads threads_pkey
+pg_restore: launching item 4777 TABLE DATA code_index_snapshot
+pg_restore: processing data for table "public.code_index_snapshot"
+pg_restore: finished item 4756 TABLE DATA agent_step
+pg_restore: launching item 4186 CONSTRAINT agent_step agent_step_pkey
+pg_restore: creating CONSTRAINT "public.agent_step agent_step_pkey"
+pg_restore: finished item 4186 CONSTRAINT agent_step agent_step_pkey
+pg_restore: launching item 4545 FK CONSTRAINT agent_tool_execution agent_tool_execution_step_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_tool_execution agent_tool_execution_step_id_fkey"
+pg_restore: finished item 4777 TABLE DATA code_index_snapshot
+pg_restore: launching item 4233 CONSTRAINT code_index_snapshot code_index_snapshot_id_repository_id_commit_id_key
+pg_restore: creating CONSTRAINT "public.code_index_snapshot code_index_snapshot_id_repository_id_commit_id_key"
+pg_restore: finished item 4545 FK CONSTRAINT agent_tool_execution agent_tool_execution_step_id_fkey
+pg_restore: launching item 4755 TABLE DATA agent_state_transition
+pg_restore: processing data for table "public.agent_state_transition"
+pg_restore: finished item 4233 CONSTRAINT code_index_snapshot code_index_snapshot_id_repository_id_commit_id_key
+pg_restore: launching item 4235 CONSTRAINT code_index_snapshot code_index_snapshot_pkey
+pg_restore: creating CONSTRAINT "public.code_index_snapshot code_index_snapshot_pkey"
+pg_restore: finished item 4755 TABLE DATA agent_state_transition
+pg_restore: launching item 4184 CONSTRAINT agent_state_transition agent_state_transition_pkey
+pg_restore: creating CONSTRAINT "public.agent_state_transition agent_state_transition_pkey"
+pg_restore: finished item 4235 CONSTRAINT code_index_snapshot code_index_snapshot_pkey
+pg_restore: launching item 4567 FK CONSTRAINT code_symbol code_symbol_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_symbol code_symbol_snapshot_id_fkey"
+pg_restore: finished item 4184 CONSTRAINT agent_state_transition agent_state_transition_pkey
+pg_restore: launching item 4752 TABLE DATA agent_run
+pg_restore: processing data for table "public.agent_run"
+pg_restore: finished item 4752 TABLE DATA agent_run
+pg_restore: launching item 4180 CONSTRAINT agent_run agent_run_pkey
+pg_restore: creating CONSTRAINT "public.agent_run agent_run_pkey"
+pg_restore: finished item 4180 CONSTRAINT agent_run agent_run_pkey
+pg_restore: launching item 4538 FK CONSTRAINT agent_event agent_event_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_event agent_event_agent_run_id_fkey"
+pg_restore: finished item 4538 FK CONSTRAINT agent_event agent_event_agent_run_id_fkey
+pg_restore: launching item 4585 FK CONSTRAINT retrieval_evidence retrieval_evidence_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.retrieval_evidence retrieval_evidence_agent_run_id_fkey"
+pg_restore: finished item 4585 FK CONSTRAINT retrieval_evidence retrieval_evidence_agent_run_id_fkey
+pg_restore: launching item 4544 FK CONSTRAINT agent_tool_execution agent_tool_execution_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_tool_execution agent_tool_execution_agent_run_id_fkey"
+pg_restore: finished item 4544 FK CONSTRAINT agent_tool_execution agent_tool_execution_agent_run_id_fkey
+pg_restore: launching item 4572 FK CONSTRAINT execution_run execution_run_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.execution_run execution_run_agent_run_id_fkey"
+pg_restore: finished item 4572 FK CONSTRAINT execution_run execution_run_agent_run_id_fkey
+pg_restore: launching item 4542 FK CONSTRAINT agent_step agent_step_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_step agent_step_agent_run_id_fkey"
+pg_restore: finished item 4542 FK CONSTRAINT agent_step agent_step_agent_run_id_fkey
+pg_restore: launching item 4541 FK CONSTRAINT agent_state_transition agent_state_transition_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_state_transition agent_state_transition_agent_run_id_fkey"
+pg_restore: finished item 4541 FK CONSTRAINT agent_state_transition agent_state_transition_agent_run_id_fkey
+pg_restore: launching item 4751 TABLE DATA agent_plan
+pg_restore: processing data for table "public.agent_plan"
+pg_restore: finished item 4751 TABLE DATA agent_plan
+pg_restore: launching item 4539 FK CONSTRAINT agent_plan agent_plan_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_plan agent_plan_agent_run_id_fkey"
+pg_restore: finished item 4539 FK CONSTRAINT agent_plan agent_plan_agent_run_id_fkey
+pg_restore: launching item 4178 CONSTRAINT agent_plan agent_plan_pkey
+pg_restore: creating CONSTRAINT "public.agent_plan agent_plan_pkey"
+pg_restore: finished item 4178 CONSTRAINT agent_plan agent_plan_pkey
+pg_restore: launching item 4543 FK CONSTRAINT agent_step agent_step_plan_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_step agent_step_plan_id_fkey"
+pg_restore: finished item 4543 FK CONSTRAINT agent_step agent_step_plan_id_fkey
+pg_restore: launching item 4760 TABLE DATA approval_request
+pg_restore: processing data for table "public.approval_request"
+pg_restore: finished item 4760 TABLE DATA approval_request
+pg_restore: launching item 4547 FK CONSTRAINT approval_request approval_request_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.approval_request approval_request_agent_run_id_fkey"
+pg_restore: finished item 4547 FK CONSTRAINT approval_request approval_request_agent_run_id_fkey
+pg_restore: launching item 4196 CONSTRAINT approval_request approval_request_pkey
+pg_restore: creating CONSTRAINT "public.approval_request approval_request_pkey"
+pg_restore: finished item 4196 CONSTRAINT approval_request approval_request_pkey
+pg_restore: launching item 4768 TABLE DATA chat_session
+pg_restore: processing data for table "public.chat_session"
+pg_restore: finished item 4768 TABLE DATA chat_session
+pg_restore: launching item 4213 CONSTRAINT chat_session chat_session_pkey
+pg_restore: creating CONSTRAINT "public.chat_session chat_session_pkey"
+pg_restore: finished item 4213 CONSTRAINT chat_session chat_session_pkey
+pg_restore: launching item 4540 FK CONSTRAINT agent_run agent_run_chat_session_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_run agent_run_chat_session_id_fkey"
+pg_restore: finished item 4540 FK CONSTRAINT agent_run agent_run_chat_session_id_fkey
+pg_restore: launching item 4767 TABLE DATA change_set
+pg_restore: processing data for table "public.change_set"
+pg_restore: finished item 4767 TABLE DATA change_set
+pg_restore: launching item 4550 FK CONSTRAINT change_set change_set_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.change_set change_set_agent_run_id_fkey"
+pg_restore: finished item 4550 FK CONSTRAINT change_set change_set_agent_run_id_fkey
+pg_restore: launching item 4211 CONSTRAINT change_set change_set_pkey
+pg_restore: creating CONSTRAINT "public.change_set change_set_pkey"
+pg_restore: finished item 4211 CONSTRAINT change_set change_set_pkey
+pg_restore: launching item 4589 FK CONSTRAINT staged_patch staged_patch_change_set_id_fkey
+pg_restore: creating FK CONSTRAINT "public.staged_patch staged_patch_change_set_id_fkey"
+pg_restore: finished item 4589 FK CONSTRAINT staged_patch staged_patch_change_set_id_fkey
+pg_restore: launching item 4573 FK CONSTRAINT execution_run execution_run_change_set_id_fkey
+pg_restore: creating FK CONSTRAINT "public.execution_run execution_run_change_set_id_fkey"
+pg_restore: finished item 4573 FK CONSTRAINT execution_run execution_run_change_set_id_fkey
+pg_restore: launching item 4548 FK CONSTRAINT approval_request approval_request_proposed_changeset_id_fkey
+pg_restore: creating FK CONSTRAINT "public.approval_request approval_request_proposed_changeset_id_fkey"
+pg_restore: finished item 4548 FK CONSTRAINT approval_request approval_request_proposed_changeset_id_fkey
+pg_restore: launching item 4785 TABLE DATA consolidation_log
+pg_restore: processing data for table "public.consolidation_log"
+pg_restore: finished item 4785 TABLE DATA consolidation_log
+pg_restore: launching item 4259 CONSTRAINT consolidation_log consolidation_log_pkey
+pg_restore: creating CONSTRAINT "public.consolidation_log consolidation_log_pkey"
+pg_restore: finished item 4259 CONSTRAINT consolidation_log consolidation_log_pkey
+pg_restore: launching item 4260 INDEX idx_cl_entry
+pg_restore: creating INDEX "public.idx_cl_entry"
+pg_restore: finished item 4260 INDEX idx_cl_entry
+pg_restore: launching item 4818 TABLE DATA git_commits
+pg_restore: processing data for table "public.git_commits"
+pg_restore: finished item 4818 TABLE DATA git_commits
+pg_restore: launching item 4338 CONSTRAINT git_commits git_commits_pkey
+pg_restore: creating CONSTRAINT "public.git_commits git_commits_pkey"
+pg_restore: finished item 4338 CONSTRAINT git_commits git_commits_pkey
+pg_restore: launching item 4792 TABLE DATA embedding_set
+pg_restore: processing data for table "public.embedding_set"
+pg_restore: finished item 4792 TABLE DATA embedding_set
+pg_restore: launching item 4281 CONSTRAINT embedding_set embedding_set_code_index_snapshot_id_model_key_model_versio_key
+pg_restore: creating CONSTRAINT "public.embedding_set embedding_set_code_index_snapshot_id_model_key_model_versio_key"
+pg_restore: finished item 4281 CONSTRAINT embedding_set embedding_set_code_index_snapshot_id_model_key_model_versio_key
+pg_restore: launching item 4283 CONSTRAINT embedding_set embedding_set_pkey
+pg_restore: creating CONSTRAINT "public.embedding_set embedding_set_pkey"
+pg_restore: finished item 4567 FK CONSTRAINT code_symbol code_symbol_snapshot_id_fkey
+pg_restore: launching item 4591 FK CONSTRAINT symbol_occurrence symbol_occurrence_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_occurrence symbol_occurrence_snapshot_id_fkey"
+pg_restore: finished item 4283 CONSTRAINT embedding_set embedding_set_pkey
+pg_restore: launching item 4845 TABLE DATA modules
+pg_restore: processing data for table "public.modules"
+pg_restore: finished item 4845 TABLE DATA modules
+pg_restore: launching item 4435 INDEX idx_modules_project_name
+pg_restore: creating INDEX "public.idx_modules_project_name"
+pg_restore: finished item 4435 INDEX idx_modules_project_name
+pg_restore: launching item 4437 CONSTRAINT modules modules_pkey
+pg_restore: creating CONSTRAINT "public.modules modules_pkey"
+pg_restore: finished item 4437 CONSTRAINT modules modules_pkey
+pg_restore: launching item 4816 TABLE DATA git_commit
+pg_restore: processing data for table "public.git_commit"
+pg_restore: finished item 4816 TABLE DATA git_commit
+pg_restore: launching item 4332 CONSTRAINT git_commit git_commit_pkey
+pg_restore: creating CONSTRAINT "public.git_commit git_commit_pkey"
+pg_restore: finished item 4332 CONSTRAINT git_commit git_commit_pkey
+pg_restore: launching item 4587 FK CONSTRAINT source_file_revision source_file_revision_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.source_file_revision source_file_revision_commit_id_fkey"
+pg_restore: finished item 4587 FK CONSTRAINT source_file_revision source_file_revision_commit_id_fkey
+pg_restore: launching item 4552 FK CONSTRAINT chat_session chat_session_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.chat_session chat_session_commit_id_fkey"
+pg_restore: finished item 4552 FK CONSTRAINT chat_session chat_session_commit_id_fkey
+pg_restore: launching item 4551 FK CONSTRAINT change_set change_set_base_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.change_set change_set_base_commit_id_fkey"
+pg_restore: finished item 4551 FK CONSTRAINT change_set change_set_base_commit_id_fkey
+pg_restore: launching item 4334 CONSTRAINT git_commit git_commit_repository_id_commit_sha_key
+pg_restore: creating CONSTRAINT "public.git_commit git_commit_repository_id_commit_sha_key"
+pg_restore: finished item 4334 CONSTRAINT git_commit git_commit_repository_id_commit_sha_key
+pg_restore: launching item 4871 TABLE DATA sso_providers
+pg_restore: processing data for table "public.sso_providers"
+pg_restore: finished item 4871 TABLE DATA sso_providers
+pg_restore: launching item 4497 CONSTRAINT sso_providers sso_providers_pkey
+pg_restore: creating CONSTRAINT "public.sso_providers sso_providers_pkey"
+pg_restore: finished item 4497 CONSTRAINT sso_providers sso_providers_pkey
+pg_restore: launching item 4498 INDEX uq_sso_providers_type
+pg_restore: creating INDEX "public.uq_sso_providers_type"
+pg_restore: finished item 4498 INDEX uq_sso_providers_type
+pg_restore: launching item 4782 TABLE DATA config_changes
+pg_restore: processing data for table "public.config_changes"
+pg_restore: finished item 4782 TABLE DATA config_changes
+pg_restore: launching item 4253 CONSTRAINT config_changes config_changes_pkey
+pg_restore: creating CONSTRAINT "public.config_changes config_changes_pkey"
+pg_restore: finished item 4253 CONSTRAINT config_changes config_changes_pkey
+pg_restore: launching item 4254 INDEX idx_config_changes_time
+pg_restore: creating INDEX "public.idx_config_changes_time"
+pg_restore: finished item 4254 INDEX idx_config_changes_time
+pg_restore: launching item 4884 TABLE DATA tool_usage
+pg_restore: processing data for table "public.tool_usage"
+pg_restore: finished item 4884 TABLE DATA tool_usage
+pg_restore: launching item 4534 CONSTRAINT tool_usage tool_usage_pkey
+pg_restore: creating CONSTRAINT "public.tool_usage tool_usage_pkey"
+pg_restore: finished item 4534 CONSTRAINT tool_usage tool_usage_pkey
+pg_restore: launching item 4853 TABLE DATA project_registry
+pg_restore: processing data for table "public.project_registry"
+pg_restore: finished item 4853 TABLE DATA project_registry
+pg_restore: launching item 4454 INDEX idx_project_registry_seen
+pg_restore: creating INDEX "public.idx_project_registry_seen"
+pg_restore: finished item 4454 INDEX idx_project_registry_seen
+pg_restore: launching item 4456 CONSTRAINT project_registry project_registry_pkey
+pg_restore: creating CONSTRAINT "public.project_registry project_registry_pkey"
+pg_restore: finished item 4591 FK CONSTRAINT symbol_occurrence symbol_occurrence_snapshot_id_fkey
+pg_restore: launching item 4556 FK CONSTRAINT code_chunk code_chunk_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_chunk code_chunk_snapshot_id_fkey"
+pg_restore: finished item 4456 CONSTRAINT project_registry project_registry_pkey
+pg_restore: launching item 4817 TABLE DATA git_commit_parent
+pg_restore: processing data for table "public.git_commit_parent"
+pg_restore: finished item 4817 TABLE DATA git_commit_parent
+pg_restore: launching item 4576 FK CONSTRAINT git_commit_parent git_commit_parent_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.git_commit_parent git_commit_parent_commit_id_fkey"
+pg_restore: finished item 4576 FK CONSTRAINT git_commit_parent git_commit_parent_commit_id_fkey
+pg_restore: launching item 4577 FK CONSTRAINT git_commit_parent git_commit_parent_parent_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.git_commit_parent git_commit_parent_parent_commit_id_fkey"
+pg_restore: finished item 4577 FK CONSTRAINT git_commit_parent git_commit_parent_parent_commit_id_fkey
+pg_restore: launching item 4336 CONSTRAINT git_commit_parent git_commit_parent_pkey
+pg_restore: creating CONSTRAINT "public.git_commit_parent git_commit_parent_pkey"
+pg_restore: finished item 4336 CONSTRAINT git_commit_parent git_commit_parent_pkey
+pg_restore: launching item 4885 TABLE DATA users
+pg_restore: processing data for table "public.users"
+pg_restore: finished item 4885 TABLE DATA users
+pg_restore: launching item 4535 INDEX uq_users_external_identity
+pg_restore: creating INDEX "public.uq_users_external_identity"
+pg_restore: finished item 4535 INDEX uq_users_external_identity
+pg_restore: launching item 4537 CONSTRAINT users users_pkey
+pg_restore: creating CONSTRAINT "public.users users_pkey"
+pg_restore: finished item 4537 CONSTRAINT users users_pkey
+pg_restore: launching item 4820 TABLE DATA git_ref
+pg_restore: processing data for table "public.git_ref"
+pg_restore: finished item 4820 TABLE DATA git_ref
+pg_restore: launching item 4579 FK CONSTRAINT git_ref git_ref_target_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.git_ref git_ref_target_commit_id_fkey"
+pg_restore: finished item 4579 FK CONSTRAINT git_ref git_ref_target_commit_id_fkey
+pg_restore: launching item 4342 CONSTRAINT git_ref git_ref_pkey
+pg_restore: creating CONSTRAINT "public.git_ref git_ref_pkey"
+pg_restore: finished item 4342 CONSTRAINT git_ref git_ref_pkey
+pg_restore: launching item 4825 TABLE DATA group_permissions
+pg_restore: processing data for table "public.group_permissions"
+pg_restore: finished item 4825 TABLE DATA group_permissions
+pg_restore: launching item 4360 CONSTRAINT group_permissions group_permissions_pkey
+pg_restore: creating CONSTRAINT "public.group_permissions group_permissions_pkey"
+pg_restore: finished item 4360 CONSTRAINT group_permissions group_permissions_pkey
+pg_restore: launching item 4361 INDEX idx_group_permissions_uniq
+pg_restore: creating INDEX "public.idx_group_permissions_uniq"
+pg_restore: finished item 4361 INDEX idx_group_permissions_uniq
+pg_restore: launching item 4865 TABLE DATA repository_ref_index_state
+pg_restore: processing data for table "public.repository_ref_index_state"
+pg_restore: finished item 4865 TABLE DATA repository_ref_index_state
+pg_restore: launching item 4480 CONSTRAINT repository_ref_index_state repository_ref_index_state_pkey
+pg_restore: creating CONSTRAINT "public.repository_ref_index_state repository_ref_index_state_pkey"
+pg_restore: finished item 4480 CONSTRAINT repository_ref_index_state repository_ref_index_state_pkey
+pg_restore: launching item 4864 TABLE DATA repository
+pg_restore: processing data for table "public.repository"
+pg_restore: finished item 4864 TABLE DATA repository
+pg_restore: launching item 4476 CONSTRAINT repository repository_pkey
+pg_restore: creating CONSTRAINT "public.repository repository_pkey"
+pg_restore: finished item 4476 CONSTRAINT repository repository_pkey
+pg_restore: launching item 4588 FK CONSTRAINT source_file_revision source_file_revision_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.source_file_revision source_file_revision_repository_id_fkey"
+pg_restore: finished item 4588 FK CONSTRAINT source_file_revision source_file_revision_repository_id_fkey
+pg_restore: launching item 4569 FK CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.dependency_resolution_snapshot dependency_resolution_snapshot_repository_id_fkey"
+pg_restore: finished item 4569 FK CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_repository_id_fkey
+pg_restore: launching item 4554 FK CONSTRAINT chat_session chat_session_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.chat_session chat_session_repository_id_fkey"
+pg_restore: finished item 4554 FK CONSTRAINT chat_session chat_session_repository_id_fkey
+pg_restore: launching item 4575 FK CONSTRAINT git_commit git_commit_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.git_commit git_commit_repository_id_fkey"
+pg_restore: finished item 4575 FK CONSTRAINT git_commit git_commit_repository_id_fkey
+pg_restore: launching item 4578 FK CONSTRAINT git_ref git_ref_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.git_ref git_ref_repository_id_fkey"
+pg_restore: finished item 4578 FK CONSTRAINT git_ref git_ref_repository_id_fkey
+pg_restore: launching item 4584 FK CONSTRAINT repository_ref_index_state repository_ref_index_state_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.repository_ref_index_state repository_ref_index_state_repository_id_fkey"
+pg_restore: finished item 4584 FK CONSTRAINT repository_ref_index_state repository_ref_index_state_repository_id_fkey
+pg_restore: launching item 4478 CONSTRAINT repository repository_project_id_display_name_key
+pg_restore: creating CONSTRAINT "public.repository repository_project_id_display_name_key"
+pg_restore: finished item 4556 FK CONSTRAINT code_chunk code_chunk_snapshot_id_fkey
+pg_restore: launching item 4596 FK CONSTRAINT symbol_relationship symbol_relationship_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_relationship symbol_relationship_snapshot_id_fkey"
+pg_restore: finished item 4478 CONSTRAINT repository repository_project_id_display_name_key
+pg_restore: launching item 4746 TABLE DATA _migrations
+pg_restore: processing data for table "public._migrations"
+pg_restore: finished item 4746 TABLE DATA _migrations
+pg_restore: launching item 4168 CONSTRAINT _migrations _migrations_name_key
+pg_restore: creating CONSTRAINT "public._migrations _migrations_name_key"
+pg_restore: finished item 4168 CONSTRAINT _migrations _migrations_name_key
+pg_restore: launching item 4170 CONSTRAINT _migrations _migrations_pkey
+pg_restore: creating CONSTRAINT "public._migrations _migrations_pkey"
+pg_restore: finished item 4170 CONSTRAINT _migrations _migrations_pkey
+pg_restore: launching item 4790 TABLE DATA decisions
+pg_restore: processing data for table "public.decisions"
+pg_restore: finished item 4790 TABLE DATA decisions
+pg_restore: launching item 4270 CONSTRAINT decisions decisions_pkey
+pg_restore: creating CONSTRAINT "public.decisions decisions_pkey"
+pg_restore: finished item 4270 CONSTRAINT decisions decisions_pkey
+pg_restore: launching item 4271 INDEX idx_decisions_evaluated_at
+pg_restore: creating INDEX "public.idx_decisions_evaluated_at"
+pg_restore: finished item 4271 INDEX idx_decisions_evaluated_at
+pg_restore: launching item 4272 INDEX idx_decisions_rule_set_id
+pg_restore: creating INDEX "public.idx_decisions_rule_set_id"
+pg_restore: finished item 4272 INDEX idx_decisions_rule_set_id
+pg_restore: launching item 4273 INDEX idx_decisions_user_id
+pg_restore: creating INDEX "public.idx_decisions_user_id"
+pg_restore: finished item 4273 INDEX idx_decisions_user_id
+pg_restore: launching item 4753 TABLE DATA agent_scope_config
+pg_restore: processing data for table "public.agent_scope_config"
+pg_restore: finished item 4753 TABLE DATA agent_scope_config
+pg_restore: launching item 4182 CONSTRAINT agent_scope_config agent_scope_config_pkey
+pg_restore: creating CONSTRAINT "public.agent_scope_config agent_scope_config_pkey"
+pg_restore: finished item 4182 CONSTRAINT agent_scope_config agent_scope_config_pkey
+pg_restore: launching item 4837 TABLE DATA mcp_servers
+pg_restore: processing data for table "public.mcp_servers"
+pg_restore: finished item 4837 TABLE DATA mcp_servers
+pg_restore: launching item 4414 INDEX idx_mcp_servers_disabled
+pg_restore: creating INDEX "public.idx_mcp_servers_disabled"
+pg_restore: finished item 4414 INDEX idx_mcp_servers_disabled
+pg_restore: launching item 4415 INDEX idx_mcp_servers_name_project
+pg_restore: creating INDEX "public.idx_mcp_servers_name_project"
+pg_restore: finished item 4415 INDEX idx_mcp_servers_name_project
+pg_restore: launching item 4416 INDEX idx_mcp_servers_project_id
+pg_restore: creating INDEX "public.idx_mcp_servers_project_id"
+pg_restore: finished item 4416 INDEX idx_mcp_servers_project_id
+pg_restore: launching item 4418 CONSTRAINT mcp_servers mcp_servers_pkey
+pg_restore: creating CONSTRAINT "public.mcp_servers mcp_servers_pkey"
+pg_restore: finished item 4418 CONSTRAINT mcp_servers mcp_servers_pkey
+pg_restore: launching item 4748 TABLE DATA access_groups
+pg_restore: processing data for table "public.access_groups"
+pg_restore: finished item 4748 TABLE DATA access_groups
+pg_restore: launching item 4172 CONSTRAINT access_groups access_groups_pkey
+pg_restore: creating CONSTRAINT "public.access_groups access_groups_pkey"
+pg_restore: finished item 4172 CONSTRAINT access_groups access_groups_pkey
+pg_restore: launching item 4854 TABLE DATA promotion_cooldowns
+pg_restore: processing data for table "public.promotion_cooldowns"
+pg_restore: finished item 4854 TABLE DATA promotion_cooldowns
+pg_restore: launching item 4457 INDEX idx_promo_cooldown_entry
+pg_restore: creating INDEX "public.idx_promo_cooldown_entry"
+pg_restore: finished item 4457 INDEX idx_promo_cooldown_entry
+pg_restore: launching item 4789 TABLE DATA decay_config
+pg_restore: processing data for table "public.decay_config"
+pg_restore: finished item 4789 TABLE DATA decay_config
+pg_restore: launching item 4268 CONSTRAINT decay_config decay_config_pkey
+pg_restore: creating CONSTRAINT "public.decay_config decay_config_pkey"
+pg_restore: finished item 4268 CONSTRAINT decay_config decay_config_pkey
+pg_restore: launching item 4819 TABLE DATA git_index_meta
+pg_restore: processing data for table "public.git_index_meta"
+pg_restore: finished item 4819 TABLE DATA git_index_meta
+pg_restore: launching item 4340 CONSTRAINT git_index_meta git_index_meta_pkey
+pg_restore: creating CONSTRAINT "public.git_index_meta git_index_meta_pkey"
+pg_restore: finished item 4340 CONSTRAINT git_index_meta git_index_meta_pkey
+pg_restore: launching item 4823 TABLE DATA graph_meta
+pg_restore: processing data for table "public.graph_meta"
+pg_restore: finished item 4596 FK CONSTRAINT symbol_relationship symbol_relationship_snapshot_id_fkey
+pg_restore: launching item 4563 FK CONSTRAINT code_module code_module_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_module code_module_snapshot_id_fkey"
+pg_restore: finished item 4563 FK CONSTRAINT code_module code_module_snapshot_id_fkey
+pg_restore: launching item 4570 FK CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.dependency_resolution_snapshot dependency_resolution_snapshot_snapshot_id_fkey"
+pg_restore: finished item 4570 FK CONSTRAINT dependency_resolution_snapshot dependency_resolution_snapshot_snapshot_id_fkey
+pg_restore: launching item 4586 FK CONSTRAINT retrieval_evidence retrieval_evidence_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.retrieval_evidence retrieval_evidence_snapshot_id_fkey"
+pg_restore: finished item 4823 TABLE DATA graph_meta
+pg_restore: launching item 4350 CONSTRAINT graph_meta graph_meta_pkey
+pg_restore: creating CONSTRAINT "public.graph_meta graph_meta_pkey"
+pg_restore: finished item 4586 FK CONSTRAINT retrieval_evidence retrieval_evidence_snapshot_id_fkey
+pg_restore: launching item 4237 CONSTRAINT code_index_snapshot code_index_snapshot_repository_id_commit_id_config_fingerpr_key
+pg_restore: creating CONSTRAINT "public.code_index_snapshot code_index_snapshot_repository_id_commit_id_config_fingerpr_key"
+pg_restore: finished item 4350 CONSTRAINT graph_meta graph_meta_pkey
+pg_restore: launching item 4758 TABLE DATA agent_workspace
+pg_restore: processing data for table "public.agent_workspace"
+pg_restore: finished item 4237 CONSTRAINT code_index_snapshot code_index_snapshot_repository_id_commit_id_config_fingerpr_key
+pg_restore: launching item 4553 FK CONSTRAINT chat_session chat_session_pinned_code_index_snapshot_id_repository_id_c_fkey
+pg_restore: creating FK CONSTRAINT "public.chat_session chat_session_pinned_code_index_snapshot_id_repository_id_c_fkey"
+pg_restore: finished item 4553 FK CONSTRAINT chat_session chat_session_pinned_code_index_snapshot_id_repository_id_c_fkey
+pg_restore: launching item 4561 FK CONSTRAINT code_index_snapshot code_index_snapshot_commit_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_index_snapshot code_index_snapshot_commit_id_fkey"
+pg_restore: finished item 4758 TABLE DATA agent_workspace
+pg_restore: launching item 4546 FK CONSTRAINT agent_workspace agent_workspace_agent_run_id_fkey
+pg_restore: creating FK CONSTRAINT "public.agent_workspace agent_workspace_agent_run_id_fkey"
+pg_restore: finished item 4561 FK CONSTRAINT code_index_snapshot code_index_snapshot_commit_id_fkey
+pg_restore: launching item 4562 FK CONSTRAINT code_index_snapshot code_index_snapshot_repository_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_index_snapshot code_index_snapshot_repository_id_fkey"
+pg_restore: finished item 4546 FK CONSTRAINT agent_workspace agent_workspace_agent_run_id_fkey
+pg_restore: launching item 4190 CONSTRAINT agent_workspace agent_workspace_agent_run_id_path_key
+pg_restore: creating CONSTRAINT "public.agent_workspace agent_workspace_agent_run_id_path_key"
+pg_restore: finished item 4562 FK CONSTRAINT code_index_snapshot code_index_snapshot_repository_id_fkey
+pg_restore: launching item 4571 FK CONSTRAINT embedding_set embedding_set_code_index_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.embedding_set embedding_set_code_index_snapshot_id_fkey"
+pg_restore: finished item 4571 FK CONSTRAINT embedding_set embedding_set_code_index_snapshot_id_fkey
+pg_restore: launching item 4583 FK CONSTRAINT repository_ref_index_state repository_ref_index_state_active_code_index_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.repository_ref_index_state repository_ref_index_state_active_code_index_snapshot_id_fkey"
+pg_restore: finished item 4190 CONSTRAINT agent_workspace agent_workspace_agent_run_id_path_key
+pg_restore: launching item 4192 CONSTRAINT agent_workspace agent_workspace_pkey
+pg_restore: creating CONSTRAINT "public.agent_workspace agent_workspace_pkey"
+pg_restore: finished item 4583 FK CONSTRAINT repository_ref_index_state repository_ref_index_state_active_code_index_snapshot_id_fkey
+pg_restore: launching item 4759 TABLE DATA agents
+pg_restore: processing data for table "public.agents"
+pg_restore: finished item 4192 CONSTRAINT agent_workspace agent_workspace_pkey
+pg_restore: launching item 4761 TABLE DATA artifacts
+pg_restore: processing data for table "public.artifacts"
+pg_restore: finished item 4761 TABLE DATA artifacts
+pg_restore: launching item 4198 CONSTRAINT artifacts artifacts_pkey
+pg_restore: finished item 4759 TABLE DATA agents
+pg_restore: launching item 4194 CONSTRAINT agents agents_pkey
+pg_restore:pg_restore:  creating CONSTRAINT "public.agents agents_pkey"
+creating CONSTRAINT "public.artifacts artifacts_pkey"
+pg_restore: finished item 4194 CONSTRAINT agents agents_pkey
+pg_restore: launching item 4762 TABLE DATA attachments
+pg_restore: processing data for table "public.attachments"
+pg_restore: finished item 4198 CONSTRAINT artifacts artifacts_pkey
+pg_restore: launching item 4199 INDEX idx_artifacts_thread
+pg_restore: creating INDEX "public.idx_artifacts_thread"
+pg_restore: finished item 4762 TABLE DATA attachments
+pg_restore: launching item 4201 CONSTRAINT attachments attachments_pkey
+pg_restore: creating CONSTRAINT "public.attachments attachments_pkey"
+pg_restore: finished item 4199 INDEX idx_artifacts_thread
+pg_restore: launching item 4770 TABLE DATA citations
+pg_restore: processing data for table "public.citations"
+pg_restore: finished item 4227 INDEX idx_code_chunk_fts_tsv
+pg_restore: launching item 4775 TABLE DATA code_imports
+pg_restore: processing data for table "public.code_imports"
+pg_restore: finished item 4201 CONSTRAINT attachments attachments_pkey
+pg_restore: launching item 4780 TABLE DATA complexity
+pg_restore: processing data for table "public.complexity"
+pg_restore: finished item 4770 TABLE DATA citations
+pg_restore: launching item 4217 CONSTRAINT citations citations_pkey
+pg_restore: creating CONSTRAINT "public.citations citations_pkey"
+pg_restore: finished item 4217 CONSTRAINT citations citations_pkey
+pg_restore: launching item 4218 INDEX idx_citations_entry
+pg_restore: finished item 4780 TABLE DATA complexity
+pg_restore: launching item 4251 CONSTRAINT complexity complexity_pkey
+pg_restore: creating INDEX "public.idx_citations_entry"
+pg_restore: creating CONSTRAINT "public.complexity complexity_pkey"
+pg_restore: finished item 4775 TABLE DATA code_imports
+pg_restore: launching item 4231 CONSTRAINT code_imports code_imports_pkey
+pg_restore: creating CONSTRAINT "public.code_imports code_imports_pkey"
+pg_restore: finished item 4218 INDEX idx_citations_entry
+pg_restore: launching item 4784 TABLE DATA config_entries
+pg_restore: processing data for table "public.config_entries"
+pg_restore: finished item 4231 CONSTRAINT code_imports code_imports_pkey
+pg_restore: launching item 4787 TABLE DATA conversation_turns
+pg_restore: finished item 4251 CONSTRAINT complexity complexity_pkey
+pg_restore: launching item 4793 TABLE DATA embeddings
+pg_restore: processing data for table "public.conversation_turns"
+pg_restore: processing data for table "public.embeddings"
+pg_restore: finished item 4784 TABLE DATA config_entries
+pg_restore: launching item 4256 CONSTRAINT config_entries config_entries_section_key_key
+pg_restore: creating CONSTRAINT "public.config_entries config_entries_section_key_key"
+pg_restore: finished item 4787 TABLE DATA conversation_turns
+pg_restore: launching item 4262 CONSTRAINT conversation_turns conversation_turns_pkey
+pg_restore: finished item 4793 TABLE DATA embeddings
+pg_restore: launching item 4285 CONSTRAINT embeddings embeddings_pkey
+pg_restore: creating CONSTRAINT "public.conversation_turns conversation_turns_pkey"
+pg_restore: creating CONSTRAINT "public.embeddings embeddings_pkey"
+pg_restore: finished item 4256 CONSTRAINT config_entries config_entries_section_key_key
+pg_restore: launching item 4257 INDEX uq_config_entries_section_key
+pg_restore: creating INDEX "public.uq_config_entries_section_key"
+pg_restore: finished item 4262 CONSTRAINT conversation_turns conversation_turns_pkey
+pg_restore: launching item 4263 INDEX idx_ct_created
+pg_restore: finished item 4285 CONSTRAINT embeddings embeddings_pkey
+pg_restore: launching item 4264 INDEX idx_ct_role
+pg_restore: creating INDEX "public.idx_ct_created"
+pg_restore: creating INDEX "public.idx_ct_role"
+pg_restore: finished item 4257 INDEX uq_config_entries_section_key
+pg_restore: launching item 4265 INDEX idx_ct_session
+pg_restore: creating INDEX "public.idx_ct_session"
+pg_restore: finished item 4263 INDEX idx_ct_created
+pg_restore: launching item 4266 INDEX idx_ct_summarized
+pg_restore: finished item 4264 INDEX idx_ct_role
+pg_restore: launching item 4795 TABLE DATA entity_index
+pg_restore: creating INDEX "public.idx_ct_summarized"
+pg_restore: processing data for table "public.entity_index"
+pg_restore: finished item 4265 INDEX idx_ct_session
+pg_restore: launching item 4797 TABLE DATA entra_sso_config
+pg_restore: processing data for table "public.entra_sso_config"
+pg_restore: finished item 4266 INDEX idx_ct_summarized
+pg_restore: launching item 4798 TABLE DATA entry_outcomes
+pg_restore: processing data for table "public.entry_outcomes"
+pg_restore: finished item 4795 TABLE DATA entity_index
+pg_restore: launching item 4287 CONSTRAINT entity_index entity_index_pkey
+pg_restore: creating CONSTRAINT "public.entity_index entity_index_pkey"
+pg_restore: finished item 4797 TABLE DATA entra_sso_config
+pg_restore: launching item 4289 CONSTRAINT entra_sso_config entra_sso_config_pkey
+pg_restore: creating CONSTRAINT "public.entra_sso_config entra_sso_config_pkey"
+pg_restore: finished item 4798 TABLE DATA entry_outcomes
+pg_restore: launching item 4293 CONSTRAINT entry_outcomes entry_outcomes_pkey
+pg_restore: creating CONSTRAINT "public.entry_outcomes entry_outcomes_pkey"
+pg_restore: finished item 4287 CONSTRAINT entity_index entity_index_pkey
+pg_restore: launching item 4800 TABLE DATA entry_points
+pg_restore: processing data for table "public.entry_points"
+pg_restore: finished item 4289 CONSTRAINT entra_sso_config entra_sso_config_pkey
+pg_restore: launching item 4290 INDEX idx_entra_config_tenant_client
+pg_restore: creating INDEX "public.idx_entra_config_tenant_client"
+pg_restore: finished item 4293 CONSTRAINT entry_outcomes entry_outcomes_pkey
+pg_restore: launching item 4291 INDEX idx_entra_config_updated_at
+pg_restore: creating INDEX "public.idx_entra_config_updated_at"
+pg_restore: finished item 4800 TABLE DATA entry_points
+pg_restore: launching item 4294 INDEX idx_entry_outcomes_entry_id
+pg_restore: creating INDEX "public.idx_entry_outcomes_entry_id"
+pg_restore: finished item 4290 INDEX idx_entra_config_tenant_client
+pg_restore: launching item 4296 CONSTRAINT entry_points entry_points_pkey
+pg_restore: creating CONSTRAINT "public.entry_points entry_points_pkey"
+pg_restore: finished item 4291 INDEX idx_entra_config_updated_at
+pg_restore: launching item 4802 TABLE DATA entry_tags
+pg_restore: processing data for table "public.entry_tags"
+pg_restore: finished item 4294 INDEX idx_entry_outcomes_entry_id
+pg_restore: launching item 4806 TABLE DATA feedback
+pg_restore: processing data for table "public.feedback"
+pg_restore: finished item 4802 TABLE DATA entry_tags
+pg_restore: launching item 4298 CONSTRAINT entry_tags entry_tags_pkey
+pg_restore: creating CONSTRAINT "public.entry_tags entry_tags_pkey"
+pg_restore: finished item 4296 CONSTRAINT entry_points entry_points_pkey
+pg_restore: launching item 4809 TABLE DATA file_content
+pg_restore: processing data for table "public.file_content"
+pg_restore: finished item 4806 TABLE DATA feedback
+pg_restore: launching item 4306 CONSTRAINT feedback feedback_pkey
+pg_restore: creating CONSTRAINT "public.feedback feedback_pkey"
+pg_restore: finished item 4298 CONSTRAINT entry_tags entry_tags_pkey
+pg_restore: launching item 4810 TABLE DATA file_index
+pg_restore: processing data for table "public.file_index"
+pg_restore: finished item 4809 TABLE DATA file_content
+pg_restore: launching item 4574 FK CONSTRAINT file_content file_content_sfr_id_fkey
+pg_restore: creating FK CONSTRAINT "public.file_content file_content_sfr_id_fkey"
+pg_restore: finished item 4306 CONSTRAINT feedback feedback_pkey
+pg_restore: launching item 4813 TABLE DATA gateguard_audit
+pg_restore: processing data for table "public.gateguard_audit"
+pg_restore: finished item 4574 FK CONSTRAINT file_content file_content_sfr_id_fkey
+pg_restore: launching item 4312 CONSTRAINT file_content file_content_pkey
+pg_restore: creating CONSTRAINT "public.file_content file_content_pkey"
+pg_restore: finished item 4810 TABLE DATA file_index
+pg_restore: launching item 4315 CONSTRAINT file_index file_index_pkey
+pg_restore: creating CONSTRAINT "public.file_index file_index_pkey"
+pg_restore: finished item 4813 TABLE DATA gateguard_audit
+pg_restore: launching item 4326 CONSTRAINT gateguard_audit gateguard_audit_pkey
+pg_restore: creating CONSTRAINT "public.gateguard_audit gateguard_audit_pkey"
+pg_restore: finished item 4312 CONSTRAINT file_content file_content_pkey
+pg_restore: launching item 4313 INDEX idx_file_content_hash
+pg_restore: creating INDEX "public.idx_file_content_hash"
+pg_restore: finished item 4315 CONSTRAINT file_index file_index_pkey
+pg_restore: launching item 4316 INDEX idx_file_index_hash
+pg_restore: creating INDEX "public.idx_file_index_hash"
+pg_restore: finished item 4313 INDEX idx_file_content_hash
+pg_restore: launching item 4815 TABLE DATA gateguard_denylist
+pg_restore: processing data for table "public.gateguard_denylist"
+pg_restore: finished item 4326 CONSTRAINT gateguard_audit gateguard_audit_pkey
+pg_restore: launching item 4327 INDEX idx_gateguard_audit_project
+pg_restore: creating INDEX "public.idx_gateguard_audit_project"
+pg_restore: finished item 4316 INDEX idx_file_index_hash
+pg_restore: launching item 4328 INDEX idx_gateguard_audit_time
+pg_restore: finished item 4327 INDEX idx_gateguard_audit_project
+pg_restore: launching item 4828 TABLE DATA index_operations
+pg_restore: creating INDEX "public.idx_gateguard_audit_time"
+pg_restore: processing data for table "public.index_operations"
+pg_restore: finished item 4815 TABLE DATA gateguard_denylist
+pg_restore: launching item 4330 CONSTRAINT gateguard_denylist gateguard_denylist_pkey
+pg_restore: creating CONSTRAINT "public.gateguard_denylist gateguard_denylist_pkey"
+pg_restore: finished item 4328 INDEX idx_gateguard_audit_time
+pg_restore: launching item 4829 TABLE DATA kb_promotion_queue
+pg_restore: processing data for table "public.kb_promotion_queue"
+pg_restore: finished item 4828 TABLE DATA index_operations
+pg_restore: launching item 4370 INDEX idx_operations_active_tenant
+pg_restore: creating INDEX "public.idx_operations_active_tenant"
+pg_restore: finished item 4330 CONSTRAINT gateguard_denylist gateguard_denylist_pkey
+pg_restore: launching item 4371 INDEX idx_operations_status_updated
+pg_restore: creating INDEX "public.idx_operations_status_updated"
+pg_restore: finished item 4370 INDEX idx_operations_active_tenant
+pg_restore: launching item 4372 INDEX idx_operations_tenant
+pg_restore: finished item 4829 TABLE DATA kb_promotion_queue
+pg_restore: launching item 4375 INDEX idx_kpq_entry
+pg_restore: creating INDEX "public.idx_operations_tenant"
+pg_restore: creating INDEX "public.idx_kpq_entry"
+pg_restore: finished item 4371 INDEX idx_operations_status_updated
+pg_restore: launching item 4376 INDEX idx_kpq_status
+pg_restore: creating INDEX "public.idx_kpq_status"
+pg_restore: finished item 4375 INDEX idx_kpq_entry
+pg_restore: launching item 4830 TABLE DATA kb_shared_grants
+pg_restore: processing data for table "public.kb_shared_grants"
+pg_restore: finished item 4372 INDEX idx_operations_tenant
+pg_restore: launching item 4374 CONSTRAINT index_operations index_operations_pkey
+pg_restore: creating CONSTRAINT "public.index_operations index_operations_pkey"
+pg_restore: finished item 4376 INDEX idx_kpq_status
+pg_restore: launching item 4378 CONSTRAINT kb_promotion_queue kb_promotion_queue_pkey
+pg_restore: creating CONSTRAINT "public.kb_promotion_queue kb_promotion_queue_pkey"
+pg_restore: finished item 4374 CONSTRAINT index_operations index_operations_pkey
+pg_restore: launching item 4833 TABLE DATA knowledge_graph_edges
+pg_restore: processing data for table "public.knowledge_graph_edges"
+pg_restore: finished item 4830 TABLE DATA kb_shared_grants
+pg_restore: launching item 4380 CONSTRAINT kb_shared_grants kb_shared_grants_pkey
+pg_restore: creating CONSTRAINT "public.kb_shared_grants kb_shared_grants_pkey"
+pg_restore: finished item 4378 CONSTRAINT kb_promotion_queue kb_promotion_queue_pkey
+pg_restore: launching item 4835 TABLE DATA knowledge_vectors
+pg_restore: processing data for table "public.knowledge_vectors"
+pg_restore: finished item 4380 CONSTRAINT kb_shared_grants kb_shared_grants_pkey
+pg_restore: launching item 4847 TABLE DATA pega_category_counters
+pg_restore: processing data for table "public.pega_category_counters"
+pg_restore: finished item 4833 TABLE DATA knowledge_graph_edges
+pg_restore: launching item 4406 INDEX idx_kge_relation
+pg_restore: creating INDEX "public.idx_kge_relation"
+pg_restore: finished item 4835 TABLE DATA knowledge_vectors
+pg_restore: launching item 4407 INDEX idx_kge_source
+pg_restore: creating INDEX "public.idx_kge_source"
+pg_restore: finished item 4406 INDEX idx_kge_relation
+pg_restore: launching item 4408 INDEX idx_kge_target
+pg_restore: creating INDEX "public.idx_kge_target"
+pg_restore: finished item 4847 TABLE DATA pega_category_counters
+pg_restore: launching item 4411 INDEX idx_kv_entry
+pg_restore: creating INDEX "public.idx_kv_entry"
+pg_restore: finished item 4407 INDEX idx_kge_source
+pg_restore: launching item 4438 INDEX idx_pega_category_counters_rule_type
+pg_restore: finished item 4408 INDEX idx_kge_target
+pg_restore: launching item 4410 CONSTRAINT knowledge_graph_edges knowledge_graph_edges_pkey
+pg_restore: creating CONSTRAINT "public.knowledge_graph_edges knowledge_graph_edges_pkey"
+pg_restore: creating INDEX "public.idx_pega_category_counters_rule_type"
+pg_restore: finished item 4411 INDEX idx_kv_entry
+pg_restore: launching item 4413 CONSTRAINT knowledge_vectors knowledge_vectors_pkey
+pg_restore: creating CONSTRAINT "public.knowledge_vectors knowledge_vectors_pkey"
+pg_restore: finished item 4438 INDEX idx_pega_category_counters_rule_type
+pg_restore: launching item 4440 CONSTRAINT pega_category_counters pega_category_counters_pkey
+pg_restore: finished item 4413 CONSTRAINT knowledge_vectors knowledge_vectors_pkey
+pg_restore: launching item 4852 TABLE DATA popular_queries
+pg_restore: finished item 4410 CONSTRAINT knowledge_graph_edges knowledge_graph_edges_pkey
+pg_restore: pg_restore:launching item 4855 TABLE DATA quality_scores
+ creating CONSTRAINT "public.pega_category_counters pega_category_counters_pkey"
+pg_restore: processing data for table "public.popular_queries"
+pg_restore: processing data for table "public.quality_scores"
+pg_restore: finished item 4440 CONSTRAINT pega_category_counters pega_category_counters_pkey
+pg_restore: launching item 4442 CONSTRAINT pega_category_counters pega_category_counters_rule_type_key
+pg_restore: creating CONSTRAINT "public.pega_category_counters pega_category_counters_rule_type_key"
+pg_restore: finished item 4855 TABLE DATA quality_scores
+pg_restore: launching item 4459 CONSTRAINT quality_scores quality_scores_pkey
+pg_restore: creating CONSTRAINT "public.quality_scores quality_scores_pkey"
+pg_restore: finished item 4852 TABLE DATA popular_queries
+pg_restore: launching item 4453 CONSTRAINT popular_queries popular_queries_pkey
+pg_restore: creating CONSTRAINT "public.popular_queries popular_queries_pkey"
+pg_restore: finished item 4442 CONSTRAINT pega_category_counters pega_category_counters_rule_type_key
+pg_restore: launching item 4856 TABLE DATA query_logs
+pg_restore: processing data for table "public.query_logs"
+pg_restore: finished item 4459 CONSTRAINT quality_scores quality_scores_pkey
+pg_restore: launching item 4862 TABLE DATA reminders
+pg_restore: processing data for table "public.reminders"
+pg_restore: finished item 4453 CONSTRAINT popular_queries popular_queries_pkey
+pg_restore: launching item 4867 TABLE DATA search_log
+pg_restore: processing data for table "public.search_log"
+pg_restore: finished item 4862 TABLE DATA reminders
+pg_restore: launching item 4474 CONSTRAINT reminders reminders_pkey
+pg_restore: creating CONSTRAINT "public.reminders reminders_pkey"
+pg_restore: finished item 4856 TABLE DATA query_logs
+pg_restore: launching item 4461 CONSTRAINT query_logs query_logs_pkey
+pg_restore: creating CONSTRAINT "public.query_logs query_logs_pkey"
+pg_restore: finished item 4867 TABLE DATA search_log
+pg_restore: launching item 4483 INDEX idx_search_log_created
+pg_restore: creating INDEX "public.idx_search_log_created"
+pg_restore: finished item 4461 CONSTRAINT query_logs query_logs_pkey
+pg_restore: launching item 4484 INDEX idx_search_log_failed
+pg_restore: finished item 4483 INDEX idx_search_log_created
+pg_restore: launching item 4874 TABLE DATA symbol_occurrence_resolution
+pg_restore: creating INDEX "public.idx_search_log_failed"
+pg_restore: finished item 4474 CONSTRAINT reminders reminders_pkey
+pg_restore: launching item 4878 TABLE DATA tags
+pg_restore: processing data for table "public.symbol_occurrence_resolution"
+pg_restore: processing data for table "public.tags"
+pg_restore: finished item 4484 INDEX idx_search_log_failed
+pg_restore: launching item 4486 CONSTRAINT search_log search_log_pkey
+pg_restore: creating CONSTRAINT "public.search_log search_log_pkey"
+pg_restore: finished item 4878 TABLE DATA tags
+pg_restore: launching item 4524 CONSTRAINT tags tags_pkey
+pg_restore: creating CONSTRAINT "public.tags tags_pkey"
+pg_restore: finished item 4874 TABLE DATA symbol_occurrence_resolution
+pg_restore: launching item 4594 FK CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_resolved_symbol_id_snapshot_i_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_occurrence_resolution symbol_occurrence_resolution_resolved_symbol_id_snapshot_i_fkey"
+pg_restore: finished item 4486 CONSTRAINT search_log search_log_pkey
+pg_restore: launching item 4880 TABLE DATA templates
+pg_restore: processing data for table "public.templates"
+pg_restore: finished item 4594 FK CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_resolved_symbol_id_snapshot_i_fkey
+pg_restore: launching item 4593 FK CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_occurrence_id_snapshot_id_fkey
+pg_restore: creating FK CONSTRAINT "public.symbol_occurrence_resolution symbol_occurrence_resolution_occurrence_id_snapshot_id_fkey"
+pg_restore: finished item 4524 CONSTRAINT tags tags_pkey
+pg_restore: launching item 4883 TABLE DATA tool_executions
+pg_restore: finished item 4880 TABLE DATA templates
+pg_restore: launching item 4526 CONSTRAINT templates templates_pkey
+pg_restore: processing data for table "public.tool_executions"
+pg_restore: creating CONSTRAINT "public.templates templates_pkey"
+pg_restore: finished item 4593 FK CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_occurrence_id_snapshot_id_fkey
+pg_restore: launching item 4506 CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_id_snapshot_id_key
+pg_restore: creating CONSTRAINT "public.symbol_occurrence_resolution symbol_occurrence_resolution_id_snapshot_id_key"
+pg_restore: finished item 4526 CONSTRAINT templates templates_pkey
+pg_restore: launching item 4928 SEQUENCE SET _migrations_id_seq
+pg_restore: executing SEQUENCE SET _migrations_id_seq
+pg_restore: finished item 4506 CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_id_snapshot_id_key
+pg_restore: launching item 4508 CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_pkey
+pg_restore: creating CONSTRAINT "public.symbol_occurrence_resolution symbol_occurrence_resolution_pkey"
+pg_restore: finished item 4928 SEQUENCE SET _migrations_id_seq
+pg_restore: launching item 4929 SEQUENCE SET agent_event_id_seq
+pg_restore: executing SEQUENCE SET agent_event_id_seq
+pg_restore: finished item 4883 TABLE DATA tool_executions
+pg_restore: launching item 4530 INDEX idx_tool_exec_thread
+pg_restore: creating INDEX "public.idx_tool_exec_thread"
+pg_restore: finished item 4929 SEQUENCE SET agent_event_id_seq
+pg_restore: launching item 4930 SEQUENCE SET agent_scope_config_id_seq
+pg_restore: executing SEQUENCE SET agent_scope_config_id_seq
+pg_restore: finished item 4508 CONSTRAINT symbol_occurrence_resolution symbol_occurrence_resolution_pkey
+pg_restore: launching item 4931 SEQUENCE SET attachments_id_seq
+pg_restore: executing SEQUENCE SET attachments_id_seq
+pg_restore: finished item 4930 SEQUENCE SET agent_scope_config_id_seq
+pg_restore: launching item 4932 SEQUENCE SET body_embeddings_id_seq
+pg_restore: executing SEQUENCE SET body_embeddings_id_seq
+pg_restore: finished item 4530 INDEX idx_tool_exec_thread
+pg_restore: launching item 4532 CONSTRAINT tool_executions tool_executions_pkey
+pg_restore: finished item 4931 SEQUENCE SET attachments_id_seq
+pg_restore: launching item 4933 SEQUENCE SET citations_id_seq
+pg_restore: creating CONSTRAINT "public.tool_executions tool_executions_pkey"
+pg_restore: executing SEQUENCE SET citations_id_seq
+pg_restore: finished item 4932 SEQUENCE SET body_embeddings_id_seq
+pg_restore: launching item 4934 SEQUENCE SET code_imports_id_seq
+pg_restore: executing SEQUENCE SET code_imports_id_seq
+pg_restore: finished item 4933 SEQUENCE SET citations_id_seq
+pg_restore: launching item 4935 SEQUENCE SET complexity_id_seq
+pg_restore: executing SEQUENCE SET complexity_id_seq
+pg_restore: finished item 4934 SEQUENCE SET code_imports_id_seq
+pg_restore: launching item 4936 SEQUENCE SET config_changes_id_seq
+pg_restore: executing SEQUENCE SET config_changes_id_seq
+pg_restore: finished item 4935 SEQUENCE SET complexity_id_seq
+pg_restore: launching item 4937 SEQUENCE SET consolidation_log_id_seq
+pg_restore: executing SEQUENCE SET consolidation_log_id_seq
+pg_restore: finished item 4936 SEQUENCE SET config_changes_id_seq
+pg_restore: launching item 4938 SEQUENCE SET conversation_turns_id_seq
+pg_restore: executing SEQUENCE SET conversation_turns_id_seq
+pg_restore: finished item 4937 SEQUENCE SET consolidation_log_id_seq
+pg_restore: launching item 4939 SEQUENCE SET embeddings_id_seq
+pg_restore: executing SEQUENCE SET embeddings_id_seq
+pg_restore: finished item 4532 CONSTRAINT tool_executions tool_executions_pkey
+pg_restore: launching item 4940 SEQUENCE SET entity_index_id_seq
+pg_restore: executing SEQUENCE SET entity_index_id_seq
+pg_restore: finished item 4938 SEQUENCE SET conversation_turns_id_seq
+pg_restore: launching item 4941 SEQUENCE SET entry_outcomes_id_seq
+pg_restore: executing SEQUENCE SET entry_outcomes_id_seq
+pg_restore: finished item 4939 SEQUENCE SET embeddings_id_seq
+pg_restore: launching item 4942 SEQUENCE SET entry_points_id_seq
+pg_restore: finished item 4940 SEQUENCE SET entity_index_id_seq
+pg_restore: launching item 4943 SEQUENCE SET feedback_id_seq
+pg_restore: executing SEQUENCE SET entry_points_id_seq
+pg_restore: executing SEQUENCE SET feedback_id_seq
+pg_restore: finished item 4941 SEQUENCE SET entry_outcomes_id_seq
+pg_restore: launching item 4944 SEQUENCE SET files_id_seq
+pg_restore: executing SEQUENCE SET files_id_seq
+pg_restore: finished item 4943 SEQUENCE SET feedback_id_seq
+pg_restore: launching item 4945 SEQUENCE SET gateguard_audit_id_seq
+pg_restore: executing SEQUENCE SET gateguard_audit_id_seq
+pg_restore: finished item 4944 SEQUENCE SET files_id_seq
+pg_restore: launching item 4946 SEQUENCE SET graph_edges_id_seq
+pg_restore: finished item 4942 SEQUENCE SET entry_points_id_seq
+pg_restore: launching item 4947 SEQUENCE SET group_permissions_id_seq
+pg_restore: executing SEQUENCE SET graph_edges_id_seq
+pg_restore: executing SEQUENCE SET group_permissions_id_seq
+pg_restore: finished item 4945 SEQUENCE SET gateguard_audit_id_seq
+pg_restore: launching item 4948 SEQUENCE SET knowledge_entries_id_seq
+pg_restore: executing SEQUENCE SET knowledge_entries_id_seq
+pg_restore: finished item 4946 SEQUENCE SET graph_edges_id_seq
+pg_restore: launching item 4949 SEQUENCE SET knowledge_events_id_seq
+pg_restore: executing SEQUENCE SET knowledge_events_id_seq
+pg_restore: finished item 4947 SEQUENCE SET group_permissions_id_seq
+pg_restore: launching item 4950 SEQUENCE SET knowledge_graph_edges_id_seq
+pg_restore: finished item 4948 SEQUENCE SET knowledge_entries_id_seq
+pg_restore: launching item 4951 SEQUENCE SET knowledge_vectors_id_seq
+pg_restore: executing SEQUENCE SET knowledge_graph_edges_id_seq
+pg_restore: executing SEQUENCE SET knowledge_vectors_id_seq
+pg_restore: finished item 4949 SEQUENCE SET knowledge_events_id_seq
+pg_restore: launching item 4952 SEQUENCE SET mcp_tools_id_seq
+pg_restore: executing SEQUENCE SET mcp_tools_id_seq
+pg_restore: finished item 4950 SEQUENCE SET knowledge_graph_edges_id_seq
+pg_restore: launching item 4953 SEQUENCE SET memory_audit_id_seq
+pg_restore: finished item 4951 SEQUENCE SET knowledge_vectors_id_seq
+pg_restore: launching item 4954 SEQUENCE SET memory_sessions_id_seq
+pg_restore: executing SEQUENCE SET memory_audit_id_seq
+pg_restore: executing SEQUENCE SET memory_sessions_id_seq
+pg_restore: finished item 4952 SEQUENCE SET mcp_tools_id_seq
+pg_restore: launching item 4955 SEQUENCE SET modules_id_seq
+pg_restore: executing SEQUENCE SET modules_id_seq
+pg_restore: finished item 4953 SEQUENCE SET memory_audit_id_seq
+pg_restore: launching item 4956 SEQUENCE SET pega_reference_resolution_id_seq
+pg_restore: finished item 4954 SEQUENCE SET memory_sessions_id_seq
+pg_restore: launching item 4957 SEQUENCE SET pending_tasks_id_seq
+pg_restore: executing SEQUENCE SET pega_reference_resolution_id_seq
+pg_restore: executing SEQUENCE SET pending_tasks_id_seq
+pg_restore: finished item 4955 SEQUENCE SET modules_id_seq
+pg_restore: launching item 4958 SEQUENCE SET query_logs_id_seq
+pg_restore: executing SEQUENCE SET query_logs_id_seq
+pg_restore: finished item 4956 SEQUENCE SET pega_reference_resolution_id_seq
+pg_restore: launching item 4959 SEQUENCE SET relationships_id_seq
+pg_restore: finished item 4957 SEQUENCE SET pending_tasks_id_seq
+pg_restore: launching item 4960 SEQUENCE SET reminders_id_seq
+pg_restore: executing SEQUENCE SET relationships_id_seq
+pg_restore: executing SEQUENCE SET reminders_id_seq
+pg_restore: finished item 4958 SEQUENCE SET query_logs_id_seq
+pg_restore: launching item 4961 SEQUENCE SET search_log_id_seq
+pg_restore: executing SEQUENCE SET search_log_id_seq
+pg_restore: finished item 4959 SEQUENCE SET relationships_id_seq
+pg_restore: launching item 4962 SEQUENCE SET symbols_id_seq
+pg_restore: finished item 4960 SEQUENCE SET reminders_id_seq
+pg_restore: launching item 4963 SEQUENCE SET tags_id_seq
+pg_restore:pg_restore:  executing SEQUENCE SET symbols_id_seq
+executing SEQUENCE SET tags_id_seq
+pg_restore: finished item 4961 SEQUENCE SET search_log_id_seq
+pg_restore: launching item 4964 SEQUENCE SET templates_id_seq
+pg_restore: executing SEQUENCE SET templates_id_seq
+pg_restore: finished item 4964 SEQUENCE SET templates_id_seq
+pg_restore: finished item 4962 SEQUENCE SET symbols_id_seq
+pg_restore: finished item 4963 SEQUENCE SET tags_id_seq
+pg_restore: finished item 4774 TABLE DATA code_embedding
+pg_restore: launching item 4229 CONSTRAINT code_embedding code_embedding_pkey
+pg_restore: creating CONSTRAINT "public.code_embedding code_embedding_pkey"
+pg_restore: finished item 4229 CONSTRAINT code_embedding code_embedding_pkey
+pg_restore: launching item 4559 FK CONSTRAINT code_embedding code_embedding_chunk_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_embedding code_embedding_chunk_id_fkey"
+pg_restore: finished item 4559 FK CONSTRAINT code_embedding code_embedding_chunk_id_fkey
+pg_restore: launching item 4560 FK CONSTRAINT code_embedding code_embedding_embedding_set_id_fkey
+pg_restore: creating FK CONSTRAINT "public.code_embedding code_embedding_embedding_set_id_fkey"
+pg_restore: finished item 4560 FK CONSTRAINT code_embedding code_embedding_embedding_set_id_fkey
+pg_restore: finished main parallel loop
+

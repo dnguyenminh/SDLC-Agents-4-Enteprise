@@ -1,0 +1,24 @@
+# transcript: db:uat:env - must not print password, must not modify database.json
+# timestamp: 2026-12-16T16:39:30+07:00
+# cwd: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+# command: npm run db:uat:env
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:env
+> node scripts/db/uat-db-env.mjs
+
+[db:uat:env] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:env] Wrote C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\.env.uat
+[db:uat:env] Target database: sa4e_db_uat
+[db:uat:env] Isolated data dir: C:\Users\ASUS\AppData\Local\Temp\opencode\sa4e-uat-datadir
+[db:uat:env] Password: NOT printed (written to the output file only)
+
+
+# exit code: 0
+
+# database.json SHA256 before: 8BC89625F9EE5828896092622D737697DA96F647222AD33120774D466DA96ACC
+# database.json SHA256 after:  8BC89625F9EE5828896092622D737697DA96F647222AD33120774D466DA96ACC
+# unchanged: True
+# .env.uat git-ignored check:
+.gitignore:71:.env.*	.env.uat
+

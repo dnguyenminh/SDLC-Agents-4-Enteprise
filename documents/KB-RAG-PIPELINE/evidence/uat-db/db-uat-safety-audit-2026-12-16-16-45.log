@@ -1,0 +1,40 @@
+# safety audit (A.3 / C.6) — UAT database tooling
+# timestamp: 2026-12-16T16:56:00+07:00
+# scope: backend/scripts/db/uat-db-*.mjs + backend/package.json
+
+[PASS] A. no forbidden docker volume/prune/down commands
+       patterns checked: volume\s+rm, volume\s+prune, system\s+prune, docker\s+rm\s+-f\s+sa4e-postgres, compose\s+down\s+(-v|--volumes), docker\s+compose\s+down, prune\s+-a
+
+[PASS] B. no DROP DATABASE statement targeting live prod "sa4e_db"
+       all DROP DATABASE statements found:
+       uat-db-lib.mjs:313: execPsql(conn, 'postgres', `drop database if exists ${quoteIdent(database)};`);
+
+[PASS] C. DROP DATABASE is guarded by assertManagedName allowlist
+       MANAGED_DATABASES = [UAT_DATABASE, UAT_SCRATCH_DATABASE]
+       guard call sites in uat-db-lib.mjs: 2
+       drop statement(s): 1
+
+[PASS] D. reset/down are safe-by-default (explicit opt-in required)
+       reset safe-by-default: True
+       down safe-by-default: True
+       authoritative apply expression: apply: hasApplyFlag || envApply,
+       npm_config_apply never grants authorisation: True
+
+[PASS] E. no executable "drop schema ... cascade" path remains (atomic staging/swap only)
+       no executable drop schema statement found in any uat-db-*.mjs (comment lines excluded)
+
+[PASS] F. rm -f only used for temp files inside the container
+       uat-db-lib.mjs:226: const shell = 'p=$1; shift; trap \'rm -f "$p"\' EXIT; umask 077; cat > "$p"; PGPASSFILE="$p" "$@"';
+       uat-db-lib.mjs:270: execDocker(['exec', container, 'rm', '-f', filePath]);
+       uat-db-reset.mjs:212: execDocker(['exec', conn.container, 'rm', '-f', containerPath]);
+
+[PASS] G. package.json: base scripts carry NO destructive flag; :apply aliases do
+       db:uat:reset:apply = node scripts/db/uat-db-reset.mjs --apply
+       db:uat:down:apply = node scripts/db/uat-db-down.mjs --yes
+       db:uat:reset = node scripts/db/uat-db-reset.mjs
+       db:uat:down  = node scripts/db/uat-db-down.mjs
+
+[PASS] H. live database from database.json is refused as a target
+       assertNotLiveDatabase defined in uat-db-lib.mjs and called by uat-db-reset.mjs + uat-db-down.mjs: True
+
+# RESULT: ALL CHECKS PASSED

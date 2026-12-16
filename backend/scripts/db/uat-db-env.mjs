@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKEND_ROOT, UAT_DATABASE, readUatConnection } from './uat-db-lib.mjs';
+import { BACKEND_ROOT, UAT_DATABASE, printInvocation, readUatConnection } from './uat-db-lib.mjs';
 
 function parseArgs(argv) {
   const options = { out: path.join(BACKEND_ROOT, '.env.uat'), print: false };
@@ -61,6 +61,7 @@ function redact(text) {
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
+  printInvocation('db:uat:env');
   const conn = readUatConnection();
   const content = buildEnv(conn);
   fs.mkdirSync(path.dirname(options.out), { recursive: true });

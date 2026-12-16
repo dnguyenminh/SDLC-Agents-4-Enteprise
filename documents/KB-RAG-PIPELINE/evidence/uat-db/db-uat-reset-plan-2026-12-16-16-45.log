@@ -1,0 +1,34 @@
+# transcript: db:uat:reset DEFAULT (no flag) - must be PLAN, no writes [FINAL code]
+# timestamp: 2026-12-16T16:55:47+07:00
+# cwd: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+# command: npm run db:uat:reset
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:reset
+> node scripts/db/uat-db-reset.mjs
+
+[db:uat:reset] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:reset] PLAN (no database changes performed)
+  mode: PLAN/DRY-RUN
+  target database: sa4e_db_uat (ONLY)
+  live database from database.json: sa4e_db (NOT touched)
+  source dump: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\backups\sa4e_db_2026-12-16-10-40-49.dump
+  container binary: sa4e-postgres/pg_restore
+  staging database: sa4e_db_uat_restore
+  retired database (dropped after swap): sa4e_db_uat_old
+  1. preflight: pg_restore --list (TOC entries + source PG version)
+  2. restore archive into STAGING db sa4e_db_uat_restore (--jobs=4 --no-owner --no-privileges --exit-on-error)
+  3. verify staging: public schema + vector extension + table/row counts
+  4. swap: sa4e_db_uat -> sa4e_db_uat_old, sa4e_db_uat_restore -> sa4e_db_uat, then drop sa4e_db_uat_old
+  5. verify the swapped-in target and print the final counts
+  NOTE: the live target is only touched AFTER staging verification passes.
+[db:uat:reset] PLAN — no database changes performed
+
+
+# exit code: 0
+
+# post-check query on sa4e_db_uat:
+tables=103
+ke_vector=2591
+vector_ext=0.8.2
+# exit code: 0

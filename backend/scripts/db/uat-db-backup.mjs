@@ -1,37 +1,52 @@
 #!/usr/bin/env node
 /**
- * Back up ONLY sa4e_db_uat from the production PostgreSQL instance.
+ * Back up ONLY a managed UAT database (sa4e_db_uat, or sa4e_db_uat_scratch for
+ * tests) from the production PostgreSQL instance.
  *
  * The pg_dump binary runs inside sa4e-postgres, then the custom-format archive
  * is copied to backend/backups/. A gzip-compressed custom archive is requested
  * by policy; pg_dump custom format uses gzip internally, so the archive stays
  * directly readable by pg_restore.
+ *
+ * Argument channels (npm >= 11 swallows `--flag` after a single `--`):
+ *   - env (primary, npm-safe): DB_UAT_TARGET=<db>
+ *   - argv (secondary):         node scripts/db/uat-db-backup.mjs --target <db>
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   BACKEND_ROOT,
-  UAT_DATABASE,
+  assertManagedName,
+  assertNotLiveDatabase,
   containerPathFor,
   execDocker,
   execPgDump,
   execPgRestoreList,
+  printInvocation,
   readUatConnection,
   removeContainerFile,
+  resolveTarget,
   timestamp,
 } from './uat-db-lib.mjs';
 
 function main() {
+  const argv = process.argv.slice(2);
+  printInvocation('db:uat:backup');
+
   const conn = readUatConnection();
+  const target = resolveTarget(argv);
+  assertManagedName(target);
+  assertNotLiveDatabase(conn, target);
+
   const stamp = timestamp();
-  const filename = `sa4e_db_uat_${stamp}.dump`;
+  const filename = `${target}_${stamp}.dump`;
   const containerPath = containerPathFor(filename);
   const outDir = path.join(BACKEND_ROOT, 'backups');
   const outFile = path.join(outDir, filename);
 
   fs.mkdirSync(outDir, { recursive: true });
-  console.log(`[db:uat:backup] Dumping ${UAT_DATABASE} via ${conn.container}/pg_dump ...`);
-  execPgDump(conn, UAT_DATABASE, containerPath);
+  console.log(`[db:uat:backup] Dumping ${target} via ${conn.container}/pg_dump ...`);
+  execPgDump(conn, target, containerPath);
 
   try {
     execDocker(['cp', `${conn.container}:${containerPath}`, outFile]);

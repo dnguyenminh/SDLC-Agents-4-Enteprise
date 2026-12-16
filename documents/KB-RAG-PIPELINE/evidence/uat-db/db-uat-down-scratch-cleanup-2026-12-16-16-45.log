@@ -1,0 +1,19 @@
+# transcript: db:uat:down:apply scoped to SCRATCH db (cleanup after apply proof) - sa4e_db_uat NOT touched
+# timestamp: 2026-12-16T16:55:44+07:00
+# cwd: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+# command: $env:DB_UAT_TARGET='sa4e_db_uat_scratch'; npm run db:uat:down:apply
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:down:apply
+> node scripts/db/uat-db-down.mjs --yes
+
+[db:uat:down] argv: ["--yes"] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=sa4e_db_uat_scratch
+[db:uat:down] OK — dropped sa4e_db_uat_scratch; sa4e_db was not touched
+
+
+# exit code: 0
+
+# post-check query on sa4e_db_uat:
+tables=103
+ke_vector=2591
+# exit code: 0

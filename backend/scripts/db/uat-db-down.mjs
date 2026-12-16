@@ -1,37 +1,54 @@
 #!/usr/bin/env node
 /**
- * Drop ONLY the dedicated UAT database. This is destructive and therefore
- * requires --yes. The live production database name is read from
- * backend/.code-intel/database.json and is rejected as a target.
+ * Drop a managed UAT database (sa4e_db_uat, or sa4e_db_uat_scratch for tests).
+ *
+ * SAFE BY DEFAULT — without `--yes` (or DB_UAT_DOWN=1) this script only warns
+ * and exits 0. The live database from database.json (prod `sa4e_db`) is never
+ * a target.
+ *
+ * Argument channels (npm >= 11 swallows `--flag` after a single `--`):
+ *   - env (primary, npm-safe): DB_UAT_DOWN=1, DB_UAT_TARGET=<db>
+ *   - argv (secondary):         node scripts/db/uat-db-down.mjs --yes
+ *   - package.json aliases:     npm run db:uat:down:apply
+ * For npm >= 11 the compatible inline form is `npm run db:uat:down -- -- --yes`.
  */
 import {
-  UAT_DATABASE,
-  assertSeparateSourceDatabase,
-  execPsql,
-  quoteIdent,
+  assertManagedName,
+  assertNotLiveDatabase,
+  databaseExists,
+  dropDatabaseIfExists,
+  printInvocation,
+  printNpmFlagWarning,
   readUatConnection,
+  resolveTarget,
+  resolveYes,
 } from './uat-db-lib.mjs';
 
 function main() {
-  const confirmed = process.argv.includes('--yes');
-  const conn = readUatConnection();
-  assertSeparateSourceDatabase(conn);
+  const argv = process.argv.slice(2);
+  const mode = resolveYes(argv);
+  printInvocation('db:uat:down');
+  printNpmFlagWarning('db:uat:down', mode);
 
-  if (!confirmed) {
-    console.warn(`[db:uat:down] REFUSED — dropping ${UAT_DATABASE} requires --yes`);
+  const conn = readUatConnection();
+  const target = resolveTarget(argv);
+  assertManagedName(target);
+  assertNotLiveDatabase(conn, target);
+
+  if (!mode.confirmed) {
+    console.warn(`[db:uat:down] REFUSED — dropping ${target} requires --yes (or DB_UAT_DOWN=1)`);
     console.warn(`[db:uat:down] Live database ${conn.database} is never a target.`);
+    console.warn(`[db:uat:down] Nothing was changed. Use: npm run db:uat:down:apply`);
     return;
   }
 
-  const target = quoteIdent(UAT_DATABASE);
-  execPsql(
-    conn,
-    'postgres',
-    `select pg_terminate_backend(pid) from pg_stat_activity
-     where datname = '${UAT_DATABASE}' and pid <> pg_backend_pid();`,
-  );
-  execPsql(conn, 'postgres', `drop database if exists ${target};`);
-  console.log(`[db:uat:down] OK — dropped ${UAT_DATABASE}; ${conn.database} was not touched`);
+  if (!databaseExists(conn, target)) {
+    console.log(`[db:uat:down] OK — database "${target}" does not exist; nothing to drop`);
+    return;
+  }
+
+  dropDatabaseIfExists(conn, target);
+  console.log(`[db:uat:down] OK — dropped ${target}; ${conn.database} was not touched`);
 }
 
 try {

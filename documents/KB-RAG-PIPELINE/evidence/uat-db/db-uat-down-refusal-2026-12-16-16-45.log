@@ -1,0 +1,21 @@
+# transcript: db:uat:down WITHOUT --yes - must REFUSE (target sa4e_db_uat)
+# timestamp: 2026-12-16T16:39:28+07:00
+# cwd: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+# command: npm run db:uat:down
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:down
+> node scripts/db/uat-db-down.mjs
+
+[db:uat:down] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:down] REFUSED — dropping sa4e_db_uat requires --yes (or DB_UAT_DOWN=1)
+[db:uat:down] Live database sa4e_db is never a target.
+[db:uat:down] Nothing was changed. Use: npm run db:uat:down:apply
+
+
+# exit code: 0
+
+# post-check query on sa4e_db_uat:
+tables=103
+ke_vector=2591
+# exit code: 0
