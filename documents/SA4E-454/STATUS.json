@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot83_done_multi_provider_settings_restore_model_picker_provider_switch_gate_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-16T06:45:00.000Z",
+  "currentPhase": "dot831_done_8_loi_p0p1_independent_review_fixes_gate_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-16T08:15:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -193,6 +193,15 @@
       "verification": "tsc 0 · size-scan 29 file 0 violation · design gate settings run_1797377371387_615umbhp 14 findings settings.css TẤT CẢ pre-existing (đối chiếu git 8588bcbd~1) = 0 finding mới; chat giữ baseline dot81 run_1797334631975_d5bjaxz8 0.5/32 (đợt này không đổi CSS/HTML chat) · Canonical Gate FULL xem evidence/tier1-gate-full-dot83.log",
       "note": "Version 1.56.0 giữ nguyên, không push/tag/merge/publish, không đụng scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, không nới lỏng rule SA4E-450"
     },
+    "dot831_independent_review_8_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3)",
+      "scope": "8 loi P0/P1 independent review dot 8.3 — 22 file commit 033eec68 (+1303/-206): (1) edit-provider-modal ReferenceError apiKeyInput + '●' overwrite secret + slug id + apiKey chi khi go; llm-probe explicit empty fallback; Ops resolve key profile->flat. (2) connected-providers resolve day du baseUrl+apiKey truoc fetch + configuredModel chi active + dedupe profile-vs-flat + anthropic local gateway fetch that + tach connected-providers-fetch.ts. (3) model-switch chosenModel thang + chi evict khi that su doi + guard tabId + handlers-simple het race + settings-provider-sync chi ghi baseUrl key DANG KY (llmBaseUrl fallback) + sync profile key->flat + config-change guard. (4) __providerMeta label + escapeHtml that (het XSS) + deleteProfile sync + command refreshChatModels",
+      "commit": "033eec68",
+      "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
+      "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
     "milestone_3_multi_model_certification": {
       "status": "blocked_by_user",
       "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
@@ -226,5 +235,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 8.3 da xong (4 muc: registry unlock + Multi-Provider Table restore + multi-provider model picker + provider switch that tren Host voi evict SessionHost). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. UAT dogfood #4 tren Antigravity IDE sau khi deploy dot 8.3."
+  "next": "DUNG — dot 8.3.1 da xong (8 loi P0/P1 independent review: modal ReferenceError/secret-overwrite, connected-providers resolve key+baseUrl day du, model-switch chosenModel+evict-co-dieu-kien, escapeHtml XSS, refreshChatModels). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. UAT dogfood #4 tren Antigravity IDE sau khi deploy dot 8.3.1."
 }

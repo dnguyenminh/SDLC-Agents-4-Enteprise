@@ -378,3 +378,39 @@ Log: `documents/SA4E-454/evidence/tier1-gate-full-dot2.log` (lần chạy đầu
 - VSIX 1.56.0: **SHA-256 `B0F9897CFFA60BF83A7BB97F5AA0A5E3431FF523A31E8DCC67E4F4F5CE39E2D5` (9.888.948 B)**; bundle `out/extension.js` **`4A5A7E76F09BF17674CEAFAFC56AB2907AC698970315219FA45388B17658823E` (22.185.208 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**39/39 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**, không push/tag/merge/publish, không đụng `scripts/scorecard/**`, `small-tier-coordinator-prompt.ts`, `role-guidance-data.ts`, không nới lỏng rule SA4E-450, không `git add -A`.
 
+## 2026-12-16 — Đợt 8.3.1 (repo chính kiro, nối tiếp dot 8.3) — Vá 8 lỗi P0/P1 từ independent review + viết ĐỦ test
+
+Review độc lập toàn bộ code dot 8.3 phát hiện 8 lỗi thật (nhiều lỗi crash / ghi đè secret ngay trên Antigravity) do thiếu test cho `connected-providers-models.ts`, `model-switch.ts`, `edit-provider-modal.js`, `provider-table.js`, `ProfileSettingsHandler`, `llm-probe.ts`. Commit `033eec68` (22 file, +1303/−206).
+
+**Nhóm 1 — edit-provider-modal.js + llm-probe.ts + ProfileSettingsHandlerOps (3 P0):**
+- `requestProviderModels`/`handleTestConnection` khai báo `apiKeyInput` trong hàm (trước đây đọc biến chưa khai báo → `ReferenceError` ở strict mode mỗi lần chọn provider / Test). `getProviderModels`/`testProfileConnection` gửi `apiKey: typedKey || undefined` (KHÔNG gửi chuỗi rỗng ghi đè) + `profileId` thật khi Edit.
+- `populateForm` (Edit mode có key): `apiKeyInput.value = ""` + `placeholder = "•••••••• (Saved — leave blank to keep)"` + `dataset.hasKey = "true"` — KHÔNG nhét `"●".repeat(20)` (lưu sẽ GHI ĐÈ secret thật bằng chuỗi chấm). `validateForm`/`handleSave` coi ô trống hợp lệ khi `hasKey`; Save chỉ gửi `apiKey` khi user thực sự gõ.
+- `handleSave`: Edit giữ `id = currentProviderId` (sửa đúng row); Add mới slugify id theo `/^[a-z0-9-]+$/` (lowercase, thay ký tự ngoài `[a-z0-9]` bằng `-`, gộp `--`, trim, ≤48 ký tự) để `nvidia/nemotron-3-ultra-550b-a55b` lưu được; `getProviderLabel` ưu tiên `PROVIDER_META[id].label`.
+- `llm-probe.secretsWithExplicitKey`: `explicit = opts.explicitApiKey?.trim() || undefined` rồi `explicit ?? profileKey ?? flatKey` — chuỗi rỗng KHÔNG còn chặn fallback (`""` trước đây thắng `??` và che key thật).
+- `ProfileSettingsHandlerOps.sendProviderModels`: nhận `secrets` + `profileId`, resolve key `typed → profile → flat` trước khi `fetchProviderModelsFor`.
+
+**Nhóm 2 — connected-providers-models.ts + settings-provider-models.ts (P0+P1):**
+- `resolveSources` (mới): resolve ĐẦY ĐỦ `resolvedBaseUrl` (custom → configured flat → registry default) + `apiKey` (profile key → flat key) cho MỌI source TRƯỚC khi fetch → nvidia/openrouter/openai/deepseek/lmstudio + profile `useDefaultUrl:true` đều gọi `/v1/models` thật kèm `Bearer`. Tách `connected-providers-fetch.ts` (fetch + toEntry + fallbackModels).
+- `flatSources`: `configuredModel` CHỈ gán cho provider active (trước đây dán `nvidia/nemotron-…` sang DeepSeek/OpenAI/OpenRouter).
+- `dedupeSources`: flat source bị BỎ khi một profile đã phủ cùng `(providerId, resolvedBaseUrl)` → hết nhân đôi nhóm "Nvidia" giữa profile `nv-custom` và flat nvidia.
+- `fetchProviderModels` (cả 2 file): anthropic + baseUrl LOCAL gateway (127.0.0.1/localhost/kiro) → `fetchGatewayModels` thật trước, chỉ static catalog khi URL Anthropic official; bỏ double `toEntry` (fallbackModels trả raw).
+
+**Nhóm 3 — model-switch.ts + handlers-simple.ts + settings-provider-sync.ts + config-change.ts (P0/P1):**
+- `syncFlatFromProfile(prof, {chosenModel, secrets, profileId})`: `chosenModel` THẮNG `prof.model` (chọn `meta/llama-3.3-70b` trong profile nvidia không bị snap-back về nemotron); custom baseUrl CHỈ ghi vào key ĐĂNG KÝ `PROVIDER_BASE_URL_KEYS` (nvidia/llamacpp không có → fallback `llmBaseUrl`, hết crash `llm.nvidia.baseUrl` trên Kiro/Antigravity) bọc try/catch; copy key profile (`sdlcAgents.<profileId>ApiKey`) sang `llmSecretKey(provider)` khi `profileId !== provider` (mọi runtime reader thấy key ngay, hết `PI_CREDENTIALS_MISSING`).
+- `applyExplicitModelSwitch`: explicit pick LUÔN ghi `llm.model = msg.model`; CHỈ `setLlmProvider` + `evictSessionHost` khi provider/profile/baseUrl THỰC SỰ thay đổi (đổi model trong cùng profile không evict vô ích); guard `activeTabId` chống `""`/`"default"` (hết `PI_INVALID_TAB_ID`).
+- `handlers-simple.handleSetModel`: explicit → MỘT luồng tuần tự (applyExplicitModelSwitch sở hữu llm.provider+model, hết race với `onSetModel` unawaited); passive vẫn chỉ engine model.
+- `config-change.ts`: guard activeTabId trước khi evict.
+
+**Nhóm 4 — settings-panel-html.ts + provider-table.js + refresh picker (P1):**
+- `providerMetaScript` thêm `label` vào `__providerMeta` (modal + table hiện "Nvidia"/"LM Studio" thay vì id thường).
+- `provider-table.escapeHtml`: escape THẬT (`&`→`&amp;`, `<`→`&lt;`, … + null-safe) — trước đây `.replace(/&/g,"&")` là NO-OP → XSS (nhãn `<script>` chèn thô).
+- `deleteProfile`: sync lại active profile mới; add/edit/delete/setActive/testProfile(connected) gọi command `sdlcAgents.refreshChatModels` (đăng ký từ ChatPanelProvider) để Chat Model Picker cập nhật ngay, KHÔNG cần reload IDE.
+
+**Kiểm chứng Đợt 8.3.1:**
+- Tests mới: `sa4e-454-dot83-connected-models.test.ts` (4) + `sa4e-454-dot83-model-switch.test.ts` (6) + `sa4e-454-dot83-webview-ui.test.ts` (5, jsdom thật: modal không throw/edit giữ key/slug id + table label/escapeHtml + popup group/composite-key/Ctrl+A) = **15 test mới PASS**; `sa4e-454-dot83-provider-switch.test.ts` cập nhật theo contract mới (7 PASS). Commit kèm 3 test dot 8.3 chưa commit (model-picker/popup/provider-switch) + leftover dot 8.3 (popup null-guard, settings.css font-size).
+- Targeted 11 file: **59/59 PASS**; tsc `extension` **0 lỗi**; size-scan 16 file đụng **0 violation** (tách `connected-providers-fetch.ts`, `writeFlatKeys`/`writeBaseUrl`, `applyExplicitPick`, `probeProfile`, gọn comment chat-panel-provider/settings-panel-html).
+- Design gate: `extension/webview-assets/settings` runId `run_1797380191431_tkhhy2he` 13 findings — TOÀN BỘ pattern pre-existing trong CSS restore b5 (dot 8.3.1 không đụng settings.css) = **0 finding mới**; `extension/webview-assets/chat` runId `run_1797380191997_exernyg9` **0.5/32 = baseline dot 8.1** (0 mới).
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.3.1): GATE_FAIL=0** — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; full vitest **6.566 pass / 857 file / 0 fail** (log `evidence/tier1-gate-full-dot831.log`).
+- VSIX 1.56.0: **SHA-256 `DDC0F35318BCCF2DA3CEC47DE97DC34B4AB936562B92A55F4765166410D9EF4B` (9.890.956 B)**; bundle `out/extension.js` **`D99CD78CA77686B9E82D5939B3BB262BCA51232901439D7B3D484AE200073346` (22.187.365 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**39/39 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**, không push/tag/merge/publish, không đụng `scripts/scorecard/**`, `small-tier-coordinator-prompt.ts`, `role-guidance-data.ts`, không nới lỏng rule SA4E-450, không `git add -A`, bỏ qua `prompts.golden.test.ts.snap` (auto-gen).
+
