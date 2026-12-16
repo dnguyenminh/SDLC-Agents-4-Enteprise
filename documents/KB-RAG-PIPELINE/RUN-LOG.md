@@ -1236,3 +1236,58 @@ SM thử **3 query** `find_tools` (`export markdown to docx document` · `markdo
 24. **Số đo đúng thuật toán nhưng sai quy mô corpus = không kết luận được**: artefact mới có protocol đúng P-1…P-9, `perQuery` 200 số thật, `p5`, `bootstrap95CI` — nhưng đo trên **2.010 dòng** (planner chưa dùng index) ⇒ ratio 2× **vô nghĩa** cho AC-A.4 (≥10.000 chunk). ⇒ artefact phải ghi **kích thước corpus đã seed** (`corpus.seededRows`) và SM phải **kiểm tra kích thước** trước khi đọc tỉ lệ.
 25. **Đo lại "prod chưa bị đụng" bằng công cụ riêng của SM**, không dùng log của DEV: 2 lần re-verify (23:47 và 03:0x) đều xác nhận prod còn nguyên 6 cột legacy / 0 dòng / không HNSW ⇒ claim zero-write đáng tin.
 26. **Khi một loại artefact không khả dụng (DOCX), hãy đóng gap bằng quyết định + bằng chứng**: thử **3 query** `find_tools` (không dừng ở 1 lần) ⇒ xác nhận không có tool ⇒ chốt deliverable chuẩn là Markdown ⇒ ghi vào hồ sơ để QA không chặn nhầm.
+
+---
+
+## 2026-12-17 03:50 — 🔴 **TA review vòng 2: `CHANGES_REQUESTED` (hẹp)** — 2 lỗi HIGH thật (guard RE-A-2 thiếu ở 2 write path + **V-7 PASS GIẢ**); 🟠 **SM ĐÃ SAI Ở LÝ DO D10 ⇒ đính chính**; 🔁 **INCIDENT #4 — cơn bão 429 giết 3 sub-agent**
+
+### 1. Kết quả TA vòng 2 (`ses_d7f9c51d`, lượt 1 chết 429 → dispatch lại)
+
+**VERDICT: `CHANGES_REQUESTED`** — 25/32 gap vòng 1 **FIXED**, 6 **PARTIAL**, 1 **NOT FIXED** + 2 phát hiện mới. **Đây là vòng review TA CUỐI** theo charter ⇒ các mục còn lại đóng bằng **kiểm chứng có mục tiêu** của QA/SM, không mở thêm vòng TA.
+
+| Hạng mục | Trạng thái | Bằng chứng TA |
+|---|---|---|
+| **B1 rollback scope** | ✅ FIXED | `lib/rollback/rollback-scope.mjs:15-46` (DELETE scope) · `rollback-vectors.mjs:87-99` refuse **trước `BEGIN`** (zero-write) · drill **5/5** assertions |
+| **B2 guard RE-A-2** | 🔴 **PARTIAL (HIGH)** | Guard có nhưng **chỉ nối 2 chỗ**. **Residual 1**: `migrate-vectors.mjs:155 applyRows` ghi `embedding`/`model` **TRƯỚC** guard ở `:162`. **Residual 2**: `vector-writer.ts:106-147 persistLiveEmbedding` **không guard** + `deriveLiveProvenance:84-97` chỉ quarantine **hash** ⇒ model ONNX 384-dim khác id vẫn được ghi ⇒ **2 KHÔNG GIAN ONNX** (R-14 Critical) |
+| **B3 G-1** | ✅ FIXED | `lib/benchmark/benchmark-scan.mjs:55-78` (`g1 = stale===0`) + refuse `KB_VECTOR_BENCH_STALE_CORPUS` + artefact `provisional`/`gates.g1=false` |
+| **M4…M13** | ✅ FIXED (13/13) | M6 có gate thật: `check-suite-467.mjs` = **19 suites / 158 executed / 0 skipped / 0 failed** · M11 residual: `re-embed-guards.ts` thành **ORPHAN** dead code |
+| **16 MINOR** | 15 FIXED · 1 NOT FIXED (README default `BATCH_SIZE` 100 vs code 500/50) · 4 PARTIAL (`CREATE EXTENSION` còn ở startup-ensure `008:122` · evidence V-1 còn `"> 0"` · V-5 evidence còn dạng sample · V-6 evidence `sampled=20` · timeout không cancel chưa nêu trong TDD) | |
+| **NEW-1 size gate** | 🔴 NOT FIXED | `scripts/check-line-count.sh:22` chỉ soi `backend/src` + `*.ts` ⇒ **31 file `.mjs`** của 467 không được gate |
+| **NEW-2 false V-7** | 🔴 **NOT FIXED (HIGH)** | `lib/verify/verify-explain.mjs:19,31-38` đọc artefact **CŨ** `kb-vector-benchmark-apply.report.json` (false G-1 `g1:true` với `stale:581`, corpus 12.000 đã seed rồi cleanup) và đọc field `explain.usesIndex` (**không còn**; nay là `explain.ann.usesIndex`) ⇒ `kb-vector-verify.report.json` publish **V-7 PASS GIẢ** trong khi plan của nó là **Seq Scan** ⇒ mọi AC-A.3 sign-off dựa trên nó là **vô hiệu** |
+
+### 2. 🟠 **SM ĐÃ SAI Ở LÝ DO D10 — ĐÍNH CHÍNH**
+
+SM đã ghi: *"ở 2.010 dòng planner **chưa** dùng index ⇒ latency ratio vô nghĩa"*. **SAI.** Artefact cho thấy vế ANN **ĐÃ** chọn `Index Scan using idx_kv_embedding_hnsw` (`usesIndex:true`, server `Execution Time 0,652 ms`) và tỉ lệ **server-side đã là 7,93×**.
+
+**Đúng là:** ở ~2.000 dòng **lựa chọn plan phụ thuộc shape câu hỏi** (benchmark ANN → `Index Scan`; EXPLAIN cùng shape ở `verify-vectors` → `Seq Scan`) ⇒ dưới 10.000 dòng latency ratio **không diễn giải được**; client-side ratio bị **floor giao thức** (exactShape p95 4 ms, annShape p95 3 ms) + **lượng tử 1 ms** của `Date.now()` chi phối. ⇒ **lỗi ở PHÉP ĐO + QUY MÔ CORPUS, KHÔNG ở HNSW.** (SA ghi đính chính này vào TDD §9.3 D-4.)
+
+### 3. Quyết định SM sau TA vòng 2
+
+- **D10′** — AC-A.4/A.5 **CHƯA KÝ**; lần đo chính thức T+3: corpus **14.591 dòng** (12.000 synthetic ONNX thật + 2.591 thật) + protocol P-1…P-9 **+ 3 bổ sung** của TA (ghim `enable_seqscan=off` + publish plan theo `ef`; timer `performance.now()` sub-ms; **server-side `Execution Time` ratio là metric co-primary**) + `corpus.seededRows`/`corpus.cleanedUp` + **EXPLAIN query shape THẬT CÓ `JOIN knowledge_entries`** (điều kiện ký C-A.3-2 — EXPLAIN lưu hiện là single-table không JOIN).
+- **D11** — **ĐO 1 LẦN** trên corpus 12k; nếu `ratio_net < 5×` ⇒ **đi thẳng** phương án 100k, **không** đo lại ở cùng quy mô (~70 phút CPU mỗi lượt).
+- **Artefact cũ 14.010 dòng** = protocol-non-compliant + false G-1 + corpus đã cleanup ⇒ **KHÔNG** có giá trị chứng minh AC, chỉ giá trị **định hướng**.
+- **Tiêu chí ký QA** (TA khuyến nghị): ký AC-A.3 khi **C-A.3-1 + C-A.3-2 + C-A.3-3** lấy từ **CÙNG một** lần chạy ≥10.000 dòng; **C-A.3-4** chỉ là quan sát planner. AC-A.4/A.5 chưa ký cho tới khi đạt ngưỡng hoặc escape clause đủ 3 phần.
+- **F10** — giữ tên mã lỗi của **code** (`KB_VECTOR_CONTENT_HASH_COLUMN_MISSING`), SA sửa TDD.
+- **7 nhóm TDD AMENDMENT REQUESTED** (G-1…G-7) → SA đã dispatch.
+
+### 4. 🔁 INCIDENT #4 — **cơn bão HTTP 429 giết 3 sub-agent cùng lúc**
+
+| Agent | Session | Kết quả | WIP còn lại trên cây |
+|---|---|---|---|
+| **TA vòng 2** (lượt 1) | `ses_d7f9c51d` | 💀 429 | — (dispatch lại cùng session → ✅ hoàn tất) |
+| **SA amend TDD r3** | `ses_d7f7a31e` | 💀 429 | **0** (TDD chưa đổi) → dispatch lại cùng session |
+| **DEV 468 lát C** | `ses_d7f9a98` | 💀 429 | **~90%** (13 file M + 18 file mới + 10 alias CLI) → dispatch lại cùng session **kèm bản đồ trạng thái** |
+| **DEV 467 batch 3** | `ses_d7f7c13e` | 💀 429 | **0** → dispatch lại ở lượt sau |
+
+**Bài học 27:** khi nhiều sub-agent chết 429 **cùng lúc** ⇒ nguyên nhân là **độ đồng thời cao**, không phải lỗi từng nhiệm vụ ⇒ (a) **giảm concurrency** (hạ xuống 2 agent chạy song song), (b) **đo trạng thái cây trước khi dispatch lại** để không làm lại việc đã xong — DEV 468 giữ được ~90% WIP, DEV 467 batch 3 giữ được 0 ⇒ **cùng prompt nhưng chi phí rất khác nhau**.
+
+**Bài học 28:** đo **quy mô WIP** của từng agent khi lập bản đồ trạng thái: WIP lớn ⇒ prompt "đọc WIP, sửa cho đúng, hoàn tất gate, commit"; WIP = 0 ⇒ prompt đầy đủ như lượt đầu.
+
+### 5. Vòng dispatch mới (concurrency = 2)
+
+| Agent | Session | Nội dung |
+|---|---|---|
+| **SA amend TDD r3** | `ses_d7f7a31e` | G-1…G-7: tên mã lỗi · **3 write path RE-A-2** (backfill + drain + **live writer quarantine**) · artefact contract + quy tắc "bằng chứng hợp lệ" + V-7 reader schema M4 · ghim `enable_seqscan=off` + timer sub-ms + server-side ratio co-primary · đính chính D-4 · `CREATE EXTENSION` startup-ensure + REINDEX sau backfill trong runbook prod · chuỗi lệnh chính thức T+3 + thứ tự sau 468 |
+| **DEV 468 lát C (hoàn tất)** | `ses_d7f9a98` | Tách **4 file >200 dòng** (`009-pending-task-backlog.ts` 235 · `PendingTaskRepositoryWrites.ts` 217 · `backlog-cli-contract.ts` 216 · `backlog-metrics.ts` 202) + test 217 · chạy gate (`build`/`lint`/`lint:lines`/`test:unit`) · commit pathspec tường minh · KB sync · verify prod · số liệu UAT sau thay đổi |
+
+> **DEV 467 batch 3** (F1 guard 3 write path · F2 fix V-7 reader + tái sinh verify report · F3 tái sinh evidence · F4 size gate phủ `.mjs` · F5 README · F6 startup-ensure · F8 orphan) sẽ dispatch **ngay khi 1 agent trong 2 agent trên xong** để giữ concurrency ≤ 2.
