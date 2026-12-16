@@ -37,19 +37,49 @@ export interface LocalModelEntry {
   status?: { value?: string; args?: string[] };
 }
 
-function parseCtxSizeArg(args?: string[]): number | undefined {
-  if (!Array.isArray(args)) return undefined;
+/** The numeric value of a `--flag <N>` / `--flag=<N>` / `-f <N>` / `-f=<N>` arg (undefined when absent/invalid). */
+function numericFlagArg(args: string[], flags: readonly string[]): number | undefined {
   for (let i = 0; i < args.length; i++) {
-    const raw = args[i] === "--ctx-size"
-      ? args[i + 1]
-      : args[i]?.startsWith("--ctx-size=")
-        ? args[i].slice("--ctx-size=".length)
-        : undefined;
+    const token = args[i];
+    if (token === undefined) continue;
+    let raw: string | undefined;
+    for (const flag of flags) {
+      if (token === flag) raw = args[i + 1];
+      else if (token.startsWith(`${flag}=`)) raw = token.slice(flag.length + 1);
+      if (raw !== undefined) break;
+    }
     if (raw === undefined) continue;
     const parsed = Number.parseInt(raw, 10);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
   }
   return undefined;
+}
+
+/**
+ * SA4E-454 dot 8.4.1 Muc 2 — the `--parallel` / `-np` slot count of a llama.cpp
+ * launch. The KV pool (`--ctx-size`) is SHARED by the slots: each slot serves
+ * `ctxSize / parallel`. Default 1 when absent or invalid.
+ */
+export function parseParallelArg(args?: string[]): number {
+  if (!Array.isArray(args)) return 1;
+  const n = numericFlagArg(args, ["--parallel", "-np"]);
+  return n && n > 0 ? n : 1;
+}
+
+/**
+ * SA4E-454 dot 8.4.1 Muc 2 — the per-slot SERVED window from the launch args:
+ * `--ctx-size` (or `-c`) divided by `--parallel` / `-np`.
+ *
+ * LIVE EVIDENCE (dogfood 2026-12-16 11:40): `args: ["--ctx-size", "65536",
+ * "--parallel", "2"]` served 32768/slot — reading 65536 pinned budget.nCtx at
+ * 65.536 while the real per-slot window was 32.768. Old contract kept:
+ * `["--ctx-size", "65536"]` (no parallel) ⇒ 65536 (HM7 test).
+ */
+export function servedCtxFromArgs(args?: string[]): number | undefined {
+  if (!Array.isArray(args)) return undefined;
+  const ctxSize = numericFlagArg(args, ["--ctx-size", "-c"]);
+  if (!ctxSize || ctxSize <= 0) return undefined;
+  return Math.floor(ctxSize / parseParallelArg(args));
 }
 
 /**
@@ -70,8 +100,8 @@ export function extractModelContextWindow(model?: LocalModelEntry): number | und
   if (typeof model.context_length === "number" && model.context_length > 0) return model.context_length;
   if (typeof model.max_model_len === "number" && model.max_model_len > 0) return model.max_model_len;
   // Last resort: the llama.cpp launch args — `--ctx-size` is the whole KV POOL
-  // (e.g. 65536 for 4 slots), NOT the per-slot served window.
-  return parseCtxSizeArg(model.status?.args);
+  // divided by `--parallel` (the per-slot served window, SA4E-454 dot 8.4.1).
+  return servedCtxFromArgs(model.status?.args);
 }
 
 function selectLocalContextWindow(

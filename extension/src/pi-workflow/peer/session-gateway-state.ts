@@ -50,15 +50,24 @@ export function getLearnedNCtx(providerId?: string, modelId?: string): number | 
  * context. SA4E-454 dot 8: a MISSING `onContextUsage` sink is filled in from
  * a later capture — provider/credentials stay first-winner, but the live
  * worker gauge must never be dropped (it was a dead no-op before).
+ *
+ * SA4E-454 dot 8.4.1 Muc 3 — `opts.force === true` (the COORDINATOR / non-worker
+ * host) ALWAYS overwrites provider/model/baseUrl/key/nCtx/bridge: the first-winner
+ * rule pinned `Bonsai-8B` forever after a model switch (dogfood 2026-12-16:
+ * 13/13 subagents still ran the OLD model). Worker hosts keep first-winner so
+ * they can NEVER overwrite the coordinator's credentials. The old
+ * `onContextUsage` survives only when the new capture lacks one.
  */
-export function setProviderContext(context: PeerProviderContext): void {
-  if (providerContext) {
+export function setProviderContext(context: PeerProviderContext, opts?: { force?: boolean }): void {
+  if (providerContext && opts?.force !== true) {
     if (!providerContext.onContextUsage && context.onContextUsage) {
       providerContext = { ...providerContext, onContextUsage: context.onContextUsage };
     }
     return;
   }
-  providerContext = context;
+  providerContext = providerContext && opts?.force === true
+    ? { ...context, onContextUsage: context.onContextUsage ?? providerContext.onContextUsage }
+    : context;
 }
 
 /** Accessor for the active provider context (used for concurrency limit resolution). */

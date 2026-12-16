@@ -87,7 +87,10 @@ export async function handleTurnError(
   await ctx.engineLifecycle?.endTurn(state.engineStep, 'FAILED', errMessage);
   if (isContextOverflowError(errMessage) && !args.isRetry) {
     await recoverFromContextOverflow(ctx, args, errMessage);
-    return ctx.retryTurn();
+    // SA4E-454 dot 8.4.1 Muc 5: PRESERVE the [AUTO-DELEGATION] summary — the
+    // retry must not collapse to the 45-char original request (and the gate
+    // is re-locked by buildTurnPlan since the summary travels with the retry).
+    return ctx.retryTurn(state.autoDelegation ? { autoDelegation: state.autoDelegation } : undefined);
   }
   if (isBudgetExceededError(err)) return emitBudgetError(ctx, args, turnStart, err);
   if (isSessionPromptError(err)) return emitSessionPromptError(ctx, args, turnStart, err);

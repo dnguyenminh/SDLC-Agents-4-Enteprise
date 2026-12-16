@@ -128,7 +128,12 @@ function liveContextSink(bus: PeerBus): PeerProviderContext['onContextUsage'] {
 
 /** Registers this tab's peer identity + session-creation inputs (I-1). */
 function ensurePeerIdentity(opts: SessionHostOptions, providerId: string): PeerBus {
-  const rt = ensurePeerRuntimeForTab(peerIdentityOf(opts, providerId), providerContextOf(opts, providerId));
+  // SA4E-454 dot 8.4.1 Muc 3: the COORDINATOR (non-worker) host re-captures the
+  // provider context on every host creation (force) — a worker host keeps the
+  // first-winner rule so it can never overwrite the coordinator's credentials.
+  const rt = ensurePeerRuntimeForTab(peerIdentityOf(opts, providerId), providerContextOf(opts, providerId), {
+    force: opts.isPeerWorker !== true,
+  });
   // SA4E-454 m3 Bug #5: wire the live-usage sink into the captured provider context.
   if (opts.onContextUsage) setSessionHostGatewayContext({ ...getSessionHostGatewayContext(), onContextUsage: liveContextSink(rt.bus) });
   return rt.bus;

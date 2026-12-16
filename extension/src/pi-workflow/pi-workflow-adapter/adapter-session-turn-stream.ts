@@ -45,7 +45,11 @@ async function buildTurnPlan(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: 
   // async path finalises the workers in a background task).
   noteCoordinatorLanguage(tabId, args.chatInput);
   const maxContinues = resolveMaxContinues();
-  const autoDelegation = await ctx.maybeAutoDelegate(tabId, args.chatInput, args.turnStreamId);
+  // SA4E-454 dot 8.4.1 Muc 5: an overflow retry PRESERVES the summary of the
+  // original turn (the tab is already in `autoDelegatedTabs` — a re-delegation
+  // would return undefined and drop the 7.759-char worker summary).
+  const autoDelegation = args.preservedAutoDelegation
+    ?? await ctx.maybeAutoDelegate(tabId, args.chatInput, args.turnStreamId);
   const effectivePrompt = autoDelegation ? `${args.chatInput}\n\n${autoDelegation}` : args.chatInput;
   return { effectivePrompt, maxContinues, autoDelegation };
 }
@@ -148,6 +152,7 @@ export async function runSessionTurn(ctx: SessionTurnCtx, args: SessionTurnArgs)
     // event it produces (the running turn owns the StreamHandler origin).
     ctx.streamHandler.setOriginTabId(tabId);
     const plan = await buildTurnPlan(ctx, args, tabId);
+    state.autoDelegation = plan.autoDelegation; // dot 8.4.1 Muc 5: the summary survives an overflow retry
     // SA4E-445 X7: after a blocking autoDelegation the coordinator is in its
     // SYNTHESIS phase — lock find/ls/read/grep/code_search at the SDK layer.
     if (plan.autoDelegation) host.setCoordinatorGate?.(true);

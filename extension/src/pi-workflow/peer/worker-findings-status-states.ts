@@ -24,7 +24,7 @@
  */
 import type { WorkerFindingIndexEntry } from '../session-host/worker-findings-types.js';
 import { readLocalBody } from '../session-host/fallback-coordinator-findings.js';
-import { isRefutedReport } from './finding-verify-verdict.js';
+import { analyzeVerdict, isRefutedReport } from './finding-verify-verdict.js';
 
 /** The machine-readable status of one review scope (6 states). */
 export type ScopeStatus =
@@ -99,6 +99,22 @@ export function declaredOf(rows: readonly WorkerFindingIndexEntry[]): number {
 }
 
 /**
+ * SA4E-454 dot 8.4.1 Muc 6 — TRUE when EVERY verifier body readable on disk
+ * carries NO surviving verdict card (`analyzeVerdict().surviving === 0`: no
+ * [CONFIRMED], no surviving [CORRECTED]). Such a verifier only PARROTED the
+ * Doer's `FINDING: …` lines (live dogfood 2026-12-16: `Bonsai-8B` re-printed
+ * the hallucinated `cast.ts`/`interactions` findings — `verifiedCount = 0`,
+ * 0 verdict cards — yet the scope was stamped `VERIFIED`). Entries WITHOUT a
+ * readable body (in-memory unit-test fixtures) do NOT count: the legacy rule
+ * stays for them.
+ */
+function verifiersSilentOnVerdicts(clean: readonly WorkerFindingIndexEntry[]): boolean {
+  const bodies = clean.map((e) => readLocalBody(e)).filter((b): b is string => !!b && b.trim().length > 0);
+  if (bodies.length === 0) return false;
+  return bodies.every((body) => analyzeVerdict(body).surviving === 0);
+}
+
+/**
  * The VERDICT of the verifier round (`JJ33`).
  *
  * The verdict lives in the verifier's OWN declared count — NOT in the fact
@@ -111,6 +127,11 @@ export function declaredOf(rows: readonly WorkerFindingIndexEntry[]): number {
  * SA4E-445 vá 4 (P0, mục 2b) — the BODY verdict wins over the declared count:
  * a verifier that says REFUTED but ends with `FINDINGS: 1` REFUTED the scope.
  *
+ * SA4E-454 dot 8.4.1 Muc 6 — a declared count is NOT a verdict either: when
+ * every readable verifier body has 0 surviving cards, the round confirmed
+ * NOTHING ⇒ no 'VERIFIED' (resolveScopeStatus falls through to QUOTE-MATCHED /
+ * UNVERIFIED).
+ *
  * @returns the verdict, or undefined when NO clean verifier exists.
  */
 export function verifierVerdict(
@@ -121,6 +142,11 @@ export function verifierVerdict(
   if (clean.some(refutedByBody)) return 'REFUTED';
   const verifierDeclared = declaredOf(clean);
   const earlierDeclared = declaredOf(family.filter((e) => !e.verifier));
+  // dot 8.4.1 Muc 6: a PARROT (declared ≥ 1, ZERO surviving verdict cards in
+  // every readable body) confirms NOTHING and refutes NOTHING — undefined lets
+  // resolveScopeStatus fall through to QUOTE-MATCHED / UNVERIFIED (it must not
+  // slip into the earlierDeclared → REFUTED branch below either).
+  if (verifierDeclared >= 1 && verifiersSilentOnVerdicts(clean)) return undefined;
   if (verifierDeclared >= 1) return 'VERIFIED';
   if (earlierDeclared >= 1) return 'REFUTED';
   return 'VERIFIED';

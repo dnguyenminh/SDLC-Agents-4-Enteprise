@@ -33,6 +33,10 @@
         // into the pre-tool answer (which pushed the tool block to the end).
         if (S.flushLiveBlocks) S.flushLiveBlocks(targetTabId);
         // Count the tool against the live turn so turn-meta can show "N tools".
+        // SA4E-454 dot 8.4.1 Muc 7: tab.toolCount is the SSOT — a background
+        // worker whose tab.live does not exist YET still counts (the rail used
+        // to show "· 0 tools" for all 8/8 workers until they became active).
+        tab.toolCount = (tab.toolCount || 0) + 1;
         if (tab.live) tab.live.toolCount = (tab.live.toolCount || 0) + 1;
         S.renderToolCall(msg.toolCall, false, msg.requiresApproval, targetTabId);
         break;
@@ -46,7 +50,8 @@
     if (tab.parentTabId) {
       if (msg.type === "chat:streamChunk" || msg.type === "chat:toolCall" || msg.type === "chat:toolCallUpdate") {
         tab.subagentStatus = "running";
-        tab.toolCount = tab.live ? (tab.live.toolCount || 0) : (tab.toolCount || 0);
+        // dot 8.4.1 Muc 7: never SHRINK the cumulative count to the per-turn live count.
+        tab.toolCount = Math.max(tab.toolCount || 0, tab.live ? (tab.live.toolCount || 0) : 0);
       }
       if (S.updateSubagentRailItem) S.updateSubagentRailItem(targetTabId);
     }

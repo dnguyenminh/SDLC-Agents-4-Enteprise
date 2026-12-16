@@ -79,8 +79,8 @@ function verifierTask(input: string): string {
   return (
     `VERIFY these findings against the REAL source — do not trust them blindly:\n\n${input}\n\n` +
     `READ ONLY the cited lines: for EACH finding call read_code_block on the cited file with a range of <=10 lines around the cited line. ` +
-    `ALWAYS pass the FULL workspace-relative path exactly as cited (e.g. "e2e/src/screenplay/interactions/WaitForText.ts") — ` +
-    `a bare filename is OUT OF SCOPE and will be blocked. ` +
+    `ALWAYS pass the EXACT full workspace-relative path verbatim as written in the findings above ` +
+    `(never strip directory prefixes to a bare filename, and never invent or copy any path not listed above). ` +
     `Do NOT read whole files, do NOT read any other file, do NOT use code_search unless the cited line moved. ` +
     `For EACH finding: return [CONFIRMED] (symptom really exists - quote the evidence line), ` +
     `[REFUTED] (wrong/stale/invented - say why) or [CORRECTED] (real but details wrong - give the right file:line). ` +

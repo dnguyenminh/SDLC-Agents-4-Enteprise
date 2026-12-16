@@ -19,11 +19,15 @@ import type { PiWorkflowAdapter } from "../../pi-workflow";
 import { createLlmProvider } from "../../mcp/providers";
 import { ProviderConfigService } from "../../services/ProviderConfigService";
 import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
-import { evictSessionHost } from "../../pi-workflow/session-host/registry";
+import { evictSessionHost, getSessionHost } from "../../pi-workflow/session-host/registry";
 import { getSetting } from "../../config/settings-migration";
 // SA4E-454 dot 8.3.2: mirror a workspace override so the switch actually sticks.
 import { writeLlmSetting } from "../../config/write-llm-setting";
 import { syncFlatFromProfile } from "../../panels/settings/settings-provider-sync";
+// SA4E-454 dot 8.4.1 Muc 3: stale gateway capture + window probe must not
+// survive a model/provider/profile switch (13/13 subagents stayed on the OLD model).
+import { resetSessionHostGatewayContext } from "../../pi-workflow/peer/session-gateway";
+import { probeStateOf, resetContextProbeState } from "../../pi-workflow/pi-adapter-context-probe";
 
 const ACTIVE_KEY = "sdlcAgents.llm.activeProfileId";
 
@@ -102,6 +106,24 @@ function evictIfChanged(currentProviderId: string, prevProfileId: string, deps: 
 }
 
 /**
+ * SA4E-454 dot 8.4.1 Muc 3 — push the new model into the OPEN tab's cached
+ * host (dot 8.3.1: a model-only pick keeps the host — no useless evict — but
+ * the cached host PINNED the old model). `getSessionHost` reads the cache
+ * WITHOUT creating one; no cached host (or an older host without setModelId)
+ * is a no-op.
+ */
+async function syncOpenTabModel(msg: ModelSwitchMsg, deps: ModelSwitchDeps): Promise<void> {
+  const tabId = deps.getEngine().getActiveTabId();
+  if (!tabId || tabId === "default") return;
+  try {
+    // best-effort: the model push must NEVER break the switch (unit-test mocks
+    // may narrow the registry module to evictSessionHost only).
+    const host = await getSessionHost(deps.workspaceRoot, tabId);
+    await host?.setModelId?.(msg.model);
+  } catch { /* best-effort — never break the switch */ }
+}
+
+/**
  * Apply one EXPLICIT model pick. Returns true when the provider/profile
  * changed (the caller refreshes status + evicts nothing here — see above).
  */
@@ -114,6 +136,13 @@ export async function applyExplicitModelSwitch(
     : await writeFlatPick(msg, currentProviderId, deps);
   invalidateProviderTurnConfigCache();
   evictIfChanged(currentProviderId, prevProfileId, deps);
+  // SA4E-454 dot 8.4.1 Muc 3: ALWAYS drop the stale first-winner capture +
+  // the window probe (the new model may have a different n_ctx), and move the
+  // open tab's cached host to the new model (no-op after a provider evict).
+  resetSessionHostGatewayContext();
+  const probe = probeStateOf(deps.getEngine());
+  if (probe) resetContextProbeState(probe);
+  await syncOpenTabModel(msg, deps);
   deps.refresh();
   return switched;
 }

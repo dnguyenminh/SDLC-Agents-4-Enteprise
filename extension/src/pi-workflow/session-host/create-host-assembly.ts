@@ -87,6 +87,22 @@ export function resolveModelMaxTokens(model: unknown, budget: ContextBudget): nu
   return Math.max(budget.reserveOutput, Math.floor(budget.nCtx * 0.25));
 }
 
+/**
+ * SA4E-454 dot 8.4.1 Muc 1 — the model handed to `createAgentSession`: a clone
+ * whose `contextWindow` is the RESOLVED budget window (never the stale registry
+ * value) + the resolved output ceiling. The registry fallback (16384) made
+ * pi-ai squeeze `max_tokens` to 1 on a 32K server (dogfood 2026-12-16); the
+ * original registry object is NEVER mutated.
+ */
+export function modelForSession(model: unknown, budget: ContextBudget): unknown {
+  if (!model || typeof model !== 'object' || !(budget.nCtx > 0)) return model;
+  return {
+    ...(model as Record<string, unknown>),
+    contextWindow: budget.nCtx,
+    maxTokens: resolveModelMaxTokens(model, budget),
+  };
+}
+
 /** The resource loader of ONE host (the context files the SDK sends). */
 export function buildLoader(input: HostAssemblyInput): unknown {
   const { parts, gate } = input;
@@ -126,7 +142,8 @@ export async function createAgentSession(
 ): Promise<unknown> {
   const { parts } = input;
   const { session } = await parts.piCoding.createAgentSession({
-    cwd: parts.opts.workspaceRoot, modelRuntime: parts.modelRuntime as never, model: parts.model as never,
+    cwd: parts.opts.workspaceRoot, modelRuntime: parts.modelRuntime as never,
+    model: modelForSession(parts.model, parts.governance.budget) as never,
     resourceLoader: resourceLoader as never, sessionManager: parts.governance.sessionManager as never,
     settingsManager: parts.governance.settingsManager as never, customTools: customTools as never,
     tools: allowlist as string[],

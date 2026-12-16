@@ -152,7 +152,7 @@ export function composeAgentsFiles<T extends { path: string; content: string }>(
   const withSkeleton = p.skeletonRuntime.injector.agentsFileOverride(p.sections, p.finalCompress)(coordinatorCapped);
   const final = applyEngineContextFilesOverride(p.engineFiles, p.finalCompress)(withSkeleton);
   const paths = new Set(base.agentsFiles.map((f) => f.path));
-  const ctx = { nCtx: p.budget.nCtx, workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens ?? 0 };
+  const ctx = { nCtx: p.budget.nCtx, workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens ?? 0, staticBudget: p.budget.staticBudget };
   const guarded = preflightProjectContext(final.agentsFiles, paths, ctx); // 85% n_ctx guard
   return guarded === final.agentsFiles ? final : { agentsFiles: guarded };
 }

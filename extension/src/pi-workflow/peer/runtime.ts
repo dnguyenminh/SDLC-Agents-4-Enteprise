@@ -177,13 +177,13 @@ export function onPeerReplyEnvelope(listener: (event: PeerReplyEnvelopeEvent) =>
   return () => bus.off('peer:reply-envelope', listener);
 }
 
-/** Registers a tab's identity + session-creation inputs (idempotent, I-1). */
+/** Registers a tab's identity + session-creation inputs (I-1); `force` (coordinator) overwrites the capture (dot 8.4.1). */
 export function ensurePeerRuntimeForTab(
   meta: PeerRegistryRegistration & { tabId: string },
-  providerContext?: PeerProviderContext
+  providerContext?: PeerProviderContext, captureOpts?: { force?: boolean },
 ): PeerRuntime {
   const rt = initPeerRuntime();
-  if (providerContext) setSessionHostGatewayContext(providerContext);
+  if (providerContext) setSessionHostGatewayContext(providerContext, captureOpts);
   rt.registry.register(meta.tabId, meta);
   return rt;
 }

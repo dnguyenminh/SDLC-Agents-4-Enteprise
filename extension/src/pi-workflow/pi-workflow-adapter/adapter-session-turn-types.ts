@@ -56,6 +56,14 @@ export interface SessionTurnCtx {
 export interface SessionTurnRetry {
   overrideModelId?: string;
   fallbackIndex?: number;
+  /**
+   * SA4E-454 dot 8.4.1 Muc 5: the `[AUTO-DELEGATION]` summary of the turn
+   * being retried (context-overflow self-heal) — the retry must NOT lose it
+   * (the tab is already in `autoDelegatedTabs`, so a re-delegation returns
+   * undefined and the 7.759-char worker summary collapsed to the 45-char
+   * original request, dogfood 2026-12-16 11:40 `01a27d26`).
+   */
+  autoDelegation?: string;
 }
 
 /** The arguments of ONE session turn. */
@@ -74,10 +82,16 @@ export interface SessionTurnArgs {
   overrideModelId?: string;
   /** SA4E-454 1D-2: next absolute index into the configured fallback model list. */
   fallbackIndex?: number;
+  /** SA4E-454 dot 8.4.1 Muc 5: the preserved `[AUTO-DELEGATION]` summary (overflow retry). */
+  preservedAutoDelegation?: string;
 }
 
-/** The mutable state of ONE session turn (the engine step handle). */
-export interface TurnState { engineStep?: TurnStepHandle }
+/** The mutable state of ONE session turn (engine step + the delegation summary, dot 8.4.1 Muc 5). */
+export interface TurnState {
+  engineStep?: TurnStepHandle;
+  /** SA4E-454 dot 8.4.1 Muc 5: the `[AUTO-DELEGATION]` summary of this turn (survives an overflow retry). */
+  autoDelegation?: string;
+}
 
 /** The DONE outcome of ONE turn (the report of the turn). */
 export type DoneOutcome = Extract<StreamLoopOutcome<SessionTurnResult>, { kind: 'done' }>;

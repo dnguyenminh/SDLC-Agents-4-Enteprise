@@ -116,6 +116,10 @@
     if (ratio >= 0.95 && S.lastThreshold !== "full") {
       toastText.textContent = "Context usage at " + pct + "% \u2014 consider starting a new tab";
       contextToast.classList.add("visible");
+    } else if (contextToast) {
+      // SA4E-454 dot 8.4.1 Muc 7: switching to a fresh 0% tab must HIDE the
+      // old tab's "Context usage at 97%" toast (it stayed visible forever).
+      contextToast.classList.remove("visible");
     }
 
     // Full warning in input area

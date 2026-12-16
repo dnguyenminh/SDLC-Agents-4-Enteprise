@@ -5,7 +5,7 @@ import {
 import { createToolFeedbackExtension } from './tool-feedback-extension.js';
 import { getAgentRuns } from '../peer/agent-runs.js';
 import { DEFAULT_TOOL_CALL_BUDGET, estimateStringTokens } from './dynamic-tool-budget.js';
-import { createSmallContextPayloadExtension, SMALL_PAYLOAD_CONTEXT_LIMIT } from './payload-max-tokens-floor.js';
+import { createSmallContextPayloadExtension } from './payload-max-tokens-floor.js';
 import { createCostLedgerExtension } from '../economizer/cost-ledger-extension.js';
 import { createLoopJudgeExtension } from '../economizer/loop-judge-extension.js';
 import { createManualExtension } from '../economizer/manual-extension.js';
@@ -32,7 +32,9 @@ function estimatedStaticTokensOf(p: HostResourceLoaderParams, preamble?: string)
 }
 
 function payloadExtensions(p: HostResourceLoaderParams): unknown[] {
-  if (p.budget.nCtx > SMALL_PAYLOAD_CONTEXT_LIMIT) return [];
+  // SA4E-454 dot 8.4.1 Muc 1: registered at EVERY window — the floor guard is
+  // a no-op unless max_tokens was squeezed < 1024 (the >32K cliff hid the
+  // squeeze on hosts whose registry window disagreed with the real n_ctx).
   return [createSmallContextPayloadExtension({
     contextWindow: p.budget.nCtx,
     modelMaxTokens: p.modelMaxTokens ?? Math.max(p.budget.reserveOutput, Math.floor(p.budget.nCtx * 0.25)),
