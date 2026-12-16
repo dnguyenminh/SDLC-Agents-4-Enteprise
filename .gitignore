@@ -80,6 +80,9 @@ secrets/*
 /backend/.env.production
 !/backend/.env.production.example
 
+# UAT env template is tracked; the generated/real backend/.env.uat stays ignored
+!/backend/.env.uat.example
+
 # MCP request scratch file (SA4E-241 HTTP JSON-RPC body-from-file)
 documents/**/.mcp-req.json
 

@@ -1,0 +1,695 @@
+# command: docker cp <new UAT dump> sa4e-postgres:/tmp/uat-list.dump && docker exec sa4e-postgres pg_restore --list /tmp/uat-list.dump
+# started: 2026-12-16T15:26:22.8797732+07:00
+
+;
+; Archive created at 2026-12-16 08:19:48 UTC
+;     dbname: sa4e_db_uat
+;     TOC Entries: 672
+;     Compression: gzip
+;     Dump Version: 1.15-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 16.13 (Debian 16.13-1.pgdg12+1)
+;     Dumped by pg_dump version: 16.13 (Debian 16.13-1.pgdg12+1)
+;
+;
+; Selected TOC Entries:
+;
+2; 3079 8946152 EXTENSION - vector 
+4892; 0 0 COMMENT - EXTENSION vector 
+412; 1255 8946480 FUNCTION public fn_16k_aevent_run_seq() sa4e_user
+456; 1255 8946481 FUNCTION public fn_16k_staged_patch_immutable() sa4e_user
+450; 1255 8946482 FUNCTION public ke_tsvector_update() sa4e_user
+478; 1255 8946483 FUNCTION public symbols_tsv_update() sa4e_user
+216; 1259 8946484 TABLE public _migrations sa4e_user
+217; 1259 8946488 SEQUENCE public _migrations_id_seq sa4e_user
+4893; 0 0 SEQUENCE OWNED BY public _migrations_id_seq sa4e_user
+218; 1259 8946489 TABLE public access_groups sa4e_user
+219; 1259 8946495 TABLE public agent_event sa4e_user
+220; 1259 8946501 SEQUENCE public agent_event_id_seq sa4e_user
+221; 1259 8946502 TABLE public agent_plan sa4e_user
+222; 1259 8946510 TABLE public agent_run sa4e_user
+223; 1259 8946517 TABLE public agent_scope_config sa4e_user
+224; 1259 8946524 SEQUENCE public agent_scope_config_id_seq sa4e_user
+4894; 0 0 SEQUENCE OWNED BY public agent_scope_config_id_seq sa4e_user
+225; 1259 8946525 TABLE public agent_state_transition sa4e_user
+226; 1259 8946531 TABLE public agent_step sa4e_user
+227; 1259 8946541 TABLE public agent_tool_execution sa4e_user
+228; 1259 8946546 TABLE public agent_workspace sa4e_user
+229; 1259 8946552 TABLE public agents sa4e_user
+230; 1259 8946561 TABLE public approval_request sa4e_user
+231; 1259 8946568 TABLE public artifacts sa4e_user
+232; 1259 8946573 TABLE public attachments sa4e_user
+233; 1259 8946580 SEQUENCE public attachments_id_seq sa4e_user
+4895; 0 0 SEQUENCE OWNED BY public attachments_id_seq sa4e_user
+234; 1259 8946581 TABLE public audit_log sa4e_user
+235; 1259 8946589 TABLE public body_embeddings sa4e_user
+236; 1259 8946598 SEQUENCE public body_embeddings_id_seq sa4e_user
+4896; 0 0 SEQUENCE OWNED BY public body_embeddings_id_seq sa4e_user
+237; 1259 8946599 TABLE public change_set sa4e_user
+238; 1259 8946607 TABLE public chat_session sa4e_user
+239; 1259 8946613 TABLE public checkpoints sa4e_user
+240; 1259 8946622 TABLE public citations sa4e_user
+241; 1259 8946628 SEQUENCE public citations_id_seq sa4e_user
+4897; 0 0 SEQUENCE OWNED BY public citations_id_seq sa4e_user
+242; 1259 8946629 TABLE public code_chunk sa4e_user
+243; 1259 8946638 TABLE public code_chunk_fts sa4e_user
+244; 1259 8946643 TABLE public code_embedding sa4e_user
+245; 1259 8946648 TABLE public code_imports sa4e_user
+246; 1259 8946656 SEQUENCE public code_imports_id_seq sa4e_user
+4898; 0 0 SEQUENCE OWNED BY public code_imports_id_seq sa4e_user
+247; 1259 8946657 TABLE public code_index_snapshot sa4e_user
+248; 1259 8946664 TABLE public code_module sa4e_user
+249; 1259 8946669 TABLE public code_symbol sa4e_user
+250; 1259 8946679 TABLE public complexity sa4e_user
+251; 1259 8946693 SEQUENCE public complexity_id_seq sa4e_user
+4899; 0 0 SEQUENCE OWNED BY public complexity_id_seq sa4e_user
+252; 1259 8946694 TABLE public config_changes sa4e_user
+253; 1259 8946700 SEQUENCE public config_changes_id_seq sa4e_user
+4900; 0 0 SEQUENCE OWNED BY public config_changes_id_seq sa4e_user
+254; 1259 8946701 TABLE public config_entries sa4e_user
+255; 1259 8946711 TABLE public consolidation_log sa4e_user
+256; 1259 8946717 SEQUENCE public consolidation_log_id_seq sa4e_user
+4901; 0 0 SEQUENCE OWNED BY public consolidation_log_id_seq sa4e_user
+257; 1259 8946718 TABLE public conversation_turns sa4e_user
+258; 1259 8946725 SEQUENCE public conversation_turns_id_seq sa4e_user
+4902; 0 0 SEQUENCE OWNED BY public conversation_turns_id_seq sa4e_user
+259; 1259 8946726 TABLE public decay_config sa4e_user
+260; 1259 8946732 TABLE public decisions sa4e_user
+261; 1259 8946738 TABLE public dependency_resolution_snapshot sa4e_user
+262; 1259 8946743 TABLE public embedding_set sa4e_user
+263; 1259 8946749 TABLE public embeddings sa4e_user
+264; 1259 8946756 SEQUENCE public embeddings_id_seq sa4e_user
+4903; 0 0 SEQUENCE OWNED BY public embeddings_id_seq sa4e_user
+265; 1259 8946757 TABLE public entity_index sa4e_user
+266; 1259 8946762 SEQUENCE public entity_index_id_seq sa4e_user
+4904; 0 0 SEQUENCE OWNED BY public entity_index_id_seq sa4e_user
+267; 1259 8946763 TABLE public entra_sso_config sa4e_user
+268; 1259 8946769 TABLE public entry_outcomes sa4e_user
+269; 1259 8946775 SEQUENCE public entry_outcomes_id_seq sa4e_user
+4905; 0 0 SEQUENCE OWNED BY public entry_outcomes_id_seq sa4e_user
+270; 1259 8946776 TABLE public entry_points sa4e_user
+271; 1259 8946784 SEQUENCE public entry_points_id_seq sa4e_user
+4906; 0 0 SEQUENCE OWNED BY public entry_points_id_seq sa4e_user
+272; 1259 8946785 TABLE public entry_tags sa4e_user
+273; 1259 8946788 SEQUENCE public knowledge_events_id_seq sa4e_user
+274; 1259 8946789 TABLE public events sa4e_user
+275; 1259 8946795 TABLE public execution_run sa4e_user
+276; 1259 8946800 TABLE public feedback sa4e_user
+277; 1259 8946806 SEQUENCE public feedback_id_seq sa4e_user
+4907; 0 0 SEQUENCE OWNED BY public feedback_id_seq sa4e_user
+278; 1259 8946807 TABLE public file_checksums sa4e_user
+279; 1259 8946813 TABLE public file_content sa4e_user
+280; 1259 8946819 TABLE public file_index sa4e_user
+281; 1259 8946826 TABLE public files sa4e_user
+282; 1259 8946838 SEQUENCE public files_id_seq sa4e_user
+4908; 0 0 SEQUENCE OWNED BY public files_id_seq sa4e_user
+283; 1259 8946839 TABLE public gateguard_audit sa4e_user
+284; 1259 8946846 SEQUENCE public gateguard_audit_id_seq sa4e_user
+4909; 0 0 SEQUENCE OWNED BY public gateguard_audit_id_seq sa4e_user
+285; 1259 8946847 TABLE public gateguard_denylist sa4e_user
+286; 1259 8946854 TABLE public git_commit sa4e_user
+287; 1259 8946859 TABLE public git_commit_parent sa4e_user
+288; 1259 8946865 TABLE public git_commits sa4e_user
+289; 1259 8946873 TABLE public git_index_meta sa4e_user
+290; 1259 8946878 TABLE public git_ref sa4e_user
+291; 1259 8946885 TABLE public graph_edges sa4e_user
+292; 1259 8946892 SEQUENCE public graph_edges_id_seq sa4e_user
+4910; 0 0 SEQUENCE OWNED BY public graph_edges_id_seq sa4e_user
+293; 1259 8946893 TABLE public graph_meta sa4e_user
+294; 1259 8946898 TABLE public graph_nodes sa4e_user
+295; 1259 8946912 TABLE public group_permissions sa4e_user
+296; 1259 8946918 SEQUENCE public group_permissions_id_seq sa4e_user
+4911; 0 0 SEQUENCE OWNED BY public group_permissions_id_seq sa4e_user
+297; 1259 8946919 TABLE public index_file_status sa4e_user
+298; 1259 8946929 TABLE public index_operations sa4e_user
+299; 1259 8946941 TABLE public kb_promotion_queue sa4e_user
+300; 1259 8946949 TABLE public kb_shared_grants sa4e_user
+301; 1259 8946955 TABLE public knowledge_entries sa4e_user
+302; 1259 8946973 SEQUENCE public knowledge_entries_id_seq sa4e_user
+4912; 0 0 SEQUENCE OWNED BY public knowledge_entries_id_seq sa4e_user
+303; 1259 8946974 TABLE public knowledge_graph_edges sa4e_user
+304; 1259 8946981 SEQUENCE public knowledge_graph_edges_id_seq sa4e_user
+4913; 0 0 SEQUENCE OWNED BY public knowledge_graph_edges_id_seq sa4e_user
+305; 1259 8946982 TABLE public knowledge_vectors sa4e_user
+306; 1259 8946990 SEQUENCE public knowledge_vectors_id_seq sa4e_user
+4914; 0 0 SEQUENCE OWNED BY public knowledge_vectors_id_seq sa4e_user
+307; 1259 8946991 TABLE public mcp_servers sa4e_user
+308; 1259 8946997 TABLE public mcp_tools sa4e_user
+309; 1259 8947002 SEQUENCE public mcp_tools_id_seq sa4e_user
+4915; 0 0 SEQUENCE OWNED BY public mcp_tools_id_seq sa4e_user
+310; 1259 8947003 TABLE public memory_audit sa4e_user
+311; 1259 8947009 SEQUENCE public memory_audit_id_seq sa4e_user
+4916; 0 0 SEQUENCE OWNED BY public memory_audit_id_seq sa4e_user
+312; 1259 8947010 TABLE public memory_sessions sa4e_user
+313; 1259 8947018 SEQUENCE public memory_sessions_id_seq sa4e_user
+4917; 0 0 SEQUENCE OWNED BY public memory_sessions_id_seq sa4e_user
+314; 1259 8947019 TABLE public messages sa4e_user
+315; 1259 8947024 TABLE public modules sa4e_user
+316; 1259 8947032 SEQUENCE public modules_id_seq sa4e_user
+4918; 0 0 SEQUENCE OWNED BY public modules_id_seq sa4e_user
+317; 1259 8947033 TABLE public pega_category_counters sa4e_user
+318; 1259 8947042 TABLE public pega_reference_resolution sa4e_user
+319; 1259 8947050 SEQUENCE public pega_reference_resolution_id_seq sa4e_user
+4919; 0 0 SEQUENCE OWNED BY public pega_reference_resolution_id_seq sa4e_user
+320; 1259 8947051 TABLE public pending_tasks sa4e_user
+321; 1259 8947062 SEQUENCE public pending_tasks_id_seq sa4e_user
+4920; 0 0 SEQUENCE OWNED BY public pending_tasks_id_seq sa4e_user
+322; 1259 8947063 TABLE public popular_queries sa4e_user
+323; 1259 8947071 TABLE public project_registry sa4e_user
+324; 1259 8947080 TABLE public promotion_cooldowns sa4e_user
+325; 1259 8947086 TABLE public quality_scores sa4e_user
+326; 1259 8947094 TABLE public query_logs sa4e_user
+327; 1259 8947101 SEQUENCE public query_logs_id_seq sa4e_user
+4921; 0 0 SEQUENCE OWNED BY public query_logs_id_seq sa4e_user
+328; 1259 8947102 TABLE public refresh_tokens sa4e_user
+329; 1259 8947107 TABLE public relationship_evidence sa4e_user
+330; 1259 8947112 TABLE public relationships sa4e_user
+331; 1259 8947118 SEQUENCE public relationships_id_seq sa4e_user
+4922; 0 0 SEQUENCE OWNED BY public relationships_id_seq sa4e_user
+332; 1259 8947119 TABLE public reminders sa4e_user
+333; 1259 8947127 SEQUENCE public reminders_id_seq sa4e_user
+4923; 0 0 SEQUENCE OWNED BY public reminders_id_seq sa4e_user
+334; 1259 8947128 TABLE public repository sa4e_user
+335; 1259 8947134 TABLE public repository_ref_index_state sa4e_user
+336; 1259 8947141 TABLE public retrieval_evidence sa4e_user
+337; 1259 8947148 TABLE public search_log sa4e_user
+338; 1259 8947155 SEQUENCE public search_log_id_seq sa4e_user
+4924; 0 0 SEQUENCE OWNED BY public search_log_id_seq sa4e_user
+339; 1259 8947156 TABLE public sessions sa4e_user
+340; 1259 8947166 TABLE public source_file_revision sa4e_user
+341; 1259 8947174 TABLE public sso_providers sa4e_user
+342; 1259 8947190 TABLE public staged_patch sa4e_user
+343; 1259 8947195 TABLE public symbol_occurrence sa4e_user
+344; 1259 8947204 TABLE public symbol_occurrence_resolution sa4e_user
+345; 1259 8947211 TABLE public symbol_relationship sa4e_user
+346; 1259 8947218 TABLE public symbols sa4e_user
+347; 1259 8947229 SEQUENCE public symbols_id_seq sa4e_user
+4925; 0 0 SEQUENCE OWNED BY public symbols_id_seq sa4e_user
+348; 1259 8947230 TABLE public tags sa4e_user
+349; 1259 8947236 SEQUENCE public tags_id_seq sa4e_user
+4926; 0 0 SEQUENCE OWNED BY public tags_id_seq sa4e_user
+350; 1259 8947237 TABLE public templates sa4e_user
+351; 1259 8947244 SEQUENCE public templates_id_seq sa4e_user
+4927; 0 0 SEQUENCE OWNED BY public templates_id_seq sa4e_user
+352; 1259 8947245 TABLE public threads sa4e_user
+353; 1259 8947252 TABLE public tool_executions sa4e_user
+354; 1259 8947257 TABLE public tool_usage sa4e_user
+355; 1259 8947263 TABLE public users sa4e_user
+3892; 2604 8947272 DEFAULT public _migrations id sa4e_user
+3898; 2604 8947273 DEFAULT public agent_scope_config id sa4e_user
+3910; 2604 8947274 DEFAULT public attachments id sa4e_user
+3916; 2604 8947275 DEFAULT public body_embeddings id sa4e_user
+3928; 2604 8947276 DEFAULT public citations id sa4e_user
+3930; 2604 8947277 DEFAULT public code_imports id sa4e_user
+3935; 2604 8947278 DEFAULT public complexity id sa4e_user
+3945; 2604 8947279 DEFAULT public config_changes id sa4e_user
+3952; 2604 8947280 DEFAULT public consolidation_log id sa4e_user
+3954; 2604 8947281 DEFAULT public conversation_turns id sa4e_user
+3959; 2604 8947282 DEFAULT public embeddings id sa4e_user
+3962; 2604 8947283 DEFAULT public entity_index id sa4e_user
+3964; 2604 8947284 DEFAULT public entry_outcomes id sa4e_user
+3966; 2604 8947285 DEFAULT public entry_points id sa4e_user
+3971; 2604 8947286 DEFAULT public feedback id sa4e_user
+3977; 2604 8947287 DEFAULT public files id sa4e_user
+3985; 2604 8947288 DEFAULT public gateguard_audit id sa4e_user
+3993; 2604 8947289 DEFAULT public graph_edges id sa4e_user
+4005; 2604 8947290 DEFAULT public group_permissions id sa4e_user
+4021; 2604 8947291 DEFAULT public knowledge_entries id sa4e_user
+4035; 2604 8947292 DEFAULT public knowledge_graph_edges id sa4e_user
+4038; 2604 8947293 DEFAULT public knowledge_vectors id sa4e_user
+4043; 2604 8947294 DEFAULT public mcp_tools id sa4e_user
+4044; 2604 8947295 DEFAULT public memory_audit id sa4e_user
+4046; 2604 8947296 DEFAULT public memory_sessions id sa4e_user
+4050; 2604 8947297 DEFAULT public modules id sa4e_user
+4058; 2604 8947298 DEFAULT public pega_reference_resolution id sa4e_user
+4061; 2604 8947299 DEFAULT public pending_tasks id sa4e_user
+4079; 2604 8947300 DEFAULT public query_logs id sa4e_user
+4082; 2604 8947301 DEFAULT public relationships id sa4e_user
+4084; 2604 8947302 DEFAULT public reminders id sa4e_user
+4091; 2604 8947303 DEFAULT public search_log id sa4e_user
+4111; 2604 8947304 DEFAULT public symbols id sa4e_user
+4118; 2604 8947305 DEFAULT public tags id sa4e_user
+4120; 2604 8947306 DEFAULT public templates id sa4e_user
+4746; 0 8946484 TABLE DATA public _migrations sa4e_user
+4748; 0 8946489 TABLE DATA public access_groups sa4e_user
+4749; 0 8946495 TABLE DATA public agent_event sa4e_user
+4751; 0 8946502 TABLE DATA public agent_plan sa4e_user
+4752; 0 8946510 TABLE DATA public agent_run sa4e_user
+4753; 0 8946517 TABLE DATA public agent_scope_config sa4e_user
+4755; 0 8946525 TABLE DATA public agent_state_transition sa4e_user
+4756; 0 8946531 TABLE DATA public agent_step sa4e_user
+4757; 0 8946541 TABLE DATA public agent_tool_execution sa4e_user
+4758; 0 8946546 TABLE DATA public agent_workspace sa4e_user
+4759; 0 8946552 TABLE DATA public agents sa4e_user
+4760; 0 8946561 TABLE DATA public approval_request sa4e_user
+4761; 0 8946568 TABLE DATA public artifacts sa4e_user
+4762; 0 8946573 TABLE DATA public attachments sa4e_user
+4764; 0 8946581 TABLE DATA public audit_log sa4e_user
+4765; 0 8946589 TABLE DATA public body_embeddings sa4e_user
+4767; 0 8946599 TABLE DATA public change_set sa4e_user
+4768; 0 8946607 TABLE DATA public chat_session sa4e_user
+4769; 0 8946613 TABLE DATA public checkpoints sa4e_user
+4770; 0 8946622 TABLE DATA public citations sa4e_user
+4772; 0 8946629 TABLE DATA public code_chunk sa4e_user
+4773; 0 8946638 TABLE DATA public code_chunk_fts sa4e_user
+4774; 0 8946643 TABLE DATA public code_embedding sa4e_user
+4775; 0 8946648 TABLE DATA public code_imports sa4e_user
+4777; 0 8946657 TABLE DATA public code_index_snapshot sa4e_user
+4778; 0 8946664 TABLE DATA public code_module sa4e_user
+4779; 0 8946669 TABLE DATA public code_symbol sa4e_user
+4780; 0 8946679 TABLE DATA public complexity sa4e_user
+4782; 0 8946694 TABLE DATA public config_changes sa4e_user
+4784; 0 8946701 TABLE DATA public config_entries sa4e_user
+4785; 0 8946711 TABLE DATA public consolidation_log sa4e_user
+4787; 0 8946718 TABLE DATA public conversation_turns sa4e_user
+4789; 0 8946726 TABLE DATA public decay_config sa4e_user
+4790; 0 8946732 TABLE DATA public decisions sa4e_user
+4791; 0 8946738 TABLE DATA public dependency_resolution_snapshot sa4e_user
+4792; 0 8946743 TABLE DATA public embedding_set sa4e_user
+4793; 0 8946749 TABLE DATA public embeddings sa4e_user
+4795; 0 8946757 TABLE DATA public entity_index sa4e_user
+4797; 0 8946763 TABLE DATA public entra_sso_config sa4e_user
+4798; 0 8946769 TABLE DATA public entry_outcomes sa4e_user
+4800; 0 8946776 TABLE DATA public entry_points sa4e_user
+4802; 0 8946785 TABLE DATA public entry_tags sa4e_user
+4804; 0 8946789 TABLE DATA public events sa4e_user
+4805; 0 8946795 TABLE DATA public execution_run sa4e_user
+4806; 0 8946800 TABLE DATA public feedback sa4e_user
+4808; 0 8946807 TABLE DATA public file_checksums sa4e_user
+4809; 0 8946813 TABLE DATA public file_content sa4e_user
+4810; 0 8946819 TABLE DATA public file_index sa4e_user
+4811; 0 8946826 TABLE DATA public files sa4e_user
+4813; 0 8946839 TABLE DATA public gateguard_audit sa4e_user
+4815; 0 8946847 TABLE DATA public gateguard_denylist sa4e_user
+4816; 0 8946854 TABLE DATA public git_commit sa4e_user
+4817; 0 8946859 TABLE DATA public git_commit_parent sa4e_user
+4818; 0 8946865 TABLE DATA public git_commits sa4e_user
+4819; 0 8946873 TABLE DATA public git_index_meta sa4e_user
+4820; 0 8946878 TABLE DATA public git_ref sa4e_user
+4821; 0 8946885 TABLE DATA public graph_edges sa4e_user
+4823; 0 8946893 TABLE DATA public graph_meta sa4e_user
+4824; 0 8946898 TABLE DATA public graph_nodes sa4e_user
+4825; 0 8946912 TABLE DATA public group_permissions sa4e_user
+4827; 0 8946919 TABLE DATA public index_file_status sa4e_user
+4828; 0 8946929 TABLE DATA public index_operations sa4e_user
+4829; 0 8946941 TABLE DATA public kb_promotion_queue sa4e_user
+4830; 0 8946949 TABLE DATA public kb_shared_grants sa4e_user
+4831; 0 8946955 TABLE DATA public knowledge_entries sa4e_user
+4833; 0 8946974 TABLE DATA public knowledge_graph_edges sa4e_user
+4835; 0 8946982 TABLE DATA public knowledge_vectors sa4e_user
+4837; 0 8946991 TABLE DATA public mcp_servers sa4e_user
+4838; 0 8946997 TABLE DATA public mcp_tools sa4e_user
+4840; 0 8947003 TABLE DATA public memory_audit sa4e_user
+4842; 0 8947010 TABLE DATA public memory_sessions sa4e_user
+4844; 0 8947019 TABLE DATA public messages sa4e_user
+4845; 0 8947024 TABLE DATA public modules sa4e_user
+4847; 0 8947033 TABLE DATA public pega_category_counters sa4e_user
+4848; 0 8947042 TABLE DATA public pega_reference_resolution sa4e_user
+4850; 0 8947051 TABLE DATA public pending_tasks sa4e_user
+4852; 0 8947063 TABLE DATA public popular_queries sa4e_user
+4853; 0 8947071 TABLE DATA public project_registry sa4e_user
+4854; 0 8947080 TABLE DATA public promotion_cooldowns sa4e_user
+4855; 0 8947086 TABLE DATA public quality_scores sa4e_user
+4856; 0 8947094 TABLE DATA public query_logs sa4e_user
+4858; 0 8947102 TABLE DATA public refresh_tokens sa4e_user
+4859; 0 8947107 TABLE DATA public relationship_evidence sa4e_user
+4860; 0 8947112 TABLE DATA public relationships sa4e_user
+4862; 0 8947119 TABLE DATA public reminders sa4e_user
+4864; 0 8947128 TABLE DATA public repository sa4e_user
+4865; 0 8947134 TABLE DATA public repository_ref_index_state sa4e_user
+4866; 0 8947141 TABLE DATA public retrieval_evidence sa4e_user
+4867; 0 8947148 TABLE DATA public search_log sa4e_user
+4869; 0 8947156 TABLE DATA public sessions sa4e_user
+4870; 0 8947166 TABLE DATA public source_file_revision sa4e_user
+4871; 0 8947174 TABLE DATA public sso_providers sa4e_user
+4872; 0 8947190 TABLE DATA public staged_patch sa4e_user
+4873; 0 8947195 TABLE DATA public symbol_occurrence sa4e_user
+4874; 0 8947204 TABLE DATA public symbol_occurrence_resolution sa4e_user
+4875; 0 8947211 TABLE DATA public symbol_relationship sa4e_user
+4876; 0 8947218 TABLE DATA public symbols sa4e_user
+4878; 0 8947230 TABLE DATA public tags sa4e_user
+4880; 0 8947237 TABLE DATA public templates sa4e_user
+4882; 0 8947245 TABLE DATA public threads sa4e_user
+4883; 0 8947252 TABLE DATA public tool_executions sa4e_user
+4884; 0 8947257 TABLE DATA public tool_usage sa4e_user
+4885; 0 8947263 TABLE DATA public users sa4e_user
+4928; 0 0 SEQUENCE SET public _migrations_id_seq sa4e_user
+4929; 0 0 SEQUENCE SET public agent_event_id_seq sa4e_user
+4930; 0 0 SEQUENCE SET public agent_scope_config_id_seq sa4e_user
+4931; 0 0 SEQUENCE SET public attachments_id_seq sa4e_user
+4932; 0 0 SEQUENCE SET public body_embeddings_id_seq sa4e_user
+4933; 0 0 SEQUENCE SET public citations_id_seq sa4e_user
+4934; 0 0 SEQUENCE SET public code_imports_id_seq sa4e_user
+4935; 0 0 SEQUENCE SET public complexity_id_seq sa4e_user
+4936; 0 0 SEQUENCE SET public config_changes_id_seq sa4e_user
+4937; 0 0 SEQUENCE SET public consolidation_log_id_seq sa4e_user
+4938; 0 0 SEQUENCE SET public conversation_turns_id_seq sa4e_user
+4939; 0 0 SEQUENCE SET public embeddings_id_seq sa4e_user
+4940; 0 0 SEQUENCE SET public entity_index_id_seq sa4e_user
+4941; 0 0 SEQUENCE SET public entry_outcomes_id_seq sa4e_user
+4942; 0 0 SEQUENCE SET public entry_points_id_seq sa4e_user
+4943; 0 0 SEQUENCE SET public feedback_id_seq sa4e_user
+4944; 0 0 SEQUENCE SET public files_id_seq sa4e_user
+4945; 0 0 SEQUENCE SET public gateguard_audit_id_seq sa4e_user
+4946; 0 0 SEQUENCE SET public graph_edges_id_seq sa4e_user
+4947; 0 0 SEQUENCE SET public group_permissions_id_seq sa4e_user
+4948; 0 0 SEQUENCE SET public knowledge_entries_id_seq sa4e_user
+4949; 0 0 SEQUENCE SET public knowledge_events_id_seq sa4e_user
+4950; 0 0 SEQUENCE SET public knowledge_graph_edges_id_seq sa4e_user
+4951; 0 0 SEQUENCE SET public knowledge_vectors_id_seq sa4e_user
+4952; 0 0 SEQUENCE SET public mcp_tools_id_seq sa4e_user
+4953; 0 0 SEQUENCE SET public memory_audit_id_seq sa4e_user
+4954; 0 0 SEQUENCE SET public memory_sessions_id_seq sa4e_user
+4955; 0 0 SEQUENCE SET public modules_id_seq sa4e_user
+4956; 0 0 SEQUENCE SET public pega_reference_resolution_id_seq sa4e_user
+4957; 0 0 SEQUENCE SET public pending_tasks_id_seq sa4e_user
+4958; 0 0 SEQUENCE SET public query_logs_id_seq sa4e_user
+4959; 0 0 SEQUENCE SET public relationships_id_seq sa4e_user
+4960; 0 0 SEQUENCE SET public reminders_id_seq sa4e_user
+4961; 0 0 SEQUENCE SET public search_log_id_seq sa4e_user
+4962; 0 0 SEQUENCE SET public symbols_id_seq sa4e_user
+4963; 0 0 SEQUENCE SET public tags_id_seq sa4e_user
+4964; 0 0 SEQUENCE SET public templates_id_seq sa4e_user
+4168; 2606 8993397 CONSTRAINT public _migrations _migrations_name_key sa4e_user
+4170; 2606 8993404 CONSTRAINT public _migrations _migrations_pkey sa4e_user
+4172; 2606 8993457 CONSTRAINT public access_groups access_groups_pkey sa4e_user
+4174; 2606 8993077 CONSTRAINT public agent_event agent_event_pkey sa4e_user
+4178; 2606 8993228 CONSTRAINT public agent_plan agent_plan_pkey sa4e_user
+4180; 2606 8993183 CONSTRAINT public agent_run agent_run_pkey sa4e_user
+4182; 2606 8993448 CONSTRAINT public agent_scope_config agent_scope_config_pkey sa4e_user
+4184; 2606 8993178 CONSTRAINT public agent_state_transition agent_state_transition_pkey sa4e_user
+4186; 2606 8993147 CONSTRAINT public agent_step agent_step_pkey sa4e_user
+4188; 2606 8993131 CONSTRAINT public agent_tool_execution agent_tool_execution_pkey sa4e_user
+4190; 2606 8993692 CONSTRAINT public agent_workspace agent_workspace_agent_run_id_path_key sa4e_user
+4192; 2606 8993694 CONSTRAINT public agent_workspace agent_workspace_pkey sa4e_user
+4194; 2606 8993616 CONSTRAINT public agents agents_pkey sa4e_user
+4196; 2606 8993246 CONSTRAINT public approval_request approval_request_pkey sa4e_user
+4198; 2606 8993610 CONSTRAINT public artifacts artifacts_pkey sa4e_user
+4201; 2606 8993503 CONSTRAINT public attachments attachments_pkey sa4e_user
+4203; 2606 8993097 CONSTRAINT public audit_log audit_log_pkey sa4e_user
+4207; 2606 8986777 CONSTRAINT public body_embeddings body_embeddings_pkey sa4e_user
+4211; 2606 8993266 CONSTRAINT public change_set change_set_pkey sa4e_user
+4213; 2606 8993248 CONSTRAINT public chat_session chat_session_pkey sa4e_user
+4215; 2606 8992901 CONSTRAINT public checkpoints checkpoints_pkey sa4e_user
+4217; 2606 8993511 CONSTRAINT public citations citations_pkey sa4e_user
+4226; 2606 8978270 CONSTRAINT public code_chunk_fts code_chunk_fts_pkey sa4e_user
+4220; 2606 8978256 CONSTRAINT public code_chunk code_chunk_id_snapshot_id_key sa4e_user
+4222; 2606 8978263 CONSTRAINT public code_chunk code_chunk_pkey sa4e_user
+4224; 2606 8978272 CONSTRAINT public code_chunk code_chunk_snapshot_id_sfr_id_chunk_index_key sa4e_user
+4229; 2606 8993802 CONSTRAINT public code_embedding code_embedding_pkey sa4e_user
+4231; 2606 8993639 CONSTRAINT public code_imports code_imports_pkey sa4e_user
+4233; 2606 8993157 CONSTRAINT public code_index_snapshot code_index_snapshot_id_repository_id_commit_id_key sa4e_user
+4235; 2606 8993159 CONSTRAINT public code_index_snapshot code_index_snapshot_pkey sa4e_user
+4237; 2606 8993729 CONSTRAINT public code_index_snapshot code_index_snapshot_repository_id_commit_id_config_fingerpr_key sa4e_user
+4239; 2606 8993080 CONSTRAINT public code_module code_module_id_snapshot_id_key sa4e_user
+4241; 2606 8993166 CONSTRAINT public code_module code_module_pkey sa4e_user
+4243; 2606 8993168 CONSTRAINT public code_module code_module_snapshot_id_name_key sa4e_user
+4245; 2606 8978226 CONSTRAINT public code_symbol code_symbol_id_snapshot_id_key sa4e_user
+4247; 2606 8978233 CONSTRAINT public code_symbol code_symbol_pkey sa4e_user
+4251; 2606 8993486 CONSTRAINT public complexity complexity_pkey sa4e_user
+4253; 2606 8993328 CONSTRAINT public config_changes config_changes_pkey sa4e_user
+4256; 2606 8993664 CONSTRAINT public config_entries config_entries_section_key_key sa4e_user
+4259; 2606 8993268 CONSTRAINT public consolidation_log consolidation_log_pkey sa4e_user
+4262; 2606 8993513 CONSTRAINT public conversation_turns conversation_turns_pkey sa4e_user
+4268; 2606 8993466 CONSTRAINT public decay_config decay_config_pkey sa4e_user
+4270; 2606 8993409 CONSTRAINT public decisions decisions_pkey sa4e_user
+4275; 2606 8993117 CONSTRAINT public dependency_resolution_snapshot dependency_resolution_snapsho_snapshot_id_module_id_dep_nam_key sa4e_user
+4277; 2606 8993119 CONSTRAINT public dependency_resolution_snapshot dependency_resolution_snapshot_id_snapshot_id_key sa4e_user
+4279; 2606 8993121 CONSTRAINT public dependency_resolution_snapshot dependency_resolution_snapshot_pkey sa4e_user
+4281; 2606 8993294 CONSTRAINT public embedding_set embedding_set_code_index_snapshot_id_model_key_model_versio_key sa4e_user
+4283; 2606 8993299 CONSTRAINT public embedding_set embedding_set_pkey sa4e_user
+4285; 2606 8993526 CONSTRAINT public embeddings embeddings_pkey sa4e_user
+4287; 2606 8993528 CONSTRAINT public entity_index entity_index_pkey sa4e_user
+4289; 2606 8993650 CONSTRAINT public entra_sso_config entra_sso_config_pkey sa4e_user
+4293; 2606 8993536 CONSTRAINT public entry_outcomes entry_outcomes_pkey sa4e_user
+4296; 2606 8993494 CONSTRAINT public entry_points entry_points_pkey sa4e_user
+4298; 2606 8993534 CONSTRAINT public entry_tags entry_tags_pkey sa4e_user
+4300; 2606 8993051 CONSTRAINT public events events_pkey sa4e_user
+4304; 2606 8993136 CONSTRAINT public execution_run execution_run_pkey sa4e_user
+4306; 2606 8993542 CONSTRAINT public feedback feedback_pkey sa4e_user
+4308; 2606 8992953 CONSTRAINT public file_checksums file_checksums_pkey sa4e_user
+4312; 2606 8993701 CONSTRAINT public file_content file_content_pkey sa4e_user
+4315; 2606 8993550 CONSTRAINT public file_index file_index_pkey sa4e_user
+4318; 2606 8992457 CONSTRAINT public files files_pkey sa4e_user
+4320; 2606 8992483 CONSTRAINT public files files_project_id_path_key sa4e_user
+4326; 2606 8993624 CONSTRAINT public gateguard_audit gateguard_audit_pkey sa4e_user
+4330; 2606 8993626 CONSTRAINT public gateguard_denylist gateguard_denylist_pkey sa4e_user
+4336; 2606 8993365 CONSTRAINT public git_commit_parent git_commit_parent_pkey sa4e_user
+4332; 2606 8993307 CONSTRAINT public git_commit git_commit_pkey sa4e_user
+4334; 2606 8993335 CONSTRAINT public git_commit git_commit_repository_id_commit_sha_key sa4e_user
+4338; 2606 8993292 CONSTRAINT public git_commits git_commits_pkey sa4e_user
+4340; 2606 8993474 CONSTRAINT public git_index_meta git_index_meta_pkey sa4e_user
+4342; 2606 8993381 CONSTRAINT public git_ref git_ref_pkey sa4e_user
+4344; 2606 8992919 CONSTRAINT public graph_edges graph_edges_pkey sa4e_user
+4350; 2606 8993476 CONSTRAINT public graph_meta graph_meta_pkey sa4e_user
+4352; 2606 8992400 CONSTRAINT public graph_nodes graph_nodes_pkey sa4e_user
+4360; 2606 8993383 CONSTRAINT public group_permissions group_permissions_pkey sa4e_user
+4367; 2606 8992941 CONSTRAINT public index_file_status index_file_status_pkey sa4e_user
+4369; 2606 8992943 CONSTRAINT public index_file_status index_file_status_user_id_project_id_relative_path_key sa4e_user
+4374; 2606 8993641 CONSTRAINT public index_operations index_operations_pkey sa4e_user
+4378; 2606 8993501 CONSTRAINT public kb_promotion_queue kb_promotion_queue_pkey sa4e_user
+4380; 2606 8993552 CONSTRAINT public kb_shared_grants kb_shared_grants_pkey sa4e_user
+4405; 2606 8978218 CONSTRAINT public knowledge_entries knowledge_entries_pkey sa4e_user
+4410; 2606 8993565 CONSTRAINT public knowledge_graph_edges knowledge_graph_edges_pkey sa4e_user
+4413; 2606 8993567 CONSTRAINT public knowledge_vectors knowledge_vectors_pkey sa4e_user
+4418; 2606 8993455 CONSTRAINT public mcp_servers mcp_servers_pkey sa4e_user
+4421; 2606 8993028 CONSTRAINT public mcp_tools mcp_tools_pkey sa4e_user
+4427; 2606 8992932 CONSTRAINT public memory_audit memory_audit_pkey sa4e_user
+4431; 2606 8993070 CONSTRAINT public memory_sessions memory_sessions_pkey sa4e_user
+4434; 2606 8993046 CONSTRAINT public messages messages_pkey sa4e_user
+4437; 2606 8993305 CONSTRAINT public modules modules_pkey sa4e_user
+4440; 2606 8993652 CONSTRAINT public pega_category_counters pega_category_counters_pkey sa4e_user
+4442; 2606 8993655 CONSTRAINT public pega_category_counters pega_category_counters_rule_type_key sa4e_user
+4447; 2606 8992951 CONSTRAINT public pega_reference_resolution pega_reference_resolution_pkey sa4e_user
+4451; 2606 8985446 CONSTRAINT public pending_tasks pending_tasks_pkey sa4e_user
+4453; 2606 8993575 CONSTRAINT public popular_queries popular_queries_pkey sa4e_user
+4456; 2606 8993350 CONSTRAINT public project_registry project_registry_pkey sa4e_user
+4459; 2606 8993577 CONSTRAINT public quality_scores quality_scores_pkey sa4e_user
+4461; 2606 8993484 CONSTRAINT public query_logs query_logs_pkey sa4e_user
+4465; 2606 8992962 CONSTRAINT public refresh_tokens refresh_tokens_pkey sa4e_user
+4467; 2606 8978216 CONSTRAINT public relationship_evidence relationship_evidence_id_snapshot_id_key sa4e_user
+4469; 2606 8978224 CONSTRAINT public relationship_evidence relationship_evidence_pkey sa4e_user
+4472; 2606 8992911 CONSTRAINT public relationships relationships_pkey sa4e_user
+4474; 2606 8993585 CONSTRAINT public reminders reminders_pkey sa4e_user
+4476; 2606 8993395 CONSTRAINT public repository repository_pkey sa4e_user
+4478; 2606 8993438 CONSTRAINT public repository repository_project_id_display_name_key sa4e_user
+4480; 2606 8993389 CONSTRAINT public repository_ref_index_state repository_ref_index_state_pkey sa4e_user
+4482; 2606 8993126 CONSTRAINT public retrieval_evidence retrieval_evidence_pkey sa4e_user
+4486; 2606 8993592 CONSTRAINT public search_log search_log_pkey sa4e_user
+4490; 2606 8993060 CONSTRAINT public sessions sessions_pkey sa4e_user
+4493; 2606 8992322 CONSTRAINT public source_file_revision source_file_revision_commit_id_relative_path_key sa4e_user
+4495; 2606 8992369 CONSTRAINT public source_file_revision source_file_revision_pkey sa4e_user
+4497; 2606 8993317 CONSTRAINT public sso_providers sso_providers_pkey sa4e_user
+4500; 2606 8993111 CONSTRAINT public staged_patch staged_patch_pkey sa4e_user
+4502; 2606 8978231 CONSTRAINT public symbol_occurrence symbol_occurrence_id_snapshot_id_key sa4e_user
+4504; 2606 8978244 CONSTRAINT public symbol_occurrence symbol_occurrence_pkey sa4e_user
+4506; 2606 8993677 CONSTRAINT public symbol_occurrence_resolution symbol_occurrence_resolution_id_snapshot_id_key sa4e_user
+4508; 2606 8993682 CONSTRAINT public symbol_occurrence_resolution symbol_occurrence_resolution_pkey sa4e_user
+4510; 2606 8986555 CONSTRAINT public symbol_relationship symbol_relationship_id_snapshot_id_key sa4e_user
+4512; 2606 8992619 CONSTRAINT public symbol_relationship symbol_relationship_pkey sa4e_user
+4522; 2606 8992383 CONSTRAINT public symbols symbols_pkey sa4e_user
+4524; 2606 8993594 CONSTRAINT public tags tags_pkey sa4e_user
+4526; 2606 8993602 CONSTRAINT public templates templates_pkey sa4e_user
+4529; 2606 8993142 CONSTRAINT public threads threads_pkey sa4e_user
+4532; 2606 8993608 CONSTRAINT public tool_executions tool_executions_pkey sa4e_user
+4534; 2606 8993344 CONSTRAINT public tool_usage tool_usage_pkey sa4e_user
+4537; 2606 8993371 CONSTRAINT public users users_pkey sa4e_user
+4175; 1259 8993079 INDEX public idx_16k_aevent_run sa4e_user
+4248; 1259 8978260 INDEX public idx_16k_csym_snap_kind sa4e_user
+4249; 1259 8978261 INDEX public idx_16k_csym_snapshot sa4e_user
+4491; 1259 8991865 INDEX public idx_16k_sfr_repo sa4e_user
+4199; 1259 8993614 INDEX public idx_artifacts_thread sa4e_user
+4204; 1259 8993098 INDEX public idx_audit_timestamp sa4e_user
+4205; 1259 8993099 INDEX public idx_audit_user sa4e_user
+4208; 1259 8986778 INDEX public idx_body_embeddings_upsert sa4e_user
+4209; 1259 8986779 INDEX public idx_body_symbol sa4e_user
+4309; 1259 8992957 INDEX public idx_checksums_tenant sa4e_user
+4310; 1259 8992958 INDEX public idx_checksums_tenant_file sa4e_user
+4218; 1259 8993514 INDEX public idx_citations_entry sa4e_user
+4260; 1259 8993279 INDEX public idx_cl_entry sa4e_user
+4227; 1259 8978278 INDEX public idx_code_chunk_fts_tsv sa4e_user
+4254; 1259 8993336 INDEX public idx_config_changes_time sa4e_user
+4263; 1259 8993515 INDEX public idx_ct_created sa4e_user
+4264; 1259 8993516 INDEX public idx_ct_role sa4e_user
+4265; 1259 8993517 INDEX public idx_ct_session sa4e_user
+4266; 1259 8993518 INDEX public idx_ct_summarized sa4e_user
+4271; 1259 8993415 INDEX public idx_decisions_evaluated_at sa4e_user
+4272; 1259 8993426 INDEX public idx_decisions_rule_set_id sa4e_user
+4273; 1259 8993439 INDEX public idx_decisions_user_id sa4e_user
+4290; 1259 8993653 INDEX public idx_entra_config_tenant_client sa4e_user
+4291; 1259 8993656 INDEX public idx_entra_config_updated_at sa4e_user
+4294; 1259 8993540 INDEX public idx_entry_outcomes_entry_id sa4e_user
+4301; 1259 8993052 INDEX public idx_events_thread sa4e_user
+4313; 1259 8993702 INDEX public idx_file_content_hash sa4e_user
+4316; 1259 8993553 INDEX public idx_file_index_hash sa4e_user
+4321; 1259 8992905 INDEX public idx_files_path sa4e_user
+4322; 1259 8992906 INDEX public idx_files_project sa4e_user
+4323; 1259 8992907 INDEX public idx_files_project_path sa4e_user
+4324; 1259 8992908 INDEX public idx_files_relpath sa4e_user
+4327; 1259 8993627 INDEX public idx_gateguard_audit_project sa4e_user
+4328; 1259 8993628 INDEX public idx_gateguard_audit_time sa4e_user
+4345; 1259 8992921 INDEX public idx_graph_edges_source sa4e_user
+4346; 1259 8992922 INDEX public idx_graph_edges_source_target sa4e_user
+4347; 1259 8992923 INDEX public idx_graph_edges_target sa4e_user
+4353; 1259 8992401 INDEX public idx_graph_nodes_cluster sa4e_user
+4354; 1259 8992402 INDEX public idx_graph_nodes_level sa4e_user
+4355; 1259 8992403 INDEX public idx_graph_nodes_project sa4e_user
+4356; 1259 8992404 INDEX public idx_graph_nodes_x sa4e_user
+4357; 1259 8992405 INDEX public idx_graph_nodes_y sa4e_user
+4358; 1259 8992406 INDEX public idx_graph_nodes_z sa4e_user
+4361; 1259 8993387 INDEX public idx_group_permissions_uniq sa4e_user
+4362; 1259 8992933 INDEX public idx_ifs_checksum sa4e_user
+4363; 1259 8992934 INDEX public idx_ifs_project_status sa4e_user
+4364; 1259 8992935 INDEX public idx_ifs_updated_at sa4e_user
+4365; 1259 8992936 INDEX public idx_ifs_user_project sa4e_user
+4381; 1259 8978192 INDEX public idx_ke_access sa4e_user
+4382; 1259 8978193 INDEX public idx_ke_agent_name sa4e_user
+4383; 1259 8978194 INDEX public idx_ke_archived sa4e_user
+4384; 1259 8978195 INDEX public idx_ke_confidence sa4e_user
+4385; 1259 8978196 INDEX public idx_ke_created sa4e_user
+4386; 1259 8978197 INDEX public idx_ke_enrichment_pending sa4e_user
+4387; 1259 8978198 INDEX public idx_ke_expires sa4e_user
+4388; 1259 8978199 INDEX public idx_ke_expires_at sa4e_user
+4389; 1259 8978200 INDEX public idx_ke_needs_verification sa4e_user
+4390; 1259 8978201 INDEX public idx_ke_pinned sa4e_user
+4391; 1259 8978202 INDEX public idx_ke_project_id sa4e_user
+4392; 1259 8978203 INDEX public idx_ke_quality sa4e_user
+4393; 1259 8978204 INDEX public idx_ke_scope sa4e_user
+4394; 1259 8978205 INDEX public idx_ke_scope_project sa4e_user
+4395; 1259 8978206 INDEX public idx_ke_scope_user sa4e_user
+4396; 1259 8978207 INDEX public idx_ke_source sa4e_user
+4397; 1259 8978208 INDEX public idx_ke_source_project_unique sa4e_user
+4398; 1259 8978209 INDEX public idx_ke_tier sa4e_user
+4399; 1259 8978210 INDEX public idx_ke_tier_archived sa4e_user
+4400; 1259 8978211 INDEX public idx_ke_tsvector sa4e_user
+4401; 1259 8978212 INDEX public idx_ke_type sa4e_user
+4402; 1259 8978213 INDEX public idx_ke_updated_at sa4e_user
+4403; 1259 8978214 INDEX public idx_ke_user_id sa4e_user
+4406; 1259 8993560 INDEX public idx_kge_relation sa4e_user
+4407; 1259 8993561 INDEX public idx_kge_source sa4e_user
+4408; 1259 8993562 INDEX public idx_kge_target sa4e_user
+4302; 1259 8993053 INDEX public idx_knowledge_events_id sa4e_user
+4375; 1259 8993495 INDEX public idx_kpq_entry sa4e_user
+4376; 1259 8993496 INDEX public idx_kpq_status sa4e_user
+4411; 1259 8993563 INDEX public idx_kv_entry sa4e_user
+4422; 1259 8992920 INDEX public idx_ma_created sa4e_user
+4423; 1259 8992925 INDEX public idx_ma_entry sa4e_user
+4424; 1259 8992926 INDEX public idx_ma_operation sa4e_user
+4425; 1259 8992927 INDEX public idx_ma_session sa4e_user
+4414; 1259 8993447 INDEX public idx_mcp_servers_disabled sa4e_user
+4415; 1259 8993449 INDEX public idx_mcp_servers_name_project sa4e_user
+4416; 1259 8993450 INDEX public idx_mcp_servers_project_id sa4e_user
+4419; 1259 8993010 INDEX public idx_mcp_tools_server sa4e_user
+4432; 1259 8993041 INDEX public idx_messages_thread sa4e_user
+4435; 1259 8993300 INDEX public idx_modules_project_name sa4e_user
+4428; 1259 8993066 INDEX public idx_ms_session sa4e_user
+4429; 1259 8993067 INDEX public idx_ms_status sa4e_user
+4370; 1259 8993635 INDEX public idx_operations_active_tenant sa4e_user
+4371; 1259 8993636 INDEX public idx_operations_status_updated sa4e_user
+4372; 1259 8993637 INDEX public idx_operations_tenant sa4e_user
+4438; 1259 8993648 INDEX public idx_pega_category_counters_rule_type sa4e_user
+4443; 1259 8992944 INDEX public idx_pega_ref_project_status sa4e_user
+4444; 1259 8992945 INDEX public idx_pega_ref_source sa4e_user
+4445; 1259 8992946 INDEX public idx_pega_ref_target sa4e_user
+4448; 1259 8985443 INDEX public idx_pending_tasks_priority sa4e_user
+4449; 1259 8985444 INDEX public idx_pending_tasks_project_status sa4e_user
+4454; 1259 8993345 INDEX public idx_project_registry_seen sa4e_user
+4457; 1259 8993464 INDEX public idx_promo_cooldown_entry sa4e_user
+4462; 1259 8992959 INDEX public idx_refresh_tokens_family sa4e_user
+4463; 1259 8992960 INDEX public idx_refresh_tokens_session sa4e_user
+4470; 1259 8992909 INDEX public idx_rel_source_kind sa4e_user
+4483; 1259 8993586 INDEX public idx_search_log_created sa4e_user
+4484; 1259 8993587 INDEX public idx_search_log_failed sa4e_user
+4487; 1259 8993054 INDEX public idx_sessions_token sa4e_user
+4488; 1259 8993055 INDEX public idx_sessions_user sa4e_user
+4513; 1259 8992355 INDEX public idx_sym_exported sa4e_user
+4514; 1259 8992356 INDEX public idx_sym_file_kind sa4e_user
+4515; 1259 8992357 INDEX public idx_sym_parent sa4e_user
+4516; 1259 8992363 INDEX public idx_symbols_file sa4e_user
+4517; 1259 8992364 INDEX public idx_symbols_kind sa4e_user
+4518; 1259 8992365 INDEX public idx_symbols_name sa4e_user
+4519; 1259 8992366 INDEX public idx_symbols_project sa4e_user
+4520; 1259 8992367 INDEX public idx_symbols_search_tsv sa4e_user
+4527; 1259 8993140 INDEX public idx_threads_workspace sa4e_user
+4530; 1259 8993603 INDEX public idx_tool_exec_thread sa4e_user
+4176; 1259 8993081 INDEX public uq_16k_aevent_run_seq sa4e_user
+4257; 1259 8993670 INDEX public uq_config_entries_section_key sa4e_user
+4498; 1259 8993318 INDEX public uq_sso_providers_type sa4e_user
+4535; 1259 8993366 INDEX public uq_users_external_identity sa4e_user
+4348; 1259 8992924 INDEX public ux_graph_edges_source_target sa4e_user
+4599; 2620 8993087 TRIGGER public agent_event trg_16k_aevent_run_seq sa4e_user
+4601; 2620 8993112 TRIGGER public staged_patch trg_16k_staged_patch_immutable sa4e_user
+4600; 2620 8978219 TRIGGER public knowledge_entries trg_ke_tsvector sa4e_user
+4602; 2620 8992389 TRIGGER public symbols trg_symbols_tsv sa4e_user
+4538; 2606 8993184 FK CONSTRAINT public agent_event agent_event_agent_run_id_fkey sa4e_user
+4539; 2606 8993222 FK CONSTRAINT public agent_plan agent_plan_agent_run_id_fkey sa4e_user
+4540; 2606 8993252 FK CONSTRAINT public agent_run agent_run_chat_session_id_fkey sa4e_user
+4541; 2606 8993214 FK CONSTRAINT public agent_state_transition agent_state_transition_agent_run_id_fkey sa4e_user
+4542; 2606 8993204 FK CONSTRAINT public agent_step agent_step_agent_run_id_fkey sa4e_user
+4543; 2606 8993229 FK CONSTRAINT public agent_step agent_step_plan_id_fkey sa4e_user
+4544; 2606 8993194 FK CONSTRAINT public agent_tool_execution agent_tool_execution_agent_run_id_fkey sa4e_user
+4545; 2606 8993148 FK CONSTRAINT public agent_tool_execution agent_tool_execution_step_id_fkey sa4e_user
+4546; 2606 8993683 FK CONSTRAINT public agent_workspace agent_workspace_agent_run_id_fkey sa4e_user
+4547; 2606 8993240 FK CONSTRAINT public approval_request approval_request_agent_run_id_fkey sa4e_user
+4548; 2606 8993280 FK CONSTRAINT public approval_request approval_request_proposed_changeset_id_fkey sa4e_user
+4549; 2606 8992384 FK CONSTRAINT public body_embeddings body_embeddings_symbol_id_fkey sa4e_user
+4550; 2606 8993260 FK CONSTRAINT public change_set change_set_agent_run_id_fkey sa4e_user
+4551; 2606 8993329 FK CONSTRAINT public change_set change_set_base_commit_id_fkey sa4e_user
+4552; 2606 8993322 FK CONSTRAINT public chat_session chat_session_commit_id_fkey sa4e_user
+4553; 2606 8993750 FK CONSTRAINT public chat_session chat_session_pinned_code_index_snapshot_id_repository_id_c_fkey sa4e_user
+4554; 2606 8993416 FK CONSTRAINT public chat_session chat_session_repository_id_fkey sa4e_user
+4558; 2606 8986701 FK CONSTRAINT public code_chunk_fts code_chunk_fts_chunk_id_fkey sa4e_user
+4555; 2606 8992393 FK CONSTRAINT public code_chunk code_chunk_sfr_id_fkey sa4e_user
+4556; 2606 8993703 FK CONSTRAINT public code_chunk code_chunk_snapshot_id_fkey sa4e_user
+4557; 2606 8978282 FK CONSTRAINT public code_chunk code_chunk_symbol_id_snapshot_id_fkey sa4e_user
+4559; 2606 8993803 FK CONSTRAINT public code_embedding code_embedding_chunk_id_fkey sa4e_user
+4560; 2606 8993816 FK CONSTRAINT public code_embedding code_embedding_embedding_set_id_fkey sa4e_user
+4561; 2606 8993730 FK CONSTRAINT public code_index_snapshot code_index_snapshot_commit_id_fkey sa4e_user
+4562; 2606 8993735 FK CONSTRAINT public code_index_snapshot code_index_snapshot_repository_id_fkey sa4e_user
+4563; 2606 8993713 FK CONSTRAINT public code_module code_module_snapshot_id_fkey sa4e_user
+4564; 2606 8993082 FK CONSTRAINT public code_symbol code_symbol_module_id_snapshot_id_fkey sa4e_user
+4565; 2606 8978264 FK CONSTRAINT public code_symbol code_symbol_parent_id_snapshot_id_fkey sa4e_user
+4566; 2606 8992370 FK CONSTRAINT public code_symbol code_symbol_sfr_id_fkey sa4e_user
+4567; 2606 8993209 FK CONSTRAINT public code_symbol code_symbol_snapshot_id_fkey sa4e_user
+4568; 2606 8993169 FK CONSTRAINT public dependency_resolution_snapshot dependency_resolution_snapshot_module_id_snapshot_id_fkey sa4e_user
+4569; 2606 8993410 FK CONSTRAINT public dependency_resolution_snapshot dependency_resolution_snapshot_repository_id_fkey sa4e_user
+4570; 2606 8993718 FK CONSTRAINT public dependency_resolution_snapshot dependency_resolution_snapshot_snapshot_id_fkey sa4e_user
+4571; 2606 8993740 FK CONSTRAINT public embedding_set embedding_set_code_index_snapshot_id_fkey sa4e_user
+4572; 2606 8993199 FK CONSTRAINT public execution_run execution_run_agent_run_id_fkey sa4e_user
+4573; 2606 8993274 FK CONSTRAINT public execution_run execution_run_change_set_id_fkey sa4e_user
+4574; 2606 8993695 FK CONSTRAINT public file_content file_content_sfr_id_fkey sa4e_user
+4576; 2606 8993351 FK CONSTRAINT public git_commit_parent git_commit_parent_commit_id_fkey sa4e_user
+4577; 2606 8993359 FK CONSTRAINT public git_commit_parent git_commit_parent_parent_commit_id_fkey sa4e_user
+4575; 2606 8993421 FK CONSTRAINT public git_commit git_commit_repository_id_fkey sa4e_user
+4578; 2606 8993427 FK CONSTRAINT public git_ref git_ref_repository_id_fkey sa4e_user
+4579; 2606 8993372 FK CONSTRAINT public git_ref git_ref_target_commit_id_fkey sa4e_user
+4580; 2606 8993061 FK CONSTRAINT public refresh_tokens refresh_tokens_session_id_fkey sa4e_user
+4581; 2606 8978238 FK CONSTRAINT public relationship_evidence relationship_evidence_occurrence_id_snapshot_id_fkey sa4e_user
+4582; 2606 8992358 FK CONSTRAINT public relationship_evidence relationship_evidence_relationship_id_snapshot_id_fkey sa4e_user
+4583; 2606 8993745 FK CONSTRAINT public repository_ref_index_state repository_ref_index_state_active_code_index_snapshot_id_fkey sa4e_user
+4584; 2606 8993432 FK CONSTRAINT public repository_ref_index_state repository_ref_index_state_repository_id_fkey sa4e_user
+4585; 2606 8993189 FK CONSTRAINT public retrieval_evidence retrieval_evidence_agent_run_id_fkey sa4e_user
+4586; 2606 8993723 FK CONSTRAINT public retrieval_evidence retrieval_evidence_snapshot_id_fkey sa4e_user
+4587; 2606 8993311 FK CONSTRAINT public source_file_revision source_file_revision_commit_id_fkey sa4e_user
+4588; 2606 8993398 FK CONSTRAINT public source_file_revision source_file_revision_repository_id_fkey sa4e_user
+4589; 2606 8993269 FK CONSTRAINT public staged_patch staged_patch_change_set_id_fkey sa4e_user
+4593; 2606 8993671 FK CONSTRAINT public symbol_occurrence_resolution symbol_occurrence_resolution_occurrence_id_snapshot_id_fkey sa4e_user
+4594; 2606 8993665 FK CONSTRAINT public symbol_occurrence_resolution symbol_occurrence_resolution_resolved_symbol_id_snapshot_i_fkey sa4e_user
+4590; 2606 8992375 FK CONSTRAINT public symbol_occurrence symbol_occurrence_sfr_id_fkey sa4e_user
+4591; 2606 8993160 FK CONSTRAINT public symbol_occurrence symbol_occurrence_snapshot_id_fkey sa4e_user
+4592; 2606 8978273 FK CONSTRAINT public symbol_occurrence symbol_occurrence_symbol_id_snapshot_id_fkey sa4e_user
+4595; 2606 8979775 FK CONSTRAINT public symbol_relationship symbol_relationship_from_symbol_id_snapshot_id_fkey sa4e_user
+4596; 2606 8993708 FK CONSTRAINT public symbol_relationship symbol_relationship_snapshot_id_fkey sa4e_user
+4597; 2606 8985643 FK CONSTRAINT public symbol_relationship symbol_relationship_to_symbol_id_snapshot_id_fkey sa4e_user
+4598; 2606 8992471 FK CONSTRAINT public symbols symbols_file_id_fkey sa4e_user
+--- header ---
+; ; Archive created at 2026-12-16 08:19:48 UTC ;     dbname: sa4e_db_uat ;     TOC Entries: 672 ;     Compression: gzip ;     Dump Version: 1.15-0 ;     Format: CUSTOM ;     Integer: 4 bytes ;     Offset: 8 bytes ;     Dumped from database version: 16.13 (Debian 16.13-1.pgdg12+1) ;     Dumped by pg_dump version: 16.13 (Debian 16.13-1.pgdg12+1) ;
+--- vector extension entry ---
+2; 3079 8946152 EXTENSION - vector 
+--- numbered TOC entry count ---
+668
+
+# exit code: 0
+# finished: 2026-12-16T15:28:26.2705690+07:00
