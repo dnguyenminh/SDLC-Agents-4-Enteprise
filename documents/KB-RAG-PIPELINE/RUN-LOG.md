@@ -148,3 +148,14 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 **Phân công:** `SA4E-467` **sở hữu** 244 task `VECTOR_EMBEDDING`; `SA4E-468` **không** drain lại ⇒ chống trùng.
 
 **Bước hiện tại:** SM giao **sa-agent** viết `documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md` (TDD delta) — chốt chiến lược schema, cơ chế bytea→vector, xử lý vector legacy thiếu provenance, dead-letter/dedupe/backoff/metric, cờ `include_worker_findings` + **xác định cơ chế session isolation thật**, benchmark ≥10k, và ma trận quyền sở hữu file giữa 2 ticket. **DEV chưa code cho tới khi TDD chốt.** Cả 2 ticket đã chuyển **In Progress** trên Jira.
+
+### Vệ sinh hậu quả sự cố (2026-12-16 ~10:50) — đã đóng
+
+| Hạng mục | Kết quả |
+|---|---|
+| **Backup prod** | `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,08 GB) ⇒ **đã validate** bằng `pg_restore --list` (copy tạm vào container `sa4e-postgres`, đọc TOC, xoá file tạm): **672 TOC entries**, custom format, dump từ PG **16.13**, có `TABLE DATA` cho `knowledge_entries` · `knowledge_vectors` · `pending_tasks` ⇒ **backup khôi phục được**. `pg_restore` không có sẵn trên host ⇒ validate bằng binary trong container. |
+| **Orphan `wt-sa4e475-parent`** (479 MB) | **ĐÃ XOÁ** — xác minh trước khi xoá: **0 reparse point** bên trong (quét `-Attributes ReparsePoint`) + **không có** trong `git worktree list` ⇒ xoá đệ quy không thể đi theo junction. Gỡ junction trước đó (2:47) là đủ để đường này an toàn. |
+| **Orphan `old-hm6`** (36 MB) | **ĐÃ XOÁ** — cùng phép kiểm tra (0 reparse point, không registered). |
+| **Worktree của phiên khác** | **KHÔNG đụng**: `SA4E-406`, `SA4E-411`, `SA4E-439`, `SA4E-443`, `SA4E-449` (orca workspaces) + 1 worktree trong `~/.local/share/kilo/worktree-pool/` + `wt-head` (12/10, không rõ sở hữu) — **giữ nguyên**. |
+| **Port 48721** | **KHÔNG kill** (là `DEFAULT_BACKEND_URL` của extension — xem mục rủi ro còn lại ở trên). |
+| **`backend/.code-intel/index.db`** | **Không tồn tại** và `backend/package.json` không có script `index` ⇒ engine active (PostgreSQL) là nguồn sự thật ⇒ **không cần rebuild**. |
