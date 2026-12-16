@@ -13,6 +13,16 @@
 | Platform | Windows 11 · Node 24.23.0 · npm 11.12.0 (restore used npm 10.9.4) · PowerShell 7 |
 | Scope of change | 18 pathspecs — 12 × `backend/src/**` (incl. 2 new test files), 1 × `documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md`, 5 × `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/**` |
 
+> ### 📌 UPDATE — re-verify after the F-1/F-2 fix (commit `12b704bc`)
+>
+> Sections **1 … 10** below are the **original verdict on `1ec86d35`** and are **left untouched**.
+> A **separate, additive** re-verification of the follow-up fix **`12b704bc`** (which closes findings
+> **F-1** and **F-2**) is in **§11**. Short version: **F-1 ✅ CLOSED** (all 4 branches now reject the
+> junction escape, 0 rows written), **F-2 ✅ CLOSED** (T1–T10 run on Windows, 0 skip), **AC-5 → PASS**,
+> but a **new Major (F-9)** was confirmed dynamically: **4 other consumers of the same lexical
+> containment primitive still escape** — one of them is a **WRITE** path (`stream_write_file`).
+> → §11.11 recommends a dedicated ticket **SA4E-477**.
+
 ---
 
 ## 1. Verdict
@@ -572,3 +582,308 @@ npm run test:unit       -> 1 failed | 559 passed (560 files) / 1 failed | 4479 p
 ---
 
 *End of report — SA4E-475 independent QA verification, 2026-12-16.*
+
+---
+
+## 11. Re-verify sau fix F-1/F-2 (commit `12b704bc`)
+
+> This section is **additive**. Sections 1–10 (the verdict on `1ec86d35`) are unchanged.
+> Everything below was **re-measured independently** — the implementer's report was not trusted;
+> every number comes from a command executed by the QA reviewer.
+
+### 11.0 Meta and verdict
+
+| Field | Value |
+|---|---|
+| Ticket | SA4E-475 (same ticket — F-1/F-2 follow-up) |
+| Commit under review | `12b704bc41dfcfbaaa1efc631a49b77cd0b02096` — "fix(kb): reject symlink/junction escape in mem_ingest_file path boundary (SA4E-475)" (nguyenminh, 2026-12-16 03:58:13 +0700) |
+| Parent | `a1815582f888a20c331e2b873140b8902862ad8f` |
+| Scope | 18 pathspecs — 13 × `backend/src/**` (3 new source/test files + 1 new fixture), 1 × `.code-intel/notes/`, 1 × `documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md`, 3 × evidence files (corrected) + 1 new evidence file |
+| Reviewer | QA agent — independent re-verification (own fixture, own marker, own assertions) |
+| Platform | Windows 11 · Node 24.23.0 · PowerShell 7 |
+| Fixture isolation | junction + fake boundary **only** under `%LOCALAPPDATA%\Temp\opencode\qa475-reverify\` — **never** inside the repo tree |
+
+**VERDICT — PASS-WITH-FINDINGS**
+
+* **F-1 (Major) → ✅ CLOSED.** All four code paths (legacy relative, legacy absolute, `base_dir`, and the resolver's own legacy branch) now reject a junction/symlink escape, and **0 rows** reach the knowledge base. Independently re-measured with my own fixture and my own marker (§11.3, §11.4).
+* **F-2 (Major) → ✅ CLOSED.** The new suite `sa4e-475-symlink-escape.test.ts` (T1–T10) runs **on Windows** — **0 skipped**; the two previously skipped cases were removed from the old file and re-implemented as junction-based cases (§11.4, §11.5).
+* **AC-5 → ✅ PASS** and **AC-7 → ✅ PASS** (updated scorecard in §11.9).
+* **NEW Major finding F-9 → ❌ OPEN.** The fix is **scoped to the memory/KB file tools**. Four *other* production consumers of the very same lexical primitive (`resolveWithinWorkspace`) still escape — **confirmed dynamically**, including a **WRITE** path (`stream_write_file`). All four are **pre-existing** (neither `1ec86d35` nor `12b704bc` touched them) → **§11.7**, ticket **SA4E-477** recommended.
+
+---
+
+### 11.1 Method — what was independently re-derived
+
+| Step | How |
+|---|---|
+| Code review | `git show 12b704bc -- <path>` (read-only) + read of the current files. No implementer report accepted without a matching source line. |
+| Behaviour probe | Own script run with the repo's own `tsx`, importing the **real production modules by absolute path** (`legacy-path-gate.ts`, `multi-worktree-path-resolver.ts`, `real-path-containment.ts`, `crud-ingest-file.ts`, `code-intel-handlers.ts`, `AgentShieldScanner.ts`, `traverse-helpers.ts`) — no re-implementation, no mocks of the security primitives. |
+| Database | **Temp SQLite** (`makeTempDb()` → `%TEMP%\sa4e18-*\index.db`, wasm SQLite). The live Postgres `sa4e_db` was only ever `SELECT`ed. |
+| Junction safety | Junction created **only** inside a fake boundary under `%LOCALAPPDATA%\Temp\opencode\`; every link removed with `fs.rmdirSync` (**link only**) **before** any recursive delete — the SA4E-475 §8 data-loss pattern is structurally impossible in this probe. |
+| Git safety | **Read-only only**: `git log / show / diff / status / check-ignore`. **No** `stash / reset / checkout / restore / clean / worktree add / worktree remove / rebase / merge`. **No** `git add -A`, **no** `commit -a`. |
+
+---
+
+### 11.2 Code review of `12b704bc` — the primitive really does what it claims
+
+| Requirement to verify | Evidence (file:line) | Verdict |
+|---|---|---|
+| Uses `realpathSync.native` (junction + 8.3 DOS expansion) | `backend/src/shared/real-path-containment.ts:47` (`canonicalRealPathSync`, `.native` first), `:60` (`resolveWorkspaceRoot`, `.native` first), `:74` (`nearestExistingRealPath`) | ✅ |
+| `\\?\` / `\\?\UNC\` device prefixes folded to DOS form | `real-path-containment.ts:88-93` (`stripDevicePrefix`) — **measured**: `\\?\C:\x` → `C:\x`, `\\?\UNC\srv\shr` → `\\srv\shr` | ✅ |
+| Case-insensitive comparison on win32 | `real-path-containment.ts:96-100` (`containmentKey` lower-cases on win32), applied by `containsPath` `:111-117` | ✅ |
+| Separator-boundary (sibling prefix `<root>-evil` never matches) | `real-path-containment.ts:115-116` — **measured**: `containsPath(root, <root>-evil\x) === false`, `containsPath(root, <root>\x) === true` | ✅ |
+| Drive-relative `C:foo` rejected | `real-path-containment.ts:163-165` (`isDriveRelativePath`) + wiring at `legacy-path-gate.ts:53-55` and `multi-worktree-path-resolver.ts:64,131-133` | ✅ |
+| `resolveContainedPath` returns `null` on escape | `real-path-containment.ts:135-140` — **measured**: junction escape → `null`, in-boundary → non-null, sibling prefix → `null` | ✅ |
+| `symlinkEscape` compares **real(root) vs real(candidate)** (no false positive when the root is itself a junction) | `real-path-containment.ts:152-156` — **measured**: root behind a junction + legit file → `null` (**this is the exact defect of the old implementation**, which compared a lexical root to a real candidate) | ✅ |
+| Site #1 — legacy **relative** branch now guarded | `backend/src/shared/legacy-path-gate.ts:67-68` (`symlinkEscape(pinned, within)`) | ✅ |
+| Site #2 — resolver's own legacy branch now guarded | `backend/src/shared/multi-worktree-path-resolver.ts:68-70` (`symlinkEscape(this.legacyRoot, resolved)`) | ✅ |
+| Site #2b — resolver's legacy **absolute** branch guarded | `multi-worktree-path-resolver.ts:89-90` | ✅ |
+| Site #3 — the **READ path** re-checked against the *effective* root | `backend/src/modules/memory/dispatchers/helpers.ts:42-49` (`resolvePath` → `symlinkEscape`) + `crud-ingest-file.ts:40,50,62,68` (`effectiveRoot` is threaded from the gate/resolver into `readFileContent`) | ✅ |
+| No duplicated containment logic (indexer + pipeline share one implementation) | `backend/src/engine/indexer/path-safety.ts:16-33` — now a **thin re-export**; `isWithinWorkspace` delegates to `containsPath` | ✅ |
+| `resolveWithinWorkspace` deliberately **unchanged** (8 production consumers; realpath fails for not-yet-existing files) | `git diff 12b704bc^ 12b704bc -- backend/src/shared/path-safety.ts` → **empty** | ✅ (correct call) |
+| Error wording byte-identical, single source | `backend/src/shared/path-resolution-errors.ts:16-49` (`pathError`, `containmentErr`, `legacyEscapeErr`, `legacyDriveRelativeErr`) | ✅ |
+
+---
+
+### 11.3 Four-branch matrix — before (F-1) vs after (`12b704bc`)
+
+All "after" numbers are from **my own** probe (§11.1), DB = temp SQLite, marker = `QA475_OUTSIDE_1797379035639_0yt3sn`.
+
+| # | Branch | Before `12b704bc` | After `12b704bc` | Rows written (after) | Marker in any row? |
+|---|---|---|---|---|---|
+| B1 | legacy **relative** (no `base_dir`) | ❌ `{"ok":true}` → **ingested** out-of-repo content | ✅ **REJECT** `PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path '…\qa475-reverify\outside\…' is outside workspace root '…\repo'` | **0** | **No** |
+| B2 | legacy **absolute** | ✅ reject | ✅ **REJECT** (same error, real path echoed) | **0** | **No** |
+| B3 | `base_dir` | ✅ reject | ✅ **REJECT** (same error) | **0** | **No** |
+| B4 | **resolver without `base_dir`** (site #2) | ❌ `{"ok":true}` → escape possible | ✅ **REJECT** `PATH_REJECTED_OUTSIDE_WORKSPACE` | n/a (no DB) | n/a |
+| — | aggregate assertion | 1 row contained the marker | **0 rows contain the marker** (`rows=0`) | — | — |
+
+Raw excerpt:
+
+```
+=== 1) FOUR-BRANCH MATRIX — mem_ingest_file ===
+  PASS  B1 legacy RELATIVE  -> rejected  — Error: PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path 'C:\Users\ASUS\AppData\Local\Temp\opencode\qa475-reverify\outside\…
+  PASS  B1 legacy RELATIVE  -> 0 rows
+  PASS  B2 legacy ABSOLUTE  -> rejected  — Error: PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path '…\qa475-reverify\outside\…
+  PASS  B2 legacy ABSOLUTE  -> 0 rows
+  PASS  B3 base_dir         -> rejected  — Error: PATH_REJECTED_OUTSIDE_ALLOWLIST: Resolved path '…\qa475-reverify\outside\…
+  PASS  B3 base_dir         -> 0 rows
+  PASS  B4 resolver no base_dir -> rejected  — {"ok":false,"code":"PATH_REJECTED_OUTSIDE_WORKSPACE","message":"PATH_REJECTED_OUTSIDE_WORKSPACE: Path rejected: link-out\secret.txt resolves to C:\Users\ASUS…
+  PASS  NO row contains the outside marker  — rows=0
+```
+
+---
+
+### 11.4 T1–T10 matrix — **executed on Windows, 0 skip**
+
+Independently re-run by me (own fixture, own marker) **and** covered by the repository suite.
+
+| ID | Case | Expected | My probe | Repo suite | Status |
+|---|---|---|---|---|---|
+| T1 | Junction escape, legacy **relative** | REJECT + 0 row | REJECT + 0 row | `sa4e-475-symlink-escape.test.ts` T1 | ✅ **PASS** |
+| T2 | Junction escape, legacy **absolute** | REJECT + 0 row | REJECT + 0 row | same file, T2 | ✅ **PASS** |
+| T3 | Junction escape, `base_dir` | REJECT + 0 row | REJECT + 0 row | same file, T3 | ✅ **PASS** |
+| T4 | Junction escape, **resolver without `base_dir`** (site #2) | REJECT | REJECT (`PATH_REJECTED_OUTSIDE_WORKSPACE`) | same file, T4 | ✅ **PASS** |
+| T5 | `../` traversal | REJECT | REJECT (`PATH_REJECTED_OUTSIDE_ALLOWLIST`) | same file, T5 | ✅ **PASS** |
+| T6 | Sibling prefix `<repo>-evil` | REJECT | REJECT (legacy + `base_dir`) | same file, T6 | ✅ **PASS** |
+| T7 | Case-variant `DOCUMENTS\plan.md` (in-boundary) | **ACCEPT** | **ACCEPT** | same file, T7 | ✅ **PASS** |
+| T8 | NUL byte | REJECT | REJECT | same file, T8 | ✅ **PASS** |
+| T9 | Root **behind a junction** + legit file | **ACCEPT** (no false positive) | **ACCEPT** (`symlinkEscape → null`, `resolveContainedPath → non-null`) | same file, T9 | ✅ **PASS** |
+| T10 | End-to-end: no row contains the out-of-boundary marker | 0 marker rows | **0 marker rows** | same file, T10 | ✅ **PASS** |
+| + | Drive-relative `C:foo` | REJECT | REJECT | same file (extra case) | ✅ **PASS** |
+| + | Missing file **inside** the boundary | "file not found", **not** a containment rejection | — | same file | ✅ **PASS** |
+| + | Missing file **behind** the junction | still an escape → REJECT | — | same file | ✅ **PASS** |
+| + | In-boundary absolute / relative / `base_dir` still ingest | ingested | — | same file | ✅ **PASS** |
+| + | Removing the junction does **not** delete its target (data-loss guard) | target intact | — | same file | ✅ **PASS** |
+
+**Skip audit:** `Select-String` over `sa4e-475-*.test.ts` + `real-path-containment.test.ts` finds **no** `it.skip` / `describe.skip` / `return;`-early-exit left. The two win32-skipped cases that made F-2 possible were **deleted** from `sa4e-475-file-access-boundary.test.ts` (see the commit diff) and re-implemented as junction cases in the new suite.
+
+---
+
+### 11.5 Targeted suites and AC-8 gates — real numbers
+
+**Targeted suites** (`npx vitest run` in `backend/`, 5 files):
+
+```
+ Test Files  5 passed (5)
+      Tests  58 passed (58)
+   Duration  3.51s
+```
+
+Files: `sa4e-475-file-access-boundary.test.ts`, `sa4e-475-multi-root-allowlist.test.ts`, `sa4e-475-symlink-escape.test.ts`, `real-path-containment.test.ts`, `engine/indexer/__tests__/path-safety.test.ts`.
+**58 passed · 0 failed · 0 skipped.**
+
+**Gates** (executed by me in `backend/`):
+
+| Command | Exit | Measured output |
+|---|---|---|
+| `npm run build` | **0** | `tsc` clean, no diagnostics |
+| `npm run lint` | **0** | `✖ 47 problems (0 errors, 47 warnings)` — **0 warnings** on any F-1/F-2 file (all 47 are pre-existing `max-lines` on untouched files) |
+| `npm run lint:lines` | **0** | `mode=changed max=200 … No changed .ts files under backend/src. Gate PASSED.` → **vacuous** (see F-6, still open) |
+| manual line count of the 12 changed backend files | — | max = **195** (`multi-worktree-path-resolver.ts`); all ≤ 200 ✔ |
+
+| File | Lines | File | Lines |
+|---|---|---|---|
+| `shared/real-path-containment.ts` | 172 | `shared/__tests__/sa4e-475-symlink-escape.test.ts` | 192 |
+| `shared/path-resolution-errors.ts` | 52 | `shared/__tests__/sa4e-475-junction-fixture.ts` | 71 |
+| `shared/legacy-path-gate.ts` | 102 | `shared/__tests__/real-path-containment.test.ts` | 181 |
+| `shared/multi-worktree-path-resolver.ts` | 195 | `shared/__tests__/sa4e-475-file-access-boundary.test.ts` | 179 |
+| `modules/memory/dispatchers/helpers.ts` | 97 | `shared/__tests__/sa4e-475-multi-root-allowlist.test.ts` | 82 |
+| `modules/memory/dispatchers/crud-ingest-file.ts` | 162 | `engine/indexer/path-safety.ts` | 33 |
+
+**Tree hygiene:** `git status --porcelain -- backend/` after the build → **empty** (the build emitted only into the git-ignored `dist/`).
+
+---
+
+### 11.6 F-7 — evidence wording is now corrected ✅
+
+| File | Before | After `12b704bc` | Verdict |
+|---|---|---|---|
+| `evidence/path-boundary-fix/README.md` | "Ngoài repo root / `../` / NUL byte / **symlink escape** ⇒ `PATH_REJECTED_OUTSIDE_ALLOWLIST`" | Claim split; **explicit "⚠️ Đính chính (F-7, QA review)"** block stating the old sentence was inaccurate, that the **legacy relative** branch read and ingested out-of-boundary files, and that the F-1/F-2 fix now runs real-path containment on **every** branch | ✅ corrected |
+| `evidence/path-boundary-fix/ac9-live-proof.md` | "…and **symlink escapes are still rejected** with `PATH_REJECTED_OUTSIDE_ALLOWLIST`" | The claim removed + **"⚠️ Đính chính (F-7, QA review)"**: the proof **does not** demonstrate symlink blocking; legacy relative was exploitable; the new fix closes it | ✅ corrected |
+| `evidence/path-boundary-fix/unit-test-output.md` | AC-4 row: "`../` traversal, NUL byte, **symlink escape** → `PATH_REJECTED_OUTSIDE_ALLOWLIST`, ghi 0 dòng" | AC-4 row narrowed + a **new row "AC-4 (⚠️ đính chính F-7)"** stating the symlink case was **skipped on win32** and the legacy relative branch leaked ⇒ the old log cannot be used to claim symlink containment; points at the new suite | ✅ corrected |
+
+No remaining unqualified "symlink escapes are still rejected" claim in the three files.
+
+---
+
+### 11.7 F-8 / F-9 — the fix is **scoped**: four other consumers still escape (new Major, pre-existing)
+
+The DEV report states that 4 remaining consumers of `resolveWithinWorkspace` still escape. I **verified this dynamically** instead of accepting it (my first attempt was invalid — the write probe overwrote the very file the scanner later read; I re-ran with a clean fixture and distinct file names).
+
+**All four use `resolveWithinWorkspace` (`backend/src/shared/path-safety.ts:37-42`) — the lexical-only primitive that `12b704bc` deliberately left untouched — and then read/write the file without any real-path check.**
+
+| # | Consumer | file:line | Primitive | Dynamic result (own fixture, own marker) | Attribution |
+|---|---|---|---|---|---|
+| F-8a | `stream_write_file` — **legacy branch** (**WRITE**) | `backend/src/engine/tools/code-intel-handlers.ts:136` → `writeResolvedFile` `:142-152` | `resolveWithinWorkspace` | ❌ **ESCAPED** — response `{"file_path":"…\repo\link-out\target-for-write.txt","mode":"write"}` and the file **outside** the boundary became `"PROBE_WROTE_OUTSIDE"` | **pre-existing** |
+| F-8b | `agentshield_scan` — `AgentShieldScanner.resolvePath` | `backend/src/modules/security/agentshield/AgentShieldScanner.ts:50` | `resolveWithinWorkspace` | ❌ **ESCAPED** — the rule received the out-of-boundary payload `"F8_MARKER_1797379086668_ta7vvw\nsecret\n"` | **pre-existing** |
+| F-8c | Graph traversal — `getSourceSnippet` | `backend/src/engine/graph/traverse-helpers.ts:90-92` | `resolveWithinWorkspace` | ❌ **ESCAPED** (relative path) — returned `"F8B_MARKER_1797379130481_nl4avo\nsecret\n"` | **pre-existing** |
+| F-8d | `code_context` — `handleCodeContext` | `backend/src/engine/tools/code-intel-handlers.ts:71-74` | `resolveWithinWorkspace` | ❌ **ESCAPED** (relative path) — returned `"// link-out\secret.txt [1-3]\n 1 | F8B_MARKER_1797379130481_nl4avo…"` | **pre-existing** |
+
+Raw excerpt (F-8 redo, clean fixture):
+
+```
+=== F-8a handleStreamWriteFile (legacy branch, no base_dir) ===
+  response = {"file_path":"…\qa475-reverify\f8\repo\link-out\target-for-write.txt","mode":"write"}
+  outside/target-for-write.txt now = "PROBE_WROTE_OUTSIDE"
+  ❌ ESCAPED  handleStreamWriteFile legacy branch does NOT write through the junction  — PROBE_WROTE_OUTSIDE
+
+=== F-8b AgentShieldScanner ===
+  payloads scanned = 1  first = "F8_MARKER_1797379086668_ta7vvw
+secret
+"
+  ❌ ESCAPED  AgentShieldScanner does NOT scan outside content
+
+=== F-8c getSourceSnippet (relative path) ===
+  snippet = "F8B_MARKER_1797379130481_nl4avo
+secret
+"
+  ❌ ESCAPED
+
+=== F-8d handleCodeContext (relative path) ===
+  output = "// link-out\secret.txt [1-3]
+   1 | F8B_MARKER_1797379130481_nl4avo
+   2 | secret
+   3 | "
+  ❌ ESCAPED
+```
+
+**Attribution proof (read-only):**
+
+```
+git diff 12b704bc^ 12b704bc --stat -- code-intel-handlers.ts AgentShieldScanner.ts traverse-helpers.ts code-context.ts
+        UtilityModule.ts api-index-file-events.ts      → (empty)
+git diff 1ec86d35^ 1ec86d35 --stat -- code-intel-handlers.ts AgentShieldScanner.ts traverse-helpers.ts code-context.ts
+                                                          → (empty)
+```
+
+⇒ **neither `12b704bc` nor `1ec86d35` introduced or widened these holes** — they are **pre-existing** and untouched by both commits. `12b704bc` is therefore **not** a regression; it simply scoped itself to the KB/memory file tools.
+
+**Severity:** F-8a is a **write** primitive that can create/overwrite files **outside** the boundary through a junction inside it → **Major**. F-8b/c/d are **read** primitives (arbitrary out-of-boundary content disclosure) → **Major** (F-8c/d are the same CWE-22 class as F-1 but on the engine read path).
+
+**Recommended ticket — `SA4E-477` (Bug · High · security)**, scope:
+
+1. Migrate the remaining consumers of `resolveWithinWorkspace` to the **new shared primitive** `backend/src/shared/real-path-containment.ts`:
+   * `engine/tools/code-intel-handlers.ts:136` (`handleStreamWriteFile`, legacy branch) — **write path, highest priority**;
+   * `modules/security/agentshield/AgentShieldScanner.ts:50`;
+   * `engine/graph/traverse-helpers.ts:90`;
+   * `engine/tools/code-intel-handlers.ts:71` / `engine/tools/code-context.ts:39`;
+   * `modules/utility/UtilityModule.ts:77` and `server/routes/api-index-file-events.ts:124` (audited statically — same lexical primitive; **not** dynamically verified by me).
+2. Keep `resolveWithinWorkspace` for the **not-yet-existing** path semantics; add a realpath-aware sibling and migrate call site by call site.
+3. Reuse the **same** fixture strategy (`%TEMP%\opencode\` + `fs.rmdirSync` link-only removal) and the **same** T1–T10 matrix so the new suite is symmetric with `sa4e-475-symlink-escape.test.ts`.
+4. **Do not** widen the boundary in the same ticket — this is a containment hardening, not a scope change.
+
+---
+
+### 11.8 No side-effect ledger — live Postgres `sa4e_db` (read-only)
+
+| Moment | `SELECT count(*) FROM knowledge_entries` | Delta | Attribution |
+|---|---|---|---|
+| Baseline before this re-verify | **34 579** | — | — |
+| After all re-verify probes | **34 582** | **+3** | **Not mine** — the newest rows are `SA4E-475:implementation-summary` (658708), `SA4E-475:lesson-learned` (658709) and `…/symlink-escape-fix.md` (658714), i.e. the **implementer's own** KB artefacts for `12b704bc`; parallel SM activity also touched `KB-RAG-PIPELINE/STATUS.json` |
+| Probe-artefact audit | `SELECT count(*) … WHERE content LIKE '%QA475_OUTSIDE_%' OR '%F8_MARKER_%' OR '%F8B_MARKER_%' OR '%PROBE_WROTE_OUTSIDE%' OR source LIKE '%link-out%' OR '%jlink-out%'` | **0** | ✅ **no artefact of my probes ever reached the live KB** |
+
+**Why the delta cannot be mine:** every probe in this re-verify used the **temp SQLite** database (`%TEMP%\sa4e18-*\index.db`); the only statements I issued against `sa4e_db` were `SELECT`. The row-artefact audit above returns 0. (The earlier §11 baseline of 34 579 already included the two `STATUS.json` rows written by this reviewer in the *previous* phase — probe P1/P2 of the original review — so they are not part of this delta.)
+
+---
+
+### 11.9 Updated scorecard after `12b704bc`
+
+| AC | Requirement | Verdict on `1ec86d35` | Verdict on `12b704bc` | Evidence |
+|---|---|---|---|---|
+| AC-1 | Absolute repo-root path, no `base_dir` → ingested | ✅ PASS | ✅ PASS (unchanged) | §11.4 in-boundary cases |
+| AC-2 | `base_dir` = repo root + relative → ingested | ✅ PASS | ✅ PASS (unchanged) | §11.4 in-boundary cases |
+| AC-3 | Legacy relative resolves against repo root | ✅ PASS | ✅ PASS (unchanged) | §11.4 |
+| AC-4 | File outside repo root → rejected, 0 side effects | ✅ PASS | ✅ PASS (unchanged) | §11.3 |
+| **AC-5** | `../`, NUL byte, **symlink escape** still rejected | ❌ **FAIL** | ✅ **PASS** | §11.3 (4 branches), §11.4 (T1–T10) |
+| AC-6 | `config.workspace` / `dbPath` / `dataDir` unchanged | ✅ PASS | ✅ PASS (unchanged — `git diff 12b704bc^ 12b704bc -- backend/src/config/` → empty) | §11.9 note |
+| **AC-7** | New unit tests cover AC-1..AC-5 | ⚠️ PARTIAL | ✅ **PASS** — 58 tests / 5 files, **0 skipped**, T1–T10 run on Windows | §11.4, §11.5 |
+| AC-8 | build / test / lint / lint:lines | ⚠️ PASS* | ✅ **PASS** for the touched files (build 0 · lint 0 errors/47 pre-existing warnings · lint:lines 0 · manual ≤195 lines) | §11.5 |
+| AC-9 | Live `mem_ingest_file` via MCP | ✅ PASS | ✅ PASS (unchanged) | original §3.9 |
+
+### 11.9-bis Findings status after `12b704bc`
+
+| ID | Severity | Status | Note |
+|---|---|---|---|
+| F-1 | Major | ✅ **CLOSED** | §11.3, §11.4 — all 4 branches reject, 0 rows |
+| F-2 | Major | ✅ **CLOSED** | §11.4, §11.5 — T1–T10, 0 skip on Windows |
+| F-3 | Minor | ➖ unchanged | `find_skill` scan scope (pre-existing behaviour of the boundary move) |
+| F-4 | Minor | ✅ closed by SA4E-476 | `e524ff79 fix(extension): register open workspace folders in the allowlist mirror (SA4E-476)` is now on the branch |
+| F-5 | Minor | ➖ unchanged | AC-6 config invariance still not locked by an automated assertion |
+| F-6 | Trivial | ➖ unchanged | `npm run lint:lines` default invocation still vacuous (§11.5) |
+| **F-9 (new)** | **Major** | ❌ **OPEN** | 4 remaining consumers of the lexical primitive escape — one is a **WRITE** path; **pre-existing** → ticket **SA4E-477** (§11.7) |
+
+---
+
+### 11.10 What I could **NOT** verify in this re-verify (explicit gaps)
+
+1. **Full-suite `npm run test:unit` was not re-run** in this phase — only the 5 targeted files (58/58). The full suite is ~4 500 tests and was already characterised in §4.1/§4.3 of the original report (1 pre-existing perf flake). A full re-run would not add signal about F-1/F-2.
+2. **No live MCP round-trip** for `mem_ingest_file` after `12b704bc` (the running backend on :48721 was started **before** this commit, so a live probe would have measured the *old* code and produced a false FAIL). The verification was therefore done against the **real production modules** in-process — the same code path the MCP server executes — with a temp SQLite DB.
+3. **The extension-side mirror** (`extension/src/services/allowlist-mirror.ts`) was **not** exercised — it is being edited concurrently for SA4E-476 and is outside this ticket's scope.
+4. **UNC / `\\?\` and NTFS ADS** (`file::$DATA`) behaviour was verified only at the **primitive** level (`stripDevicePrefix` unit-checked); no live UNC share was exercised.
+5. **`UtilityModule.ts:77`** and **`api-index-file-events.ts:124`** were only **audited statically** (same lexical primitive) — not dynamically probed; they are listed as in-scope for SA4E-477 on that basis.
+6. **F-8c/F-8d** were probed with **relative** paths only (the only form `resolveWithinWorkspace` accepts); the absolute form is rejected by `isPathSafe` — this is why my *first* `getSourceSnippet` attempt wrongly looked "contained".
+7. **The SA4E-475 §8 incident worktree** (`%TEMP%\opencode\wt-sa4e475-parent`, flagged in Appendix C) was **not** touched in this phase — no `git worktree` command of any kind was executed.
+
+---
+
+### 11.11 Final recommendation for `12b704bc`
+
+**APPROVED_WITH_FINDINGS** — and **recommended for merge into the SA4E-475 branch**.
+
+* F-1 and F-2 are genuinely closed — verified by independent measurement, not by the implementer's report.
+* AC-5 and AC-7 move to **PASS**; the ticket's DoD ("symlink escapes are still rejected") is now **truthful**.
+* The evidence files carry proper **corrections** (F-7) instead of over-claiming.
+* **One new Major (F-9) must be tracked but does not block this commit**: the fix is correctly scoped to the KB/memory file tools; the four remaining escaping consumers are **pre-existing**, untouched by both `1ec86d35` and `12b704bc`.
+
+**Required follow-up before the KB file tools are enabled for untrusted repositories:**
+
+| Priority | Action | Owner |
+|---|---|---|
+| **P1** | File **SA4E-477** (Bug · High · security) — migrate the 4 (6) remaining `resolveWithinWorkspace` consumers to `shared/real-path-containment.ts`; **`stream_write_file` legacy branch first** (write primitive). Scope and test matrix in §11.7. | DEV |
+| P2 | Re-run this review's live probe matrix (B1–B4 + T1–T10 + F-8a..d) after SA4E-477; expect B1–B4 to stay rejected and F-8a–d to flip to contained | QA |
+| P3 | Do **not** close SA4E-475 on the strength of this commit alone — AC-5 is met, but the *class* of bug still exists elsewhere (F-9) | SM |
+| P4 | F-5 (lock AC-6 config invariance with an automated assertion) and F-6 (`lint:lines` default invocation is vacuous) | DEV / SM |
+
+---
+
+*Section 11 added by the QA reviewer on 2026-12-16 — independent re-verification of `12b704bc`. Sections 1–10 (verdict on `1ec86d35`) remain as originally written.*
