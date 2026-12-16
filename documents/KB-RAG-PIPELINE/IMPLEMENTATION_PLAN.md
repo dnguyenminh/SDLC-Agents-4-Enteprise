@@ -1011,3 +1011,56 @@ Chi tiết đầy đủ: **`documents/KB-RAG-PIPELINE/RUN-LOG.md`**.
 **F-8 — tách ticket, KHÔNG tự mở rộng scope:** đã **probe động** 4 consumer còn lại của `resolveWithinWorkspace` ⇒ `engine/graph/traverse-helpers.ts` (đọc ra ngoài), `engine/tools/code-intel-handlers.ts` (`handleCodeContext` đọc ra ngoài, `handleStreamWriteFile` **ghi** ra ngoài), `modules/security/agentshield/AgentShieldScanner.ts` (đọc ra ngoài) — cùng lớp lỗi nhưng thuộc **tool khác**; 3 consumer **WRITE** tạo file chưa tồn tại ⇒ cần primitive write-safe mới (thiết kế, không vá tay) ⇒ đề xuất ticket **`SA4E-477` (Bug / High / security)**.
 
 **Bằng chứng đầy đủ:** `documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/symlink-escape-fix.md` (root cause · code path trước/sau · probe transcript trước/sau · ma trận 4 nhánh · ma trận T1–T10 · audit F-8).
+
+---
+
+## ⚠️ CHUẨN CLI CỦA WAVE 0' — npm 11.12.0 NUỐT FLAG (2026-12-16 ~16:10, SM chốt)
+
+> Chi tiết đầy đủ: **`documents/KB-RAG-PIPELINE/RUN-LOG.md`** (mục *INCIDENT #2*) + `STATUS.json` (`npmArgBug`, `incidentUatDbWipe`).
+
+### Vì sao có mục này
+
+Trong lúc điều tra **INCIDENT #2** (`sa4e_db_uat` bị xoá sạch — **đã khôi phục 100 %**, prod **không** bị đụng), SM đo được trên máy này:
+
+> **npm 11.12.0 NUỐT MỌI FLAG `--xxx` sau MỘT dấu `--`** — `npm run x -- --dry-run` ⇒ script nhận `argv=[]`.
+
+Đo bằng probe tương lai (`package.json` tạm, **không** đụng DB): `--dry-run` / `--apply` / `--source x` / `--foo bar` / `--i-have-a-backup` ⇒ **đều `[]`**; positional `apply` ⇒ `["apply"]`; **hai** dấu `--` (`npm run x -- -- --dry-run`) ⇒ `["--dry-run"]` ✅; **alias trong `package.json`** ⇒ flag truyền nguyên vẹn ✅; **env var** ⇒ nguyên vẹn ✅. Đã **loại trừ**: `ignore-scripts=true` (thử `--ignore-scripts=false` + `npm_config_ignore_scripts=false` — vẫn nuốt), `script-shell=null`, `dry-run=false`, `node-options=null`.
+
+⇒ **Toàn bộ CLI ghi trong TDD 467/468 theo dạng `npm run kb:* -- --flag` là KHÔNG chạy được** ⇒ DEV sẽ implement sai ⇒ QA không verify được ⇒ wave 0' bị chặn. Vì `db:uat:reset` mặc định là **apply**, sự cố đã nổ thành mất dữ liệu UAT.
+
+### Chuẩn áp dụng (bắt buộc cho `kb:vector:*`, `kb:backlog:*`, `db:uat:*`)
+
+| # | Quy tắc |
+|---|---|
+| **1** | **SAFE BY DEFAULT** — mọi script mặc định **PLAN (read-only)**; **không** lệnh nào mặc định ghi DB |
+| **2** | **K1 — alias `package.json`** là kênh **CHÍNH** (miễn nhiễm npm 100 %: flag nằm trong script string nên npm không parse nó): `kb:vector:migrate:plan` / `:apply` · `kb:vector:drain:plan` / `:apply` · `kb:vector:verify` / `:verify:drift` · `kb:vector:rollback:plan` / `:apply` · `kb:backlog:drain:plan` / `:apply` · `kb:backlog:requeue:plan` / `:apply` · `kb:backlog:metrics` · `db:uat:reset:plan` / `:apply` · `db:uat:down:yes` |
+| **3** | **K2 — biến môi trường** (kênh phụ, cho giá trị động): `KB_VECTOR_*` (MODE · TARGET_DB · ALLOW_WRITE · ALLOW_PROD · BACKUP_VERIFIED · LIMIT · BATCH_SIZE · CONCURRENCY · SAMPLE · REEMBED_SAMPLE · DRIFT_MEASURE) · `KB_BACKLOG_*` (MODE · TARGET_DB · ALLOW_WRITE · ALLOW_PROD · BACKUP_VERIFIED · LIMIT · BATCH_SIZE · CONCURRENCY · TASK_TYPE · PROJECT) · `DB_UAT_*` (MODE · TARGET_DB · SOURCE · ALLOW_DROP) |
+| **4** | **K3 — flag CLI** chỉ khi gọi `node` **trực tiếp**; qua `npm run` bắt buộc **hai** dấu `--`: `npm run x -- -- --apply` |
+| **5** | Mode **APPLY** cần **3 điều kiện ĐỒNG THỜI**: target allow-list (`sa4e_db_uat`; prod `sa4e_db` chỉ khi `*_ALLOW_PROD=1`) **+** `*_ALLOW_WRITE=1` **+** `*_BACKUP_VERIFIED=1` ⇒ cờ bị nuốt ⇒ script **vẫn ở PLAN** (fail-safe) ⇒ thiếu điều kiện ⇒ **abort**, in đúng 1 dòng lý do, **zero write** |
+| **6** | Mọi script **in header tự chứng minh chế độ**: `argv: [...] · env: ... · mode: PLAN\|APPLY` |
+| **7** | Thao tác **phá huỷ** phải **nguyên tử**: restore vào DB staging → verify → **swap** (rename); **không** drop DB đích trước khi bản thay thế đã được chứng minh tốt |
+| **8** | Dạng `npm run x -- --flag` **bị cấm** trong tài liệu (trừ khi ghi rõ là dạng **hai** dấu `--`) |
+
+### Baseline test của wave 0' (SM lập 2026-12-16 ~15:50)
+
+`npm run test:unit` toàn bộ: **8 file fail / 579 pass** · **11 test fail / 4575 pass** (588 file). Không file nào trong `task-queue/` ⇒ không liên quan lát T+0; phần lớn là **timeout do tải máy** (shared tree nhiều session), 1 file là assert perf budget `< 500 ms`. ⇒ **Gate cho QA:** phải **≥ 579 file pass** và fail **đúng 8 file này**, **không** được có file fail mới — **không** yêu cầu 0 fail (không khả thi trên máy đang chạy nhiều session).
+
+---
+
+## 📍 TRẠNG THÁI WAVE 0' (cập nhật 2026-12-16 ~16:20)
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Hạ tầng UAT | ✅ `sa4e_db_uat` trong prod Postgres (PG 16.13 + pgvector 0.8.2) — **đã bị xoá sạch 1 lần, đã khôi phục 100 %, verify parity tuyệt đối** |
+| Backup prod | ✅ `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` (3,08 GB · TOC 672 · validated) |
+| TDD 467 | ✅ audit #2 sửa xong (`f2e023c7`) — SM verify đạt; **đang** sửa CLI theo chuẩn mới |
+| TDD 468 | ✅ owner dead-letter đúng (`a605290d`, 16/16 test pass) — **đang** sửa CLI theo chuẩn mới |
+| Slice T+0 (468) | ✅ `dead-letter.ts` + `models.ts` — SM verified |
+| Hợp đồng dead-letter | ✅ canonical **4 tham số** `markDeadLettered(db, taskId, errorClass, error)` + `decideDeadLetter(error)`; `context_overflow ⇒ requeue_after_fix` |
+| Audit provenance | ✅ 2.010 ONNX / 581 hash — xác nhận bằng **2 phép đo độc lập** (mẫu 400 dòng + test không phụ thuộc text) |
+| Text drift | ✅ đo mẫu 150 dòng phân tầng: **41,3 %** drift · **≥ 2 công thức embed lịch sử** ⇒ `content_hash` = khoá re-index, **không** phải bằng chứng provenance |
+| ONNX | ✅ cache-first, **không** cần network — warm **35,6 ms/embed** ⇒ 581 dòng ≈ **21–34 s**; F-1 đã loại bỏ |
+| Baseline test | ✅ 8 file fail (môi trường) — xem mục trên |
+| Thiếu | ⛔ **script `kb:vector:*` + `kb:backlog:*` chưa có** ⇒ DEV 467 chưa dispatch (chờ SA xong CLI) |
+| Blocked | `SA4E-477` (F-9 primitive write-safe) — **không** chặn wave 0' |
+| Thứ tự | T+0 ✅ → **T+1** (467 implementation + 468 lát C) → T+2 (drain trên UAT) → T+3 (re-embed 581) → **QA 467** → **QA 468** → prod **chỉ sau QA sign-off** |
