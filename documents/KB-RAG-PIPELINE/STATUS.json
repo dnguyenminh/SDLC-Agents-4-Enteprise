@@ -267,16 +267,62 @@
     },
     "devDispatch": {
       "SA4E-467": {
-        "status": "DISPATCHED 2026-12-16 ~17:40 (session ses_d81a2be14ffeP1yAgAtQDuGyYP)",
+        "status": "T+1 IMPLEMENTED — commit 553c7076 (98 file) · SM-VERIFIED 2026-12-16 22:50 (phần lõi ĐẠT) · follow-up 4 mục đang chạy (session ses_d81a2be14ffeP1yAgAtQDuGyYP) · TA review chạy song song (session ses_d80716e84ffeelamZoB9aSBNGg)",
         "scope": "modules/memory/vector/** · migrations/008-kb-vector-ann.ts · scripts/kb-vector-store/** (migrate/drain/verify/rollback/benchmark) · schema/tables.ts + schema/indexes.ts · admin/db/kb-embeddings.ts · task-queue/code-summary.ts · server/routes/kb-vector-routes.ts + HttpRouteRegistrar-routes.ts · package.json (chỉ khối kb:vector:*)",
         "mustNotTouch": "task-queue/dead-letter.ts + models.ts (468 sở hữu) · scripts/db/** (DevOps) · docker-compose.yml (chờ user) · documents/SA4E-468/** · documents/KB-RAG-PIPELINE/** · documents/SA4E-467/TDD.md (SA sở hữu)",
         "phaseInScope": "T+1 — implement + verify + chứng minh trên UAT với SAMPLE giới hạn. KHÔNG chạy full drain 244 / full re-embed 581 (đó là T+2/T+3, SM giao sau khi 468 lát C xong)",
-        "dbScope": "CHỈ sa4e_db_uat — TUYỆT ĐỐI KHÔNG ghi sa4e_db (prod)"
+        "dbScope": "CHỈ sa4e_db_uat — TUYỆT ĐỐI KHÔNG ghi sa4e_db (prod)",
+        "smVerifiedAt": "2026-12-16 22:50 (giờ hệ thống thật +07:00)"
       },
       "SA4E-468_sliceC": {
-        "status": "CHỜ — dispatch sau khi DEV 467 commit (hotspot H-1)",
-        "scope": "error-classifier.ts · content-hash.ts · backoff.ts · backlog-drain.ts · metrics/corpus-metrics.ts · migrations/009-pending-task-backlog · fix context overflow (engine/enrichment/**, token-budget.ts CONSERVATIVE_CHARS_PER_TOKEN=3.0 + margin 15%) · include_worker_findings (default false, MCP tool only) · metric endpoint · fix HttpServerDbBootstrap PENDING_TASKS_COLUMNS (mất dead_lettered_at) · split PendingTaskRepositoryWrites.ts (>200 dòng) trước khi sửa · đường re-enqueue cho 15.372 task context_overflow đã FAILED với retry_count=max_retries"
+        "status": "CHỜ — dispatch sau khi FOLLOW-UP 467 commit (hotspot H-1 package.json; tránh 2 agent staging cùng file JSON trong shared tree)",
+        "scope": "error-classifier.ts · content-hash.ts · backoff.ts · backlog-drain.ts · metrics/corpus-metrics.ts · migrations/009-pending-task-backlog · fix context overflow (engine/enrichment/**, token-budget.ts CONSERVATIVE_CHARS_PER_TOKEN=3.0 + margin 15%) · include_worker_findings (default false, MCP tool only) · metric endpoint · fix HttpServerDbBootstrap PENDING_TASKS_COLUMNS (mất dead_lettered_at) · split PendingTaskRepositoryWrites.ts (>200 dòng) trước khi sửa · đường re-enqueue cho 15.372 task context_overflow đã FAILED với retry_count=max_retries",
+        "preflightEvidence": "sliceC_468_preflight_sm (breakdown 15.372 task + 4 phát hiện mới) — sẽ đưa nguyên văn vào prompt dispatch"
       }
+    },
+    "dev467Verify_sm": {
+      "verifiedAt": "2026-12-16 22:50 (giờ hệ thống thật +07:00) — đính chính: các mục hồ sơ trước ghi '~15:40/17:20/17:50/18:05' là ước lượng sai",
+      "commit": "553c7076 (98 file, +10629/-84) · staged rỗng sau commit · version 1.56.0 không bump",
+      "uatMeasured": {
+        "knowledge_vectors_total": 2591,
+        "embedding_notnull": 2010,
+        "embedding_dims_all_384": true,
+        "needs_reindex": 581,
+        "needs_reindex_rows": "581 dòng đều embedding IS NULL, backend_kind=hash, model=sin-hash-fallback",
+        "hashInEmbeddingColumn": 0,
+        "distinct_model": 2,
+        "columns": 14,
+        "provenance_filled": "content_hash 2591/2591 · provenance_source 2591/2591 · provenance_confidence 2591/2591 · embedded_at 2591/2591",
+        "indexes": "idx_kv_embedding_hnsw (m=16, ef_construction=64) + idx_kv_entry_uidx + idx_kv_model + idx_kv_needs_reindex"
+      },
+      "prodUntouched": "sa4e_db vẫn 6 cột legacy (id, entry_id, vector bytea, model, dimensions, created_at), KHÔNG có cột embedding, KHÔNG có HNSW ⇒ zero-write thật; migrate:apply với ALLOW_PROD=0 bị từ chối exit 2 KB_VECTOR_PROD_NOT_ALLOWED",
+      "verifyArtifact": "V-1..V-10 PASS, failed: [] · V-4 7.45e-9 · V-5 100/100 · V-6 min cosine 0.995521 (sample 20) · V-7 index scan · V-10 drift 0.4174 (reporting-only)",
+      "benchmarkApply": {
+        "corpus": "14010 dòng (12000 seed synthetic ONNX thật + 2010 thật) · 200 câu hỏi thật · seed đã dọn 12000",
+        "methodFairness": "exact scan ép SET LOCAL enable_indexscan=off + enable_bitmapscan=off ⇒ Seq Scan thật ✅",
+        "explain": "Index Scan using idx_kv_embedding_hnsw (usesIndex true)",
+        "exact_p95_ms": 38,
+        "sweep": "ef40: p95 7ms ratio 5.43x recall 0.951 min 0.6 ❌ | ef80 (chosen): p95 8ms ratio 4.75x recall 0.989 min 0.8 | ef100: p95 8ms ratio 4.75x recall 0.995 min 0.9 | ef200: p95 9ms ratio 4.22x recall 0.9985 min 0.9",
+        "verdict": "CHƯA QUYẾT ĐỊNH — không có ef nào thoả đồng thời ratio>=5x + recall>=0.95 + min>=0.80. Jira AC-A.4 có escape clause ('nếu không đạt thì ghi rõ lý do và đề xuất thay thế') còn TDD §9.3 dùng pass criterion cứng '>= 5x' ⇒ mâu thuẫn tiêu chí cần SA/TA chốt (SM KHÔNG tự sửa TDD)"
+      },
+      "artefactDefects": [
+        "benchmark-ann.mjs:157 → perQuery = chosen.top10.map(q => q.recall): chosen.top10 là mảng MẢNG entry_id (number) ⇒ q.recall luôn undefined ⇒ JSON ghi 200 phần tử null (đúng ở cả artefact apply và plan). recallAt10() đã trả perQuery đúng nhưng code không lưu vào sweep ⇒ artefact KHÔNG có per-query recall như TDD §9.3 yêu cầu.",
+        "Thiếu p5 trong recall summary (TDD §9.3 yêu cầu min / p5 / p50 / mean)."
+      ],
+      "sizeGateViolations": "backend/scripts/kb-vector-store/: benchmark-ann.mjs 445 · migrate-vectors.mjs 263 · verify-vectors.mjs 254 · drain-vectors.mjs 237 · kb-vector-lib.mjs 213 ⇒ vi phạm quy chuẩn 200 dòng/file; gate lint:lines chỉ soi backend/src/**/*.ts nên không bắt được"
+    },
+    "dev467OpenGaps": {
+      "dispatchedTo": "dev-agent session ses_d81a2be14ffeP1yAgAtQDuGyYP (follow-up)",
+      "F1": "sửa perQuery + thêm p5 + unit test chặn regression (bắt buộc)",
+      "F2": "đo lại AC-A.4 median-of-3 (3 artefact thô) + biến p95RatioNet (trừ overhead transaction ở CẢ HAI vế như nhau) + giữ nguyên p95Ratio cũ (không cherry-pick) + bảng trade-off ef",
+      "F3": "tách 5 script .mjs về <=200 dòng, giữ nguyên 10 alias kb:vector:* + header argv/env/mode + 3 điều kiện apply + exit code + tên artefact",
+      "F4": "evidence/kb-vector-ac-a4-analysis.md — lý do + phương án thay thế theo escape clause; KHÔNG tự đổi ngưỡng",
+      "gate": "build + lint + lint:lines + test:unit >=575 file pass, fail đúng repo-map-service.test.ts, không file fail mới"
+    },
+    "taReview_467": {
+      "status": "DISPATCHED 2026-12-16 22:50 (session ses_d80716e84ffeelamZoB9aSBNGg) — read-only trên commit bất biến 553c7076",
+      "scope": "Q1 protocol đo AC-A.4 + escape clause vs pass criterion · Q2 artefact · Q3 5 sai lệch TDD↔code · Q4 size gate · Q5 AC-A.3/5/6/7/9/10 · Q6 rủi ro kiến trúc (đặc biệt: đường đọc ANN đã thay exact-scan JS của engine/retrieval/snapshot-retrieval.ts:94-127 chưa?)",
+      "expectedOutput": "VERDICT APPROVED | APPROVED_WITH_CONDITIONS | CHANGES_REQUIRED + bảng gap có mức độ + owner (DEV/SA/TA/SM). TA KHÔNG được sửa TDD (SA sở hữu) — nếu cần sửa TDD thì ghi 'TDD AMENDMENT REQUESTED' để SM chuyển SA"
     }
   },
   "ragMaturity": {

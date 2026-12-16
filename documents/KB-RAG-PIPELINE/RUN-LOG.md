@@ -940,3 +940,77 @@ Cả 467 và 468 đều modify `backend/package.json` (khối `kb:vector:*` vs `
 
 12. **Giả thuyết phải được đo, không được tin**: SM giả thuyết `reconcileOrphans` đang xoá 292 task `symbol_not_found` ⇒ **đo thì ra 0** ⇒ giả thuyết **bị bác bởi dữ liệu**, và phát hiện được điều thật sự nguy hiểm (`retryAllFailed` re-queue 100 % task terminal). Nếu SM đã ghi vào hồ sơ theo giả thuyết thì hồ sơ sẽ mang thông tin sai.
 13. **Con số "context length 31.969/32.768" là bằng chứng đủ để đo lại hệ số ước lượng**: sai lệch **1 token** ⇒ hệ số `4` chỉ thiếu 25 % ở mép ngưỡng ⇒ `3.0` + margin 15 % là biện minh bằng số, không phải "cảm giác".
+
+---
+
+## 2026-12-16 22:50 — ✅ **SM VERIFY DEV 467 (commit `553c7076`)** — phần lõi **ĐẠT** · 4 điểm follow-up · TA review chạy song song
+
+> ⚠️ **ĐÍNH CHÍNH MỐC THỜI GIAN**: các mục trước của hồ sơ ghi *"~15:40 / 17:20 / 17:50 / 18:05"* — đó là **ước lượng sai**. Giờ hệ thống thật khi ghi mục này: **2026-12-16 22:49 (+07:00)** (artefact benchmark mang timestamp UTC `…Z`; file backup UAT có mốc local **21:39 → 22:17**). Từ mục này SM dùng **giờ hệ thống thật**.
+
+### 1. Trạng thái commit (đọc git, read-only)
+
+| Mục | Kết quả |
+|---|---|
+| Commit | `553c7076` — 98 file · +10.629 / −84 |
+| `git diff --cached` sau commit | **rỗng (0 file staged)** ✅ |
+| Working tree trong phạm vi 467 | **sạch** ✅ |
+| Version | `backend/package.json` vẫn **1.56.0** — chỉ thêm khối alias `kb:vector:*` (14 alias), **không** bump/push/tag/merge/publish ✅ |
+
+### 2. Đo độc lập của SM trên UAT (`sa4e_db_uat`, PG 16.13 · pgvector 0.8.2) — READ-ONLY
+
+| Chỉ số | Giá trị đo được | Đối chiếu |
+|---|---|---|
+| `knowledge_vectors` | **2.591** dòng | = AC-A.1 (2.591 dòng có provenance) ✅ |
+| `embedding IS NOT NULL` | **2.010** (đều `vector_dims = 384`) | = nhóm ONNX ✅ |
+| `needs_reindex = true` | **581** (đều `embedding IS NULL`, `backend_kind='hash'`, `model='sin-hash-fallback'`) | = nhóm hash bị cách ly ✅ |
+| **Hash trong cột `embedding`** | **0** | AC-A.7 + hard rule TDD §4.6 ✅ |
+| `model` khác nhau | **2** (ONNX + hash — hash **không** có embedding) | AC-A.1b đạt sau re-embed ✅ |
+| Cột | **14** (6 legacy + `embedding` + 7 provenance) | ✅ |
+| Index | `idx_kv_embedding_hnsw` (**m=16, ef_construction=64**) + `idx_kv_entry_uidx` + `idx_kv_model` + `idx_kv_needs_reindex` | ✅ |
+| Provenance | `content_hash` 2.591/2.591 · `provenance_source` 2.591/2.591 · `provenance_confidence` 2.591/2.591 · `embedded_at` 2.591/2.591 | ✅ |
+
+### 3. 🚨 **PROD KHÔNG BỊ ĐỤNG — bằng chứng zero-write thật**
+
+`sa4e_db` (prod): `knowledge_vectors` **vẫn 6 cột legacy** (`id, entry_id, vector bytea, model, dimensions, created_at`), **KHÔNG** có cột `embedding`, **KHÔNG** có index HNSW ⇒ migration chưa từng chạm prod. (Lệnh `migrate:apply` với `KB_VECTOR_TARGET_DB=sa4e_db` + `ALLOW_PROD=0` bị từ chối **exit 2** `KB_VECTOR_PROD_NOT_ALLOWED`; transcript `kb-vector-prod-state-{before,after}-refusal.log`.)
+
+### 4. Verify artefact — **V-1…V-10 đều pass**, `failed: []`
+
+V-4 self-distance **7,45e-9** ≤ 1e-6 · V-5 bytea↔pgvector **100/100** · V-6 re-embed probe (sample 20) min cosine **0,995521** ≥ 0,95 · V-7 **index scan** · V-10 drift **0,4174** (REPORTING-ONLY, đúng ≈41 %) · V-1d hash-in-ONNX **0**.
+
+### 5. 🚨 **BENCHMARK — 3 vấn đề đo được (SM đọc code + đọc artefact)**
+
+**Artefact apply** (`kb-vector-benchmark-apply.report.json`): corpus **14.010** dòng (12.000 seed synthetic **ONNX thật** + 2.010 thật) · **200** câu hỏi thật · exact p95 **38 ms** (Seq Scan thật: `enable_indexscan=off` + `enable_bitmapscan=off` ⇒ phép đo **công bằng** ✅) · EXPLAIN = `Index Scan using idx_kv_embedding_hnsw` (`usesIndex: true`) ✅.
+
+| `ef_search` | ANN p95 | ratio | recall@10 | recallMin | đánh giá |
+|---|---|---|---|---|---|
+| 40 | 7 ms | **5,43×** | 0,951 | **0,6** ❌ | min dưới sàn 0,80 ⇒ loại |
+| **80 (chosen)** | 8 ms | **4,75×** ❌ | 0,989 | 0,8 ✅ | recall đạt, **ratio < 5×** |
+| 100 | 8 ms | 4,75× | 0,995 | 0,9 | ratio < 5× |
+| 200 | 9 ms | 4,22× | 0,9985 | 0,9 | ratio < 5× |
+
+⇒ **Không `ef` nào thoả đồng thời** ratio ≥ 5× + recall ≥ 0,95 + min ≥ 0,80. Đây là **điểm cần quyết định**, chưa phải lỗi code đã chứng minh được:
+
+1. **AC-A.4 (Jira)** = *"mục tiêu giảm tối thiểu 5 lần … **nếu không đạt thì ghi rõ lý do và đề xuất thay thế**"* ⇒ có **escape clause**.
+2. **TDD §9.3** dùng từ **pass criterion ">= 5x"** ⇒ nghiêm hơn Jira ⇒ **mâu thuẫn cần SA/TA chốt** (SM không tự sửa TDD).
+3. **Nghi ngờ phép đo** (chưa kết luận): latency đo **quanh cả transaction** (`BEGIN` + `SET LOCAL` + `COMMIT`) ⇒ overhead cố định ~1–2 ms bị tính vào **cả hai vế** ⇒ loãng tỉ lệ khi ANN p95 chỉ 8 ms. ⇒ yêu cầu DEV đo **median-of-3** + một biến **"net"** (trừ overhead ở **cả hai vế** như nhau), **giữ nguyên** `p95Ratio` cũ để không có khả năng cherry-pick.
+
+**2 lỗi artefact đã đọc code, xác nhận:**
+- `benchmark-ann.mjs:157` → `perQuery = chosen.top10.map((q) => q.recall)` — `chosen.top10` là mảng **mảng `entry_id` (number)** ⇒ `q.recall` luôn `undefined` ⇒ JSON ghi **200 phần tử `null`** (đúng ở cả artefact apply **và** plan) ⇒ artefact **không** có per-query recall như TDD §9.3 yêu cầu. `recallAt10()` **đã** trả `perQuery` đúng nhưng code không lưu vào sweep.
+- Thiếu **`p5`** (TDD §9.3 yêu cầu min / p5 / p50 / mean).
+
+### 6. 🚨 **SIZE GATE — 5 script vượt 200 dòng** (gate `lint:lines` không bắt được vì chỉ soi `backend/src/**/*.ts`)
+
+`benchmark-ann.mjs` **445** · `migrate-vectors.mjs` **263** · `verify-vectors.mjs` **254** · `drain-vectors.mjs` **237** · `kb-vector-lib.mjs` **213** ⇒ vi phạm quy chuẩn dự án (`AGENTS.md`: 200 dòng/file).
+
+### 7. Quyết định của SM
+
+1. **Chấp nhận phần lõi implementation** (schema 008 · backfill 2.010/581 có provenance · bytea→pgvector · HNSW · CLI safe-by-default 3 điều kiện · verify V-1…V-10 · rollback drill · zero-write prod · guard version ≥0,5 · route stats/health).
+2. **Follow-up cho DEV 467** (4 mục): **F-1** sửa `perQuery` + thêm `p5` (+ unit test chặn regression) · **F-2** đo lại AC-A.4 median-of-3 + biến `net` (công bằng, không xoá số cũ) + bảng trade-off · **F-3** tách 5 script `.mjs` về ≤ 200 dòng, **giữ nguyên** 10 alias + header + 3 điều kiện + tên artefact · **F-4** viết `evidence/kb-vector-ac-a4-analysis.md` (lý do + phương án thay thế theo escape clause — **không tự đổi ngưỡng**).
+3. **TA review** (read-only trên commit bất biến `553c7076`) chạy **song song**: chấm Q1 (protocol đo AC-A.4) · Q2 (artefact) · Q3 (5 sai lệch TDD↔code) · Q4 (size gate) · Q5 (AC-A.3/5/6/7/9/10) · Q6 (rủi ro kiến trúc, **đặc biệt: đường đọc ANN đã thay exact-scan JS của `snapshot-retrieval.ts:94-127` chưa**).
+4. **DEV 468 lát C vẫn CHỜ** (hotspot H-1 `backend/package.json`) ⇒ dispatch **sau** khi follow-up 467 commit, để không tranh staging.
+5. **T+2 drain / T+3 re-embed 581 / QA** — chưa mở.
+
+### 8. Bài học
+
+14. **"Pass/fail" của AC phải phân biệt 3 tầng**: (a) **lỗi implement** (đo được, sửa được) — ví dụ `perQuery = null`; (b) **artefact phép đo** — ví dụ overhead transaction làm loãng tỉ lệ; (c) **mâu thuẫn tiêu chí giữa Jira (có escape clause) và TDD (pass criterion cứng)**. SM đã ở trạng thái (c) ⇒ **không** ghi "FAIL" và **không** ghi "PASS" cho AC-A.4 lúc này; SM ghi *"cần quyết định"* + đo đủ dữ liệu để SA/TA chốt.
+15. **Artefact phải tự kiểm tra trước khi tin**: một artefact có `failed: []` vẫn có thể chứa **200 giá trị `null`** ở trường bắt buộc — vì `passed` chỉ kiểm tra các mục được viết, không kiểm tra **mọi trường mà TDD yêu cầu có mặt**.
