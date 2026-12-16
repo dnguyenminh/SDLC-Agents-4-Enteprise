@@ -1255,7 +1255,7 @@ No service locator, no global mutable state beyond the existing `EmbeddingServic
 | Task fails terminally during the drain | `markFailed` + `dead_lettered_at = NOW()` | warn | dead-letter report |
 | Task fails transiently during the drain | `markFailed` + retry within `max_retries` | debug | retry report |
 
-**Exception hierarchy:** no new exception classes are introduced for the read path (the failure modes are *degradations*, not exceptions). The migration scripts use plain `Error` with a machine-readable `code` prefix (e.g. `KB_VECTOR_NO_BACKUP_FLAG`, `KB_VECTOR_DB_NOT_ALLOWED`) so the operator can grep them.
+**Exception hierarchy:** no new exception classes are introduced for the read path (the failure modes are *degradations*, not exceptions). The migration scripts use plain `Error` with a machine-readable `code` prefix (e.g. `KB_VECTOR_BACKUP_NOT_VERIFIED`, `KB_VECTOR_WRONG_DATABASE`, `KB_VECTOR_WRITE_NOT_ALLOWED`, `KB_VECTOR_MODE_CONFLICT`) so the operator can grep them.
 
 ### 5.6 File ownership matrix — SA4E-467 vs SA4E-468 (parallel execution)
 
@@ -1622,7 +1622,7 @@ SELECT pg_try_advisory_lock(hashtext('sa4e_kb_vector_migration')) AS acquired;
 | A row fails the re-embed verification | pino | warn | `entry_id`, `cosine`, `model` |
 | The ANN fallback is taken | pino | **warn** | `err`, `fallback: 'exact_scan'`, `corpusSize` |
 | A drain task is dead-lettered | pino | warn | `taskId`, `entry_id`, `error`, `retry_count` |
-| The migration refuses to run | console + exit 2 | error | `code` (e.g. `KB_VECTOR_NO_BACKUP_FLAG`) |
+| The migration refuses to run | console + exit 2 | error | `code` (e.g. `KB_VECTOR_BACKUP_NOT_VERIFIED`) |
 
 The migration also writes a **durable** report under `documents/KB-RAG-PIPELINE/evidence/phase-0-vector-store/` so the outcome survives a log rotation.
 
