@@ -31,12 +31,52 @@ export const BACKLOG_ENV_VARS = [
   'KB_BACKLOG_ALLOW_WRITE',
   'KB_BACKLOG_ALLOW_PROD',
   'KB_BACKLOG_BACKUP_VERIFIED',
+  'KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW',
   'KB_BACKLOG_LIMIT',
   'KB_BACKLOG_BATCH_SIZE',
   'KB_BACKLOG_CONCURRENCY',
   'KB_BACKLOG_TASK_TYPE',
   'KB_BACKLOG_PROJECT',
 ] as const;
+
+/**
+ * The marker of the overflow fix the CLI REQUIRES (SA4E-468 fix batch R1).
+ *
+ * It is pinned HERE (and not read from the estimator module) so the check is
+ * not a tautology: the script refuses to run when the estimator version drifts
+ * away from the one this CLI was designed for.
+ */
+export const REQUIRED_TOKEN_ESTIMATOR_VERSION = 'sa4e-468/3.0/0.85';
+
+/**
+ * R1 — the `context_overflow` knob. DEFAULT OFF.
+ *
+ * The `context_overflow` rows are re-queued ONLY when the operator sets
+ * `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1` — they need the conservative
+ * estimator (3.0 chars/token) to be DEPLOYED in the RUNNING backend, and the
+ * CLI cannot prove that (the running instance may still be the old build).
+ * The knob is the operator's explicit acknowledgement.
+ */
+export function backlogAllowContextOverflow(
+  env: Record<string, string | undefined>,
+): boolean {
+  return (env.KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW ?? '').trim() === '1';
+}
+
+/** The reason reported when the `context_overflow` rows are NOT re-queued. */
+export const CONTEXT_OVERFLOW_SKIPPED_REASON =
+  'the context_overflow rows are NOT re-queued: the conservative token estimator '
+  + '(3.0 chars/token) must be DEPLOYED in the RUNNING backend first — set '
+  + 'KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1 to acknowledge that and include them';
+
+/** The warning printed when the knob IS set. */
+export const CONTEXT_OVERFLOW_ENABLED_WARNING =
+  'KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1 — the context_overflow rows WILL be re-queued. '
+  + 'This REQUIRES the conservative token estimator (3.0 chars/token, marker '
+  + `${REQUIRED_TOKEN_ESTIMATOR_VERSION}) to be DEPLOYED in the RUNNING backend `
+  + '(the worker instance must have been restarted with the new build); with the old '
+  + 'estimator (/4) the very same failures will be reproduced.';
+
 
 /**
  * The read-only guard: `kb:backlog:metrics` is mode-fixed to PLAN — an apply

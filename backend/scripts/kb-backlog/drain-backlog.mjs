@@ -14,6 +14,10 @@
  */
 import {
   BACKLOG_ERROR_CODES,
+  CONTEXT_OVERFLOW_ENABLED_WARNING,
+  CONTEXT_OVERFLOW_SKIPPED_REASON,
+  REQUIRED_TOKEN_ESTIMATOR_VERSION,
+  backlogAllowContextOverflow,
   backlogEnvInt,
   backlogProject,
   backlogTaskTypes,
@@ -63,13 +67,19 @@ const BATCH_SIZE = backlogEnvInt(env, 'KB_BACKLOG_BATCH_SIZE', 500);
 const CONCURRENCY = backlogEnvInt(env, 'KB_BACKLOG_CONCURRENCY', 2);
 const PROJECT = backlogProject(env);
 const TASK_TYPES = backlogTaskTypes(env).length > 0 ? backlogTaskTypes(env) : [...BACKLOG_TASK_TYPES];
+// R1 — the knob is OFF by default; only '1' opens the context_overflow gate.
+const ALLOW_CONTEXT_OVERFLOW = backlogAllowContextOverflow(env);
 
 let conn = null;
 try {
   // 1) The overflow fix MUST be deployed — re-queueing the context_overflow
   //    rows with the old estimator would reproduce the very same failures.
-  if (!isOverflowFixDeployed(TOKEN_ESTIMATOR_VERSION)) {
+  if (!isOverflowFixDeployed(TOKEN_ESTIMATOR_VERSION)
+    || TOKEN_ESTIMATOR_VERSION !== REQUIRED_TOKEN_ESTIMATOR_VERSION) {
     refuseFixNotDeployed('the conservative token estimator (3.0 chars/token) is not deployed in this build');
+  }
+  if (ALLOW_CONTEXT_OVERFLOW) {
+    console.error(`[kb-backlog] WARNING: ${CONTEXT_OVERFLOW_ENABLED_WARNING}`);
   }
   conn = await connect(env);
   const engine = await preflight(conn, env, { requireWrite: mode === 'APPLY' });
@@ -82,7 +92,7 @@ try {
     limit: LIMIT,
     batchSize: BATCH_SIZE,
     taskTypes: TASK_TYPES,
-    allowContextOverflow: mode === 'APPLY',
+    allowContextOverflow: ALLOW_CONTEXT_OVERFLOW,
   };
   let report;
   if (mode === 'APPLY') {
@@ -94,6 +104,9 @@ try {
   }
   console.log(JSON.stringify({
     ...report,
+    contextOverflowPolicy: ALLOW_CONTEXT_OVERFLOW
+      ? 'the context_overflow rows are INCLUDED (the operator acknowledged the knob)'
+      : CONTEXT_OVERFLOW_SKIPPED_REASON,
     concurrency: CONCURRENCY,
     engine,
   }, null, 2));

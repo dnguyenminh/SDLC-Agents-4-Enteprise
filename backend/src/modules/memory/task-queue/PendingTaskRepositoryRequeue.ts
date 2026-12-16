@@ -10,15 +10,21 @@
  *   - `transient` (network / provider_5xx / timeout / rate_limit / unknown)
  *     ⇒ re-queued WITH a backoff (`next_attempt_at`);
  *   - `context_overflow` ⇒ `requeue_after_fix` — re-queued only AFTER the
- *     estimator fix is deployed (TDD §8.2 step 1).
+ *     estimator fix is deployed AND the operator opened the knob
+ *     (`KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1` — SA4E-468 fix batch R1).
  *
  * The classification is computed from the raw `error` text (the source of
  * truth) with the SHARED pure function `decideDeadLetter` (T+0, hotspot H-3).
+ *
+ * SA4E-468 FIX BATCH (after the UAT pilot): the row-level mechanics live in
+ * `PendingTaskRepositoryRequeueRows` (R2 live-duplicate guard, R3
+ * `completed_at`, R4 `content_hash`); this class owns the ORCHESTRATION.
  */
-import { TaskStatus } from './models.js';
-import { PendingTaskRepositoryWrites } from './PendingTaskRepositoryWrites.js';
+import { PendingTaskRepositoryRequeueRows } from './PendingTaskRepositoryRequeueRows.js';
+import type { RequeueCandidateWindow } from './PendingTaskRepositoryRequeueRows.js';
 import { decideDeadLetter } from './dead-letter.js';
-import { computeBackoff } from './backoff.js';
+
+export type { FailedCandidate, RequeueCandidateWindow } from './PendingTaskRepositoryRequeueRows.js';
 
 /** SA4E-338 S1 (D-SEC-02): bulk retry is bounded to 500 rows per call. */
 export const RETRY_ALL_MAX_LIMIT = 500;
@@ -49,23 +55,24 @@ export interface RetryAllFailedReport {
   deadLettered: number;
   /** The terminal rows that could NOT be dead-lettered (the marker column is missing). */
   skippedTerminal: number;
-  /** The `context_overflow` rows left FAILED (the estimator fix is not deployed). */
+  /** The `context_overflow` rows left FAILED (the knob is OFF / the fix is not deployed). */
   skippedContextOverflow: number;
   /** The rows that were already dead-lettered (never touched). */
   skippedDeadLettered: number;
+  /** R2 — the rows NOT re-queued because a live row already exists for the same entry. */
+  skippedDuplicateLive: number;
+  /** R4 — the re-queued rows WITHOUT a content hash (the payload does not parse). */
+  skippedUnhashable: number;
+  /** The FAILED rows read while scanning for the candidates. */
+  scanned: number;
+  /** The candidate window of the call. */
+  window: RequeueCandidateWindow;
   /** The re-queued rows per error class. */
   byClass: Record<string, number>;
 }
 
-/** A candidate row of the re-queue. */
-interface FailedCandidate {
-  id: number;
-  error: string | null;
-  retry_count: number;
-}
-
 /** The class-aware re-queue. */
-export class PendingTaskRepositoryRequeue extends PendingTaskRepositoryWrites {
+export class PendingTaskRepositoryRequeue extends PendingTaskRepositoryRequeueRows {
   /**
    * Reset the FAILED tasks of one project to PENDING — bounded + scoped +
    * class-aware (TDD §6.5).
@@ -86,80 +93,45 @@ export class PendingTaskRepositoryRequeue extends PendingTaskRepositoryWrites {
       ? Math.trunc(options.limit) : RETRY_ALL_MAX_LIMIT;
     const limit = Math.min(Math.max(raw, 1), RETRY_ALL_MAX_LIMIT);
     const now = options.now ?? new Date();
+    const allowContextOverflow = options.allowContextOverflow ?? false;
     const report: RetryAllFailedReport = {
       requeued: 0, deadLettered: 0, skippedTerminal: 0,
-      skippedContextOverflow: 0, skippedDeadLettered: 0, byClass: {},
+      skippedContextOverflow: 0, skippedDeadLettered: 0,
+      skippedDuplicateLive: 0, skippedUnhashable: 0, scanned: 0,
+      window: { scanned: 0, actionable: 0, skippedContextOverflow: 0, scanTruncated: false, byClass: {} },
+      byClass: {},
     };
 
-    const candidates = await this.selectFailedCandidates(options.projectScope, limit, options.taskTypes);
-    for (const candidate of candidates) {
+    const selection = await this.selectRequeueCandidates({
+      projectScope: options.projectScope,
+      limit,
+      taskTypes: options.taskTypes,
+      allowContextOverflow,
+    });
+    report.window = selection.window;
+    report.scanned = selection.window.scanned;
+    report.skippedContextOverflow = selection.window.skippedContextOverflow;
+
+    for (const candidate of selection.candidates) {
       const decision = decideDeadLetter(candidate.error);
       report.byClass[decision.errorClass] = (report.byClass[decision.errorClass] ?? 0) + 1;
       if (decision.action === 'dead_letter') {
-        const deadLettered = await this.deadLetterCandidate(candidate, decision.errorClass);
+        const deadLettered = await this.deadLetterRow(candidate, decision.errorClass);
         if (deadLettered) report.deadLettered += 1;
         else report.skippedTerminal += 1;
         continue;
       }
-      if (decision.action === 'requeue_after_fix' && !options.allowContextOverflow) {
-        report.skippedContextOverflow += 1;
+      // R2 — a LIVE row for the same (entry_id, task_type) already exists ⇒
+      // SKIP (the worker would enrich the same entry twice). It is a data
+      // condition, NOT a system error.
+      if (await this.hasLiveDuplicate(candidate)) {
+        report.skippedDuplicateLive += 1;
         continue;
       }
-      await this.requeueCandidate(candidate, decision.errorClass, now);
+      const outcome = await this.requeueRow(candidate, decision.errorClass, now);
       report.requeued += 1;
+      if (outcome.unhashable) report.skippedUnhashable += 1;
     }
     return report;
-  }
-
-  /** The candidate rows — the FAILED, not dead-lettered rows of one project. */
-  private async selectFailedCandidates(
-    projectScope: string, limit: number, taskTypes?: readonly string[],
-  ): Promise<FailedCandidate[]> {
-    const hasMarker = await this.hasColumn('dead_lettered_at');
-    const markerClause = hasMarker ? 'AND dead_lettered_at IS NULL' : '';
-    const typeClause = taskTypes && taskTypes.length > 0
-      ? `AND task_type IN (${taskTypes.map(() => '?').join(', ')})` : '';
-    const params: unknown[] = [TaskStatus.FAILED, projectScope];
-    if (typeClause && taskTypes) params.push(...taskTypes);
-    params.push(limit);
-    return this.db.allAsync<FailedCandidate>(
-      `SELECT id, error, retry_count FROM pending_tasks
-        WHERE status = ? AND project_id = ? ${markerClause} ${typeClause}
-        ORDER BY id LIMIT ?`,
-      params,
-    );
-  }
-
-  /** Dead-letter a terminal row — the row is RETAINED, never deleted. */
-  private async deadLetterCandidate(candidate: FailedCandidate, errorClass: string): Promise<boolean> {
-    try {
-      await this.markTaskDeadLettered(candidate.id, errorClass, candidate.error ?? '');
-      return true;
-    } catch {
-      // The marker column is missing ⇒ there is no dead-letter at all. The row
-      // stays FAILED (it is NEVER re-queued — that is the defect being fixed).
-      return false;
-    }
-  }
-
-  /** Re-queue a row — with the backoff gate for the transient classes. */
-  private async requeueCandidate(
-    candidate: FailedCandidate, errorClass: string, now: Date,
-  ): Promise<void> {
-    // `context_overflow` gets NO backoff — it waits for the explicit re-queue
-    // after the fix; retrying the same oversized prompt is pointless (TDD §7.2.2).
-    const gate = errorClass === 'context_overflow'
-      ? { column: 'next_attempt_at', value: 'NULL' }
-      : { column: 'next_attempt_at', value: '?', param: computeBackoff(candidate.retry_count, {}, now).nextAttemptAt };
-    const { clause, params } = await this.buildSetClause([
-      { column: 'status', value: '?', param: TaskStatus.PENDING },
-      { column: 'started_at', value: 'NULL' },
-      { column: 'error', value: 'NULL' },
-      { column: 'retry_count', value: '0' },
-      { column: 'dead_lettered_at', value: 'NULL' },
-      gate,
-      { column: 'error_class', value: '?', param: errorClass },
-    ]);
-    await this.db.runAsync(`UPDATE pending_tasks SET ${clause} WHERE id = ?`, [...params, candidate.id]);
   }
 }

@@ -52,6 +52,18 @@ try {
     taskTypes: TASK_TYPES,
   });
   console.log(JSON.stringify({ ...snapshot, engine }, null, 2));
+  // R5 — the live duplicates are a DATA CONDITION (the legacy rows have an
+  // empty content_hash ⇒ the partial unique index does not protect them).
+  // It is reported, NEVER treated as a script error.
+  if (snapshot.queue.duplicateLiveTasks > 0) {
+    console.error(
+      `[kb-backlog] WARNING: ${snapshot.queue.duplicateLiveTasks} dòng live trùng `
+      + '(entry_id, task_type) — dedupe index KHÔNG bảo vệ được các dòng này vì '
+      + `content_hash đều '' (${snapshot.queue.liveRowsWithoutHash} dòng live không có hash). `
+      + 'Đây là DATA CONDITION, không phải lỗi script — cần resolve duplicate-live '
+      + 'rồi mới backfill content_hash + bật index (xem đề xuất R7 cho SM).',
+    );
+  }
 } catch (err) {
   refuse(err);
 } finally {
