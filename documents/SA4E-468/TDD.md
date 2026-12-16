@@ -11,14 +11,15 @@
 | Jira Ticket | SA4E-468 |
 | Title | [P0] Backlog Drain + Corpus Visibility: drain 9.378 pending tasks, fix context overflow, expose worker findings |
 | Author | SA Agent (Solution Architect) |
-| Version | 1.0 (delta) |
-| Date | 2026-12-16 |
-| Status | Draft — for SM / DEV review |
+| Version | **1.1 (delta) — amended v1.1 (SA4E-459 wave 0' — post-pilot)** |
+| Date | **2026-12-17** (the v1.0 baseline is 2026-12-16) |
+| Status | **Amended** — v1.1 synchronises the contract with the **shipped** code (`3176df3e` + `299110e1`; SM independent verification **PASS 7/7**) and specifies the **R7 batch** (not yet implemented) |
 | Epic | SA4E-459 (KB RAG Production) — Wave 0' |
 | Parent plan | `documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md` §3.5.4, §6, §8 |
 | Parallel ticket | SA4E-467 (KB Vector Store v2) — file ownership matrix §10.7 |
 | Baseline source | Read-only measurement on prod PostgreSQL `sa4e_db` — see §2 |
 | Diagrams | **None by SM instruction** (no draw.io, no Mermaid) — tables/text only |
+| Amendment v1.1 | **amended v1.1 (SA4E-459 wave 0' — post-pilot)** — A1…A4 synchronise §6.5 / §7.1.3 / §8.5 / §10.2 / §11.2 / §11.4 / §16.1 with the **shipped** code; §7.4 specifies the **R7 batch** (resolve duplicate-live → backfill `content_hash` → the index becomes effective) — **R7 has no code yet** |
 
 ---
 
@@ -37,6 +38,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-16 | SA Agent | Initial delta TDD. Replaces the assumptions in IMPLEMENTATION_PLAN.md §3.5.4 with read-only measured reality (prod `sa4e_db`, 2026-12-16). |
+| 1.1 | 2026-12-17 | SA Agent | **amended v1.1 (SA4E-459 wave 0' — post-pilot)** — (A1) the §6.5 re-queue UPDATE rewritten to the **shipped** SET clause + the app-level live-duplicate guard + the `context_overflow` no-backoff rule (§6.5.1); (A2) the `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` knob (default **OFF**) + the transcript header line (§11.4); (A3) the three report fields `skippedDuplicateLive` / `skippedUnhashable` / `contextOverflowPolicy` (§10.2); (A4) the `liveRowsWithoutHash` metric (§8.5, §11.2); (B1–B5) **§7.4** — the **R7 batch** spec (the CLI contract, the machine-readable error codes, the acceptance criteria). **No architecture change**, no existing content deleted, **+≤ 250 lines**. |
 
 ---
 
@@ -63,6 +65,8 @@ The parent plan (§3.5.4) and the Jira description embed six assumptions that di
 | E-6 | *"Dedup theo (entry_id, task_type)"* (the current behaviour is sufficient) | **INCOMPLETE.** `create` dedupes on `(entry_id, task_type)` for PENDING/PROCESSING only (`PendingTaskRepositoryWrites.ts:19-35`), so it neither distinguishes a changed payload nor prevents a duplicate once a row leaves PENDING/PROCESSING. Measured: **2 duplicate PENDING `TAG_ENRICHMENT` rows** (5,222 rows / 5,220 distinct `entry_id`) and **no unique constraint at all** on `pending_tasks` besides the PK. | Dedupe on **`(entry_id, task_type, content_hash)`** with a `content_hash` column + a partial unique index, enforced at the DB level as a safety net. | §7.1 |
 | E-7 | Baseline 34,564 entries / 9,405 pending / 15,372 failed | **Re-measured**: 34,628 entries · 9,377 pending · 15,372 failed (unchanged). | Every baseline in this TDD is the **2026-12-16 single-snapshot** value in §2. | §2 |
 | E-8 | *"Prove the drain on the docker test stack `sa4e-test`"* | **FALSE (SM report, re-verified by the SA on 2026-12-16).** (a) `npm run db:test:config` **fails** with 6 compose interpolation errors — `backend/scripts/db/test-compose.mjs:30-35` spawns `docker compose` **without passing env**, while `backend/docker-compose.yml:4-5,45-46,68-70,105-107` uses `${VAR:?…}`; `backend/secrets/` holds only `.example` files. (b) The test stack **inherits `postgres:15-alpine`** (`docker-compose.yml:65`; `docker-compose.test.yml:19-28` overrides the name / env / ports but **not the image**) ⇒ **no pgvector** and a **different engine** from prod (`pgvector/pgvector:pg16`, PG 16.13). | **USER decision 2026-12-16 ~11:10 (chốt): the UAT does NOT run on the docker test stack.** The UAT is a dedicated database **`sa4e_db_uat`** inside the **prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **true parity with prod**, seeded with a full `pg_restore` of the prod dump (the real corpus: 15,372 FAILED + 9,378 PENDING). Consequences: every test / drain / drill step targets **`sa4e_db_uat`**; the write path gains a **hard target guard** (the default target is the UAT; prod needs `KB_BACKLOG_ALLOW_PROD=1` + `KB_BACKLOG_BACKUP_VERIFIED=1` + `KB_BACKLOG_ALLOW_WRITE=1`) because the UAT and prod **share the same server**; the deployment order becomes **UAT → QA sign-off → prod**. | §8.3, §16.2a, §16.5, §16.5a |
+
+> **Amendment v1.1 (SA4E-459 wave 0' — post-pilot) — what changed and why.** This TDD was written **before** the code. DEV shipped the fix batch in **`3176df3e`** (lát C) and **`299110e1`** (the pilot fix batch) and the SM verified it **independently** (read the code + measured the DB ⇒ **PASS 7/7**, R1…R7). v1.1 does **two** things and **nothing else**: **(A1…A4) synchronise** the contract with the **shipped** code (§6.5.1, §7.1.3, §8.5, §10.2, §11.2, §11.4, §16.1) — the v1.0 text described the *intent*, but four behaviours shipped with a **different, stricter** shape (the row-level UPDATE, the live-duplicate guard, the `completed_at` clear, the content hash), so a TA review against v1.0 would flag correct code as a "deviation"; **(B1…B5) specify the R7 batch** (§7.4) — resolve the duplicate-live rows → backfill `content_hash` → the partial unique index becomes **effective** (today it is **inert**: every live row has `content_hash = ''` ⇒ "an index exists" ≠ "a dedupe exists"). R7 has **no code yet** — this is the spec DEV implements next. The architecture, the module split, the error hierarchy and every pre-existing section are **unchanged**; every correction carries the marker *"amended v1.1 (SA4E-459 wave 0' — post-pilot)"*. **No existing content was deleted**; superseded statements are **kept and marked**, never removed.
 
 ---
 
@@ -655,6 +659,8 @@ The 2 duplicate PENDING `TAG_ENRICHMENT` rows (5,222 rows / 5,220 distinct `entr
 
 ### 6.5 The re-queue procedure (after the §5 fix)
 
+> ⚠️ **amended v1.1 (SA4E-459 wave 0' — post-pilot) — the SQL below is the v1.0 INTENT and is SUPERSEDED by §6.5.1.** The shipped implementation is **row-level** (one `UPDATE` per candidate row, built by `buildSetClause`), not a single bulk `UPDATE … WHERE id IN (…)`; its SET clause additionally clears `completed_at`, writes `error_class` and writes `content_hash`; and the candidate selection is **class-filtered in JS** (the shared pure classifier), not by an SQL predicate. §6.5.1 is the **normative** description of the shipped behaviour.
+
 ```sql
 -- Bounded, project-scoped, class-aware re-queue. The eligible set is:
 --   status = FAILED
@@ -676,6 +682,56 @@ UPDATE pending_tasks
 ```
 
 The statement is issued by the **existing** `retryAllFailed` method (modified), which already enforces `projectScope` (required) and the 500-row bound (`PendingTaskRepositoryWrites.ts:134-153`). 468 only changes the eligible predicate and clears `dead_lettered_at` / `next_attempt_at`.
+
+#### 6.5.1 The shipped re-queue UPDATE (amended v1.1 — SA4E-459 wave 0' — post-pilot)
+
+The re-queue is **row-level**, not a bulk statement: each candidate row gets its **own** `UPDATE`, whose SET clause is assembled by `buildSetClause([...])` so it is identical on **both engines** (SQLite + PostgreSQL).
+
+**The SET clause — verbatim, in the shipped order** (`backend/src/modules/memory/task-queue/PendingTaskRepositoryRequeueRows.ts:149-159`):
+
+```sql
+UPDATE pending_tasks
+   SET status = ?,                 -- 'PENDING'
+       started_at = NULL,
+       completed_at = NULL,        -- R3: a non-terminal row must never carry a terminal timestamp
+       error = NULL,
+       retry_count = 0,
+       dead_lettered_at = NULL,
+       next_attempt_at = ?,        -- NULL for `context_overflow`; computeBackoff(...) otherwise
+       error_class = ?,            -- the class of the row
+       content_hash = ?            -- R4: recipe A — the hash of the stored payload
+ WHERE id = ?
+```
+
+Six columns carry the v1.0 intent unchanged (`status='PENDING'`, `started_at=NULL`, `error=NULL`, `retry_count=0`, `dead_lettered_at=NULL`, `error_class=<the class>`). **Three columns are the v1.1 deltas:**
+
+| # | Column | Value | Why |
+|---|--------|-------|-----|
+| 3 | **`completed_at`** | **`NULL`** | **R3 (amended v1.1)** — a non-terminal row must never carry a terminal timestamp; the v1.0 SQL omitted this column entirely |
+| 7 | `next_attempt_at` | **`NULL` iff `error_class = 'context_overflow'`**, else `computeBackoff(retry_count, {}, now).nextAttemptAt` | the `context_overflow` class gets **no backoff** — retrying the same oversized prompt is pointless; it waits for the **explicit re-queue** after the conservative estimator is deployed (§7.2.2, §11.4) |
+| 9 | **`content_hash`** | **the recipe-A hash** | **R4 (amended v1.1)** — the re-queued row must be protected by the partial unique index (§7.1.3, §7.4) |
+
+**The hash — recipe A (amended v1.1).** `computeContentHashFromStored(candidate.payload)` (`content-hash.ts:43-50`) — the stored payload is **parsed** and re-serialized canonically (recursively sorted object keys) before the sha256, so it is comparable with the hashes written by the create path (§7.1.2). **An unparsable payload yields the empty hash `''`** ⇒ the row stays **outside** the partial index (the empty hash is excluded by the index predicate) ⇒ it is **still re-queued** and it is counted in `skippedUnhashable`. The empty hash is **not** the duplicate guard — the guard below is.
+
+**The app-level live-duplicate guard (R2 — amended v1.1).** Before the UPDATE, the re-queue asks the database whether another **LIVE** row already covers the same work (`PendingTaskRepositoryRequeueRows.ts:130-137`):
+
+```sql
+SELECT id FROM pending_tasks
+ WHERE entry_id = ? AND task_type = ? AND id <> ?
+   AND status IN ('PENDING', 'PROCESSING')
+ LIMIT 1
+```
+
+| Aspect | Decision |
+|--------|----------|
+| **Where it runs** | **application level**, through the `DatabaseAdapter` — **not** a DB constraint and **not** a transaction-level lock |
+| **Why not a DB constraint** | the partial unique index cannot express the guard while the legacy rows carry an empty hash (§7.4.1) — the guard is the **interim** protection until the R7 batch makes the index effective |
+| **Engines** | the query is plain ANSI ⇒ it runs on **SQLite and PostgreSQL** alike |
+| **On a hit** | the row is **SKIPPED** and `skippedDuplicateLive++` — it is a **data condition, not a system error** (the exit code stays `0`; no refusal, no abort) |
+| **Key** | `(entry_id, task_type)` — **not** `(entry_id, task_type, content_hash)`: the guard protects the **work**, not the payload, because the worker would otherwise enrich the same entry twice (2 LLM calls, 2 enrichments) |
+| **Self-exclusion / ordering** | `id <> ?` — a row never blocks itself. The terminal rows are dead-lettered **first** (a terminal row is never re-queued anyway); the guard runs **before** the UPDATE; the class filter of the window runs **before** both |
+
+**The class-filtered candidate window (amended v1.1).** The window is scanned in chunks of `SCAN_CHUNK = 500` and **filtered by class inside the loop** (`PendingTaskRepositoryRequeueRows.ts:95-116`): the scan bound is `scanCap = max(limit × 50, 10_000)` (a pass never reads the whole table); the **shared pure classifier** `decideDeadLetter(candidate.error)` (§4.3) decides the class **per row** and the `context_overflow` rows are **skipped inside the loop** while the knob is OFF. **The effect:** the `context_overflow` rows no longer occupy the window ⇒ the "the first 500 candidates contain 457 `context_overflow`" pathology is gone and the transient rows behind them are reachable. **The counters:** `skippedContextOverflow` (the rows left out of the window) + `byClass` (the class distribution of the window) + `scanTruncated` (the scan hit its bound) + `scanned` / `actionable`. **The PLAN/APPLY parity:** the PLAN previews the window with the **same** method (`selectRequeueCandidates`) the APPLY uses ⇒ the preview can never disagree with the run.
 
 ---
 
@@ -795,6 +851,8 @@ CREATE INDEX IF NOT EXISTS idx_pending_tasks_next_attempt
 CREATE INDEX IF NOT EXISTS idx_pending_tasks_error_class
   ON pending_tasks(error_class, status);
 ```
+
+> ⚠️ **amended v1.1 (SA4E-459 wave 0' — post-pilot) — the shipped index predicate is `content_hash <> ''`, not `content_hash IS NOT NULL`.** The DDL that actually landed (`backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:55-64`) and the index that actually exists on the UAT are `CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_tasks_dedupe ON pending_tasks(entry_id, task_type, content_hash) WHERE content_hash <> '' AND status IN ('PENDING', 'PROCESSING');`. The two predicates differ in exactly one case — a row whose hash is the **empty string** `''`. `content_hash IS NOT NULL` would let `''` rows into the index and make them collide with each other; `content_hash <> ''` **excludes** them, so an unparsable payload can never block another row (the SM safety rule). The shipped form is the **normative** one. The two SQL blocks above are kept verbatim for traceability and are superseded by this note.
 
 #### 7.1.4 The create path
 
@@ -956,6 +1014,102 @@ export async function markDeadLettered(
 |--------|-----------|
 | `kb_task_dead_lettered_total{error_class, task_type}` | the number of dead-lettered tasks, per class and per type |
 
+### 7.4 The R7 batch — resolve duplicate-live → backfill `content_hash` → the index becomes effective (amended v1.1 — SA4E-459 wave 0' — post-pilot)
+
+> **Status: SPECIFIED, NOT IMPLEMENTED.** The R7 batch is a **separate batch** (SM decision **D16**) — it does **not** run inside the current batch and it is **not** part of the shipped `3176df3e` / `299110e1`. DEV implements it **after** this TDD is approved; the SM approves the APPLY before it is executed.
+
+#### 7.4.1 Why it is needed — the measured evidence (UAT `sa4e_db_uat`, 2026-12-17)
+
+Read-only measurement (the session was forced to `default_transaction_read_only = on` before any statement; only `SELECT` was issued; the full transcript is in **Appendix A.1**):
+
+| # | Fact | Measured value |
+|---|------|----------------|
+| 1 | the live rows (`PENDING` / `PROCESSING`) | **9,427** (all `PENDING`, 0 `PROCESSING`) |
+| 2 | the live rows with **no** `content_hash` (`NULL` or `''`) | **9,427** — **100 %** of the live rows |
+| 3 | the live rows **covered** by the partial index (`content_hash <> ''`) | **0** ⇒ the index is **INERT** |
+| 4 | the index itself | `idx_pending_tasks_dedupe` **exists** with the shipped predicate `WHERE content_hash <> '' AND status IN ('PENDING','PROCESSING')` |
+| 5 | the live groups on `(entry_id, task_type, canonical_hash)` | 9,378 distinct groups ⇒ **49 collision groups / 98 rows** (the max group size is **2**) |
+| 6 | the live groups on `(entry_id, task_type)` | 9,376 distinct groups ⇒ **51 groups / 102 rows** carry more than one live row |
+| 7 | the **self-resolving** groups (different payload ⇒ different hash ⇒ no collision after the backfill) | **2** — `658491\|TAG_ENRICHMENT` (ids 1228780 / 1228781) and `658661\|TAG_ENRICHMENT` (ids 1228916 / 1228917) |
+| 8 | the unparsable payloads | **0** (every live payload parses ⇒ every live row can be hashed) |
+
+> **"An index exists" ≠ "a dedupe exists".** The unique index is present in the catalogue, but because **every** live row carries `content_hash = ''` and the predicate excludes the empty hash, the index protects **nothing** today: a duplicate live row can still be inserted without a `23505` violation. That is the exact gap R7 closes.
+
+**Why the backfill cannot run first.** If the backfill wrote the hashes while the 49 duplicate groups were still live, the `UPDATE` would **touch the index** ⇒ PostgreSQL would raise a **unique violation** (`23505`) on the colliding rows ⇒ the backfill aborts. The order is therefore **mandatory**:
+
+> **(1) resolve duplicate-live → (2) backfill `content_hash` → (3) the index becomes effective.**
+
+(This is the v1.0 rule of §7.1.3 — *"the backfill must dedupe first, then set the hash"* — and the order in §11.4 respects it. It is restated here because it is the **whole** point of R7.)
+
+#### 7.4.2 The rule for a duplicate row (tất định — deterministic)
+
+> **⚠️ This rule needs the SM's / the user's approval BEFORE the APPLY** (it changes the status of 49 live rows). The spec below is written so DEV can implement it; the approval is a **gate**, not a design change.
+
+| # | Rule | Value |
+|---|------|-------|
+| R7-1 | **Keep exactly one live row per collision group** | the survivor is the row with the **smaller `id`** (equivalently: the **older** row — the `created_at` order and the `id` order agree on the UAT, see Appendix A.1). The rule is **deterministic** — never random, never "the newest" |
+| R7-2 | The **other** rows are moved to `FAILED` | `status = 'FAILED'` + `error_class = 'duplicate_live'` + `dead_lettered_at = now()` + `error` = a human-readable description of the resolution |
+| R7-3 | **The row is KEPT — never deleted** | TDD §6 / E-4 forbids the deletion of a failure row ⇒ the audit trail is preserved and the operator can still see which entry was duplicated |
+| R7-4 | **The row count of `pending_tasks` does not change** | only the `status` of the duplicate rows changes ⇒ `COUNT(*) FROM pending_tasks` is invariant ⇒ the batch is provably non-destructive |
+| R7-5 | The survivor keeps its `id` and its payload | the survivor is then hashed normally (§7.4.3) and becomes protected by the index |
+| R7-6 | The 2 **self-resolving** groups are **not** touched | their two rows have **different** payloads ⇒ different hashes ⇒ they are **not** a collision ⇒ the index accepts both. Resolving them would destroy legitimate work |
+| R7-7 | The resolution is **idempotent** | a second pass finds no collision group (the survivors are unique, the losers are no longer live) ⇒ `resolvedDuplicates = 0` on the second pass |
+
+**Expected outcome on the UAT (measured):** **49** rows move to `FAILED` (`error_class = 'duplicate_live'`), **9,427 − 49 = 9,378** live rows remain, and they all receive a non-empty hash ⇒ the index covers **9,378** rows ⇒ the dedupe is finally real.
+
+#### 7.4.3 The R7 CLI contract (K1 / K2 / K3)
+
+**The two new aliases** (K1 — the flag lives **inside** the alias string; npm ≥ 11.12.0 swallows a flag that follows a single `--`, so `npm run x -- --flag` is **never** used): `"kb:backlog:hash:plan": "node scripts/kb-backlog/hash-backlog.mjs --dry-run"` and `"kb:backlog:hash:apply": "node scripts/kb-backlog/hash-backlog.mjs --apply"`.
+
+| Command (K1) | Mode | Env (K2) / knobs | Exit code | Output |
+|--------------|------|------------------|-----------|--------|
+| `npm run kb:backlog:hash:plan` | **PLAN** — **read-only**, the mode is **fixed to PLAN** (exactly like `kb:backlog:metrics`); an apply signal ⇒ refuse, exit `2`, `KB_BACKLOG_MODE_CONFLICT`, **zero writes** | `KB_BACKLOG_PROJECT` (optional for the PLAN) · `KB_BACKLOG_LIMIT` (**default 10** — the rows per pass) · `KB_BACKLOG_TASK_TYPE` | `0` ok · `1` a query failed · `2` refused | the **plan** (§7.4.4) |
+| `npm run kb:backlog:hash:apply` | **APPLY** | `KB_BACKLOG_MODE=apply` · `KB_BACKLOG_PROJECT` (required for every mutation) · `KB_BACKLOG_LIMIT` (**default 10**) · `KB_BACKLOG_TASK_TYPE` · **`KB_BACKLOG_ALLOW_WRITE=1`** · **`KB_BACKLOG_BACKUP_VERIFIED=1`** · the target allow-list | `0` ok · `1` partial · `2` refused | the **report** (§7.4.4) |
+
+**The three simultaneous APPLY conditions** are **identical** to the existing 468 commands (§8.3) — the mode alone never authorises a write: (1) the **target DB allow-list** (`current_database()` = `sa4e_db_uat`; prod `sa4e_db` only with `KB_BACKLOG_ALLOW_PROD=1` **and** a verified backup) → `KB_BACKLOG_WRONG_DATABASE` / `KB_BACKLOG_PROD_NOT_ALLOWED`; (2) the **write guard** `KB_BACKLOG_ALLOW_WRITE=1` → `KB_BACKLOG_WRITE_NOT_ALLOWED`; (3) the **backup guard** `KB_BACKLOG_BACKUP_VERIFIED=1` → `KB_BACKLOG_BACKUP_NOT_VERIFIED`.
+
+**The per-pass bound.** `KB_BACKLOG_LIMIT` bounds the number of rows touched **per pass**; the default for the R7 commands is **10** ⇒ **no mass-update in a single pass**. The bound is resolved **per command**: the re-queue / the drain keep **500** (§8.3, §11.4), the R7 hash commands default to **10**. An explicit `KB_BACKLOG_LIMIT` overrides both. At the measured volume (49 duplicates to resolve, 9,378 rows to hash) the batch is therefore **iterative**: the report tells the operator how many passes remain (`nextAttemptRequired`).
+
+> **Correction to the SM's rationale (fact, not design):** the existing backfill migration's default is **`DEFAULT_BACKFILL_LIMIT = 20_000`** with a `BACKFILL_BATCH = 200` UPDATE chunk (`009-pending-task-backlog-backfill.ts:20`, `009-pending-task-backlog.ts:31`) — **not** 10. The R7 default of **10** is therefore a **new, stricter** bound chosen by the SM for R7 (R7 also resolves the duplicates first, which the migration never did), **not** "the same number as the backfill migration". The decision (default **10**) stands; the rationale is restated accurately here so the TA review does not flag a false premise.
+
+**The machine-readable refusal codes** — the shipped `BACKLOG_ERROR_CODES` (`backlog-cli-guards.ts:23-33`) is reused **verbatim** and **not renumbered**: `KB_BACKLOG_MODE_CONFLICT` (an apply signal on a fixed-PLAN command) · `KB_BACKLOG_WRONG_DATABASE` (the measured `current_database()` is not the expected target) · `KB_BACKLOG_PROD_NOT_ALLOWED` (prod without `KB_BACKLOG_ALLOW_PROD=1`) · `KB_BACKLOG_WRITE_NOT_ALLOWED` · `KB_BACKLOG_BACKUP_NOT_VERIFIED` · `KB_BACKLOG_PROJECT_REQUIRED` (an APPLY without `KB_BACKLOG_PROJECT`) · `KB_BACKLOG_MIGRATION_MISSING` (`pending_tasks` lacks `content_hash` / `next_attempt_at` / `error_class` / `dead_lettered_at`) · `KB_BACKLOG_FIX_NOT_DEPLOYED` (the conservative estimator `sa4e-468/3.0/0.85` is not in the build ⇒ exit **3**) · `KB_BACKLOG_REFUSED` (the generic fallback of `refuse()`) — all of them exit **2**. **One new code is added:**
+
+| Code | When | Exit |
+|------|------|------|
+| **`KB_BACKLOG_DUPLICATE_RESOLUTION_PENDING`** | **NEW — the APPLY stopped because a collision group could not be resolved safely in this pass** (e.g. the survivor's hash is empty ⇒ the index would still reject the update, or the group has more than 2 live rows) ⇒ **the pass is rolled back** and the operator must re-run | 2 |
+
+#### 7.4.4 The R7 report / plan schema
+
+The **PLAN** is read-only and **must** print the concrete plan (the SM reads it before approving the APPLY). Every field is present in **both** modes:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `mode` | `"PLAN" \| "APPLY"` | the resolved mode |
+| `scanned` | number | the live rows read in this pass |
+| `hashed` | number | the rows whose `content_hash` was (or would be) written |
+| `unhashable` | number | the rows whose payload does not parse ⇒ the hash stays `''` (the row stays outside the index) |
+| `resolvedDuplicates` | number | the rows moved to `FAILED` with `error_class = 'duplicate_live'` (in PLAN: the rows that **would** be moved) |
+| `remainingDuplicateGroups` | number | the collision groups still unresolved **after** this pass |
+| `nextAttemptRequired` | boolean | `true` when rows remain ⇒ **the batch must be run again** |
+| `duplicateLiveTasks` | number | the collision groups (the §11.2 metric) |
+| `liveRowsWithoutHash` | number | the live rows still outside the index (§11.2) |
+| `measuredAt` | ISO-8601 string | the snapshot timestamp (§8.6) |
+| `engine` | object | the measured database + the server version + the resolved endpoint (§8.3) |
+
+**The PLAN output must answer three questions explicitly** (the SM's approval gate): **how many rows will be hashed** → `hashed`; **how many collision groups will be resolved** → `resolvedDuplicates` (+ `remainingDuplicateGroups`); **how many rows will be moved to `FAILED`** → `resolvedDuplicates` (one row per resolved group, per R7-2).
+
+#### 7.4.5 The acceptance criteria for the dedupe (AC-B.13)
+
+> **QA has not yet signed off this block** — it is **new** in v1.1 and it complements the existing §19 AC list.
+
+| # | Criterion | How it is proven |
+|---|-----------|-----------------|
+| AC-B.13.1 | `duplicateLiveTasks = 0` after the batch | `npm run kb:backlog:metrics` on the UAT ⇒ `queue.duplicateLiveTasks = 0` |
+| AC-B.13.2 | `liveRowsWithoutHash = 0` after the batch — **or** the residual rows are **explained** in the report | `queue.liveRowsWithoutHash = 0`; a non-zero residual must be listed row-by-row in the R7 report (and it is **not** an abort condition — see A4) |
+| AC-B.13.3 | the index **really blocks** a duplicate | **deliberately** insert a live row that duplicates `(entry_id, task_type, content_hash)` ⇒ the `INSERT` must fail with the **real** error code **`23505`** (PostgreSQL `unique_violation`) ⇒ the raw driver error is captured in the evidence. **The proof is a real INSERT on the UAT that is expected to fail — NOT `pg_indexes`** (a catalogue row is not a behaviour) |
+| AC-B.13.4 | the evidence is **real UAT data** | the transcript of the failing `INSERT` + the post-batch metric snapshot, both against `sa4e_db_uat`; **no** claim is accepted from `pg_indexes`, from a unit test alone, or from the prod catalogue |
+| AC-B.13.5 | the row count is invariant | `COUNT(*) FROM pending_tasks` is **unchanged** by the batch (the duplicates are moved, never deleted) — the before/after counts are both in the evidence |
+
 ---
 
 ## 8. The Backlog Drain (AC-B.7, AC-B.8, AC-B.9)
@@ -1077,7 +1231,8 @@ The worker re-creates `CODE_ENRICHMENT` tasks for every symbol whose `enrichment
 | `pending_tasks` FAILED with `dead_lettered_at IS NULL` | **0** | every surviving failure must be either re-queued or dead-lettered — a non-terminal FAILED row is a regression |
 | `pending_tasks` FAILED with `dead_lettered_at IS NOT NULL` | **unbounded but reported** | these are terminal by design; they must be visible in the metric, not counted against the threshold |
 | `openai_400_context_overflow` rows | **0** | the §5 fix must eliminate the class; any remaining row is a regression of the fix |
-| Duplicate `pending_tasks` rows per `(entry_id, task_type, content_hash)` | **0** | enforced by the partial unique index (§7.1.3) |
+| Duplicate `pending_tasks` rows per `(entry_id, task_type, content_hash)` | **0** | enforced by the partial unique index (§7.1.3) — **only once the index is effective**, i.e. after the R7 batch (§7.4) |
+| `queue.liveRowsWithoutHash` (amended v1.1) | **0** — or the residual rows are **explained** in the report | the live rows that carry no `content_hash` are **outside** the partial index ⇒ the index does not protect them. A non-zero value is a **data condition**, **not** a script error ⇒ the tool **warns** and **does not abort** (§11.2, A4) |
 
 > **The threshold is a proposal for the SM to approve.** It is deliberately expressed as "PENDING <= 100 **and** 0 non-terminal FAILED" rather than "the backlog is empty", because the queue is fed by a live corpus (§2.4) and an empty queue is not a stable state.
 
@@ -1328,6 +1483,16 @@ export interface BacklogDrainReport {
 }
 ```
 
+**The re-queue report — the fields added by the fix batch (amended v1.1 — SA4E-459 wave 0' — post-pilot).** The `BacklogDrainReport` above is the **drain** report; the **re-queue** report (`RetryAllFailedReport`, `PendingTaskRepositoryRequeue.ts:51-72` + the CLI payload `requeue-backlog.mjs:104-121`) carries **three** additional fields:
+
+| # | Field | Type | Meaning | Where it is produced |
+|---|-------|------|---------|----------------------|
+| A3-1 | **`skippedDuplicateLive`** | number | the rows the **live-duplicate guard** skipped (another `PENDING`/`PROCESSING` row already covers the same `(entry_id, task_type)`). It is a **data condition**, **not** an error — the run still exits `0` | `PendingTaskRepositoryRequeueRows.hasLiveDuplicate` → `RetryAllFailedReport.skippedDuplicateLive` → the CLI payload |
+| A3-2 | **`skippedUnhashable`** | number | the rows that **were** re-queued but whose `content_hash` is **empty** (the stored payload does not parse ⇒ `computeContentHashFromStored` returned `''`). The row stays **outside** the partial index ⇒ the index does not protect it | `PendingTaskRepositoryRequeueRows.requeueRow` → `RequeueRowOutcome.unhashable` → the CLI payload |
+| A3-3 | **`contextOverflowPolicy`** | string | the human-readable **policy** applied to the `context_overflow` class. Knob **ON**: *"the context_overflow rows are INCLUDED (the operator acknowledged the knob)"*. Knob **OFF**: the `CONTEXT_OVERFLOW_SKIPPED_REASON` constant of §11.4.1 | `backlog-cli-contract.ts:67-70` → the CLI payload (`requeue-backlog.mjs:113-115`) |
+
+> The re-queue report keeps the three fields it already had (`requeued`, `skippedDeadLettered`, `skippedTerminal`); v1.1 **adds** the three above — it does **not** rename or remove anything. The full CLI payload also carries `deadLettered`, `skippedContextOverflow`, `candidates`, `allowContextOverflow`, `failedByClass`, `duplicateLiveTasks`, `liveRowsWithoutHash`, `measuredAt` and `engine` (`requeue-backlog.mjs:104-121`).
+
 ### 10.3 Design patterns
 
 | Pattern | Where | Why it matches the codebase |
@@ -1461,6 +1626,7 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 | `queue.failedDeadLettered` | FAILED with `dead_lettered_at IS NOT NULL` | |
 | `queue.contextOverflow` | the FAILED rows classified as `context_overflow` — must reach **0** | |
 | `queue.duplicateLiveTasks` | the number of `(entry_id, task_type, content_hash)` groups with more than one PENDING/PROCESSING row — must be **0** | measured today: 2 |
+| **`queue.liveRowsWithoutHash`** (amended v1.1) | the number of PENDING/PROCESSING rows whose `content_hash` is `NULL` or `''` — the live rows the partial index **does not protect**. Measured on the UAT: **9,427 / 9,427** (the index is inert) | `pending_tasks` WHERE `status IN ('PENDING','PROCESSING') AND (content_hash IS NULL OR content_hash = '')` |
 | `queue.backlogDeferred` | the PENDING rows whose `next_attempt_at` is in the future (the backoff queue) | |
 | `queue.oldestPendingAgeSec` | the age of the oldest PENDING row — the drain-progress indicator | |
 | `corpus.entriesTotal` | `knowledge_entries` total | |
@@ -1472,7 +1638,7 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 | `corpus.searchablePct` | the % of the corpus visible to a normal search | measured: 15.7 % |
 | `thresholds` | the §8.5 verdict: the thresholds, the measured values and the pass/fail | |
 
-### 11.3 The HTTP endpoint
+> **The two metrics travel together — `duplicateLiveTasks` + `liveRowsWithoutHash` (amended v1.1 — SA4E-459 wave 0' — post-pilot).** They are **not** two independent counters: together they **explain the cause** of a live duplicate. **`duplicateLiveTasks > 0` AND `liveRowsWithoutHash > 0`** ⇒ the legacy rows carry `content_hash = ''` ⇒ the partial unique index **does not cover them** ⇒ the duplicates are a **data condition**, **not** a script defect ⇒ **warn only**, the CLI prints the warning of §11.4 and **does NOT abort** (exit `0`). **`duplicateLiveTasks > 0` AND `liveRowsWithoutHash = 0`** ⇒ every live row is hashed, yet a duplicate survives ⇒ the index predicate or the create path is broken ⇒ still warn-only, but this one is a **real defect** — the R7 batch (§7.4) is the remedy. **`duplicateLiveTasks = 0`** ⇒ the live set is unique and the threshold of §8.5 is met. The warning is emitted by `npm run kb:backlog:metrics` (`backlog-metrics.mjs:55-66`) and names both counters. **A non-zero `liveRowsWithoutHash` is never an abort condition** — it is a **data condition** that the R7 batch (§7.4) resolves.### 11.3 The HTTP endpoint
 
 **`GET /api/v1/enrichment/backlog-metrics`**
 
@@ -1508,6 +1674,7 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
       "failedDeadLettered": 0,
       "contextOverflow": 14886,
       "duplicateLiveTasks": 2,
+      "liveRowsWithoutHash": 9427,
       "backlogDeferred": 0,
       "oldestPendingAgeSec": 104320
     },
@@ -1560,6 +1727,40 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 | `npm run kb:backlog:drain:plan` / `:apply` | **PLAN** / **APPLY** | see §8.3 | 0 / 1 / 2 / 3 | the `BacklogDrainReport` (§10.2) |
 
 > **The exit code `2` (refused) means:** one of the three conditions of §8.3 is missing (target DB not allow-listed · `KB_BACKLOG_ALLOW_WRITE` ≠ 1 · `KB_BACKLOG_BACKUP_VERIFIED` ≠ 1) ⇒ the runner prints **one** reason line on stderr and performs **zero writes**.
+
+#### 11.4.1 The `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` knob (amended v1.1 — SA4E-459 wave 0' — post-pilot)
+
+| Aspect | Value |
+|--------|-------|
+| The env var | **`KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW`** |
+| The default | **OFF** |
+| The **only** value that turns it ON | **`'1'`** — after `trim()` |
+| Every other value ⇒ **OFF** | `'0'`, `'true'`, `'yes'`, `'on'`, the empty string, `'-'`, `'TRUE'`, `'01'` ⇒ **OFF**. The comparison is **exact and case-sensitive**: `(env.KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW ?? '').trim() === '1'` (`backlog-cli-contract.ts:60-64`) — it is **not** a truthiness test, so a typo can never open the gate |
+| The scope of the knob | **per class** — it gates the `context_overflow` rows **only**. It is **an additional condition**, **not** a replacement for the three APPLY conditions of §8.3 (`KB_BACKLOG_ALLOW_WRITE` + `KB_BACKLOG_BACKUP_VERIFIED` + the target allow-list) |
+| Where it is read | `backlogAllowContextOverflow(env)` — a **pure** function, shared by the CLI and the drain; the value is passed down as `allowContextOverflow` in `BacklogDrainOptions` |
+
+**The behaviour when the knob is OFF (the default).** The `context_overflow` rows are **NOT** re-queued — they stay `FAILED`; they are **filtered out inside the scan loop** (§6.5.1), so they do not occupy the candidate window; the report counts them in `skippedContextOverflow` and **`contextOverflowPolicy`** carries the reason (§10.2, A3-3): *"the context_overflow rows are NOT re-queued: the conservative token estimator (3.0 chars/token) must be DEPLOYED in the RUNNING backend first — set KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1 to acknowledge that and include them"* (`CONTEXT_OVERFLOW_SKIPPED_REASON`, `backlog-cli-contract.ts:67-70`).
+
+**The behaviour when the knob is ON — the mandatory warning.** The CLI prints it on **stderr** before the run (`requeue-backlog.mjs:81-83`): *"KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1 — the context_overflow rows WILL be re-queued. This REQUIRES the conservative token estimator (3.0 chars/token, marker `sa4e-468/3.0/0.85`) to be DEPLOYED in the RUNNING backend (the worker instance must have been restarted with the new build); with the old estimator (/4) the very same failures will be reproduced."* (`CONTEXT_OVERFLOW_ENABLED_WARNING`, `backlog-cli-contract.ts:73-78`). **The why:** the CLI cannot prove that the **running** backend carries the new build — the operator's acknowledgement **is** the proof; with the old estimator (**chars/4**) the identical `context_overflow` failures are reproduced ⇒ the re-queue would only create more failures. **The marker:** the required estimator version is **pinned** in the CLI (`REQUIRED_TOKEN_ESTIMATOR_VERSION = 'sa4e-468/3.0/0.85'`, `backlog-cli-contract.ts:49`) and the script **refuses** (exit `3`, `KB_BACKLOG_FIX_NOT_DEPLOYED`) when the build's estimator does not match the pin — the check is deliberately **not** a tautology (the pin is a literal, not a re-export of the estimator's own constant). **The report:** `contextOverflowPolicy` = *"the context_overflow rows are INCLUDED (the operator acknowledged the knob)"*. **The backoff:** a re-queued `context_overflow` row gets **`next_attempt_at = NULL`** — **no** backoff (§6.5.1).
+
+#### 11.4.2 The transcript header — the knob is visible (amended v1.1)
+
+The self-proving header of §8.3 is **unchanged in format**; the knob is one of the resolved env values it prints. The header remains the **first stdout line** of every `kb:backlog:*` script:
+
+```
+argv: ["--apply"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=- KB_BACKLOG_ALLOW_WRITE=1 KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=1 KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1 KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=- · mode: APPLY
+```
+
+**The rules.** The format is **unchanged** — `argv: [...] · env: ... · mode: PLAN|APPLY` (`buildBacklogHeader`, `backlog-cli-contract.ts:99-107`); the header adds **no new line** and changes **no format** — it is the same single line, with one more resolved env value in it. **`KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW`** appears in the `env:` segment with its **resolved** value (`-` when unset) ⇒ the transcript proves whether the gate was open. The header prints the **whole** `BACKLOG_ENV_VARS` list, in the fixed order of `backlog-cli-contract.ts:28-40` — the knob was **added to that list**, so every other script's header now carries it too. The header shows the **raw env value**; the **resolved** ON/OFF state is reported by the payload field `allowContextOverflow` (a boolean) and by `contextOverflowPolicy` (the reason) — the two together are the unambiguous evidence.
+
+#### 11.4.3 The R7 hash aliases (amended v1.1 — see §7.4 for the full contract)
+
+| Command (K1) | Mode | Env (K2) / knobs | Exit code |
+|--------------|------|------------------|-----------|
+| `npm run kb:backlog:hash:plan` | **PLAN** — read-only, the mode is **fixed to PLAN** (like `kb:backlog:metrics`) | `KB_BACKLOG_PROJECT` (optional) · `KB_BACKLOG_LIMIT` (**default 10**) · `KB_BACKLOG_TASK_TYPE` | 0 ok · 1 a query failed · 2 refused |
+| `npm run kb:backlog:hash:apply` | **APPLY** — the **three** conditions of §8.3 hold simultaneously | `KB_BACKLOG_MODE=apply` · `KB_BACKLOG_PROJECT` (required) · `KB_BACKLOG_LIMIT` (**default 10**) · `KB_BACKLOG_ALLOW_WRITE=1` · `KB_BACKLOG_BACKUP_VERIFIED=1` · the target allow-list | 0 ok · 1 partial · 2 refused |
+
+The aliases are `"kb:backlog:hash:plan": "node scripts/kb-backlog/hash-backlog.mjs --dry-run"` and `"kb:backlog:hash:apply": "node scripts/kb-backlog/hash-backlog.mjs --apply"` — the flag lives **inside** the alias string (**K1**), never after a `--` (**npm ≥ 11.12.0** swallows it). The report fields and the machine-readable error codes are in §7.4.3 / §7.4.4.
 
 **The backfill step.** The 15,372 pre-existing FAILED rows have `error_class = NULL`. The metric endpoint classifies them **on read** (the same pure function) so the numbers are correct immediately; the **materialisation** happens in a bounded backfill that the re-queue command performs as its first step:
 
@@ -1784,6 +1985,7 @@ The repo has no metrics registry (no prom-client dependency). 468 exposes the co
 | `kb_task_backoff_pending` | the number of tasks currently in a backoff window |
 | `kb_task_dead_lettered_total{class, type}` | the dead-letter counter |
 | `kb_task_duplicate_live_total` | the number of duplicate live `(entry_id, task_type, content_hash)` groups |
+| **`kb_task_live_rows_without_hash`** (amended v1.1) | the number of live (`PENDING`/`PROCESSING`) rows whose `content_hash` is empty ⇒ the rows the partial unique index **does not protect**. It travels with `kb_task_duplicate_live_total`: a non-zero `duplicate_live` **with** a non-zero `live_rows_without_hash` is a **data condition** ⇒ **warn only**, **never abort** (§11.2, A4) |
 | `kb_enrichment_route_total{route}` | `single_shot` vs `map_reduce` vs `rebudgeted` — the proof that the §5 fix changed the routing |
 | `kb_enrichment_context_overflow_total` | the context-overflow counter (must reach 0) |
 | `kb_corpus_entries_total{type}` | the corpus size per type |
@@ -1833,6 +2035,7 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | `KB_BACKLOG_ALLOW_WRITE` | the **write guard** (condition 2 of the 3) | unset (writes refused) | §8.3 |
 | `KB_BACKLOG_ALLOW_PROD` | permit the prod target `sa4e_db` (part of condition 1) | unset (prod refused) | §8.3 |
 | `KB_BACKLOG_BACKUP_VERIFIED` | the **backup-verified** signal (condition 3 of the 3) — **replaces** the old `--i-have-a-backup` flag | unset (writes refused) | §8.3 |
+| **`KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW`** (amended v1.1) | the **`context_overflow` class gate** — **OFF** by default; **only** the value `'1'` (after `trim()`) turns it ON. When OFF the `context_overflow` rows are **not** re-queued and the report carries `skippedContextOverflow` + `contextOverflowPolicy`; when ON a **mandatory warning** is printed (the conservative estimator `sa4e-468/3.0/0.85` must be **deployed in the RUNNING backend**). It is an **additional, per-class** condition — it never replaces the three APPLY conditions | unset (**OFF**) | §11.4.1 |
 | `KB_BACKLOG_LIMIT` / `KB_BACKLOG_BATCH_SIZE` / `KB_BACKLOG_CONCURRENCY` | the bounds of the drain / the re-queue | 500 / 50 / 2 | §8.3, §11.4 |
 | `KB_BACKLOG_TASK_TYPE` / `KB_BACKLOG_PROJECT` | the task-type filter and the project scope | both of 468's types / none (required for a mutation) | §8.3 |
 | `DB_UAT_APPLY` / `DB_UAT_DOWN` | the **DevOps** apply signals — `DB_UAT_APPLY=1` for `db:uat:reset`, `DB_UAT_DOWN=1` for `db:uat:down`. **There is no `DB_UAT_MODE` and no `DB_UAT_ALLOW_DROP`** — those names never existed | unset (the DevOps scripts stay in PLAN / REFUSE) | `backend/scripts/db/uat-db-lib.mjs:132-159` |
@@ -2190,6 +2393,7 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 | Q-4 | Should the dead-letter rows be included in the `/enrichment/failures` payload? | the endpoint currently lists every FAILED row | **yes** — with a `deadLettered` flag, so the operator can filter; the default list stays unchanged |
 | Q-5 | Is `CONSERVATIVE_CHARS_PER_TOKEN = 3.0` too conservative (it truncates more than necessary)? | a smaller ratio means a smaller prompt ⇒ a possibly poorer enrichment | **3.0 with the 15 % margin**, then tuned with the F-2 measurement (§5.5) — the ratio is a config value, not a constant |
 | Q-6 | Should the drain also run automatically (a background mode)? | the `KB_BACKLOG_DRAIN_ENABLED` flag is designed for it | **off by default** — the drain is an explicit operator action in wave 0' |
+| **Q-7** (amended v1.1) | **Is the R7 duplicate-resolution rule (§7.4.2) approved?** — keep the row with the **smaller `id`**, move the other 49 live rows to `FAILED` with `error_class = 'duplicate_live'` + `dead_lettered_at = now()`, **never delete** them | the rule changes the status of **49 live rows** on the UAT ⇒ it needs the SM's / the user's sign-off **before** the APPLY. The spec is complete; only the approval is missing | **approve as specified** — the rule is deterministic, non-destructive (the row count is invariant) and it is the only way to make the partial unique index effective (§7.4.1) |
 
 ---
 
@@ -2211,6 +2415,7 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 | AC-B.10 | An explicit `include_worker_findings` flag, default = the old behaviour | §9.2, §9.3, §9.4, §9.5, §9.6 | the default is `false`; the validation is fail-closed; the E2E tests E-6 … E-9 | **Designed** |
 | AC-B.11 | Session isolation is not relaxed | §9.1, §9.3, §9.4, §9.8 | the mandatory session-shaped prefix; the ANDed `source LIKE` clause; the leak test IM-3; `WORKER_TASK` stays excluded | **Designed** |
 | AC-B.12 | A metric CLI + an endpoint | §11.1 – §11.5 | `GET /api/v1/enrichment/backlog-metrics` (admin-gated) + `npm run kb:backlog:metrics` + `npm run kb:backlog:drain:plan` / `:apply` + `npm run kb:backlog:requeue:plan` / `:apply` (the aliases of §8.3 — **not** `npm run … -- --flag`) | **Designed** |
+| **AC-B.13** (amended v1.1) | **The dedupe is real, not just indexed** — the live duplicates are resolved, the live rows carry a hash, and the partial unique index **actually blocks** a duplicate | **§7.4** (the whole R7 batch) + §7.1.3 (the shipped index predicate) + §8.5 / §11.2 (`duplicateLiveTasks`, `liveRowsWithoutHash`) | the R7 CLI (`kb:backlog:hash:plan` / `:apply`) + the §7.4.5 acceptance criteria: `duplicateLiveTasks = 0`; `liveRowsWithoutHash = 0` (or explained); **a deliberate duplicate INSERT that fails with the real `23505`** on the UAT — the evidence is the **real data**, **not** `pg_indexes` | **Designed — NOT IMPLEMENTED** (R7 has no code yet; the rule of §7.4.2 awaits the SM's approval — Q-7) |
 
 ### 19.1 Requirement → design mapping
 
@@ -2222,6 +2427,7 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 | The plan's "expose the corpus" | §9 (the flag + the metric endpoint) | |
 | The plan's "wave 0' ordering" | §10.7.5 | |
 | The plan's guardrails (no destructive git/docker; no prod writes) | §1.5 C-1, C-2 | |
+| **The plan's "dedupe on (entry_id, task_type, content_hash)"** (amended v1.1) | §7.1 (the key + the index) **and** §7.4 — the index alone is not enough: the legacy rows carry no hash ⇒ the R7 batch resolves the duplicates and backfills the hashes | |
 
 ---
 
@@ -2234,6 +2440,7 @@ The following are **chưa xác minh** (not verified) as of 2026-12-16. They must
 | U-1 | The exact wording of AC-B.1 … AC-B.12 | the Jira AC list was retrieved earlier in the session but the verbatim text is not retained in this document; the mappings in §19 use paraphrases | the DEV/QA agent re-reads the Jira issue and checks the §19 mapping cell by cell |
 | U-2 | The **exact** tokens-per-character ratio of the dense Pega content | only one measured failure (31,969 real tokens) was available; the ratio 3.0 is derived from it with a 15 % margin, not from a large sample | the F-2 measurement (§5.5) over 200 failing symbols; the ratio is then tuned |
 | U-3 | Whether the `content_hash` backfill produces collisions on the existing rows | the backfill was not executed (no writes allowed) | the BL-1 … BL-4 verification (§11.4) on the **UAT database `sa4e_db_uat`** |
+| **U-3 (amended v1.1)** | ~~Whether the `content_hash` backfill produces collisions on the existing rows~~ | **CLOSED — MEASURED (read-only, UAT `sa4e_db_uat`, 2026-12-17; Appendix A.1).** The collision question is answered without executing the backfill: the canonical hash was computed in Node from the stored payloads (the same recipe A, `computeContentHashFromStored`). Result: **9,427** live rows, **9,427** of them with an empty hash ⇒ the partial index covers **0** of them; **49** collision groups / **98** rows on `(entry_id, task_type, canonical_hash)`; **2** self-resolving groups (different payload ⇒ different hash); **0** unparsable payloads | the R7 batch resolves the **49** rows and then backfills (§7.4); the post-batch evidence is the §7.4.5 acceptance criteria (`duplicateLiveTasks = 0` + a real `23505` violation) |
 | U-4 | The **provider latency** per enrichment task | the SA did not call the provider | the drain report's `durationMs` / the task count (§14.4) |
 | U-5 | The number of `CODE_ENRICHMENT` tasks the worker re-creates per minute | the arrival rate was not sampled over a long window (the PENDING counter moved by only 2 rows in ~40 minutes) | a 1-hour observation of the metric endpoint before the drain |
 | U-6 | Whether the `text_pattern_ops` index makes the prefix query an index scan | the index was not created on prod (no writes allowed) | the EXPLAIN acceptance on the **UAT database `sa4e_db_uat`** (FV-12) |
@@ -2282,6 +2489,29 @@ No DML, no DDL and no `ANALYZE` was issued against prod during this session. The
 | Pointing the backend at the UAT | through the **environment** (`DATABASE_URL` / `DATABASE_ADAPTER`) | `backend/.code-intel/database.json` is **not** modified (it is live for the extension) |
 | The safety boundary | every command targets `sa4e_db_uat`; **no** script may `DROP DATABASE sa4e_db` | the prod dump exists and is validated |
 
+## Appendix A.1 — The R7 measurement (read-only, UAT `sa4e_db_uat`, 2026-12-17)
+
+> **Safety.** The session was forced to **`default_transaction_read_only = on`** **before** the first statement ⇒ a write was impossible at the server level. **Only `SELECT` was issued.** **No** migration, **no** backfill, **no** backoff, **no** `DELETE`, **no** `UPDATE`, **no** `docker` command and **no** backend restart were performed. The credentials were read (never written) from `backend/.code-intel/database.json`.
+
+**The transcript (condensed — the raw output is the JSON of the 13 labelled queries).**
+
+| # | Query | Result |
+|---|-------|--------|
+| 1 | `SELECT current_database(), current_user, version()` | `sa4e_db_uat` · `sa4e_user` · `PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1)` |
+| 2 | `SELECT COUNT(*) FROM pending_tasks WHERE status IN ('PENDING','PROCESSING')` | **9,427** |
+| 3 | the same, `GROUP BY status` | `PENDING` = 9,427 · `PROCESSING` = 0 |
+| 4 | `… AND (content_hash IS NULL OR content_hash = '')` | **9,427** ⇒ **100 %** of the live rows are outside the index |
+| 5 | `SELECT indexdef FROM pg_indexes WHERE indexname='idx_pending_tasks_dedupe'` | `CREATE UNIQUE INDEX idx_pending_tasks_dedupe ON public.pending_tasks USING btree (entry_id, task_type, content_hash) WHERE ((content_hash <> ''::text) AND (status = ANY (ARRAY['PENDING'::text,'PROCESSING'::text])))` — the **shipped** predicate of §7.1.3 |
+| 6 | the live rows covered by the index (`content_hash <> ''`) | **0** ⇒ the index is **INERT** |
+| 7 | `SELECT COUNT(*) FROM pending_tasks` | **110,590** (COMPLETED 85,840 · FAILED 15,323 · PENDING 9,427) — the **row count is the invariant of R7-4** |
+| 8 | the columns | `content_hash` (text) · `next_attempt_at` (timestamptz) · `error_class` (text) · `dead_lettered_at` (timestamptz) · `completed_at` (text) · `status` (text) · `error` (text) — the 009 migration has landed |
+
+**The collision analysis** — the canonical hash was computed in Node from the stored payloads (the same **recipe A** as `computeContentHashFromStored`; **read-only**, nothing was written): the live rows **9,427**; the distinct `(entry_id, task_type)` groups **9,376**; the groups with **> 1** live row **51** (102 rows); the **self-resolving** groups (different payload ⇒ different hash ⇒ no collision) **2** — `658491\|TAG_ENRICHMENT` (ids **1228780** / **1228781**), `658661\|TAG_ENRICHMENT` (ids **1228916** / **1228917**); the **real** hash collisions (same canonical payload) **49 groups / 98 rows** (the max group size is **2**); the distinct `(entry_id, task_type, canonical_hash)` groups **9,378**; the unparsable payloads **0**.
+
+**The expected R7 outcome on this exact data set:** **49** rows move to `FAILED` (`error_class = 'duplicate_live'`), **9,427 − 49 = 9,378** live rows remain, **9,378** of them receive a non-empty hash ⇒ the index covers **9,378** rows ⇒ the row count stays **110,590** (R7-4). The 2 self-resolving groups are **untouched** (R7-6).
+
+---
+
 ## Appendix B — Glossary
 
 | Term | Meaning in this document |
@@ -2295,7 +2525,11 @@ No DML, no DDL and no `ANALYZE` was issued against prod during this session. The
 | The re-budget | the one-time retry with half the body budget after a 400 context overflow |
 | `recoverable_after_fix` | an error class that will succeed once the corresponding code fix is deployed |
 | `text_pattern_ops` | the PostgreSQL operator class that enables a prefix `LIKE` under a non-C collation |
+| **The live-duplicate guard** (amended v1.1) | the **application-level** check (R2) that skips a re-queue when another `PENDING`/`PROCESSING` row already covers the same `(entry_id, task_type)` — a **data condition**, not a system error (§6.5.1) |
+| **The R7 batch** (amended v1.1) | the separate batch that makes the partial unique index **effective**: resolve the duplicate-live rows → backfill `content_hash` → the index protects the live set (§7.4) |
+| **`liveRowsWithoutHash`** (amended v1.1) | the number of live rows with an empty `content_hash` ⇒ the rows **outside** the partial index; it explains **why** `duplicateLiveTasks` is non-zero and is **never** an abort condition (§11.2) |
+| **Recipe A** (amended v1.1) | the hash of a **stored** payload: `sha256(stableStringify(JSON.parse(payload)))` — an unparsable payload yields the empty hash `''` and is counted as `skippedUnhashable` (§6.5.1) |
 
 ---
 
-**End of SA4E-468 TDD (v1.0, delta).**
+**End of SA4E-468 TDD (v1.1, delta — amended v1.1, SA4E-459 wave 0' — post-pilot).**
