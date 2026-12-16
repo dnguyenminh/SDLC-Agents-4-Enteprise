@@ -221,7 +221,38 @@
         "impact": "rebuildPendingTasksWithoutFk() (dòng 112-128) rebuild bảng pending_tasks mỗi lần khởi động backend ở SQLite local ⇒ MẤT cột dead_lettered_at ⇒ markDeadLettered fail-closed (throw) ⇒ dead-letter KHÔNG hoạt động trên SQLite local",
         "owner": "SM gán cho SA4E-468 lát C (cùng file PendingTaskRepositoryWrites.ts vốn đã > 200 dòng ⇒ phải split trước khi sửa)"
       },
-      "sliceC_468_required": ["error-classifier.ts (thay thế decideDeadLetter theo TDD §4)", "content-hash.ts", "backoff.ts", "backlog-drain.ts", "metrics/corpus-metrics.ts", "migration 009-pending-task-backlog", "fix root cause context overflow (engine/enrichment/**)", "include_worker_findings", "metric endpoint", "fix PENDING_TASKS_COLUMNS (mất dead_lettered_at)", "split PendingTaskRepositoryWrites.ts (>200 dòng)", "đường re-enqueue cho task context_overflow đã FAILED với retry_count=max_retries (15.372 dòng prod — nếu không có thì fix overflow không bao giờ áp dụng lại)"]
+      "sliceC_468_required": ["error-classifier.ts (thay thế decideDeadLetter theo TDD §4)", "content-hash.ts", "backoff.ts", "backlog-drain.ts", "metrics/corpus-metrics.ts", "migration 009-pending-task-backlog", "fix root cause context overflow (engine/enrichment/**)", "include_worker_findings", "metric endpoint", "fix PENDING_TASKS_COLUMNS (mất dead_lettered_at)", "split PendingTaskRepositoryWrites.ts (>200 dòng)", "đường re-enqueue cho task context_overflow đã FAILED với retry_count=max_retries (15.372 dòng prod — nếu không có thì fix overflow không bao giờ áp dụng lại)"],
+    "sliceC_468_preflight_sm": {
+      "measuredAt": "2026-12-16 ~18:05 (SM đọc code + đo READ-ONLY trên sa4e_db_uat — không phỏng đoán)",
+      "failedTaskBreakdown_15372": {
+        "context_overflow": 14886,
+        "symbol_not_found": 292,
+        "network_fetch_failed": 91,
+        "timeout": 49,
+        "provider_5xx_504": 32,
+        "provider_5xx_502": 21,
+        "other": 1,
+        "task_type": "100% CODE_ENRICHMENT",
+        "distinct_error_strings": 298,
+        "source": "OpenAI 400: 'maximum context length is 32768 tokens … prompt contains at least 31969 input tokens, for a total of at least 32769'"
+      },
+      "retryProfile": "15.080 task retry_count=3 = max_retries (ĐÃ CẠN RETRY ⇒ cần re-enqueue sau khi fix estimator) · 292 task retry_count=1 < max_retries=3 (= đúng nhóm symbol_not_found terminal ⇒ dead-letter, KHÔNG re-queue) · dead_lettered_at IS NOT NULL = 0 · error_message IS NOT NULL = 0 (phải group theo cột error)",
+      "byProject": "3e268111b055 = 15.040 · default = 282 · 22b039993db3 = 50",
+      "pendingNow": "TAG_ENRICHMENT 5.223 · CODE_ENRICHMENT 3.911 · VECTOR_EMBEDDING 244",
+      "rootCauseCode": {
+        "token-budget-manager.ts": "estimateTokens = ceil(len/4) ⇒ thiếu ~25% ; truncateToFit dùng remaining*4 ⇒ phải *3",
+        "CodeEnrichmentPromptBuilder/token-budget.ts:15": "export const CHARS_PER_TOKEN = 4 ⇒ đổi thành 3.0 (hằng số SM chốt)",
+        "budget-guard.ts:22-39": "withinBudget dùng estimator /4 ⇒ sai ⇒ map-reduce không kích hoạt đúng ⇒ dùng cùng estimator thận trọng",
+        "CodeEnrichmentHandler.ts:119": "promptOverheadTokens = 2000 ước lượng tĩnh ⇒ margin 15% (SAFETY_MARGIN 0.85) áp ĐÚNG 1 LẦN tại inputBudget",
+        "context-window.ts:51": "reservedOutputTokens mặc định = 800 ⇒ hạn input = 32768 - 800 = 31.968 token",
+        "arithmeticProof": "Hiện tại: cho phép chars tới 31.968*4 ⇒ token thật ~42.624 > 31.968 ⇒ vượt hạn (đúng lỗi 31.969). Sau fix: chars/3 ≈ token thật, ×0.85 ⇒ hạn thực ~27.228 ⇒ headroom ~15%. ⇒ TDD 468 KHỚP thực tế, không cần sửa TDD."
+      },
+      "newFinding_1_reconcileOrphans": "PendingTaskRepositoryWrites.ts:162-180 DELETE mọi task CODE_ENRICHMENT mà entry_id không còn trong symbols — kể cả FAILED. Được gọi ĐỊNH KỲ tại engine/indexer/cleanup-scheduler.ts:66 và từ enrichment-status-routes.ts:108,143. ĐO HIỆN TẠI: sẽ xoá 0 dòng (cả 292 symbol_not_found đều còn entry_id trong symbols) ⇒ KHÔNG mất dữ liệu đang xảy ra. NHƯNG là rủi ro TIỀM ẨN: khi symbol bị xoá ở re-index sau, task FAILED tương ứng bị DELETE ⇒ vi phạm SM Q-2 (dead-letter, không xoá). ⇒ Lát C: reconcileOrphans phải loại trừ dead_lettered_at IS NOT NULL và dead-letter thay vì xoá dòng FAILED terminal. SM đã tự đính chính giả thuyết ban đầu sau khi đo.",
+      "newFinding_2_retryAllFailed": "PendingTaskRepositoryWrites.ts:134-153 chỉ loại budget_error:% + llm_auth:% ⇒ ĐO: eligible = 15.372/15.372 (100%) ⇒ admin 'retry failed' sẽ re-queue CẢ 292 symbol_not_found (terminal) ⇒ chúng fail lặp. ⇒ Lát C phải gate re-queue theo error class: terminal ⇒ dead-letter; context_overflow ⇒ re-queue SAU khi fix estimator; transient ⇒ re-queue + backoff.",
+      "newFinding_3_scale": "retryAllFailed giới hạn RETRY_ALL_MAX_LIMIT = 500/lượt và BẮT BUỘC có projectScope ⇒ re-queue 15.040 task của project 3e268111b055 cần ≥ 31 LƯỢT ⇒ drain runner 468 phải batch + resumable + báo tiến độ.",
+      "newFinding_4_sizeAndSqlite": "PendingTaskRepositoryWrites.ts = 201 dòng (đếm đúng (Get-Content).Count) > 200 ⇒ phải SPLIT trước khi thêm method mới · HttpServerDbBootstrap.ts:86-106 CẢ DDL (PENDING_TASKS_NO_FK_DDL L86-103) LẪN danh sách cột (PENDING_TASKS_COLUMNS L106) đều thiếu dead_lettered_at / error_message / updated_at / claimed_at ⇒ rebuild mỗi lần khởi động SQLite làm MẤT cột ⇒ markDeadLettered fail-closed throw ⇒ dead-letter KHÔNG hoạt động trên SQLite local.",
+      "noTddChangeNeeded": "4 phát hiện là RÀNG BUỘC BỔ SUNG cho implement, không mâu thuẫn thiết kế TDD 468 ⇒ SM KHÔNG sửa TDD."
+    }
     },
     "saCliContract_467_468": {
       "status": "DONE + SM-verified (commit 083c8b16 + 17f4bb4a + eb8777c9 — lượt 1, lượt 2)",

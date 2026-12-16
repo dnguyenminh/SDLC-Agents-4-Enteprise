@@ -860,3 +860,83 @@ Cả 467 và 468 đều modify `backend/package.json` (khối `kb:vector:*` vs `
 ### 4. Bài học
 
 11. **Vệ sinh tài nguyên cũng là thao tác phá huỷ** ⇒ nó cũng phải **safe-by-default** (PLAN mặc định) + **allow-list** + **từ chối khi đang dùng**. Script dọn dẹp mà mặc định xoá là một lỗ thiết kế giống hệt `db:uat:reset` cũ.
+
+---
+
+## 2026-12-16 ~18:05 — 🔍 **SM PRE-FLIGHT LÁT C CỦA 468** (đọc code + đo dữ liệu thật trên UAT) ⇒ **4 phát hiện mới** cho DEV 468
+
+> Mục đích: DEV 467 đang chạy (T+1) ⇒ SM dùng thời gian này **đọc code và đo dữ liệu** để bàn giao lát C (468) với số liệu **đã kiểm chứng**, không phải giả định. **SM không viết code** — chỉ verify + ghi hồ sơ.
+
+### 1. ✅ Root cause context overflow — **ĐÃ ĐO & XÁC NHẬN** (15.372 task FAILED trên UAT)
+
+| Lớp lỗi | Số dòng | Phân loại theo classifier | Hành động đúng |
+|---|---|---|---|
+| `OpenAI error: 400 … maximum context length is 32768 … prompt contains at least 31969 input tokens, for a total of at least 32769` | **14.886** | `context_overflow` | **`requeue_after_fix`** — KHÔNG dead-letter (đã fix estimator thì chạy lại được) |
+| `symbol_not_found: <id>` | **292** | `symbol_not_found` (terminal) | **dead-letter, KHÔNG xoá** (SM Q-2) |
+| `fetch failed` | 91 | `network` (transient) | retry + backoff |
+| `llm_timeout` | 49 | `timeout` (transient) | retry + backoff |
+| `OpenAI error: 504` | 32 | `provider_5xx` (transient) | retry + backoff |
+| `OpenAI error: 502` | 21 | `provider_5xx` (transient) | retry + backoff |
+| (khác) | 1 | — | — |
+| **TỔNG** | **15.372** | toàn bộ `task_type = CODE_ENRICHMENT` | |
+
+**Phân bồ retry (quyết định đường re-enqueue):**
+- **15.080** task có `retry_count = 3 = max_retries` ⇒ **đã cạn retry** ⇒ cần đường re-enqueue **sau khi** fix estimator, nếu không thì retry lại vẫn fail.
+- **292** task có `retry_count = 1 < max_retries = 3` ⇒ **còn retry** nhưng lỗi **terminal** ⇒ **dead-letter**, không re-queue.
+- `dead_lettered_at IS NOT NULL` = **0** · `error_message IS NOT NULL` = **0** (⇒ phải group theo cột `error`, như SM đã ghi).
+- Theo project: `3e268111b055` **15.040** · `default` **282** · `22b039993db3` **50**.
+- **Pending**: `TAG_ENRICHMENT` **5.223** · `CODE_ENRICHMENT` **3.911** · `VECTOR_EMBEDDING` **244**.
+
+### 2. ✅ **Root cause trong code — đọc & đối chiếu TDD**
+
+| Nơi | Hiện trạng | Cần đổi (theo TDD 468 §5.2) |
+|---|---|---|
+| `engine/context/token-budget-manager.ts` | `estimateTokens` = `ceil(len / 4)` ⇒ **thiếu ~25 %** | dùng estimator thận trọng `CONSERVATIVE_CHARS_PER_TOKEN = 3.0` |
+| `engine/context/token-budget-manager.ts` | `truncateToFit` dùng `maxChars = remaining * 4` | `* 3` (cùng hằng số) |
+| `engine/enrichment/CodeEnrichmentPromptBuilder/token-budget.ts:15` | `export const CHARS_PER_TOKEN = 4` | `3.0` — **đây là hằng số SM đã chốt** |
+| `engine/enrichment/budget-guard.ts:22-39` | `withinBudget` tính bằng estimator `/4` ⇒ **sai** ⇒ map-reduce **không** kích hoạt đúng | dùng cùng estimator thận trọng |
+| `engine/enrichment/CodeEnrichmentHandler.ts:119` | `promptOverheadTokens = 2000` (ước lượng tĩnh) | margin 15 % (`SAFETY_MARGIN = 0.85`) áp **đúng 1 lần** tại `inputBudget` |
+
+**Vì sao con số khớp (kiểm chứng bằng số học):**
+- Model `32768` context − `reservedOutputTokens = 800` (`context-window.ts:51`) ⇒ hạn input **31.968** token.
+- Hiện tại: ước = `chars/4` ⇒ cho phép `chars` tới `31.968 × 4` ⇒ **token thật** tới `31.968 / 0,75 ≈ 42.624` ⇒ **vượt hạn 31.968** ⇒ đúng lỗi *"31.969 input tokens"* mà OpenAI báo. ✅
+- Sau fix: ước = `chars/3` (≈ token thật) × `SAFETY_MARGIN 0,85` ⇒ hạn thực tế ≈ **27.228** token ⇒ **dưới hạn 31.968 với headroom ~15 %**. ✅
+⇒ **TDD 468 khớp thực tế** — không cần sửa TDD.
+
+### 3. 🚨 **PHÁT HIỆN MỚI #1 — `reconcileOrphans()` có thể XOÁ task đáng lẽ phải dead-letter**
+
+`PendingTaskRepositoryWrites.ts:162-180` **DELETE** mọi task `CODE_ENRICHMENT` mà `entry_id` không còn trong `symbols` — kể cả `status='FAILED'`. Nó được gọi **định kỳ** tại `engine/indexer/cleanup-scheduler.ts:66` và từ route admin `enrichment-status-routes.ts:108,143`.
+
+- **Đo được hiện tại:** sẽ xoá **0** dòng (cả 292 `symbol_not_found` đều có `entry_id` **còn tồn tại** trong `symbols`) ⇒ **không** phải mất dữ liệu đang xảy ra.
+- **Nhưng:** đó là **rủi ro tiềm ẩn** — khi một symbol bị xoá ở lần re-index sau, task `FAILED` tương ứng sẽ bị **DELETE** ⇒ vi phạm SM Q-2 (*"292 dòng `symbol_not_found` **KHÔNG xoá**, dead-letter"*).
+- ⇒ **Lát C phải:** `reconcileOrphans` **loại trừ** các dòng đã dead-letter (`dead_lettered_at IS NOT NULL`) và **dead-letter thay vì xoá** các task `FAILED` lỗi terminal, hoặc chỉ xoá dòng `PENDING`/`PROCESSING`. *(SM đã tự đính chính giả thuyết ban đầu sau khi đo — ghi lại để không ai đọc nhầm là đã mất dữ liệu.)*
+
+### 4. 🚨 **PHÁT HIỆN MỚI #2 — `retryAllFailed()` sẽ re-queue CẢ 292 task terminal**
+
+`PendingTaskRepositoryWrites.ts:134-153` chỉ loại `budget_error:%` + `llm_auth:%`.
+
+- **Đo được:** eligible = **15.372 / 15.372 (100 %)** ⇒ lệnh "retry failed" của admin sẽ re-queue **cả 292 `symbol_not_found`** (terminal) ⇒ chúng fail lặp lại thay vì được dead-letter.
+- ⇒ **Lát C phải** gate re-queue theo **error class**: `terminal` ⇒ **dead-letter** (không re-queue); `context_overflow` ⇒ re-queue **chỉ sau khi** fix estimator; `transient` ⇒ re-queue + backoff.
+
+### 5. 🚨 **PHÁT HIỆN MỚI #3 — quy mô vượt giới hạn 500/lượt**
+
+`retryAllFailed({ projectScope, limit })` — `RETRY_ALL_MAX_LIMIT = 500`, **bắt buộc** có `projectScope`, `ORDER BY id LIMIT`.
+⇒ Để re-queue **15.040** task của project `3e268111b055` cần **≥ 31 lượt**. Drain runner của 468 phải **batch + resumable + báo tiến độ**, không giả định "một lệnh xong hết".
+
+### 6. 🚨 **PHÁT HIỆN MỚI #4 — 2 defect cấu trúc đã xác nhận**
+
+| Defect | Vị trí | Bằng chứng |
+|---|---|---|
+| **`PendingTaskRepositoryWrites.ts` = 201 dòng (> 200)** | `task-queue/PendingTaskRepositoryWrites.ts` | đếm đúng `(Get-Content).Count` = **201** ⇒ **phải split trước khi thêm** method mới (dedupe/backoff/dead-letter writes) |
+| **SQLite rebuild làm MẤT cột `dead_lettered_at`** | `server/HttpServerDbBootstrap.ts:86-106` | **CẢ HAI** đều thiếu: DDL `PENDING_TASKS_NO_FK_DDL` (L86-103) **và** danh sách `PENDING_TASKS_COLUMNS` (L106) — thiếu `dead_lettered_at`, `error_message`, `updated_at`, `claimed_at` ⇒ rebuild mỗi lần khởi động SQLite ⇒ `markDeadLettered` **fail-closed throw** ⇒ dead-letter **không hoạt động** trên SQLite local |
+
+### 7. Hành động
+
+1. SM ghi các phát hiện này vào `STATUS.json` (`sliceC_468_preflight_sm`) + `RUN-LOG.md` (mục này).
+2. **Đợi DEV 467 commit** (hotspot H-1) ⇒ **dispatch DEV 468 lát C** với bộ số liệu đã kiểm chứng ở trên.
+3. **Chưa** thay đổi TDD 468 — thiết kế của TDD vẫn đúng; 4 phát hiện trên là **ràng buộc bổ sung** cho implement, không mâu thuẫn.
+
+### 8. Bài học
+
+12. **Giả thuyết phải được đo, không được tin**: SM giả thuyết `reconcileOrphans` đang xoá 292 task `symbol_not_found` ⇒ **đo thì ra 0** ⇒ giả thuyết **bị bác bởi dữ liệu**, và phát hiện được điều thật sự nguy hiểm (`retryAllFailed` re-queue 100 % task terminal). Nếu SM đã ghi vào hồ sơ theo giả thuyết thì hồ sơ sẽ mang thông tin sai.
+13. **Con số "context length 31.969/32.768" là bằng chứng đủ để đo lại hệ số ước lượng**: sai lệch **1 token** ⇒ hệ số `4` chỉ thiếu 25 % ở mép ngưỡng ⇒ `3.0` + margin 15 % là biện minh bằng số, không phải "cảm giác".
