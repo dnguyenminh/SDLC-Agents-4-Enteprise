@@ -1,0 +1,13 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:migrate:apply
+> tsx scripts/kb-vector-store/migrate-vectors.mjs --apply
+
+argv: ["--apply"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTOR_ALLOW_WRITE=1 KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=0 · mode: APPLY
+[kb-vector] KB_VECTOR_BACKUP_NOT_VERIFIED: the backup is not verified: set KB_VECTOR_BACKUP_VERIFIED=1 after a verified dump
+npm error Lifecycle script `kb:vector:migrate:apply` failed with error:
+npm error code 2
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx scripts/kb-vector-store/migrate-vectors.mjs --apply

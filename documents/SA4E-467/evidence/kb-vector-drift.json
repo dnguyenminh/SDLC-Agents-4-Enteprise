@@ -1,0 +1,10 @@
+{
+  "measured": true,
+  "population": 2010,
+  "wholePopulation": true,
+  "recipe": "summary_content_4000",
+  "threshold": 0.95,
+  "drifted": 839,
+  "driftedRate": 0.4174,
+  "measuredAt": "2026-12-16T14:37:33.966Z"
+}

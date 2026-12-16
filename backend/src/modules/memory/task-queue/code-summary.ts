@@ -4,6 +4,7 @@
  */
 import type { PendingTask } from './models.js';
 import type { CodeSummaryDeps } from './worker-context.js';
+import { persistLiveEmbedding } from '../vector/vector-writer.js';
 
 /** SA4E-99: System prompt for code symbol summary + pseudo code generation. */
 const CODE_ENRICHMENT_SYSTEM_PROMPT = `You are a code documentation generator. Given a code symbol (function, class, method), produce a concise summary and pseudo code.
@@ -112,8 +113,11 @@ export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: Pe
   // `UPDATE knowledge_entries SET vector = ?` targeted a column that does not
   // exist (SQLITE_ERROR: no such column: vector), so embeddings were never
   // persisted and vector search over the KB was silently broken.
+  //
+  // SA4E-467: the write now also carries the PROVENANCE (backend kind, model,
+  // dimensions, content_hash) and — on PostgreSQL — the pgvector `embedding`
+  // literal, so the HNSW ANN index can serve the KB search path.
   const { vector, modelId } = await deps.embeddingService.generateEmbeddingDetailed(payload.text);
-  const buf = Buffer.from(new Float32Array(vector).buffer);
   const adapter = deps.engine.getAdapter();
   // Obsolete-task guard: the entry was deleted after the task was enqueued.
   // FK (entry_id → knowledge_entries) would reject the insert; matching the
@@ -126,14 +130,11 @@ export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: Pe
     await deps.repo.markCompleted(task.id);
     return;
   }
-  await adapter.runAsync(
-    `INSERT INTO knowledge_vectors (entry_id, vector, model, dimensions)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(entry_id) DO UPDATE SET
-       vector = excluded.vector,
-       model = excluded.model,
-       dimensions = excluded.dimensions`,
-    [task.entry_id, buf, modelId, vector.length],
-  );
+  await persistLiveEmbedding(adapter, deps.logger, {
+    entryId: task.entry_id,
+    vector,
+    modelId,
+    text: payload.text ?? '',
+  });
   await deps.repo.markCompleted(task.id);
 }

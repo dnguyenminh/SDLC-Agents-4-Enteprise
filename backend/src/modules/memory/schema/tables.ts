@@ -54,6 +54,16 @@ CREATE TABLE IF NOT EXISTS knowledge_vectors (
   model TEXT NOT NULL DEFAULT 'paraphrase-multilingual-MiniLM-L12-v2',
   dimensions INTEGER NOT NULL DEFAULT 384,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- SA4E-467 (TDD §4.4): the provenance columns — the logical parity of the
+  -- PostgreSQL pgvector columns. SQLite keeps the BLOB vector column as its
+  -- ANN source; there is no vector type / HNSW index on SQLite.
+  content_hash TEXT NOT NULL DEFAULT '',
+  source TEXT,
+  backend_kind TEXT NOT NULL DEFAULT 'onnx',
+  needs_reindex INTEGER NOT NULL DEFAULT 0,
+  provenance_source TEXT,
+  provenance_confidence TEXT,
+  embedded_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE
 );
 

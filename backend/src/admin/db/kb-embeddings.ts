@@ -28,6 +28,13 @@ function hashPosition(content: string): { x: number; y: number } {
   return { x: +((h1 % 1000) / 1000).toFixed(3), y: +((h2 % 1000) / 1000).toFixed(3) };
 }
 
+/** Parse a pgvector text literal (`[0.1,0.2,...]`) into a number array. */
+function parsePgVectorLiteral(value: string): number[] {
+  const inner = value.trim().replace(/^\[/, '').replace(/\]$/, '');
+  if (!inner.trim()) return [];
+  return inner.split(',').map((part) => Number(part.trim())).filter((n) => Number.isFinite(n));
+}
+
 /** Parse a vector row into 2D display coordinates using PCA-like projection. */
 function parseVectorRow(
   row: any,
@@ -36,7 +43,12 @@ function parseVectorRow(
   let x = 0, y = 0;
   try {
     let embedding: number[] = [];
-    if (typeof row.vector === 'string') {
+    // SA4E-467: the pgvector `embedding` column is the canonical source — it is
+    // the column the HNSW index is built on. The bytea `vector` stays the
+    // fallback (and the only source on SQLite).
+    if (typeof row.embedding === 'string') {
+      embedding = parsePgVectorLiteral(row.embedding);
+    } else if (typeof row.vector === 'string') {
       embedding = JSON.parse(row.vector);
     } else if (Buffer.isBuffer(row.vector)) {
       const buf = row.vector as Buffer;
@@ -62,6 +74,18 @@ function parseVectorRow(
   };
 }
 
+/** SA4E-467: true when the pgvector `embedding` column exists (PostgreSQL). */
+async function hasEmbeddingColumn(): Promise<boolean> {
+  if (getActiveEngine() !== 'postgresql') return false;
+  const adapter = getDbAdapter();
+  const row = await adapter.getAsync<{ cnt: number }>(
+    `SELECT COUNT(*) AS cnt FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'knowledge_vectors'
+        AND column_name = 'embedding'`,
+  );
+  return Number(row?.cnt ?? 0) > 0;
+}
+
 /** Try to get real vector embeddings from knowledge_vectors table. */
 async function getVectorEmbeddings(
   limit: number,
@@ -69,8 +93,12 @@ async function getVectorEmbeddings(
   if (!(await hasTable('knowledge_vectors'))) return null;
   const adapter = getDbAdapter();
 
+  // SA4E-467: prefer the pgvector `embedding` column; fall back to the bytea
+  // `vector` (the only source on SQLite).
+  const withEmbedding = await hasEmbeddingColumn();
+  const vectorColumn = withEmbedding ? 'v.embedding, v.vector' : 'v.vector';
   const rows = await adapter.allAsync<any>(
-    `SELECT e.id, e.source, e.summary, e.type, e.tier, v.vector
+    `SELECT e.id, e.source, e.summary, e.type, e.tier, ${vectorColumn}
      FROM knowledge_entries e
      INNER JOIN knowledge_vectors v ON v.entry_id = e.id
      WHERE v.vector IS NOT NULL

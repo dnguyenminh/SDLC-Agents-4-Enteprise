@@ -1,0 +1,44 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:migrate:apply
+> tsx scripts/kb-vector-store/migrate-vectors.mjs --apply
+
+argv: ["--apply"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTOR_ALLOW_WRITE=1 KB_VECTOR_ALLOW_PROD=0 KB_VECTOR_BACKUP_VERIFIED=1 · mode: APPLY
+{
+  "mode": "apply",
+  "scanned": 2591,
+  "migrated": 2010,
+  "skipped": 581,
+  "mismatch": 0,
+  "skippedByReason": {
+    "hash_backend_signature_not_comparable": 581
+  },
+  "mismatchByReason": {},
+  "byType": {
+    "ARCHITECTURE": 249,
+    "REQUIREMENT": 425,
+    "CONTEXT": 1205,
+    "PROCEDURE": 312,
+    "DECISION": 23,
+    "LESSON_LEARNED": 37,
+    "PEGA_SCHEMA": 321,
+    "ERROR_PATTERN": 5,
+    "DOCUMENT": 4,
+    "IMPLEMENTATION": 1,
+    "IMPLEMENTATION_SUMMARY": 3,
+    "SPECIFICATION": 5,
+    "DESIGN": 1
+  },
+  "checksumBefore": "sha256:53d49c11f3810d4dc68156a5117c5c6ead20015c46c7ecd5dcd24b7e2bf93504",
+  "checksumAfter": "sha256:53d49c11f3810d4dc68156a5117c5c6ead20015c46c7ecd5dcd24b7e2bf93504",
+  "durationMs": 4992,
+  "measuredAt": "2026-12-16T14:35:42.614Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  }
+}

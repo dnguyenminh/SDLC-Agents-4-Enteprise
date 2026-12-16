@@ -16,6 +16,9 @@ CREATE INDEX IF NOT EXISTS idx_ke_quality ON knowledge_entries(quality_score);
 CREATE INDEX IF NOT EXISTS idx_ke_agent_name ON knowledge_entries(agent_name);
 CREATE INDEX IF NOT EXISTS idx_ke_tier_archived ON knowledge_entries(tier, archived, created_at);
 CREATE INDEX IF NOT EXISTS idx_kv_entry ON knowledge_vectors(entry_id);
+-- SA4E-467 (TDD §4.4): the operational indexes of the vector store.
+CREATE INDEX IF NOT EXISTS idx_kv_needs_reindex ON knowledge_vectors(needs_reindex);
+CREATE INDEX IF NOT EXISTS idx_kv_model ON knowledge_vectors(model);
 CREATE INDEX IF NOT EXISTS idx_kge_source ON knowledge_graph_edges(source_id);
 CREATE INDEX IF NOT EXISTS idx_kge_target ON knowledge_graph_edges(target_id);
 CREATE INDEX IF NOT EXISTS idx_kge_relation ON knowledge_graph_edges(relation);

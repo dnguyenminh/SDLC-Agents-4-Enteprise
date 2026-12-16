@@ -1,0 +1,119 @@
+{
+  "capturedAt": "2026-12-16T15:12:10.731Z",
+  "database": "sa4e_db_uat",
+  "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
+  "requests": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/kb/vector/stats",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "X-Project-Id": "default"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "engine": "postgresql",
+            "pgvector": {
+              "installed": true,
+              "extversion": "0.8.2"
+            },
+            "annIndex": {
+              "type": "hnsw",
+              "name": "idx_kv_embedding_hnsw",
+              "present": true,
+              "opclass": "vector_cosine_ops",
+              "parameters": {
+                "m": 16,
+                "ef_construction": 64
+              }
+            },
+            "vectors": {
+              "totalRows": 2591,
+              "withEmbedding": 2010,
+              "withBytea": 2591,
+              "staleNeedsReindex": 581,
+              "byModel": {
+                "sin-hash-fallback": 581,
+                "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2010
+              },
+              "byBackendKind": {
+                "onnx": 2010,
+                "hash": 581
+              },
+              "byProvenanceSource": {
+                "legacy_bytea_converted": 2010,
+                "legacy_bytea_hash_space": 581
+              }
+            },
+            "legacyPool": {
+              "knowledgeEntriesWithVector": 2591,
+              "migrated": 2010,
+              "skipped": 581,
+              "skippedByReason": {
+                "legacy_bytea_hash_space": 581
+              },
+              "reembedded": 0
+            },
+            "distinctModels": 1,
+            "hashRowsInOnnxColumn": 0,
+            "legacyTextDrift": {
+              "measured": true,
+              "population": 2010,
+              "wholePopulation": true,
+              "recipe": "summary_content_4000",
+              "threshold": 0.95,
+              "drifted": 839,
+              "driftedRate": 0.4174,
+              "measuredAt": "2026-12-16T14:37:33.966Z"
+            },
+            "measuredAt": "2026-12-16T15:12:10.820Z"
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/kb/vector/health",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "X-Project-Id": "default"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "annAvailable": true,
+            "mode": "ann",
+            "probeLatencyMs": 4,
+            "notes": []
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/kb/vector/stats",
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "data": null,
+          "error": {
+            "code": "AUTH_REQUIRED",
+            "message": "Authentication required"
+          }
+        }
+      }
+    }
+  ]
+}

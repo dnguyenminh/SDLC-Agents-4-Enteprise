@@ -20,6 +20,7 @@ import { createUnifiedAuthRoutes } from './routes/auth/unified.js';
 import { createSsoDynamicRoutes } from './routes/auth/sso-dynamic.js';
 import { createSsoProviderRoutes } from './routes/auth/sso-provider.js';
 import { createKbApiRoutes, createToolsApiRoutes } from './routes/kb-api.js';
+import { createKbVectorRoutes } from './routes/kb-vector-routes.js';
 import { createRateLimitConfigRoutes } from './routes/rate-limit-config-routes.js';
 import { createPegaApiRoutes } from './routes/pega-api.js';
 import { createPegaStreamRoutes } from './routes/pega-stream.js';
@@ -57,6 +58,8 @@ function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
   app.route('/api/v1', createEnrichmentRoutes(options.logger, options.registry));
 
   app.route('/api/v1', createKbApiRoutes(options.registry, options.logger, options.engineDeps));
+  // SA4E-467: the operational endpoints of the KB vector store v2 (pgvector/HNSW).
+  app.route('/api/v1', createKbVectorRoutes(getDbAdapter(), options.logger));
   app.route('/api/v1', createPegaApiRoutes(options.registry, options.logger));
 
   // SA4E-92: NDJSON streaming ingest — constant memory regardless of batch size

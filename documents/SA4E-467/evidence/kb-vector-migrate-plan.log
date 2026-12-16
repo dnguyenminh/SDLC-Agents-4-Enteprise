@@ -1,0 +1,52 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:migrate:plan
+> tsx scripts/kb-vector-store/migrate-vectors.mjs --dry-run
+
+argv: ["--dry-run"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN
+{
+  "mode": "dry-run",
+  "scanned": 2591,
+  "migrated": 2010,
+  "skipped": 581,
+  "mismatch": 0,
+  "skippedByReason": {
+    "hash_backend_signature_not_comparable": 581
+  },
+  "mismatchByReason": {},
+  "byType": {
+    "ARCHITECTURE": 249,
+    "REQUIREMENT": 425,
+    "CONTEXT": 1205,
+    "PROCEDURE": 312,
+    "DECISION": 23,
+    "LESSON_LEARNED": 37,
+    "PEGA_SCHEMA": 321,
+    "ERROR_PATTERN": 5,
+    "DOCUMENT": 4,
+    "IMPLEMENTATION": 1,
+    "IMPLEMENTATION_SUMMARY": 3,
+    "SPECIFICATION": 5,
+    "DESIGN": 1
+  },
+  "checksumBefore": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "checksumAfter": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "durationMs": 464,
+  "measuredAt": "2026-12-16T14:32:43.682Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  }
+}
+[kb-vector] EBUSY: EBUSY: resource busy or locked, open 'C:\projects\kiro\SDLC-Agents-4-Enterprise\documents\SA4E-467\evidence\kb-vector-migrate-plan.log'
+npm error Lifecycle script `kb:vector:migrate:plan` failed with error:
+npm error code 2
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx scripts/kb-vector-store/migrate-vectors.mjs --dry-run

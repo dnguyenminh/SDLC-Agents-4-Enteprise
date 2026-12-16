@@ -1,0 +1,307 @@
+# User Guide — KB Vector Store v2 (pgvector + HNSW)
+
+> **Dành cho:** Operator / DBA của bộ nhớ tri thức (Knowledge Base) · **Phiên bản:** 1.56.0
+> **UAT:** ✅ PASS trên `sa4e_db_uat` (PostgreSQL 16.13 · pgvector 0.8.2) · **Ticket:** SA4E-467
+> **Bằng chứng:** toàn bộ số liệu trong tài liệu lấy từ các lần chạy thật trên UAT ngày 2026-12-16 (transcript trong `evidence/`)
+
+Kho tri thức đã chuyển sang tìm kiếm vector gần nhất (ANN) bằng `pgvector` + chỉ mục HNSW thay vì quét toàn bộ bảng. Tài liệu này hướng dẫn bạn **chạy lệnh vận hành**, **kiểm tra kết quả** và **xử lý khi lệnh từ chối chạy**.
+
+> ⚠️ **Prod (`sa4e_db`) chưa được đụng tới.** Mọi lệnh ghi dữ liệu đều mặc định **PLAN** (không ghi) và chỉ ghi khi đủ **3 điều kiện** đồng thời.
+
+---
+
+## 1. KB Vector Store v2 là gì?
+
+- Kho tri thức có ~2.600 mục đã có vector. Bản cũ lưu vector dạng `bytea` và mỗi lần tìm kiếm phải quét hết bảng.
+- Bản mới thêm cột `embedding vector(384)` + chỉ mục HNSW: truy vấn "10 mục gần nhất" trả lời trong **~8 ms** thay vì **~38 ms** (đo trên 14.010 dòng, 200 câu hỏi).
+- Mỗi vector còn mang **provenance** (vector gốc từ đâu, cần re-embed hay không) để không bao giờ so sánh vector của hai "không gian" khác nhau.
+- Có **API vận hành** (`/api/v1/kb/vector/stats`, `/api/v1/kb/vector/health`) để theo dõi trạng thái.
+
+---
+
+## 2. Chuẩn bị & kiểm tra phiên bản
+
+| Hạng mục | Yêu cầu | Kiểm tra |
+|----------|----------|----------|
+| PostgreSQL | ≥ 12 | `SELECT version()` |
+| pgvector | ≥ 0.5.0 | `SELECT extversion FROM pg_extension WHERE extname='vector'` → UAT: `0.8.2` |
+| Node.js | ≥ 20 | `node -v` |
+| Model ONNX | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` trong `backend/.code-intel/models-cache` | `npm run kb:vector:verify` (bước V-6) |
+
+```bash
+cd backend
+npm run kb:vector:verify        # lệnh chỉ đọc — luôn PLAN, không bao giờ ghi
+```
+
+**Kết quả mong đợi:** dòng đầu tiên của màn hình là header tự chứng minh
+
+```
+argv: [] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- … · mode: PLAN
+```
+
+và báo `failed: []` (không có mục kiểm tra nào fail).
+
+---
+
+## 3. Luồng chính — nâng cấp kho vector trên UAT
+
+### Bước 1 — Sao lưu (BẮT BUỘC trước mọi lệnh ghi)
+
+```bash
+npm run db:uat:backup
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy `npm run db:uat:backup` | Dòng `[db:uat:backup] OK` + đường dẫn file `.dump` (lần chạy thật 2026-12-16 22:17:57 → 3.329 GB) |
+| 2 | Kiểm tra file `.dump` tồn tại | File trong `backend/backups/` — **không** xoá file backup cũ |
+
+### Bước 2 — Xem kế hoạch (không ghi)
+
+```bash
+npm run kb:vector:migrate:plan
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy lệnh | Header `mode: PLAN` |
+| 2 | Đọc `scanned` / `migrated` / `skipped` | Lần chạy thật: `scanned: 2591`, `migrated: 2010`, `skipped: 581`, `mismatch: 0` |
+| 3 | Đọc `skippedByReason` | `hash_backend_signature_not_comparable: 581` — 581 vector hash **không thể so sánh** với vector ONNX nên bị cách ly, không phải mất |
+
+### Bước 3 — Áp dụng (cần đủ 3 điều kiện)
+
+```powershell
+$env:KB_VECTOR_ALLOW_WRITE='1'
+$env:KB_VECTOR_BACKUP_VERIFIED='1'
+npm run kb:vector:migrate:apply
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Đặt `KB_VECTOR_ALLOW_WRITE=1` và `KB_VECTOR_BACKUP_VERIFIED=1` trong **môi trường** (không truyền cờ dòng lệnh) | Header hiện `KB_VECTOR_ALLOW_WRITE=1 KB_VECTOR_BACKUP_VERIFIED=1` |
+| 2 | Chạy `npm run kb:vector:migrate:apply` | Header `mode: APPLY`, exit code `0` |
+| 3 | Đọc `checksumBefore` / `checksumAfter` | Lần chạy thật: `sha256:e3b0c442…` → `sha256:53d49c11…` (checksum đổi vì lần đầu có dữ liệu) |
+| 4 | Chạy lại lệnh | Lần 2 cho **cùng** checksum ⇒ migration idempotent |
+
+### Bước 4 — Kiểm tra kết quả
+
+```bash
+npm run kb:vector:verify
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy `npm run kb:vector:verify` | `failed: []` |
+| 2 | Đọc `vectors` | `total_rows: 2591`, `with_embedding: 2010`, `stale: 581`, `distinct_models: 1`, `hash_in_onnx: 0` |
+| 3 | Đọc mục V-6 | `min >= 0.95` — lần chạy thật với `KB_VECTOR_REEMBED_SAMPLE=20`: `0.995521` |
+| 4 | Đọc mục V-7 | `index scan` — kế hoạch của PostgreSQL dùng chỉ mục HNSW, không quét tuần tự |
+
+---
+
+## 4. Luồng phụ — đo độ lệch văn bản & hiệu năng
+
+### 4.1 Đo drift (chỉ báo cáo, không chặn)
+
+```bash
+$env:KB_VECTOR_DRIFT_MEASURE='1'
+npm run kb:vector:verify:drift
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy lệnh | `measured: true`, `population: 2010`, `wholePopulation: true` |
+| 2 | Đọc `driftedRate` | Lần chạy thật: `0.4174` (839/2010) — **chỉ là chỉ báo**, không làm fail lệnh |
+| 3 | Mở `evidence/kb-vector-drift.json` | Đây là file API `/stats` phục vụ lại |
+
+### 4.2 Đo hiệu năng ANN
+
+```bash
+npm run kb:vector:benchmark:plan          # chỉ đọc
+# (muốn đo trên corpus 12.000 dòng thật thì dùng :apply — cần 3 điều kiện, và tự dọn dữ liệu seed)
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy `npm run kb:vector:benchmark:plan` | `gates.passed: true`, `corpus.corpusRows: 2010` (chỉ corpus thật) |
+| 2 | Chạy `…:benchmark:apply` | `corpus.seededRows: 12000`, `corpus.corpusRows: 14010`, `queries: 200` |
+| 3 | Đọc `recall.recallAt10` | `0.989` tại `ef_search = 80` (recall thấp nhất của 1 câu: `0.80`) |
+| 4 | Đọc `latency` | ANN p95 `8 ms` vs exact-scan p95 `38 ms` (`p95Ratio: 4.75`) |
+| 5 | Đọc `explain.usesIndex` | `true` — kế hoạch `Index Scan using idx_kv_embedding_hnsw` |
+| 6 | Đọc `cleanup` | `deletedVectors: 12000`, `deletedEntries: 12000` — dữ liệu seed đã được dọn |
+
+### 4.3 Quay lui (rollback) khi cần
+
+```powershell
+$env:KB_VECTOR_ALLOW_WRITE='1'
+$env:KB_VECTOR_BACKUP_VERIFIED='1'
+npm run kb:vector:rollback:apply
+```
+
+**User Actions:**
+
+| Bước | Thao tác | Kết quả mong đợi |
+|------|----------|------------------|
+| 1 | Chạy lệnh (sau khi backup) | Exit `0` |
+| 2 | Kiểm tra bảng | `knowledge_vectors` về **0 dòng**, cột về **6** (bỏ `embedding` + 7 cột provenance), chỉ mục HNSW bị gỡ |
+| 3 | Chạy lại `kb:vector:migrate:apply` | Dữ liệu quay lại đúng trạng thái trước rollback (`scanned: 2591`, `migrated: 2010`, `skipped: 581`) |
+
+> ℹ️ Chỉ mục `idx_kv_entry_uidx` **được giữ lại** khi rollback (theo thiết kế) — cột `entry_id` vẫn là duy nhất.
+
+---
+
+## 5. API vận hành — request/response thật
+
+Hai endpoint dưới `/api/v1` (yêu cầu JWT + `X-Project-Id`). Dưới đây là **request/response thật** ghi lại từ UAT `sa4e_db_uat` (file đầy đủ: `evidence/kb-vector-api-evidence.json`, lúc 2026-12-16T15:12:10Z).
+
+### 5.1 `GET /api/v1/kb/vector/stats` — trạng thái kho vector
+
+**Request:**
+
+```http
+GET /api/v1/kb/vector/stats HTTP/1.1
+Authorization: Bearer <JWT>
+X-Project-Id: default
+```
+
+**Response (200) — rút gọn, giữ nguyên giá trị thật:**
+
+```json
+{
+  "data": {
+    "engine": "postgresql",
+    "pgvector": { "installed": true, "extversion": "0.8.2" },
+    "annIndex": {
+      "type": "hnsw", "name": "idx_kv_embedding_hnsw", "present": true,
+      "opclass": "vector_cosine_ops", "parameters": { "m": 16, "ef_construction": 64 }
+    },
+    "vectors": {
+      "totalRows": 2591, "withEmbedding": 2010, "withBytea": 2591, "staleNeedsReindex": 581,
+      "byModel": { "sin-hash-fallback": 581, "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2010 },
+      "byBackendKind": { "onnx": 2010, "hash": 581 },
+      "byProvenanceSource": { "legacy_bytea_converted": 2010, "legacy_bytea_hash_space": 581 }
+    },
+    "legacyPool": {
+      "knowledgeEntriesWithVector": 2591, "migrated": 2010, "skipped": 581,
+      "skippedByReason": { "legacy_bytea_hash_space": 581 }, "reembedded": 0
+    },
+    "distinctModels": 1,
+    "hashRowsInOnnxColumn": 0,
+    "legacyTextDrift": {
+      "measured": true, "population": 2010, "wholePopulation": true,
+      "recipe": "summary_content_4000", "threshold": 0.95,
+      "drifted": 839, "driftedRate": 0.4174, "measuredAt": "2026-12-16T14:37:33.966Z"
+    },
+    "measuredAt": "2026-12-16T15:12:10.820Z"
+  },
+  "error": null
+}
+```
+
+**Ý nghĩa các số quan trọng:** `withEmbedding` = số vector **đã** nằm trong không gian ONNX (được tìm kiếm được) · `staleNeedsReindex` = số vector đang bị cách ly (chưa re-embed) · `distinctModels: 1` = toàn bộ corpus tìm kiếm được chỉ nằm trong **một** không gian vector · `hashRowsInOnnxColumn: 0` = không có vector hash nào lẫn vào cột ONNX.
+
+### 5.2 `GET /api/v1/kb/vector/health` — ANN có sẵn sàng không
+
+**Request:**
+
+```http
+GET /api/v1/kb/vector/health HTTP/1.1
+Authorization: Bearer <JWT>
+X-Project-Id: default
+```
+
+**Response (200):**
+
+```json
+{
+  "data": { "annAvailable": true, "mode": "ann", "probeLatencyMs": 4, "notes": [] },
+  "error": null
+}
+```
+
+`mode: "ann"` = đang dùng chỉ mục HNSW. Nếu HNSW không có (ví dụ SQLite), `mode` sẽ là `"exact_scan_fallback"`.
+
+### 5.3 Không có token → bị từ chối
+
+**Request:** `GET /api/v1/kb/vector/stats` (không header)
+
+**Response (401):**
+
+```json
+{ "data": null, "error": { "code": "AUTH_REQUIRED", "message": "Authentication required" } }
+```
+
+### 5.4 Key Elements (bảng trên)
+
+| Thành phần | Vị trí trong response | Ý nghĩa |
+|------------|----------------------|----------|
+| `pgvector.extversion` | `data.pgvector` | Phiên bản pgvector đang chạy (cần ≥ 0.5.0) |
+| `annIndex.present` | `data.annIndex` | Chỉ mục HNSW đã được tạo chưa |
+| `vectors.withEmbedding` | `data.vectors` | Số vector dùng được cho tìm kiếm |
+| `vectors.staleNeedsReindex` | `data.vectors` | Số vector đang bị cách ly — phải về 0 sau re-embed |
+| `legacyTextDrift.driftedRate` | `data.legacyTextDrift` | Tỉ lệ vector không còn mô tả đúng văn bản (chỉ báo) |
+| `error.code` | `error` | Mã lỗi khi request bị từ chối |
+
+---
+
+## 6. Xử lý sự cố
+
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+|-----------|------------|------------|
+| `KB_VECTOR_WRITE_NOT_ALLOWED` (exit 2) | Chưa bật quyền ghi | `$env:KB_VECTOR_ALLOW_WRITE='1'` rồi chạy lại |
+| `KB_VECTOR_BACKUP_NOT_VERIFIED` (exit 2) | Chưa xác nhận có backup | Chạy `npm run db:uat:backup` trước, rồi `$env:KB_VECTOR_BACKUP_VERIFIED='1'` |
+| `KB_VECTOR_PROD_NOT_ALLOWED` (exit 2) | Đang trỏ prod mà không có `KB_VECTOR_ALLOW_PROD=1` | Trỏ `KB_VECTOR_TARGET_DB=sa4e_db_uat`; chỉ dùng prod khi có chỉ thị rõ ràng từ SM |
+| `KB_VECTOR_MODE_CONFLICT` (exit 2) | Truyền `KB_VECTOR_MODE=apply` cho lệnh chỉ đọc, hoặc bật cả `MARK_STALE` lẫn `REQUEUE_STALE` | Bỏ biến môi trường gây xung đột; lệnh chỉ đọc luôn ở `PLAN` |
+| `KB_VECTOR_NO_PGVECTOR` / `KB_VECTOR_PGVECTOR_TOO_OLD` (exit 2) | Thiếu extension hoặc quá cũ | Cài `pgvector ≥ 0.5.0` rồi chạy lại — lệnh đã **không ghi gì** |
+| `KB_VECTOR_MIGRATION_ALREADY_RUNNING` (exit 2) | Có tiến trình khác giữ khoá | Chờ tiến trình kia xong rồi chạy lại |
+| `KB_VECTOR_TARGET_NOT_ALLOWED` / `KB_VECTOR_TARGET_MISMATCH` (exit 2) | Tên DB không nằm trong danh sách cho phép, hoặc DB thật khác DB khai báo | Kiểm tra `KB_VECTOR_TARGET_DB`; server luôn đọc `current_database()` |
+| `stats` báo `withEmbedding` không tăng sau `migrate:apply` | 581 dòng hash bị cách ly (đúng thiết kế) | Chạy re-embed ở phase sau (`migrate:apply` + `KB_VECTOR_REQUEUE_STALE=1` rồi `drain:apply`) |
+| `health` báo `mode: "exact_scan_fallback"` | Chưa có chỉ mục HNSW (SQLite hoặc chưa migrate) | Kiểm tra `annIndex.present` trong `stats`; trên PG hãy chạy `migrate:apply` |
+| `legacyTextDrift.measured: false` | Chưa chạy đo drift | `npm run kb:vector:verify:drift` |
+
+**Log & artefact:** mọi lệnh in ra stdout + ghi artefact JSON vào `documents/SA4E-467/evidence/`
+(`kb-vector-migrate-*.report.json`, `kb-vector-verify.report.json`, `kb-vector-drift.json`, `kb-vector-benchmark.json`, `kb-vector-rollback-*.report.json`).
+
+---
+
+## 7. FAQ
+
+**Hỏi:** Migration có xoá dữ liệu cũ không?
+**Đáp:** Không. Cột `vector` (bytea) cũ được giữ nguyên; bản mới thêm cột `embedding` song song. Rollback cũng chỉ gỡ phần thêm mới (ngoại trừ dòng dữ liệu do chính migration này tạo ra trong `knowledge_vectors`).
+
+**Hỏi:** Tại sao 581 mục "bị bỏ qua"?
+**Đáp:** 581 vector đó do backend hash sinh ra (mọi thành phần ≥ 0, chuẩn L2 = 1) — khác không gian vector với ONNX nên **không thể so sánh**. Chúng được đánh dấu `needs_reindex` và sẽ được re-embed bằng ONNX thật ở phase tiếp theo.
+
+**Hỏi:** `legacyTextDrift.driftedRate = 0.4174` có phải lỗi không?
+**Đáp:** Không. Đây là **chỉ báo**: 41,74 % vector cũ không còn mô tả đúng văn bản hiện tại (vì recipe/ngữ cảnh đã đổi). Nó **không** là cổng chặn và không ảnh hưởng tính đúng đắn của ANN.
+
+**Hỏi:** Có dùng `npm run kb:vector:migrate:apply -- --flag` không?
+**Đáp:** Không bao giờ. Cờ nằm sẵn trong chuỗi script của `package.json`; quyền ghi chỉ đến từ **biến môi trường**.
+
+**Hỏi:** Hai người chạy cùng lúc thì sao?
+**Đáp:** Lệnh ghi lấy khoá tư vấn (`advisory lock`); người thứ hai nhận `KB_VECTOR_MIGRATION_ALREADY_RUNNING` và exit 2 — không ghi gì.
+
+**Hỏi:** Khi nào được chạy trên prod?
+**Đáp:** Khi QA ký sign-off trên artefact UAT **và** có chỉ thị rõ ràng từ SM; khi đó cần thêm `KB_VECTOR_ALLOW_PROD=1` cùng 2 điều kiện còn lại.
+
+---
+
+## 8. Tài liệu liên quan
+
+| Tài liệu | Vị trí |
+|-----------|--------|
+| Thiết kế kỹ thuật (TDD — nguồn sự thật) | `documents/SA4E-467/TDD.md` |
+| Runbook vận hành (đầy đủ biến môi trường & mã lỗi) | `backend/scripts/kb-vector-store/README.md` |
+| Bằng chứng chạy thật (transcript + artefact) | `documents/SA4E-467/evidence/` |
+| Bằng chứng API request/response | `documents/SA4E-467/evidence/kb-vector-api-evidence.json` |

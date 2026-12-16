@@ -1,0 +1,39 @@
+{
+  "database": "sa4e_db_uat",
+  "knowledge_vectors": {
+    "total_rows": 2591,
+    "with_embedding": 2010,
+    "stale": 581,
+    "distinct_models": 1,
+    "hash_in_onnx": 0
+  },
+  "columns": [
+    "backend_kind",
+    "content_hash",
+    "created_at",
+    "dimensions",
+    "embedded_at",
+    "embedding",
+    "entry_id",
+    "id",
+    "model",
+    "needs_reindex",
+    "provenance_confidence",
+    "provenance_source",
+    "source",
+    "vector"
+  ],
+  "indexes": [
+    "idx_kv_embedding_hnsw",
+    "idx_kv_entry",
+    "idx_kv_entry_uidx",
+    "idx_kv_model",
+    "idx_kv_needs_reindex",
+    "knowledge_vectors_pkey"
+  ],
+  "knowledge_entries": {
+    "c": 34629,
+    "with_vector": 2591
+  },
+  "knowledge_entries_with_vector": 2591
+}
