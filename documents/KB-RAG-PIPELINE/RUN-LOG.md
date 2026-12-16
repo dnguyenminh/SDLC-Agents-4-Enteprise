@@ -1642,3 +1642,44 @@ DEV đề xuất (đo read-only trên UAT): 9.427 dòng live, **9.427** hash r�
 42. **Fix "tránh tái diễn" ≠ fix "dữ liệu đã hỏng"**: R3 clear `completed_at` ngăn lỗi mới, nhưng 49 dòng pilot vẫn còn `completed_at` ⇒ SM phải **tách 2 khái niệm** khi verify và **không** tự sửa tay dữ liệu cũ (workaround) — chỉ ghi nhận + lý do defer.
 43. **Prod là hệ thống sống ⇒ tiêu chí verify prod phải là SCHEMA, không phải COUNT**: số dòng `pending_tasks` prod trôi (108.191 → 108.266 trong vài giờ) vì worker prod chạy. SM đã lưu nguyên tắc này để tránh false alarm trong các lần verify sau.
 44. **Một lỗi script verify đôi khi là bằng chứng**: query `error_class` trên prod lỗi `column does not exist` ⇒ **xác nhận** prod chưa có cột của 468 ⇒ "lỗi" của script lại trở thành bằng chứng zero-write. ⇒ **đọc cả lỗi của script**, không chỉ output thành công.
+
+---
+
+## 2026-12-17 07:20 — 🔵 **USER CHỐT 2 QUYẾT ĐỊNH** (R7 + worker UAT) ⇒ cập nhật kế hoạch wave 0'
+
+### 1. R7 — user **DUYỆT** phương án của SM: *giữ 1 + chuyển 1 sang FAILED*
+
+| Nội dung | Chốt |
+|---|---|
+| Xử lý 98 dòng trùng (49 nhóm) | ✅ **Giữ 1 dòng live** (quy tắc tất định: `id` nhỏ hơn) · dòng còn lại ⇒ **`FAILED` + `error_class='duplicate_live'` + `dead_lettered_at`** ⇒ **giữ dấu vết, KHÔNG xoá** (TDD E-4) |
+| Thứ tự | **(1) resolve duplicate-live → (2) backfill `content_hash` → (3) index có hiệu lực** (TDD §838) |
+| Đường thực thi | **alias CLI mới** `kb:backlog:hash:plan` / `:apply` (PLAN mặc định, cờ **trong** chuỗi alias K1) + 3 điều kiện APPLY + `KB_BACKLOG_LIMIT` (mặc định 10) + **backup UAT verified** |
+| Điều kiện APPLY | SM đọc output `hash:plan` (bao nhiêu dòng sẽ hash / bao nhiêu nhóm sẽ resolve / bao nhiêu dòng chuyển FAILED) ⇒ **SM duyệt** ⇒ mới chạy `hash:apply` |
+| Bằng chứng bắt buộc | Sau batch: `duplicateLiveTasks = 0` · `liveRowsWithoutHash = 0` · và **cố tình** tạo 1 dòng live trùng `(entry_id, task_type, content_hash)` ⇒ unique violation `23505` thật (⛔ không dùng `pg_indexes` làm bằng chứng) |
+
+### 2. Worker UAT — user chốt **CHƯA CHẠY worker, giữ PLAN**
+
+| Nội dung | Chốt |
+|---|---|
+| Instance riêng trỏ `sa4e_db_uat` | ❌ **KHÔNG** dựng ⇒ **0 LLM call** phát sinh từ worker trên UAT |
+| Mọi thao tác trên UAT | **qua script CLI có guard** (PLAN mặc định; APPLY cần 3 điều kiện) |
+| Hệ quả 1 | **14.886 `context_overflow` chưa re-queue** — knob `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1` là **lời thừa nhận của operator** rằng estimator `/3` đã deploy trong worker sẽ xử lý ⇒ **hiện chưa có worker UAT** ⇒ re-queue lúc này là **lời thừa nhận sai** ⇒ **HOLD** (không phải vì lỗi code, mà vì **không có consumer**) |
+| Hệ quả 2 | 49 dòng pilot vẫn nằm PENDING ⇒ **không** được coi là "đã xử lý" trong báo cáo ⇒ QA phải ghi rõ *re-queued nhưng **chưa** processed (không có worker UAT)* |
+| Hệ quả 3 | **T+3 re-embed 581** (467) đi qua **script ONNX trực tiếp**, **không** qua worker ⇒ **KHÔNG bị chặn** bởi quyết định này ⇒ có thể chạy ngay sau khi DEV 467 batch 3 commit |
+| Hệ quả 4 | **Lần đo AC-A.4/A.5 chính thức** (14.591 dòng) đi qua **benchmark script** (seed + ONNX + EXPLAIN), **không** qua worker ⇒ **KHÔNG bị chặn** ⇒ chạy được ngay sau khi DEV 467 batch 3 commit (cần R2 alias EXPLAIN có JOIN) |
+| Hệ quả 5 | `context_overflow` **không** thể được *xử lý* trong wave 0' ⇒ AC-B về "re-queue `context_overflow`" chỉ ký được ở mức **cơ chế re-queue** (đã chứng minh bằng pilot 49 dòng + `skippedContextOverflow` 14.886), **không** ký được ở mức **"đã enrich lại 14.886 entry"** ⇒ **QA phải ghi rõ giới hạn này** |
+
+### 3. 🔵 Cập nhật thứ tự wave 0' (sau 2 chốt của user)
+
+1. **DEV 467 batch 3** (đang chạy) → SM verify → **TA review 467 batch 3**
+2. **SA amend TDD 468 v1.1** (đang chạy) → SM verify → **TA review 468**
+3. **AC-A.4/A.5 chính thức** — chạy ngay sau (1): 14.591 dòng (12.000 synthetic ONNX + 2.591 thật) theo TDD §12.5 T+3-1…T+3-10 + 3 bổ sung TA (timer `performance.now()`, `enable_seqscan=off` + publish plan theo `ef`, **server-side `Execution Time` ratio co-primary**) + `corpus.seededRows`/`cleanedUp` + **EXPLAIN shape thật có `JOIN knowledge_entries`** (C-A.3-2) ⇒ ngưỡng `ratio_net ≥5×` · recall ≥0,95 · per-query ≥0,80 · CI dưới ≥4,0× ⇒ **<5× ⇒ đi thẳng phương án 100k (D11)**
+4. **T+3 re-embed 581** (ONNX recipe A, script) → verify AC-A.1/A.1b (`needs_reindex=0` ∧ `COUNT(DISTINCT model)=1` ∧ 2.591 embedding ∧ 0 hash trong cột embedding)
+5. **DEV 468 batch R7** (alias `kb:backlog:hash:*` + resolve 98 dòng + backfill hash + bằng chứng `23505`) — ⚠️ cần sửa `backend/package.json` ⇒ **chờ (1) xong** (hotspot)
+6. **QA độc lập** 2 ticket (AC-A.1…A.10 · AC-B.1…B.12) — gate: ≥575 file pass, fail đúng 2 file đã biết, 0 file fail mới; **QA phải ghi rõ giới hạn "không có worker UAT"**
+7. **Migrate + drain + re-embed trên PROD `sa4e_db`** — **chỉ sau QA sign-off** (backup prod đã có + validate; D9/G-6: cần maintenance window + thông báo + REINDEX sau backfill + SM gate)
+
+### 4. Bài học
+
+45. **Quyết định "chưa chạy worker" có hệ quả lan toả vào AC**: nó không chỉ dừng chi phí LLM, mà làm **2 mục AC không thể ký** (context_overflow chưa enrich lại · 49 dòng pilot chưa processed) ⇒ SM phải **ghi rõ giới hạn vào hồ sơ** để QA không "ký bừa" và để user biết wave 0' kết thúc ở đâu.
+46. **Knob "operator acknowledgment" chỉ hợp lệ khi điều kiện mà nó thừa nhận là đúng**: `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1` nghĩa là *"estimator `/3` đã deploy trong worker sẽ xử lý các dòng này"* ⇒ khi **chưa có worker UAT**, bật knob là **lời thừa nhận sai** ⇒ HOLD. ⇒ Nguyên tắc: **guard của operator phải được đối chiếu với hiện trạng thật, không bật theo thói quen**.
