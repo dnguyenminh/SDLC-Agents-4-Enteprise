@@ -129,8 +129,10 @@ describe("SA4E-454 m3 Bug #6 — /compact command", () => {
     expect(getSessionHostMock).toHaveBeenCalledWith("/ws", "tab-9");
     expect(compact).toHaveBeenCalledWith("focus on tests");
     const notice = sent.find((m) => m.type === "chat:streamComplete");
-    expect(notice.finalContent).toContain("50,000");
-    expect(notice.finalContent).toContain("8,000");
+    // SA4E-454 dot 8.5 Muc 2: the notice now carries the `Compaction · in/out`
+    // header (compact 50K-token context → 8K) — the old assertion pinned the
+    // `toLocaleString` savings line, superseded by the in/out header format.
+    expect(notice.finalContent).toContain("Compaction · 50K in · 8K out");
   });
 
   it("intercepts /compact: gauge update + spinner on→off (success)", async () => {
