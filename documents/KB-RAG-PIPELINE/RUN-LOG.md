@@ -1574,3 +1574,71 @@ Session DEV 468 fix batch đã được dặn **KHÔNG** sửa `package.json` �
 39. **WIP trên đĩa là hàng tấn công của 429**: agent chết ở giữa chừng **không mất gì** nếu (a) không `git add -A`, (b) không commit dở ⇒ `git diff --cached` rỗng là **bằng chứng không mất dữ liệu**. ⇒ Sau mỗi 429, SM phải đo `git status` + `git diff --cached` + diffstat **trước** khi dispatch lại.
 40. **Bản đồ trạng thái là hợp đồng giữa SM và agent**: lần dispatch lại chỉ việc truyền **10/12 mục đã xong + vị trí dòng cụ thể + 7 mục còn lại** ⇒ agent không phải đo lại, không làm lại, không chồng file. Đây là biến thể của "trước khi dispatch lại, **đo trạng thái cây**" (INCIDENT #4) — bổ sung bước **"lập bản đồ phần đã xong"**.
 41. **SM tự sửa nhầm path lúc đo**: lần đầu grep `backend/scripts/check-line-count.sh` trả "No matches" ⇒ tưởng F4 chưa làm; glob mới phát hiện file nằm ở `scripts/` (cấp repo). ⇒ bài học: **"không tìm thấy" ≠ "chưa làm"** — phải `glob` để phân biệt *vị trí sai* với *việc chưa làm*, kẻo SM giao lại một việc đã xong (lãng phí token + tăng rủi ro chồng file).
+
+---
+
+## 2026-12-17 07:00 — ✅ **SM verify DEV 468 fix batch (`299110e1`) — PASS 7/7** (đọc code + đo DB, không tin báo cáo) · 🔵 **D16 — R7 chuyển thành batch riêng** (cần alias CLI + SM duyệt) · 🔵 **SA amend TDD 468** (4 điểm contract)
+
+### 1. Commit + hình học
+
+`299110e1` — 12 file, **+869 / −217** · `git diff --cached` **rỗng** · version **1.56.0** không bump · **12/12 file ≤ 200 dòng** (SM đo: max `backlog-drain.ts` = 185, `PendingTaskRepositoryRequeueRows.ts` = 175, test live = 184).
+
+### 2. Bảng verify SM (đọc file)
+
+| R | Hạng mục | Bằng chứng SM đọc | KQ |
+|---|---|---|---|
+| **R1** | knob `allowContextOverflow` default OFF | `backlog-cli-contract.ts:60-64` `backlogAllowContextOverflow()` ⇒ `(env.KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW ?? '').trim() === '1'` — **chỉ** `'1'` mới bật (mọi giá trị khác ⇒ OFF) · `:67-70` `CONTEXT_OVERFLOW_SKIPPED_REASON` · `:73-78` `CONTEXT_OVERFLOW_ENABLED_WARNING` nêu rõ marker `REQUIRED_TOKEN_ESTIMATOR_VERSION='sa4e-468/3.0/0.85'` phải **DEPLOYED trong RUNNING backend** · `PendingTaskRepositoryRequeueRows.ts:108-111` `decision.action === 'requeue_after_fix' && !options.allowContextOverflow` ⇒ `skippedContextOverflow++` + `continue` | ✅ |
+| **R1b** | **cửa sổ ứng viên lọc theo class** | `PendingTaskRepositoryRequeueRows.ts:95-116` — quét theo **chunk** (`SCAN_CHUNK`) với `scanCap = max(limit×50, 10_000)`, lọc class **trong vòng lặp** ⇒ **không** còn "500 ứng viên đầu chứa 457 context_overflow" | ✅ |
+| **R2** | skip khi có dòng live trùng | `PendingTaskRepositoryRequeueRows.ts:130-137` `hasLiveDuplicate()` — `entry_id = ? AND task_type = ? AND id <> ? AND status IN (PENDING, PROCESSING)` qua `this.db.getAsync` (**DatabaseAdapter** ⇒ chạy được SQLite **và** PostgreSQL) · `PendingTaskRepositoryRequeue.ts:127-128` ⇒ `skippedDuplicateLive++` (không phải system error) | ✅ |
+| **R3** | clear `completed_at` | `PendingTaskRepositoryRequeueRows.ts:152` `{ column: 'completed_at', value: 'NULL' }` (+ `started_at`/`error`/`retry_count`/`dead_lettered_at` reset ở `:151-155`) | ✅ |
+| **R4** | set `content_hash` recipe A | `PendingTaskRepositoryRequeueRows.ts:148` `computeContentHashFromStored(candidate.payload)` (tái dùng helper sẵn có) · `:158` set vào SET clause · `:161` `unhashable = contentHash === ''` · `PendingTaskRepositoryRequeue.ts:133` ⇒ `skippedUnhashable++` | ✅ |
+| **R5** | metric + cảnh báo (không abort) | `backlog-metrics.ts:49-50,100,123-124` `duplicateLiveTasks` **+** `liveRowsWithoutHash` (giải thích nguyên nhân) · `backlog-metrics.mjs:55-66` warning ra **stderr**, **không** đổi exit code (`refuse()` chỉ ở `catch`) | ✅ |
+| **R6** | điều tra worker idle | DEV xác nhận đúng bằng chứng SM đã gửi: `database.json` → prod · `worker.start()` unconditional · `backoffGate()` feature-detect · **`/api/v1/enrichment/status` trả `completedRules: 85532` = COMPLETED của PROD** ⇒ worker poll prod, UAT không có consumer | ✅ (không code) |
+| **R7** | đề xuất, **không** thực thi | DEV chỉ đề xuất; **không** backfill / **không** tạo index / **không** xoá-gộp | ✅ đúng phạm vi |
+
+### 3. SM re-verify độc lập (script riêng `sm-verify-468-fixbatch.mjs`, read-only)
+
+| Kiểm tra | **PROD `sa4e_db`** | **UAT `sa4e_db_uat`** |
+|---|---|---|
+| `pending_tasks` cột | **17 (legacy)** — không `content_hash`/`next_attempt_at`/`error_class` | **20** |
+| `knowledge_vectors` | **6 cột legacy / 0 dòng / 2 index btree / KHÔNG HNSW** | **14 cột / 2.591 dòng / 6 index (có `idx_kv_embedding_hnsw` vector_cosine_ops)** |
+| `embedding` NOT NULL / `needs_reindex` | — | **2.010 / 581** · `content_hash` rỗng = **0** (467 state nguyên vẹn) |
+| `dead_lettered_at` NOT NULL | **0** | **21** |
+| FAILED / PENDING / total | 15.372 / 7.362 / 108.266 | 15.323 / 9.427 / **110.590** |
+| `content_hash` populated | — | **20** (rỗng 110.570 ⇒ dedupe index **vẫn inert**, đúng như D14) |
+| `next_attempt_at` NOT NULL | — | **49** (đúng 49 dòng pilot) |
+| duplicate-live groups | 2 (pre-existing) | **51** (2 pre-existing + 49 từ pilot) |
+| **PENDING có `completed_at` NOT NULL** | **0** | **49** ← xem M1 |
+
+⇒ **PROD ZERO-WRITE XÁC NHẬN (lần 4 trong ngày).** ⓘ *Lưu ý phương pháp*: prod là hệ thống **SỐNG** (worker prod đang chạy) ⇒ **số dòng prod trôi theo thời gian** (108.191 → 108.266) ⇒ tiêu chí verify prod phải là **SCHEMA + index + `knowledge_vectors` 0 dòng**, **không** phải số dòng `pending_tasks`. (Một lần lỗi script của SM: query cuối dùng `error_class` trên prod ⇒ `ERR column "error_class" does not exist` — chính lỗi đó **là** bằng chứng prod chưa có cột của 468.)
+
+### 4. 🟠 M1 — 49 dòng pilot vẫn còn `completed_at` (fix R3 có hiệu lực cho lần sau, không sửa dữ liệu cũ)
+
+Đo: **49/49** dòng đã re-queue ở pilot (trước khi có fix R3) vẫn còn `completed_at` **không NULL** trong khi `status='PENDING'`. Fix R3 **ngăn** tái diễn, **không** sửa dữ liệu cũ.
+
+⇒ **SM quyết định: KHÔNG sửa tay.** (a) đây là **data condition** của 49 dòng đã biết; (b) khi worker xử lý xong dòng, `completed_at` được ghi đè ⇒ **tự lành**; (c) sửa tay bằng `UPDATE` là **workaround** ⇒ vi phạm "no-workaround"; (d) UAT hiện **không có consumer** nên tự lành sẽ chậm — nhưng metric "completed" của UAT **không phải tiêu chí ký AC-B** (AC-B về drain/re-queue/dead-letter/backoff/dedupe). ⇒ **DEFER**, ghi nhận trong TEST-REPORT của QA nếu có.
+
+### 5. 🔵 D16 — R7 thành **batch riêng**, chưa chạy
+
+DEV đề xuất (đo read-only trên UAT): 9.427 dòng live, **9.427** hash rỗng, **9.427** payload parse được (0 unparsable) ⇒ backfill được ~100 %; sau backfill còn **49 nhóm va chạm (98 dòng)** (2 nhóm tự giải quyết vì payload khác ⇒ hash khác); `failedRowsWithLiveSibling = 0`.
+
+**SM chốt:**
+- ⛔ **KHÔNG** backfill lúc này — thiếu **đường CLI an toàn** (alias PLAN-default + guard backup + giới hạn batch) và thiếu **quyết định xử lý 98 dòng**.
+- **Thứ tự bắt buộc** (khớp TDD:838): **(1) resolve duplicate-live → (2) backfill `content_hash` → (3) index có hiệu lực**. ⛔ Backfill trước khi resolve ⇒ `UPDATE` **đụng** unique index `idx_pending_tasks_dedupe` (đã tồn tại, partial `WHERE content_hash <> '' AND status IN ('PENDING','PROCESSING')`) ⇒ **fail** trên 98 dòng.
+- **Phương án cho 98 dòng (SM nghiêng về phương án này, chờ duyệt user):** giữ **1** dòng live + chuyển dòng kia sang `FAILED` **kèm** `error_class='duplicate_live'` + `dead_lettered_at` ⇒ **giữ dấu vết, KHÔNG xoá** (TDD E-4 cấm xoá) ⇒ đồng thời giải quyết được cả duplicate-live lẫn làm index có hiệu lực.
+- ⇒ **Tạo batch riêng** (DEV 468): alias `kb:backlog:hash:plan` / `:apply` (PLAN mặc định, cờ **trong** chuỗi alias) + guard backup + `LIMIT` + report; **chạy PLAN trước, SM duyệt rồi mới APPLY**. ⚠️ Cần sửa `backend/package.json` ⇒ **phải chờ DEV 467 batch 3 xong** (hotspot, dispatch tuần tự).
+
+### 6. 🔵 TDD AMENDMENT REQUESTED cho 468 (SA sở hữu) — 4 điểm **contract**, không đổi kiến trúc
+
+1. **§6.5** — SQL mẫu thiếu `completed_at = NULL` + `content_hash = ?` và thiếu **app-level guard live-duplicate** (R2/R3/R4) ⇒ cần thêm vào SET clause + mô tả guard.
+2. **§11.4** (bảng env + transcript header) — thêm `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` (default OFF, chỉ `'1'`) + dòng header tương ứng.
+3. **§10.2** (report schema) — thêm `skippedDuplicateLive`, `skippedUnhashable`, `contextOverflowPolicy`.
+4. **§8.5/§11.2** (metrics) — thêm `liveRowsWithoutHash` (giải thích `duplicateLiveTasks`).
+
+⇒ **SA amend TDD 468 v1.1** (dispatch sau khi DEV 467 batch 3 xong để giữ concurrency ≤ 2). ⛔ TA review 468 **chạy SAU** khi TDD đã cập nhật — nếu TA review trước thì sẽ đánh dấu 4 điểm này là "deviation" dù code đúng.
+
+### 7. Bài học
+
+42. **Fix "tránh tái diễn" ≠ fix "dữ liệu đã hỏng"**: R3 clear `completed_at` ngăn lỗi mới, nhưng 49 dòng pilot vẫn còn `completed_at` ⇒ SM phải **tách 2 khái niệm** khi verify và **không** tự sửa tay dữ liệu cũ (workaround) — chỉ ghi nhận + lý do defer.
+43. **Prod là hệ thống sống ⇒ tiêu chí verify prod phải là SCHEMA, không phải COUNT**: số dòng `pending_tasks` prod trôi (108.191 → 108.266 trong vài giờ) vì worker prod chạy. SM đã lưu nguyên tắc này để tránh false alarm trong các lần verify sau.
+44. **Một lỗi script verify đôi khi là bằng chứng**: query `error_class` trên prod lỗi `column does not exist` ⇒ **xác nhận** prod chưa có cột của 468 ⇒ "lỗi" của script lại trở thành bằng chứng zero-write. ⇒ **đọc cả lỗi của script**, không chỉ output thành công.
