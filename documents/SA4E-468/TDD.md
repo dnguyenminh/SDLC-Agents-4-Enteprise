@@ -1,0 +1,2102 @@
+# Technical Design Document (TDD)
+
+## Backlog Drain + Corpus Visibility — SA4E-468: Error Classification, Context-Overflow Root-Cause Fix, Dedupe, Backoff, Drain 9,133 Tasks, include_worker_findings
+
+---
+
+## Document Information
+
+| Field | Value |
+|-------|-------|
+| Jira Ticket | SA4E-468 |
+| Title | [P0] Backlog Drain + Corpus Visibility: drain 9.378 pending tasks, fix context overflow, expose worker findings |
+| Author | SA Agent (Solution Architect) |
+| Version | 1.0 (delta) |
+| Date | 2026-12-16 |
+| Status | Draft — for SM / DEV review |
+| Epic | SA4E-459 (KB RAG Production) — Wave 0' |
+| Parent plan | `documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md` §3.5.4, §6, §8 |
+| Parallel ticket | SA4E-467 (KB Vector Store v2) — file ownership matrix §10.7 |
+| Baseline source | Read-only measurement on prod PostgreSQL `sa4e_db` — see §2 |
+| Diagrams | **None by SM instruction** (no draw.io, no Mermaid) — tables/text only |
+
+---
+
+## Author Tracking
+
+| Role | Name - Position | Responsibility |
+|------|-----------------|----------------|
+| Author | SA Agent – Solution Architect | Create document |
+| Peer Reviewer | SM Agent – Scrum Master | Review, approve the threshold + the `include_worker_findings` contract |
+| Peer Reviewer | DEV Agent | Implementation feasibility review of §5 – §9 |
+
+---
+
+## Revision History
+
+| Version | Date | Author | Changes |
+|---------|------|--------|---------|
+| 1.0 | 2026-12-16 | SA Agent | Initial delta TDD. Replaces the assumptions in IMPLEMENTATION_PLAN.md §3.5.4 with read-only measured reality (prod `sa4e_db`, 2026-12-16). |
+
+---
+
+## Sign-Off
+
+| Name | Signature and date |
+|------|--------------------|
+| | ☐ I agree and confirm the technical design in this TDD |
+| | ☐ I agree and confirm the technical design in this TDD |
+
+---
+
+## 0. Delta Summary — corrections against the IMPLEMENTATION_PLAN assumptions
+
+The parent plan (§3.5.4) and the Jira description embed six assumptions that direct measurement on prod `sa4e_db` (read-only SELECT, 2026-12-16) proves false or incomplete. This TDD is the **delta**.
+
+| # | Assumption in plan / Jira | Measured reality (2026-12-16) | TDD decision | Section |
+|---|---------------------------|-------------------------------|--------------|---------|
+| E-1 | *"`task-queue/code-summary.ts` cắt body 4.000 chars → nên context overflow do body quá lớn"* — the assumed fix location | **FALSE.** `code-summary.ts:35` already caps the body at 4,000 chars, and it is the **legacy** path. When the CodeEnrichmentHandler is present the task goes to `enrichSymbol` (`task-dispatch.ts:12-17`); the legacy `processCodeSummary` is only the fallback (`task-dispatch.ts:19-24`). The SA4E-107 path loads the **full** symbol body. | The fix belongs to `backend/src/engine/enrichment/`: `CodeEnrichmentHandler.ts:93-162`, `CodeEnrichmentPromptBuilder.ts:33-40`, `CodeEnrichmentPromptBuilder/token-budget.ts:15,33-47,60-74`, `budget-guard.ts:22-43`. `code-summary.ts` is **not** the root cause and is **not** modified. | §5 |
+| E-2 | *"Context overflow = the prompt is simply too big"* (implying: truncate more) | **INCOMPLETE.** The budget is computed with a **char/4 estimator** (`token-budget.ts:33-35`; the same formula in `token-budget-manager.ts:21`). The observed failure: a 32,768-token window, 800 reserved output tokens, and a prompt of **"at least 31,969 input tokens"** — i.e. the estimator said the prompt fit a 29,968-token budget while the real prompt exceeded it by >= 2,001 tokens (~6.7 %). The same wrong number also flips `withinBudget` in `BudgetGuard.check` (`budget-guard.ts:22-39`), so the **map-reduce branch is skipped** and the oversized single-shot prompt is sent. | Fix the **estimator + the routing**, not the truncation amount: a conservative estimator with a safety margin, a measured overhead instead of the hard-coded 2,000, and a runtime re-budget fallback when the provider still answers 400. | §5.3 – §5.5 |
+| E-3 | *"Drain 9.378 pending tasks"* | **Correct in total, wrong in ownership.** The snapshot is **9,377** (a live counter: 9,378 → 9,376 → 9,377). Of those, **244 are `VECTOR_EMBEDDING`**, which is owned by **SA4E-467** (IMPLEMENTATION_PLAN.md:905). | 468 drains **TAG_ENRICHMENT 5,222 + CODE_ENRICHMENT 3,911 = 9,133** rows. 467 drains the 244. The two runners filter by disjoint `task_type` sets. | §8 |
+| E-4 | *"Xoá các task lỗi để sạch backlog"* (delete the failing rows) | **Rejected.** The failure evidence is the only diagnostic for the 15,372 FAILED rows; `error` is the only populated error column (`error_message` has **0** non-null values). | **No row deletion is introduced by 468.** The overflow class is **re-queued** after the fix; the irrecoverable rows are **dead-lettered** (`dead_lettered_at`) and stay visible in `GET /api/v1/enrichment/failures`. The pre-existing `reconcileOrphans` deletion path is untouched. | §6.5, §7.3 |
+| E-5 | *"Retry với backoff"* (assumed to exist) | **FALSE.** `handleTaskError` (`task-lifecycle.ts:74-85`) marks the task FAILED and immediately calls `resetForRetry` — the task returns to PENDING with **no delay**, so a transient provider failure is retried on the very next poll cycle (2 s, `TaskWorkerConfig.ts:46`). | Add a **real backoff** (`next_attempt_at`) with exponential delay + jitter, driven by the error class (§4). | §7.2 |
+| E-6 | *"Dedup theo (entry_id, task_type)"* (the current behaviour is sufficient) | **INCOMPLETE.** `create` dedupes on `(entry_id, task_type)` for PENDING/PROCESSING only (`PendingTaskRepositoryWrites.ts:19-35`), so it neither distinguishes a changed payload nor prevents a duplicate once a row leaves PENDING/PROCESSING. Measured: **2 duplicate PENDING `TAG_ENRICHMENT` rows** (5,222 rows / 5,220 distinct `entry_id`) and **no unique constraint at all** on `pending_tasks` besides the PK. | Dedupe on **`(entry_id, task_type, content_hash)`** with a `content_hash` column + a partial unique index, enforced at the DB level as a safety net. | §7.1 |
+| E-7 | Baseline 34,564 entries / 9,405 pending / 15,372 failed | **Re-measured**: 34,628 entries · 9,377 pending · 15,372 failed (unchanged). | Every baseline in this TDD is the **2026-12-16 single-snapshot** value in §2. | §2 |
+
+---
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+Make the KB backlog **drainable** and make the corpus **visible and measurable**, without deleting a single failure record and without relaxing session isolation.
+
+Today the KB has four measured problems:
+
+1. **15,372 FAILED enrichment tasks** (all `CODE_ENRICHMENT`, covering only 369 distinct symbols) — **96.9 %** of them with one identical root cause: a 400 context overflow.
+2. **9,377 PENDING tasks** that the worker cannot clear because the dominant failure mode keeps re-creating work.
+3. **No backoff** — a transient provider error is retried immediately, on every poll cycle.
+4. **82.5 % of the corpus (28,589 rows) is `WORKER_FINDING`** — hidden from every normal search by design, with **no supported way** to retrieve it deliberately.
+
+This TDD specifies the error classification, the root-cause fix for the overflow, the dedupe contract, the backoff + metric, the bounded drain with a proposed target threshold, and the `include_worker_findings` flag with its fail-closed session-isolation rule.
+
+### 1.2 Scope
+
+**In scope**
+
+| # | Item | Traces to |
+|---|------|-----------|
+| S-1 | A complete error classification of the 15,372 FAILED rows, by the `error` text, with the retryable / terminal verdict and the action for each class | AC-B.1 |
+| S-2 | The **root-cause fix** for the context overflow in the SA4E-107 enrichment path — **no row deletion** | AC-B.2, AC-B.3 |
+| S-3 | Dedupe on `(entry_id, task_type, content_hash)` enforced by the schema | AC-B.4 |
+| S-4 | A real backoff (delay + jitter) for transient failures, plus a backoff metric | AC-B.5 |
+| S-5 | Dead-letter semantics via the existing `dead_lettered_at` column (no new `TaskStatus`) | AC-B.6 |
+| S-6 | The bounded drain of **TAG_ENRICHMENT 5,222 + CODE_ENRICHMENT 3,911** (the 244 `VECTOR_EMBEDDING` stay with 467) | AC-B.7, AC-B.8 |
+| S-7 | A proposed target threshold for the backlog, measured on a single point-in-time snapshot | AC-B.9 |
+| S-8 | `include_worker_findings`: an explicit opt-in flag, default = the old behaviour, session isolation **not** relaxed | AC-B.10, AC-B.11 |
+| S-9 | A metric CLI + an admin-gated metric endpoint | AC-B.12 |
+| S-10 | The file-ownership matrix that lets 467 and 468 land in parallel | — |
+
+**Out of scope**
+
+- The **244** `VECTOR_EMBEDDING` tasks — owned by **SA4E-467** (C-7).
+- Any change to the **search ranking / RRF** — SA4E-461.
+- The **reranker** (SA4E-469), the **CRAG** (SA4E-470), the **chunking** (SA4E-460).
+- Any change to `extension/src/pi-workflow/**` — the worker-findings **writer** stays untouched; 468 only changes the **read** side (C-6).
+- The removal of the legacy `knowledge_entries.vector` column — SA4E-467 / a follow-up.
+- The `code-summary.ts` 4,000-char cap — it is **not** the overflow source (E-1); the file is not modified by 468.
+
+### 1.3 Technology stack
+
+| Layer | Technology | Version / evidence |
+|-------|-----------|-------------------|
+| Language | TypeScript (ESM) | `backend/package.json:9` |
+| HTTP | Hono | `backend/package.json:63` (`hono ^4.13.14`) |
+| DB (prod) | PostgreSQL + `pgvector` 0.8.2 | measured 2026-12-16 |
+| DB (alt) | SQLite | `backend/package.json:79-80` |
+| DB driver | `pg` ^8.23.0 + a `DatabaseAdapter` abstraction | `backend/package.json:77`, `backend/src/database/adapters/DatabaseAdapter.ts` |
+| Embedding | `@huggingface/transformers` ONNX, q8, CPU, 384 dims | `backend/package.json:61`, `EmbeddingBackend.ts:13` |
+| Logging | pino | `backend/package.json:80` |
+| Tests | vitest 4 + Playwright | `backend/package.json:97,102` |
+| Build | `tsc` | `backend/package.json:12` |
+
+**No new runtime dependency is introduced.** The backoff, the dedupe hash, the error classification and the metrics are implemented with the Node built-ins (`node:crypto` for sha256, `node:os` for jitter) and the existing adapter.
+
+### 1.4 Design principles
+
+| # | Principle | Application |
+|---|-----------|-------------|
+| P-1 | **Never destroy evidence** | No new `DELETE` against `pending_tasks`. Failures become dead-letters, not tombstones. |
+| P-2 | **Fix the root cause, not the symptom** | The overflow is fixed in the estimator + the routing (§5), not by truncating more text. |
+| P-3 | **Classify before you act** | Every failure is mapped to a class with a verdict (`retryable` / `terminal` / `recoverable_after_fix`) before any bulk operation (§4). |
+| P-4 | **Backward compatible by default** | `include_worker_findings` defaults to `false` ⇒ the current behaviour is bit-for-bit unchanged. |
+| P-5 | **Fail closed on isolation** | A worker-findings search without a session-shaped prefix is **rejected**, not silently widened. |
+| P-6 | **Bounded everything** | Every bulk operation is bounded by `--limit` / `--batch-size`; every retry is bounded by `max_retries` + a delay. |
+| P-7 | **Measure, then set the threshold** | The target threshold (§8.5) is derived from the measured arrival rate and the worker capacity, not from a round number. |
+
+### 1.5 Constraints
+
+| # | Constraint | Source |
+|---|-----------|--------|
+| C-1 | **No writes to prod `sa4e_db` by the SA agent.** Backup already taken by the SM: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`. | SM instruction |
+| C-2 | Guardrails on git / worktree / docker (no `git stash`, `reset`, `checkout --`, `restore`, `clean`, `worktree remove/add`, `rebase`, `merge`, `git add -A`, `commit -a`; no junction/symlink in the repo; no destructive docker volume commands). | `.opencode/rules/sdlc/guardrails.md` |
+| C-3 | The drain must be proven on the **test stack `sa4e-test`** first (`npm run db:test:up`). | Jira Scope; `backend/package.json:32-33` |
+| C-4 | No version bump, no push/tag/merge/publish. | Jira DoD |
+| C-5 | Repo standards: files <= 200 lines, functions <= 20 lines, separate models. | `AGENTS.md` |
+| C-6 | Do not touch `extension/src/pi-workflow/**` or `backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts`. | SM instruction |
+| C-7 | **SA4E-467 owns the 244 `VECTOR_EMBEDDING` tasks.** | IMPLEMENTATION_PLAN.md:905 |
+| C-8 | The DDL must be idempotent and must work on **both** PostgreSQL and SQLite. | The memory module supports both engines (`DialectHelper.ts:17-24`) |
+
+### 1.6 References
+
+| Document / source | Location |
+|-------------------|----------|
+| Parent implementation plan | `documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md` (§3.5.4, §6, §8) |
+| Parallel TDD | `documents/SA4E-467/TDD.md` |
+| The overflow root cause | `backend/src/engine/enrichment/CodeEnrichmentHandler.ts:93-162`, `CodeEnrichmentPromptBuilder.ts:33-40`, `CodeEnrichmentPromptBuilder/token-budget.ts:15,33-47,60-74`, `budget-guard.ts:22-43` |
+| The context window | `backend/src/modules/memory/llm/context-window.ts:45-72` |
+| The task queue | `backend/src/modules/memory/task-queue/` (`models.ts`, `PendingTaskRepositoryWrites.ts`, `PendingTaskRepositoryReads.ts`, `task-lifecycle.ts`, `task-dispatch.ts`, `TaskWorkerConfig.ts`) |
+| The search filter pipeline | `backend/src/modules/memory/search-filters.ts`, `engine/search-filter-sql.ts`, `dispatchers/search.ts`, `definitions/search.ts` |
+| The worker-findings writers (read-only) | `extension/src/pi-workflow/peer/worker-findings-kb-store-entry.ts:66`, `extension/src/pi-workflow/session-host/temp-kb-kb-mirror.ts:40-43`, `extension/src/pi-workflow/session-host/worker-findings-types.ts:14` |
+| The enrichment routes | `backend/src/server/routes/enrichment-status-routes.ts` |
+
+---
+
+## 2. Baseline — corrected measurements (đã đo lại 2026-12-16)
+
+All values are a **single read-only snapshot** of prod PostgreSQL `sa4e_db` taken on 2026-12-16 via `docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -t -A -F "|" -c "<SELECT>"`. **No DML, no DDL and no ANALYZE was issued.**
+
+### 2.1 Corpus
+
+| Metric | Value (đã đo lại 2026-12-16) | Jira (2026-12-15) | Delta |
+|--------|------------------------------|-------------------|-------|
+| `knowledge_entries` total | **34,628** | 34,564 | +64 (the corpus is live) |
+| `WORKER_FINDING` rows | **28,589 (82.5 %)** | 28,562 | +27 |
+| Searchable rows (excluding `WORKER_FINDING` + `WORKER_TASK`) | **5,439 (15.7 %)** | 16.2 % | ≈ |
+| `knowledge_entries.vector IS NOT NULL` | **2,591 (7.5 %)** | 2,591 | = |
+| `knowledge_vectors` rows | **0** | 0 | = |
+| `knowledge_entries` rows with a NULL / empty `source` | **0** | — | — (every row has a source path) |
+
+### 2.2 Corpus scope / tier mix (measured, đã đo lại 2026-12-16)
+
+| Tier / scope | Rows | Note |
+|--------------|------|------|
+| WORKING / PROJECT | 31,870 | the bulk of the corpus |
+| WORKING / SHARED | 3 | |
+| EPISODIC / PROJECT | 262 | |
+| SEMANTIC / PROJECT | 2,478 | |
+| EPISODIC / SHARED | 2 | |
+| SEMANTIC / SHARED | 11 | |
+| WORKING / USER | 1 | |
+| EPISODIC / GLOBAL | 1 | |
+| EPISODIC / SA4E-445 | 1 | |
+| **Total** | **34,628** | |
+
+### 2.3 Worker-findings source roots (measured, đã đo lại 2026-12-16)
+
+This is the evidence base for the `include_worker_findings` design (§9).
+
+| Source root | Rows | Distinct session segments |
+|-------------|------|---------------------------|
+| `temp-kb` | **27,958** | 751 |
+| `worker-findings` | **488** | 74 |
+| `worker-verdicts` | **143** | 54 |
+| **Total (rows with a non-null `source`)** | **28,589** | **765 distinct session segments** |
+
+| Property | Measured value | Consequence |
+|----------|----------------|-------------|
+| Rows with a NULL/empty `source` among `WORKER_FINDING` | **0** | every worker finding is addressable by a source prefix |
+| Rows whose 2nd path segment is a UUID | **28,589 / 28,589 (100 %)** | a session-shaped prefix is well-defined for every row |
+| `scope` of the worker findings | **28,589 / 28,589 = `PROJECT`** | the type exclusion (§9.2) is the *only* thing hiding them — not the scope |
+| `WORKER_TASK` rows | 0 in the `WORKER_FINDING` type | `WORKER_TASK` is a separate type and is excluded **always** (`search-filters.ts:9-12`) |
+
+**The source formats** (read-only, not modified by 468):
+
+| Root | Format | Built at |
+|------|--------|----------|
+| `worker-findings` | `worker-findings/<sessionId>/r<round>/<role>/<scopePart>` | `extension/src/pi-workflow/peer/worker-findings-kb-store-entry.ts:66` (the root constant `WORKER_FINDINGS_SOURCE = 'worker-findings'` is at `extension/src/pi-workflow/session-host/worker-findings-types.ts:14`) |
+| `temp-kb` | `temp-kb/<sessionId>/<kind>/<id>` | `extension/src/pi-workflow/session-host/temp-kb-kb-mirror.ts:42` (`type = WORKER_FINDING`, `scope = 'PROJECT'`, `tags = 'temp-kb,compaction,<kind>'` at lines 40-43) |
+| `worker-verdicts` | `worker-verdicts/<sessionId>/…` | measured; the writer lives in the extension (not modified) |
+
+### 2.4 Task queue (measured, đã đo lại 2026-12-16)
+
+| Metric | Value |
+|--------|-------|
+| `pending_tasks` PENDING | **9,377** (a live counter: 9,378 → 9,376 → 9,377 over a ~40-minute window) |
+| · `TAG_ENRICHMENT` PENDING | **5,222** rows / **5,220** distinct `entry_id` → **2 duplicate rows** |
+| · `CODE_ENRICHMENT` PENDING | **3,911** rows / 3,911 distinct `entry_id` |
+| · `VECTOR_EMBEDDING` PENDING | **244** rows / 244 distinct `entry_id` → **owned by SA4E-467** |
+| **468's drain scope** | **5,222 + 3,911 = 9,133 rows** |
+| `pending_tasks` FAILED | **15,372** — **100 % `CODE_ENRICHMENT`**, covering only **369 distinct symbols** (~41.7 rows/symbol) |
+| `dead_lettered_at IS NOT NULL` | **0** — the column exists (`migrations/003-pending-tasks.ts:51`) and has never been used |
+| `error_message IS NOT NULL` | **0** — the real text lives in `error` |
+| FAILED with `retry_count >= max_retries` | **15,080 (98.1 %)** |
+| `pending_tasks` unique indexes | **only `pending_tasks_pkey` (id)** — no unique constraint on `(entry_id, task_type)` |
+
+> **Reading note.** The PENDING counter moves while the background worker runs: `scanForUnenrichedSymbols` (`task-dispatch.ts:48-73`) re-creates `CODE_ENRICHMENT` tasks for every symbol whose `enrichment_status` is still empty, and it runs **when the queue is idle**. Any threshold in §8.5 must therefore be evaluated against **one** point-in-time snapshot with its timestamp recorded.
+
+### 2.5 Failure inventory (measured, đã đo lại 2026-12-16)
+
+| Error group | Rows | Share of FAILED | Distinct symbols |
+|-------------|------|-----------------|------------------|
+| `openai_400_context_overflow` | **14,886** | **96.9 %** | — |
+| `symbol_not_found` | **292** | 1.9 % | 292 (one row each) |
+| `network_fetch_failed` | **91** | 0.6 % | — |
+| `openai_5xx` (HTTP 502 / 504 gateway html) | **53** | 0.3 % | — |
+| `timeout` / `llm_timeout` | **49** | 0.3 % | — |
+| `invalid_utf8` (NUL byte in the body) | **1** | < 0.1 % | 1 |
+| **Total** | **15,372** | 100 % | 369 |
+
+(The full classification, the retry verdicts and the actions are in §4.)
+
+---
+
+## 3. System Architecture
+
+> **No diagram by SM instruction.** The architecture is expressed as a component table + an ordered flow.
+
+### 3.1 Component overview
+
+| Component | New/Modified | Responsibility | Anchor |
+|-----------|---------------|----------------|--------|
+| `ErrorClassifier` | **new** | Map the raw `error` text to a class + a verdict + an action | §4 |
+| `CodeEnrichmentHandler.enrichSymbol` | **modified** | Use the corrected budget; on a 400 context overflow, re-budget once and then fail terminally | §5.3 |
+| `TokenBudgetManager` / `token-budget.ts` | **modified** | Conservative estimator + a safety margin + a measured overhead | §5.2 |
+| `BudgetGuard.check` | **modified** | Use the same conservative estimator so `withinBudget` is correct and map-reduce actually triggers | §5.2 |
+| `PendingTaskRepositoryWrites.create` | **modified** | Dedupe on `(entry_id, task_type, content_hash)`; handle the unique-violation race | §7.1 |
+| `PendingTaskRepositoryWrites.claimBatch` | **modified** | Honour `next_attempt_at` (the backoff gate) | §7.2 |
+| `PendingTaskRepositoryWrites.markFailed` | **modified** | Write the class + set `next_attempt_at` on a transient failure | §7.2 |
+| `PendingTaskRepositoryWrites.resetForRetry` | **modified** | Clear `error` + `dead_lettered_at` + set the backoff date | §7.2 |
+| `PendingTaskRepositoryWrites.retryAllFailed` | **modified** | Exclude `dead_lettered_at IS NOT NULL` and the terminal classes | §7.3 |
+| `dead-letter.ts` | **new** | The single dead-letter contract (shared with 467 — H-3) | §7.3 |
+| `backlog-drain.ts` | **new** | The bounded drain runner for 468's two task types | §8 |
+| `corpus-metrics.ts` | **new** | The metric aggregation (per status, per task type, per error class, per root) | §11.2 |
+| `parseSearchFilters` / `SearchFilterArgsSchema` | **modified** | Add `include_worker_findings` + the session-prefix validation | §9.2 |
+| `buildFilterSql` | **modified** | Lift the `WORKER_FINDING` exclusion only when the flag is set | §9.3 |
+| `mem_search` tool schema | **modified** | Advertise the new flag | §9.4 |
+| `enrichment-status-routes.ts` | **modified** | Mount the metric endpoint | §11.3 |
+| `extension/src/pi-workflow/**` | **NOT modified** | The worker-findings writer stays untouched (C-6) | §9.1 |
+
+### 3.2 End-to-end flow (ordered)
+
+**Flow A — the context-overflow fix (code change, no data change)**
+
+1. `enrichSymbol` (`CodeEnrichmentHandler.ts:93`) resolves the active model and the context window (`:111-116`).
+2. The budget is computed with the **corrected** estimator: `BudgetGuard.check` (`budget-guard.ts:22-39`) now uses the conservative token count and the **measured** prompt overhead (replacing the hard-coded 2,000 at `CodeEnrichmentHandler.ts:119`).
+3. If `withinBudget` is false ⇒ the **map-reduce** branch (`:136-158`) is taken — the oversized symbol is chunked instead of sent whole.
+4. `capTotalPrompt` (`token-budget.ts:60-75`) uses the same corrected estimator, so it truncates when it must — and it now guarantees the total cap (§5.2, defect B).
+5. If the provider still answers `400 context_overflow`, the handler **re-budgets once** with half the body budget and retries; on a second overflow it throws a terminal error ⇒ dead-letter (§5.4).
+
+**Flow B — the drain (operations)**
+
+6. The operator runs `npm run kb:backlog:drain -- --dry-run` ⇒ the report lists the candidates per task type.
+7. `--apply` ⇒ the runner claims `TAG_ENRICHMENT` + `CODE_ENRICHMENT` only (§8.2), in bounded batches, with the backoff active.
+8. Each outcome is classified (§4): a transient failure is rescheduled with a delay; a terminal failure is dead-lettered; a success is completed.
+9. The runner writes the drain report + the metric snapshot (§11.4).
+
+**Flow C — the corpus visibility**
+
+10. A caller invokes `mem_search` with `include_worker_findings: true` **and** a session-shaped `source_prefix`.
+11. `parseSearchFilters` validates both (`search-filters.ts:86-97` + the new rule).
+12. `buildFilterSql` lifts the `WORKER_FINDING` exclusion **only** in that case (`search-filter-sql.ts:89-95`).
+13. The result is audited exactly like a normal search (`dispatchers/search.ts:30`).
+
+### 3.3 Deployment shape
+
+| Aspect | Design |
+|--------|--------|
+| Process | No new process. The code changes ship with the backend; the drain runs as an offline Node script (`backend/scripts/kb-backlog/`). |
+| Container | The existing backend image; the scripts run via `npm run kb:backlog:*`. |
+| Database | PG `sa4e_db` (prod) and the isolated `sa4e-test` stack. |
+| Blast radius | 2 columns added to `pending_tasks` (`content_hash`, `next_attempt_at`) + 1 partial unique index. **No row is deleted.** |
+| Ordering | the code fix (Flow A) **must** land before the re-queue (step 4 of §8.3), otherwise the same 14,886 failures are simply reproduced. |
+
+---
+
+## 4. Error Classification (by `error`) — AC-B.1
+
+### 4.1 The classification contract
+
+Every FAILED row is classified from its raw `error` text by a **pure, ordered** function. The first matching rule wins, so the order is part of the contract.
+
+```typescript
+// backend/src/modules/memory/task-queue/error-classifier.ts (new)
+export type ErrorClass =
+  | 'context_overflow'      // 400 — the prompt exceeded the model context window
+  | 'invalid_utf8'          // a NUL byte / invalid UTF-8 in the payload
+  | 'symbol_not_found'      // the symbol row no longer exists
+  | 'entry_not_found'       // the KB entry no longer exists
+  | 'invalid_payload'       // the payload does not match the schema
+  | 'invalid_json'          // the payload is not valid JSON
+  | 'auth'                  // llm_auth:* — the provider credentials are wrong
+  | 'budget'                // budget_error:* — the map-reduce pipeline failed
+  | 'rate_limit'            // 429
+  | 'provider_5xx'          // 5xx (502 / 504 gateway html included)
+  | 'network'               // fetch failed / ECONNRESET / socket hang up
+  | 'timeout'               // llm_timeout / timeout
+  | 'unknown';
+
+export type ErrorVerdict = 'retryable' | 'terminal' | 'recoverable_after_fix';
+
+export interface ErrorClassification {
+  readonly cls: ErrorClass;
+  readonly verdict: ErrorVerdict;
+  readonly retryable: boolean;
+  readonly action: 'retry_with_backoff' | 'dead_letter' | 'requeue_after_fix';
+  readonly backoffMs: number | null;   // null = use the default curve
+  readonly reason: string;             // a human-readable, concrete reason
+}
+```
+
+### 4.2 The classification table (measured, đã đo lại 2026-12-16)
+
+| # | Match rule on `error` | Class | Rows | Share | Verdict | Action | Backoff | Concrete reason |
+|---|-------------------------|-------|------|-------|---------|--------|---------|-----------------|
+| C-1 | `error LIKE 'OpenAI error: 400%'` and the message contains `maximum context length` | `context_overflow` | **14,886** | **96.9 %** | `recoverable_after_fix` | **requeue after the §5 fix**, then dead-letter the remainder | — | The prompt was 31,969+ input tokens against a 32,768-token window with 800 reserved output tokens; the char/4 estimator let it through (§5.1) |
+| C-2 | `error LIKE 'symbol_not_found:%'` | `symbol_not_found` | **292** | 1.9 % | `terminal` | **dead_letter** (already non-retryable at `task-lifecycle.ts:78`) | — | The `symbols` row no longer exists for that id (the 292 ids are all distinct) |
+| C-3 | `error LIKE 'fetch failed%'` or the error contains `ECONNRESET` / `socket hang up` | `network` | **91** | 0.6 % | `retryable` | retry with backoff | 5 s → 15 min, exponential + jitter | The HTTP client could not reach the provider (transient) |
+| C-4 | `error LIKE 'OpenAI error: 5%'` (HTTP 502 / 504 gateway html) | `provider_5xx` | **53** | 0.3 % | `retryable` | retry with backoff | 5 s → 15 min | The provider / its gateway failed (transient, provider-side) |
+| C-5 | `error = 'timeout'` or `error = 'llm_timeout'` | `timeout` | **49** | 0.3 % | `retryable` | retry with backoff | 5 s → 15 min | The LLM call exceeded `llmTimeout` (120,000 ms default, `TaskWorkerConfig.ts:54`) |
+| C-6 | `error LIKE 'invalid byte sequence%'` or the error contains `0x00` | `invalid_utf8` | **1** | < 0.1 % | `terminal` | **dead_letter** (+ sanitize the body on the next ingest) | — | A NUL byte in the symbol body; PostgreSQL rejects it as invalid UTF-8 |
+| C-7 | `error LIKE 'llm_auth:%'` | `auth` | 0 today | — | `terminal` | dead-letter (already excluded by `retryAllFailed`, `PendingTaskRepositoryWrites.ts:141-143`) | — | The provider credentials are invalid — an operator problem, not a data problem |
+| C-8 | `error LIKE 'budget_error:%'` | `budget` | 0 today | — | `terminal` | dead-letter (already excluded by `retryAllFailed`) | — | The map-reduce pipeline failed and the truncated single-shot also failed |
+| C-9 | `error LIKE 'invalid_payload%'` / `invalid_json%` | `invalid_payload` / `invalid_json` | 0 today | — | `terminal` | dead-letter (already non-retryable at `task-lifecycle.ts:75-76`) | — | The payload does not match the schema / is not JSON |
+| C-10 | `error LIKE 'entry_not_found%'` | `entry_not_found` | 0 today | — | `terminal` | dead-letter (already non-retryable at `task-lifecycle.ts:77`) | — | The KB entry no longer exists |
+| C-11 | `error LIKE '%429%'` or `error LIKE 'rate_limit%'` | `rate_limit` | 0 today | — | `retryable` | retry with backoff | 30 s → 15 min (a longer floor than the default) | The provider rate-limited us |
+| C-12 | anything else | `unknown` | 0 today | — | `retryable` (once) then `terminal` | retry once, then dead-letter | default curve | Unclassified — retried once, then retained for inspection |
+| | **Total** | | **15,372** | 100 % | | | | |
+
+### 4.3 The reference implementation
+
+```typescript
+// backend/src/modules/memory/task-queue/error-classifier.ts (new)
+import type { ErrorClassification, ErrorClass } from './error-classifier.js';
+
+/** Ordered rules — the first match wins. */
+const RULES: Array<{ cls: ErrorClass; test: (e: string) => boolean }> = [
+  { cls: 'context_overflow', test: (e) => e.includes('maximum context length') || e.includes('context_length_exceeded') },
+  { cls: 'invalid_utf8',     test: (e) => e.includes('invalid byte sequence') || e.includes('0x00') },
+  { cls: 'symbol_not_found', test: (e) => e.startsWith('symbol_not_found') },
+  { cls: 'entry_not_found',  test: (e) => e.startsWith('entry_not_found') },
+  { cls: 'invalid_payload',  test: (e) => e.startsWith('invalid_payload') },
+  { cls: 'invalid_json',     test: (e) => e.startsWith('invalid_json') },
+  { cls: 'auth',             test: (e) => e.startsWith('llm_auth:') },
+  { cls: 'budget',           test: (e) => e.startsWith('budget_error:') },
+  { cls: 'rate_limit',       test: (e) => e.includes('429') || e.includes('rate_limit') },
+  { cls: 'provider_5xx',     test: (e) => /^OpenAI error: 5/.test(e) || e.includes('502 Bad Gateway') || e.includes('504 Gateway') },
+  { cls: 'network',          test: (e) => e.startsWith('fetch failed') || e.includes('ECONNRESET') || e.includes('socket hang up') },
+  { cls: 'timeout',          test: (e) => e === 'timeout' || e === 'llm_timeout' },
+];
+
+const VERDICTS: Record<ErrorClass, { verdict: ErrorClassification['verdict']; action: ErrorClassification['action'] }> = {
+  context_overflow: { verdict: 'recoverable_after_fix', action: 'requeue_after_fix' },
+  invalid_utf8:     { verdict: 'terminal',             action: 'dead_letter' },
+  symbol_not_found: { verdict: 'terminal',             action: 'dead_letter' },
+  entry_not_found:  { verdict: 'terminal',             action: 'dead_letter' },
+  invalid_payload:  { verdict: 'terminal',             action: 'dead_letter' },
+  invalid_json:     { verdict: 'terminal',             action: 'dead_letter' },
+  auth:             { verdict: 'terminal',             action: 'dead_letter' },
+  budget:           { verdict: 'terminal',             action: 'dead_letter' },
+  rate_limit:       { verdict: 'retryable',            action: 'retry_with_backoff' },
+  provider_5xx:     { verdict: 'retryable',            action: 'retry_with_backoff' },
+  network:          { verdict: 'retryable',            action: 'retry_with_backoff' },
+  timeout:          { verdict: 'retryable',            action: 'retry_with_backoff' },
+  unknown:          { verdict: 'retryable',            action: 'retry_with_backoff' },
+};
+
+export function classifyError(error: string | null): ErrorClassification {
+  const e = error ?? '';
+  const rule = RULES.find((r) => r.test(e));
+  const cls = rule?.cls ?? 'unknown';
+  const v = VERDICTS[cls];
+  return {
+    cls, verdict: v.verdict, retryable: v.verdict === 'retryable',
+    action: v.action,
+    backoffMs: cls === 'rate_limit' ? 30_000 : null,
+    reason: describe(cls, e),
+  };
+}
+```
+
+`describe()` produces the concrete, human-readable reason stored next to the dead-letter marker; for example `context_overflow` ⇒ *"the prompt exceeded the model context window (budget estimator under-estimated the token count)"*.
+
+### 4.4 How the classification is consumed
+
+| Consumer | Behaviour |
+|----------|-----------|
+| `handleTaskError` (`task-lifecycle.ts:74-85`) | replaced by the classifier: a `retryable` verdict ⇒ `markFailed` + `next_attempt_at`; a `terminal` verdict ⇒ `markFailed` + `dead_lettered_at`; a `recoverable_after_fix` verdict ⇒ `markFailed` **without** a backoff (it is re-queued explicitly by the operator after the fix, §8.3) |
+| `retryAllFailed` (`PendingTaskRepositoryWrites.ts:134-153`) | the eligible set becomes: `status = FAILED AND dead_lettered_at IS NULL AND error_class NOT IN (terminal classes)` — the terminal exclusion becomes **class-driven** instead of the two hard-coded `LIKE` patterns |
+| `GET /api/v1/enrichment/failures` | each row gains `errorClass`, `verdict` and `deadLettered` so an operator can triage without reading the raw text |
+| The metric endpoint / CLI | the counts per class (§11.2) |
+
+### 4.5 Terminal-class detection: how it is stored
+
+The classification is **computed on read** from the `error` text (the text is the source of truth) and **materialised on write**: when a task is dead-lettered, the class is stored in a new column `error_class TEXT`.
+
+| Column | Type | Why |
+|--------|------|-----|
+| `error_class` | `TEXT NULL` | the class at the time of the failure. A NULL means "not classified yet" (the pre-existing 15,372 rows) — the backfill script classifies them once (§11.4) |
+
+The column is **denormalised on purpose**: querying "how many `context_overflow` failures are there" must not require a `LIKE` scan over 15 k rows on every dashboard refresh. The migration backfills it from the same pure function, so the value is always reproducible from `error`.
+
+---
+
+## 5. Root-Cause Fix — Context Overflow (AC-B.2, AC-B.3)
+
+### 5.1 The measured failure
+
+The raw error (verbatim, from a `CODE_ENRICHMENT` FAILED row):
+
+```text
+OpenAI error: 400 {"error":{"message":"This model's maximum context length is 32768 tokens. However, you requested 800 output tokens and your prompt contains at least 31969 input tokens, for a total of at least 32769 tokens. ..."}}
+```
+
+Decomposing the message against the code:
+
+| Number in the message | Where it comes from | Value |
+|----------------------|---------------------|-------|
+| "maximum context length is 32768 tokens" | the **discovered** provider window (`ContextWindowDiscovery.getContextWindow()`, `context-window.ts:45-72`) | 32,768 |
+| "you requested 800 output tokens" | `reservedOutputTokens`, the default of the `ContextWindowDiscovery` constructor | **800** (`context-window.ts:51`) |
+| "your prompt contains at least 31969 input tokens" | the real prompt size | **31,969** |
+| "for a total of at least 32769 tokens" | 31,969 + 800 | 32,769 > 32,768 → the provider rejects it |
+
+**The arithmetic that must have held.** The input budget is
+
+```text
+inputBudget = contextWindow - reservedOutputTokens - promptOverheadTokens
+           = 32768    - 800                  - 2000
+           = 29968 tokens
+```
+
+(`budget-guard.ts:41-43`; `promptOverheadTokens = 2000` is hard-coded at `CodeEnrichmentHandler.ts:119`.)
+
+And the prompt was allowed through because
+
+```text
+estimateTokens(prompt) = ceil(prompt.length / 4) <= 29968
+```
+
+(`token-budget.ts:33-35`; the identical formula in `token-budget-manager.ts:21`.)
+
+So the estimator said **<= 29,968** tokens while the provider measured **>= 31,969** tokens — an under-estimate of **at least 2,001 tokens (~6.7 %)**. The estimator is a **character heuristic**, and dense Pega content (long identifiers, escaped XML, base64 data-content blobs, JSON with no whitespace) tokenises at **fewer than 4 characters per token**, which is exactly what the estimator assumes.
+
+### 5.2 The two defects and their fixes
+
+| # | Defect | Evidence | Fix |
+|---|--------|----------|-----|
+| **A** | **The token estimator is a character heuristic that under-estimates dense content**, so the prompt is allowed through. | `token-budget.ts:15` (`CHARS_PER_TOKEN = 4`), `token-budget.ts:33-35`, `token-budget-manager.ts:21`; the measured gap is >= 6.7 % | **A-1** a conservative ratio **3.0** chars/token by default (instead of 4.0) + **A-2** a **15 % safety margin** applied to every budget + **A-3** an optional **exact tokenizer** when one is available for the active model |
+| **B** | **The same wrong number decides the routing.** `BudgetGuard.check` uses `TokenBudgetManager.estimateTokens(context.bodyText)` (`budget-guard.ts:24`) ⇒ `withinBudget` is computed with the under-estimating estimator ⇒ the **map-reduce branch is skipped** and the oversized single-shot prompt is sent (`CodeEnrichmentHandler.ts:132-135` vs `:136-158`). | `budget-guard.ts:22-39`, `CodeEnrichmentHandler.ts:120-158` | **B-1** `BudgetGuard` uses the **same corrected estimator** as the prompt builder, so the two can never disagree; **B-2** the overhead is the **measured** system-prompt size instead of the hard-coded 2,000 |
+| **C** | `capTotalPrompt` **cannot guarantee the cap**: it truncates only the **user** message and keeps the system prompt intact (`token-budget.ts:69-74`). When the system message alone exceeds the budget, `userBudget` collapses to the 200-token floor and the total still exceeds the cap. | `token-budget.ts:60-75` | **C-1** the cap is enforced over the **total**, and the system message is truncated (or the build fails loudly) when it alone exceeds the budget |
+| **D** | **No runtime recovery**: a 400 context overflow is treated as a generic failure ⇒ `handleTaskError` retries the *same* oversized prompt until `max_retries` ⇒ 41.7 failed rows per symbol. | `task-lifecycle.ts:74-85` + the measured 15,372 / 369 ratio | **D-1** on a 400 context overflow the handler **re-budgets once** (half the body budget) and retries; on a second overflow it throws a **terminal** error ⇒ the task is dead-lettered (§7.3) |
+| **E** | **The body is not capped in the failing path.** `code-summary.ts:35` caps at 4,000 chars, but that is the **legacy** path — when the handler is present the task goes to `enrichSymbol` (`task-dispatch.ts:12-17`), which loads the **full** symbol body via `loadSymbolContext` (`CodeEnrichmentHandler.ts:99`). | `task-dispatch.ts:12-24`, `CodeEnrichmentHandler.ts:99` | **E-1** the body is **not** truncated to 4,000 chars (that would destroy the enrichment quality); instead the corrected budget routes the large symbols to **map-reduce**, which is the mechanism designed for them |
+
+> **Explicitly NOT the fix:** changing `code-summary.ts:35` (the 4,000-char cap) has **no effect** on this failure — that code path is not the one that failed. Editing it would be a false fix.
+
+### 5.3 The corrected budget pipeline
+
+```typescript
+// backend/src/engine/enrichment/token-estimator.ts (new)
+export interface TokenEstimator {
+  /** Conservative token count for a text. MUST never under-estimate. */
+  estimate(text: string): number;
+  /** The ratio actually used — surfaced in the logs so the calibration is auditable. */
+  readonly charsPerToken: number;
+}
+
+/**
+ * Conservative estimator.
+ * - CHARS_PER_TOKEN = 3.0 (not 4.0): measured against the 2026-12-16 prod
+ *   failure, the char/4 heuristic under-estimated a dense Pega prompt by
+ *   at least 6.7 % (31,969 real tokens vs. an estimated <= 29,968).
+ * - SAFETY_MARGIN = 0.85: an extra 15 % head-room on top of the ratio.
+ * - An exact tokenizer can be injected when one exists for the active model
+ *   (e.g. via @huggingface/transformers); it always wins over the heuristic.
+ */
+export const CONSERVATIVE_CHARS_PER_TOKEN = 3.0;
+export const SAFETY_MARGIN = 0.85;
+
+export class ConservativeTokenEstimator implements TokenEstimator {
+  constructor(private readonly exact?: { encode(text: string): number[] }) {}
+  get charsPerToken(): number { return CONSERVATIVE_CHARS_PER_TOKEN; }
+
+  estimate(text: string): number {
+    if (this.exact) return this.exact.encode(text).length;   // exact path
+    return Math.ceil(text.length / CONSERVATIVE_CHARS_PER_TOKEN);
+  }
+
+  /** The budget actually handed to the prompt builder / the guard. */
+  applyMargin(tokens: number): number {
+    return Math.floor(tokens * SAFETY_MARGIN);
+  }
+}
+```
+
+**The two consumers are now consistent by construction:**
+
+```typescript
+// backend/src/engine/enrichment/budget-guard.ts (modified)
+static check(input: BudgetInput, estimator: TokenEstimator): BudgetDecision {
+  const overhead = input.measuredPromptOverheadTokens ?? input.promptOverheadTokens;
+  const rawBudget = BudgetGuard.computeInputBudget(input.window, overhead);
+  const inputBudget = estimator.applyMargin(rawBudget);       // <- the margin is applied ONCE, here
+  const estimatedTokens = estimator.estimate(input.digest);   // <- the SAME estimator as the builder
+  ...
+}
+```
+
+```typescript
+// backend/src/engine/enrichment/CodeEnrichmentHandler.ts (modified)
+const estimator = this.estimator;                             // one instance per handler
+const promptOverheadTokens = this.measurePromptOverhead();     // B-2: measured, not 2000
+const budgetDecision = BudgetGuard.check(
+  { digest: context.bodyText || '', window: windowInfo, promptOverheadTokens, measuredPromptOverheadTokens: promptOverheadTokens },
+  estimator,
+);
+const messages = this.promptBuilder.build(strategy, context, budgetDecision.inputBudget, estimator);
+```
+
+**Why the margin is applied once, in the guard.** If the margin were applied in both the guard and the builder, the effective budget would be `0.85 x 0.85 = 0.72` — over-conservative and unnecessary. The guard computes the *authoritative* budget and hands it to the builder, so the two can never disagree. This directly fixes defect **B**.
+
+**The reworked arithmetic for the observed failure** (32,768 window, 800 output, 2,000 overhead):
+
+| Step | Old | New |
+|------|-----|-----|
+| Raw budget | 29,968 tokens | 29,968 tokens |
+| After the safety margin | 29,968 | **25,472** (`0.85 x 29,968`) |
+| Character budget implied | 119,872 chars (at 4.0) | **76,417 chars** (at 3.0) |
+| For the observed 31,969-token prompt | the estimator said 7,992+ tokens ⇒ **allowed through** | the estimator says `>= 10,656` tokens... and the **routing** now sees `estimatedTokens > inputBudget` ⇒ **map-reduce** |
+
+> The estimator still cannot *know* the exact token count of a foreign provider's tokenizer. That is why the design is **defence in depth**: the conservative ratio + the margin **reduce** the probability, the corrected routing **routes** the large symbols to map-reduce, and the runtime re-budget (**D-1**) **recovers** the residual cases. Each layer alone is insufficient; together they close the observed failure.
+
+### 5.4 Runtime recovery (defect D)
+
+```typescript
+// backend/src/engine/enrichment/CodeEnrichmentHandler.ts (modified)
+private async callWithOverflowRecovery(
+  messages: LLMMessage[], strategy: EnrichmentStrategy, context: SymbolContext, inputBudget: number,
+): Promise<string> {
+  try {
+    return await this.callLLMWithTimeout(messages);
+  } catch (err) {
+    if (!isContextOverflow(err)) throw err;                 // only the overflow is recovered
+    // D-1: re-budget once with half the body budget.
+    const halfBudget = Math.max(200, Math.floor(inputBudget / 2));
+    this.logger?.warn?.({ strategy, inputBudget, halfBudget }, '[CodeEnrichment] Context overflow — re-budgeting once');
+    const retryMessages = this.promptBuilder.build(strategy, context, halfBudget, this.estimator);
+    try {
+      return await this.callLLMWithTimeout(retryMessages);
+    } catch (err2) {
+      if (!isContextOverflow(err2)) throw err2;
+      // A second overflow is terminal: the symbol cannot be enriched with this
+      // window. The task is dead-lettered with a concrete reason (no row is deleted).
+      throw new Error('context_overflow_after_rebudget: ' + this.describeOverflow(err2));
+    }
+  }
+}
+```
+
+| Rule | Value |
+|------|-------|
+| Recoveries per task | **exactly 1** (a second attempt costs a full LLM round-trip and still fails on the same window) |
+| The re-budgeted body | **half** the input budget; the map-reduce path is *not* re-entered (a map-reduce failure is a different failure mode — §4 C-8) |
+| Terminal error text | `context_overflow_after_rebudget: <the provider message>` — the classifier (§4) maps it to `context_overflow` / `terminal` ⇒ **dead-letter** |
+| Row handling | the row is **kept**: `status = FAILED`, `error` = the terminal text, `dead_lettered_at` = now (§7.3). **No DELETE.** |
+
+### 5.5 The measure that proves the fix
+
+| # | Check | Expected |
+|---|-------|----------|
+| F-1 | Re-run the 14,886 `context_overflow` tasks on the **test stack** with a seeded corpus containing the dense Pega content | **0** rows with a `context_overflow` error |
+| F-2 | The histogram of the **estimated** vs. the **real** token count over a 200-row sample of the failing symbols | the estimate is >= the real count in 200/200 rows (the estimator must never under-estimate) |
+| F-3 | The share of symbols routed to map-reduce | the previously failing symbols are routed to map-reduce (the `withinBudget = false` branch) — measured by the new `kb_enrichment_route_total{route}` metric (§11.2) |
+| F-4 | The enrichment quality on a 50-symbol sample (the summary + the pseudo-code are non-empty and plausible) | no regression vs. the pre-fix baseline — the fix must not silently degrade the output by truncating everything |
+
+---
+
+## 6. No Row Deletion — the data-handling policy (AC-B.3)
+
+### 6.1 The policy
+
+> **468 introduces no `DELETE` against `pending_tasks`.**
+
+| Class | Rows | What happens to the row |
+|-------|------|--------------------------|
+| `context_overflow` (14,886) | re-queued after the §5 fix (`retryAllFailed`), then either completed or **dead-lettered** |
+| `symbol_not_found` (292) | **dead-lettered** (terminal). The row stays; the operator can still see which symbol it referenced |
+| `network` / `provider_5xx` / `timeout` (193) | retried with a backoff; on exhaustion, **dead-lettered** |
+| `invalid_utf8` (1) | **dead-lettered**; the body is sanitized on the next ingest so a new task can succeed |
+| `unknown` (0) | retried once, then dead-lettered |
+
+### 6.2 Why the rows must be kept
+
+| Reason | Detail |
+|--------|--------|
+| The `error` text is the only diagnostic | `error_message` has **0** non-null values across all 15,372 rows — the text in `error` is the record |
+| The 15,372 rows cover only 369 symbols | 41.7 rows/symbol — the per-symbol failure multiplicity is the signal that reveals the bug (E-2). Deleting the rows destroys the evidence |
+| The audit trail matters for the DoD | the Jira acceptance criteria are about *classification and drain*, not about hiding failures |
+| `GET /api/v1/enrichment/failures` reads them | `PendingTaskRepositoryReads.listFailedDetailed` (`:79-102`) selects `pt.error as error`; dead-lettered rows stay visible with an added `deadLettered` flag |
+
+### 6.3 The two pre-existing deletion paths — untouched
+
+| Path | Behaviour | 468's stance |
+|------|-----------|--------------|
+| `reconcileOrphans` (`PendingTaskRepositoryWrites.ts:162-180`) | DELETEs tasks whose `entry_id` / symbol no longer exists | **unchanged** — it is admin-gated and project-scoped at the route level (`enrichment-status-routes.ts:132-150`). 468 does **not** call it automatically as part of the drain, and does **not** extend it |
+| `purgeSupersededCompleted` (`PendingTaskRepositoryWrites.ts:188-200`) | DELETEs old COMPLETED rows, keeping the newest per `(entry_id, task_type)` | **unchanged** |
+
+### 6.4 The one bounded deletion that 468 *may* perform — and why it is not needed
+
+The 2 duplicate PENDING `TAG_ENRICHMENT` rows (5,222 rows / 5,220 distinct `entry_id`) could be removed. **468 does not delete them.** They are neutralised by the **new partial unique index** (§7.1): a second create for the same `(entry_id, task_type, content_hash)` is rejected by the DB, and the drain claims each `entry_id` once because the claim is per row and the runner reports the duplicates. Removing them is left to the existing `purgeSupersededCompleted` / `reconcileOrphans` paths (which operate on COMPLETED / orphaned rows, not on PENDING rows).
+
+> This is deliberate: **no row deletion** means no row deletion, including the "harmless" duplicates.
+
+### 6.5 The re-queue procedure (after the §5 fix)
+
+```sql
+-- Bounded, project-scoped, class-aware re-queue. The eligible set is:
+--   status = FAILED
+--   AND dead_lettered_at IS NULL          (a dead-letter is terminal)
+--   AND error_class NOT IN ('symbol_not_found','entry_not_found','invalid_payload',
+--                           'invalid_json','invalid_utf8','auth','budget')
+-- The terminal exclusion moves from the two hard-coded LIKE patterns
+-- (PendingTaskRepositoryWrites.ts:141-143) to the class-driven list (§4.4).
+UPDATE pending_tasks
+   SET status = 'PENDING', started_at = NULL, error = NULL,
+       retry_count = 0, next_attempt_at = NULL
+ WHERE id IN (
+   SELECT id FROM pending_tasks
+    WHERE status = 'FAILED' AND dead_lettered_at IS NULL
+      AND error_class = 'context_overflow'
+      AND project_id = ?
+    ORDER BY id LIMIT ?     -- bounded, default 500 per call (RETRY_ALL_MAX_LIMIT)
+ );
+```
+
+The statement is issued by the **existing** `retryAllFailed` method (modified), which already enforces `projectScope` (required) and the 500-row bound (`PendingTaskRepositoryWrites.ts:134-153`). 468 only changes the eligible predicate and clears `dead_lettered_at` / `next_attempt_at`.
+
+---
+
+## 7. Dedupe, Backoff and Dead-Letter
+
+### 7.1 Dedupe on `(entry_id, task_type, content_hash)` (AC-B.4)
+
+#### 7.1.1 The current behaviour and its two gaps
+
+```typescript
+// backend/src/modules/memory/task-queue/PendingTaskRepositoryWrites.ts:19-35 (current)
+async create(input: CreateTaskInput): Promise<number> {
+  const existing = await this.db.getAsync<{ id: number }>(
+    `SELECT id FROM pending_tasks WHERE entry_id = ? AND task_type = ? AND status IN (?, ?) LIMIT 1`,
+    [input.entry_id, input.task_type, TaskStatus.PENDING, TaskStatus.PROCESSING],
+  );
+  if (existing) return existing.id;
+  ...
+}
+```
+
+| Gap | Consequence (measured) |
+|-----|------------------------|
+| G-1: the key does not include the **content** | a task whose payload changed (the symbol body was re-indexed) is **not** re-created while the old one is PENDING ⇒ the enrichment runs against stale content |
+| G-2: the key only covers **PENDING/PROCESSING** | once a task is COMPLETED or FAILED, a new create for the same `(entry_id, task_type)` is accepted ⇒ duplicates accumulate. Measured: **2 duplicate PENDING `TAG_ENRICHMENT` rows** (5,222 rows / 5,220 distinct `entry_id`) and **no unique constraint at all** on `pending_tasks` besides the PK |
+
+#### 7.1.2 The new key
+
+| Part | Value | Source |
+|------|-------|--------|
+| `entry_id` | the KB entry id (or the symbol id for `CODE_ENRICHMENT`) | unchanged |
+| `task_type` | `TAG_ENRICHMENT` / `CODE_ENRICHMENT` / `VECTOR_EMBEDDING` | unchanged |
+| `content_hash` | **sha256 hex of the canonical payload** | **new** |
+
+**Canonical payload serialization.** The payload is stored as `JSON.stringify(input.payload)` (`PendingTaskRepositoryWrites.ts:30`). The hash must be **stable** under key re-ordering, otherwise two logically identical payloads would hash differently and the dedupe would miss.
+
+```typescript
+// backend/src/modules/memory/task-queue/content-hash.ts (new)
+import { createHash } from 'node:crypto';
+
+/** Deterministically serialize a value with recursively sorted object keys. */
+export function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return '{' + entries.map(([k, v]) => JSON.stringify(k) + ':' + stableStringify(v)).join(',') + '}';
+}
+
+/** sha256 hex of the canonical payload — 64 lowercase hex chars. */
+export function computeContentHash(payload: unknown): string {
+  return createHash('sha256').update(stableStringify(payload), 'utf8').digest('hex');
+}
+```
+
+| Property | Why it matters |
+|----------|----------------|
+| Recursive key sorting | the payload has nested objects (`{ symbolId, symbolName, symbolKind, projectId, filePath, workspaceType }`); a top-level-only sort would not be stable |
+| `undefined` values dropped | `JSON.stringify` already drops them; the helper must match so the hash equals the hash of the stored payload |
+| Arrays keep their order | the order of an array is semantically meaningful; it must **not** be sorted |
+| UTF-8 | the hash is over the UTF-8 bytes, the same bytes that are stored |
+
+#### 7.1.3 The schema change (idempotent, both engines)
+
+**PostgreSQL** (executed by the new `009-pending-task-backlog.ts` migration, invoked from `pg-schema-ensure.ts` — the same idempotent pattern as `ensurePostgresIndexSchema`, `pg-schema-ensure.ts:22-190`, with the `safeExec` / `IDEMPOTENT_SQLSTATES` filter at `:193-207`):
+
+```sql
+-- 009-pending-task-backlog (PostgreSQL). Idempotent.
+
+-- 1) The dedupe key component.
+ALTER TABLE pending_tasks ADD COLUMN IF NOT EXISTS content_hash TEXT;
+
+-- 2) The backoff gate.
+ALTER TABLE pending_tasks ADD COLUMN IF NOT EXISTS next_attempt_at TIMESTAMPTZ;
+
+-- 3) The materialised error class (§4.5).
+ALTER TABLE pending_tasks ADD COLUMN IF NOT EXISTS error_class TEXT;
+
+-- 4) The dedupe constraint — a PARTIAL unique index over the live statuses.
+--    Partial because a COMPLETED / FAILED row must not block a new task for
+--    the same content (the queue must be re-runnable). NULL content_hash rows
+--    (the pre-migration rows that have not been backfilled yet) are excluded
+--    so the index can be created even while the backfill is pending.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_tasks_dedupe
+  ON pending_tasks(entry_id, task_type, content_hash)
+  WHERE status IN ('PENDING', 'PROCESSING') AND content_hash IS NOT NULL;
+
+-- 5) The backoff gate lookup (the claim query filters on it).
+CREATE INDEX IF NOT EXISTS idx_pending_tasks_next_attempt
+  ON pending_tasks(next_attempt_at)
+  WHERE status = 'PENDING';
+
+-- 6) The error-class dashboard.
+CREATE INDEX IF NOT EXISTS idx_pending_tasks_error_class
+  ON pending_tasks(error_class, status);
+```
+
+**SQLite** (the same logical columns; SQLite supports partial indexes since 3.8.0, and the wasm build used by the memory module is far newer):
+
+```sql
+-- 009-pending-task-backlog (SQLite). The runner probes PRAGMA table_info
+-- first because SQLite has no ALTER TABLE ... ADD COLUMN IF NOT EXISTS
+-- (same pattern as migrations/003-pending-tasks.ts:11-32).
+ALTER TABLE pending_tasks ADD COLUMN content_hash TEXT;
+ALTER TABLE pending_tasks ADD COLUMN next_attempt_at TEXT;
+ALTER TABLE pending_tasks ADD COLUMN error_class TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_tasks_dedupe
+  ON pending_tasks(entry_id, task_type, content_hash)
+  WHERE status IN ('PENDING', 'PROCESSING') AND content_hash IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_pending_tasks_next_attempt
+  ON pending_tasks(next_attempt_at)
+  WHERE status = 'PENDING';
+
+CREATE INDEX IF NOT EXISTS idx_pending_tasks_error_class
+  ON pending_tasks(error_class, status);
+```
+
+#### 7.1.4 The create path
+
+```typescript
+// backend/src/modules/memory/task-queue/PendingTaskRepositoryWrites.ts (modified)
+async create(input: CreateTaskInput): Promise<number> {
+  const contentHash = computeContentHash(input.payload);
+  const existing = await this.db.getAsync<{ id: number }>(
+    `SELECT id FROM pending_tasks
+      WHERE entry_id = ? AND task_type = ? AND content_hash = ?
+        AND status IN (?, ?) LIMIT 1`,
+    [input.entry_id, input.task_type, contentHash, TaskStatus.PENDING, TaskStatus.PROCESSING],
+  );
+  if (existing) return existing.id;
+
+  try {
+    const result = await this.db.runAsync(
+      `INSERT INTO pending_tasks (task_type, entry_id, status, payload, content_hash, max_retries, project_id, priority, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${this.dialect.now()})`,
+      [input.task_type, input.entry_id, TaskStatus.PENDING,
+        JSON.stringify(input.payload), contentHash,
+        input.max_retries ?? 3, input.project_id ?? null, input.priority ?? 0],
+    );
+    return result.lastInsertRowid as number;
+  } catch (err) {
+    // The partial unique index is the safety net for a concurrent create.
+    if (!isUniqueViolation(err)) throw err;
+    const race = await this.db.getAsync<{ id: number }>(
+      `SELECT id FROM pending_tasks WHERE entry_id = ? AND task_type = ? AND content_hash = ?
+        AND status IN (?, ?) LIMIT 1`,
+      [input.entry_id, input.task_type, contentHash, TaskStatus.PENDING, TaskStatus.PROCESSING],
+    );
+    if (!race) throw err;
+    return race.id;
+  }
+}
+```
+
+| Aspect | Decision |
+|--------|----------|
+| The index is created **before** the backfill | the backfill sets `content_hash` on rows that already exist; the index would reject two rows with the same key ⇒ the backfill must **dedupe first, then set the hash**. The order in §11.4 respects this |
+| `content_hash` on the pre-existing rows | the backfill computes it from the stored `payload` with the same `computeContentHash` — but the stored payload is the **raw** `JSON.stringify`, so the hash must be computed over the **parsed** payload (re-serialized canonically) to stay comparable with the new rows |
+| The unique-violation detection | `isUniqueViolation(err)` inspects the driver error: PG → `code === '23505'`; SQLite → `message` contains `UNIQUE constraint failed` / `code === 'SQLITE_CONSTRAINT_UNIQUE'` |
+| `resetForRetry` / `retryAllFailed` | the row keeps its `content_hash` — the content has not changed, so the dedupe key stays valid |
+
+### 7.2 Backoff (AC-B.5)
+
+#### 7.2.1 The defect
+
+```typescript
+// backend/src/modules/memory/task-queue/task-lifecycle.ts:74-85 (current)
+export async function handleTaskError(repo, task, err): Promise<void> {
+  const nonRetryable = err.message.includes('invalid_json') || ... || err.message.includes('symbol_not_found');
+  if (nonRetryable || task.retry_count + 1 >= task.max_retries) {
+    await repo.markFailed(task.id, err.message);
+  } else {
+    await repo.markFailed(task.id, err.message);
+    await repo.resetForRetry(task.id);      // <- straight back to PENDING, NO DELAY
+  }
+}
+```
+
+A transient provider failure is therefore retried on the **very next poll cycle** — `baseInterval = 2000` ms (`TaskWorkerConfig.ts:46`), with a `concurrency` of 3 (`:35`). Against a provider that is returning 502/504, that is a hot retry loop that burns the budget and inflates the failure count.
+
+#### 7.2.2 The new policy
+
+| Parameter | Value | Rationale |
+|-----------|-------|-----------|
+| The gate column | `next_attempt_at TIMESTAMPTZ` | the claim query filters on it; the existing `baseInterval` / `maxInterval` poll cadence stays as the *polling* interval |
+| The curve | `delay = min(base * 2^(retry_count), max)` | standard exponential backoff |
+| `base` | **5,000 ms** | 2.5x the poll interval — the task is not picked up on the very next cycle |
+| `max` | **900,000 ms (15 min)** | bounded; beyond this, a provider outage is an operator problem, not a retry problem |
+| Jitter | **±20 %** of the delay | prevents a thundering herd when many tasks fail at the same instant (the 91 `network` failures are correlated) |
+| `rate_limit` floor | **30,000 ms** | the classifier overrides the base for a 429 (§4) |
+| `context_overflow` | **no backoff** — it is `recoverable_after_fix`, so it waits for the explicit re-queue (§6.5) | retrying the same oversized prompt is pointless |
+| Terminal classes | **no backoff** — dead-letter immediately | §7.3 |
+
+```typescript
+// backend/src/modules/memory/task-queue/backoff.ts (new)
+export const BACKOFF_BASE_MS = 5_000;
+export const BACKOFF_MAX_MS = 900_000;
+export const BACKOFF_JITTER_RATIO = 0.2;
+
+export function computeBackoffMs(retryCount: number, overrideBaseMs?: number): number {
+  const base = overrideBaseMs ?? BACKOFF_BASE_MS;
+  const raw = Math.min(base * Math.pow(2, Math.max(0, retryCount)), BACKOFF_MAX_MS);
+  const jitter = (Math.random() * 2 - 1) * BACKOFF_JITTER_RATIO * raw;
+  return Math.max(1000, Math.round(raw + jitter));
+}
+```
+
+**The claim path honours the gate:**
+
+```typescript
+// backend/src/modules/memory/task-queue/PendingTaskRepositoryWrites.ts (modified)
+async claimBatch(count: number): Promise<PendingTask[]> {
+  const candidates = await this.db.allAsync<PendingTask>(
+    `SELECT * FROM pending_tasks
+      WHERE status = ? AND (next_attempt_at IS NULL OR next_attempt_at <= ${this.dialect.now()})
+      ORDER BY priority DESC, created_at ASC LIMIT ?`,
+    [TaskStatus.PENDING, count],
+  );
+  ...
+}
+```
+
+| Rule | Value |
+|------|-------|
+| The gate is a **WHERE predicate on the claim**, not a sleep | the worker never blocks; a task in backoff is simply not a candidate |
+| `next_attempt_at` is cleared on success and on an explicit re-queue | §6.5 clears it; `markCompleted` clears it |
+| The backoff is **per task** | the schedule lives on the row, so it survives a restart |
+| The existing `recoverStaleTasks` / `resetAllProcessing` paths must clear `next_attempt_at` | a task that was PROCESSING when the server died is re-queued immediately |
+
+### 7.3 Dead-letter (AC-B.6)
+
+#### 7.3.1 The mechanism
+
+| Rule | Value | Evidence |
+|------|-------|----------|
+| The status **stays `FAILED`** | `TaskStatus` has exactly **4** values (`models.ts:13-18`) and `aggregateStatusCounts` aggregates exactly those 4 (`PendingTaskRepositoryReads.ts:131-142`). Adding a 5th status would silently break every stats query and every `getStats` consumer | measured + code |
+| The marker is the **existing** `dead_lettered_at` column | it already exists (`migrations/003-pending-tasks.ts:51`) and has **0** non-null values — the design was anticipated but never used | measured |
+| The error text stays in `error` | `error_message` has **0** non-null values — it is not the column in use | measured |
+| The class is stored in `error_class` | §4.5 |
+| `retryAllFailed` **excludes** `dead_lettered_at IS NOT NULL` | a dead-letter is terminal by definition | §6.5 |
+| `resetForRetry` **clears** `dead_lettered_at` | the row is being revived | §7.2 |
+
+#### 7.3.2 The shared contract (the single source of truth — H-3)
+
+```typescript
+// backend/src/modules/memory/task-queue/dead-letter.ts (new) — OWNED BY SA4E-468
+import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+
+/**
+ * Mark a task as dead-lettered: terminal, retained for inspection, excluded
+ * from every retry path. The status stays FAILED (models.ts:13-18).
+ */
+export async function markDeadLettered(
+  db: DatabaseAdapter, taskId: number, errorClass: string, error: string,
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE pending_tasks
+        SET status = 'FAILED', error = ?, error_class = ?,
+            dead_lettered_at = ${db.getDialect().now()}, next_attempt_at = NULL
+      WHERE id = ?`,
+    [error, errorClass, taskId],
+  );
+}
+```
+
+| Consumer | How it uses it |
+|----------|----------------|
+| 468's `handleTaskError` | a `terminal` verdict ⇒ `markDeadLettered` |
+| 468's drain runner | a task that fails terminally during the drain ⇒ `markDeadLettered` |
+| **467's drain runner** | imports this **same** function (H-3) — the dead-letter SQL exists **once** |
+
+### 7.3.3 The metric for the dead-letter
+
+| Metric | Definition |
+|--------|-----------|
+| `kb_task_dead_lettered_total{error_class, task_type}` | the number of dead-lettered tasks, per class and per type |
+
+---
+
+## 8. The Backlog Drain (AC-B.7, AC-B.8, AC-B.9)
+
+### 8.1 The scope (and the exclusion)
+
+| Task type | Rows (đã đo lại 2026-12-16) | Owner |
+|-----------|------------------------------|-------|
+| `TAG_ENRICHMENT` | **5,222** (5,220 distinct `entry_id`) | **SA4E-468** |
+| `CODE_ENRICHMENT` | **3,911** | **SA4E-468** |
+| **468's drain scope** | **9,133** | |
+| `VECTOR_EMBEDDING` | **244** | **SA4E-467** — **not** drained by 468 (C-7) |
+
+Both drain runners filter **explicitly** by `task_type`; neither uses a type-agnostic "drain all pending" query.
+
+### 8.2 The drain algorithm
+
+| # | Step | Detail |
+|---|------|--------|
+| 1 | **Pre-flight** | the overflow fix (§5) must be deployed, otherwise the re-queue reproduces the same failures. The runner **verifies the build** by checking a config/version marker and refuses to run when the fix is absent (exit code 3, `KB_BACKLOG_FIX_NOT_DEPLOYED`) |
+| 2 | **Classify the FAILED rows** | every FAILED row is classified (§4) and the terminal ones are dead-lettered **before** the re-queue |
+| 3 | **Re-queue the recoverable rows** | the bounded, class-aware `retryAllFailed` (§6.5), in 500-row calls, project-scoped |
+| 4 | **Drain the PENDING rows** | the runner claims in bounded batches (`--batch-size`, default 50) with the backoff active (`--concurrency`, default 2) and processes them through the **existing** dispatch path (`task-dispatch.ts:9-42`) |
+| 5 | **Classify each outcome** | success ⇒ completed; transient ⇒ `next_attempt_at`; terminal ⇒ dead-lettered |
+| 6 | **Report** | the drain report: per task type, claimed / completed / failed / dead-lettered / deferred, plus the error-class histogram and the remaining backlog (§11.4) |
+
+### 8.3 The drain command contract
+
+| Command | Arguments | Exit code |
+|---------|-----------|-----------|
+| `npm run kb:backlog:drain -- --dry-run` | *(default)* | 0 = the report was produced; 1 = a partial failure; 2 = refused; 3 = the overflow fix is not deployed |
+| `npm run kb:backlog:drain -- --apply` | `--limit N` · `--batch-size N` · `--concurrency N` · `--task-type TAG_ENRICHMENT|CODE_ENRICHMENT` (repeatable; defaults to **both** of 468's types) · `--project <projectId>` · `--i-have-a-backup` | as above |
+| `npm run kb:backlog:requeue -- --apply` | the §6.5 re-queue, project-scoped, 500-row bound | 0 / 1 / 2 |
+| `npm run kb:backlog:metrics` | `--json` · `--project <projectId>` | 0 |
+
+**Safety.** The runner refuses to write unless the target database name is allow-listed (`sa4e_db` / the test DB) and the backup flag is present. It **never** issues a `DELETE`.
+
+### 8.4 Why the drain cannot be a single pass
+
+The worker re-creates `CODE_ENRICHMENT` tasks for every symbol whose `enrichment_status` is still empty, and it does so **when the queue is idle** (`task-dispatch.ts:48-73`). A single drain pass therefore competes with a continuous arrival process. The drain is consequently designed as a **loop with a convergence check**:
+
+| Loop iteration | Action |
+|----------------|--------|
+| 1 | drain up to `--limit` tasks |
+| 2 | wait one poll interval (`baseInterval` = 2 s) and re-measure the backlog |
+| 3 | if the backlog is not decreasing, **stop** and report (the arrival rate >= the drain rate ⇒ the limit must be raised or the capacity increased) |
+
+### 8.5 The proposed target threshold (AC-B.9)
+
+| Metric | **Proposed threshold** | Derivation |
+|--------|------------------------|------------|
+| `pending_tasks` PENDING (468's types) | **<= 100** | at `concurrency = 3` and `baseInterval = 2000` ms, the worker clears ~1.5 tasks/s in the best case; 100 pending rows = ~67 s of queue ⇒ the backlog is "caught up", not "invisible" |
+| `pending_tasks` FAILED with `dead_lettered_at IS NULL` | **0** | every surviving failure must be either re-queued or dead-lettered — a non-terminal FAILED row is a regression |
+| `pending_tasks` FAILED with `dead_lettered_at IS NOT NULL` | **unbounded but reported** | these are terminal by design; they must be visible in the metric, not counted against the threshold |
+| `openai_400_context_overflow` rows | **0** | the §5 fix must eliminate the class; any remaining row is a regression of the fix |
+| Duplicate `pending_tasks` rows per `(entry_id, task_type, content_hash)` | **0** | enforced by the partial unique index (§7.1.3) |
+
+> **The threshold is a proposal for the SM to approve.** It is deliberately expressed as "PENDING <= 100 **and** 0 non-terminal FAILED" rather than "the backlog is empty", because the queue is fed by a live corpus (§2.4) and an empty queue is not a stable state.
+
+### 8.6 The measurement point-in-time rule
+
+> Every threshold evaluation uses **one** snapshot with its timestamp, because the PENDING counter moves while the worker runs (§2.4: 9,378 → 9,376 → 9,377 over ~40 minutes). The metric CLI (§11.4) emits a single consistent snapshot (one transaction, one `measuredAt` timestamp) so that the report is internally coherent.
+
+---
+
+## 9. Corpus Visibility — the `include_worker_findings` Flag (AC-B.10, AC-B.11)
+
+### 9.1 The problem and the non-negotiable constraint
+
+**82.5 % of the corpus (28,589 of 34,628 rows) is invisible** to a normal search, because `DEFAULT_EXCLUDED_TYPES = [WORKER_FINDING, WORKER_TASK]` (`search-filters.ts:26`) is applied whenever the caller does not name a type (`search-filter-sql.ts:89-95`). That exclusion is **deliberate** — the worker findings are raw, unverified, session-scoped output (`search-filters.ts:4-7`).
+
+The ticket asks for a way to retrieve them. The constraint is that **session isolation must not be relaxed**, and the backend **cannot** derive the session id from the caller's identity:
+
+| Fact | Evidence |
+|------|----------|
+| The login JWT carries only `sub` + `sid` (the **login** session), never the pi-workflow session id | `backend/src/server/routes/enrichment-auth-guard.ts:5-12` (header comment: *"the login JWT is user-scoped and carries no `pid` claim (session-issue.ts / session-types.ts sign only `sub`+`sid`)"*) |
+| There is **no** `session_id` column on `knowledge_entries` | measured: the columns include `tsvector_content`, `vector`, `enrichment_status`, `enriched_by`, `enriched_at`, `needs_verification`, `epoch_id`, `superseded_by` — and no session column |
+| The session id is encoded **in the `source` path** | `worker-findings/<sessionId>/r<round>/<role>/<scopePart>` (`extension/src/pi-workflow/peer/worker-findings-kb-store-entry.ts:66`); `temp-kb/<sessionId>/<kind>/<id>` (`extension/src/pi-workflow/session-host/temp-kb-kb-mirror.ts:42`) |
+| **Every** worker-findings row has a UUID as its 2nd path segment | measured: 28,589 / 28,589 (100 %) |
+| The existing prefix filter already exists | `buildFilterSql` adds `source LIKE ? ESCAPE '!'` with `escapeLike(filters.sourcePrefix) + '%'` (`search-filter-sql.ts:96-99`) |
+
+**Conclusion.** The session boundary is the `source` path prefix. A worker-findings search must therefore **carry the session-shaped prefix explicitly**, and the backend must **validate its shape** — it cannot infer it.
+
+### 9.2 The flag contract
+
+| Aspect | Decision |
+|--------|----------|
+| The flag name | `include_worker_findings` |
+| The type | `boolean`, optional |
+| **The default** | **false** — the current behaviour, bit-for-bit. A caller that does not pass the flag sees exactly the same results as before |
+| The scope of the flag | it lifts the `WORKER_FINDING` exclusion **only**. `WORKER_TASK` stays excluded **always** — a delegated task brief is an internal artefact of one delegation round (`search-filters.ts:9-12`) |
+| The **mandatory** companion | a `source_prefix` that matches `^(worker-findings|worker-verdicts|temp-kb)/<uuid>/` |
+| The behaviour when the prefix is missing or malformed | **rejected** — the tool returns an error. The search is **not** broadened |
+| The interaction with `type` | `type=WORKER_FINDING` already works today (an explicit type disables the default exclusion, `search-filter-sql.ts:90`). The new flag adds the *scoped* path: no type needed, but the session prefix is mandatory |
+
+**Why the flag is fail-closed.** If `include_worker_findings=true` were allowed without a prefix, the call would return **all 28,589 worker findings across all 765 sessions** — a cross-session data leak. The validation makes that impossible.
+
+### 9.3 The validation rule (grounded in the measurement)
+
+```typescript
+// backend/src/modules/memory/search-filters.ts (new)
+/**
+ * The session-shaped source prefixes that may be used with
+ * include_worker_findings. Grounded in the 2026-12-16 prod measurement:
+ * all 28,589 WORKER_FINDING rows have a UUID as their 2nd path segment.
+ */
+const WORKER_SESSION_PREFIX_RE = /^(worker-findings|worker-verdicts|temp-kb)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}//i;
+
+export function validateWorkerFindingsRequest(
+  includeWorkerFindings: boolean | undefined, sourcePrefix: string | undefined,
+): { ok: true } | { ok: false; error: string } {
+  if (!includeWorkerFindings) return { ok: true };               // the old behaviour
+  if (!sourcePrefix) {
+    return { ok: false, error: 'include_worker_findings requires source_prefix (e.g. "worker-findings/<sessionId>/")' };
+  }
+  if (!WORKER_SESSION_PREFIX_RE.test(sourcePrefix)) {
+    return { ok: false, error: 'include_worker_findings requires a session-shaped source_prefix (worker-findings|worker-verdicts|temp-kb)/<uuid>/' };
+  }
+  return { ok: true };
+}
+```
+
+| Rule | Value |
+|------|-------|
+| The regex is **case-insensitive** on the UUID hex | the writers emit lowercase; being tolerant avoids a false rejection |
+| The trailing `/` is **required** | it ensures the prefix addresses a **session**, not a root — `worker-findings/` alone would match every session |
+| The prefix is **escaped** before it reaches the SQL | `escapeLike` (`search-filter-sql.ts:98`) — the value comes from the caller and must not be able to inject `%` or `_` |
+| The existing `type=WORKER_FINDING` path is **not** removed | it stays as the pre-existing escape hatch; the new flag is the *scoped* way |
+
+### 9.4 The SQL change
+
+```typescript
+// backend/src/modules/memory/engine/search-filter-sql.ts (modified)
+export function buildFilterSql(
+  explicitType: string | undefined,
+  filters: SearchFilters | undefined,
+  alias?: string,
+  options?: { includeWorkerFindings?: boolean },
+): FilterSql {
+  const out: FilterSql = { clauses: [], params: [] };
+  const excluded = options?.includeWorkerFindings
+    ? DEFAULT_EXCLUDED_TYPES.filter((t) => t !== WORKER_FINDING_TYPE)   // keep WORKER_TASK excluded
+    : DEFAULT_EXCLUDED_TYPES;
+  if (!explicitType && excluded.length > 0) {
+    const typeCol = col(alias, 'type');
+    out.clauses.push(`(${typeCol} IS NULL OR ${typeCol} NOT IN (${excluded.map(() => '?').join(', ')}))`);
+    out.params.push(...excluded);
+  }
+  if (filters?.sourcePrefix) {
+    out.clauses.push(`${col(alias, 'source')} LIKE ? ESCAPE '!'`);
+    out.params.push(`${escapeLike(filters.sourcePrefix)}%`);
+  }
+  ...
+}
+```
+
+**The isolation guarantee is structural, not procedural.** The prefix clause is **ANDed** with the type clause, so a worker-findings search can only ever return rows whose `source` starts with the supplied session prefix. There is no code path where the type is lifted and the prefix is dropped — the flag is rejected before the SQL is built (§9.5).
+
+### 9.5 The dispatch change
+
+```typescript
+// backend/src/modules/memory/dispatchers/search.ts (modified)
+export async function handleSearch(engine, scopeCtx, a): Promise<string> {
+  ...
+  const parsed = parseSearchFilters(a);
+  if ('error' in parsed) return `Error: ${parsed.error}`;
+  // NEW: the fail-closed gate (§9.3)
+  const wf = validateWorkerFindingsRequest(parsed.includeWorkerFindings, parsed.filters.sourcePrefix);
+  if (!wf.ok) return `Error: ${wf.error}`;
+  ...
+  const hits = await engine.search(query, limit, tier, parsed.type, scopeCtx, parsed.filters,
+    { includeWorkerFindings: parsed.includeWorkerFindings === true });
+  ...
+}
+```
+
+| Step | Behaviour |
+|------|-----------|
+| The flag is **not** a `SearchFilters` field | it is a *mode* flag, not a narrowing filter — it is kept in `ParsedSearchFilters` as a top-level property, next to `type` and `scope` |
+| The flag is passed down to `buildFilterSql` | via an explicit options object, so the default call sites (`engine.search(...)` without the options) keep the old behaviour |
+| The audit trail is unchanged | `engine.auditLog('SEARCH')` still runs (`dispatchers/search.ts:30`); the flag is added to the audit payload so a worker-findings search is distinguishable in the audit log |
+
+### 9.6 The tool schema
+
+```typescript
+// backend/src/modules/memory/definitions/search.ts (modified — mem_search)
+include_worker_findings: {
+  type: 'boolean',
+  description: 'Include WORKER_FINDING entries (session-scoped raw worker output). Default false. '
+    + 'REQUIRES a session-shaped source_prefix (worker-findings|worker-verdicts|temp-kb)/<uuid>/); '
+    + 'the request is rejected without it. WORKER_TASK is never included.',
+},
+```
+
+The existing `source_prefix` description already advertises the shape (*"e.g. worker-findings/<sessionId>/"*, `definitions/search.ts:16`); the new description makes the **mandatory** relationship explicit.
+
+### 9.7 The performance reality (measured)
+
+| Fact | Measurement |
+|------|-------------|
+| The DB collation | `en_US.utf8` (not `C`) — measured on prod 2026-12-16 |
+| The existing index | `idx_ke_source ON knowledge_entries USING btree (source)` — present on prod |
+| The plan for the session-prefix query | `EXPLAIN (COSTS OFF) SELECT id FROM knowledge_entries WHERE source LIKE 'temp-kb/11111111-1111-1111-1111-111111111111/%';` → **Seq Scan on knowledge_entries** — measured on prod 2026-12-16 |
+
+**Why the index is not used.** PostgreSQL can use a plain btree for a prefix `LIKE` only under the `C` collation or with the `text_pattern_ops` operator class. The prod database uses `en_US.utf8`, so the prefix scan degrades to a **sequential scan over 34,628 rows** — and the worker-findings rows are 82.5 % of that table.
+
+**The fix (part of 468's schema change):**
+
+```sql
+-- PostgreSQL: enable the prefix LIKE on the non-C collation.
+CREATE INDEX IF NOT EXISTS idx_ke_source_prefix
+  ON knowledge_entries USING btree (source text_pattern_ops);
+
+-- SQLite: the default LIKE is already case-insensitive prefix matching and the
+-- existing idx_ke_source (schema/indexes.ts:8) is usable; no change required.
+```
+
+| Acceptance | Criterion |
+|------------|-----------|
+| The plan after the index | `Index Scan using idx_ke_source_prefix` — **not** `Seq Scan` (verified with `EXPLAIN (ANALYZE, BUFFERS)` on the test stack) |
+| The latency | the session-prefix query on 34,628 rows must stay under the search SLA (the existing `/health` and search budgets — the exact SLA is **chưa xác minh**) |
+
+### 9.8 The impact measurement plan
+
+Before the flag is enabled in production, the following is measured and recorded under `documents/KB-RAG-PIPELINE/evidence/phase-0-backlog/`:
+
+| # | Measurement | Method | Decision criterion |
+|---|-------------|--------|--------------------|
+| IM-1 | The **result-count delta** | 20 representative queries (5 about the KB domain, 5 about recent session activity, 5 generic) run twice: once without the flag, once with the flag + a session prefix | the delta must be **attributable to the session** — a result whose source is outside the supplied prefix is a **defect** (0 tolerated) |
+| IM-2 | The **latency delta** | the same 20 queries, p50 / p95, before and after the `idx_ke_source_prefix` index | the p95 must not regress by more than **20 %** vs. the pre-index baseline |
+| IM-3 | The **leak test** | a request with `include_worker_findings=true` and **no** prefix; then with a prefix from session A while querying terms known to exist only in session B | both must be **rejected** or return **0** rows from the other session |
+| IM-4 | The **noise ratio** | for 5 sessions, the share of returned rows whose type is `WORKER_FINDING` | recorded as the baseline; a regression guard for future changes |
+| IM-5 | The **row-count sanity** | the number of rows matching a prefix must be <= the number of rows under that session measured directly in the DB | a mismatch indicates a missing index / a broken filter |
+
+**The flag stays off by default.** The measurements are the evidence that turns it on for a specific caller; it is never turned on globally.
+
+### 9.9 What is explicitly NOT relaxed
+
+| Item | Statement |
+|------|-----------|
+| The `WORKER_FINDING` default exclusion | unchanged for every caller that does not pass the flag |
+| `WORKER_TASK` | excluded **always**, with or without the flag |
+| The scope | the worker findings are `scope = PROJECT` (measured: 28,589 / 28,589); the flag does not change the scope semantics |
+| The cross-session boundary | the prefix is mandatory and shape-validated; the `source` prefix clause is ANDed with the type clause |
+| The identity channel | the JWT still supplies the identity and the `X-Project-Id` header the scope (`enrichment-auth-guard.ts:5-12`) — the session id comes from the **prefix**, not from the token |
+| The extension | `extension/src/pi-workflow/**` is **not** modified (C-6) — the writers are untouched |
+
+---
+
+## 10. Class / Module Design
+
+### 10.1 Package structure (new)
+
+```text
+backend/src/modules/memory/task-queue/
+  error-classifier.ts      (new)  — classifyError(): the §4 contract
+  content-hash.ts          (new)  — stableStringify() + computeContentHash()
+  backoff.ts               (new)  — computeBackoffMs()
+  dead-letter.ts           (new)  — markDeadLettered()  [the SHARED contract, H-3]
+  backlog-drain.ts         (new)  — the bounded drain runner for 468's two task types
+  metrics/corpus-metrics.ts(new)  — the metric aggregation (§11.2)
+
+backend/src/engine/enrichment/
+  token-estimator.ts       (new)  — ConservativeTokenEstimator + the exact-tokenizer hook
+  budget-guard.ts          (modified)
+  CodeEnrichmentHandler.ts (modified)
+  CodeEnrichmentPromptBuilder.ts (modified)
+
+backend/src/modules/memory/migrations/
+  009-pending-task-backlog.ts (new) — content_hash / next_attempt_at / error_class + the indexes
+
+backend/scripts/kb-backlog/
+  drain.mjs                (new)
+  requeue.mjs              (new)
+  metrics.mjs              (new)
+  README.md                (new)
+```
+
+### 10.2 Key interfaces
+
+```typescript
+// backend/src/modules/memory/task-queue/backlog-drain.ts (new)
+export interface BacklogDrainOptions {
+  readonly dryRun: boolean;                 // default true
+  readonly limit: number;                   // max tasks processed in this run
+  readonly batchSize: number;               // default 50
+  readonly concurrency: number;             // default 2
+  readonly taskTypes: readonly TaskType[];  // default [TAG_ENRICHMENT, CODE_ENRICHMENT]
+  readonly projectId?: string;              // when present, the drain is project-scoped
+}
+
+export interface BacklogDrainReport {
+  readonly dryRun: boolean;
+  readonly claimed: number;
+  readonly completed: number;
+  readonly failed: number;
+  readonly deferred: number;               // rescheduled with a backoff
+  readonly deadLettered: number;
+  readonly byTaskType: Record<string, { claimed: number; completed: number; failed: number; deadLettered: number }>;
+  readonly byErrorClass: Record<string, number>;
+  readonly remaining: { pending: number; failedNonTerminal: number; failedDeadLettered: number };
+  readonly measuredAt: string;              // ONE snapshot timestamp (§8.6)
+  readonly durationMs: number;
+}
+```
+
+### 10.3 Design patterns
+
+| Pattern | Where | Why it matches the codebase |
+|---------|-------|------------------------------|
+| **Strategy** | the error classification + the backoff | a pure, ordered rule table (§4.3) — testable without a DB |
+| **Repository** | the queue writes | the existing `PendingTaskRepositoryBase` / `...Reads` / `...Writes` split |
+| **Facade** | the metric aggregation | `corpus-metrics.ts` aggregates over the repository without exposing SQL |
+| **Guard / validation** | the `include_worker_findings` prefix check | fail-closed at the boundary (§9.3) |
+| **Bounded batch loop** | the drain | the existing `claimBatch` (`PendingTaskRepositoryWrites.ts:57-72`) and the 500-row `retryAllFailed` bound (`:134-153`) |
+| **Circuit-free retry with backoff** | the task lifecycle | the existing `handleTaskError` shape, extended with a delay |
+
+### 10.4 Dependency injection
+
+| Dependency | Provided by | Style |
+|-----------|-------------|-------|
+| `DatabaseAdapter` | the memory module builder | constructor (existing convention) |
+| `Logger` (pino) | the module builder | constructor (existing convention) |
+| `TaskWorker` / `PendingTaskRepository` | the memory module | constructor (existing convention: `enrichment-status-routes.ts:167-170`) |
+| The token estimator | the enrichment handler | constructor with a default (`ConservativeTokenEstimator`), injectable for the tests |
+| The config (`llmTimeout`, `maxRetries`, `concurrency`) | `TaskWorkerConfig` | read at call time, not cached |
+
+No service locator, no new global state.
+
+### 10.5 Error handling
+
+| Situation | Handling | Log level |
+|-----------|----------|-----------|
+| The overflow fix is not deployed and the drain is invoked | refuse to run, exit code 3, `KB_BACKLOG_FIX_NOT_DEPLOYED` | error |
+| A transient task failure | `markFailed` + `next_attempt_at` | debug |
+| A terminal task failure | `markFailed` + `dead_lettered_at` | warn |
+| A `context_overflow` after the re-budget | terminal (§5.4) | warn |
+| A create that hits the dedupe index | return the existing id (§7.1.4) | debug |
+| `include_worker_findings` without a valid prefix | the tool returns `Error: …` — **no** broadening | — (the caller sees the error) |
+| A metric query fails | the endpoint returns `500` with the standard error envelope | error |
+
+### 10.6 The error hierarchy
+
+No new exception classes are introduced for the queue: the existing code throws plain `Error` objects whose **message** carries a machine-readable prefix (`invalid_payload:`, `symbol_not_found:`, `context_overflow_after_rebudget:`) and the classifier parses that prefix (§4.3). This is the existing convention (`task-lifecycle.ts:75-78`) and changing it would be a larger refactor with no benefit.
+
+### 10.7 File ownership matrix — SA4E-468 vs SA4E-467
+
+**A ticket MUST NOT edit a file owned by the other ticket.** (This is the 468-side view; the 467-side view is §5.6 of the SA4E-467 TDD — the two must agree.)
+
+#### 10.7.1 Owned exclusively by SA4E-468
+
+| File | Action |
+|------|--------|
+| `backend/src/modules/memory/task-queue/error-classifier.ts` | create |
+| `backend/src/modules/memory/task-queue/content-hash.ts` | create |
+| `backend/src/modules/memory/task-queue/backoff.ts` | create |
+| `backend/src/modules/memory/task-queue/dead-letter.ts` | create — **the shared dead-letter contract (H-3)** |
+| `backend/src/modules/memory/task-queue/backlog-drain.ts` | create |
+| `backend/src/modules/memory/metrics/corpus-metrics.ts` | create |
+| `backend/src/modules/memory/migrations/009-pending-task-backlog.ts` | create |
+| `backend/scripts/kb-backlog/**` | create |
+| `backend/src/modules/memory/task-queue/PendingTaskRepositoryWrites.ts` | modify — the dedupe, the backoff gate, the dead-letter exclusion, the class-aware retry |
+| `backend/src/modules/memory/task-queue/PendingTaskRepositoryReads.ts` | modify — the per-task-type / per-class stats |
+| `backend/src/modules/memory/task-queue/task-lifecycle.ts` | modify — the class-driven error handling |
+| `backend/src/modules/memory/task-queue/models.ts` | modify — `content_hash`, `next_attempt_at`, `error_class`, `dead_lettered_at` on the `PendingTask` interface |
+| `backend/src/modules/memory/task-queue/TaskWorkerConfig.ts` | modify — the backoff base / max / jitter |
+| `backend/src/modules/memory/search-filters.ts` | modify — `include_worker_findings` + the validation |
+| `backend/src/modules/memory/engine/search-filter-sql.ts` | modify — the options parameter |
+| `backend/src/modules/memory/dispatchers/search.ts` | modify — the gate + the flag pass-through |
+| `backend/src/modules/memory/definitions/search.ts` | modify — the tool schema |
+| `backend/src/engine/enrichment/token-estimator.ts` | create |
+| `backend/src/engine/enrichment/budget-guard.ts` | modify |
+| `backend/src/engine/enrichment/CodeEnrichmentHandler.ts` | modify |
+| `backend/src/engine/enrichment/CodeEnrichmentPromptBuilder.ts` | modify |
+| `backend/src/engine/enrichment/CodeEnrichmentPromptBuilder/token-budget.ts` | modify |
+| `backend/src/server/routes/enrichment-status-routes.ts` | modify — mount the metric endpoint |
+| `backend/package.json` | modify — 3 `kb:backlog:*` scripts (hotspot H-1) |
+
+#### 10.7.2 Owned exclusively by SA4E-467
+
+The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/**`, `migrations/008-kb-vector-ann.ts`, `backend/scripts/kb-vector-store/**`, `pg-schema-ensure.ts`, `schema/tables.ts`, `schema/indexes.ts`, `task-queue/code-summary.ts`, `admin/db/kb-embeddings.ts`, `server/routes/kb-vector-routes.ts`, `server/HttpRouteRegistrar-routes.ts`.
+
+#### 10.7.3 Owned by NEITHER ticket
+
+| File | Why |
+|------|-----|
+| `backend/src/modules/memory/engine/core.ts` | 468 changes the filter builder and the dispatcher; 467 exposes the vector read path as a service. Neither needs the engine facade changed in wave 0' — the RRF wiring is SA4E-461 |
+| `backend/src/engine/retrieval/snapshot-retrieval.ts` | the code-path exact scan over 1,462,086 `code_embedding` rows — out of scope for both |
+| `extension/src/pi-workflow/**` | the SA4E-445 lane; C-6 guardrail |
+| `backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts` | C-6 guardrail |
+
+#### 10.7.4 Shared hotspots
+
+| # | Hotspot | Risk | Resolution rule |
+|---|---------|------|-----------------|
+| H-1 | `backend/package.json` (both add `scripts`) | Low | 467 inserts its 4 scripts after `db:test:config`; 468 inserts its 3 scripts **after** the 467 block. On conflict: **keep both** |
+| H-2 | `backend/src/database/migration/pg-schema-ensure.ts` | **Medium** | Both tickets need an idempotent PG DDL ensure. **Resolution**: 467 owns the file and calls `migrate008KbVectorAnn`; 468 does **not** touch it — its `009-pending-task-backlog` migration is invoked **from the 009 module's own bootstrap** (the memory-module migration runner, `memory-db-bootstrap.ts:72-88`). If the SM prefers a single call site, 468's migration is added **after** 467's — in that case 468 waits for the 467 PR to land (the ordering in §10.7.5) |
+| H-3 | The dead-letter SQL | Medium | **Single source of truth**: `task-queue/dead-letter.ts`, owned by 468; 467 imports `markDeadLettered`. **No duplication** |
+| H-4 | `backend/src/modules/memory/schema/indexes.ts` | Low | 467 owns the `knowledge_vectors` indexes; 468 adds the `knowledge_entries` prefix index there **only if** the PG/SQLite index sets are kept in one place — otherwise the prefix index goes into the 009 migration for both engines. **Resolution**: the 009 migration owns it (one owner, one place) |
+
+#### 10.7.5 The ordering constraints
+
+| Order | Item | Reason |
+|-------|------|--------|
+| **T+0** | 468 lands `dead-letter.ts` + the `models.ts` change | 467's drain imports `markDeadLettered` (H-3) |
+| **T+0** | 468 lands the §5 overflow fix | it is independent of 467 |
+| **T+1** | 467 lands the drain runner | depends on T+0 |
+| **T+1** | 468 lands the dedupe + the backoff + the drain runner | independent of 467 |
+| **T+2** | 468 runs the re-queue + the drain | requires T+0 + T+1 for 468, and T+0 for 467 (so the two drains do not fight over the queue) |
+| **T+2** | 467 runs the vector drain | requires the 468 dedupe to be live, otherwise duplicate `VECTOR_EMBEDDING` tasks can be re-created |
+
+> **Task-ownership rule (C-7).** 467 owns the 244 `VECTOR_EMBEDDING` tasks; 468 owns 9,133. Both drain runners filter explicitly by `task_type`.
+
+---
+
+## 11. API Design — the Metric Endpoint and CLI (AC-B.12)
+
+### 11.1 The surface
+
+| Surface | Purpose | Audience |
+|---------|---------|----------|
+| `GET /api/v1/enrichment/backlog-metrics` | a consistent, point-in-time snapshot of the queue + the corpus + the threshold verdict | an operator / the SM, via the admin-gated HTTP API |
+| `npm run kb:backlog:metrics` | the **same** snapshot on the CLI (for a container without an HTTP client) | an operator running the drain |
+| `npm run kb:backlog:drain` | the drain | an operator |
+| `npm run kb:backlog:requeue` | the bounded, class-aware re-queue | an operator |
+
+### 11.2 The metric set
+
+| Metric | Definition | Source |
+|--------|-----------|--------|
+| `queue.byStatus` | the count per status (4 statuses) | `pending_tasks` GROUP BY status |
+| `queue.byStatusAndType` | the count per (status, task_type) | ditto |
+| `queue.pendingByType` | the PENDING count per task type | ditto |
+| `queue.failedByErrorClass` | the FAILED count per `error_class` | `error_class` (backfilled, §11.4) |
+| `queue.failedNonTerminal` | FAILED with `dead_lettered_at IS NULL` — the number that must reach **0** | |
+| `queue.failedDeadLettered` | FAILED with `dead_lettered_at IS NOT NULL` | |
+| `queue.contextOverflow` | the FAILED rows classified as `context_overflow` — must reach **0** | |
+| `queue.duplicateLiveTasks` | the number of `(entry_id, task_type, content_hash)` groups with more than one PENDING/PROCESSING row — must be **0** | measured today: 2 |
+| `queue.backlogDeferred` | the PENDING rows whose `next_attempt_at` is in the future (the backoff queue) | |
+| `queue.oldestPendingAgeSec` | the age of the oldest PENDING row — the drain-progress indicator | |
+| `corpus.entriesTotal` | `knowledge_entries` total | |
+| `corpus.byType` | the count per knowledge type | |
+| `corpus.byScopeTier` | the count per (scope, tier) | measured in §2.2 |
+| `corpus.workerFindings.total` | the `WORKER_FINDING` count | measured: 28,589 |
+| `corpus.workerFindings.bySourceRoot` | the count per root (`temp-kb` / `worker-findings` / `worker-verdicts`) | measured in §2.3 |
+| `corpus.workerFindings.distinctSessions` | the number of distinct session segments | measured: 765 |
+| `corpus.searchablePct` | the % of the corpus visible to a normal search | measured: 15.7 % |
+| `thresholds` | the §8.5 verdict: the thresholds, the measured values and the pass/fail | |
+
+### 11.3 The HTTP endpoint
+
+**`GET /api/v1/enrichment/backlog-metrics`**
+
+| Aspect | Value |
+|--------|-------|
+| The mount | the existing enrichment route group (`enrichment-status-routes.ts:31`) — the file is already mounted, so **no new route file** and **no change to `HttpRouteRegistrar-routes.ts`** (which keeps that file exclusively 467's) |
+| The path | `/api/v1/enrichment/backlog-metrics` |
+| The auth | `jwtAuth` + `rateLimiter` + `requireEnrichmentAdmin` — **the same chain as `/enrichment/failures`** (`enrichment-status-routes.ts:66-71`) |
+| The scope | the `X-Project-Id` header (`enrichment-auth-guard.ts:5-12`); when absent, the snapshot covers all projects and the response says `projectId: null` |
+| The rate limit | the shared `rateLimiter` middleware |
+| The method | GET (read-only) |
+| The body | none |
+
+**Response `200`:**
+
+```json
+{
+  "data": {
+    "measuredAt": "2026-12-16T11:40:00.000Z",
+    "projectId": "3e268111b055",
+    "queue": {
+      "byStatus": { "PENDING": 9377, "PROCESSING": 0, "COMPLETED": 0, "FAILED": 15372 },
+      "byStatusAndType": {
+        "PENDING":  { "TAG_ENRICHMENT": 5222, "CODE_ENRICHMENT": 3911, "VECTOR_EMBEDDING": 244 },
+        "FAILED":   { "CODE_ENRICHMENT": 15372 }
+      },
+      "pendingByType": { "TAG_ENRICHMENT": 5222, "CODE_ENRICHMENT": 3911, "VECTOR_EMBEDDING": 244 },
+      "failedByErrorClass": {
+        "context_overflow": 14886, "symbol_not_found": 292, "network": 91,
+        "provider_5xx": 53, "timeout": 49, "invalid_utf8": 1, "unknown": 0
+      },
+      "failedNonTerminal": 15372,
+      "failedDeadLettered": 0,
+      "contextOverflow": 14886,
+      "duplicateLiveTasks": 2,
+      "backlogDeferred": 0,
+      "oldestPendingAgeSec": 104320
+    },
+    "corpus": {
+      "entriesTotal": 34628,
+      "byType": { "WORKER_FINDING": 28589 },
+      "byScopeTier": { "WORKING/PROJECT": 31870, "SEMANTIC/PROJECT": 2478 },
+      "workerFindings": {
+        "total": 28589,
+        "bySourceRoot": { "temp-kb": 27958, "worker-findings": 488, "worker-verdicts": 143 },
+        "distinctSessions": 765
+      },
+      "searchablePct": 15.7
+    },
+    "thresholds": {
+      "pendingMax": 100,
+      "failedNonTerminalMax": 0,
+      "contextOverflowMax": 0,
+      "duplicateLiveTasksMax": 0,
+      "passed": false,
+      "violations": [
+        { "metric": "queue.pendingByType.TAG_ENRICHMENT", "actual": 5222, "threshold": 100 },
+        { "metric": "queue.failedNonTerminal", "actual": 15372, "threshold": 0 },
+        { "metric": "queue.contextOverflow", "actual": 14886, "threshold": 0 },
+        { "metric": "queue.duplicateLiveTasks", "actual": 2, "threshold": 0 }
+      ]
+    }
+  },
+  "error": null
+}
+```
+
+**Error responses**
+
+| Status | Body | When |
+|--------|------|------|
+| `401` | the standard JWT error | a missing/invalid token (`jwtAuth`) |
+| `403` | `identityDenied` | the missing `X-Project-Id` header or a missing permission (`enrichment-auth-guard.ts:14-18`) |
+| `429` | the standard rate-limit body | the rate limiter |
+| `503` | `{ "error": "Enrichment service unavailable", "details": "TaskWorker not initialized" }` | the TaskWorker is not up — the same pattern as `/enrichment/status` (`enrichment-status-routes.ts:41-42`) |
+| `500` | `{ "error": "Failed to retrieve backlog metrics", "details": "…" }` | a DB failure |
+
+### 11.4 The CLI contract
+
+| Command | Arguments | Exit code | Output |
+|---------|-----------|-----------|--------|
+| `npm run kb:backlog:metrics` | `--json` (default) · `--project <projectId>` · `--markdown` | 0 ok · 1 a query failed | the §11.3 payload (the same aggregation, the same code path) |
+| `npm run kb:backlog:requeue` | `--apply` · `--project <projectId>` (required) · `--limit N` (default 500, max 500) · `--i-have-a-backup` | 0 ok · 1 partial · 2 refused | `{ "requeued": N, "skippedDeadLettered": N, "skippedTerminalClass": N, "measuredAt": "…" }` |
+| `npm run kb:backlog:drain` | see §8.3 | 0 / 1 / 2 / 3 | the `BacklogDrainReport` (§10.2) |
+
+**The backfill step.** The 15,372 pre-existing FAILED rows have `error_class = NULL`. The metric endpoint classifies them **on read** (the same pure function) so the numbers are correct immediately; the **materialisation** happens in a bounded backfill that the re-queue command performs as its first step:
+
+| # | Step | Detail |
+|---|------|--------|
+| BL-1 | Compute the hash for the existing rows | `content_hash = sha256(canonical(parse(payload)))` — computed in Node (portable across both engines; SQLite has no `sha256` built-in, PostgreSQL does) |
+| BL-2 | **Dedupe before hashing** | two live rows with the same `(entry_id, task_type, canonical_payload)` would violate the new unique index ⇒ the older row is first moved out of the live statuses (**not deleted** — it is moved to FAILED with `error_class = 'duplicate_superseded'`), then the hash is set |
+| BL-3 | Set `error_class` | via the classifier (§4) |
+| BL-4 | Verify | `SELECT COUNT(*) FROM pending_tasks WHERE error_class IS NULL AND status = 'FAILED'` ⇒ 0; `SELECT COUNT(*) FROM pending_tasks WHERE content_hash IS NULL` ⇒ 0 (except the rows that are COMPLETED, which are excluded from the index anyway) |
+
+**The backfill is bounded** (500 rows per call) and runs inside the re-queue command — it is never a separate unbounded job.
+
+### 11.5 The audit trail
+
+The metric endpoint is read-only and does **not** write an audit entry (the same as `/enrichment/status`). The **re-queue** and the **drain** are mutations and therefore write an audit entry through the existing `recordAudit` helper (`enrichment-status-routes.ts:156-164`), with the action `enrichment_backlog_requeue` / `enrichment_backlog_drain` and the actor / project scope.
+
+---
+
+## 12. Integration Design
+
+### 12.1 Integration inventory
+
+| System | Direction | Protocol | Component | Failure behaviour |
+|--------|-----------|----------|-----------|-------------------|
+| PostgreSQL `sa4e_db` | bidir | TCP / `pg` | the queue repository, the corpus metrics | a DB failure ⇒ the endpoint returns `500`; the drain aborts the current batch |
+| The LLM provider (OpenAI-compatible) | outbound | HTTPS | the enrichment handler | a 400 context overflow ⇒ the re-budget (§5.4); a 5xx / a network failure ⇒ the backoff (§7.2) |
+| The task worker | in-process | the `TaskWorker` / `PendingTaskRepository` | the drain runner | the worker is idle while the drain runs ⇒ the two must not claim the same row (the claim is atomic, `PendingTaskRepositoryWrites.ts:57-72`) |
+| The search engine (BM25 + tsvector) | in-process | the `MemoryEngine` | the `include_worker_findings` path | unchanged — the flag only changes the SQL filter |
+| The extension (`pi-workflow`) | inbound (the writers) | the MCP ingest path | **not modified** (C-6) | — |
+
+### 12.2 The drain sequence (external interaction)
+
+| # | Step | Interaction | Timeout | Retry |
+|---|------|-------------|---------|-------|
+| 1 | the pre-flight check | a local config/version read | 1 s | — |
+| 2 | the FAILED classification | PG read | 30 s per batch | 3 x exponential |
+| 3 | the dead-letter pass | PG write (bounded 500) | 60 s | 3 x exponential |
+| 4 | the re-queue | PG write (bounded 500, project-scoped) | 60 s | 3 x exponential |
+| 5 | the claim loop | PG read + write, batch by batch | 30 s per batch | 3 x exponential |
+| 6 | the LLM call (per task) | HTTPS to the provider | `llmTimeout` = 120,000 ms | the task-level backoff |
+| 7 | the report | a local file + stdout | — | — |
+
+**Transaction policy.** Each batch is one transaction. The drain is **not** one transaction for the whole run: a 9,133-task run against an LLM provider takes minutes and must be interruptible.
+
+**Idempotency.** Re-running the drain is safe: the claim moves a row to PROCESSING (atomic), the completion is an idempotent UPSERT into the enrichment tables, and a re-queue only touches FAILED rows that are not dead-lettered.
+
+### 12.3 The re-budget sequence (the runtime recovery)
+
+| # | Step | Component | Notes |
+|---|------|-----------|-------|
+| 1 | the prompt is built with the corrected budget | `CodeEnrichmentPromptBuilder.build` | §5.3 |
+| 2 | the LLM call | `callLLMWithTimeout` | |
+| 3 | a 400 context overflow | caught | `isContextOverflow(err)` matches the provider's message |
+| 4 | the re-budget with half the budget and **one** retry | `callWithOverflowRecovery` | §5.4 |
+| 5 | a second overflow | thrown as a terminal error | `context_overflow_after_rebudget: …` |
+| 6 | the task lifecycle classifies it | `handleTaskError` | terminal ⇒ dead-letter (§7.3) |
+
+### 12.4 Timeout / retry / circuit-breaker configuration
+
+| Concern | Value | Rationale |
+|---------|-------|-----------|
+| The LLM call timeout | `llmTimeout` = **120,000 ms** (the existing default) | `TaskWorkerConfig.ts:54` |
+| The enrichment API timeout | 30 s per provider call | `task-dispatch.ts` / the existing enrichment client |
+| The task-level retry | `maxRetries` = 3 (the existing default) + the backoff | `TaskWorkerConfig.ts:49` |
+| The backoff curve | 5 s → 15 min, exponential + ±20 % jitter | §7.2 |
+| The provider circuit breaker | **not added** | the backoff already bounds the load; a breaker would hide the failures that the drain must observe |
+| The drain batch timeout | 60 s per batch | |
+
+### 12.5 Fallback strategies
+
+| Failure | Fallback | Observable signal |
+|---------|----------|-------------------|
+| The provider is down | the task is deferred with a backoff | the backlog grows; `queue.oldestPendingAgeSec` rises; the metric endpoint shows it |
+| The provider rejects a prompt | the re-budget (§5.4), then a terminal error | the warn log + the dead-letter |
+| The DB is unreachable | the drain aborts the batch and exits 1 | the CLI reports the DB error |
+| The metric query fails | the endpoint returns `500` | — |
+
+---
+
+## 13. Security Design
+
+### 13.1 Authentication & authorization
+
+| Surface | Control | Evidence |
+|---------|---------|----------|
+| `GET /api/v1/enrichment/backlog-metrics` | `jwtAuth` + `rateLimiter` + `requireEnrichmentAdmin` (the `ADMIN` / `CONFIG_EDIT` permission) | the identical chain as `/enrichment/failures` (`enrichment-status-routes.ts:66-71`); the required permissions at `enrichment-auth-guard.ts:26-28` |
+| The project scope | the `X-Project-Id` header — **required**, no implicit "all projects" for a mutation | `enrichment-auth-guard.ts:14-18` |
+| The drain / requeue CLIs | OS + DB credential; no HTTP listener | — |
+| The `mem_search` flag | no new privilege — the flag is **not** a permission gate, it is a **scope** gate | §9.3 |
+
+**The flag is not an authorization bypass.** It narrows the result set to one session; it cannot widen the caller's project scope (the scope filter is applied separately, `dispatchers/search.ts:26` + `applyScopeFilter`).
+
+### 13.2 Data protection
+
+| Aspect | Control |
+|--------|---------|
+| Data at rest | unchanged — the drain writes no new content, only task states |
+| Data in transit | unchanged — the existing provider connection |
+| The failure text | the `error` column already contains the provider's raw message (including the prompt-size numbers). 468 **classifies** it but does **not** copy it anywhere new |
+| The audit trail | the re-queue and the drain write an audit entry with the actor, the username and the project scope (`enrichment-status-routes.ts:156-164`) — the same channel as the existing retry audit |
+
+### 13.3 Input validation & sanitization
+
+| Input | Validation | Where |
+|-------|-----------|-------|
+| `include_worker_findings` | a boolean; anything else ⇒ the schema rejects it | `SearchFilterArgsSchema` (`search-filters.ts:53-64`) |
+| `source_prefix` | the shape regex (§9.3) **when** the flag is on; the existing `escapeLike` always | `search-filters.ts:95`, `search-filter-sql.ts:98` |
+| The CLI flags | an allow-list; an unknown flag ⇒ exit code 2 | `backend/scripts/kb-backlog/*.mjs` |
+| `--limit` / `--batch-size` | a positive integer, clamped to the documented maxima (500 / 5,000) | ditto |
+| `--project` | required for every mutation; it must be a known project id (the DB scope check applies) | §6.5 |
+| The payload hash | computed from the **parsed** payload, never from a raw string | §7.1.2 |
+
+**SQL-injection posture.** Every query uses bound parameters. The only literal SQL introduced by 468 is in the DDL (constant text) and in the classifier (pure TypeScript). The `source_prefix` reaches the SQL as a **bound parameter** after `escapeLike`.
+
+### 13.4 Audit logging
+
+| Event | Log | Level | Fields |
+|-------|-----|-------|--------|
+| The drain starts / ends | pino | info | `dryRun`, `limit`, `claimed`, `completed`, `failed`, `deadLettered`, `durationMs` |
+| A task is dead-lettered | pino | warn | `taskId`, `entry_id`, `errorClass`, `error` |
+| A task is deferred | pino | debug | `taskId`, `errorClass`, `nextAttemptAt`, `backoffMs` |
+| The re-queue runs | pino | info | `requeued`, `skippedDeadLettered`, `skippedTerminalClass`, `actor`, `projectScope` |
+| A context overflow is recovered | pino | warn | `strategy`, `inputBudget`, `halfBudget` |
+| A context overflow is terminal | pino | warn | `strategy`, `error` |
+| `include_worker_findings` is rejected | pino | info | `reason` (the missing/invalid prefix) |
+
+### 13.5 Threat considerations
+
+| Threat | Mitigation |
+|--------|-----------|
+| A cross-session data leak via `include_worker_findings` | the mandatory, shape-validated session prefix + the ANDed `source LIKE` clause + the leak test (IM-3) |
+| A mass re-queue that floods the provider | the bounded re-queue (500/call), the backoff, the project scope, the admin gate |
+| A malicious payload inflating the content hash | the hash is over the **parsed** payload; the payload is bounded by the task-creation path |
+| A destroyed audit trail | no deletion (§6); the mutation audit entry is written for every re-queue and drain |
+| A denial of service through the metric endpoint | the rate limiter + the admin gate + the read-only nature |
+
+---
+
+## 14. Performance & Scalability
+
+### 14.1 Caching
+
+| What | Where | TTL | Rationale |
+|------|-------|-----|-----------|
+| The metric snapshot | **not cached** | — | the point-in-time rule (§8.6) requires a coherent snapshot; a cache would mix two moments |
+| The error classification | **not cached** | — | the classifier is a pure function over a short string; caching would cost more than it saves |
+| The backoff schedule | **stored on the row** | n/a | it must survive a restart (§7.2) |
+| The context window | the existing 5-minute TTL cache (`context-window.ts:18-19`) | 5 min | unchanged — the discovery is a network call to the provider |
+
+**No new cache dependency is introduced.**
+
+### 14.2 The cost of the changes
+
+| Operation | Before | After | Assessment |
+|-----------|--------|-------|------------|
+| `create` | 1 SELECT + 1 INSERT | 1 SELECT + 1 INSERT (+ a hash computation) | the hash is O(payload) — the payload is < 1 KB ⇒ negligible |
+| `claimBatch` | a `status = PENDING` scan | + `next_attempt_at` | the new partial index `idx_pending_tasks_next_attempt` keeps the candidate set small; the claim is bounded by `LIMIT ?` |
+| `markFailed` | 1 UPDATE | 1 UPDATE (+ `error_class`, `next_attempt_at`) | negligible |
+| The metric snapshot | — | ~6 aggregate queries over `pending_tasks` (the largest table) | the tables are small (15 k FAILED + 9 k PENDING); the indexes on `(error_class, status)` and `(status, task_type)` cover the grouping |
+| The backfill | — | 15,372 classification + hash computations | bounded to 500 rows per call; a one-off cost of a few seconds |
+| The search with the flag | the same query + a prefix filter | + the `idx_ke_source_prefix` index | **before** the index the prefix query is a **Seq Scan** (measured); **after**, it is an index scan (§9.7) |
+
+### 14.3 Query optimization notes
+
+| Note | Detail |
+|------|--------|
+| The dedupe lookup | `(entry_id, task_type, content_hash)` with `status IN (PENDING, PROCESSING)` — the partial unique index covers exactly this predicate, so the lookup is an index probe |
+| The claim | `status = 'PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= now())` — the partial index is on `(next_attempt_at) WHERE status = 'PENDING'` |
+| The metric grouping | `GROUP BY status, task_type` — an index on `(status, task_type)` would help; the existing table has only the PK, so 468 adds `idx_pending_tasks_error_class (error_class, status)` and may add `(status, task_type)` — **decision**: add `idx_pending_tasks_status_type ON pending_tasks(status, task_type)` (measured table size makes it cheap and it serves every dashboard query) |
+| The session-prefix search | `source LIKE 'prefix%'` — requires `text_pattern_ops` under the `en_US.utf8` collation (§9.7) |
+
+### 14.4 The drain throughput model
+
+| Parameter | Value | Source |
+|-----------|-------|--------|
+| The worker concurrency | 3 | `TaskWorkerConfig.ts:35` |
+| The poll interval | 2,000 ms | `TaskWorkerConfig.ts:46` |
+| The LLM call | ~2-10 s per task (provider dependent — **chưa xác minh**) | — |
+| The theoretical drain rate | ~0.3-1.5 tasks/s | 3 concurrent / (2-10 s) |
+| The 9,133-row drain | **~1.7 h to ~8.4 h** | the arithmetic above |
+| The drain runner's own concurrency | 2 (the default) | §8.3 |
+
+> The drain rate is dominated by the provider latency, **not** by the database. 468 therefore does **not** raise the concurrency beyond the default: a higher concurrency would increase the 400/5xx rate against a provider that is already returning 14,886 context-overflow errors. The **correct** lever is the §5 fix, not the parallelism.
+
+### 14.5 Horizontal scaling
+
+The queue is a shared PostgreSQL table; the worker is a singleton inside one backend process (`TaskWorker`). Scaling out means running **more backend replicas**, each with its own worker — the atomic claim (`PendingTaskRepositoryWrites.ts:57-72`) makes that safe today, but the **ordering** of the claim (`ORDER BY priority DESC, created_at ASC`) means two replicas can interleave. 468 does not change the claim semantics; a multi-replica deployment is out of scope for wave 0'.
+
+---
+
+## 15. Monitoring & Observability
+
+### 15.1 Logging standards
+
+| Aspect | Convention | Evidence |
+|--------|-----------|----------|
+| Format | structured JSON via pino | `backend/package.json:80` |
+| Levels | `info` for the lifecycle, `warn` for a dead-letter / a recovered overflow, `debug` for a deferral | — |
+| Health noise | the request logger skips `/health` | `backend/src/server/middleware/request-logger.ts:20` |
+
+**The log field contract for the backlog subsystem.**
+
+| Field | Type | Always present |
+|-------|------|----------------|
+| `component` | `'kb-backlog'` | yes |
+| `operation` | `'drain' | 'requeue' | 'metrics' | 'enrich'` | yes |
+| `task_type` | the task type | when relevant |
+| `taskId` / `entry_id` | number | when relevant |
+| `errorClass` | the class from §4 | on every failure |
+| `backoffMs` / `nextAttemptAt` | number / ISO string | on a deferral |
+| `durationMs` | number | on every operation |
+
+### 15.2 The metrics
+
+The repo has no metrics registry (no prom-client dependency). 468 exposes the counters through the **metric endpoint** (§11.3) and the **metric CLI** (§11.4) — the same approach as 467.
+
+| Metric | Definition |
+|--------|-----------|
+| `kb_task_backlog_pending{type}` | the PENDING count per task type |
+| `kb_task_backlog_failed{class, type}` | the FAILED count per error class and per type |
+| `kb_task_backoff_total{class}` | the number of deferrals per error class |
+| `kb_task_backoff_pending` | the number of tasks currently in a backoff window |
+| `kb_task_dead_lettered_total{class, type}` | the dead-letter counter |
+| `kb_task_duplicate_live_total` | the number of duplicate live `(entry_id, task_type, content_hash)` groups |
+| `kb_enrichment_route_total{route}` | `single_shot` vs `map_reduce` vs `rebudgeted` — the proof that the §5 fix changed the routing |
+| `kb_enrichment_context_overflow_total` | the context-overflow counter (must reach 0) |
+| `kb_corpus_entries_total{type}` | the corpus size per type |
+| `kb_corpus_worker_findings_total{root}` | the worker-findings count per source root |
+| `kb_corpus_searchable_pct` | the % of the corpus visible to a normal search |
+
+### 15.3 Health checks
+
+| Endpoint | Purpose | Success | Degraded | Failure |
+|----------|---------|---------|----------|---------|
+| `GET /health` | the global backend health | `200` `status: healthy` | `503` `status: starting` | — |
+| `GET /api/v1/enrichment/status` | the existing enrichment progress | `200` | — | `503` when the TaskWorker is down |
+| `GET /api/v1/enrichment/backlog-metrics` | **the new** backlog + corpus snapshot | `200` | — | `500` on a DB failure |
+
+The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **not modified** by 468.
+
+### 15.4 Alerting thresholds
+
+| Alert | Condition | Severity | Rationale |
+|-------|-----------|----------|-----------|
+| The context overflow returns | `kb_enrichment_context_overflow_total` increases | **P1** | the §5 fix regressed — 14,886 failures in 1 day proved the impact |
+| A non-terminal failure remains | `kb_task_backlog_failed` with `dead_lettered_at IS NULL` > 0 for > 1 h | **P2** | the drain / the dead-letter pass did not complete |
+| The backlog does not shrink | `kb_task_backlog_pending` unchanged for 30 min while the drain is enabled | **P2** | the arrival rate >= the drain rate (§8.4) |
+| The backoff queue grows | `kb_task_backoff_pending` > 1,000 | **P2** | the provider is degraded |
+| The duplicates return | `kb_task_duplicate_live_total` > 0 | **P3** | the dedupe index was bypassed (a write path that does not set `content_hash`) |
+| The corpus collapses | `kb_corpus_entries_total` drops by > 5 % in 1 h | **P1** | something deleted knowledge rows |
+
+**No new alerting platform is introduced** — the thresholds are evaluated against the metric endpoint until a metrics stack exists (out of scope).
+
+---
+
+## 16. Deployment
+
+### 16.1 Environment configuration
+
+| Variable | Purpose | Default | Where |
+|----------|---------|---------|-------|
+| `CODE_INTEL_PORT` | the backend HTTP port | 48721 | `backend/src/config/paths.ts:93-99` |
+| `DATABASE_URL` / `DATABASE_URL_FILE` | the PostgreSQL connection | prod: the Docker secret `/run/secrets/database_url` | `backend/docker-compose.yml:26,37-38` |
+| `TASK_WORKER_ENABLED` | the background worker | enabled in the test stack | `backend/docker-compose.test.yml:35` |
+| `TASK_WORKER_MAX_RETRIES` | the retry cap | 2 in the test stack / 3 by default | `docker-compose.test.yml:37`, `TaskWorkerConfig.ts:49` |
+| `TASK_WORKER_BACKOFF_BASE_MS` | the backoff base | 100 in the test stack; **the new default is 5,000** | `docker-compose.test.yml:38`, §7.2 |
+| `LLM_ENRICH_PROMPT_TOKEN_CAP` | the **fallback** prompt cap | 24,000 | `token-budget.ts:27-30` |
+| `LLM_CONTEXT_WINDOW` | the provider window override | 24,000 in the compose file | `backend/docker-compose.yml:23` |
+| `KB_BACKLOG_ALLOW_WRITE` | the guard for the drain / the re-queue | unset (writes refused) | §8.3 |
+
+**No new configuration file is introduced.**
+
+### 16.2 Runtime Profile (for UG evidence)
+
+| Aspect | Value | Evidence |
+|--------|-------|----------|
+| Deliverable type | **API / MCP backend + CLI** (no new UI screen) | §9 does not add a screen; the flag is an MCP tool argument |
+| Start command (dev) | `npm run dev` from `backend/` (tsx watch on `src/index.ts`) | `backend/package.json:11` |
+| Start command (container) | `docker compose up -d` from `backend/` — service `sdlc-agent-4-enterprise` | `backend/docker-compose.yml:9-11` |
+| Port | **48721** (host ↔ container); overridable with `CODE_INTEL_PORT` / `PUBLISH_HOST` | `docker-compose.yml:20`, `paths.ts:93-99` |
+| Health endpoint | `GET /health` → `{ status, version, uptime, tools_loaded, modules }` | `backend/src/server/routes/health.ts:15-30` |
+| Feature endpoint | `GET /api/v1/enrichment/backlog-metrics` (admin-gated) | §11.3 |
+| Existing feature endpoint | `GET /api/v1/enrichment/status` | `enrichment-status-routes.ts:37` |
+| Feature CLI | `npm run kb:backlog:metrics` · `npm run kb:backlog:drain` · `npm run kb:backlog:requeue` | §8.3, §11.4 |
+| Config file | `backend/.env` (local) / `backend/.env.production.example` (template) / Docker secrets (prod) | `docker-compose.yml:37-38` |
+| Test stack | `npm run db:test:up` → `sa4e-backend-test` on host **48722**, DB `sa4e_db_test` on host **5433** | `docker-compose.test.yml:22-42`, `backend/package.json:32-33` |
+| **How to detect an already-running instance** | 1) `GET /health` on :48721 (or :48722 for the test stack) — a `200` means one is already up; 2) `docker compose ps`; 3) `Get-NetTCPConnection -LocalPort 48721` | `health.ts:15` |
+| **Freshness check** | `GET /api/v1/enrichment/backlog-metrics` must return **200** — the endpoint exists only after the 468 code is deployed; then the payload must contain `thresholds` and `queue.failedByErrorClass` | §11.3 |
+| Build / commit info | `GET /health` returns `version` | `health.ts:23` |
+
+**UG evidence capture for 468 (API / CLI deliverable).**
+
+| # | Evidence | Command |
+|---|----------|---------|
+| E-1 | The health response of the running build | `curl -s http://127.0.0.1:48721/health` |
+| E-2 | The backlog metric snapshot | `curl -s -H "Authorization: Bearer <jwt>" -H "X-Project-Id: <pid>" http://127.0.0.1:48721/api/v1/enrichment/backlog-metrics` |
+| E-3 | The error-class histogram (before / after the drain) | the same endpoint, before and after the drain run |
+| E-4 | The CLI report | `npm run kb:backlog:metrics` (stdout) |
+| E-5 | The drain report | `npm run kb:backlog:drain -- --dry-run` (stdout) |
+| E-6 | The `include_worker_findings` behaviour | the `mem_search` transcript: without the flag, with the flag + a valid prefix, and with the flag + **no** prefix (must be rejected) |
+| E-7 | The failures endpoint (the dead-letters are visible) | `curl -s -H "Authorization: Bearer <jwt>" http://127.0.0.1:48721/api/v1/enrichment/failures?limit=10` |
+
+> **No screenshot is required for 468** — the deliverable is an API/CLI. The UG agent must capture the **real request/response transcripts** above. If the endpoint is absent, the build is stale: restart the same instance and record the reason.
+
+### 16.3 Screen Inventory
+
+| Screen / surface | Route / command | Deliverable type | Present after 468? |
+|------------------|-----------------|------------------|-------------------|
+| Backend health | `GET /health` | API | unchanged |
+| Enrichment status | `GET /api/v1/enrichment/status` | API | unchanged |
+| Enrichment failures | `GET /api/v1/enrichment/failures` | API | unchanged (the payload gains `errorClass` / `deadLettered`) |
+| **Backlog metrics** | `GET /api/v1/enrichment/backlog-metrics` | API | **new** |
+| Backlog metrics CLI | `npm run kb:backlog:metrics` | CLI | **new** |
+| Backlog drain CLI | `npm run kb:backlog:drain` | CLI | **new** |
+| Backlog re-queue CLI | `npm run kb:backlog:requeue` | CLI | **new** |
+| `mem_search` (the `include_worker_findings` argument) | the MCP tool `mem_search` | MCP | **the argument is new**; the tool itself is unchanged |
+| Admin UI | n/a | UI | **unchanged — no screen is added by 468** |
+
+### 16.4 Feature verification points
+
+| # | Verification point | Expected observation |
+|---|--------------------|----------------------|
+| FV-1 | `SELECT COUNT(*) FROM pending_tasks WHERE error_class IS NULL AND status = 'FAILED'` | 0 after the backfill |
+| FV-2 | `SELECT error_class, COUNT(*) FROM pending_tasks WHERE status='FAILED' GROUP BY 1 ORDER BY 2 DESC` | 6 classes with the §4.2 counts; `context_overflow` = 14,886 before the fix |
+| FV-3 | `SELECT COUNT(*) FROM pending_tasks WHERE dead_lettered_at IS NOT NULL` | > 0 after the dead-letter pass (the terminal rows are retained, **not** deleted) |
+| FV-4 | `SELECT COUNT(*) FROM pending_tasks WHERE status='FAILED' AND dead_lettered_at IS NULL` | **0** after the re-queue + the drain |
+| FV-5 | `SELECT COUNT(*) FROM pending_tasks WHERE content_hash IS NULL AND status IN ('PENDING','PROCESSING')` | 0 after the backfill |
+| FV-6 | `SELECT COUNT(*) FROM (SELECT entry_id, task_type, content_hash FROM pending_tasks WHERE status IN ('PENDING','PROCESSING') GROUP BY 1,2,3 HAVING COUNT(*)>1) x` | 0 (the partial unique index enforces it) |
+| FV-7 | `SELECT COUNT(*) FROM pending_tasks WHERE status='PENDING' AND next_attempt_at > NOW()` | > 0 right after a transient failure (the backoff is active) |
+| FV-8 | `GET /api/v1/enrichment/backlog-metrics` | `200`; `thresholds.passed` flips to `true` when the backlog is drained |
+| FV-9 | `mem_search` with `include_worker_findings=true` and **no** `source_prefix` | an `Error:` response — the request is **rejected** |
+| FV-10 | `mem_search` with `include_worker_findings=true` and a session prefix | only the rows under that prefix; the count matches the DB (§9.8 IM-5) |
+| FV-11 | `mem_search` **without** the flag | exactly the pre-468 results (the backward-compatibility proof) |
+| FV-12 | `EXPLAIN (ANALYZE, BUFFERS)` on the session-prefix query | an index scan on `idx_ke_source_prefix`, **not** a `Seq Scan` (§9.7) |
+
+### 16.5 The deployment order
+
+| Step | Action | Gate |
+|------|--------|------|
+| 1 | deploy the code **without** the drain (the flag stays off) | `GET /health` is 200; the metric endpoint returns 200 |
+| 2 | run the migration 009 (it runs automatically at the startup, or explicitly on the test stack) | FV-1, FV-5, FV-6 |
+| 3 | the metric snapshot before the drain | E-3 (the "before" numbers are recorded) |
+| 4 | the dead-letter pass + the re-queue (468's two task types only) | FV-3, FV-4 |
+| 5 | the drain in bounded batches, monitoring the metric snapshot between the batches | §8.5's threshold verdict |
+| 6 | enable `include_worker_findings` for a **single** caller after the IM-1 … IM-5 measurements | §9.8 |
+| 7 | the final metric snapshot | FV-8 passes |
+
+### 16.6 Rollback strategy
+
+| Layer | Rollback | Data impact |
+|-------|----------|-------------|
+| The application code | redeploy the previous backend image | none |
+| The schema | the 009 migration's columns are **additive**; dropping them is optional (`ALTER TABLE pending_tasks DROP COLUMN IF EXISTS content_hash; …`) | the data is lost, so the rollback is only recommended if the columns corrupt something — they cannot (they are additive and nullable) |
+| The unique index | `DROP INDEX IF EXISTS idx_pending_tasks_dedupe;` | re-enables the duplicate behaviour — only if it must be undone |
+| The drain | the drain only transitions the task states; a task that was dead-lettered can be revived with `resetForRetry` (which clears `dead_lettered_at`) | reversible |
+| The `include_worker_findings` flag | set it back to `false` (the default) | immediate, no redeploy |
+
+### 16.7 Feature flags
+
+| Flag | Default | Effect |
+|------|---------|--------|
+| `include_worker_findings` | **false** | the per-call opt-in (§9.2) |
+| `KB_BACKLOG_ALLOW_WRITE` | unset | guards every `--apply` of the drain / the re-queue |
+| `KB_BACKLOG_DRAIN_ENABLED` | unset | when set, the **background worker** may also process the backlog during the drain window — off by default so the drain is an explicit operator action |
+
+---
+
+## 17. E2E Test Architecture
+
+### 17.1 Framework & language
+
+| Aspect | Choice | Evidence |
+|--------|--------|----------|
+| Language | **TypeScript** (strict ESM) — all test code MUST be TypeScript | `backend/package.json:9` |
+| E2E-API runner | **vitest** (`vitest run --config vitest.e2e.config.ts`) | `backend/package.json:24` |
+| E2E-UI runner | **Playwright** (`npx playwright test`) | `backend/package.json:25` |
+| Integration runner | vitest (`vitest run tests/integration/`) | `backend/package.json:22` |
+| Unit runner | vitest (`vitest run src/`) | `backend/package.json:18` |
+| API client | `fetch` against the running server | `backend/tests/e2e/setup/global-setup.ts:47-62` |
+
+> **No UI is added by 468** (§16.3) ⇒ the E2E-UI layer is **not applicable**; the equivalent evidence is the API transcript (§16.2 E-1 … E-7).
+
+### 17.2 Test structure (existing layout, unchanged by 468)
+
+| Layer | Location | Runner |
+|-------|----------|--------|
+| Unit | `backend/src/**/*.test.ts` (colocated) and `backend/src/**/__tests__/*.test.ts` | vitest |
+| Integration | `backend/tests/integration/*.it.test.ts` | vitest |
+| Contract | `backend/tests/contract/` | vitest |
+| E2E-API | `backend/tests/e2e/*.e2e.test.ts` | vitest |
+| E2E-UI | `backend/tests/e2e/*.ui.test.ts` | Playwright |
+| Test data | `backend/tests/testdata/` | — |
+
+**New files for 468:**
+
+| File | Layer |
+|------|-------|
+| `backend/src/modules/memory/task-queue/__tests__/error-classifier.test.ts` | unit |
+| `backend/src/modules/memory/task-queue/__tests__/content-hash.test.ts` | unit |
+| `backend/src/modules/memory/task-queue/__tests__/backoff.test.ts` | unit |
+| `backend/src/modules/memory/task-queue/__tests__/dead-letter.test.ts` | unit |
+| `backend/src/modules/memory/task-queue/__tests__/backlog-drain.test.ts` | unit |
+| `backend/src/modules/memory/__tests__/include-worker-findings.test.ts` | unit |
+| `backend/src/engine/enrichment/__tests__/token-estimator.test.ts` | unit |
+| `backend/src/engine/enrichment/__tests__/budget-guard.test.ts` | unit |
+| `backend/src/modules/memory/task-queue/__tests__/pending-task-backlog.it.test.ts` | integration (SQLite + PG) |
+| `backend/tests/integration/backlog-drain.pg.it.test.ts` | integration (PostgreSQL) |
+| `backend/tests/e2e/enrichment-backlog.e2e.test.ts` | E2E-API |
+
+### 17.3 Reusable components
+
+| Component | Location | What it gives 468 |
+|-----------|----------|------------------|
+| E2E global setup | `backend/tests/e2e/setup/global-setup.ts:35-78` | an isolated temp data dir, a free port, `npx tsx src/index.ts` with `CODE_INTEL_DATA_DIR` / `CODE_INTEL_WORKSPACE` / `CODE_INTEL_PORT` / `ADMIN_INITIAL_PASSWORD`, and a `/health` wait |
+| E2E config / env | `backend/tests/e2e/setup/e2e-config.ts`, `env-setup.ts` | the base URL, the port file, the admin credentials |
+| Admin API fixtures | `backend/tests/e2e/admin-api/fixtures.ts` | the login / JWT helpers |
+| MCP API helpers | `backend/tests/e2e/mcp-api.helpers.ts` | the JSON-RPC request helpers — the path for the `mem_search` tests |
+| Integration helpers | `backend/tests/integration/helpers.ts` | the shared integration bootstrap |
+| PG integration pattern | `backend/tests/integration/pg-memory.test.ts` | Testcontainers PostgreSQL + an inline schema DDL — the pattern for the queue tests that need real PG (the partial unique index, the `next_attempt_at` predicate) |
+
+> **Constraint.** The E2E global setup boots the backend with an isolated temp dir and **no** `DATABASE_URL` ⇒ the E2E suite runs on **SQLite**. Therefore:
+> - the **queue** behaviour (the dedupe index, the backoff gate, the dead-letter) is proven in the **integration** layer against both engines;
+> - the **E2E-API** layer proves the endpoints exist, are authenticated, are admin-gated, and that the `mem_search` flag behaves (accept / reject / scope).
+
+### 17.4 E2E-API test design
+
+**File:** `backend/tests/e2e/enrichment-backlog.e2e.test.ts`
+
+| # | Test case | Assertion | AC |
+|---|-----------|-----------|-----|
+| E-1 | `GET /api/v1/enrichment/backlog-metrics` without a JWT | `401` | §11.3 |
+| E-2 | the same with a JWT but **without** `X-Project-Id` | `403` (the fail-closed scope contract) | §11.3 |
+| E-3 | the same with a JWT but **without** the admin permission | `403` | §11.3 |
+| E-4 | the same with an admin JWT + `X-Project-Id` | `200`; the body has `data.queue.byStatus`, `data.corpus.workerFindings.total`, `data.thresholds.passed` | AC-B.12 |
+| E-5 | the thresholds block | `thresholds.pendingMax === 100` and `thresholds.failedNonTerminalMax === 0` | AC-B.9 |
+| E-6 | the `mem_search` tool call **without** `include_worker_findings` | the result set is identical to the pre-468 behaviour (the backward-compatibility proof) | AC-B.10 |
+| E-7 | `mem_search` with `include_worker_findings: true` and **no** `source_prefix` | an `Error:` response naming the requirement | AC-B.10 |
+| E-8 | `mem_search` with `include_worker_findings: true` and a **malformed** prefix (`worker-findings/not-a-uuid/`) | an `Error:` response | AC-B.10, AC-B.11 |
+| E-9 | `mem_search` with `include_worker_findings: true` and a valid session prefix | `200`; **every** returned row's source starts with the prefix; the `WORKER_TASK` type never appears | AC-B.10, AC-B.11 |
+| E-10 | `GET /api/v1/enrichment/failures` | each item carries `errorClass`; a dead-lettered item carries `deadLettered: true` | AC-B.1, AC-B.6 |
+
+**Auth setup.** Use the existing admin fixture from `backend/tests/e2e/admin-api/fixtures.ts` (the login with `ADMIN_INITIAL_PASSWORD` from `global-setup.ts:56`, then reuse the JWT). **No new auth helper is needed.**
+
+**Data cleanup.** The E2E suite runs against an isolated temp data dir deleted in `teardown` (`global-setup.ts:80-99`) ⇒ no explicit cleanup. The **integration** layer disposes the Testcontainers container per suite.
+
+### 17.5 Integration test design
+
+**File:** `backend/tests/integration/backlog-drain.pg.it.test.ts` (pattern: `backend/tests/integration/pg-memory.test.ts`)
+
+| # | Test case | Assertion | AC |
+|---|-----------|-----------|-----|
+| I-1 | apply the 009 migration twice | no error; the second run is a no-op | AC-B.4 |
+| I-2 | create two tasks with the **same** `(entry_id, task_type, payload)` | the second `create` returns the **first id** (no duplicate row) | AC-B.4 |
+| I-3 | create two tasks with the same `(entry_id, task_type)` but a **different** payload | two distinct rows (the content hash distinguishes them) | AC-B.4 |
+| I-4 | insert a duplicate **directly** (bypassing `create`) | the partial unique index **rejects** it | AC-B.4 |
+| I-5 | a PENDING row with `next_attempt_at` in the future | `claimBatch` does **not** claim it | AC-B.5 |
+| I-6 | a PENDING row with `next_attempt_at` in the past | `claimBatch` claims it | AC-B.5 |
+| I-7 | a transient failure | `status = FAILED`, `error_class` set, `dead_lettered_at IS NULL`, `next_attempt_at` in the future | AC-B.1, AC-B.5 |
+| I-8 | a terminal failure | `status = FAILED`, `dead_lettered_at` set, `next_attempt_at IS NULL` | AC-B.6 |
+| I-9 | `retryAllFailed` on a dead-lettered row | the row is **not** re-queued | AC-B.6 |
+| I-10 | `resetForRetry` on a dead-lettered row | `dead_lettered_at` is cleared | AC-B.6 |
+| I-11 | the drain runner with a `VECTOR_EMBEDDING` row in the queue | the row is **never** claimed (the 467 boundary) | C-7 |
+| I-12 | the drain runner with both of 468's types | both are drained; the report counters add up | AC-B.7 |
+
+**File:** `backend/src/modules/memory/task-queue/__tests__/pending-task-backlog.it.test.ts` — the same cases on **SQLite**, proving the cross-engine parity (C-8).
+
+### 17.6 Unit test design
+
+| File | Key cases |
+|------|-----------|
+| `error-classifier.test.ts` | every row of the §4.2 table maps to its class; the order is respected (`context_overflow` before `unknown`); a `null` error ⇒ `unknown`; the terminal verdicts match the §4.2 verdicts |
+| `content-hash.test.ts` | the hash is stable under key re-ordering (nested included); the array order is significant; `undefined` values are dropped; the hash equals sha256 of the canonical string |
+| `backoff.test.ts` | the curve: 5 s → 10 s → 20 s … capped at 15 min; the jitter stays within ±20 %; the minimum is 1 s |
+| `dead-letter.test.ts` | the status stays `FAILED`; `dead_lettered_at` is set; `error_class` is set; `next_attempt_at` is cleared |
+| `backlog-drain.test.ts` | the dry-run claims nothing; the report counters add up; the task-type filter excludes `VECTOR_EMBEDDING`; a terminal failure calls `markDeadLettered` exactly once |
+| `include-worker-findings.test.ts` | the flag defaults to false; the prefix is required; the regex accepts the three roots and a UUID; the prefix must end with `/`; the SQL keeps `WORKER_TASK` excluded |
+| `token-estimator.test.ts` | the estimate is >= the real token count on the dense-Pega fixtures; the margin is applied once; the exact tokenizer wins when present |
+| `budget-guard.test.ts` | `withinBudget` is false for the 2026-12-16 failing prompt; the map-reduce route is selected; the measured overhead replaces the hard-coded 2,000 |
+
+### 17.7 The regression test for the overflow (the most important test)
+
+| # | Test | Assertion |
+|---|------|-----------|
+| R-1 | Feed the **exact** prompt text of a measured failing symbol into `estimateTokens` | the old estimator says **<= 29,968** (the bug) and the new one says **> the input budget** |
+| R-2 | Run `BudgetGuard.check` with the failing digest | `withinBudget === false` ⇒ the map-reduce route |
+| R-3 | Simulate a 400 context overflow from the provider | the handler re-budgets **once** with half the budget and retries |
+| R-4 | Simulate a second 400 | the handler throws `context_overflow_after_rebudget: …` — a **terminal** error |
+| R-5 | Feed that terminal error to the classifier | `cls = 'context_overflow'`, `verdict = 'terminal'` ⇒ the task is dead-lettered and the row is **kept** |
+
+The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega symbol body of ~120 k characters). It is stored in `backend/tests/testdata/` (a new directory entry, owned by 468).
+
+---
+
+## 18. Risks, Constraints and Open Questions
+
+### 18.1 Risk register
+
+| # | Risk | Severity | Likelihood | Mitigation | Owner |
+|---|------|----------|------------|------------|-------|
+| R-1 | The overflow fix does not eliminate the class (the char/3 heuristic is still not enough for some payloads) | **Critical** | Medium | defence in depth: the conservative ratio + the margin + the corrected routing + the runtime re-budget; the drain reports the residual count and the threshold requires it to be **0** | 468 |
+| R-2 | The drain re-creates the failures faster than it drains them (the idle-scan re-creates CODE_ENRICHMENT tasks) | **High** | High | the convergence check (§8.4); the drain stops and reports when the backlog does not decrease; the root cause (§5) must land **before** the re-queue | 468 |
+| R-3 | A bulk re-queue floods the provider and triggers the rate limit | High | Medium | the bounded re-queue (500/call), the backoff, the project scope, the admin gate; the drain is sequential-bounded (concurrency 2) | 468 |
+| R-4 | The partial unique index rejects a legitimate insert | Medium | Low | the insert path catches the violation and re-reads the existing id (§7.1.4); the index only covers PENDING/PROCESSING, so a completed task never blocks a new one | 468 |
+| R-5 | The backfill violates the unique index while it is being built | Medium | Medium | the order is **dedupe first, then hash** (§11.4 BL-2); the index is created with `content_hash IS NOT NULL` so the un-backfilled rows are excluded | 468 |
+| R-6 | The `include_worker_findings` flag leaks across sessions | **Critical** | Low | the mandatory, shape-validated prefix; the ANDed `source LIKE` clause; the leak test (IM-3); the flag is off by default | 468 |
+| R-7 | The prefix search stays a Seq Scan (the `en_US.utf8` collation) | Medium | **Measured** | `idx_ke_source_prefix` with `text_pattern_ops` (§9.7) + the EXPLAIN acceptance (FV-12) | 468 |
+| R-8 | 467 and 468 conflict on the shared hotspots (H-1 … H-4) | High | Medium | the ownership matrix (§10.7) + the ordering (§10.7.5); the SM resolves the `package.json` and the `pg-schema-ensure.ts` hotspots | SM |
+| R-9 | The drain and the background worker claim the same row | Medium | Low | the claim is atomic (`claimBatch`, `PendingTaskRepositoryWrites.ts:57-72`); the two runners use disjoint task types | 468 |
+| R-10 | The `error_class` backfill mis-classifies a legacy row | Low | Low | the classifier is a pure, ordered function; the materialised value is always recomputable from `error`; the metric endpoint classifies on read as well | 468 |
+
+### 18.2 Constraints carried from the ticket / the plan
+
+| # | Constraint | Where it is honoured |
+|---|-----------|----------------------|
+| C-1 | no writes to prod `sa4e_db` by the SA agent | §1.5 C-1 — the SA only ran SELECTs |
+| C-2 | the git / worktree / docker guardrails | respected |
+| C-3 | proven on `sa4e-test` first | §16.5 steps 1-3 |
+| C-4 | no version bump, no push/tag/merge/publish | respected |
+| C-5 | files <= 200 lines, functions <= 20 lines | every new module in §10.1 is split accordingly |
+| C-6 | do not touch `extension/src/pi-workflow/**` or the McpClientManager test | respected |
+| C-7 | 467 owns the 244 `VECTOR_EMBEDDING` tasks | §8.1, §17.5 I-11 |
+| C-8 | the DDL must work on both PostgreSQL and SQLite | §7.1.3, §17.5 |
+
+### 18.3 Open questions for the SM / the BA
+
+| # | Question | Why it matters | Proposed default |
+|---|----------|----------------|------------------|
+| Q-1 | Is `PENDING <= 100 AND 0 non-terminal FAILED` the right target threshold? | it is the acceptance criterion for AC-B.9 | **accept** as proposed (§8.5); it is derived from the worker capacity, not chosen arbitrarily |
+| Q-2 | Should the 292 `symbol_not_found` rows be **deleted** (they are true orphans) instead of dead-lettered? | the pre-existing `reconcileOrphans` would delete them | **no** — dead-letter them; the deletion stays an explicit, admin-gated operator action (§6.3) |
+| Q-3 | Should `include_worker_findings` also be exposed on the HTTP search endpoint (if one exists)? | the flag is currently an MCP-tool argument | **the MCP tool only** in wave 0' — the HTTP surface is not part of this ticket |
+| Q-4 | Should the dead-letter rows be included in the `/enrichment/failures` payload? | the endpoint currently lists every FAILED row | **yes** — with a `deadLettered` flag, so the operator can filter; the default list stays unchanged |
+| Q-5 | Is `CONSERVATIVE_CHARS_PER_TOKEN = 3.0` too conservative (it truncates more than necessary)? | a smaller ratio means a smaller prompt ⇒ a possibly poorer enrichment | **3.0 with the 15 % margin**, then tuned with the F-2 measurement (§5.5) — the ratio is a config value, not a constant |
+| Q-6 | Should the drain also run automatically (a background mode)? | the `KB_BACKLOG_DRAIN_ENABLED` flag is designed for it | **off by default** — the drain is an explicit operator action in wave 0' |
+
+---
+
+## 19. AC Traceability (SA4E-468)
+
+> The authoritative AC wording is the Jira issue SA4E-468 (fetched 2026-12-16). The table below maps each acceptance criterion to the section of this TDD that satisfies it and to the evidence that proves it. Where the AC wording could not be re-verified during this session, the row is marked **"chưa xác minh"** and listed again in §20.
+
+| AC | Requirement (paraphrase) | Design section | Evidence / verification | Status |
+|----|--------------------------|----------------|--------------------------|--------|
+| AC-B.1 | Classify every failed task by its error, with an actionable verdict | §4.1 – §4.5 | the §4.2 table (6 classes, 15,372 rows) + the pure classifier (§4.3) + `error_class` on the row (§4.5) + `GET /api/v1/enrichment/failures` gains `errorClass` | **Designed** |
+| AC-B.2 | Fix the root cause of the context overflow (not the symptom) | §5.1 – §5.3 | the estimator + the margin + the corrected routing (§5.3); the regression test R-1 … R-5 (§17.7) | **Designed** |
+| AC-B.3 | Do not delete the failure rows | §6 | no `DELETE` is introduced; the overflow class is re-queued (§6.5) and the irrecoverable rows are dead-lettered (§7.3) | **Designed** |
+| AC-B.4 | Dedupe on `(entry_id, task_type, content_hash)` | §7.1 | `content_hash` + the partial unique index (§7.1.3); the create path (§7.1.4); the integration tests I-2 … I-4 | **Designed** |
+| AC-B.5 | A real backoff + a backoff metric | §7.2 | `next_attempt_at` + the exponential curve with jitter + the claim gate (§7.2); `kb_task_backoff_total` / `kb_task_backoff_pending` (§15.2) | **Designed** |
+| AC-B.6 | A dead-letter mechanism that keeps the row | §7.3 | the existing `dead_lettered_at` column + `markDeadLettered` (§7.3.2) + the retry exclusion (§6.5) | **Designed** |
+| AC-B.7 | Drain the backlog | §8 | the drain runner (§8.2, §8.3) + the report (§10.2) | **Designed** |
+| AC-B.8 | Do not drain the tasks owned by SA4E-467 | §8.1, §17.5 I-11 | the explicit `task_type` filter; the integration test I-11 | **Designed** |
+| AC-B.9 | A target threshold for the backlog | §8.5, §8.6 | `PENDING <= 100 AND 0 non-terminal FAILED AND 0 context_overflow AND 0 duplicates`, evaluated on one point-in-time snapshot | **Designed** (the exact threshold is a **proposal** for the SM — Q-1) |
+| AC-B.10 | An explicit `include_worker_findings` flag, default = the old behaviour | §9.2, §9.3, §9.4, §9.5, §9.6 | the default is `false`; the validation is fail-closed; the E2E tests E-6 … E-9 | **Designed** |
+| AC-B.11 | Session isolation is not relaxed | §9.1, §9.3, §9.4, §9.8 | the mandatory session-shaped prefix; the ANDed `source LIKE` clause; the leak test IM-3; `WORKER_TASK` stays excluded | **Designed** |
+| AC-B.12 | A metric CLI + an endpoint | §11.1 – §11.5 | `GET /api/v1/enrichment/backlog-metrics` (admin-gated) + `npm run kb:backlog:metrics` + the drain / the re-queue commands | **Designed** |
+
+### 19.1 Requirement → design mapping
+
+| # | Requirement | Where |
+|---|-------------|-------|
+| The plan's §3.5.4 "drain the 9,378 pending tasks" | §8.1 (the scope is 9,133 + the 244 that belong to 467) | |
+| The plan's "fix the context overflow" | §5 (the root cause is the estimator + the routing, **not** `code-summary.ts`) | |
+| The plan's "clean the failed backlog" | §6 (re-queue + dead-letter; **no deletion**) | |
+| The plan's "expose the corpus" | §9 (the flag + the metric endpoint) | |
+| The plan's "wave 0' ordering" | §10.7.5 | |
+| The plan's guardrails (no destructive git/docker; no prod writes) | §1.5 C-1, C-2 | |
+
+---
+
+## 20. Items That Could Not Be Verified
+
+The following are **chưa xác minh** (not verified) as of 2026-12-16. They must be confirmed by DEV/QA during implementation; none of them is a fabricated assumption.
+
+| # | Item | Why it could not be verified | How to close it |
+|---|------|-------------------------------|-----------------|
+| U-1 | The exact wording of AC-B.1 … AC-B.12 | the Jira AC list was retrieved earlier in the session but the verbatim text is not retained in this document; the mappings in §19 use paraphrases | the DEV/QA agent re-reads the Jira issue and checks the §19 mapping cell by cell |
+| U-2 | The **exact** tokens-per-character ratio of the dense Pega content | only one measured failure (31,969 real tokens) was available; the ratio 3.0 is derived from it with a 15 % margin, not from a large sample | the F-2 measurement (§5.5) over 200 failing symbols; the ratio is then tuned |
+| U-3 | Whether the `content_hash` backfill produces collisions on the existing rows | the backfill was not executed (no writes allowed) | the BL-1 … BL-4 verification (§11.4) on the test stack |
+| U-4 | The **provider latency** per enrichment task | the SA did not call the provider | the drain report's `durationMs` / the task count (§14.4) |
+| U-5 | The number of `CODE_ENRICHMENT` tasks the worker re-creates per minute | the arrival rate was not sampled over a long window (the PENDING counter moved by only 2 rows in ~40 minutes) | a 1-hour observation of the metric endpoint before the drain |
+| U-6 | Whether the `text_pattern_ops` index makes the prefix query an index scan | the index was not created on prod (no writes allowed) | the EXPLAIN acceptance on the test stack (FV-12) |
+| U-7 | The exact search latency SLA for a session-prefix query | the repo does not document a search SLA | the IM-2 measurement (§9.8) establishes the baseline |
+| U-8 | Whether a **different** provider (not OpenAI) returns a 400 with a different message | the 14,886 failures are from an OpenAI-compatible endpoint; the classifier also matches `context_length_exceeded` (the Anthropic-style key) but this was not observed | the classifier is written to match both; a new message shape would land in `unknown` and is retried once — the metric surfaces it |
+| U-9 | The number of `WORKER_TASK` rows | 0 in the `WORKER_FINDING` type; the `WORKER_TASK` type was not separately counted | the metric endpoint reports the per-type counts (§11.2) |
+| U-10 | Whether another agent is concurrently editing `backend/package.json` or `pg-schema-ensure.ts` | the working tree contains unrelated modifications (§10.7.4 H-1, H-2) | the SM resolves the hotspots before the merge |
+
+---
+
+## Appendix A — Measured Baseline Snapshot (read-only, 2026-12-16)
+
+The canonical query used for every number in §2:
+
+```sql
+docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -t -A -F "|" -c "<SELECT>"
+```
+
+No DML, no DDL and no `ANALYZE` was issued against prod during this session. The backup taken by the SM is `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`.
+
+## Appendix B — Glossary
+
+| Term | Meaning in this document |
+|------|--------------------------|
+| The drain | the bounded, task-type-scoped processing of the PENDING backlog |
+| Dead-letter | a terminal task failure that is retained for inspection but excluded from the retry path |
+| The backoff | the delay before a failed task becomes claimable again (`next_attempt_at`) |
+| `content_hash` | the sha256 of the canonical payload; the third part of the dedupe key |
+| The canonical payload | the payload serialized with recursively sorted object keys |
+| A session segment | the 2nd path segment of a worker-finding `source` (the session UUID) |
+| The re-budget | the one-time retry with half the body budget after a 400 context overflow |
+| `recoverable_after_fix` | an error class that will succeed once the corresponding code fix is deployed |
+| `text_pattern_ops` | the PostgreSQL operator class that enables a prefix `LIKE` under a non-C collation |
+
+---
+
+**End of SA4E-468 TDD (v1.0, delta).**
