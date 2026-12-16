@@ -225,6 +225,10 @@
   var lastModelsKey = null;
   function requestProviderModels(providerId) {
     if (!providerId || !modalEl) { return; }
+    // SA4E-454 dot 8.3.1: apiKeyInput MUST be declared HERE — the old code read
+    // an undeclared `apiKeyInput` (strict mode → ReferenceError on every
+    // provider selection) and posted an empty-string key.
+    var apiKeyInput = modalEl.querySelector("#provider-form-api-key");
     var baseUrlInput = modalEl.querySelector("#provider-form-base-url");
     var useDefaultChk = modalEl.querySelector("#provider-form-use-default-url");
     // When "use default" is on, send no override (host resolves the default);
@@ -235,13 +239,19 @@
     // SA4E-454 dot 8.3: the TYPED key rides along so the host can fetch
     // /v1/models from gateways that 401 without it (nvidia/openrouter/...).
     // The key is only an in-memory cache key — never logged, never persisted.
+    // dot 8.3.1: send `undefined` (NOT "") when blank so the host falls back to
+    // the saved profile/flat key instead of an empty override.
     var typedKey = apiKeyInput ? apiKeyInput.value.trim() : "";
     var key = providerId + "|" + baseUrl + "|" + typedKey;
     if (key === lastModelsKey) { return; }
     lastModelsKey = key;
     var hint = modalEl.querySelector("#provider-form-model-hint");
     if (hint) { hint.textContent = "Loading models\u2026"; }
-    vscode.postMessage({ type: "getProviderModels", provider: providerId, baseUrl: baseUrl, apiKey: typedKey });
+    vscode.postMessage({
+      type: "getProviderModels", provider: providerId, baseUrl: baseUrl,
+      apiKey: typedKey || undefined,
+      profileId: isEditing ? currentProviderId : undefined,
+    });
   }
 
   /** Populate the Model datalist and auto-select when empty. */
@@ -281,7 +291,9 @@
     var providerId = providerSelect.value;
     var isLocal = isLocalProvider(providerId);
     var hasProvider = !!providerId;
-    var hasApiKey = isLocal || (apiKeyInput.value.trim().length > 0);
+    // dot 8.3.1: in Edit mode a BLANK key field is valid when a key is already
+    // saved (dataset.hasKey) — the user leaves it blank to keep the secret.
+    var hasApiKey = isLocal || apiKeyInput.value.trim().length > 0 || apiKeyInput.dataset.hasKey === "true";
     var hasModel = modelInput.value.trim().length > 0;
     var hasValidUrl = !baseUrlInput.value.trim() || isValidUrl(baseUrlInput.value.trim());
 
@@ -324,6 +336,9 @@
     if (!modalEl || testInProgress) { return; }
 
     var providerSelect = modalEl.querySelector("#provider-form-provider");
+    // SA4E-454 dot 8.3.1: declare apiKeyInput HERE too — the old code read an
+    // undeclared variable (strict mode → ReferenceError on Test Connection).
+    var apiKeyInput = modalEl.querySelector("#provider-form-api-key");
     var baseUrlInput = modalEl.querySelector("#provider-form-base-url");
     var modelInput = modalEl.querySelector("#provider-form-model");
     var testBtn = modalEl.querySelector("#provider-test-btn");
@@ -355,14 +370,17 @@
     // The profileTested listener resets testInProgress/testBtn on reply.
     // SA4E-454 dot 8.3: the TYPED key rides along (explicit ?? flat ?? profile)
     // so an unsaved profile still tests against the real provider.
+    // dot 8.3.1: Edit mode tests the REAL profile id (not a temp one); a blank
+    // key sends `undefined` so the host reads the saved key.
+    var typedKey = apiKeyInput ? apiKeyInput.value.trim() : "";
     vscode.postMessage({
       type: "testProfileConnection",
-      profileId: "modal-test-" + Date.now(),
+      profileId: (isEditing && currentProviderId) ? currentProviderId : ("modal-test-" + Date.now()),
       provider: providerId,
       baseUrl: baseUrl,
       model: model,
-      apiKey: apiKeyInput ? apiKeyInput.value.trim() : "",
-      isTemp: true,
+      apiKey: typedKey || undefined,
+      isTemp: !(isEditing && currentProviderId),
     });
   }
 
@@ -377,11 +395,13 @@
     var saveBtn = modalEl.querySelector("#provider-save-btn");
 
     var providerId = providerSelect.value;
-    var apiKey = apiKeyInput.value.trim();
+    var typedKey = apiKeyInput.value.trim();
     var baseUrl = baseUrlInput.value.trim();
     var model = modelInput.value.trim();
+    var hasSavedKey = apiKeyInput.dataset.hasKey === "true";
 
-    if (!providerId || (!isLocalProvider(providerId) && !apiKey) || !model) {
+    // dot 8.3.1: in Edit mode a blank key is valid when one is already saved.
+    if (!providerId || (!isLocalProvider(providerId) && !typedKey && !hasSavedKey) || !model) {
       validateForm();
       return;
     }
@@ -389,19 +409,24 @@
     saveBtn.disabled = true;
     saveBtn.classList.add("loading");
 
-    var formData = { providerId: providerId, apiKey: apiKey, baseUrl: baseUrl, model: model };
+    // dot 8.3.1: Edit keeps the EXISTING profile id (edit the right row); a new
+    // profile gets a slug id matching /^[a-z0-9-]+$/ (the secret-key rule) so
+    // `nvidia/nemotron-3-ultra-550b-a55b` saves instead of being rejected.
+    var profileId = (isEditing && currentProviderId) ? currentProviderId : slugifyId(providerId + "-" + model);
+    // dot 8.3.1: send the key ONLY when the user actually typed one — never ""
+    // and never the "●" dots (that would overwrite the real secret).
+    var apiKeyToSend = typedKey ? typedKey : undefined;
 
-    // Send to extension host
     vscode.postMessage({
       type: "saveProfile",
       payload: {
-        id: providerId + "-" + model,
+        id: profileId,
         label: getProviderLabel(providerId) + " - " + model,
         provider: providerId,
         baseUrl: baseUrl || undefined,
         model: model,
         useDefaultUrl: !baseUrl,
-        apiKey: apiKey,
+        apiKey: apiKeyToSend,
       },
     });
 
@@ -437,8 +462,10 @@
     }
   }
 
-  /** Get provider label. */
+  /** Get provider label — SA4E-454 dot 8.3.1: registry meta FIRST (~150 ids). */
   function getProviderLabel(providerId) {
+    var meta = PROVIDER_META[providerId];
+    if (meta && meta.label) { return meta.label; }
     var labels = {
       anthropic: "Anthropic",
       openai: "OpenAI",
@@ -448,6 +475,22 @@
       onnx: "ONNX",
     };
     return labels[providerId] || providerId;
+  }
+
+  /**
+   * SA4E-454 dot 8.3.1: a profile id MUST match /^[a-z0-9-]+$/ (the secret-key
+   * slug rule). Model ids like `nvidia/nemotron-3-ultra-550b-a55b` carry `/`,
+   * `.`, `_` — lowercase them, replace every non [a-z0-9] with `-`, collapse
+   * runs, trim leading/trailing `-`, cap at 48 chars.
+   */
+  function slugifyId(raw) {
+    var slug = String(raw || "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48)
+      .replace(/-+$/g, "");
+    return slug || "provider";
   }
 
   /** Show modal for adding a new provider. */
@@ -505,12 +548,17 @@
     providerSelect.value = formData.providerId || "";
     modelInput.value = formData.model || "";
 
-    // API key - show masked
+    // API key — SA4E-454 dot 8.3.1: NEVER put "●" dots into the value (saving
+    // would OVERWRITE the real secret with the dot string). The input stays
+    // empty; the placeholder tells the user a key is saved, and dataset.hasKey
+    // lets validateForm/handleSave treat a blank key as "keep the saved one".
     if (formData.apiKey) {
-      apiKeyInput.value = "●".repeat(20);
+      apiKeyInput.value = "";
+      apiKeyInput.placeholder = "•••••••• (Saved — leave blank to keep)";
       apiKeyInput.dataset.hasKey = "true";
     } else {
       apiKeyInput.value = "";
+      apiKeyInput.placeholder = "Enter API key...";
       apiKeyInput.dataset.hasKey = "false";
     }
 

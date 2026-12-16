@@ -195,12 +195,14 @@
   };
 
   ProviderTable.prototype.escapeHtml = function (str) {
-    return str
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, "\"")
-      .replace(/'/g, "'");
+    // SA4E-454 dot 8.3.1: REAL escaping — the old .replace(/&/g, "&") was a
+    // no-op (XSS: a label like <script> was injected raw) — + null-safe.
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   };
 
   // Expose to SettingsShared

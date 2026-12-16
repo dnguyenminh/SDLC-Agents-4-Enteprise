@@ -5,15 +5,14 @@
  * and the cached SessionHost kept the OLD provider/baseUrl/key.
  *
  * Contract (explicit:true picks only):
- *  - `profileId` → ProviderConfigService.setActiveProfile + sync the flat
- *    `llm.provider` / `llm.model` (+ per-provider baseUrl when the profile
- *    carries a custom one);
- *  - `providerId` different from the active one → update `llm.provider` AND
- *    `llm.model`;
+ *  - `profileId` → ProviderConfigService.setActiveProfile + the flat sync
+ *    (provider/model/baseUrl + the profile-key copy) via syncFlatFromProfile;
+ *  - the CHosen model ALWAYS wins over the profile's saved model (a reload
+ *    must not snap back to the old model);
  *  - invalidateProviderTurnConfigCache() ALWAYS;
- *  - when the provider/profile changed → engine.setLlmProvider + the
- *    SessionHost is EVICTED (the next turn builds a fresh host on the new
- *    provider/baseUrl/key) + the status/models are refreshed.
+ *  - engine.setLlmProvider + evictSessionHost ONLY when the provider/profile
+ *    REALLY changed (picking another model inside the active profile must not
+ *    evict the host for nothing); the active tab is guarded against ""/default.
  */
 import * as vscode from "vscode";
 import type { PiWorkflowAdapter } from "../../pi-workflow";
@@ -21,7 +20,10 @@ import { createLlmProvider } from "../../mcp/providers";
 import { ProviderConfigService } from "../../services/ProviderConfigService";
 import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
 import { evictSessionHost } from "../../pi-workflow/session-host/registry";
-import { PROVIDER_BASE_URL_KEYS } from "../../models/LlmProviderConfig";
+import { getSetting } from "../../config/settings-migration";
+import { syncFlatFromProfile } from "../../panels/settings/settings-provider-sync";
+
+const ACTIVE_KEY = "sdlcAgents.llm.activeProfileId";
 
 export interface ModelSwitchMsg {
   model: string;
@@ -38,51 +40,62 @@ export interface ModelSwitchDeps {
   refresh: () => void;
 }
 
-/** Sync the flat llm.* settings from a profile row (provider/model/baseUrl). */
-async function syncFlatFromProfile(prof: { provider: string; model: string; baseUrl?: string; useDefaultUrl: boolean }): Promise<string> {
-  const config = vscode.workspace.getConfiguration("sdlcAgents");
-  await config.update("llm.provider", prof.provider, vscode.ConfigurationTarget.Global);
-  await config.update("llm.model", prof.model === "auto" ? undefined : prof.model, vscode.ConfigurationTarget.Global);
-  if (!prof.useDefaultUrl && prof.baseUrl) {
-    const key = PROVIDER_BASE_URL_KEYS[prof.provider];
-    if (key) await config.update(key, prof.baseUrl, vscode.ConfigurationTarget.Global);
-  }
-  return prof.model || "auto";
-}
-
-/** The profileId branch: activate + sync flat settings (returns model or null). */
-async function switchToProfile(msg: ModelSwitchMsg, deps: ModelSwitchDeps): Promise<string | null> {
+/** The profileId branch: activate + flat-sync (returns the active profile row or null). */
+async function switchToProfile(msg: ModelSwitchMsg, deps: ModelSwitchDeps) {
   // setActiveProfile/getProfileById never touch the secrets — the cast is safe.
   const svc = new ProviderConfigService(deps.secrets as vscode.SecretStorage, deps.globalState);
   const res = await svc.setActiveProfile(msg.profileId as string);
   if (!res.success) return null;
   const prof = await svc.getProfileById(msg.profileId as string);
-  return prof ? await syncFlatFromProfile(prof) : null;
+  if (!prof) return null;
+  // dot 8.3.1: the CHOSEN model wins; the profile key is copied to the flat key.
+  await syncFlatFromProfile(prof, {
+    chosenModel: msg.model, secrets: deps.secrets, profileId: msg.profileId,
+  });
+  return prof;
+}
+
+/** The no-profile branch: persist the chosen model (+ provider when it changes). */
+async function writeFlatPick(msg: ModelSwitchMsg, currentProviderId: string): Promise<boolean> {
+  const config = vscode.workspace.getConfiguration("sdlcAgents");
+  // dot 8.3.1: an explicit pick ALWAYS persists the chosen model (even within
+  // the same provider/profile) so a reload does not snap back to the old one.
+  await config.update("llm.model", msg.model === "auto" ? undefined : msg.model, vscode.ConfigurationTarget.Global);
+  if (msg.providerId && msg.providerId !== currentProviderId) {
+    await config.update("llm.provider", msg.providerId, vscode.ConfigurationTarget.Global);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Rebuild the provider + EVICT the SessionHost ONLY when the provider/profile
+ * REALLY changed (dot 8.3.1) — the cached host pins the old provider/baseUrl/key;
+ * a model-only pick inside the active profile skips it. The active tab is
+ * guarded against ""/"default" (not a real peer tab → PI_INVALID_TAB_ID).
+ */
+function evictIfChanged(currentProviderId: string, prevProfileId: string, deps: ModelSwitchDeps): void {
+  const newProfileId = deps.globalState?.get<string>(ACTIVE_KEY) || "";
+  const newProviderId = getSetting<string>("llm.provider", "llm.provider", currentProviderId);
+  if (newProviderId === currentProviderId && newProfileId === prevProfileId) return;
+  if (deps.secrets) deps.getEngine().setLlmProvider(createLlmProvider(deps.secrets));
+  const tabId = deps.getEngine().getActiveTabId();
+  if (tabId && tabId !== "default") evictSessionHost(deps.workspaceRoot, tabId);
 }
 
 /**
  * Apply one EXPLICIT model pick. Returns true when the provider/profile
- * changed (the caller still updates the engine model + peer registry).
+ * changed (the caller refreshes status + evicts nothing here — see above).
  */
 export async function applyExplicitModelSwitch(
   msg: ModelSwitchMsg, currentProviderId: string, deps: ModelSwitchDeps,
 ): Promise<boolean> {
-  let providerChanged = false;
-  if (msg.profileId) {
-    const model = await switchToProfile(msg, deps);
-    if (model !== null) providerChanged = true;
-  } else if (msg.providerId && msg.providerId !== currentProviderId) {
-    const config = vscode.workspace.getConfiguration("sdlcAgents");
-    await config.update("llm.provider", msg.providerId, vscode.ConfigurationTarget.Global);
-    await config.update("llm.model", msg.model === "auto" ? undefined : msg.model, vscode.ConfigurationTarget.Global);
-    providerChanged = true;
-  }
+  const prevProfileId = deps.globalState?.get<string>(ACTIVE_KEY) || "";
+  const switched = msg.profileId
+    ? (await switchToProfile(msg, deps)) !== null
+    : await writeFlatPick(msg, currentProviderId);
   invalidateProviderTurnConfigCache();
-  if (providerChanged) {
-    if (deps.secrets) deps.getEngine().setLlmProvider(createLlmProvider(deps.secrets));
-    // MUC 4 (BẮT BUỘC): the cached SessionHost pins the OLD provider/baseUrl/key.
-    evictSessionHost(deps.workspaceRoot, deps.getEngine().getActiveTabId());
-  }
+  evictIfChanged(currentProviderId, prevProfileId, deps);
   deps.refresh();
-  return providerChanged;
+  return switched;
 }

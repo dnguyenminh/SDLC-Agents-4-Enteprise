@@ -29,7 +29,10 @@ function reactToProviderModelChange(providerChanged: boolean, deps: ChatConfigDe
   if (engine && secrets) { engine.setLlmProvider(createLlmProvider(secrets)); }
   invalidateProviderTurnConfigCache();
   if (providerChanged && deps.workspaceRoot && deps.getActiveTabId) {
-    evictSessionHost(deps.workspaceRoot, deps.getActiveTabId());
+    // SA4E-454 dot 8.3.1: guard the active tab — ""/"default" is not a real peer
+    // tab and evicting it would throw PI_INVALID_TAB_ID.
+    const tabId = deps.getActiveTabId();
+    if (tabId && tabId !== "default") evictSessionHost(deps.workspaceRoot, tabId);
   }
   void deps.sendModels();
   void deps.sendCombinedStatus();

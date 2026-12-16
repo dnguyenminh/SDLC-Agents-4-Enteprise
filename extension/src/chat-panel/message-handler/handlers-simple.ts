@@ -21,10 +21,12 @@ import { applyExplicitModelSwitch } from "../chat-panel-provider/model-switch";
  * llm.provider + llm.model), invalidates the turn-config cache and EVICTS the
  * cached SessionHost so the next turn runs on the new provider/baseUrl/key.
  */
-async function handleSetModel(msg: Extract<ChatWebviewToExtMessage, { type: "chat:setModel" }>, h: HandlerCtx): Promise<void> {
-  h.setCurrentModel(msg.model);
-  if (h.onSetModel) h.onSetModel(msg.model);
-  if (msg.explicit !== true) return;
+/**
+ * SA4E-454 dot 8.3.1: an explicit pick runs ONE sequential flow —
+ * applyExplicitModelSwitch owns llm.provider + llm.model (no unawaited
+ * onSetModel racing it), then invalidates + evicts only on a real switch.
+ */
+async function applyExplicitPick(msg: Extract<ChatWebviewToExtMessage, { type: "chat:setModel" }>, h: HandlerCtx): Promise<void> {
   await applyExplicitModelSwitch(
     { model: msg.model, providerId: msg.providerId, profileId: msg.profileId },
     readProviderTurnConfig().providerId,
@@ -37,6 +39,17 @@ async function handleSetModel(msg: Extract<ChatWebviewToExtMessage, { type: "cha
     const activeTabId = h.getEngine().getActiveTabId();
     if (activeTabId) updatePeerTabModel(activeTabId, msg.model);
   } catch { /* non-fatal — registry update must not break the model pick */ }
+}
+
+async function handleSetModel(msg: Extract<ChatWebviewToExtMessage, { type: "chat:setModel" }>, h: HandlerCtx): Promise<void> {
+  h.setCurrentModel(msg.model);
+  if (msg.explicit !== true) {
+    // Passive tab-switch: engine model only — no provider switch, and onSetModel
+    // (the flat llm.model write) stays the SOLE writer for this path.
+    if (h.onSetModel) h.onSetModel(msg.model);
+    return;
+  }
+  await applyExplicitPick(msg, h);
 }
 
 /** The pick-context/attachment cases (dot 8.3 split ≤20 SLOC). */

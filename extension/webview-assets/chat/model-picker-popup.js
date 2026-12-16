@@ -272,7 +272,7 @@
     renderModelList();
   }
 
-  /** Render the model list and recent section. */
+  /** Render the model list and recent section (null-safe: partial DOM never crashes). */
   function renderModelList() {
     if (!popupEl) { return; }
 
@@ -283,21 +283,23 @@
 
     // Render recent models
     if (recentModels.length > 0) {
-      recentSection.hidden = false;
-      recentListEl.innerHTML = recentModels
-        .map(function (m) { return renderModelItem(m, true); })
-        .join("");
-    } else {
+      if (recentSection) { recentSection.hidden = false; }
+      if (recentListEl) {
+        recentListEl.innerHTML = recentModels
+          .map(function (m) { return renderModelItem(m, true); })
+          .join("");
+      }
+    } else if (recentSection) {
       recentSection.hidden = true;
     }
 
     // Render all models grouped by provider
     if (filteredModels.length > 0) {
-      emptyState.hidden = true;
-      modelListEl.innerHTML = renderGroupedModels(filteredModels);
+      if (emptyState) { emptyState.hidden = true; }
+      if (modelListEl) { modelListEl.innerHTML = renderGroupedModels(filteredModels); }
     } else {
-      emptyState.hidden = false;
-      modelListEl.innerHTML = "";
+      if (emptyState) { emptyState.hidden = false; }
+      if (modelListEl) { modelListEl.innerHTML = ""; }
     }
   }
 

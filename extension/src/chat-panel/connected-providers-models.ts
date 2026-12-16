@@ -18,25 +18,25 @@
  */
 import * as vscode from "vscode";
 import { getProviderDef, PROVIDER_REGISTRY } from "../mcp/providers/provider-registry.js";
-import { AVAILABLE_MODELS } from "./chat-models-catalog";
-import { fetchGatewayModels } from "./chat-models-gateway";
 import { readLlmApiKey } from "../config/llm-secret-keys.js";
 import { getSetting } from "../config/settings-migration.js";
 import { PROVIDER_BASE_URL_KEYS } from "../models/LlmProviderConfig.js";
+import { fetchProviderModels, toEntry, fallbackModels } from "./connected-providers-fetch";
 import type { ChatModelEntry } from "./message-protocol";
 
 const PROFILES_KEY = "sdlcAgents.llm.profiles";
 const ACTIVE_KEY = "sdlcAgents.llm.activeProfileId";
-const REMOTE_TIMEOUT_MS = 3000;
-const LOCAL_TIMEOUT_MS = 1500;
 const LOCAL_PROVIDERS = new Set(["lmstudio", "ollama", "llamacpp", "vllm", "kiro"]);
 
 /** One connected provider (a profile row or a flat/registry entry). */
-interface ProviderSource {
+export interface ProviderSource {
   providerId: string;
   label?: string;
   profileId?: string;
+  /** The profile's CUSTOM baseUrl (when useDefaultUrl is false) — may be unset. */
   baseUrl?: string;
+  /** dot 8.3.1: the RESOLVED baseUrl (custom → configured → registry) used to fetch. */
+  resolvedBaseUrl?: string;
   apiKey?: string;
   configuredModel?: string;
   isActive: boolean;
@@ -46,51 +46,6 @@ interface ProviderSource {
 export interface ConnectedModelsResult {
   models: ChatModelEntry[];
   selectedProfileId?: string;
-}
-
-/** A fetch that NEVER outlives its budget (null on timeout). */
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
-  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
-}
-
-/** The live model list of ONE provider (null = unavailable). */
-async function fetchProviderModels(src: ProviderSource): Promise<ChatModelEntry[] | null> {
-  if (getProviderDef(src.providerId)?.apiType === "anthropic") return AVAILABLE_MODELS.anthropic ?? null;
-  if (!src.baseUrl) return null;
-  const timeout = src.isLocal ? LOCAL_TIMEOUT_MS : REMOTE_TIMEOUT_MS;
-  if (src.providerId === "ollama") {
-    const p = (async () => {
-      const res = await fetch(`${src.baseUrl}/api/tags`);
-      if (!res.ok) return null;
-      const json = (await res.json()) as { models?: Array<{ name?: string }> };
-      return (json.models ?? []).filter((m) => typeof m.name === "string" && m.name)
-        .map((m) => ({ id: m.name as string, name: m.name as string }));
-    })();
-    return await withTimeout(p, timeout);
-  }
-  const auth = src.apiKey ? `Bearer ${src.apiKey}` : undefined;
-  return await withTimeout(fetchGatewayModels(src.baseUrl, auth), timeout);
-}
-
-/** Stamp a fetched/raw entry with the provider identity (label + ids). */
-function toEntry(raw: ChatModelEntry, src: ProviderSource): ChatModelEntry {
-  const def = getProviderDef(src.providerId);
-  return {
-    ...raw,
-    provider: src.label || def?.label || src.providerId,
-    providerId: src.providerId,
-    ...(src.profileId ? { profileId: src.profileId } : {}),
-    ...(typeof raw.rateMultiplier === "number" ? { isFree: raw.rateMultiplier === 0 } : {}),
-  };
-}
-
-/** The fallback of ONE provider: own catalog + own configured model only. */
-function fallbackModels(src: ProviderSource): ChatModelEntry[] {
-  const out = (AVAILABLE_MODELS[src.providerId] ?? []).map((m) => toEntry(m, src));
-  if (src.configuredModel && !out.some((m) => m.id === src.configuredModel)) {
-    out.push(toEntry({ id: src.configuredModel, name: src.configuredModel }, src));
-  }
-  return out;
 }
 
 /** Source A: connected profiles + the active profile. */
@@ -133,33 +88,77 @@ async function keyedProviderIncluded(def: { id: string; requiresApiKey: boolean 
   return def.id !== "kiro" || anthropicPointsLocalOrKiro();
 }
 
+/** Build ONE flat source — ONLY the active provider carries the flat llm.model. */
+function makeFlatSource(id: string, baseUrl: string | undefined, activeProviderId: string): ProviderSource {
+  // dot 8.3.1: stamping llm.model onto every flat provider pasted
+  // `nvidia/nemotron-…` into the DeepSeek / OpenAI / OpenRouter fallback groups.
+  const configuredModel = id === activeProviderId
+    ? (getSetting<string>("llm.model", "llm.model", "") || undefined) : undefined;
+  return { providerId: id, baseUrl: baseUrl || undefined, isActive: id === activeProviderId, isLocal: LOCAL_PROVIDERS.has(id), configuredModel };
+}
+
+/** The flat source of ONE registry def (null = not included). */
+async function flatSourceForDef(def: { id: string; requiresApiKey: boolean }, activeProviderId: string, secrets?: vscode.SecretStorage): Promise<ProviderSource | null> {
+  if (def.id === activeProviderId) return null;
+  if (LOCAL_PROVIDERS.has(def.id)) {
+    const url = configuredBaseUrl(def.id);
+    return url ? makeFlatSource(def.id, url, activeProviderId) : null;
+  }
+  return (await keyedProviderIncluded(def, secrets)) ? makeFlatSource(def.id, undefined, activeProviderId) : null;
+}
+
 /** Source B: the active provider + keyed registry providers + local servers. */
 async function flatSources(activeProviderId: string, secrets: vscode.SecretStorage | undefined): Promise<ProviderSource[]> {
   const out: ProviderSource[] = [];
   const seen = new Set<string>();
-  const push = (id: string, baseUrl?: string) => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    out.push({ providerId: id, baseUrl: baseUrl || undefined, isActive: id === activeProviderId, isLocal: LOCAL_PROVIDERS.has(id), configuredModel: getSetting<string>("llm.model", "llm.model", "") || undefined });
-  };
-  push(activeProviderId);
+  const add = (src: ProviderSource) => { if (!seen.has(src.providerId)) { seen.add(src.providerId); out.push(src); } };
+  add(makeFlatSource(activeProviderId, undefined, activeProviderId));
   for (const def of PROVIDER_REGISTRY) {
-    if (def.id === activeProviderId) continue;
-    if (LOCAL_PROVIDERS.has(def.id)) {
-      const url = configuredBaseUrl(def.id);
-      if (url) push(def.id, url);
-    } else if (await keyedProviderIncluded(def, secrets)) {
-      push(def.id);
-    }
+    const src = await flatSourceForDef(def, activeProviderId, secrets);
+    if (src) add(src);
   }
   return out;
 }
 
-/** Dedup by (profileId ?? providerId, baseUrl) — active first. */
+/**
+ * SA4E-454 dot 8.3.1: resolve the FULL baseUrl + apiKey for EVERY source BEFORE
+ * fetching — a profile with useDefaultUrl and every keyed registry provider
+ * (nvidia/openrouter/deepseek/…) then reach /v1/models with a real Bearer key.
+ * baseUrl: custom → configured flat key → registry default. apiKey: profile key
+ * → flat provider key.
+ */
+async function resolveSources(sources: ProviderSource[], secrets?: vscode.SecretStorage): Promise<ProviderSource[]> {
+  for (const src of sources) {
+    src.resolvedBaseUrl = src.baseUrl
+      || configuredBaseUrl(src.providerId)
+      || getProviderDef(src.providerId)?.baseUrl
+      || undefined;
+    if (secrets) {
+      const profileKey = src.profileId ? await readLlmApiKey(secrets, src.profileId) : undefined;
+      src.apiKey = profileKey ?? (await readLlmApiKey(secrets, src.providerId));
+    }
+  }
+  return sources;
+}
+
+/**
+ * Dedup by (profileId ?? providerId, resolvedBaseUrl) — active first. dot 8.3.1:
+ * a flat source is DROPPED when a profile already covers the same
+ * (providerId, resolvedBaseUrl), so `nv-custom` (provider nvidia) + the flat
+ * nvidia entry never render two "Nvidia" groups.
+ */
 function dedupeSources(sources: ProviderSource[]): ProviderSource[] {
   const byKey = new Map<string, ProviderSource>();
+  const profileCoverage = new Set<string>();
   for (const s of sources) {
-    const key = `${s.profileId ?? s.providerId}|${s.baseUrl ?? ""}`;
+    const bu = s.resolvedBaseUrl ?? "";
+    const coverKey = `${s.providerId}|${bu}`;
+    if (s.profileId) {
+      profileCoverage.add(coverKey);
+    } else if (profileCoverage.has(coverKey)) {
+      continue;
+    }
+    const key = `${s.profileId ?? s.providerId}|${bu}`;
     if (!byKey.has(key)) byKey.set(key, s);
   }
   return [...byKey.values()].sort((a, b) => Number(b.isActive) - Number(a.isActive));
@@ -173,10 +172,10 @@ export async function collectConnectedModels(opts: {
   const profiles = (opts.globalState?.get<any[]>(PROFILES_KEY, []) ?? []) as any[];
   const activeId = opts.globalState?.get<string>(ACTIVE_KEY) || "";
   const activeProviderId = getSetting<string>("llm.provider", "llm.provider", "anthropic") || "anthropic";
-  const sources = dedupeSources([
+  const sources = dedupeSources(await resolveSources([
     ...profileSources(profiles, activeId, activeProviderId),
     ...(await flatSources(activeProviderId, opts.secrets)),
-  ]);
+  ], opts.secrets));
   const results = await Promise.allSettled(sources.map(async (src) => {
     const fetched = await fetchProviderModels(src);
     const models = (fetched && fetched.length > 0 ? fetched : fallbackModels(src)).map((m) => toEntry(m, src));

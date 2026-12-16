@@ -66,9 +66,15 @@ export function secretsWithExplicitKey(
 ): vscode.SecretStorage {
   const key = llmSecretKey(providerId);
   const profileKey = opts.profileId ? `sdlcAgents.${opts.profileId}ApiKey` : undefined;
+  // SA4E-454 dot 8.3.1: trim the explicit key — an EMPTY/whitespace string must
+  // NOT win over the saved keys (the old `??` let "" through and masked the
+  // real key). Priority: explicit (non-blank) → profile key → flat provider key.
+  const explicit = opts.explicitApiKey?.trim() || undefined;
   const get = async (k: string): Promise<string | undefined> => {
     if (k !== key) return secrets.get(k);
-    return opts.explicitApiKey ?? (await secrets.get(k)) ?? (profileKey ? secrets.get(profileKey) : undefined);
+    return explicit
+      ?? (profileKey ? await secrets.get(profileKey) : undefined)
+      ?? (await secrets.get(k));
   };
   return {
     get,

@@ -342,12 +342,12 @@ body {
 
 .test-result .result-meta {
   opacity: 0.7;
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 6px;
 }
 
 /* Responsive adjustments */
-@media (max-width: 400px) {
+@media (max-width: 25rem) {
   #settings-root {
     padding: 16px 12px;
   }
@@ -403,7 +403,7 @@ body {
 
 .proxy-url-preview {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-family: var(--vscode-editor-font-family, monospace);
   opacity: 0.7;
   min-height: 16px;
@@ -452,7 +452,7 @@ table.provider-table td.provider-model {
   white-space: nowrap;
 }
 .provider-name { display: flex; align-items: center; gap: 6px; }
-.provider-name .provider-id { opacity: 0.5; font-size: 11px; }
+.provider-name .provider-id { opacity: 0.5; font-size: 12px; }
 .provider-actions { white-space: nowrap; }
 .provider-actions .icon-btn { margin-right: 4px; }
 .empty-state { text-align: center; padding: 20px; color: var(--vscode-descriptionForeground); }

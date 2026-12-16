@@ -4,11 +4,15 @@
  * ≤200-line file standard). Ad-hoc modal test, Save All, real test + status
  * persist, model combobox fetch and the grouped picker data.
  */
+import * as vscode from "vscode";
 import type { ProviderConfigService } from "../../../services/ProviderConfigService";
 import type { LlmTestService } from "../../../services/LlmTestService";
 // SA4E-454 dot 8.3: the modal combobox fetches the TYPED server with the
 // TYPED key — any registry provider (nvidia/openrouter/lmstudio/ollama).
 import { fetchProviderModelsFor } from "../settings-provider-models";
+// SA4E-454 dot 8.3.1: resolve the SAVED key (profile → flat) when the modal
+// field is blank, so /v1/models works for an already-configured provider.
+import { readLlmApiKey } from "../../../config/llm-secret-keys.js";
 
 /** Dependencies shared by the operations. */
 export interface ProfileOpsDeps {
@@ -17,6 +21,8 @@ export interface ProfileOpsDeps {
   postMessage: (msg: any) => void;
   /** Re-send the profile rows after a mutation. */
   sendProfiles: () => Promise<void>;
+  /** SA4E-454 dot 8.3.1: SecretStorage for the saved-key fallback. */
+  secrets?: vscode.SecretStorage;
 }
 
 /** A Save All row (label/provider/model/baseUrl — never a secret). */
@@ -39,7 +45,7 @@ export class ProfileSettingsHandlerOps {
       testProfileConnection: () => this.testProfileConnection(msg),
       saveAllProfiles: () => this.saveAllProfiles(msg.profiles ?? []),
       getModelPickerGroups: () => this.sendModelPickerGroups(),
-      getProviderModels: () => this.sendProviderModels(msg.provider, msg.baseUrl, msg.apiKey),
+      getProviderModels: () => this.sendProviderModels(msg.provider, msg.baseUrl, msg.apiKey, msg.profileId),
     };
     const route = routes[msg.type];
     if (!route) return false;
@@ -52,17 +58,32 @@ export class ProfileSettingsHandlerOps {
    * value typed in the modal — fetch /v1/models from THAT server so the list
    * matches what the user is configuring (not the saved setting).
    */
-  async sendProviderModels(provider: string, baseUrl?: string, apiKey?: string): Promise<void> {
+  async sendProviderModels(provider: string, baseUrl?: string, apiKey?: string, profileId?: string): Promise<void> {
     try {
       if (!provider) { this.deps.postMessage({ type: "providerModels", provider, models: [] }); return; }
       // SA4E-454 dot 8.3: fetch the server the modal is CONFIGURING (typed
-      // baseUrl + typed key) — the key is never logged.
-      const models = await fetchProviderModelsFor(provider, baseUrl, apiKey) ?? [];
+      // baseUrl + typed key) — the key is never logged. dot 8.3.1: a blank
+      // typed key falls back to the SAVED key (profile → flat provider).
+      const resolvedKey = await this.resolveModalKey(provider, profileId, apiKey);
+      const models = await fetchProviderModelsFor(provider, baseUrl, resolvedKey) ?? [];
       this.deps.postMessage({ type: "providerModels", provider, models });
     } catch (err) {
       // Non-fatal: the combobox just stays free-text. Report empty list.
       this.deps.postMessage({ type: "providerModels", provider, models: [], error: (err as Error).message });
     }
+  }
+
+  /** The key for a modal fetch: typed → saved profile key → saved flat key. */
+  private async resolveModalKey(provider: string, profileId: string | undefined, typedKey?: string): Promise<string | undefined> {
+    const typed = (typedKey || "").trim();
+    if (typed) return typed;
+    const secrets = this.deps.secrets;
+    if (!secrets) return undefined;
+    if (profileId) {
+      const profileKey = await readLlmApiKey(secrets, profileId);
+      if (profileKey) return profileKey;
+    }
+    return readLlmApiKey(secrets, provider);
   }
 
   /**
@@ -131,6 +152,20 @@ export class ProfileSettingsHandlerOps {
     }
   }
 
+  /** Run the end-to-end probe for a saved profile + persist its status. */
+  private async probeProfile(profileId: string, profile: any, fullProfile: any): Promise<any> {
+    const result = await this.deps.llmTestService.testProfile(profileId, {
+      provider: profile.provider,
+      model: profile.model,
+      baseUrl: profile.useDefaultUrl ? undefined : (fullProfile?.baseUrl),
+      useDefaultUrl: profile.useDefaultUrl,
+    });
+    if (result.status && result.testedAt) {
+      await this.deps.configService.updateProfileTestStatus(profileId, result.status, result.testedAt);
+    }
+    return result;
+  }
+
   /** Test a profile's connection and update its status. */
   async testProfile(profileId: string): Promise<void> {
     const profiles = await this.deps.configService.getProfileRows();
@@ -141,14 +176,12 @@ export class ProfileSettingsHandlerOps {
     }
     this.deps.postMessage({ type: "profileTestStarted", profileId });
     const fullProfile = await this.deps.configService.getProfileById(profileId);
-    const result = await this.deps.llmTestService.testProfile(profileId, {
-      provider: profile.provider,
-      model: profile.model,
-      baseUrl: profile.useDefaultUrl ? undefined : (fullProfile?.baseUrl),
-      useDefaultUrl: profile.useDefaultUrl,
-    });
-    if (result.status && result.testedAt) {
-      await this.deps.configService.updateProfileTestStatus(profileId, result.status, result.testedAt);
+    const result = await this.probeProfile(profileId, profile, fullProfile);
+    // SA4E-454 dot 8.3.1: a profile turning "connected" joins the Chat picker —
+    // refresh it now (command registered by ChatPanelProvider), no IDE reload.
+    if (result.status === "connected") {
+      try { void vscode.commands.executeCommand("sdlcAgents.refreshChatModels"); }
+      catch { /* the chat panel may not exist yet — non-fatal */ }
     }
     this.deps.postMessage({ type: "profileTested", ...result });
     await this.deps.sendProfiles();

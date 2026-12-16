@@ -1,8 +1,5 @@
-/**
- * ChatPanelProvider — KSA-210: thin wiring hub over the status/models/state
- * managers plus the ./chat-panel-provider/ modules (context usage, engine
- * factory, message dispatch, origin stamping, webview sink, clear history).
- */
+/** ChatPanelProvider — KSA-210: thin wiring hub over status/models/state +
+ *  ./chat-panel-provider/ modules (context usage, engine factory, dispatch). */
 
 import * as vscode from "vscode";
 import { IServerManager } from "../types/server-types";
@@ -75,10 +72,12 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     this.webviewSink = new WebviewSink({ getView: () => this.view, stamper: this.originStamper, recordEngineRun: (msg) => this.stateManager?.recordEngineRunFromMessage(msg) });
     this.stateManager = new ChatStateManager(workspaceRoot, workspaceState, this.extensionContext, (msg) => this.sendToWebview(msg), () => this.getEngine());
     this.statusManager = new ChatStatusManager(mcpManager, secrets, (msg) => this.sendToWebview(msg));
-    this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg), this.secrets, this.extensionContext?.globalState); // SA4E-454 dot 8.3: multi-provider aggregation
+    this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg), this.secrets, this.extensionContext?.globalState);
     this.disposables.push(this.stateManager);
-    // SA4E-445: exactly once per provider — peer_spawn_* tabs land in the webview.
     wireWebviewTabManager((msg) => this.sendToWebview(msg as ChatExtToWebviewMessage));
+    // dot 8.3.1: Settings fires this after a profile mutation → picker refresh, no reload.
+    this.disposables.push(vscode.commands.registerCommand("sdlcAgents.refreshChatModels",
+      () => { void this.modelManager.sendModels(); void this.statusManager.sendCombinedStatus(); }));
   }
 
   /** SA4E-183: Set the DiffTracker for file change tracking. */

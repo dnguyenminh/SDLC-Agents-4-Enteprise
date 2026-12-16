@@ -1,10 +1,8 @@
 /**
- * SA4E-454 dot 8.3 Muc 2 — the HTML of the Settings panel, split out of
- * SettingsPanel.ts (the ≤200-line file standard). The LLM tab is the
- * SA4E-390 Multi-Provider Table (restored from b5440b68): table + Edit
- * Provider modal + Save All + the FULL provider-registry datalist (~150
- * providers) + the per-provider meta script. The Server tab KEEPS the
- * `#peer-depth-section` (SA4E-445) and the Proxy tab is unchanged.
+ * SA4E-454 dot 8.3 Muc 2 — the Settings panel HTML (split out of SettingsPanel.ts
+ * for ≤200 lines). LLM tab = SA4E-390 Multi-Provider Table (restored b5440b68:
+ * table + Edit modal + Save All + full-registry datalist + meta script). The
+ * Server tab KEEPS `#peer-depth-section` (SA4E-445); the Proxy tab is unchanged.
  */
 import { PROVIDER_REGISTRY, getProviderDef } from "../../mcp/providers/provider-registry";
 
@@ -18,11 +16,13 @@ export function providerDatalistOptions(): string {
     .join("");
 }
 
-/** Inject per-provider metadata (baseUrl + local flag) for the modal prefill. */
+/** Inject per-provider metadata (label + baseUrl + local flag) for the modal + table. */
 export function providerMetaScript(nonce: string): string {
-  const meta: Record<string, { baseUrl: string; local: boolean }> = {};
+  // SA4E-454 dot 8.3.1: `label` lets the modal + provider table show the nice
+  // registry name ("Nvidia", "LM Studio") instead of the raw lowercase id.
+  const meta: Record<string, { label: string; baseUrl: string; local: boolean }> = {};
   for (const p of PROVIDER_REGISTRY) {
-    meta[p.id] = { baseUrl: p.baseUrl, local: !p.requiresApiKey };
+    meta[p.id] = { label: p.label, baseUrl: p.baseUrl, local: !p.requiresApiKey };
   }
   return `<script nonce="${nonce}">window.__providerMeta = ${JSON.stringify(meta)};</script>`;
 }

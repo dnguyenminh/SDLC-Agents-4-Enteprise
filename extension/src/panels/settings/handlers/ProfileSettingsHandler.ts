@@ -1,15 +1,13 @@
 /**
- * ProfileSettingsHandler — handles LLM profile management messages for the Settings panel.
- * SA4E-389: Profile CRUD, test connection, set active, grouped model picker data.
- * SA4E-454 dot 8.3 Muc 1: provider validity comes from the full PROVIDER_REGISTRY
- * (the OLD 6-provider hardcode rejected `nvidia`); the modal/test/save-all
- * operations live in ProfileSettingsHandlerOps (file ≤200 lines).
+ * ProfileSettingsHandler — LLM profile management messages for the Settings panel
+ * (SA4E-389 CRUD/test/active; SA4E-454 dot 8.3: full-registry provider validity +
+ * the modal/test/save-all ops live in ProfileSettingsHandlerOps).
  */
 
 import * as vscode from "vscode";
 import { ProviderConfigService } from "../../../services/ProviderConfigService";
 import { LlmTestService } from "../../../services/LlmTestService";
-import { LlmProviderId, isValidProvider } from "../../../shared/types/llm-profile.js";
+import { isValidProvider } from "../../../shared/types/llm-profile.js";
 import { readLlmApiKey } from "../../../config/llm-secret-keys.js";
 import { ProfileSettingsHandlerOps } from "./ProfileSettingsHandlerOps";
 // SA4E-454 dot 8.3 Muc 2: 2-way sync — every ACTIVE profile mutation rewrites
@@ -31,6 +29,7 @@ export class ProfileSettingsHandler {
     this.ops = new ProfileSettingsHandlerOps({
       configService, llmTestService, postMessage,
       sendProfiles: () => this.sendProfiles(),
+      secrets,
     });
     this.routes = new Map([
       ["getProfiles", () => this.sendProfiles()],
@@ -118,19 +117,12 @@ export class ProfileSettingsHandler {
       this.postMessage({ type: "profileAdded", success: false, error: `Unknown provider: ${payload.provider}` });
       return;
     }
-    const result = await this.configService.addProfile({
-      id: payload.id,
-      label: payload.label,
-      provider: payload.provider as LlmProviderId,
-      baseUrl: payload.baseUrl,
-      model: payload.model,
-      useDefaultUrl: payload.useDefaultUrl,
-      apiKey: payload.apiKey,
-    });
+    const result = await this.configService.addProfile(payload);
     this.postMessage({ type: "profileAdded", ...result });
     if (result.success) {
       // The FIRST profile auto-activates (ProviderConfigService) — sync flat.
       await this.syncIfActive(payload.id, result.activeProfileId === payload.id);
+      this.refreshChatModels();
       await this.sendProfiles();
     }
   }
@@ -160,6 +152,7 @@ export class ProfileSettingsHandler {
     this.postMessage({ type: "profileEdited", ...result });
     if (result.success) {
       await this.syncIfActive(profileId, false);
+      this.refreshChatModels();
       await this.sendProfiles();
     }
   }
@@ -168,7 +161,17 @@ export class ProfileSettingsHandler {
   private async deleteProfile(profileId: string): Promise<void> {
     const result = await this.configService.deleteProfile(profileId);
     this.postMessage({ type: "profileDeleted", ...result });
-    if (result.success) await this.sendProfiles();
+    if (result.success) {
+      // SA4E-454 dot 8.3.1: deleteProfile repoints the active profile — re-sync
+      // the NEW active row so the flat keys follow it (no stale snap-back).
+      const active = await this.configService.getActiveProfileRow();
+      if (active) {
+        const prof = await this.configService.getProfileById(active.profileId);
+        if (prof) await syncFlatFromProfile(prof);
+      }
+      this.refreshChatModels();
+      await this.sendProfiles();
+    }
   }
 
   /** Set the active profile. */
@@ -178,7 +181,17 @@ export class ProfileSettingsHandler {
     if (result.success) {
       // SA4E-454 dot 8.3: activating rewrites the flat keys — no snap-back.
       await this.syncIfActive(profileId, true);
+      this.refreshChatModels();
       await this.sendProfiles();
     }
+  }
+
+  /**
+   * SA4E-454 dot 8.3.1: refresh the Chat Model Picker after a profile mutation
+   * (command registered by ChatPanelProvider) — no IDE reload needed.
+   */
+  private refreshChatModels(): void {
+    try { void vscode.commands.executeCommand("sdlcAgents.refreshChatModels"); }
+    catch { /* the chat panel may not exist yet — non-fatal */ }
   }
 }

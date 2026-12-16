@@ -21,6 +21,12 @@ export function resolveModalBaseUrl(provider: string, baseUrl?: string): string 
   return getProviderDef(provider)?.baseUrl || undefined;
 }
 
+/** SA4E-454 dot 8.3.1: a local gateway URL (127.0.0.1 / localhost / kiro). */
+function isLocalGatewayUrl(url?: string): boolean {
+  const u = (url || "").toLowerCase();
+  return u.includes("127.0.0.1") || u.includes("localhost") || u.includes("kiro");
+}
+
 /** Ollama: GET {baseUrl}/api/tags → the model entries. */
 async function fetchOllamaModels(baseUrl: string): Promise<ChatModelEntry[] | null> {
   const controller = new AbortController();
@@ -52,9 +58,17 @@ export async function fetchProviderModelsFor(
     const url = resolveModalBaseUrl(provider, baseUrl);
     return url ? fetchOllamaModels(url) : null;
   }
-  if (def.apiType === "anthropic") return AVAILABLE_MODELS.anthropic ?? null;
   const url = resolveModalBaseUrl(provider, baseUrl);
-  if (!url) return null;
   const auth = apiKey ? `Bearer ${apiKey}` : undefined;
+  // SA4E-454 dot 8.3.1: anthropic on a LOCAL gateway (kiro) serves its own
+  // /v1/models — fetch for real; only the official URL uses the static catalog.
+  if (def.apiType === "anthropic") {
+    if (url && isLocalGatewayUrl(url)) {
+      const gw = await fetchGatewayModels(url, auth);
+      if (gw && gw.length > 0) return gw;
+    }
+    return AVAILABLE_MODELS.anthropic ?? null;
+  }
+  if (!url) return null;
   return fetchGatewayModels(url, auth);
 }
