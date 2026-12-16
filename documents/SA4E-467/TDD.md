@@ -58,10 +58,11 @@ The parent plan (§3.5.3) and the Jira description embed seven assumptions that 
 | D-1 | *"backend là hash-fallback ⇒ `needs_reindex=true` ⇒ skip theo AC-A.7"* (IMPLEMENTATION_PLAN.md:886) | **FALSE.** 400/400 sampled legacy vectors have **mixed-sign** components (ONNX signature), L2 norm 1.0 ± 5e-7, and **cosine 0.9975 (p50 0.9979, min 0.9955)** against a fresh ONNX re-embed with `Xenova/paraphrase-multilingual-MiniLM-L12-v2`. The hash backend emits **only non-negative** components in [0,1) (`HashEmbeddingBackend.ts:22-25`) — 0/400 matched. | The 2,591 legacy vectors **are** ONNX vectors of the **current** model. Migrate with `backend_kind='onnx'`, `model='Xenova/paraphrase-multilingual-MiniLM-L12-v2'`, `needs_reindex=false`. **No row is skipped** for provenance reasons. | §4.6 |
 | D-2 | Plan assumed the existing `knowledge_vectors` UPSERT works on PostgreSQL | **FALSE (newly measured).** PG `knowledge_vectors` has **no UNIQUE on `entry_id`** — only `knowledge_vectors_pkey` (id) and a non-unique `idx_kv_entry`. `EXPLAIN INSERT ... ON CONFLICT(entry_id) DO UPDATE` → `ERROR: there is no unique or exclusion constraint matching the ON CONFLICT specification`. SQLite *does* have `entry_id INTEGER NOT NULL UNIQUE` (`schema/tables.ts:52`) so the same code works there. | Migration **must** create `CREATE UNIQUE INDEX ... ON knowledge_vectors(entry_id)` **before** any drain or backfill. Without it AC-A.1/A.2/A.8 are unreachable on PG. | §4.3, §4.8 |
 | D-3 | *"PG có cột legacy còn SQLite không"* | Correct and **kept**. SQLite has no `knowledge_entries.vector` (see the SA4E-339 note at `code-summary.ts:110-114`); PG adds it via `pg-schema-ensure.ts:104`. | The ANN column is **PostgreSQL-only**. SQLite keeps `knowledge_vectors.vector BLOB` + brute-force cosine. Logical schema is identical across engines; only the ANN capability differs. | §4.2–§4.4 |
-| D-4 | AC-A.4 measures p95 on ≥10,000 chunks | Prod has **2,591** legacy vectors and **0** rows in `knowledge_vectors`. A 2,591-row HNSW is not a meaningful benchmark, and the planner will pick Seq Scan at that size. | Benchmark is built on the **`sa4e-test` stack** (`npm run db:test:up`) with a **generated 12,000-row corpus**. Prod EXPLAIN evidence is collected separately and documented as "index not chosen at 2,591 rows — planner cost, not a defect". | §9.3, §4.9 |
-| D-5 | R8: pgvector available | **Confirmed**: `pg_extension` has `vector` **0.8.2**. | HNSW primary, ivfflat fallback (Jira decision 2026-12-16). | §4.7 |
+| D-4 | AC-A.4 measures p95 on ≥10,000 chunks | Prod has **2,591** legacy vectors and **0** rows in `knowledge_vectors`. A 2,591-row HNSW is not a meaningful benchmark, and the planner will pick Seq Scan at that size. | Benchmark is built on a **generated 12,000-row corpus** on the **UAT database `sa4e_db_uat`** (the same server as prod ⇒ PG 16.13 + pgvector 0.8.2, D-8). Prod EXPLAIN evidence is collected separately and documented as "index not chosen at 2,591 rows — planner cost, not a defect". | §9.3, §4.9 |
+| D-5 | R8: pgvector available | **Confirmed on prod**: `pg_extension` has `vector` **0.8.2**; the server is **PostgreSQL 16.13**; the container image is `pgvector/pgvector:pg16`. The **UAT database `sa4e_db_uat` lives in that same instance** ⇒ the premise is satisfied for the UAT as well (D-8). | HNSW primary, ivfflat fallback (Jira decision 2026-12-16). The version is **verified at runtime**, not assumed (§4.8.2.1). | §4.7, §4.8.2.1 |
 | D-6 | *"2.591 vector legacy không mang provenance"* | Partially true: the **bytea column** carries no provenance columns, but the **provenance is recoverable by measurement** (see D-1). | Migrate with a **measured** provenance verdict per row, plus a sampled re-embed verification gate (`cosine ≥ 0.95`, N=50 stratified by type). | §4.6 |
-| D-7 | Baseline 34,564 / 34,631 entries; 28,562 / 28,590 WORKER_FINDING; 9,405 / 9,378 pending | **Re-measured**: 34,628 entries · 28,589 WORKER_FINDING · pending is a **live counter** (9,378 at 10:5x, 9,376 at 11:2x, 9,377 at 11:4x). | All baselines in this TDD are the **2026-12-16 single-snapshot** values in §3. Thresholds are evaluated against one point-in-time snapshot. | §3 |
+| D-7 | Baseline 34,564 / 34,631 entries; 28,562 / 28,590 WORKER_FINDING; 9,405 / 9,378 pending | **Re-measured**: snapshot A = 34,628 entries · 28,589 WORKER_FINDING; snapshot B (the SM's later re-measure) = **34,631 entries · 28,590 WORKER_FINDING** · `knowledge_entries.vector` stays at 2,591 · pending is a **live counter** (9,378 at 10:5x, 9,376 at 11:2x, 9,377 at 11:4x). | All baselines in this TDD are the **2026-12-16 snapshot** values in §3, with the snapshot drift recorded explicitly. Thresholds are evaluated against one point-in-time snapshot. | §3 |
+| D-8 | The plan assumes the `sa4e-test` stack is a ready-made host for the AC-A.4/A.5 benchmark (a PostgreSQL with pgvector) and that the repo compose describes the runtime topology | **FALSE (SM report, independently re-verified by the SA on 2026-12-16).** (a) `npm run db:test:config` **fails** with 6 compose interpolation errors (`DATABASE_URL_SECRET_FILE`, `POSTGRES_PASSWORD_SECRET_FILE`, `POSTGRES_USER`, `POSTGRES_DB`, `PRIMARY_WORKSPACE`, `ORCA_WORKSPACE_1`): `backend/scripts/db/test-compose.mjs:30-35` spawns `docker compose -p sa4e-test -f docker-compose.yml -f docker-compose.test.yml` **without passing env**, while `backend/docker-compose.yml:4-5,45-46,68-70,105-107` uses `${VAR:?…}` ⇒ compose aborts; `backend/secrets/` holds only `.example` files. (b) The test stack **inherits `postgres:15-alpine`** from `docker-compose.yml:65` — `docker-compose.test.yml:19-28` overrides the container name / env / ports but **not the image** ⇒ **no pgvector** on the test stack. (c) Prod is a **different engine** from the repo compose: `docker inspect sa4e-postgres` → image `pgvector/pgvector:pg16`, **0 compose labels** (started manually with `docker run`, whereas the repo compose declares `container_name: postgres-sa4e` + `postgres:15-alpine`) ⇒ **the repo compose does not describe prod**. | **USER decision 2026-12-16 ~11:10 (chốt): the UAT does NOT run on the docker test stack.** The UAT is a dedicated database **`sa4e_db_uat`** inside the **prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **true parity with prod**. The UAT is seeded with a full `pg_restore` of the prod dump (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, 3.08 GB) ⇒ it carries the **real** corpus (34.6k entries · 2,591 legacy vectors · 15,372 FAILED + 9,378 PENDING · 1.46M `code_embedding`). The infrastructure premise is therefore **satisfied by the UAT DB**, not by the test stack. Consequences: every test/benchmark step in §9.3, §12.5 and §13 targets **`sa4e_db_uat`**; the fail-safe version gate **stays** (§4.8.2.1) — the engine is verified at runtime before any write; and the scripts gain a **target guard**: the target database must be `sa4e_db_uat` unless `--allow-prod` **and** a backup are present (§4.8.2.1 P-5). | §4.3, §4.8.2.1, §9.3, §12.1, §12.2, §12.5, §13.3 |
 
 ---
 
@@ -92,7 +93,7 @@ This TDD specifies the schema change, the bytea→vector conversion, the migrati
 | S-5 | Bounded drain of the **244** `VECTOR_EMBEDDING` tasks with dead-letter on terminal failure | AC-A.2 |
 | S-6 | SQLite parity: identical logical schema, brute-force read path, same provenance columns | AC-A.9 |
 | S-7 | Unit + integration tests per AC, executed against a real engine (no mocks for the DB layer) | AC-A.10 |
-| S-8 | Benchmark harness on `sa4e-test` with a generated ≥10,000-chunk corpus: p95 before/after and recall@10 vs exact-scan | AC-A.4, AC-A.5 |
+| S-8 | Benchmark harness on the **UAT database `sa4e_db_uat`** (same PG server as prod) with a generated ≥10,000-chunk corpus: p95 before/after and recall@10 vs exact-scan | AC-A.4, AC-A.5 |
 
 **Out of scope** (explicitly, per the Jira "Out of scope" block)
 
@@ -108,7 +109,8 @@ This TDD specifies the schema change, the bytea→vector conversion, the migrati
 | Language | TypeScript (ESM) | `backend/package.json:9` (`"type": "module"`) |
 | HTTP | Hono | `backend/package.json:63` (`hono ^4.13.14`) |
 | DB driver | `pg` (node-postgres) | `backend/package.json:77` (`pg ^8.23.0`) |
-| DB (prod) | PostgreSQL + `pgvector` | extversion **0.8.2**, measured 2026-12-16 |
+| DB (prod) | PostgreSQL **16.13** + `pgvector` **0.8.2** | image `pgvector/pgvector:pg16`, measured 2026-12-16 (§3.2, Appendix A) |
+| DB (UAT — the test/benchmark target) | **`sa4e_db_uat`** inside the **same** prod Postgres instance ⇒ PG **16.13** + pgvector **0.8.2**, i.e. **identical to prod** | USER decision 2026-12-16; seeded with a full `pg_restore` of the prod dump (D-8) |
 | DB (alt) | SQLite via `sqlite3` / `@sqlite.org/sqlite-wasm` | `backend/package.json:79-80` |
 | Embedding | `@huggingface/transformers` ONNX, q8, CPU, mean-pool + L2 | `backend/package.json:61`, `OnnxEmbeddingBackend.ts:56-66,87-90` |
 | Vector size | **384** dims (float32) | `EmbeddingBackend.ts:13` (`EMBEDDING_DIMENSIONS = 384`) |
@@ -136,7 +138,7 @@ This TDD specifies the schema change, the bytea→vector conversion, the migrati
 |---|-----------|--------|
 | C-1 | **No writes to prod `sa4e_db` by the SA agent.** Backup already taken by SM: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`. | SM instruction; IMPLEMENTATION_PLAN.md:878 |
 | C-2 | Guardrails on git/worktree/docker (no `git stash`, `reset`, `checkout --`, `restore`, `clean`, `worktree remove/add`, `rebase`, `merge`, `git add -A`, `commit -a`; no junction/symlink in the repo; no destructive docker volume commands). | `.opencode/rules/sdlc/guardrails.md`, IMPLEMENTATION_PLAN.md:918-924 |
-| C-3 | The migration must run on the **test stack `sa4e-test`** first (`npm run db:test:up`, project `sa4e-test`, `backend/docker-compose.test.yml`). | Jira Scope; `backend/package.json:32-33` |
+| C-3 | The migration must run on a **UAT** target first and only reach prod after QA signs off. The UAT is **`sa4e_db_uat`** inside the prod Postgres instance (same engine ⇒ same parity) — **not** the docker test stack, which neither starts nor has pgvector (D-8). 467 must not patch the compose or the DB scripts (DevOps owns `db:uat:*`). | Jira Scope; USER decision 2026-12-16 ~11:10; D-8 |
 | C-4 | No version bump, no push/tag/merge/publish. | Jira DoD |
 | C-5 | Repo standards: files ≤ 200 lines, functions ≤ 20 lines, separate models. | `AGENTS.md` |
 | C-6 | Do not touch `extension/src/pi-workflow/**` or `backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts`. | SM instruction |
@@ -217,7 +219,7 @@ The change is deliberately **localised to one subsystem**: the KB memory module'
 |--------|--------|
 | Process | No new process. The migration runs as an **offline Node script** (`backend/scripts/kb-vector-store/`); the DDL ensure runs inside the existing backend startup path (`pg-schema-ensure.ts`). |
 | Container | The existing `sa4e-backend` image; the scripts are executed inside the same container image via `npm run kb:vector:*`. |
-| Database | PG `sa4e_db` (prod) and the isolated `sa4e-test` stack (`backend/docker-compose.test.yml`, project `sa4e-test`, volume `*_test_data`). |
+| Database | PG `sa4e_db` (prod) and the UAT database **`sa4e_db_uat`** (a dedicated database inside the **same** prod Postgres instance ⇒ identical engine/parity). The docker test stack is **not** used for this ticket (D-8). |
 | Rollback | §4.8.4 — DDL-only rollback (drop the HNSW index + the added columns). The legacy bytea column is **never** dropped by this ticket, so rollback is data-loss-free for the pre-existing state. |
 | Blast radius | One table's columns + three indexes. No row is deleted. |
 
@@ -240,14 +242,17 @@ All values below are a **single read-only snapshot** of prod PostgreSQL `sa4e_db
 
 | Metric | Value (đã đo lại 2026-12-16) | Jira (2026-12-15) | Delta |
 |--------|------------------------------|-------------------|-------|
-| `knowledge_entries` total | **34,628** | 34,564 | +64 (corpus is live) |
-| `WORKER_FINDING` rows | **28,589 (82.5 %)** | 28,562 | +27 |
-| Searchable rows (excluding `WORKER_FINDING` + `WORKER_TASK`) | **5,439 (15.7 %)** | 16,2 % (SM note) | — |
+| `knowledge_entries` total | **34,631** (snapshot B — SM re-measure; snapshot A was 34,628) | 34,564 | +67 (the corpus is live) |
+| `WORKER_FINDING` rows | **28,590 (82.5 %)** (snapshot B; snapshot A was 28,589) | 28,562 | +28 |
+| Searchable rows (excluding `WORKER_FINDING` + `WORKER_TASK`) | **5,439 (15.7 %)** (snapshot A) | 16,2 % (SM note) | — |
 | `knowledge_entries.vector IS NOT NULL` | **2,591 (7.5 %)** | 2,591 | = |
 | Distinct `octet_length(vector)` | **1 value: 1536** (= 384 × float32) | 1536 | = |
 | `knowledge_vectors` rows | **0** | 0 | = |
 | Rows with `vector` by type | DOCUMENT 4 · DESIGN 1 · ERROR_PATTERN 5 · ARCHITECTURE 249 · PROCEDURE 312 · CONTEXT 1,205 · IMPLEMENTATION_SUMMARY 3 · SPECIFICATION 5 · LESSON_LEARNED 37 · DECISION 23 · IMPLEMENTATION 1 · REQUIREMENT 425 · PEGA_SCHEMA 321 | — | — |
 | `knowledge_entries` rows with `(summary || ' ' || content) >= 4000` chars | **430** (max length 1,445,687) | — | — |
+| `code_embedding` (the code path, **out of scope**) | **1,462,086** rows, bytea | — | — |
+
+> **Snapshot drift (đã đo lại 2026-12-16).** The corpus is live: the SM re-measured `knowledge_entries` = **34,631** and `WORKER_FINDING` = **28,590** after this TDD's snapshot A (34,628 / 28,589). `knowledge_entries.vector` stays at **2,591** and `code_embedding` at **1,462,086** (bytea, out of scope). Every threshold in this TDD is evaluated against **one** point-in-time snapshot with its timestamp recorded (§4.9, §12.5).
 
 ### 3.2 Vector-store schema (prod)
 
@@ -336,13 +341,17 @@ Executed by `migrate008KbVectorAnn` (new file `backend/src/modules/memory/migrat
 -- 008-kb-vector-ann (PostgreSQL). Idempotent. Wrapped by the caller's
 -- IDEMPOTENT_SQLSTATES filter (42P07/42710/42701/42P01) in pg-schema-ensure.ts:193-207.
 
--- 1) pgvector extension. Already present (measured extversion 0.8.2, 2026-12-16).
+-- 1) pgvector extension. Already present on prod (measured extversion 0.8.2 on
+--    PostgreSQL 16.13, 2026-12-16).
 --    The existence is CHECKED first so the statement is never attempted without
 --    the privilege it needs.
 --    (existence check is a separate SELECT, executed by the migration runner:
 --      SELECT extversion FROM pg_extension WHERE extname = 'vector';
 --    if no row -> run the CREATE below and let a 42501 (insufficient_privilege)
 --    fail LOUDLY, not silently)
+--    VERSION GATE: the runner compares extversion against the minimum this
+--    migration needs (>= 0.5.0 for `vector(N)` + HNSW) BEFORE any DDL runs and
+--    refuses to continue on an older or missing extension (§4.8.2.1).
 CREATE EXTENSION IF NOT EXISTS vector;
 
 -- 2) ANN column on the canonical KB vector store.
@@ -391,6 +400,19 @@ CREATE INDEX IF NOT EXISTS idx_kv_embedding_ivfflat
 -- ivfflat needs ANALYZE to build usefully:
 ANALYZE knowledge_vectors;
 ```
+
+**Minimum engine / extension versions (this DDL depends on them).**
+
+| Feature used by this migration | Minimum version | Why | Measured on prod (2026-12-16) | Margin |
+|---|---|---|---|---|
+| PostgreSQL server | **12** | `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (9.6+) · `CREATE INDEX IF NOT EXISTS` (9.5+) · `CREATE EXTENSION IF NOT EXISTS` (9.1+) | **16.13** (`PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1)`) | 4 major versions |
+| pgvector `vector` type | **0.5.0** | the `vector(N)` type with an explicit dimension | **0.8.2** | 3 minor versions |
+| pgvector HNSW index (`USING hnsw`) | **0.5.0** | HNSW was introduced in 0.5.0 | **0.8.2** | 3 minor versions |
+| pgvector ivfflat index | **0.4.4** | the fallback index (§4.3) | **0.8.2** | — |
+| pgvector `vector_dims()` · `<=>` · `vector_cosine_ops` | **0.4.4** | the verification queries (V-2, V-4, V-5) and the ANN operator | **0.8.2** | — |
+| pgvector `halfvec` | **0.7.0** | **not used** by this design (a `float16` column would halve the storage at a recall cost) — listed only to complete the version table | n/a | n/a |
+
+> **The version gate is enforced at runtime, never assumed** — see §4.8.2.1. A target that reports an older `extversion`, or no `vector` extension at all, makes the migration **refuse to run** with a clear log. It never silently downgrades to a bytea-only schema.
 
 **Constraint notes**
 
@@ -638,10 +660,110 @@ New npm scripts in `backend/package.json` (owner: **SA4E-467**, §5.6):
 | `--verify-only` | Read-only verification of the current table state | No |
 | `--mark-stale` | Set `needs_reindex = true` for rows whose `backend_kind`/`model` differ from the active ones | Yes (guarded) |
 | `--limit N` / `--batch-size N` | Bound the work | — |
+| `--database <name>` | The **expected** target database. The script still re-reads `current_database()` after connecting and aborts on a mismatch | — (a guard, not a selector) |
+| `--allow-prod` | Permit the target **`sa4e_db`** (prod). Without it, a prod target is refused (P-5) | — (a guard) |
 
 **Idempotency (AC-A.8).** The UPSERT targets `(entry_id)` with a unique index. Running `--apply` twice yields **0** new rows and **0** errors; the second run reports `migrated=0, unchanged=2591`. The script asserts this by comparing the row count and a checksum of `(entry_id, content_hash, model, dimensions)` before and after.
 
-**Safety.** The script **refuses** to write unless the target database name matches an allow-list (`sa4e_db` for prod, `sa4e_test`/the compose project for test) and unless the backup flag is present. It never issues `DELETE`, `TRUNCATE` or `DROP` except in `rollback-vectors.mjs`, which itself requires `--i-have-a-backup` and prints the exact statements it will run.
+**Safety.** The script **refuses** to write unless the target database is **`sa4e_db_uat`** (the UAT) — prod (`sa4e_db`) additionally requires `--allow-prod` **and** a verified backup — and unless the backup flag is present (§4.8.2.1 P-5). It never issues `DELETE`, `TRUNCATE` or `DROP` except in `rollback-vectors.mjs`, which itself requires `--i-have-a-backup` and prints the exact statements it will run.
+
+#### 4.8.2.1 Pre-flight environment check — fail-safe (no silent fallback)
+
+Every script in this directory (`migrate-vectors.mjs`, `verify-vectors.mjs`, `drain-vectors.mjs`, `rollback-vectors.mjs`) performs this check **before any DDL or DML**, in this order:
+
+| # | Check | Query / action | On failure |
+|---|-------|----------------|------------|
+| P-1 | The target is PostgreSQL | `SELECT current_database()` + a dialect probe | **abort** — a SQLite target is not an error for 467 (SQLite is logical parity only), but the PG scripts refuse to run against it |
+| P-2 | The **server** version | `SELECT version()` → parse the major/minor | **abort** if the major < 12 (`KB_VECTOR_UNSUPPORTED_PG_VERSION`) |
+| P-3 | The `vector` **extension** exists | `SELECT extversion FROM pg_extension WHERE extname = 'vector'` | **abort** if there is no row (`KB_VECTOR_NO_PGVECTOR`). The script does **not** attempt `CREATE EXTENSION` on its own: creating an extension needs superuser and is an **operator/DBA action**, not a side effect of a migration script |
+| P-4 | The **extension** version | the same `extversion` vs the minimum **0.5.0** (§4.3) | **abort** if it is older (`KB_VECTOR_PGVECTOR_TOO_OLD`) |
+| P-5 | The **target database** | `SELECT current_database()` vs the expected target | **abort** unless the target is **`sa4e_db_uat`**; the prod database `sa4e_db` is accepted **only** with `--allow-prod` **and** a verified backup (`KB_VECTOR_WRONG_DATABASE` / `KB_VECTOR_PROD_NOT_ALLOWED`) |
+| P-6 | The write guard (only for `--apply`) | `KB_VECTOR_ALLOW_WRITE=1` **and** `--i-have-a-backup` | **abort** (`KB_VECTOR_WRITE_NOT_ALLOWED`) |
+| P-7 | The advisory lock (only for `--apply`) | `pg_try_advisory_lock(...)` | **abort** (`KB_VECTOR_LOCK_HELD`) |
+| P-8 | The **endpoint** comes from the environment | `DATABASE_URL` or `PGHOST` + `PGPORT` + `PGUSER` + `PGDATABASE` — **never** a hardcoded host or port | **abort** (`KB_VECTOR_NO_DATABASE_URL`) |
+
+**The fail-safe contract.** Every abort is: a **non-zero exit code**, a **single-line `reason` on stderr** carrying the measured values, and **zero writes**. The script never "tries anyway" and never downgrades to the bytea-only schema.
+
+> **Why the version gate is mandatory even though the UAT and prod are the same server (D-8).** The gate is not about the *current* topology — it is about the **script being runnable against an arbitrary target**. A copy of the script (or a future environment: a CI container, a laptop, a restored snapshot) may point at an engine without pgvector; the gate makes that failure **explicit and harmless** instead of a partial DDL. The check is cheap (two catalog queries) and runs before the first write.
+
+**The prod boundary — the accidental-damage guard (P-5).** The UAT lives in the **same** Postgres instance as prod, so a mis-pointed `DATABASE_URL` would write to **prod data**. The guard is therefore a hard rule, not a convention:
+
+| Target database | Required flags | Backup | Effect |
+|-----------------|----------------|--------|--------|
+| `sa4e_db_uat` (the default) | `--apply --i-have-a-backup` | the UAT backup (`npm run db:uat:backup`, DevOps) | the script proceeds |
+| `sa4e_db` (prod) | `--apply --allow-prod --i-have-a-backup` **and** `KB_VECTOR_ALLOW_WRITE=1` | the prod dump must exist and be verified: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` | the script proceeds **and** the report marks `target: "prod"` |
+| anything else | — | — | **abort** (`KB_VECTOR_WRONG_DATABASE`) |
+
+The script also **re-reads `current_database()` after connecting** — it never trusts the name in the connection string, and it never trusts the `--database` argument alone.
+
+**The version output is part of the report.** Every report (JSON + Markdown) carries the measured `pgVersion`, `pgvectorVersion`, `database`, `host` and the resolved `endpoint`, so the evidence of *which* engine produced the numbers is never ambiguous.
+
+```javascript
+// backend/scripts/kb-vector-store/preflight.mjs (new)
+export const MIN_PG_MAJOR = 12;
+export const MIN_PGVECTOR = '0.5.0';
+export const UAT_DATABASE = 'sa4e_db_uat';
+export const PROD_DATABASE = 'sa4e_db';
+
+/** Thrown for every pre-flight abort; the CLI prints `reason` and exits non-zero. */
+export class PreflightError extends Error {
+  constructor(code, message, measured) {
+    super(message);
+    this.code = code;
+    this.measured = measured;
+  }
+}
+
+/** Compares two `major.minor.patch` strings; returns <0, 0, >0. Local helper (no new dependency). */
+function compareSemver(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i += 1) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * Verifies the engine AND the target database BEFORE any DDL/DML.
+ * Fail-safe: a missing/too-old pgvector aborts the run instead of silently
+ * degrading to bytea-only; an unexpected target database aborts before prod
+ * can be touched.
+ */
+export async function assertVectorPreFlight(client, { allowWrite, allowProd }) {
+  const pg = await client.query('SELECT version() AS v, current_database() AS db');
+  const raw = pg.rows[0].v;
+  const database = pg.rows[0].db;
+
+  const major = Number(/PostgreSQL (\d+)\./.exec(raw)?.[1] ?? 0);
+  if (major < MIN_PG_MAJOR) {
+    throw new PreflightError('KB_VECTOR_UNSUPPORTED_PG_VERSION', `PG ${major} < ${MIN_PG_MAJOR}`, raw);
+  }
+  const ext = await client.query("SELECT extversion FROM pg_extension WHERE extname = 'vector'");
+  if (ext.rowCount === 0) {
+    // Fail-safe: do NOT CREATE EXTENSION here - that needs superuser and is an operator action.
+    throw new PreflightError('KB_VECTOR_NO_PGVECTOR', 'the vector extension is absent', raw);
+  }
+  const pgvectorVersion = ext.rows[0].extversion;
+  if (compareSemver(pgvectorVersion, MIN_PGVECTOR) < 0) {
+    throw new PreflightError('KB_VECTOR_PGVECTOR_TOO_OLD', `pgvector ${pgvectorVersion} < ${MIN_PGVECTOR}`, pgvectorVersion);
+  }
+  // The target guard: the UAT is the default; prod needs an explicit opt-in.
+  if (database !== UAT_DATABASE) {
+    if (database !== PROD_DATABASE) {
+      throw new PreflightError('KB_VECTOR_WRONG_DATABASE', `unexpected database '${database}'`, database);
+    }
+    if (!allowProd) {
+      throw new PreflightError('KB_VECTOR_PROD_NOT_ALLOWED', 'prod requires --allow-prod + a verified backup', database);
+    }
+  }
+  if (allowWrite && process.env.KB_VECTOR_ALLOW_WRITE !== '1') {
+    throw new PreflightError('KB_VECTOR_WRITE_NOT_ALLOWED', 'the write guard env var is not set', 'read-only');
+  }
+  return { pgVersion: raw, pgvectorVersion, database, target: database === PROD_DATABASE ? 'prod' : 'uat' };
+}
+```
 
 #### 4.8.3 Verification steps (`verify-vectors.mjs`)
 
@@ -680,6 +802,17 @@ ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedded_at;
 ```
 
 **Rollback safety:** dropping a column is metadata-only in PostgreSQL (the space is reclaimed later by `VACUUM`), takes a short `ACCESS EXCLUSIVE` lock, and does not touch the legacy bytea data. **Therefore the rollback is safe even without the backup** — the backup remains mandatory as a matter of policy (C-1).
+
+**The UAT is the rollback drill (the decisive advantage of the DB-UAT approach).** Because the UAT is a **separate database on the same server**, the full rollback → re-apply cycle can be executed at production fidelity **before** prod is touched:
+
+| # | Drill step | Environment | Pass criterion |
+|---|-------------|-------------|-----------------|
+| D-1 | migrate `--apply` on the UAT | `sa4e_db_uat` | V-1 … V-6 pass (§4.8.3) |
+| D-2 | `npm run kb:vector:rollback -- --apply --i-have-a-backup` | `sa4e_db_uat` | the `embedding` column and the provenance columns are gone; `knowledge_vectors` is back to 0 rows; the **legacy bytea columns are untouched** |
+| D-3 | re-run the migration `--apply` | `sa4e_db_uat` | 2,591 rows migrated again; the report is identical to D-1 (**idempotent** — AC-A.8) |
+| D-4 | `npm run db:uat:reset --dry-run` then the reset | `sa4e_db_uat` | the UAT returns to the seeded prod dump state — the last-resort recovery of the UAT itself |
+
+> **Prod is not part of the drill.** The rollback on prod remains available (§4.8.4) but is only exercised if a prod step fails, and the prod backup (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) is the recovery path.
 
 ### 4.9 Query patterns
 
@@ -930,7 +1063,7 @@ Both tickets are **In Progress** at the same time (Jira, 2026-12-16). The table 
 
 | # | Hotspot | Risk | Resolution rule |
 |---|---------|------|-----------------|
-| H-1 | `backend/package.json` (both add `scripts`) | Low — same file, different hunks if 467 inserts after `db:test:config` and 468 inserts after `kb:vector:rollback` | On conflict: **keep both** entries; order = 467 first, then 468. Never resolve by dropping a script. |
+| H-1 | `backend/package.json` (both add `scripts`) | Low — same file, different hunks if 467 inserts after `db:uat:info` and 468 inserts after `kb:vector:rollback` | On conflict: **keep both** entries; order = 467 first, then 468. Never resolve by dropping a script. |
 | H-2 | `backend/src/modules/memory/task-queue/models.ts` | 468 adds `dead_lettered_at` to the `PendingTask` interface | 467 does not touch this file. 467's drain reads the column through 468's `dead-letter.ts` helper. |
 | H-3 | The dead-letter SQL | 467's drain and 468's retry path both need it | **Single source of truth**: `backend/src/modules/memory/task-queue/dead-letter.ts`, owned by 468. 467 imports `markDeadLettered(adapter, taskId, reason)`. **No duplication.** |
 
@@ -1204,17 +1337,41 @@ The breaker is **per process**, in-memory, and resets on restart. It is delibera
 
 ### 9.3 Benchmark plan — AC-A.4 / AC-A.5 (p95 and recall@10 on >= 10,000 chunks)
 
-**Why not on prod.** Prod holds only 2,591 legacy vectors and 0 rows in `knowledge_vectors` (measured 2026-12-16, §3). A 2,591-row HNSW is smaller than the planner's cost threshold for an index scan, so a prod benchmark would measure the planner's statistics, not the index. The benchmark therefore runs on the **`sa4e-test` stack** (`backend/docker-compose.test.yml`, project `sa4e-test`, volume `*_test_data` — `backend/package.json:32-33`), and the prod numbers are recorded as a *plan-shape* observation only.
+**Why not on prod.** Prod holds only 2,591 legacy vectors and 0 rows in `knowledge_vectors` (measured 2026-12-16, §3). A 2,591-row HNSW is smaller than the planner's cost threshold for an index scan, so a prod benchmark would measure the planner's statistics, not the index. The benchmark therefore runs on the **UAT database `sa4e_db_uat`**, and the prod numbers are recorded as a *plan-shape* observation only.
 
-**Dataset generation (deterministic, seeded).**
+**The benchmark target (D-8 — the UAT decision).** The UAT is a dedicated database **inside the prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ the measurement runs on the **exact** engine prod uses. There is no test-stack dependency left:
+
+| # | Property of the UAT target | Value | Why it matters |
+|---|------------------------------|-------|----------------|
+| T-1 | The database | **`sa4e_db_uat`** (owner `sa4e_user`) in the prod PG container `sa4e-postgres` | a dedicated database ⇒ the UAT writes never touch prod's tables |
+| T-2 | The engine | PostgreSQL **16.13** · `vector` **0.8.2** · `max_connections = 100` | **identical to prod** ⇒ the plan shape and the operator classes are the ones prod will use |
+| T-3 | The seed | a full `pg_restore` of the prod dump (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, 3.08 GB) ⇒ `knowledge_entries` ~34.6k · `knowledge_entries.vector` 2,591 · `knowledge_vectors` 0 · `pending_tasks` 15,372 FAILED + 9,378 PENDING · `code_embedding` 1.46M | the UAT holds the **real** corpus ⇒ the migration and the drain are exercised against production-shaped data, not a toy |
+| T-4 | The connection | the credentials come from `backend/.code-intel/database.json` (`engines[activeEngine]` → `username` / `password` / `database` / `host` / `port`) via the DevOps `db:uat:*` scripts — **no hardcoded host/port/password**; only the database **name** `sa4e_db_uat` is fixed | the scripts cannot drift from the real endpoint |
+| T-5 | The safety boundary | every command targets `sa4e_db_uat`; **no** script may `DROP DATABASE sa4e_db`; the prod backup exists and is validated (`pg_restore --list`: 672 TOC entries) | a mistake is recoverable |
+
+> **The premise is now satisfied** — `vector` 0.8.x on PG 16.x (§4.3) — **but the runtime gate stays** (§4.8.2.1): the scripts still verify `version()` and `extversion` before the first write and refuse to run on a missing/older extension. The UAT and prod being the same server today is a **property of the current setup**, not a guarantee for the next environment.
+
+**Dataset generation (deterministic, seeded) — on the UAT only.**
+
+> **Hard boundary.** Every step below writes to **`sa4e_db_uat` only**. The script refuses any other target (§4.8.2.1 P-5). **Prod is never seeded.**
 
 | # | Step | Detail |
 |---|------|--------|
-| B-1 | Start the test stack | `npm run db:test:up` (from `backend/`) |
-| B-2 | Seed the schema | run the new `008-kb-vector-ann` migration against the test DB |
+| B-1 | Select the UAT target | resolve the connection from the environment / `backend/.code-intel/database.json`; assert `current_database() = 'sa4e_db_uat'` (P-5) |
+| B-2 | Seed the schema | run the new `008-kb-vector-ann` migration against the UAT DB |
 | B-3 | Generate 12,000 rows | 12,000 synthetic `knowledge_entries` rows (type = `CONTEXT`, scope = `PROJECT`, deterministic summary/content from a seeded PRNG) + 12,000 `knowledge_vectors` rows with 384-dim vectors generated by the **real ONNX backend** over the synthetic text (not random noise — random vectors do not exercise the ANN ordering) |
 | B-4 | Generate 200 query vectors | 200 held-out texts; each is embedded with the same backend; the ground-truth top-10 is computed by the **exact scan** over all 12,000 rows |
 | B-5 | Build the index | `CREATE INDEX ... USING hnsw (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)` + `ANALYZE` |
+
+**Synthetic data — what it proves and what it does not.** This is the honest limit of the AC-A.4/A.5 measurement, and it is recorded in the benchmark artefact:
+
+| # | Claim | Does the synthetic corpus support it? |
+|---|-------|----------------------------------------|
+| S-1 | **"The ANN path is >= 5x faster than the exact scan"** | **YES.** The comparison is **relative** (HNSW vs brute-force over the *same* 12,000 rows, the *same* queries, the *same* server). Both methods are measured on the same hardware and the same data, so the speed-up ratio is a property of the **index**, not of the data distribution. |
+| S-2 | **"The ANN path does not reduce recall"** (recall@10 >= 0.95 vs the exact scan) | **YES.** The ground truth is the exact scan **over the same corpus**, so the metric answers exactly the question the AC asks: *does the approximate index return (almost) the same neighbours as the exact scan?* |
+| S-3 | **"The ANN path preserves production ranking quality"** | **NOT PROVEN by synthetic data alone.** Synthetic vectors have no semantic structure, so the ANN may look *better* than it is on the real distribution (or worse, if the synthetic vectors are pathologically clustered). |
+| S-4 | How S-3 is mitigated | the UAT also holds the **2,591 real legacy vectors** (T-3). After the migration, the benchmark is re-run **on the real corpus** and the recall@10 on the real 2,591 rows is recorded alongside the synthetic result. It is reported as a **secondary, weaker** measurement (2,591 rows is below the planner's index-scan threshold, so the *latency* number there is not meaningful — only the *ranking agreement* is) |
+| S-5 | If the synthetic corpus is suspected of skewing the measurement | the artefact must state the limitation explicitly and the 12,000-row corpus must be generated with the **real ONNX backend over realistic text** (B-3), never with random vectors — random vectors make the ANN/exact comparison meaningless because no semantic neighbourhood exists |
 
 **Measurement.**
 
@@ -1227,7 +1384,18 @@ The breaker is **per process**, in-memory, and resets on restart. It is delibera
 | plan shape | `EXPLAIN (ANALYZE, BUFFERS)` of the ANN query | must show an index scan on `idx_kv_embedding_hnsw`, **not** a `Seq Scan` |
 | index build time | `CREATE INDEX` wall time at 12,000 rows | recorded (acceptance: < 60 s) |
 
-**Artefact.** `documents/KB-RAG-PIPELINE/evidence/phase-0-vector-store/benchmark-<date>.json` containing the dataset seed, the `ef_search` sweep, the p50/p95/p99 per mode, the recall@10 per mode and the EXPLAIN output. The benchmark script itself is `backend/scripts/kb-vector-store/benchmark-ann.mjs` (owner: 467).
+**The recall@10 definition and the query set (AC-A.5).**
+
+| Aspect | Definition |
+|--------|------------|
+| The formula | for a query set `Q` of `n` queries: `recall@10 = (1/n) * Σ_{q ∈ Q} | top10_exact(q) ∩ top10_ann(q) | / 10`, where `top10_exact(q)` is the exact-scan result (brute-force cosine over the **whole** corpus) and `top10_ann(q)` is the HNSW result for the **same** query vector, at the same `ef_search` |
+| The threshold | **recall@10 >= 0.95** averaged over the query set, **and** no single query below **0.80** (an average can hide a pathological query; the per-query minimum is recorded) |
+| The query set | **200** queries, taken from the **real** content of the UAT database: 200 rows sampled from `knowledge_entries` (stratified by type, excluding the rows used as corpus vectors), each query vector produced by the **same ONNX backend** over that row's `summary` (and, for a second slice, over its `content` truncated to the prompt budget) |
+| Why 200 | 200 queries x 10 neighbours = 2,000 ranked-pair observations. A binomial 95 % confidence interval on a recall of 0.95 with that sample size is roughly **±1.5 points**, which is enough to distinguish 0.95 from a regression to 0.90 while staying cheap to run. Fewer than 100 queries gives an interval of roughly ±2.2 points and is recorded as **insufficient** for a pass verdict |
+| The ground truth | computed **once** per corpus with the exact scan and cached in the artefact, so the ANN and the exact scan are compared against an **identical** ground truth (not two separately computed ones) |
+| The report | per-query recall (min / p5 / p50 / mean), the aggregated recall@10, the `ef_search` sweep, the p50/p95/p99 per mode, and the EXPLAIN output |
+
+**Artefact.** `documents/KB-RAG-PIPELINE/evidence/phase-0-vector-store/benchmark-<date>.json` containing the dataset seed, the target database + the measured `pgVersion` / `pgvectorVersion`, the `ef_search` sweep, the p50/p95/p99 per mode, the recall@10 per mode and the EXPLAIN output. The benchmark script itself is `backend/scripts/kb-vector-store/benchmark-ann.mjs` (owner: 467).
 
 ### 9.4 Query optimization notes
 
@@ -1377,6 +1545,8 @@ The full dead-letter contract, the error classification and the retry policy are
 | `DATABASE_URL` / `DATABASE_URL_FILE` | the PostgreSQL connection | prod: Docker secret `/run/secrets/database_url` | `backend/docker-compose.yml:26,37-38` |
 | `KB_VECTOR_ALLOW_WRITE` | the second guard for `--apply` | unset (writes refused) | §4.8.2 |
 | `PGHOST` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` | the script-level connection | inherited from `DATABASE_URL` by the script | §4.8.2 |
+| `PGPORT` | the **UAT** database port | **not fixed** — read from the environment / `backend/.code-intel/database.json` via the DevOps `db:uat:*` scripts; only the database **name** `sa4e_db_uat` is fixed | D-8, §9.3 T-4 |
+| `KB_VECTOR_MIN_PG_MAJOR` / `KB_VECTOR_MIN_PGVECTOR` | the pre-flight version floor | `12` / `0.5.0` — **overridable only downward by an explicit operator decision**, never upward by default | §4.3, §4.8.2.1 |
 
 **No new configuration file is introduced.** The existing `.env.production.example` and the Docker secrets mechanism are reused.
 
@@ -1392,8 +1562,9 @@ The full dead-letter contract, the error classification and the retry policy are
 | Feature health endpoint | `GET /api/v1/kb/vector/health` | §6.2 |
 | Feature stats endpoint | `GET /api/v1/kb/vector/stats` | §6.1 |
 | Config file | `backend/.env` (local) / `backend/.env.production.example` (template) / Docker secrets (prod) | `backend/docker-compose.yml:37-38` |
-| Test stack | `npm run db:test:up` → container `sa4e-backend-test` on host port **48722**, DB `sa4e_db_test` on host **5433** | `backend/docker-compose.test.yml:22-42`, `backend/package.json:32-33` |
-| **How to detect an already-running instance** | 1) `GET /health` on :48721 (or :48722 for the test stack) — a `200` means one is already up; 2) `docker compose ps`; 3) `Get-NetTCPConnection -LocalPort 48721` | `backend/src/server/routes/health.ts:15` |
+| UAT database (the test + benchmark target) | **`sa4e_db_uat`** inside the prod Postgres instance (`sa4e-postgres`, image `pgvector/pgvector:pg16`, **PostgreSQL 16.13**, `vector` **0.8.2**), seeded with a full `pg_restore` of the prod dump. The credentials are read from `backend/.code-intel/database.json` via the DevOps `db:uat:*` scripts — **no hardcoded host/port/password** | USER decision 2026-12-16 ~11:10; D-8; §9.3 T-1…T-5 |
+| Prod database (the final target) | the database **`sa4e_db`** in the same container — reachable **only** with `--allow-prod` + a verified backup (§4.8.2.1 P-5). The container was started manually (`docker run`, **no compose labels** — the repo compose declares `container_name: postgres-sa4e` + `postgres:15-alpine`) | `docker inspect sa4e-postgres`, `SELECT version()`, `SELECT extversion FROM pg_extension WHERE extname='vector'` (re-verified 2026-12-16) |
+| **How to detect an already-running instance** | 1) `GET /health` on :48721 — a `200` means one is already up; 2) `docker ps` (the backend container `sdlc-agent-4-enterprise`); 3) `Get-NetTCPConnection -LocalPort 48721` | `backend/src/server/routes/health.ts:15` |
 | **Freshness check** | call `GET /api/v1/kb/vector/stats` — the endpoint exists **only** after the 467 code is deployed; then `GET /api/v1/kb/vector/health` must report `annAvailable: true` once the migration has been applied | §6.1, §6.2 |
 | Build / commit info | `GET /health` returns `version` (the backend version from `backend/package.json:3`) | `health.ts:23` |
 
@@ -1437,22 +1608,31 @@ The full dead-letter contract, the error classification and the retry policy are
 | FV-8 | `GET /api/v1/kb/vector/health` | `annAvailable: true`, `mode: "ann"` |
 | FV-9 | The benchmark artefact | p95 ANN >= 5x better than the exact scan; recall@10 >= 0.95 |
 | FV-10 | `npm run kb:vector:migrate -- --dry-run` twice | identical reports; the second run reports `migrated=0` |
+| FV-11 | `SELECT version()` + `SELECT extversion FROM pg_extension WHERE extname='vector'` on the **target** of every script run | the report carries the measured `pgVersion` and `pgvectorVersion`; on prod: PG **16.13** / pgvector **0.8.2** |
+| FV-12 | Run any script against a target **without** the `vector` extension (e.g. a plain `postgres:15-alpine` instance) | exit code ≠ 0, stderr contains `KB_VECTOR_NO_PGVECTOR`, and **zero** rows are written — the fail-safe contract (§4.8.2.1) |
+| FV-13 | Run any script with `DATABASE_URL` pointing at **prod** (`sa4e_db`) but **without** `--allow-prod` | exit code ≠ 0, stderr contains `KB_VECTOR_PROD_NOT_ALLOWED`, and **zero** rows are written — the prod boundary (§4.8.2.1 P-5) |
 
 ### 12.5 Migration execution plan
 
 | Step | Command | Environment | Gate |
 |------|---------|-------------|------|
-| 1 | `npm run db:backup` | prod host | the backup file exists (`backend/package.json:30`; the SM already took `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`) |
-| 2 | `npm run db:test:up` | dev host | the `sa4e-test` stack is up |
-| 3 | `npm run kb:vector:migrate -- --dry-run` | test | the report shows `scanned = migrated + skipped + mismatch` |
-| 4 | `npm run kb:vector:migrate -- --apply --i-have-a-backup` | test | V-1 … V-6 pass (§4.8.3) |
-| 5 | `npm run kb:vector:verify` + the benchmark (§9.3) | test | AC-A.3 / AC-A.4 / AC-A.5 pass |
-| 6 | deploy the backend (the DDL ensure runs on startup) | prod | `008-kb-vector-ann` applied; FV-2 / FV-3 pass |
-| 7 | `npm run kb:vector:migrate -- --dry-run` then `--apply --i-have-a-backup` | prod, inside the container network | 2,591 rows migrated; V-1 … V-6 pass |
-| 8 | `npm run kb:vector:drain -- --dry-run` then `--apply` | prod | 467-D-1 … 467-D-4 pass |
-| 9 | `GET /api/v1/kb/vector/stats` + `/health` | prod | FV-8 passes |
+| 1 | `npm run db:uat:backup` | prod host | the UAT backup exists (DevOps script; it reads the credentials from `backend/.code-intel/database.json`) |
+| 2 | `npm run db:uat:info` | prod host | the pre-flight reports **PG 16.13** and **pgvector 0.8.2** for `sa4e_db_uat` (§4.8.2.1) — the same engine as prod |
+| 3 | `npm run kb:vector:migrate -- --dry-run` | **UAT** (`sa4e_db_uat`) | the report shows `scanned = migrated + skipped + mismatch` **and** carries the measured `pgVersion` / `pgvectorVersion` / `database` |
+| 4 | `npm run kb:vector:migrate -- --apply --i-have-a-backup` | **UAT** | V-1 … V-6 pass (§4.8.3); the pre-flight confirms the target is `sa4e_db_uat` |
+| 5 | `npm run kb:vector:drain -- --dry-run` then `--apply` | **UAT** | the 244 `VECTOR_EMBEDDING` tasks are drained; 467-D-1 … 467-D-4 pass (AC-A.2) |
+| 6 | `npm run kb:vector:verify` + the benchmark (§9.3) | **UAT** | AC-A.3 / AC-A.4 / AC-A.5 pass; the artefact records the engine it ran on and the synthetic-data limitations (S-3 … S-5) |
+| 7 | the **rollback drill** | **UAT** | `npm run kb:vector:rollback -- --apply --i-have-a-backup` restores the pre-migration state, then the migration is re-applied successfully (§12.6) — **the drill happens before prod** |
+| 8 | **QA sign-off** | — | QA reviews the UAT artefacts (the migration report, the benchmark, the drain report, the rollback drill) and confirms the acceptance criteria. **Prod stays untouched until this gate passes** |
+| 9 | `npm run db:backup` | prod host | the prod backup exists (`backend/package.json:30`; the SM already took `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) |
+| 10 | deploy the backend (the DDL ensure runs on startup) | prod | `008-kb-vector-ann` applied; FV-2 / FV-3 pass; the startup ensure logs the measured `pgVersion` / `pgvectorVersion` |
+| 11 | `npm run kb:vector:migrate -- --dry-run` then `--apply --allow-prod --i-have-a-backup` | **prod** | the pre-flight passes on **PG 16.13 + pgvector 0.8.2** **and** the target is `sa4e_db` **and** `--allow-prod` was given; 2,591 rows migrated; V-1 … V-6 pass |
+| 12 | `npm run kb:vector:drain -- --dry-run` then `--apply --allow-prod` | **prod** | 467-D-1 … 467-D-4 pass (AC-A.2) |
+| 13 | `GET /api/v1/kb/vector/stats` + `/health` | prod | FV-8 passes |
 
-**Stop conditions.** The operator aborts (and does not continue to the next step) if: the dry-run report shows `mismatch > 0`; V-2, V-5 or V-6 fails; the migration exceeds 10 minutes; or `pg_try_advisory_lock` returns false.
+**Stop conditions.** The operator aborts (and does not continue to the next step) if: the pre-flight fails (§4.8.2.1 — in particular a missing `vector` extension, an old `extversion`, or a target database that is neither `sa4e_db_uat` nor an explicitly allowed prod); the dry-run report shows `mismatch > 0`; V-2, V-5 or V-6 fails; the migration exceeds 10 minutes; `pg_try_advisory_lock` returns false; or **QA has not signed off** (step 8) before any prod step.
+
+> **Why this order is safe.** The UAT is a **separate database on the same server** ⇒ the migration, the drain, the benchmark **and the rollback drill** can all be executed at full fidelity (real engine, real corpus size, real plan shapes) with **zero** risk to prod's data. Only the final two steps touch prod, and they are gated on QA's sign-off.
 
 ### 12.6 Rollback strategy
 
@@ -1522,11 +1702,11 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 | Admin API fixtures | `backend/tests/e2e/admin-api/fixtures.ts` | the login / JWT helpers used by the admin E2E suites |
 | MCP API helpers | `backend/tests/e2e/mcp-api.helpers.ts` | the JSON-RPC request helpers |
 | Integration helpers | `backend/tests/integration/helpers.ts` | the shared integration bootstrap |
-| PG integration pattern | `backend/tests/integration/pg-memory.test.ts` | **Testcontainers PostgreSQL + an inline schema DDL** — the pattern 467 uses to prove the migration and the ANN query against a real PG with pgvector |
+| PG integration pattern | `backend/tests/integration/pg-memory.test.ts` | **Testcontainers PostgreSQL + an inline schema DDL** — the pattern 467 uses to prove the migration and the ANN query against a real PG with pgvector. **The Testcontainers image MUST be a pgvector image** (`pgvector/pgvector:pg16`) — the plain `postgres:15-alpine` used by the repo compose has **no** `vector` extension, so the DDL would abort at `CREATE EXTENSION`. The container is the **hermetic/CI fallback**; the **primary** PG target for the integration evidence is the UAT database `sa4e_db_uat` (§9.3 T-1…T-5), selected through `TEST_PG_URL` / `DATABASE_URL` |
 | Multi-tenant fixtures | `backend/tests/e2e/multi-tenant.fixtures.ts` | not used by 467 (no tenant isolation change) |
 
 > **Important constraint for 467.** The E2E global setup boots the backend with an **isolated temp dir** and no `DATABASE_URL`, so the E2E suite runs on **SQLite**. Therefore:
-> - the **ANN** behaviour can only be proven in the **integration** layer against a real PostgreSQL with pgvector (Testcontainers) — that is where AC-A.3 / AC-A.5 / AC-A.7 belong;
+> - the **ANN** behaviour can only be proven in the **integration** layer against a real PostgreSQL with pgvector — the **UAT database `sa4e_db_uat`** (the same server as prod ⇒ true parity) or, when the UAT is not reachable (CI without access to the prod host), a **Testcontainers pgvector image** — that is where AC-A.3 / AC-A.5 / AC-A.7 belong;
 > - the **E2E-API** layer proves the endpoints exist, are authenticated, and degrade correctly (AC-A.6) — and it must assert `mode: "exact_scan_fallback"` on SQLite, which is the *correct* behaviour for that engine.
 
 ### 13.4 E2E-API test design for the vector store
@@ -1545,11 +1725,17 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 
 **Auth setup.** Use the existing admin fixture from `backend/tests/e2e/admin-api/fixtures.ts` (login with `ADMIN_INITIAL_PASSWORD` from `global-setup.ts:56`, then reuse the returned JWT). No new auth helper is needed.
 
-**Data cleanup.** The E2E suite runs against an isolated temp data dir that is deleted in `teardown` (`global-setup.ts:80-99`), so no explicit cleanup is required for the E2E layer. The **integration** layer (Testcontainers) disposes the container per suite.
+**Data cleanup.** The E2E suite runs against an isolated temp data dir that is deleted in `teardown` (`global-setup.ts:80-99`), so no explicit cleanup is required for the E2E layer. The **integration** layer cleans up after itself: a Testcontainers container is disposed per suite; when it runs against the **UAT database `sa4e_db_uat`**, the fixtures are created inside a **transaction that is rolled back**, or inside a per-test namespace that the teardown deletes — the UAT is a dedicated database, but it is **not** a scratch pad (§9.3 T-5).
 
 ### 13.5 Integration test design (where the ANN behaviour is proven)
 
 **File:** `backend/src/modules/memory/vector/__tests__/kb-ann-search.it.test.ts` — pattern from `backend/tests/integration/pg-memory.test.ts` (Testcontainers PG + an inline schema DDL including the pgvector extension and the `008-kb-vector-ann` migration).
+
+> **Which PostgreSQL the suite runs against.** The suite resolves its target from the **environment** (`TEST_PG_URL` → `DATABASE_URL` → `PGHOST` + `PGPORT` + `PGUSER` + `PGPASSWORD` + `PGDATABASE`) and **never** hardcodes a host/port:
+> - **primary** — the **UAT database `sa4e_db_uat`** (the same server as prod ⇒ PG 16.13 + pgvector 0.8.2 ⇒ true parity with prod);
+> - **fallback** — a **Testcontainers pgvector image** (`pgvector/pgvector:pg16`) when the UAT is not reachable (e.g. a CI runner without access to the prod host).
+>
+> The suite asserts `current_database()` and records the measured `version()` + `extversion` in its output, so an artefact produced on the wrong engine is visible (§4.8.2.1 P-1…P-5).
 
 | # | Test case | Assertion | AC |
 |---|-----------|-----------|-----|
@@ -1586,7 +1772,7 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 
 | Item | Reason |
 |------|--------|
-| The p95 target on prod | prod has 2,591 vectors — the benchmark runs on the generated 12,000-row corpus on the test stack (§9.3) |
+| The p95 target on prod | prod has 2,591 vectors — the benchmark runs on the generated 12,000-row corpus on the **UAT database `sa4e_db_uat`** (the same server as prod) (§9.3) |
 | The ANN query inside `mem_search` | that wiring is **SA4E-461**; 467 delivers the substrate and the service |
 | The UI | 467 adds no screen (§12.3) |
 
@@ -1608,6 +1794,9 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 | R-8 | The exact-scan fallback becomes O(N)-expensive when the KB grows past ~100 k vectors | Medium | Low | the corpus is 2,835 after the drain; a threshold alert fires when the fallback rate is high (§10.4); a future ticket can add a size guard | future ticket |
 | R-9 | The drain and 468's drain run concurrently and double-claim tasks | High | Medium | the claim is atomic (`claimBatch`) and the two runners filter by disjoint `task_type` sets (§5.6.5, §11) | 467 + 468 |
 | R-10 | The HNSW index build locks the table on prod | Medium | Medium | the table has 0 rows today, so the build is instantaneous; on a large table, `CREATE INDEX CONCURRENTLY` is the fallback (documented in the runbook) | 467 |
+| R-11 | **Infrastructure drift**: the repo compose describes a `postgres:15-alpine` instance without pgvector, while prod is `pgvector/pgvector:pg16` / PG 16.13 — a DEV following the compose would benchmark the **wrong engine** and call it a parity failure (or a false pass) | **Critical** | **Observed** | **mitigated by the UAT decision (D-8)**: the benchmark target is the UAT database `sa4e_db_uat`, i.e. **the prod server itself** ⇒ the parity premise holds by construction; on top of that the scripts **verify the engine at runtime and fail safe** (§4.8.2.1) and the artefact records the measured `pgVersion` / `pgvectorVersion`; the compose alignment with prod awaits the SM/user's approval and is **out of 467's scope** | SM + DevOps |
+| R-12 | The UAT and prod **share the same Postgres instance** ⇒ a mis-pointed `DATABASE_URL` could write to prod data | **Critical** | Low | the target guard P-5: the default target is `sa4e_db_uat`; prod requires `--allow-prod` **and** a verified backup **and** `KB_VECTOR_ALLOW_WRITE=1`; the script re-reads `current_database()` after connecting and never trusts the connection string (§4.8.2.1); FV-13 asserts the refusal | 467 |
+| R-13 | The UAT corpus is a **snapshot** of prod: it drifts from the live prod data, so a prod-only regression could be missed | Medium | Medium | the migration is **additive** and the drain is bounded; the prod run repeats the dry-run + the verification (§12.5 steps 9-13); the UAT is refreshed with `npm run db:uat:reset` when the corpus changes materially | 467 + DevOps |
 
 ### 14.2 Constraints carried from the ticket / the plan
 
@@ -1615,7 +1804,7 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 |---|-----------|----------------------|
 | C-1 | no writes to prod `sa4e_db` by the SA agent | §1.5 (C-1) — the SA only ran SELECTs |
 | C-2 | git / worktree / docker guardrails | respected — no stash, no reset, no destructive docker command |
-| C-3 | the migration is proven on `sa4e-test` first | §12.5 steps 2-5 |
+| C-3 | the migration is proven on the **UAT database `sa4e_db_uat`** first, and prod only after QA signs off | §12.5 steps 3-8 (UAT + the rollback drill), step 8 (QA gate), steps 10-13 (prod) |
 | C-4 | no version bump, no push/tag/merge/publish | respected |
 | C-5 | files <= 200 lines, functions <= 20 lines | every new module in §5.1 is split accordingly |
 | C-6 | do not touch `extension/src/pi-workflow/**` or the McpClientManager test | respected |
@@ -1642,13 +1831,21 @@ No other flag is introduced, and no flag changes the default behaviour of an exi
 | AC-A.1 | Migrate the 2,591 legacy vectors into the vector store, carrying the model, the dimensions and a content hash; report the migrated / skipped / mismatched counts with a concrete reason | §4.2, §4.5, §4.6, §4.8.2, §4.8.3, §6.3 | the migration report (JSON + Markdown) with `scanned = migrated + skipped + mismatch` and a `reason` per skipped row; `migrate-vectors.mjs --dry-run` | **Designed** |
 | AC-A.2 | Drain the 244 `VECTOR_EMBEDDING` backlog tasks | §11 | `VECTOR_EMBEDDING` PENDING = 0, or every remaining row dead-lettered with a reason (§11.4) | **Designed** |
 | AC-A.3 | Use pgvector with an HNSW ANN index and actually read through it | §4.1, §4.3, §4.7, §4.9 Q-1, §7.3, §9.3 | `EXPLAIN (ANALYZE, BUFFERS)` on the 12,000-row corpus shows an index scan on `idx_kv_embedding_hnsw`; `/api/v1/kb/vector/health` reports `annAvailable: true` | **Designed** |
-| AC-A.4 | Measure p95 on a corpus of >= 10,000 chunks | §9.3, §12.5 | the benchmark artefact on the `sa4e-test` stack (§9.3 B-1 … B-5) | **Designed** |
-| AC-A.5 | Keep the quality of the ANN results close to the exact scan (recall) | §9.3 | recall@10 >= 0.95 over 200 held-out queries against the exact-scan ground truth | **Designed** |
+| AC-A.4 | Measure p95 on a corpus of >= 10,000 chunks | §9.3, §12.5 | the benchmark artefact on the **UAT database `sa4e_db_uat`** (the same server as prod) (§9.3 B-1 … B-5) | **Designed** |
+| AC-A.5 | Keep the quality of the ANN results close to the exact scan (recall) | §9.3 | recall@10 >= 0.95 over 200 held-out queries against the exact-scan ground truth, measured on the **UAT database `sa4e_db_uat`** (§9.3) | **Designed** |
 | AC-A.6 | If the ANN path is unavailable, degrade gracefully **and warn** — never fail silently | §5.5, §7.3 R-6, §7.5, §9.2 | the fallback sets `degraded: true`, logs a warn with `fallback: 'exact_scan'` and is reported by `/health` | **Designed** |
 | AC-A.7 | A dimension or model mismatch must be skipped and logged, not break the query | §4.6.4, §4.9 Q-1, §5.5, §13.5 I-5 / I-6 | the ANN query filters on `model = ? AND dimensions = 384 AND needs_reindex = false`; the application re-validates each row and counts the skips | **Designed** |
 | AC-A.8 | The migration must be idempotent — running it twice changes nothing | §4.8.2, §4.3, §13.5 I-1, §13.4 E-6 | the UPSERT targets a unique index; the second run reports `migrated: 0` and an unchanged checksum | **Designed** |
-| AC-A.9 | SQLite keeps the same logical behaviour (no pgvector dependency) | §4.2, §4.4, §9.2, §13.4 E-3 | the same columns and the same semantics; the SQLite read path is a brute-force cosine; the E2E suite runs on SQLite and asserts `mode: 'exact_scan_fallback'` | **Designed** |
-| AC-A.10 | Unit + integration tests executed against a real engine (no mocked DB) | §13.2, §13.5, §13.6 | the integration suite uses Testcontainers PostgreSQL with pgvector (`backend/tests/integration/pg-memory.test.ts` pattern) | **Designed** |
+| AC-A.9 | SQLite keeps the same logical behaviour (no pgvector dependency) | §4.2, §4.4, §9.2, §13.4 E-3 | the same columns and the same semantics; the SQLite read path is a brute-force cosine; the E2E suite runs on SQLite and asserts `mode: 'exact_scan_fallback'`. **A valid parity requires the same PG version + the same extension version** — the PG branch runs on the UAT database `sa4e_db_uat` ⇒ PG 16.13 + pgvector 0.8.2, i.e. **identical to prod**; the SQLite branch must return the **same top-k** for the same query vector, which the integration suite asserts by computing both rankings from the same fixtures (§13.5) | **Designed** |
+| AC-A.10 | Unit + integration tests executed against a real engine (no mocked DB) | §13.2, §13.5, §13.6 | the integration suite runs against the **UAT database `sa4e_db_uat`** (primary) or a Testcontainers PostgreSQL with pgvector (`backend/tests/integration/pg-memory.test.ts` pattern, **pgvector image**) | **Designed** |
+
+> **Evidence status for AC-A.3 / AC-A.4 / AC-A.5 / AC-A.9 / AC-A.10.** The design is complete, and the **infrastructure premise is now satisfied** (D-8): the UAT database `sa4e_db_uat` lives **inside the prod Postgres instance** ⇒ PG 16.13 + pgvector 0.8.2 ⇒ the measurement runs on the **exact** engine prod uses.
+> - **AC-A.3 / AC-A.5** are proven in the **integration** layer against the UAT database (a Testcontainers pgvector image is the hermetic fallback) (§13.5).
+> - **AC-A.4** (the 12,000-row benchmark) runs on the UAT database; the corpus is **seeded synthetically there** (never on prod) and the artefact records the **limitations** of a synthetic corpus (S-3 … S-5) (§9.3).
+> - **AC-A.9** (the SQLite parity) is provable **today** — the E2E suite runs on SQLite and asserts `mode: 'exact_scan_fallback'`; the parity is **logical** (the same columns and semantics), because SQLite has no vector type (§4.2, §4.4), plus the **same top-k** assertion against the PG branch (§13.5).
+> - **AC-A.10** is satisfiable today for the unit/E2E layers; the PG integration layer runs against the UAT database or a Testcontainers pgvector image.
+>
+> The **remaining** gate is the **ordering**: the UAT steps (§12.5 steps 3-8) and the **QA sign-off** (step 8) must complete **before** any prod step (steps 10-13). No criterion may be reported as evidenced on an engine that does not match prod (**pgvector 0.8.x / PG 16.x**).
 
 ### 15.1 Requirement → design mapping (for the SM's traceability check)
 
@@ -1670,15 +1867,19 @@ The following are **chưa xác minh** (not verified) as of 2026-12-16. They must
 | # | Item | Why it could not be verified | How to close it |
 |---|------|-------------------------------|-----------------|
 | U-1 | The exact wording of AC-A.1 … AC-A.10 | the Jira AC list was retrieved earlier in the session but the verbatim text is not retained in this document; the mappings in §15 use paraphrases | the DEV/QA agent re-reads the Jira issue and checks the §15 mapping cell by cell |
-| U-2 | The p95 numbers and the recall@10 on a >= 10,000-chunk corpus | the benchmark corpus does not exist yet and must not be created on prod | run §9.3 on the `sa4e-test` stack and store the artefact |
+| U-2 | The p95 numbers and the recall@10 on a >= 10,000-chunk corpus | the benchmark corpus does not exist yet and must not be created on prod | run §9.3 on the **UAT database `sa4e_db_uat`** (seeded synthetically there) and store the artefact |
 | U-3 | Whether the HNSW index is actually chosen by the planner at 10 k rows | prod holds 2,591 vectors and 0 rows in `knowledge_vectors`, so no ANN plan can be observed there | §9.3 B-5 + I-3 |
 | U-4 | The exact re-embed cosine for the **whole** 2,591-row corpus | only a 400-row sample (sign/norm) and a 12-row re-embed probe were performed | the migration's `--reembed-sample` pass (N=50 stratified) + the report |
 | U-5 | Whether the production `DATABASE_URL` uses TLS | the connection string is a Docker secret and was not inspected (SA has no write/read mandate on secrets) | the DevOps agent confirms it before the prod migration (§12.2) |
-| U-6 | Whether the ONNX model can be loaded in the prod container (model cache warm, memory limit 1 GB) | the SA did not start the prod container | the deploy smoke test (§12.5 step 6) |
+| U-6 | Whether the ONNX model can be loaded in the prod container (model cache warm, memory limit 1 GB) | the SA did not start the prod container | the deploy smoke test (§12.5 step 10) |
 | U-7 | The exact wall-clock duration of the migration and the HNSW build on prod | not executed (no writes allowed) | the dry-run report (§12.5 step 3) gives the read-side estimate |
 | U-8 | Whether `kb:embeddings` (101 rows with a bytea `vector`) or `embeddings` (0 rows) need the same treatment | they are **not** KB vectors and were excluded from scope | explicitly out of scope; a future ticket if the MCP tool embeddings become searchable |
 | U-9 | The number of `knowledge_entries` rows that have a vector but **no** corresponding task | the drain covers only the 244 tasks; the migration covers the 2,591 legacy rows independently | §4.9 Q-3 (`provenance/staleness sweep`) after the migration |
 | U-10 | Whether another agent is concurrently editing `backend/package.json` | the working tree contains unrelated modifications (§5.6.4 H-1) | the SM resolves the `package.json` hotspot before the merge |
+| U-11 | The **final UAT endpoint** (host/port/credentials) and the exact `db:uat:*` script names | the DevOps `db:uat:*` scripts are being finalised; the SA must not hardcode the connection | the scripts read the endpoint from `backend/.code-intel/database.json` via `DATABASE_URL` / `PGHOST` + `PGPORT` (never hardcoded); the pre-flight records the measured engine in the artefact (§4.8.2.1) |
+| U-12 | Whether the repo compose will be aligned with the real prod topology (`pgvector/pgvector:pg16`, manually started, no compose labels) | that alignment awaits the SM/user's approval and is **outside** 467's scope | the SM decides; 467's design is immune to the outcome because the version gate is runtime-verified and the UAT already runs on the prod server |
+| U-13 | The exact wording of the DevOps `db:uat:info` / `db:uat:backup` / `db:uat:reset` / `db:uat:down` CLI contract (flags, exit codes) | the scripts are in flight and 467 may only reference them | the DEV implements the 467 scripts against the **documented** behaviour of §4.8.2.1 (the fail-safe contract), and aligns the exact flag names with DevOps in the implementation PR |
+| U-14 | The **synthetic corpus fidelity** on the UAT: the ANN/exact comparison is valid on any corpus, but a production-quality ranking claim is not (§9.3 S-3) | a synthetic corpus cannot reproduce the real semantic distribution | the benchmark artefact states the limitation explicitly; the **real** 2,591-row corpus is measured separately as a secondary evidence (S-4) |
 
 ---
 
@@ -1691,6 +1892,30 @@ docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -t -A -F "|" -c "<SELECT>
 ```
 
 No DML, no DDL and no `ANALYZE` was issued against prod during this session. The backup taken by the SM is `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`.
+
+**Second snapshot (the SM's later re-measure, 2026-12-16).** `knowledge_entries` = **34,631**, `WORKER_FINDING` = **28,590** (snapshot A was 34,628 / 28,589). `knowledge_entries.vector` = **2,591** (unchanged). `code_embedding` = **1,462,086** rows, bytea (out of scope).
+
+**Infrastructure facts (read-only, re-verified 2026-12-16).**
+
+| Fact | Value | How it was obtained |
+|------|-------|---------------------|
+| The prod server | `PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1)` | `SELECT version()` |
+| The prod pgvector | `vector` **0.8.2** | `SELECT extversion FROM pg_extension WHERE extname='vector'` |
+| The prod container | `sa4e-postgres`, image `pgvector/pgvector:pg16`, **0 compose labels** (started manually) | `docker inspect sa4e-postgres --format '{{.Config.Image}} {{json .Config.Labels}}'` |
+| The repo compose DB service | `postgres:15-alpine`, `container_name: postgres-sa4e` | `backend/docker-compose.yml:65-66` |
+| The test-stack DB service | inherits `postgres:15-alpine` (**no image override**) ⇒ **no pgvector** | `backend/docker-compose.test.yml:19-28` |
+| The test-stack driver | passes **no env** to `docker compose` ⇒ the `${VAR:?…}` vars abort the interpolation | `backend/scripts/db/test-compose.mjs:30-35` + `backend/docker-compose.yml:4-5,45-46,68-70,105-107` |
+
+**The UAT decision (USER, 2026-12-16 ~11:10) — the environment that replaces the test stack.**
+
+| Aspect | Value | Note |
+|--------|-------|------|
+| The UAT database | **`sa4e_db_uat`** (owner `sa4e_user`) **inside the prod Postgres instance** | a dedicated database ⇒ the UAT writes never touch prod's tables |
+| The engine | PostgreSQL **16.13** · `vector` **0.8.2** · `max_connections = 100` | **identical to prod** ⇒ the parity premise holds by construction |
+| The seed | a full `pg_restore` of the prod dump (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, 3.08 GB) | the UAT holds the **real** corpus (34.6k entries · 2,591 legacy vectors · 15,372 FAILED + 9,378 PENDING · 1.46M `code_embedding`); the dump is validated (`pg_restore --list` → 672 TOC entries) |
+| The scripts | `npm run db:uat:info` (PG + vector version, fail-safe) · `db:uat:backup` · `db:uat:reset [--dry-run]` · `db:uat:down [--yes]` — **DevOps owns them**; they read the credentials from `backend/.code-intel/database.json` (`engines[activeEngine]` → `username` / `password` / `database` / `host` / `port`) and **hardcode nothing** but the database **name** | 467 references them; it does not modify them |
+| Pointing the backend at the UAT | through the **environment** (`DATABASE_URL` / `DATABASE_ADAPTER`) | `backend/.code-intel/database.json` is **not** modified (it is live for the extension) |
+| The safety boundary | every command targets `sa4e_db_uat`; **no** script may `DROP DATABASE sa4e_db` | the prod dump exists and is validated |
 
 ## Appendix B — Glossary
 

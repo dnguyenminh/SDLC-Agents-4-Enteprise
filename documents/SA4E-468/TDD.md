@@ -62,6 +62,7 @@ The parent plan (§3.5.4) and the Jira description embed six assumptions that di
 | E-5 | *"Retry với backoff"* (assumed to exist) | **FALSE.** `handleTaskError` (`task-lifecycle.ts:74-85`) marks the task FAILED and immediately calls `resetForRetry` — the task returns to PENDING with **no delay**, so a transient provider failure is retried on the very next poll cycle (2 s, `TaskWorkerConfig.ts:46`). | Add a **real backoff** (`next_attempt_at`) with exponential delay + jitter, driven by the error class (§4). | §7.2 |
 | E-6 | *"Dedup theo (entry_id, task_type)"* (the current behaviour is sufficient) | **INCOMPLETE.** `create` dedupes on `(entry_id, task_type)` for PENDING/PROCESSING only (`PendingTaskRepositoryWrites.ts:19-35`), so it neither distinguishes a changed payload nor prevents a duplicate once a row leaves PENDING/PROCESSING. Measured: **2 duplicate PENDING `TAG_ENRICHMENT` rows** (5,222 rows / 5,220 distinct `entry_id`) and **no unique constraint at all** on `pending_tasks` besides the PK. | Dedupe on **`(entry_id, task_type, content_hash)`** with a `content_hash` column + a partial unique index, enforced at the DB level as a safety net. | §7.1 |
 | E-7 | Baseline 34,564 entries / 9,405 pending / 15,372 failed | **Re-measured**: 34,628 entries · 9,377 pending · 15,372 failed (unchanged). | Every baseline in this TDD is the **2026-12-16 single-snapshot** value in §2. | §2 |
+| E-8 | *"Prove the drain on the docker test stack `sa4e-test`"* | **FALSE (SM report, re-verified by the SA on 2026-12-16).** (a) `npm run db:test:config` **fails** with 6 compose interpolation errors — `backend/scripts/db/test-compose.mjs:30-35` spawns `docker compose` **without passing env**, while `backend/docker-compose.yml:4-5,45-46,68-70,105-107` uses `${VAR:?…}`; `backend/secrets/` holds only `.example` files. (b) The test stack **inherits `postgres:15-alpine`** (`docker-compose.yml:65`; `docker-compose.test.yml:19-28` overrides the name / env / ports but **not the image**) ⇒ **no pgvector** and a **different engine** from prod (`pgvector/pgvector:pg16`, PG 16.13). | **USER decision 2026-12-16 ~11:10 (chốt): the UAT does NOT run on the docker test stack.** The UAT is a dedicated database **`sa4e_db_uat`** inside the **prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **true parity with prod**, seeded with a full `pg_restore` of the prod dump (the real corpus: 15,372 FAILED + 9,378 PENDING). Consequences: every test / drain / drill step targets **`sa4e_db_uat`**; the write path gains a **hard target guard** (the default target is the UAT; prod needs `--allow-prod` + a verified backup) because the UAT and prod **share the same server**; the deployment order becomes **UAT → QA sign-off → prod**. | §8.3, §16.2a, §16.5, §16.5a |
 
 ---
 
@@ -140,7 +141,7 @@ This TDD specifies the error classification, the root-cause fix for the overflow
 |---|-----------|--------|
 | C-1 | **No writes to prod `sa4e_db` by the SA agent.** Backup already taken by the SM: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`. | SM instruction |
 | C-2 | Guardrails on git / worktree / docker (no `git stash`, `reset`, `checkout --`, `restore`, `clean`, `worktree remove/add`, `rebase`, `merge`, `git add -A`, `commit -a`; no junction/symlink in the repo; no destructive docker volume commands). | `.opencode/rules/sdlc/guardrails.md` |
-| C-3 | The drain must be proven on the **test stack `sa4e-test`** first (`npm run db:test:up`). | Jira Scope; `backend/package.json:32-33` |
+| C-3 | The drain must be proven on the **UAT database `sa4e_db_uat`** first (a dedicated database inside the **prod Postgres instance** ⇒ the same PG 16.13 engine ⇒ true parity), and prod only after QA signs off. The docker test stack is **not** used. | Jira Scope; USER decision 2026-12-16 ~11:10; §16.2a |
 | C-4 | No version bump, no push/tag/merge/publish. | Jira DoD |
 | C-5 | Repo standards: files <= 200 lines, functions <= 20 lines, separate models. | `AGENTS.md` |
 | C-6 | Do not touch `extension/src/pi-workflow/**` or `backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts`. | SM instruction |
@@ -170,12 +171,15 @@ All values are a **single read-only snapshot** of prod PostgreSQL `sa4e_db` take
 
 | Metric | Value (đã đo lại 2026-12-16) | Jira (2026-12-15) | Delta |
 |--------|------------------------------|-------------------|-------|
-| `knowledge_entries` total | **34,628** | 34,564 | +64 (the corpus is live) |
-| `WORKER_FINDING` rows | **28,589 (82.5 %)** | 28,562 | +27 |
-| Searchable rows (excluding `WORKER_FINDING` + `WORKER_TASK`) | **5,439 (15.7 %)** | 16.2 % | ≈ |
+| `knowledge_entries` total | **34,631** (snapshot B — SM re-measure; snapshot A was 34,628) | 34,564 | +67 (the corpus is live) |
+| `WORKER_FINDING` rows | **28,590 (82.5 %)** (snapshot B; snapshot A was 28,589) | 28,562 | +28 |
+| Searchable rows (excluding `WORKER_FINDING` + `WORKER_TASK`) | **5,439 (15.7 %)** (snapshot A) | 16.2 % | ≈ |
 | `knowledge_entries.vector IS NOT NULL` | **2,591 (7.5 %)** | 2,591 | = |
 | `knowledge_vectors` rows | **0** | 0 | = |
 | `knowledge_entries` rows with a NULL / empty `source` | **0** | — | — (every row has a source path) |
+| `code_embedding` (the code path, **out of scope**) | **1,462,086** rows, bytea | — | — |
+
+> **Snapshot drift (đã đo lai 2026-12-16).** The corpus is live: the SM re-measured `knowledge_entries` = **34,631** and `WORKER_FINDING` = **28,590** after this TDD's snapshot A (34,628 / 28,589). `knowledge_entries.vector` stays at **2,591**. Every threshold in §8.5 is evaluated against **one** point-in-time snapshot with its timestamp recorded.
 
 ### 2.2 Corpus scope / tier mix (measured, đã đo lại 2026-12-16)
 
@@ -307,7 +311,7 @@ This is the evidence base for the `include_worker_findings` design (§9).
 |--------|--------|
 | Process | No new process. The code changes ship with the backend; the drain runs as an offline Node script (`backend/scripts/kb-backlog/`). |
 | Container | The existing backend image; the scripts run via `npm run kb:backlog:*`. |
-| Database | PG `sa4e_db` (prod) and the isolated `sa4e-test` stack. |
+| Database | PG `sa4e_db` (prod) and the UAT database **`sa4e_db_uat`** (a dedicated database inside the **same** prod Postgres instance ⇒ identical engine/parity). The docker test stack is **not** used for this ticket (§16.2a). |
 | Blast radius | 2 columns added to `pending_tasks` (`content_hash`, `next_attempt_at`) + 1 partial unique index. **No row is deleted.** |
 | Ordering | the code fix (Flow A) **must** land before the re-queue (step 4 of §8.3), otherwise the same 14,886 failures are simply reproduced. |
 
@@ -606,7 +610,7 @@ private async callWithOverflowRecovery(
 
 | # | Check | Expected |
 |---|-------|----------|
-| F-1 | Re-run the 14,886 `context_overflow` tasks on the **test stack** with a seeded corpus containing the dense Pega content | **0** rows with a `context_overflow` error |
+| F-1 | Re-run the 14,886 `context_overflow` tasks on the **UAT database `sa4e_db_uat`** (seeded with the real corpus) | **0** rows with a `context_overflow` error |
 | F-2 | The histogram of the **estimated** vs. the **real** token count over a 200-row sample of the failing symbols | the estimate is >= the real count in 200/200 rows (the estimator must never under-estimate) |
 | F-3 | The share of symbols routed to map-reduce | the previously failing symbols are routed to map-reduce (the `withinBudget = false` branch) — measured by the new `kb_enrichment_route_total{route}` metric (§11.2) |
 | F-4 | The enrichment quality on a 50-symbol sample (the summary + the pseudo-code are non-empty and plausible) | no regression vs. the pre-fix baseline — the fix must not silently degrade the output by truncating everything |
@@ -983,11 +987,19 @@ Both drain runners filter **explicitly** by `task_type`; neither uses a type-agn
 | Command | Arguments | Exit code |
 |---------|-----------|-----------|
 | `npm run kb:backlog:drain -- --dry-run` | *(default)* | 0 = the report was produced; 1 = a partial failure; 2 = refused; 3 = the overflow fix is not deployed |
-| `npm run kb:backlog:drain -- --apply` | `--limit N` · `--batch-size N` · `--concurrency N` · `--task-type TAG_ENRICHMENT|CODE_ENRICHMENT` (repeatable; defaults to **both** of 468's types) · `--project <projectId>` · `--i-have-a-backup` | as above |
-| `npm run kb:backlog:requeue -- --apply` | the §6.5 re-queue, project-scoped, 500-row bound | 0 / 1 / 2 |
+| `npm run kb:backlog:drain -- --apply` | `--limit N` · `--batch-size N` · `--concurrency N` · `--task-type TAG_ENRICHMENT|CODE_ENRICHMENT` (repeatable; defaults to **both** of 468's types) · `--project <projectId>` · `--i-have-a-backup` · `--allow-prod` (only for the prod target) | as above |
+| `npm run kb:backlog:requeue -- --apply` | the §6.5 re-queue, project-scoped, 500-row bound · `--allow-prod` for the prod target | 0 / 1 / 2 |
 | `npm run kb:backlog:metrics` | `--json` · `--project <projectId>` | 0 |
 
-**Safety.** The runner refuses to write unless the target database name is allow-listed (`sa4e_db` / the test DB) and the backup flag is present. It **never** issues a `DELETE`.
+**Safety — the UAT/prod boundary.** The runner **never** issues a `DELETE` and refuses to write unless the target database is the **UAT database `sa4e_db_uat`** (the default). Because the UAT lives in the **same** Postgres instance as prod, the target guard is a hard rule:
+
+| Target database | Required flags | Backup | Effect |
+|-----------------|----------------|--------|--------|
+| `sa4e_db_uat` (the default) | `--apply --i-have-a-backup` | the UAT backup (`npm run db:uat:backup`, DevOps) | the runner proceeds |
+| `sa4e_db` (prod) | `--apply --allow-prod --i-have-a-backup` **and** `KB_BACKLOG_ALLOW_WRITE=1` | the prod dump must exist and be verified: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` | the runner proceeds **and** the report marks `target: "prod"` |
+| anything else | — | — | **refused** (exit code 2), with the measured `current_database()` on stderr |
+
+The runner **re-reads `current_database()` after connecting** — it never trusts the name in the connection string, and it never trusts a `--database` argument alone. Every report (JSON + Markdown) carries the measured `current_database()`, the server `version()` and the resolved endpoint, so the evidence of *which* database produced the numbers is never ambiguous.
 
 ### 8.4 Why the drain cannot be a single pass
 
@@ -1171,7 +1183,7 @@ CREATE INDEX IF NOT EXISTS idx_ke_source_prefix
 
 | Acceptance | Criterion |
 |------------|-----------|
-| The plan after the index | `Index Scan using idx_ke_source_prefix` — **not** `Seq Scan` (verified with `EXPLAIN (ANALYZE, BUFFERS)` on the test stack) |
+| The plan after the index | `Index Scan using idx_ke_source_prefix` — **not** `Seq Scan` (verified with `EXPLAIN (ANALYZE, BUFFERS)` on the **UAT database `sa4e_db_uat`**) |
 | The latency | the session-prefix query on 34,628 rows must stay under the search SLA (the existing `/health` and search budgets — the exact SLA is **chưa xác minh**) |
 
 ### 9.8 The impact measurement plan
@@ -1347,7 +1359,7 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 
 | # | Hotspot | Risk | Resolution rule |
 |---|---------|------|-----------------|
-| H-1 | `backend/package.json` (both add `scripts`) | Low | 467 inserts its 4 scripts after `db:test:config`; 468 inserts its 3 scripts **after** the 467 block. On conflict: **keep both** |
+| H-1 | `backend/package.json` (both add `scripts`) | Low | 467 inserts its 4 scripts after `db:uat:info`; 468 inserts its 3 scripts **after** the 467 block. On conflict: **keep both** |
 | H-2 | `backend/src/database/migration/pg-schema-ensure.ts` | **Medium** | Both tickets need an idempotent PG DDL ensure. **Resolution**: 467 owns the file and calls `migrate008KbVectorAnn`; 468 does **not** touch it — its `009-pending-task-backlog` migration is invoked **from the 009 module's own bootstrap** (the memory-module migration runner, `memory-db-bootstrap.ts:72-88`). If the SM prefers a single call site, 468's migration is added **after** 467's — in that case 468 waits for the 467 PR to land (the ordering in §10.7.5) |
 | H-3 | The dead-letter SQL | Medium | **Single source of truth**: `task-queue/dead-letter.ts`, owned by 468; 467 imports `markDeadLettered`. **No duplication** |
 | H-4 | `backend/src/modules/memory/schema/indexes.ts` | Low | 467 owns the `knowledge_vectors` indexes; 468 adds the `knowledge_entries` prefix index there **only if** the PG/SQLite index sets are kept in one place — otherwise the prefix index goes into the 009 migration for both engines. **Resolution**: the 009 migration owns it (one owner, one place) |
@@ -1749,9 +1761,9 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 |----------|---------|---------|-------|
 | `CODE_INTEL_PORT` | the backend HTTP port | 48721 | `backend/src/config/paths.ts:93-99` |
 | `DATABASE_URL` / `DATABASE_URL_FILE` | the PostgreSQL connection | prod: the Docker secret `/run/secrets/database_url` | `backend/docker-compose.yml:26,37-38` |
-| `TASK_WORKER_ENABLED` | the background worker | enabled in the test stack | `backend/docker-compose.test.yml:35` |
-| `TASK_WORKER_MAX_RETRIES` | the retry cap | 2 in the test stack / 3 by default | `docker-compose.test.yml:37`, `TaskWorkerConfig.ts:49` |
-| `TASK_WORKER_BACKOFF_BASE_MS` | the backoff base | 100 in the test stack; **the new default is 5,000** | `docker-compose.test.yml:38`, §7.2 |
+| `TASK_WORKER_ENABLED` | the background worker | enabled in the compose test stack | `backend/docker-compose.test.yml:35` |
+| `TASK_WORKER_MAX_RETRIES` | the retry cap | 2 in the compose test stack / 3 by default | `docker-compose.test.yml:37`, `TaskWorkerConfig.ts:49` |
+| `TASK_WORKER_BACKOFF_BASE_MS` | the backoff base | 100 in the compose test stack; **the new default is 5,000** | `docker-compose.test.yml:38`, §7.2 |
 | `LLM_ENRICH_PROMPT_TOKEN_CAP` | the **fallback** prompt cap | 24,000 | `token-budget.ts:27-30` |
 | `LLM_CONTEXT_WINDOW` | the provider window override | 24,000 in the compose file | `backend/docker-compose.yml:23` |
 | `KB_BACKLOG_ALLOW_WRITE` | the guard for the drain / the re-queue | unset (writes refused) | §8.3 |
@@ -1771,8 +1783,9 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | Existing feature endpoint | `GET /api/v1/enrichment/status` | `enrichment-status-routes.ts:37` |
 | Feature CLI | `npm run kb:backlog:metrics` · `npm run kb:backlog:drain` · `npm run kb:backlog:requeue` | §8.3, §11.4 |
 | Config file | `backend/.env` (local) / `backend/.env.production.example` (template) / Docker secrets (prod) | `docker-compose.yml:37-38` |
-| Test stack | `npm run db:test:up` → `sa4e-backend-test` on host **48722**, DB `sa4e_db_test` on host **5433** | `docker-compose.test.yml:22-42`, `backend/package.json:32-33` |
-| **How to detect an already-running instance** | 1) `GET /health` on :48721 (or :48722 for the test stack) — a `200` means one is already up; 2) `docker compose ps`; 3) `Get-NetTCPConnection -LocalPort 48721` | `health.ts:15` |
+| UAT database (the test + drain target) | **`sa4e_db_uat`** inside the prod Postgres instance (`sa4e-postgres`, image `pgvector/pgvector:pg16`, **PostgreSQL 16.13**, `vector` **0.8.2**), seeded with a full `pg_restore` of the prod dump. The credentials are read from `backend/.code-intel/database.json` via the DevOps `db:uat:*` scripts — **no hardcoded host/port/password** | USER decision 2026-12-16 ~11:10; §16.2a T-1…T-5 |
+| Prod database (the final target) | the database **`sa4e_db`** in the same container — reachable **only** with `--allow-prod` + a verified backup (§8.3); the container was started manually (`docker run`, **no compose labels** — the repo compose declares `container_name: postgres-sa4e` + `postgres:15-alpine`) | `docker inspect sa4e-postgres`, `SELECT version()`, `SELECT extversion FROM pg_extension WHERE extname='vector'` (re-verified 2026-12-16) |
+| **How to detect an already-running instance** | 1) `GET /health` on :48721 — a `200` means one is already up; 2) `docker ps` (the backend container `sdlc-agent-4-enterprise`); 3) `Get-NetTCPConnection -LocalPort 48721` | `health.ts:15` |
 | **Freshness check** | `GET /api/v1/enrichment/backlog-metrics` must return **200** — the endpoint exists only after the 468 code is deployed; then the payload must contain `thresholds` and `queue.failedByErrorClass` | §11.3 |
 | Build / commit info | `GET /health` returns `version` | `health.ts:23` |
 
@@ -1789,6 +1802,41 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | E-7 | The failures endpoint (the dead-letters are visible) | `curl -s -H "Authorization: Bearer <jwt>" http://127.0.0.1:48721/api/v1/enrichment/failures?limit=10` |
 
 > **No screenshot is required for 468** — the deliverable is an API/CLI. The UG agent must capture the **real request/response transcripts** above. If the endpoint is absent, the build is stale: restart the same instance and record the reason.
+
+### 16.2a Infrastructure premise (the UAT replaces the docker test stack)
+
+The drain / re-queue / metrics scripts and the PostgreSQL integration tests need a running PostgreSQL. **USER decision 2026-12-16 ~11:10 (chốt): the UAT does NOT run on the docker test stack** — it runs on a dedicated database **`sa4e_db_uat`** inside the **prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **true parity with prod**.
+
+**Why the test stack was rejected (measured, 2026-12-16).**
+
+| # | Fact | Evidence |
+|---|------|----------|
+| I-1 | `npm run db:test:config` **fails** | 6 compose interpolation errors (`DATABASE_URL_SECRET_FILE`, `POSTGRES_PASSWORD_SECRET_FILE`, `POSTGRES_USER`, `POSTGRES_DB`, `PRIMARY_WORKSPACE`, `ORCA_WORKSPACE_1`): `backend/scripts/db/test-compose.mjs:30-35` passes **no env**, while `backend/docker-compose.yml:4-5,45-46,68-70,105-107` uses `${VAR:?…}`; `backend/secrets/` holds only `.example` files |
+| I-2 | The test stack has **no pgvector** | `docker-compose.yml:65` → `image: postgres:15-alpine`; `docker-compose.test.yml:19-28` overrides the container name / env / ports but **not the image** |
+| I-3 | Prod is a **different engine** from the repo compose | `docker inspect sa4e-postgres` → image `pgvector/pgvector:pg16`, **0 compose labels** (started manually, not by `docker-compose.yml`, which declares `container_name: postgres-sa4e`); the server is **PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1)** with `vector` **0.8.2** |
+
+⇒ a stack built from the repo compose would be a **different engine** from prod ⇒ any parity conclusion drawn on it would be invalid.
+
+**The UAT target (the environment 468 uses).**
+
+| # | Property of the UAT target | Value | Why it matters |
+|---|------------------------------|-------|----------------|
+| T-1 | The database | **`sa4e_db_uat`** (owner `sa4e_user`) in the prod PG container `sa4e-postgres` | a dedicated database ⇒ the UAT writes never touch prod's tables |
+| T-2 | The engine | PostgreSQL **16.13** · `vector` **0.8.2** · `max_connections = 100` | **identical to prod** ⇒ the queue behaviour proven under UAT is the behaviour prod runs |
+| T-3 | The seed | a full `pg_restore` of the prod dump (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, 3.08 GB) ⇒ `knowledge_entries` ~34.6k · `knowledge_entries.vector` 2,591 · `knowledge_vectors` 0 · `pending_tasks` **15,372 FAILED + 9,378 PENDING** · `code_embedding` 1.46M | the UAT holds the **real** corpus ⇒ the drain, the re-queue and the overflow fix are exercised against production-shaped data, not a toy |
+| T-4 | The connection | the credentials come from `backend/.code-intel/database.json` (`engines[activeEngine]` → `username` / `password` / `database` / `host` / `port`) via the DevOps `db:uat:*` scripts — **no hardcoded host/port/password**; only the database **name** `sa4e_db_uat` is fixed | the scripts cannot drift from the real endpoint |
+| T-5 | The safety boundary | every command targets `sa4e_db_uat`; **no** script may `DROP DATABASE sa4e_db`; the prod backup exists and is validated (`pg_restore --list`: 672 TOC entries) | a mistake is recoverable |
+
+**How 468 absorbs it.**
+
+| # | Consequence | Design response |
+|---|-------------|-----------------|
+| C-I-1 | The PostgreSQL steps of §17 run against the **UAT database**, not a compose stack | the endpoint is read from the **environment** (`DATABASE_URL` / `PGHOST` + `PGPORT`); the port is **never hardcoded**; the UAT and prod share the server, so the host/port are the prod ones — only the **database name** differs |
+| C-I-2 | A DEV could run the drain against the **wrong** database (prod!) | the drain / re-queue refuse to run unless the target is `sa4e_db_uat`; prod requires `--allow-prod` **and** a verified backup **and** `KB_BACKLOG_ALLOW_WRITE=1`; the runner re-reads `current_database()` after connecting; every report carries the measured database + server version (§8.3) |
+| C-I-3 | The only engine available for the E2E layer today is SQLite | the E2E suite runs on SQLite (the global setup boots without `DATABASE_URL`); the PG-specific behaviour (the partial unique index, the `next_attempt_at` predicate) is therefore proven in the **integration** layer against the UAT database (§17.5) |
+| C-I-4 | 468 itself does **not** need pgvector | the queue schema uses no vector type — but the **engine-parity rule** still applies: the behaviour proven under UAT must be the behaviour prod runs (PG 16.x). The UAT satisfies that by construction; a PG 15 instance would be recorded in the report as a non-parity artefact |
+
+> **Status: the premise is satisfied.** The DevOps work in flight is the `db:uat:*` script set (`db:uat:info` — PG + `vector` version with a fail-safe · `db:uat:backup` · `db:uat:reset [--dry-run]` · `db:uat:down [--yes]`), which reads the credentials from `backend/.code-intel/database.json` and **hardcodes nothing** but the database name. DevOps does **not** modify or restart prod; aligning the repo compose with the real prod topology awaits the SM/user's approval. **468 does not modify the compose files or the `db:uat:*` scripts itself.**
 
 ### 16.3 Screen Inventory
 
@@ -1823,15 +1871,35 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 
 ### 16.5 The deployment order
 
-| Step | Action | Gate |
-|------|--------|------|
-| 1 | deploy the code **without** the drain (the flag stays off) | `GET /health` is 200; the metric endpoint returns 200 |
-| 2 | run the migration 009 (it runs automatically at the startup, or explicitly on the test stack) | FV-1, FV-5, FV-6 |
-| 3 | the metric snapshot before the drain | E-3 (the "before" numbers are recorded) |
-| 4 | the dead-letter pass + the re-queue (468's two task types only) | FV-3, FV-4 |
-| 5 | the drain in bounded batches, monitoring the metric snapshot between the batches | §8.5's threshold verdict |
-| 6 | enable `include_worker_findings` for a **single** caller after the IM-1 … IM-5 measurements | §9.8 |
-| 7 | the final metric snapshot | FV-8 passes |
+> **Order (chốt, USER 2026-12-16 ~11:10): UAT first → QA sign-off → prod.** The UAT database `sa4e_db_uat` is a **separate database on the same server** ⇒ steps 1-7 can be executed at production fidelity (real engine, real corpus) with **zero** risk to prod's data; prod runs the same sequence **only after QA has signed off**.
+
+| Step | Action | Environment | Gate |
+|------|--------|-------------|------|
+| 1 | deploy the code **without** the drain (the flag stays off) | UAT backend (pointed at `sa4e_db_uat` via the **env**) | `GET /health` is 200; the metric endpoint returns 200 |
+| 2 | run the migration 009 (it runs automatically at the startup, or explicitly on the UAT DB) | **UAT** | FV-1, FV-5, FV-6 |
+| 3 | the metric snapshot before the drain | **UAT** | E-3 (the "before" numbers are recorded) |
+| 4 | the dead-letter pass + the re-queue (468's two task types only) | **UAT** | FV-3, FV-4 |
+| 5 | the drain in bounded batches, monitoring the metric snapshot between the batches | **UAT** | §8.5's threshold verdict |
+| 6 | enable `include_worker_findings` for a **single** caller after the IM-1 … IM-5 measurements | **UAT** | §9.8 |
+| 7 | the final metric snapshot | **UAT** | FV-8 passes |
+| 8 | **QA sign-off** on the UAT artefacts (the before/after metric snapshots, the drain report, the re-queue report) | — | QA confirms the acceptance criteria. **Prod stays untouched until this gate passes** |
+| 9 | repeat steps 1-7 | **prod** (`--allow-prod` + the verified backup, §8.3) | the same FVs pass |
+| 10 | the final prod metric snapshot | prod | FV-8 passes |
+
+**Stop conditions.** The operator aborts if: the target database is not `sa4e_db_uat` (or an explicitly allowed prod); the backup flag / `KB_BACKLOG_ALLOW_WRITE` is missing; the drain exceeds the bounded `--limit`; the §8.5 threshold verdict is not `passed`; or **QA has not signed off** (step 8) before any prod step.
+
+### 16.5a Rollback strategy — the UAT is the drill
+
+Because the UAT is a **separate database on the same server**, the full rollback → re-apply cycle can be executed at production fidelity **before** prod is touched:
+
+| # | Drill step | Environment | Pass criterion |
+|---|-------------|-------------|-----------------|
+| D-1 | apply the 009 migration | `sa4e_db_uat` | FV-1, FV-5, FV-6 pass |
+| D-2 | drop the additive columns + the unique index (`ALTER TABLE pending_tasks DROP COLUMN IF EXISTS content_hash; …` / `DROP INDEX IF EXISTS idx_pending_tasks_dedupe;`) | `sa4e_db_uat` | the schema returns to the pre-468 state; the **task rows are untouched** (the columns were nullable) |
+| D-3 | re-apply the migration | `sa4e_db_uat` | the backfill recomputes the same values (the classifier is a pure function) — the migration is **idempotent** |
+| D-4 | `npm run db:uat:reset --dry-run` then the reset | `sa4e_db_uat` | the UAT returns to the seeded prod dump state — the last-resort recovery of the UAT itself |
+
+> **Prod is not part of the drill.** The prod rollback (§16.6) remains available but is only exercised if a prod step fails; the prod backup (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) is the recovery path.
 
 ### 16.6 Rollback strategy
 
@@ -1904,7 +1972,7 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | Admin API fixtures | `backend/tests/e2e/admin-api/fixtures.ts` | the login / JWT helpers |
 | MCP API helpers | `backend/tests/e2e/mcp-api.helpers.ts` | the JSON-RPC request helpers — the path for the `mem_search` tests |
 | Integration helpers | `backend/tests/integration/helpers.ts` | the shared integration bootstrap |
-| PG integration pattern | `backend/tests/integration/pg-memory.test.ts` | Testcontainers PostgreSQL + an inline schema DDL — the pattern for the queue tests that need real PG (the partial unique index, the `next_attempt_at` predicate) |
+| PG integration pattern | `backend/tests/integration/pg-memory.test.ts` | Testcontainers PostgreSQL + an inline schema DDL — the pattern for the queue tests that need real PG (the partial unique index, the `next_attempt_at` predicate). **Primary target: the UAT database `sa4e_db_uat`** (the same server as prod ⇒ PG 16.13 ⇒ true parity); Testcontainers is the hermetic/CI fallback (§17.5) |
 
 > **Constraint.** The E2E global setup boots the backend with an isolated temp dir and **no** `DATABASE_URL` ⇒ the E2E suite runs on **SQLite**. Therefore:
 > - the **queue** behaviour (the dedupe index, the backoff gate, the dead-letter) is proven in the **integration** layer against both engines;
@@ -1929,11 +1997,15 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 
 **Auth setup.** Use the existing admin fixture from `backend/tests/e2e/admin-api/fixtures.ts` (the login with `ADMIN_INITIAL_PASSWORD` from `global-setup.ts:56`, then reuse the JWT). **No new auth helper is needed.**
 
-**Data cleanup.** The E2E suite runs against an isolated temp data dir deleted in `teardown` (`global-setup.ts:80-99`) ⇒ no explicit cleanup. The **integration** layer disposes the Testcontainers container per suite.
+**Data cleanup.** The E2E suite runs against an isolated temp data dir deleted in `teardown` (`global-setup.ts:80-99`) ⇒ no explicit cleanup. The **integration** layer cleans up after itself: a Testcontainers container is disposed per suite; when it runs against the **UAT database `sa4e_db_uat`**, the fixtures live in a **transaction that is rolled back**, or in a per-test namespace that the teardown deletes — the UAT is a dedicated database, but it is **not** a scratch pad (§16.2a T-5).
 
 ### 17.5 Integration test design
 
 **File:** `backend/tests/integration/backlog-drain.pg.it.test.ts` (pattern: `backend/tests/integration/pg-memory.test.ts`)
+
+> **Engine parity (see §16.2a).** The suite runs against a PostgreSQL that is the **prod engine class** — PG **16.x** — and it **does not depend on the docker test stack** (the stack neither starts nor carries pgvector; the UAT replaces it). The endpoint is read from the **environment** (`TEST_PG_URL` / `DATABASE_URL` / `PGHOST` + `PGPORT`); a fixed port is never hardcoded. The **primary** target is the **UAT database `sa4e_db_uat`** (the same server as prod ⇒ true parity); a **Testcontainers pgvector image** is the hermetic/CI fallback. The suite records the measured `version()` + `current_database()` in its output, so an artefact produced on a different engine is visible.
+>
+> 468 does **not** require the `vector` extension (the queue schema has no vector type); the pgvector part of the infrastructure work matters to SA4E-467, not to 468.
 
 | # | Test case | Assertion | AC |
 |---|-----------|-----------|-----|
@@ -1995,6 +2067,9 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 | R-8 | 467 and 468 conflict on the shared hotspots (H-1 … H-4) | High | Medium | the ownership matrix (§10.7) + the ordering (§10.7.5); the SM resolves the `package.json` and the `pg-schema-ensure.ts` hotspots | SM |
 | R-9 | The drain and the background worker claim the same row | Medium | Low | the claim is atomic (`claimBatch`, `PendingTaskRepositoryWrites.ts:57-72`); the two runners use disjoint task types | 468 |
 | R-10 | The `error_class` backfill mis-classifies a legacy row | Low | Low | the classifier is a pure, ordered function; the materialised value is always recomputable from `error`; the metric endpoint classifies on read as well | 468 |
+| R-11 | **Infrastructure drift**: the repo compose describes a `postgres:15-alpine` instance (without pgvector) while prod is `pgvector/pgvector:pg16` / PG 16.13 — a DEV following the compose would test against a **different engine** than prod runs | **High** | **Observed** | **mitigated by the UAT decision (§16.2a)**: the UAT database `sa4e_db_uat` lives **inside the prod Postgres instance** ⇒ the parity premise holds by construction; on top of that every script reports the measured `current_database()` + the server version, and the write paths are guarded by the UAT-default target + `--allow-prod` + the backup flag (§8.3); the compose alignment with prod awaits the SM/user's approval and is **outside** 468's scope | SM + DevOps |
+| R-12 | The UAT and prod **share the same Postgres instance** ⇒ a mis-pointed `DATABASE_URL` could write to prod data | **Critical** | Low | the target guard (§8.3): the default target is `sa4e_db_uat`; prod requires `--allow-prod` **and** a verified backup **and** `KB_BACKLOG_ALLOW_WRITE=1`; the runner re-reads `current_database()` after connecting | 468 |
+| R-13 | The UAT corpus is a **snapshot** of prod: it drifts from the live prod data, so a prod-only regression could be missed | Medium | Medium | the drain is bounded and the re-queue is project-scoped; the prod run repeats the dry-run + the metric comparison (§16.5 step 9); the UAT is refreshed with `npm run db:uat:reset` when the corpus changes materially | 468 + DevOps |
 
 ### 18.2 Constraints carried from the ticket / the plan
 
@@ -2002,7 +2077,7 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 |---|-----------|----------------------|
 | C-1 | no writes to prod `sa4e_db` by the SA agent | §1.5 C-1 — the SA only ran SELECTs |
 | C-2 | the git / worktree / docker guardrails | respected |
-| C-3 | proven on `sa4e-test` first | §16.5 steps 1-3 |
+| C-3 | proven on the **UAT database `sa4e_db_uat`** first, and prod only after QA signs off | §16.5 steps 1-7 (UAT), step 8 (QA gate), steps 9-10 (prod); §16.5a (the rollback drill) |
 | C-4 | no version bump, no push/tag/merge/publish | respected |
 | C-5 | files <= 200 lines, functions <= 20 lines | every new module in §10.1 is split accordingly |
 | C-6 | do not touch `extension/src/pi-workflow/**` or the McpClientManager test | respected |
@@ -2062,14 +2137,18 @@ The following are **chưa xác minh** (not verified) as of 2026-12-16. They must
 |---|------|-------------------------------|-----------------|
 | U-1 | The exact wording of AC-B.1 … AC-B.12 | the Jira AC list was retrieved earlier in the session but the verbatim text is not retained in this document; the mappings in §19 use paraphrases | the DEV/QA agent re-reads the Jira issue and checks the §19 mapping cell by cell |
 | U-2 | The **exact** tokens-per-character ratio of the dense Pega content | only one measured failure (31,969 real tokens) was available; the ratio 3.0 is derived from it with a 15 % margin, not from a large sample | the F-2 measurement (§5.5) over 200 failing symbols; the ratio is then tuned |
-| U-3 | Whether the `content_hash` backfill produces collisions on the existing rows | the backfill was not executed (no writes allowed) | the BL-1 … BL-4 verification (§11.4) on the test stack |
+| U-3 | Whether the `content_hash` backfill produces collisions on the existing rows | the backfill was not executed (no writes allowed) | the BL-1 … BL-4 verification (§11.4) on the **UAT database `sa4e_db_uat`** |
 | U-4 | The **provider latency** per enrichment task | the SA did not call the provider | the drain report's `durationMs` / the task count (§14.4) |
 | U-5 | The number of `CODE_ENRICHMENT` tasks the worker re-creates per minute | the arrival rate was not sampled over a long window (the PENDING counter moved by only 2 rows in ~40 minutes) | a 1-hour observation of the metric endpoint before the drain |
-| U-6 | Whether the `text_pattern_ops` index makes the prefix query an index scan | the index was not created on prod (no writes allowed) | the EXPLAIN acceptance on the test stack (FV-12) |
+| U-6 | Whether the `text_pattern_ops` index makes the prefix query an index scan | the index was not created on prod (no writes allowed) | the EXPLAIN acceptance on the **UAT database `sa4e_db_uat`** (FV-12) |
 | U-7 | The exact search latency SLA for a session-prefix query | the repo does not document a search SLA | the IM-2 measurement (§9.8) establishes the baseline |
 | U-8 | Whether a **different** provider (not OpenAI) returns a 400 with a different message | the 14,886 failures are from an OpenAI-compatible endpoint; the classifier also matches `context_length_exceeded` (the Anthropic-style key) but this was not observed | the classifier is written to match both; a new message shape would land in `unknown` and is retried once — the metric surfaces it |
 | U-9 | The number of `WORKER_TASK` rows | 0 in the `WORKER_FINDING` type; the `WORKER_TASK` type was not separately counted | the metric endpoint reports the per-type counts (§11.2) |
 | U-10 | Whether another agent is concurrently editing `backend/package.json` or `pg-schema-ensure.ts` | the working tree contains unrelated modifications (§10.7.4 H-1, H-2) | the SM resolves the hotspots before the merge |
+| U-11 | The **final UAT endpoint** (host/port/credentials) and the exact `db:uat:*` script contract (flags, exit codes) | the DevOps `db:uat:*` scripts are being finalised; the SA must not hardcode the connection | the scripts read the endpoint from `backend/.code-intel/database.json` via `DATABASE_URL` / `PGHOST` + `PGPORT` (never hardcoded); every report carries the measured database + server version (§16.2a) |
+| U-12 | Whether the repo compose will be aligned with the real prod topology (`pgvector/pgvector:pg16`, manually started, no compose labels) | that alignment awaits the SM/user's approval and is **outside** 468's scope | the SM decides; 468's design is immune to the outcome because every mutation is guarded by the UAT-default target + `--allow-prod` + the backup flag (§8.3) |
+| U-13 | The exact wording of the DevOps `db:uat:info` / `db:uat:backup` / `db:uat:reset` / `db:uat:down` CLI contract (flags, exit codes) | the scripts are in flight and 468 may only reference them | the DEV implements the 468 scripts against the **documented** behaviour of §8.3 (the target guard + the fail-safe), and aligns the exact flag names with DevOps in the implementation PR |
+| U-14 | The **UAT corpus drift**: the UAT is a snapshot of prod and the live prod corpus keeps growing | the snapshot is taken at a point in time | the UAT is refreshed with `npm run db:uat:reset`; the prod run repeats the dry-run and the metric comparison (§16.5 step 9) |
 
 ---
 
@@ -2082,6 +2161,30 @@ docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -t -A -F "|" -c "<SELECT>
 ```
 
 No DML, no DDL and no `ANALYZE` was issued against prod during this session. The backup taken by the SM is `backend/backups/sa4e_db_2026-12-16-10-40-49.dump`.
+
+**Second snapshot (the SM's later re-measure, 2026-12-16).** `knowledge_entries` = **34,631**, `WORKER_FINDING` = **28,590** (snapshot A was 34,628 / 28,589). `knowledge_entries.vector` = **2,591** (unchanged). `code_embedding` = **1,462,086** rows, bytea (out of scope).
+
+**Infrastructure facts (read-only, re-verified 2026-12-16).**
+
+| Fact | Value | How it was obtained |
+|------|-------|---------------------|
+| The prod server | `PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1)` | `SELECT version()` |
+| The prod pgvector | `vector` **0.8.2** | `SELECT extversion FROM pg_extension WHERE extname='vector'` |
+| The prod container | `sa4e-postgres`, image `pgvector/pgvector:pg16`, **0 compose labels** (started manually) | `docker inspect sa4e-postgres --format '{{.Config.Image}} {{json .Config.Labels}}'` |
+| The repo compose DB service | `postgres:15-alpine`, `container_name: postgres-sa4e` | `backend/docker-compose.yml:65-66` |
+| The test-stack DB service | inherits `postgres:15-alpine` (**no image override**) ⇒ **no pgvector** | `backend/docker-compose.test.yml:19-28` |
+| The test-stack driver | passes **no env** to `docker compose` ⇒ the `${VAR:?…}` vars abort the interpolation | `backend/scripts/db/test-compose.mjs:30-35` + `backend/docker-compose.yml:4-5,45-46,68-70,105-107` |
+
+**The UAT decision (USER, 2026-12-16 ~11:10) — the environment that replaces the test stack.**
+
+| Aspect | Value | Note |
+|--------|-------|------|
+| The UAT database | **`sa4e_db_uat`** (owner `sa4e_user`) **inside the prod Postgres instance** | a dedicated database ⇒ the UAT writes never touch prod's tables |
+| The engine | PostgreSQL **16.13** · `vector` **0.8.2** · `max_connections = 100` | **identical to prod** ⇒ the parity premise holds by construction |
+| The seed | a full `pg_restore` of the prod dump (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, 3.08 GB) | the UAT holds the **real** corpus (34.6k entries · 15,372 FAILED + 9,378 PENDING · 1.46M `code_embedding`); the dump is validated (`pg_restore --list` → 672 TOC entries) |
+| The scripts | `npm run db:uat:info` (PG + vector version, fail-safe) · `db:uat:backup` · `db:uat:reset [--dry-run]` · `db:uat:down [--yes]` — **DevOps owns them**; they read the credentials from `backend/.code-intel/database.json` (`engines[activeEngine]` → `username` / `password` / `database` / `host` / `port`) and **hardcode nothing** but the database **name** | 468 references them; it does not modify them |
+| Pointing the backend at the UAT | through the **environment** (`DATABASE_URL` / `DATABASE_ADAPTER`) | `backend/.code-intel/database.json` is **not** modified (it is live for the extension) |
+| The safety boundary | every command targets `sa4e_db_uat`; **no** script may `DROP DATABASE sa4e_db` | the prod dump exists and is validated |
 
 ## Appendix B — Glossary
 
