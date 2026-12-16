@@ -712,3 +712,60 @@ SA tham chiếu `db:uat:*` theo **charter của SM**, nhưng implementation DevO
 
 5. **Charter không thay thế code**: khi một nhóm khác đã implement, SM phải **đọc code thật** rồi mới đóng contract — nếu không, TDD sẽ tham chiếu script **không tồn tại** (`db:uat:down:yes`) và QA sẽ không verify được.
 6. **Lớp trừu tượng có thể nuốt tham số** (npm) hoặc **đổi tên** (implementer chọn tên khác) ⇒ mọi contract CLI phải có **bằng chứng thực thi**, không chỉ văn bản.
+
+---
+
+## 2026-12-16 ~17:20 — 🚨 **ĐÍNH CHÍNH TIMELINE INCIDENT #2: UAT bị xoá sạch LẦN 2** (DevOps tự gây ra lúc ~16:0x) ⇒ **đã khôi phục** ⇒ SM verify cuối + chốt 8 rủi ro còn lại
+
+### 1. 🚨 Sự cố lần 2 — **do DevOps tự gây ra** (không phải lỗi script)
+
+DevOps tự báo trong bàn giao commit `f3da6c1b`:
+
+> *"~16:0x — **ĐÍNH CHÍNH THÊM — lỗi của tôi, không phải của script**: khi truy nguyên root-cause, tôi đã chạy `docker exec sa4e-postgres psql -d sa4e_db_uat -c "drop schema public cascade"` **trên DB thật** để tái hiện lỗi → lệnh báo *"drop cascades to 109 other objects"* ⇒ **xoá luôn state SM vừa khôi phục**. Đáng lẽ phải dùng DB scratch. Tôi nhận trách nhiệm hoàn toàn."*
+
+⇒ **Timeline INCIDENT #2 đầy đủ (2 lần xoá, cùng 1 DB, cùng 1 cơ chế):**
+
+| # | Thời điểm | Thao tác | Kết quả | Ai | Nguyên nhân gốc |
+|---|---|---|---|---|---|
+| **1** | ~15:2x–15:4x | `npm run db:uat:reset -- --dry-run` | 💥 **xoá sạch UAT** (script chạy APPLY vì npm nuốt cờ ⇒ `argv=[]` ⇒ `drop schema public cascade`) | lệnh của DevOps | **npm 11.12.0 nuốt flag** + **script mặc định APPLY** + **không nguyên tử** |
+| **2** | ~16:0x | `docker exec … psql -d sa4e_db_uat -c "drop schema public cascade"` (để **tái hiện** lỗi) | 💥 **xoá lại state SM vừa khôi phục** (`drop cascades to 109 other objects`) | DevOps (tự nhận trách nhiệm) | **thiếu kỷ luật "tái hiện lỗi phải dùng DB scratch"** — mọi lệnh phá huỷ **không** được chạy lên DB thật kể cả để *điều tra* |
+| **3** | 16:26–16:31 | script **atomic mới** chạy APPLY trên `sa4e_db_uat` | ✅ staging `sa4e_db_uat_restore` + `pg_restore --exit-on-error` exit 0 → verify → **swap** ⇒ **UAT khôi phục, KHÔNG empty window** | DevOps | — |
+| **4** | 16:41–16:57 | 6 lệnh verify + audit 8/8 + re-run apply trên **scratch** | ✅ 8/8 PASS | DevOps | — |
+
+⇒ **Prod `sa4e_db` KHÔNG bị đụng ở cả 2 lần.** Vì sao UAT khớp tuyệt đối baseline: UAT được seed từ **chính dump prod `sa4e_db_2026-12-16-10-40-49.dump`** ⇒ `ke=34629 / ke_vector=2591 / pt=110590 / ce=1462086 / cc=1517669` khớp từng con số.
+
+### 2. ✅ SM verify trạng thái cuối (read-only, chạy lại lúc ~17:20 — không tin lời)
+
+| DB | Bảng | `vector` | `knowledge_entries` | `ke.vector` | `pending_tasks` | FAILED | `code_embedding` | `code_chunk` | `dead_lettered_at` |
+|---|---|---|---|---|---|---|---|---|---|
+| **`sa4e_db_uat`** | **103** ✅ | 0.8.2 ✅ | **34.629** ✅ | **2.591** ✅ | **110.590** ✅ | 15.372 ✅ | **1.462.086** ✅ | **1.517.669** ✅ | 0 |
+| **`sa4e_db`** (prod) | **105** ✅ | 0.8.2 ✅ | 34.674 (tự tăng — prod đang live) | 2.591 ✅ | 108.165 | 15.372 ✅ | 1.462.086 ✅ | 1.517.669 ✅ | 0 |
+
+**DB mồ côi (staging/retired/scratch): `[]` — KHÔNG CÒN** ⇒ `*_restore` / `*_old` / `sa4e_db_uat_scratch` đã được cleanup ⇒ không rò rỉ 3,3 GB/DB.
+**Danh sách DB trong server:** `PegaRULES · obpm · obpm_e2e · postgres · sa4e_db · sa4e_db_uat` ⇒ **không** có `DROP DATABASE` nào xảy ra.
+
+### 3. 🚦 SM trả lời 8 rủi ro còn lại của DevOps
+
+| # | Rủi ro DevOps nêu | Quyết định SM |
+|---|---|---|
+| **R-1** | `npm run db:uat:reset:apply` reset UAT về dump baseline prod — dễ trượt chân | ✅ **GIỮ TÊN** (canonical đã đóng, SA TDD đã tham chiếu) — nhưng **runbook bắt buộc** phải truyền `DB_UAT_SOURCE=<đường dẫn dump>` **tường minh** (không dựa vào default) + ghi rõ trong header là *"reset về prod baseline"*. SM **không** đổi tên alias giữa lúc (mâu thuẫn contract) |
+| **R-2** | `npm_config_*` từ `.npmrc` global có thể set `apply=true` | ✅ an toàn — script **chỉ cảnh báo**, không hành động. Giữ nguyên; bắt buộc **mọi transcript** phải đọc dòng WARNING trước khi kết luận "lệnh đã chạy đúng chế độ" |
+| **R-3** | Kill cứng giữa restore ⇒ để lại staging DB mồ côi (~3,3 GB) | ⚠️ **chấp nhận là known risk** + **yêu cầu DevOps thêm alias `db:uat:cleanup:orphans`** (best-effort, chỉ drop `*_restore`/`*_old` thuộc allow-list). **Không** chặn wave 0' |
+| **R-4** | Retention backup chưa định nghĩa (5 file ≈ 16,5 GB) | 📌 **chốt retention**: giữ **3 bản UAT** + **2 bản prod** mới nhất; dọn thủ công (không tự động xoá) — file trong `backend/backups/` đã git-ignored |
+| **R-5** | `kb:vector:*` chưa chạy được qua `npm run` | ✅ **ĐÃ XỬ LÝ** — SA commit `083c8b16` + `17f4bb4a` (0 lệnh `-- --flag` còn sót) + SM chốt C-1…C-6 (commit `81593209`) |
+| **R-6** | Prod compose vẫn lệch repo (`postgres:15-alpine` + `container_name: postgres-sa4e` vs thực tế `sa4e-postgres` / `pgvector/pgvector:pg16`) | 📌 **giữ nguyên trạng thái chờ user duyệt** — DevOps **KHÔNG** commit `backend/docker-compose.yml` ✅ (đã verify commit `f3da6c1b` không đụng file này). Proposal ở `%LOCALAPPDATA%\Temp\opencode\compose-drift-proposal-KB-RAG-PIPELINE.md` |
+| **R-7** | `sa4e_db` prod đang live ⇒ UAT chỉ là snapshot | ✅ **chấp nhận** — UAT là snapshot theo thiết kế (user chốt); cần `db:uat:backup` định kỳ nếu muốn parity tuyệt đối |
+| **R-8** | Đề xuất chuẩn CLI của DevOps: thêm `KB_VECTOR_APPLY=1` + `KB_VECTOR_SOURCE` | ❌ **TỪ CHỐI** — canonical của SM là `KB_VECTOR_MODE` + **3 điều kiện đồng thời** (`ALLOW_WRITE` + `BACKUP_VERIFIED` + target allow-list). `KB_VECTOR_APPLY` là tín hiệu **thứ 4** ⇒ làm loãng fail-safe; `KB_VECTOR_SOURCE` không cần (migrate đọc từ DB, không từ dump). **3 luật của DevOps thì CHẤP NHẬN**: safe-by-default · `npm_config_*` không bao giờ là quyền · destructive phải atomic |
+
+### 4. Hành động
+
+1. SM ghi nhận đầy đủ sự cố lần 2 vào hồ sơ (**không** giấu, **không** quy trách nhiệm).
+2. SM verify trạng thái cuối (mục 2) ⇒ **UAT khớp tuyệt đối baseline · prod nguyên vẹn · 0 DB mồ côi**.
+3. DevOps: thêm alias `db:uat:cleanup:orphans` (R-3) — **không chặn** wave 0'.
+4. **Chưa dispatch DEV 467/468** cho tới khi SA lượt 2 xong (TDD phải khớp contract đã đóng).
+
+### 5. Bài học
+
+7. **Kỷ luật tái hiện lỗi**: mọi lệnh phá huỷ — kể cả khi chạy để **điều tra** — **chỉ** được chạy trên **DB scratch**. "Chỉ để tái hiện" vẫn là ghi. Sai lầm lần 2 không phải do thiếu kỹ thuật mà do thiếu **ranh giới**.
+8. **Hai lần xoá cùng một DB với cùng một cơ chế** (`drop schema public cascade`) cho thấy: fix đúng là **đổi cơ chế** (staging/swap + allow-list + safe-by-default) chứ **không** phải "cẩn thận hơn lần sau".
+9. **Backup chỉ cứu được dữ liệu đã từng được dump**: UAT khớp tuyệt đối vì nó được seed từ **chính dump prod baseline** — đây là lý do quyết định "UAT = DB riêng trong prod Postgres + seed bằng restore dataset prod thật" là đúng.

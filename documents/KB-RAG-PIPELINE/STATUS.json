@@ -449,7 +449,33 @@
       "RC-2: npm 11.12.0 on this machine DROPS every --xxx argument after a single '--' (npm run x -- --dry-run ⇒ the script receives argv=[]). The reset script's DEFAULT was APPLY, so the swallowed --dry-run meant it ran in apply mode and destroyed the schema. NOT caused by ignore-scripts (proved: --ignore-scripts=false still swallows)."
     ],
     "devOpsFixDispatched": "invert the default to PLAN · restore via a staging DB + verify + swap · pg_restore --exit-on-error · archive-header preflight · 3 argument channels · verify on a scratch DB (sa4e_db_uat_scratch), never on sa4e_db_uat",
-    "evidence": "documents/KB-RAG-PIPELINE/evidence/uat-db/ (DevOps transcripts) + the INCIDENT #2 entry in RUN-LOG.md"
+    "secondWipe": {
+      "occurredAt": "2026-12-16 ~16:0x",
+      "who": "devops-agent (self-reported, took full responsibility)",
+      "what": "While tracing the root cause, DevOps ran `docker exec sa4e-postgres psql -d sa4e_db_uat -c \"drop schema public cascade\"` ON THE REAL UAT DB to reproduce the error => the command reported 'drop cascades to 109 other objects' => it wiped the state SM had just restored.",
+      "why": "Missing discipline: a destructive command must NEVER run against a real DB — even to REPRODUCE a bug. Reproduction belongs on a scratch DB.",
+      "recovery": "16:26–16:31 — the NEW atomic script ran APPLY on sa4e_db_uat (staging sa4e_db_uat_restore + pg_restore --exit-on-error exit 0 => verify => swap) ⇒ UAT restored with NO empty window.",
+      "prodImpact": "NONE — sa4e_db was never touched in either wipe",
+      "rule": "Reproduction of a destructive operation is only allowed on a scratch DB; 'just to reproduce' is still a write."
+    },
+    "finalStateVerifiedAt": "2026-12-16 ~17:20 (SM read-only re-check, not trusting the agent's word)",
+    "finalState": {
+      "sa4e_db_uat": "103 tables · vector 0.8.2 · knowledge_entries 34,629 · knowledge_entries.vector 2,591 · pending_tasks 110,590 (FAILED 15,372) · code_embedding 1,462,086 · code_chunk 1,517,669 · dead_lettered_at 0 ⇒ EXACT parity with the baseline",
+      "sa4e_db": "105 tables · vector 0.8.2 · knowledge_entries 34,674 (live growth) · knowledge_entries.vector 2,591 · pending_tasks 108,165 (FAILED 15,372) · code_embedding 1,462,086 · code_chunk 1,517,669 · dead_lettered_at 0 ⇒ PROD INTACT",
+      "orphanStagingDbs": "[] — no *_restore / *_old / scratch left behind (no 3.3 GB leak)",
+      "databasesOnServer": ["PegaRULES", "obpm", "obpm_e2e", "postgres", "sa4e_db", "sa4e_db_uat"]
+    },
+    "devOpsRemainingRisks": {
+      "R-1_resetApplyAlias": "SM keeps the name db:uat:reset:apply (canonical contract already closed + referenced by the TDDs); the runbook MUST pass DB_UAT_SOURCE=<explicit dump path> and the header must state 'reset to prod baseline'.",
+      "R-2_npmConfig": "npm_config_apply / npm_config_yes only trigger a WARNING, never authorise — every transcript must have the WARNING line read before concluding which mode ran.",
+      "R-3_orphanStaging": "Known risk accepted; DevOps to add a db:uat:cleanup:orphans alias (best-effort, allow-list only). NON-BLOCKING for wave 0'.",
+      "R-4_backupRetention": "Retention chốt: keep the 3 newest UAT + 2 newest prod archives; clean manually (no auto-delete). Files live in backend/backups/ (git-ignored).",
+      "R-5_kbCli": "RESOLVED — SA commits 083c8b16 + 17f4bb4a + SM decisions C-1..C-6 (commit 81593209).",
+      "R-6_composeDrift": "PENDING USER APPROVAL — repo backend/docker-compose.yml (postgres:15-alpine, container_name postgres-sa4e) still differs from the real prod topology (sa4e-postgres, pgvector/pgvector:pg16, PG 16.13 + vector 0.8.2, volume sa4e_postgres_data). DevOps did NOT commit it (verified in f3da6c1b).",
+      "R-7_prodLiveDrift": "Accepted by design — the UAT is a point-in-time snapshot of prod; re-run db:uat:backup when parity matters.",
+      "R-8_devopsCliProposal": "REJECTED: KB_VECTOR_APPLY (a 4th signal would weaken the fail-safe) and KB_VECTOR_SOURCE (unnecessary — migrate reads from the DB). DevOps' 3 rules ACCEPTED: safe-by-default · npm_config_* is never authority · destructive ops must be atomic."
+    },
+    "evidence": "documents/KB-RAG-PIPELINE/evidence/uat-db/ (DevOps transcripts + db-uat-safety-audit-2026-12-16-16-45.log 8/8 PASS) + the INCIDENT #2 entry and the 17:20 section in RUN-LOG.md"
   },
   "npmArgBug": {
     "id": "NPM-ARG-11",
