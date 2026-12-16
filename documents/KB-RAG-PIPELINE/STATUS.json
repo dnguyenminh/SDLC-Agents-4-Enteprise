@@ -454,7 +454,7 @@
     "noJunctionIntoSharedTree": "Không tạo junction/symlink trong cây repo; luôn đặt dưới C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\",
     "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
   },
-  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726, 658870, 658873, 658874, 658877, 658878, 658880, 658884, 658886],
+  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726, 658870, 658873, 658874, 658877, 658878, 658880, 658884, 658886, 658887, 658888, 658891, 658892, 658894, 658898],
   "incidentUatDbWipe": {
     "id": "INC-W0-02",
     "severity": "SEV-1 (UAT only — prod untouched, no data loss)",
@@ -492,7 +492,9 @@
     "devOpsRemainingRisks": {
       "R-1_resetApplyAlias": "SM keeps the name db:uat:reset:apply (canonical contract already closed + referenced by the TDDs); the runbook MUST pass DB_UAT_SOURCE=<explicit dump path> and the header must state 'reset to prod baseline'.",
       "R-2_npmConfig": "npm_config_apply / npm_config_yes only trigger a WARNING, never authorise — every transcript must have the WARNING line read before concluding which mode ran.",
-      "R-3_orphanStaging": "RESOLVED 2026-12-16 ~17:30 (commit 43774863) — alias db:uat:cleanup:orphans / :plan / :apply + DB_UAT_CLEANUP=1; allow-list dẫn xuất <managed>_restore + <managed>_old; dùng assertManagedName + assertNotLiveDatabase; IN-USE GUARD (pg_stat_activity) ⇒ REFUSE DB đang có backend, KHÔNG terminate session nào; transcript 7 bước verify thật: PLAN liệt kê 2 orphan và KHÔNG drop ⇒ APPLY drop đúng 1 DB rảnh + REFUSE 1 DB đang dùng ⇒ sau khi kết thúc session test thì drop nốt ⇒ PLAN lại = 0 orphan ⇒ --target sa4e_db REFUSE exit 1 ⇒ prod 105 bảng / UAT 103 bảng (ke=34629, ke_vector=2591) nguyên vẹn ⇒ DB list cuối = 5 DB, 0 mồ côi.",
+      "R-3_orphanStaging": "RESOLVED 2026-12-16 ~17:30 (commit 43774863) — alias db:uat:cleanup:orphans / :plan / :apply + DB_UAT_CLEANUP=1; allow-list dẫn xuất <managed>_restore + <managed>_old; dùng assertManagedName + assertNotLiveDatabase; IN-USE GUARD (pg_stat_activity) ⇒ REFUSE DB đang có backend, KHÔNG terminate session nào; transcript 7 bước verify thật: PLAN liệt kê 2 orphan và KHÔNG drop ⇒ APPLY drop đúng 1 DB rảnh + REFUSE 1 DB đang dùng ⇒ sau khi kết thúc session test thì drop nốt ⇒ PLAN lại = 0 orphan ⇒ --target sa4e_db REFUSE exit 1 ⇒ prod 105 bảng / UAT 103 bảng (ke=34629, ke_vector=2591) nguyên vẹn ⇒ DB list cuối = 5 DB, 0 mồ côi. DevOps minh bạch: lần verify ĐẦU có 2 lỗi trong SCRIPT TRANSCRIPT (không phải trong code) — STEP 1/4 chỉ ghi lệnh mà không thực thi ⇒ đã sửa, xoá DB mồ côi cũ, chạy lại TOÀN BỘ từ trạng thái sạch ⇒ transcript trong repo là lần chạy đầy đủ & đúng.",
+      "R-3_operationalFollowUp": "DEFERRED — DevOps đề xuất gắn db:uat:cleanup:orphans:plan vào cron/gate sau mỗi db:uat:reset. SM HOÃN tới khi DEV 467 commit xong vì cả hai cùng sửa backend/package.json (hotspot H-1) ⇒ chạy song song sẽ mất chỉnh sửa. Sẽ giao DevOps ở lượt sau: self-check orphan trong uat-db-reset.mjs sau swap (không cần alias mới, không cần cron máy).",
+      "devOpsKbEntries": [658891, 658892, 658894, 658898],
       "R-4_backupRetention": "Retention chốt: keep the 3 newest UAT + 2 newest prod archives; clean manually (no auto-delete). Files live in backend/backups/ (git-ignored).",
       "R-5_kbCli": "RESOLVED — SA commits 083c8b16 + 17f4bb4a + SM decisions C-1..C-6 (commit 81593209).",
       "R-6_composeDrift": "PENDING USER APPROVAL — repo backend/docker-compose.yml (postgres:15-alpine, container_name postgres-sa4e) still differs from the real prod topology (sa4e-postgres, pgvector/pgvector:pg16, PG 16.13 + vector 0.8.2, volume sa4e_postgres_data). DevOps did NOT commit it (verified in f3da6c1b).",
