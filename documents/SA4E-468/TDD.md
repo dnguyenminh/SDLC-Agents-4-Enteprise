@@ -62,7 +62,7 @@ The parent plan (§3.5.4) and the Jira description embed six assumptions that di
 | E-5 | *"Retry với backoff"* (assumed to exist) | **FALSE.** `handleTaskError` (`task-lifecycle.ts:74-85`) marks the task FAILED and immediately calls `resetForRetry` — the task returns to PENDING with **no delay**, so a transient provider failure is retried on the very next poll cycle (2 s, `TaskWorkerConfig.ts:46`). | Add a **real backoff** (`next_attempt_at`) with exponential delay + jitter, driven by the error class (§4). | §7.2 |
 | E-6 | *"Dedup theo (entry_id, task_type)"* (the current behaviour is sufficient) | **INCOMPLETE.** `create` dedupes on `(entry_id, task_type)` for PENDING/PROCESSING only (`PendingTaskRepositoryWrites.ts:19-35`), so it neither distinguishes a changed payload nor prevents a duplicate once a row leaves PENDING/PROCESSING. Measured: **2 duplicate PENDING `TAG_ENRICHMENT` rows** (5,222 rows / 5,220 distinct `entry_id`) and **no unique constraint at all** on `pending_tasks` besides the PK. | Dedupe on **`(entry_id, task_type, content_hash)`** with a `content_hash` column + a partial unique index, enforced at the DB level as a safety net. | §7.1 |
 | E-7 | Baseline 34,564 entries / 9,405 pending / 15,372 failed | **Re-measured**: 34,628 entries · 9,377 pending · 15,372 failed (unchanged). | Every baseline in this TDD is the **2026-12-16 single-snapshot** value in §2. | §2 |
-| E-8 | *"Prove the drain on the docker test stack `sa4e-test`"* | **FALSE (SM report, re-verified by the SA on 2026-12-16).** (a) `npm run db:test:config` **fails** with 6 compose interpolation errors — `backend/scripts/db/test-compose.mjs:30-35` spawns `docker compose` **without passing env**, while `backend/docker-compose.yml:4-5,45-46,68-70,105-107` uses `${VAR:?…}`; `backend/secrets/` holds only `.example` files. (b) The test stack **inherits `postgres:15-alpine`** (`docker-compose.yml:65`; `docker-compose.test.yml:19-28` overrides the name / env / ports but **not the image**) ⇒ **no pgvector** and a **different engine** from prod (`pgvector/pgvector:pg16`, PG 16.13). | **USER decision 2026-12-16 ~11:10 (chốt): the UAT does NOT run on the docker test stack.** The UAT is a dedicated database **`sa4e_db_uat`** inside the **prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **true parity with prod**, seeded with a full `pg_restore` of the prod dump (the real corpus: 15,372 FAILED + 9,378 PENDING). Consequences: every test / drain / drill step targets **`sa4e_db_uat`**; the write path gains a **hard target guard** (the default target is the UAT; prod needs `--allow-prod` + a verified backup) because the UAT and prod **share the same server**; the deployment order becomes **UAT → QA sign-off → prod**. | §8.3, §16.2a, §16.5, §16.5a |
+| E-8 | *"Prove the drain on the docker test stack `sa4e-test`"* | **FALSE (SM report, re-verified by the SA on 2026-12-16).** (a) `npm run db:test:config` **fails** with 6 compose interpolation errors — `backend/scripts/db/test-compose.mjs:30-35` spawns `docker compose` **without passing env**, while `backend/docker-compose.yml:4-5,45-46,68-70,105-107` uses `${VAR:?…}`; `backend/secrets/` holds only `.example` files. (b) The test stack **inherits `postgres:15-alpine`** (`docker-compose.yml:65`; `docker-compose.test.yml:19-28` overrides the name / env / ports but **not the image**) ⇒ **no pgvector** and a **different engine** from prod (`pgvector/pgvector:pg16`, PG 16.13). | **USER decision 2026-12-16 ~11:10 (chốt): the UAT does NOT run on the docker test stack.** The UAT is a dedicated database **`sa4e_db_uat`** inside the **prod Postgres instance** ⇒ **the same server as prod** ⇒ PG **16.13** + pgvector **0.8.2** ⇒ **true parity with prod**, seeded with a full `pg_restore` of the prod dump (the real corpus: 15,372 FAILED + 9,378 PENDING). Consequences: every test / drain / drill step targets **`sa4e_db_uat`**; the write path gains a **hard target guard** (the default target is the UAT; prod needs `KB_BACKLOG_ALLOW_PROD=1` + `KB_BACKLOG_BACKUP_VERIFIED=1` + `KB_BACKLOG_ALLOW_WRITE=1`) because the UAT and prod **share the same server**; the deployment order becomes **UAT → QA sign-off → prod**. | §8.3, §16.2a, §16.5, §16.5a |
 
 ---
 
@@ -293,8 +293,8 @@ This is the evidence base for the `include_worker_findings` design (§9).
 
 **Flow B — the drain (operations)**
 
-6. The operator runs `npm run kb:backlog:drain -- --dry-run` ⇒ the report lists the candidates per task type.
-7. `--apply` ⇒ the runner claims `TAG_ENRICHMENT` + `CODE_ENRICHMENT` only (§8.2), in bounded batches, with the backoff active.
+6. The operator runs `npm run kb:backlog:drain:plan` ⇒ the report lists the candidates per task type. (The alias, **not** `npm run kb:backlog:drain -- --dry-run` — see the CLI contract of §8.3.)
+7. `npm run kb:backlog:drain:apply` ⇒ the runner claims `TAG_ENRICHMENT` + `CODE_ENRICHMENT` only (§8.2), in bounded batches, with the backoff active. The APPLY mode is still subject to the **three simultaneous conditions** of §8.3.
 8. Each outcome is classified (§4): a transient failure is rescheduled with a delay; a terminal failure is dead-lettered; a success is completed.
 9. The runner writes the drain report + the metric snapshot (§11.4).
 
@@ -989,19 +989,70 @@ Both drain runners filter **explicitly** by `task_type`; neither uses a type-agn
 
 ### 8.3 The drain command contract
 
-| Command | Arguments | Exit code |
-|---------|-----------|-----------|
-| `npm run kb:backlog:drain -- --dry-run` | *(default)* | 0 = the report was produced; 1 = a partial failure; 2 = refused; 3 = the overflow fix is not deployed |
-| `npm run kb:backlog:drain -- --apply` | `--limit N` · `--batch-size N` · `--concurrency N` · `--task-type TAG_ENRICHMENT|CODE_ENRICHMENT` (repeatable; defaults to **both** of 468's types) · `--project <projectId>` · `--i-have-a-backup` · `--allow-prod` (only for the prod target) | as above |
-| `npm run kb:backlog:requeue -- --apply` | the §6.5 re-queue, project-scoped, 500-row bound · `--allow-prod` for the prod target | 0 / 1 / 2 |
-| `npm run kb:backlog:metrics` | `--json` · `--project <projectId>` | 0 |
+| Command (K1 — the alias) | Mode | Env (K2) | Exit code |
+|-----------------------|------|----------|-----------|
+| `npm run kb:backlog:drain:plan` | **PLAN** (default) | `KB_BACKLOG_MODE=plan` | 0 = the report was produced; 1 = a partial failure; 2 = refused; 3 = the overflow fix is not deployed |
+| `npm run kb:backlog:drain:apply` | **APPLY** | `KB_BACKLOG_MODE=apply` | as above — **only** when the three conditions of §8.3 hold |
+| `npm run kb:backlog:requeue:plan` | **PLAN** | `KB_BACKLOG_MODE=plan` | 0 / 1 / 2 |
+| `npm run kb:backlog:requeue:apply` | **APPLY** | `KB_BACKLOG_MODE=apply` | 0 / 1 / 2 |
+| `npm run kb:backlog:metrics` | **read-only** (never writes) | `KB_BACKLOG_MODE=plan` | 0 |
+
+**The knobs (K3 — a flag, usable when `node` is invoked directly; each has an env equivalent):**
+
+| Knob | Env equivalent | Effect |
+|------|----------------|--------|
+| `--limit N` | `KB_BACKLOG_LIMIT` | The bounded batch count |
+| `--batch-size N` | `KB_BACKLOG_BATCH_SIZE` | The claim batch size (default 50) |
+| `--concurrency N` | `KB_BACKLOG_CONCURRENCY` | The parallelism (default 2) |
+| `--task-type TAG_ENRICHMENT\|CODE_ENRICHMENT` | `KB_BACKLOG_TASK_TYPE` | Repeatable on the CLI; defaults to **both** of 468's types |
+| `--project <projectId>` | `KB_BACKLOG_PROJECT` | The project scope — **required** for every mutation |
+| `--allow-prod` | `KB_BACKLOG_ALLOW_PROD=1` | Permit the prod target `sa4e_db` |
+| `--i-have-a-backup` | `KB_BACKLOG_BACKUP_VERIFIED=1` | The backup-verified signal (replaces the old flag) |
+
+> **⚠️ CLI contract — npm ≥ 11.12.0 (SM incident, 2026-12-16 ~15:40).** On the SM's machine **`npm run <script> -- --flag` swallows every flag**: the script receives `argv = []` (the SM proved it with an argv probe: `npm run probe -- --dry-run` ⇒ `[]`; `npm run probe -- -- --dry-run` ⇒ `["--dry-run"]`). ⇒ **Every command in this TDD is expressed as an `npm run` alias (K1), never as `npm run <script> -- --flag`** — otherwise DEV implements a CLI that silently runs in its default mode and QA cannot verify it.
+>
+> | Channel | Example | When |
+> |---------|---------|------|
+> | **K1 — the `package.json` alias** (canonical) | `npm run kb:backlog:drain:apply` | always, via `npm run` — **immune** to the npm bug (the flag lives inside the script string, npm never parses it) |
+> | **K2 — an environment variable** | `KB_BACKLOG_MODE=apply` | a dynamic value (target DB, limit, task type, project) in CI / container exec |
+> | **K3 — a command-line flag** | `node scripts/kb-backlog/drain-backlog.mjs --apply` | only when `node` is invoked **directly**; through `npm run` it needs **two** `--`: `npm run kb:backlog:drain -- -- --apply` |
+>
+> **Mode resolution inside the script (SA decision, fail-safe).** `mode = APPLY` only if an explicit mode signal is present (the alias's flag, or a direct `--apply`), else `KB_BACKLOG_MODE`, else the default **`plan`**. If an explicit signal and `KB_BACKLOG_MODE` **conflict**, the script **refuses** (exit `2`, `KB_BACKLOG_MODE_CONFLICT`, **one** reason line, **zero writes**).
+>
+> **The self-proving header (SM §2.6).** Every script prints, as its **first line**, the resolved inputs and the resolved mode:
+>
+> ```
+> argv: ["--apply"] · env: KB_BACKLOG_MODE=… KB_BACKLOG_TARGET_DB=… KB_BACKLOG_ALLOW_WRITE=… KB_BACKLOG_ALLOW_PROD=… KB_BACKLOG_BACKUP_VERIFIED=… · mode: PLAN
+> ```
+>
+> The header is the evidence of *which* mode the script really ran in — a transcript that says "DRY RUN" while the process actually applied is exactly the failure this header prevents (the `db:uat:reset` incident of 2026-12-16).
+
+**The npm aliases (K1) in `backend/package.json` (owner: **SA4E-468**, §5.6):**
+
+```json
+"kb:backlog:drain":         "node scripts/kb-backlog/drain-backlog.mjs",
+"kb:backlog:drain:plan":    "node scripts/kb-backlog/drain-backlog.mjs --dry-run",
+"kb:backlog:drain:apply":   "node scripts/kb-backlog/drain-backlog.mjs --apply",
+"kb:backlog:requeue":       "node scripts/kb-backlog/requeue-backlog.mjs",
+"kb:backlog:requeue:plan":  "node scripts/kb-backlog/requeue-backlog.mjs --dry-run",
+"kb:backlog:requeue:apply": "node scripts/kb-backlog/requeue-backlog.mjs --apply",
+"kb:backlog:metrics":       "node scripts/kb-backlog/backlog-metrics.mjs"
+```
+
+**The three simultaneous conditions for APPLY (SM §2.3).** The mode alone never authorises a write. `mode = APPLY` **and** all three of the following must hold, otherwise the runner **aborts** with its own error code, prints **one** reason line and performs **zero writes**:
+
+| # | Condition | 468 | Error code |
+|---|-----------|------|------------|
+| 1 | **Target DB allow-list** | `current_database()` = `sa4e_db_uat`; prod `sa4e_db` only with `KB_BACKLOG_ALLOW_PROD=1` | `KB_BACKLOG_WRONG_DATABASE` / `KB_BACKLOG_PROD_NOT_ALLOWED` |
+| 2 | **Write guard** | `KB_BACKLOG_ALLOW_WRITE=1` | `KB_BACKLOG_WRITE_NOT_ALLOWED` |
+| 3 | **Backup verified** | `KB_BACKLOG_BACKUP_VERIFIED=1` (replaces the old `--i-have-a-backup` flag) | `KB_BACKLOG_BACKUP_NOT_VERIFIED` |
 
 **Safety — the UAT/prod boundary.** The runner **never** issues a `DELETE` and refuses to write unless the target database is the **UAT database `sa4e_db_uat`** (the default). Because the UAT lives in the **same** Postgres instance as prod, the target guard is a hard rule:
 
-| Target database | Required flags | Backup | Effect |
-|-----------------|----------------|--------|--------|
-| `sa4e_db_uat` (the default) | `--apply --i-have-a-backup` | the UAT backup (`npm run db:uat:backup`, DevOps) | the runner proceeds |
-| `sa4e_db` (prod) | `--apply --allow-prod --i-have-a-backup` **and** `KB_BACKLOG_ALLOW_WRITE=1` | the prod dump must exist and be verified: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` | the runner proceeds **and** the report marks `target: "prod"` |
+| Target database | Required signals | Backup | Effect |
+|-----------------|------------------|--------|--------|
+| `sa4e_db_uat` (the default) | `mode = APPLY` **and** `KB_BACKLOG_ALLOW_WRITE=1` **and** `KB_BACKLOG_BACKUP_VERIFIED=1` | the UAT backup (`npm run db:uat:backup`, DevOps) | the runner proceeds |
+| `sa4e_db` (prod) | `mode = APPLY` **and** `KB_BACKLOG_ALLOW_PROD=1` **and** `KB_BACKLOG_ALLOW_WRITE=1` **and** `KB_BACKLOG_BACKUP_VERIFIED=1` | the prod dump must exist and be verified: `backend/backups/sa4e_db_2026-12-16-10-40-49.dump` | the runner proceeds **and** the report marks `target: "prod"` |
 | anything else | — | — | **refused** (exit code 2), with the measured `current_database()` on stderr |
 
 The runner **re-reads `current_database()` after connecting** — it never trusts the name in the connection string, and it never trusts a `--database` argument alone. Every report (JSON + Markdown) carries the measured `current_database()`, the server `version()` and the resolved endpoint, so the evidence of *which* database produced the numbers is never ambiguous.
@@ -1379,7 +1430,7 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 | **T+1** | 468 lands the dedupe + the backoff + the drain runner | independent of 467 |
 | **T+2** | 468 runs the re-queue + the drain | requires T+0 + T+1 for 468, and T+0 for 467 (so the two drains do not fight over the queue) |
 | **T+2** | 467 runs the vector drain (the 244) | requires the 468 dedupe to be live, otherwise duplicate `VECTOR_EMBEDDING` tasks can be re-created |
-| **T+3** | 467 runs the **re-embed pass** for the 581 hash rows (`--requeue-stale` + a second drain, SA4E-467 §4.6.5) | it re-enqueues **581** `VECTOR_EMBEDDING` tasks ⇒ it runs **after** 468's drain window, so the two runners never compete for the same queue; the `VECTOR_EMBEDDING` PENDING count reaches **825** during that window and returns to 0 |
+| **T+3** | 467 runs the **re-embed pass** for the 581 hash rows (`npm run kb:vector:migrate:apply` with `KB_VECTOR_REQUEUE_STALE=1`, then `npm run kb:vector:drain:apply` — SA4E-467 §4.6.5; **never** `npm run … -- --flag`, see the CLI contract of §8.3) | it re-enqueues **581** `VECTOR_EMBEDDING` tasks ⇒ it runs **after** 468's drain window, so the two runners never compete for the same queue; the `VECTOR_EMBEDDING` PENDING count reaches **825** during that window and returns to 0 |
 
 > **Task-ownership rule (C-7).** 467 owns the 244 `VECTOR_EMBEDDING` tasks; 468 owns 9,133. Both drain runners filter explicitly by `task_type`.
 
@@ -1393,8 +1444,8 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 |---------|---------|----------|
 | `GET /api/v1/enrichment/backlog-metrics` | a consistent, point-in-time snapshot of the queue + the corpus + the threshold verdict | an operator / the SM, via the admin-gated HTTP API |
 | `npm run kb:backlog:metrics` | the **same** snapshot on the CLI (for a container without an HTTP client) | an operator running the drain |
-| `npm run kb:backlog:drain` | the drain | an operator |
-| `npm run kb:backlog:requeue` | the bounded, class-aware re-queue | an operator |
+| `npm run kb:backlog:drain:plan` / `npm run kb:backlog:drain:apply` | the drain | an operator |
+| `npm run kb:backlog:requeue:plan` / `npm run kb:backlog:requeue:apply` | the bounded, class-aware re-queue | an operator |
 
 ### 11.2 The metric set
 
@@ -1499,11 +1550,14 @@ The 468 side does **not** touch any of them: `backend/src/modules/memory/vector/
 
 ### 11.4 The CLI contract
 
-| Command | Arguments | Exit code | Output |
-|---------|-----------|-----------|--------|
-| `npm run kb:backlog:metrics` | `--json` (default) · `--project <projectId>` · `--markdown` | 0 ok · 1 a query failed | the §11.3 payload (the same aggregation, the same code path) |
-| `npm run kb:backlog:requeue` | `--apply` · `--project <projectId>` (required) · `--limit N` (default 500, max 500) · `--i-have-a-backup` | 0 ok · 1 partial · 2 refused | `{ "requeued": N, "skippedDeadLettered": N, "skippedTerminalClass": N, "measuredAt": "…" }` |
-| `npm run kb:backlog:drain` | see §8.3 | 0 / 1 / 2 / 3 | the `BacklogDrainReport` (§10.2) |
+| Command (K1 — the alias) | Mode | Env (K2) / knobs | Exit code | Output |
+|-----------------------|------|------------------|-----------|--------|
+| `npm run kb:backlog:metrics` | **read-only** (never writes) | `KB_BACKLOG_MODE=plan` · `KB_BACKLOG_PROJECT` (`--json` is the default output, `--markdown` for the Markdown variant) | 0 ok · 1 a query failed | the §11.3 payload (the same aggregation, the same code path) |
+| `npm run kb:backlog:requeue:plan` | **PLAN** | `KB_BACKLOG_MODE=plan` · `KB_BACKLOG_PROJECT` (required) · `KB_BACKLOG_LIMIT` (default 500, max 500) | 0 ok · 1 partial · 2 refused | the dry-run plan: the rows that **would** be re-queued, per class |
+| `npm run kb:backlog:requeue:apply` | **APPLY** | `KB_BACKLOG_MODE=apply` · `KB_BACKLOG_PROJECT` (required) · `KB_BACKLOG_LIMIT` (default 500, max 500) · `KB_BACKLOG_ALLOW_WRITE=1` · `KB_BACKLOG_BACKUP_VERIFIED=1` | 0 ok · 1 partial · 2 refused | `{ "requeued": N, "skippedDeadLettered": N, "skippedTerminalClass": N, "measuredAt": "…" }` |
+| `npm run kb:backlog:drain:plan` / `:apply` | **PLAN** / **APPLY** | see §8.3 | 0 / 1 / 2 / 3 | the `BacklogDrainReport` (§10.2) |
+
+> **The exit code `2` (refused) means:** one of the three conditions of §8.3 is missing (target DB not allow-listed · `KB_BACKLOG_ALLOW_WRITE` ≠ 1 · `KB_BACKLOG_BACKUP_VERIFIED` ≠ 1) ⇒ the runner prints **one** reason line on stderr and performs **zero writes**.
 
 **The backfill step.** The 15,372 pre-existing FAILED rows have `error_class = NULL`. The metric endpoint classifies them **on read** (the same pure function) so the numbers are correct immediately; the **materialisation** happens in a bounded backfill that the re-queue command performs as its first step:
 
@@ -1612,8 +1666,8 @@ The metric endpoint is read-only and does **not** write an audit entry (the same
 | `include_worker_findings` | a boolean; anything else ⇒ the schema rejects it | `SearchFilterArgsSchema` (`search-filters.ts:53-64`) |
 | `source_prefix` | the shape regex (§9.3) **when** the flag is on; the existing `escapeLike` always | `search-filters.ts:95`, `search-filter-sql.ts:98` |
 | The CLI flags | an allow-list; an unknown flag ⇒ exit code 2 | `backend/scripts/kb-backlog/*.mjs` |
-| `--limit` / `--batch-size` | a positive integer, clamped to the documented maxima (500 / 5,000) | ditto |
-| `--project` | required for every mutation; it must be a known project id (the DB scope check applies) | §6.5 |
+| `--limit` / `--batch-size` (or `KB_BACKLOG_LIMIT` / `KB_BACKLOG_BATCH_SIZE`) | a positive integer, clamped to the documented maxima (500 / 5,000) | ditto |
+| `--project` (or `KB_BACKLOG_PROJECT`) | required for every mutation; it must be a known project id (the DB scope check applies) | §6.5 |
 | The payload hash | computed from the **parsed** payload, never from a raw string | §7.1.2 |
 
 **SQL-injection posture.** Every query uses bound parameters. The only literal SQL introduced by 468 is in the DDL (constant text) and in the classifier (pure TypeScript). The `source_prefix` reaches the SQL as a **bound parameter** after `escapeLike`.
@@ -1772,7 +1826,13 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | `TASK_WORKER_BACKOFF_BASE_MS` | the backoff base | 100 in the compose test stack; **the new default is 5,000** | `docker-compose.test.yml:38`, §7.2 |
 | `LLM_ENRICH_PROMPT_TOKEN_CAP` | the **fallback** prompt cap | 24,000 | `token-budget.ts:27-30` |
 | `LLM_CONTEXT_WINDOW` | the provider window override | 24,000 in the compose file | `backend/docker-compose.yml:23` |
-| `KB_BACKLOG_ALLOW_WRITE` | the guard for the drain / the re-queue | unset (writes refused) | §8.3 |
+| `KB_BACKLOG_MODE` | the **mode** — `plan` \| `apply` (K2; the alias of §8.3 is the canonical way to set it) | **`plan`** (read-only) | §8.3, §11.4 |
+| `KB_BACKLOG_TARGET_DB` | the **expected** target database — a guard, **not** a selector | `sa4e_db_uat` | §8.3 |
+| `KB_BACKLOG_ALLOW_WRITE` | the **write guard** (condition 2 of the 3) | unset (writes refused) | §8.3 |
+| `KB_BACKLOG_ALLOW_PROD` | permit the prod target `sa4e_db` (part of condition 1) | unset (prod refused) | §8.3 |
+| `KB_BACKLOG_BACKUP_VERIFIED` | the **backup-verified** signal (condition 3 of the 3) — **replaces** the old `--i-have-a-backup` flag | unset (writes refused) | §8.3 |
+| `KB_BACKLOG_LIMIT` / `KB_BACKLOG_BATCH_SIZE` / `KB_BACKLOG_CONCURRENCY` | the bounds of the drain / the re-queue | 500 / 50 / 2 | §8.3, §11.4 |
+| `KB_BACKLOG_TASK_TYPE` / `KB_BACKLOG_PROJECT` | the task-type filter and the project scope | both of 468's types / none (required for a mutation) | §8.3 |
 
 **No new configuration file is introduced.**
 
@@ -1787,10 +1847,10 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | Health endpoint | `GET /health` → `{ status, version, uptime, tools_loaded, modules }` | `backend/src/server/routes/health.ts:15-30` |
 | Feature endpoint | `GET /api/v1/enrichment/backlog-metrics` (admin-gated) | §11.3 |
 | Existing feature endpoint | `GET /api/v1/enrichment/status` | `enrichment-status-routes.ts:37` |
-| Feature CLI | `npm run kb:backlog:metrics` · `npm run kb:backlog:drain` · `npm run kb:backlog:requeue` | §8.3, §11.4 |
+| Feature CLI | `npm run kb:backlog:metrics` · `npm run kb:backlog:drain:plan` / `:apply` · `npm run kb:backlog:requeue:plan` / `:apply` | §8.3, §11.4 |
 | Config file | `backend/.env` (local) / `backend/.env.production.example` (template) / Docker secrets (prod) | `docker-compose.yml:37-38` |
 | UAT database (the test + drain target) | **`sa4e_db_uat`** inside the prod Postgres instance (`sa4e-postgres`, image `pgvector/pgvector:pg16`, **PostgreSQL 16.13**, `vector` **0.8.2**), seeded with a full `pg_restore` of the prod dump. The credentials are read from `backend/.code-intel/database.json` via the DevOps `db:uat:*` scripts — **no hardcoded host/port/password** | USER decision 2026-12-16 ~11:10; §16.2a T-1…T-5 |
-| Prod database (the final target) | the database **`sa4e_db`** in the same container — reachable **only** with `--allow-prod` + a verified backup (§8.3); the container was started manually (`docker run`, **no compose labels** — the repo compose declares `container_name: postgres-sa4e` + `postgres:15-alpine`) | `docker inspect sa4e-postgres`, `SELECT version()`, `SELECT extversion FROM pg_extension WHERE extname='vector'` (re-verified 2026-12-16) |
+| Prod database (the final target) | the database **`sa4e_db`** in the same container — reachable **only** with `KB_BACKLOG_ALLOW_PROD=1` + `KB_BACKLOG_BACKUP_VERIFIED=1` + `KB_BACKLOG_ALLOW_WRITE=1` (§8.3); the container was started manually (`docker run`, **no compose labels** — the repo compose declares `container_name: postgres-sa4e` + `postgres:15-alpine`) | `docker inspect sa4e-postgres`, `SELECT version()`, `SELECT extversion FROM pg_extension WHERE extname='vector'` (re-verified 2026-12-16) |
 | **How to detect an already-running instance** | 1) `GET /health` on :48721 — a `200` means one is already up; 2) `docker ps` (the backend container `sdlc-agent-4-enterprise`); 3) `Get-NetTCPConnection -LocalPort 48721` | `health.ts:15` |
 | **Freshness check** | `GET /api/v1/enrichment/backlog-metrics` must return **200** — the endpoint exists only after the 468 code is deployed; then the payload must contain `thresholds` and `queue.failedByErrorClass` | §11.3 |
 | Build / commit info | `GET /health` returns `version` | `health.ts:23` |
@@ -1803,7 +1863,9 @@ The global `/health` endpoint (`backend/src/server/routes/health.ts:15`) is **no
 | E-2 | The backlog metric snapshot | `curl -s -H "Authorization: Bearer <jwt>" -H "X-Project-Id: <pid>" http://127.0.0.1:48721/api/v1/enrichment/backlog-metrics` |
 | E-3 | The error-class histogram (before / after the drain) | the same endpoint, before and after the drain run |
 | E-4 | The CLI report | `npm run kb:backlog:metrics` (stdout) |
-| E-5 | The drain report | `npm run kb:backlog:drain -- --dry-run` (stdout) |
+| E-5 | The drain report | `npm run kb:backlog:drain:plan` (stdout; the header line proves `mode: PLAN`) |
+| E-5b | The **mode header** of every CLI run | the first stdout line shows `argv: [...] · env: KB_BACKLOG_MODE=… KB_BACKLOG_TARGET_DB=… KB_BACKLOG_ALLOW_WRITE=… KB_BACKLOG_ALLOW_PROD=… KB_BACKLOG_BACKUP_VERIFIED=… · mode: PLAN|APPLY` — the transcript proves which mode really ran (SM §2.6) |
+| E-6 | The **refusal** evidence | run `npm run kb:backlog:requeue:apply` **without** `KB_BACKLOG_BACKUP_VERIFIED=1` ⇒ exit code **2**, **one** reason line on stderr, **zero** writes — the three-conditions contract of §8.3 |
 | E-6 | The `include_worker_findings` behaviour | the `mem_search` transcript: without the flag, with the flag + a valid prefix, and with the flag + **no** prefix (must be rejected) |
 | E-7 | The failures endpoint (the dead-letters are visible) | `curl -s -H "Authorization: Bearer <jwt>" http://127.0.0.1:48721/api/v1/enrichment/failures?limit=10` |
 
@@ -1838,11 +1900,11 @@ The drain / re-queue / metrics scripts and the PostgreSQL integration tests need
 | # | Consequence | Design response |
 |---|-------------|-----------------|
 | C-I-1 | The PostgreSQL steps of §17 run against the **UAT database**, not a compose stack | the endpoint is read from the **environment** (`DATABASE_URL` / `PGHOST` + `PGPORT`); the port is **never hardcoded**; the UAT and prod share the server, so the host/port are the prod ones — only the **database name** differs |
-| C-I-2 | A DEV could run the drain against the **wrong** database (prod!) | the drain / re-queue refuse to run unless the target is `sa4e_db_uat`; prod requires `--allow-prod` **and** a verified backup **and** `KB_BACKLOG_ALLOW_WRITE=1`; the runner re-reads `current_database()` after connecting; every report carries the measured database + server version (§8.3) |
+| C-I-2 | A DEV could run the drain against the **wrong** database (prod!) | the drain / re-queue refuse to run unless the target is `sa4e_db_uat`; prod requires `KB_BACKLOG_ALLOW_PROD=1` **and** a verified backup (`KB_BACKLOG_BACKUP_VERIFIED=1`) **and** `KB_BACKLOG_ALLOW_WRITE=1`; the runner re-reads `current_database()` after connecting; every report carries the measured database + server version (§8.3). **The mode is decided by the alias, never by a flag swallowed by npm** (§8.3, CLI contract) |
 | C-I-3 | The only engine available for the E2E layer today is SQLite | the E2E suite runs on SQLite (the global setup boots without `DATABASE_URL`); the PG-specific behaviour (the partial unique index, the `next_attempt_at` predicate) is therefore proven in the **integration** layer against the UAT database (§17.5) |
 | C-I-4 | 468 itself does **not** need pgvector | the queue schema uses no vector type — but the **engine-parity rule** still applies: the behaviour proven under UAT must be the behaviour prod runs (PG 16.x). The UAT satisfies that by construction; a PG 15 instance would be recorded in the report as a non-parity artefact |
 
-> **Status: the premise is satisfied.** The DevOps work in flight is the `db:uat:*` script set (`db:uat:info` — PG + `vector` version with a fail-safe · `db:uat:backup` · `db:uat:reset [--dry-run]` · `db:uat:down [--yes]`), which reads the credentials from `backend/.code-intel/database.json` and **hardcodes nothing** but the database name. DevOps does **not** modify or restart prod; aligning the repo compose with the real prod topology awaits the SM/user's approval. **468 does not modify the compose files or the `db:uat:*` scripts itself.**
+> **Status: the premise is satisfied.** The DevOps work in flight is the `db:uat:*` script set (`db:uat:info` — PG + `vector` version with a fail-safe · `db:uat:backup` · `db:uat:reset` — **PLAN by default** — with `db:uat:reset:apply` for the write mode · `db:uat:down` with the `db:uat:down:yes` alias), which reads the credentials from `backend/.code-intel/database.json` and **hardcodes nothing** but the database name. The DevOps group uses its own env prefix **`DB_UAT_*`** (e.g. `DB_UAT_MODE=plan|apply`), **separate** from the `KB_*` namespace of §8.3 — the two groups never share a variable. DevOps does **not** modify or restart prod; aligning the repo compose with the real prod topology awaits the SM/user's approval. **468 does not modify the compose files or the `db:uat:*` scripts itself.**
 
 ### 16.3 Screen Inventory
 
@@ -1853,8 +1915,8 @@ The drain / re-queue / metrics scripts and the PostgreSQL integration tests need
 | Enrichment failures | `GET /api/v1/enrichment/failures` | API | unchanged (the payload gains `errorClass` / `deadLettered`) |
 | **Backlog metrics** | `GET /api/v1/enrichment/backlog-metrics` | API | **new** |
 | Backlog metrics CLI | `npm run kb:backlog:metrics` | CLI | **new** |
-| Backlog drain CLI | `npm run kb:backlog:drain` | CLI | **new** |
-| Backlog re-queue CLI | `npm run kb:backlog:requeue` | CLI | **new** |
+| Backlog drain CLI | `npm run kb:backlog:drain:plan` / `npm run kb:backlog:drain:apply` | CLI | **new** |
+| Backlog re-queue CLI | `npm run kb:backlog:requeue:plan` / `npm run kb:backlog:requeue:apply` | CLI | **new** |
 | `mem_search` (the `include_worker_findings` argument) | the MCP tool `mem_search` | MCP | **the argument is new**; the tool itself is unchanged |
 | Admin UI | n/a | UI | **unchanged — no screen is added by 468** |
 
@@ -1884,15 +1946,15 @@ The drain / re-queue / metrics scripts and the PostgreSQL integration tests need
 | 1 | deploy the code **without** the drain (the flag stays off) | UAT backend (pointed at `sa4e_db_uat` via the **env**) | `GET /health` is 200; the metric endpoint returns 200 |
 | 2 | run the migration 009 (it runs automatically at the startup, or explicitly on the UAT DB) | **UAT** | FV-1, FV-5, FV-6 |
 | 3 | the metric snapshot before the drain | **UAT** | E-3 (the "before" numbers are recorded) |
-| 4 | the dead-letter pass + the re-queue (468's two task types only) | **UAT** | FV-3, FV-4 |
-| 5 | the drain in bounded batches, monitoring the metric snapshot between the batches | **UAT** | §8.5's threshold verdict |
+| 4 | the dead-letter pass + the re-queue (468's two task types only): `npm run kb:backlog:requeue:apply` (with `KB_BACKLOG_ALLOW_WRITE=1` + `KB_BACKLOG_BACKUP_VERIFIED=1`) | **UAT** | FV-3, FV-4 |
+| 5 | the drain in bounded batches, monitoring the metric snapshot between the batches: `npm run kb:backlog:drain:apply` (`KB_BACKLOG_LIMIT` / `KB_BACKLOG_BATCH_SIZE` / `KB_BACKLOG_CONCURRENCY`) | **UAT** | §8.5's threshold verdict |
 | 6 | enable `include_worker_findings` for a **single** caller after the IM-1 … IM-5 measurements | **UAT** | §9.8 |
 | 7 | the final metric snapshot | **UAT** | FV-8 passes |
 | 8 | **QA sign-off** on the UAT artefacts (the before/after metric snapshots, the drain report, the re-queue report) | — | QA confirms the acceptance criteria. **Prod stays untouched until this gate passes** |
-| 9 | repeat steps 1-7 | **prod** (`--allow-prod` + the verified backup, §8.3) | the same FVs pass |
+| 9 | repeat steps 1-7 | **prod** (`KB_BACKLOG_ALLOW_PROD=1` + `KB_BACKLOG_ALLOW_WRITE=1` + `KB_BACKLOG_BACKUP_VERIFIED=1`, §8.3) | the same FVs pass |
 | 10 | the final prod metric snapshot | prod | FV-8 passes |
 
-**Stop conditions.** The operator aborts if: the target database is not `sa4e_db_uat` (or an explicitly allowed prod); the backup flag / `KB_BACKLOG_ALLOW_WRITE` is missing; the drain exceeds the bounded `--limit`; the §8.5 threshold verdict is not `passed`; or **QA has not signed off** (step 8) before any prod step.
+**Stop conditions.** The operator aborts if: the target database is not `sa4e_db_uat` (or an explicitly allowed prod); `KB_BACKLOG_ALLOW_WRITE` / `KB_BACKLOG_BACKUP_VERIFIED` is missing; the drain exceeds the bounded `KB_BACKLOG_LIMIT`; the §8.5 threshold verdict is not `passed`; or **QA has not signed off** (step 8) before any prod step.
 
 ### 16.5a Rollback strategy — the UAT is the drill
 
@@ -1903,7 +1965,7 @@ Because the UAT is a **separate database on the same server**, the full rollback
 | D-1 | apply the 009 migration | `sa4e_db_uat` | FV-1, FV-5, FV-6 pass |
 | D-2 | drop the additive columns + the unique index (`ALTER TABLE pending_tasks DROP COLUMN IF EXISTS content_hash; …` / `DROP INDEX IF EXISTS idx_pending_tasks_dedupe;`) | `sa4e_db_uat` | the schema returns to the pre-468 state; the **task rows are untouched** (the columns were nullable) |
 | D-3 | re-apply the migration | `sa4e_db_uat` | the backfill recomputes the same values (the classifier is a pure function) — the migration is **idempotent** |
-| D-4 | `npm run db:uat:reset --dry-run` then the reset | `sa4e_db_uat` | the UAT returns to the seeded prod dump state — the last-resort recovery of the UAT itself |
+| D-4 | `npm run db:uat:reset` (the **PLAN** mode of the DevOps script) then `npm run db:uat:reset:apply` | `sa4e_db_uat` | the UAT returns to the seeded prod dump state — the last-resort recovery of the UAT itself |
 
 > **Prod is not part of the drill.** The prod rollback (§16.6) remains available but is only exercised if a prod step fails; the prod backup (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, validated: `pg_restore --list` → 672 TOC entries) is the recovery path.
 
@@ -1922,7 +1984,8 @@ Because the UAT is a **separate database on the same server**, the full rollback
 | Flag | Default | Effect |
 |------|---------|--------|
 | `include_worker_findings` | **false** | the per-call opt-in (§9.2) |
-| `KB_BACKLOG_ALLOW_WRITE` | unset | guards every `--apply` of the drain / the re-queue |
+| `KB_BACKLOG_ALLOW_WRITE` | unset | guards every **APPLY** mode of the drain / the re-queue (condition 2 of 3) |
+| `KB_BACKLOG_MODE` | **`plan`** | the mode (`plan` \| `apply`) — the alias of §8.3 is the canonical way to set it |
 | `KB_BACKLOG_DRAIN_ENABLED` | unset | when set, the **background worker** may also process the backlog during the drain window — off by default so the drain is an explicit operator action |
 
 ---
@@ -2000,6 +2063,10 @@ Because the UAT is a **separate database on the same server**, the full rollback
 | E-8 | `mem_search` with `include_worker_findings: true` and a **malformed** prefix (`worker-findings/not-a-uuid/`) | an `Error:` response | AC-B.10, AC-B.11 |
 | E-9 | `mem_search` with `include_worker_findings: true` and a valid session prefix | `200`; **every** returned row's source starts with the prefix; the `WORKER_TASK` type never appears | AC-B.10, AC-B.11 |
 | E-10 | `GET /api/v1/enrichment/failures` | each item carries `errorClass`; a dead-lettered item carries `deadLettered: true` | AC-B.1, AC-B.6 |
+| **E-11** | **The mode header of every CLI run** (the CLI contract of §8.3) | the **first** stdout line matches `argv: [...] · env: KB_BACKLOG_MODE=… KB_BACKLOG_TARGET_DB=… KB_BACKLOG_ALLOW_WRITE=… KB_BACKLOG_ALLOW_PROD=… KB_BACKLOG_BACKUP_VERIFIED=… · mode: PLAN\|APPLY` — the transcript proves which mode really ran (SM §2.6) | §8.3 |
+| **E-12** | **`npm run kb:backlog:drain:apply` without `KB_BACKLOG_ALLOW_WRITE=1`** | exit code **2**, **one** reason line on stderr, **zero** writes — the three-conditions contract of §8.3 | §8.3 |
+| **E-13** | **`npm run kb:backlog:requeue:apply` without `KB_BACKLOG_BACKUP_VERIFIED=1`** | exit code **2**, **one** reason line, **zero** writes | §8.3 |
+| **E-14** | **The mode resolution**: no flag + no `KB_BACKLOG_MODE` ⇒ **PLAN**; the `:apply` alias ⇒ **APPLY**; `KB_BACKLOG_MODE=apply` ⇒ **APPLY**; an explicit signal **conflicting** with `KB_BACKLOG_MODE` ⇒ exit **2** (`KB_BACKLOG_MODE_CONFLICT`), zero writes | the mode is **never** inferred from a swallowed flag — the npm bug can not silently downgrade an apply, and a conflict is refused instead of silently resolved | §8.3 (CLI contract) |
 
 **Auth setup.** Use the existing admin fixture from `backend/tests/e2e/admin-api/fixtures.ts` (the login with `ADMIN_INITIAL_PASSWORD` from `global-setup.ts:56`, then reuse the JWT). **No new auth helper is needed.**
 
@@ -2038,7 +2105,8 @@ Because the UAT is a **separate database on the same server**, the full rollback
 | `content-hash.test.ts` | the hash is stable under key re-ordering (nested included); the array order is significant; `undefined` values are dropped; the hash equals sha256 of the canonical string |
 | `backoff.test.ts` | the curve: 5 s → 10 s → 20 s … capped at 15 min; the jitter stays within ±20 %; the minimum is 1 s |
 | `dead-letter.test.ts` | the status stays `FAILED`; `dead_lettered_at` is set; `error_class` is set; `next_attempt_at` is cleared |
-| `backlog-drain.test.ts` | the dry-run claims nothing; the report counters add up; the task-type filter excludes `VECTOR_EMBEDDING`; a terminal failure calls `markDeadLettered` exactly once |
+| `backlog-drain.test.ts` | the PLAN mode claims nothing; the report counters add up; the task-type filter excludes `VECTOR_EMBEDDING`; a terminal failure calls `markDeadLettered` exactly once |
+| `cli-mode.test.ts` (new, §8.3) | the **mode resolution** is a pure function: no flag + no `KB_BACKLOG_MODE` ⇒ **PLAN**; `--apply` ⇒ **APPLY**; `KB_BACKLOG_MODE=apply` ⇒ **APPLY**; an explicit signal **conflicting** with `KB_BACKLOG_MODE` ⇒ **refused** (`KB_BACKLOG_MODE_CONFLICT`). The header builder is tested as a pure function too: it renders `argv: [...] · env: … · mode: PLAN\|APPLY`. The three APPLY conditions are tested as a pure predicate: each missing condition ⇒ **refused** with its own error code |
 | `include-worker-findings.test.ts` | the flag defaults to false; the prefix is required; the regex accepts the three roots and a UUID; the prefix must end with `/`; the SQL keeps `WORKER_TASK` excluded |
 | `token-estimator.test.ts` | the estimate is >= the real token count on the dense-Pega fixtures; the margin is applied once; the exact tokenizer wins when present |
 | `budget-guard.test.ts` | `withinBudget` is false for the 2026-12-16 failing prompt; the map-reduce route is selected; the measured overhead replaces the hard-coded 2,000 |
@@ -2073,9 +2141,9 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 | R-8 | 467 and 468 conflict on the shared hotspots (H-1 … H-4) | High | Medium | the ownership matrix (§10.7) + the ordering (§10.7.5); the SM resolves the `package.json` and the `pg-schema-ensure.ts` hotspots | SM |
 | R-9 | The drain and the background worker claim the same row | Medium | Low | the claim is atomic (`claimBatch`, `PendingTaskRepositoryWrites.ts:57-72`); the two runners use disjoint task types | 468 |
 | R-10 | The `error_class` backfill mis-classifies a legacy row | Low | Low | the classifier is a pure, ordered function; the materialised value is always recomputable from `error`; the metric endpoint classifies on read as well | 468 |
-| R-11 | **Infrastructure drift**: the repo compose describes a `postgres:15-alpine` instance (without pgvector) while prod is `pgvector/pgvector:pg16` / PG 16.13 — a DEV following the compose would test against a **different engine** than prod runs | **High** | **Observed** | **mitigated by the UAT decision (§16.2a)**: the UAT database `sa4e_db_uat` lives **inside the prod Postgres instance** ⇒ the parity premise holds by construction; on top of that every script reports the measured `current_database()` + the server version, and the write paths are guarded by the UAT-default target + `--allow-prod` + the backup flag (§8.3); the compose alignment with prod awaits the SM/user's approval and is **outside** 468's scope | SM + DevOps |
-| R-12 | The UAT and prod **share the same Postgres instance** ⇒ a mis-pointed `DATABASE_URL` could write to prod data | **Critical** | Low | the target guard (§8.3): the default target is `sa4e_db_uat`; prod requires `--allow-prod` **and** a verified backup **and** `KB_BACKLOG_ALLOW_WRITE=1`; the runner re-reads `current_database()` after connecting | 468 |
-| R-13 | The UAT corpus is a **snapshot** of prod: it drifts from the live prod data, so a prod-only regression could be missed | Medium | Medium | the drain is bounded and the re-queue is project-scoped; the prod run repeats the dry-run + the metric comparison (§16.5 step 9); the UAT is refreshed with `npm run db:uat:reset` when the corpus changes materially | 468 + DevOps |
+| R-11 | **Infrastructure drift**: the repo compose describes a `postgres:15-alpine` instance (without pgvector) while prod is `pgvector/pgvector:pg16` / PG 16.13 — a DEV following the compose would test against a **different engine** than prod runs | **High** | **Observed** | **mitigated by the UAT decision (§16.2a)**: the UAT database `sa4e_db_uat` lives **inside the prod Postgres instance** ⇒ the parity premise holds by construction; on top of that every script reports the measured `current_database()` + the server version, and the write paths are guarded by the UAT-default target + `KB_BACKLOG_ALLOW_PROD=1` + `KB_BACKLOG_BACKUP_VERIFIED=1` + `KB_BACKLOG_ALLOW_WRITE=1` (§8.3); the compose alignment with prod awaits the SM/user's approval and is **outside** 468's scope | SM + DevOps |
+| R-12 | The UAT and prod **share the same Postgres instance** ⇒ a mis-pointed `DATABASE_URL` could write to prod data | **Critical** | Low | the target guard (§8.3): the default target is `sa4e_db_uat`; prod requires `KB_BACKLOG_ALLOW_PROD=1` **and** a verified backup (`KB_BACKLOG_BACKUP_VERIFIED=1`) **and** `KB_BACKLOG_ALLOW_WRITE=1`; the runner re-reads `current_database()` after connecting | 468 |
+| R-13 | The UAT corpus is a **snapshot** of prod: it drifts from the live prod data, so a prod-only regression could be missed | Medium | Medium | the drain is bounded and the re-queue is project-scoped; the prod run repeats the dry-run + the metric comparison (§16.5 step 9); the UAT is refreshed with `npm run db:uat:reset:apply` when the corpus changes materially | 468 + DevOps |
 
 ### 18.2 Constraints carried from the ticket / the plan
 
@@ -2120,7 +2188,7 @@ The fixture for R-1 … R-5 is the **measured** failing prompt (a dense Pega sym
 | AC-B.9 | A target threshold for the backlog | §8.5, §8.6 | `PENDING <= 100 AND 0 non-terminal FAILED AND 0 context_overflow AND 0 duplicates`, evaluated on one point-in-time snapshot | **Designed** (the exact threshold is a **proposal** for the SM — Q-1) |
 | AC-B.10 | An explicit `include_worker_findings` flag, default = the old behaviour | §9.2, §9.3, §9.4, §9.5, §9.6 | the default is `false`; the validation is fail-closed; the E2E tests E-6 … E-9 | **Designed** |
 | AC-B.11 | Session isolation is not relaxed | §9.1, §9.3, §9.4, §9.8 | the mandatory session-shaped prefix; the ANDed `source LIKE` clause; the leak test IM-3; `WORKER_TASK` stays excluded | **Designed** |
-| AC-B.12 | A metric CLI + an endpoint | §11.1 – §11.5 | `GET /api/v1/enrichment/backlog-metrics` (admin-gated) + `npm run kb:backlog:metrics` + the drain / the re-queue commands | **Designed** |
+| AC-B.12 | A metric CLI + an endpoint | §11.1 – §11.5 | `GET /api/v1/enrichment/backlog-metrics` (admin-gated) + `npm run kb:backlog:metrics` + `npm run kb:backlog:drain:plan` / `:apply` + `npm run kb:backlog:requeue:plan` / `:apply` (the aliases of §8.3 — **not** `npm run … -- --flag`) | **Designed** |
 
 ### 19.1 Requirement → design mapping
 
@@ -2152,9 +2220,9 @@ The following are **chưa xác minh** (not verified) as of 2026-12-16. They must
 | U-9 | The number of `WORKER_TASK` rows | 0 in the `WORKER_FINDING` type; the `WORKER_TASK` type was not separately counted | the metric endpoint reports the per-type counts (§11.2) |
 | U-10 | Whether another agent is concurrently editing `backend/package.json` or `pg-schema-ensure.ts` | the working tree contains unrelated modifications (§10.7.4 H-1, H-2) | the SM resolves the hotspots before the merge |
 | U-11 | The **final UAT endpoint** (host/port/credentials) and the exact `db:uat:*` script contract (flags, exit codes) | the DevOps `db:uat:*` scripts are being finalised; the SA must not hardcode the connection | the scripts read the endpoint from `backend/.code-intel/database.json` via `DATABASE_URL` / `PGHOST` + `PGPORT` (never hardcoded); every report carries the measured database + server version (§16.2a) |
-| U-12 | Whether the repo compose will be aligned with the real prod topology (`pgvector/pgvector:pg16`, manually started, no compose labels) | that alignment awaits the SM/user's approval and is **outside** 468's scope | the SM decides; 468's design is immune to the outcome because every mutation is guarded by the UAT-default target + `--allow-prod` + the backup flag (§8.3) |
-| U-13 | The exact wording of the DevOps `db:uat:info` / `db:uat:backup` / `db:uat:reset` / `db:uat:down` CLI contract (flags, exit codes) | the scripts are in flight and 468 may only reference them | the DEV implements the 468 scripts against the **documented** behaviour of §8.3 (the target guard + the fail-safe), and aligns the exact flag names with DevOps in the implementation PR |
-| U-14 | The **UAT corpus drift**: the UAT is a snapshot of prod and the live prod corpus keeps growing | the snapshot is taken at a point in time | the UAT is refreshed with `npm run db:uat:reset`; the prod run repeats the dry-run and the metric comparison (§16.5 step 9) |
+| U-12 | Whether the repo compose will be aligned with the real prod topology (`pgvector/pgvector:pg16`, manually started, no compose labels) | that alignment awaits the SM/user's approval and is **outside** 468's scope | the SM decides; 468's design is immune to the outcome because every mutation is guarded by the UAT-default target + `KB_BACKLOG_ALLOW_PROD=1` + `KB_BACKLOG_BACKUP_VERIFIED=1` + `KB_BACKLOG_ALLOW_WRITE=1` (§8.3) |
+| U-13 | The exact wording of the DevOps `db:uat:info` / `db:uat:backup` / `db:uat:reset` / `db:uat:down` CLI contract (the exit codes) | the scripts are in flight and 468 may only reference them | **Closed by the SM charter (2026-12-16 ~15:40):** the DevOps group follows the same standard — `db:uat:reset` = **PLAN** by default, `db:uat:reset:apply` = APPLY, `db:uat:down:yes` for the teardown, and the env prefix **`DB_UAT_*`** (separate from `KB_*`). 468 implements its own scripts against the **documented** behaviour of §8.3 (the target guard + the fail-safe) and never depends on a flag being passed through `npm run` |
+| U-14 | The **UAT corpus drift**: the UAT is a snapshot of prod and the live prod corpus keeps growing | the snapshot is taken at a point in time | the UAT is refreshed with `npm run db:uat:reset:apply`; the prod run repeats the dry-run and the metric comparison (§16.5 step 9) |
 
 ---
 
@@ -2188,7 +2256,7 @@ No DML, no DDL and no `ANALYZE` was issued against prod during this session. The
 | The UAT database | **`sa4e_db_uat`** (owner `sa4e_user`) **inside the prod Postgres instance** | a dedicated database ⇒ the UAT writes never touch prod's tables |
 | The engine | PostgreSQL **16.13** · `vector` **0.8.2** · `max_connections = 100` | **identical to prod** ⇒ the parity premise holds by construction |
 | The seed | a full `pg_restore` of the prod dump (`backend/backups/sa4e_db_2026-12-16-10-40-49.dump`, 3.08 GB) | the UAT holds the **real** corpus (34.6k entries · 15,372 FAILED + 9,378 PENDING · 1.46M `code_embedding`); the dump is validated (`pg_restore --list` → 672 TOC entries) |
-| The scripts | `npm run db:uat:info` (PG + vector version, fail-safe) · `db:uat:backup` · `db:uat:reset [--dry-run]` · `db:uat:down [--yes]` — **DevOps owns them**; they read the credentials from `backend/.code-intel/database.json` (`engines[activeEngine]` → `username` / `password` / `database` / `host` / `port`) and **hardcode nothing** but the database **name** | 468 references them; it does not modify them |
+| The scripts | `npm run db:uat:info` (PG + vector version, fail-safe) · `db:uat:backup` · `db:uat:reset` (**PLAN** by default) with `db:uat:reset:apply` (APPLY) · `db:uat:down` with the `db:uat:down:yes` alias — **DevOps owns them**; they read the credentials from `backend/.code-intel/database.json` (`engines[activeEngine]` → `username` / `password` / `database` / `host` / `port`) and **hardcode nothing** but the database **name**. The DevOps env prefix is **`DB_UAT_*`** — separate from the `KB_*` namespace of §8.3 | 468 references them; it does not modify them |
 | Pointing the backend at the UAT | through the **environment** (`DATABASE_URL` / `DATABASE_ADAPTER`) | `backend/.code-intel/database.json` is **not** modified (it is live for the extension) |
 | The safety boundary | every command targets `sa4e_db_uat`; **no** script may `DROP DATABASE sa4e_db` | the prod dump exists and is validated |
 
