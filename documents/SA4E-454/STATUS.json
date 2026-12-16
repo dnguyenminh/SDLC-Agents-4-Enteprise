@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot841_done_7_loi_p0p1p2_dogfood_live_max_tokens_served_window_stale_capture_prompt_poisoning_overflow_heal_false_verified_ui_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-16T17:15:00.000Z",
+  "currentPhase": "dot85_done_real_deep_compaction_80_highwater_7section_continue_thinking_per_step_tier_unknown_recall_refuted_banner_sanitizer_subsection_ux_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T09:30:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,24 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot85_real_deep_compaction": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.4.1)",
+      "scope": "Real Deep Compaction (>=80% usable -> compact THAT -> shrink -> CONTINUE) + 3 fix live dfbfb54d + 4 polish UX — commit 7a75ffd8 (46 file)",
+      "fixes": [
+        "P0 proportionalCompactionSettings (reserveTokens = nCtx - 80% usable; keepRecentTokens = clamp(1.5K, 15% usable, 12K)) + proportionalCompactionMaxOutputTokens (8% usable [1K,4K]); configureProportionalCompactionInMemory cho tier > 16K (16K giu disable byte-exact)",
+        "P0 80% HIGH-WATER: worker-compaction-trip — cut turn < 80% usable tren nCtx > 16384 khong con la compaction trip (het sinh rac placeholder + khoa tool o 35%); nCtx undefined/<=16K giu HM1 byte-exact",
+        "P0 deep-compaction-extension.ts tren hook CHINH THUC session_before_compact: serialize toan bo prep, fold >80% nCtx, compactLlm maxTokens proportional + disableThinking + 60s FAIL-OPEN; 7 muc chuan, isPlaceholderBullet loc 100% dong mau (giu '(none)'), fileOps vao Relevant Files; turn-pump-compaction: block 'Compaction · in/out' + onContextUsage(estimatedTokensAfter) DONG HO HET NGAY; /compact cung header + summary",
+        "P0 thinking cap PER STEP: WorkerThinkingCap.resetStep + toolEventWithStepReset tai moi tool START (het cong don 10.132c cat 9/11 worker); PeerSessionTurnExecutor.compact() forward; nhanh A: headroom + nCtx>16K + cycles<2 + host.compact => compact THAT, tokensAfter<65% => GIU TOOLS MO prompt 'Resume from Next Move'; nhanh B: aborted < 80% => 1 luot tiep tool MO; nCtx undefined/<=16K giu hanh vi cu",
+        "P1 SessionHost.getContextWindow() (budget.nCtx) uu tien trong turnLoopInput — het (tier unknown) + cat thinking 4.000c tren 32K",
+        "P1 recall: idsFromQuery (#658910 trong query => chi recall entry do, het trung 49.5K chars); refutedBanner [STATUS: REFUTED by verifier #id] tren entry Round 1 bi bac (het hoi sinh finding bac)",
+        "P1 sanitizer: trySubsectionRescue — marker bullet trong '### Lỗi' co - File: path:line verify tren dia => re-check toan subsection + anchor inline thay vi ha cap oan F-01; SA4E-450 giu 100% (ghost file/line ngoai file/khong citation van ha cap); negation (chua/khong/not CONFIRMED) khong bien thanh [UNVERIFIED]",
+        "P2 UX: tab con THUA KE parentTab.maxTokens/model (het '0 / 128K' + nham Bonsai-8B); S.currentMaxTokens duoc gan; fmtCompactTokens '0 / —'; stream estimate ~1tok/4chars throttle 400ms + snap; toast giu .visible 96-97%; same-tab switch giu capture voi model moi (force)"
+      ],
+      "tests": "moi 25 PASS (dot85 deep-compaction 7 + workloop-recovery 5 + window-recall 3 + sanitize-window 4 + ux 6); cap nhat dot841-gateway-switch (dot 8.5 same-provider giu capture voi model moi); regression peer+session-host 998 (3 flake solo PASS), HM1/HM6/450/451/chat16k 65+31, dot83/84/841 khong regression",
+      "verification": "tsc 0 · size-scan moi .ts OK (5 .js webview debt co san ngoai gate) · design gate chat run_1797451333057_bglk2ixz 0.5/32 baseline 0 moi · Canonical Gate FULL lan 3 (sau 2 gate fix 3032ed49 + cd452538) GATE_FAIL=0: full vitest 873 file 6643 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 368073AE610C6F15C0F40FE25B37A1E6E22AB9E1EB91AB7B07B54A090563E9E3, bundle B7CF875031CC045B673D0C145F35AC7E90CF1C2E1D85D2D63529AB6E4C84BDD7 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish; KHONG nho long SA4E-450; KHONG hardcode ten model; adapter-core.ts (501 debt) khong dung; 5 file .js webview (tabs/tabsync/tabroute/context-usage) la debt co san ngoai pham vi gate SIZE"
     },
     "dot841_dogfood_p0p1p2_fixes": {
       "status": "done",
