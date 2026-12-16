@@ -22,13 +22,6 @@ import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/pro
 export const MIN_THINKING_CHARS = 200;
 
 /**
- * JJ12 AC#3 — the thinking budget of ONE small-tier exploration turn (chars).
- * Live evidence (`23958c15` L10): 17,228 chars / 3m58s, then `stop = length`,
- * `textLen = 0`. SA4E-454 dot 8.4: at 16K this IS the proportional cap.
- */
-export const WORKER_EXPLORE_MAX_THINKING_CHARS = 8000;
-
-/**
  * JJ12 AC#3 — the thinking sink of ONE exploration turn: the turn STOPS at the
  * cap; the accumulator keeps the captured thinking. SA4E-454 dot 8.4: the cap
  * is PROPORTIONAL (no `16384` cliff), reserving 40–45% of the output budget.
