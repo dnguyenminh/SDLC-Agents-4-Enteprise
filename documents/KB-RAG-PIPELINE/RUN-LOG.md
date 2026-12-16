@@ -820,3 +820,43 @@ Cả 467 và 468 đều modify `backend/package.json` (khối `kb:vector:*` vs `
 ### 5. Bài học
 
 10. **Hotspot = xung đột thời gian, không phải xung đột ý định**: 2 ticket cùng sửa 1 file trong shared tree phải được **tuần tự hoá**, không phải "cứ làm song song rồi merge".
+
+---
+
+## 2026-12-16 ~17:50 — ✅ **R-3 ĐÓNG** (DevOps commit `43774863`) — `db:uat:cleanup:orphans` + **IN-USE GUARD** ⇒ SM verify transcript 7 bước
+
+### 1. Đã làm gì
+
+| Hạng mục | Giá trị |
+|---|---|
+| Commit | `43774863` — *feat(devops): add db:uat:cleanup:orphans for interrupted-reset leftovers (R-3)* · 3 file · +405 |
+| Files | `backend/package.json` (+3 alias) · `backend/scripts/db/uat-db-cleanup-orphans.mjs` (**198 dòng** ≤ 200) · transcript evidence 204 dòng |
+| Alias | `db:uat:cleanup:orphans` (**PLAN mặc định**) · `db:uat:cleanup:orphans:plan` · `db:uat:cleanup:orphans:apply` |
+| Env | `DB_UAT_CLEANUP=1` (opt-in) — `npm_config_apply` **không bao giờ** là quyền (chỉ cảnh báo) |
+| Allow-list | dẫn xuất `<managed>_restore` + `<managed>_old` (managed ∈ `sa4e_db_uat`, `sa4e_db_uat_scratch`) — dùng lại `assertManagedName` + `assertNotLiveDatabase` |
+| **IN-USE GUARD** | `pg_stat_activity` ⇒ DB **đang có backend** bị **REFUSE** — script **không** terminate session nào |
+
+### 2. SM verify transcript (đọc từng bước — không tin lời)
+
+| Bước | Kỳ vọng | Thực tế |
+|---|---|---|
+| 0 | pre-state | 5 DB: `PegaRULES · obpm · obpm_e2e · sa4e_db · sa4e_db_uat` |
+| 1 | tạo 2 orphan **rỗng** giả lập | `sa4e_db_uat_restore` + `sa4e_db_uat_scratch_old` ✅ |
+| 2 | **PLAN** liệt kê, **KHÔNG** drop | liệt kê 2 (kèm size + `active_connections=0`) ⇒ *"PLAN — no database changes performed"* ⇒ danh sách DB sau PLAN **vẫn 6** ✅ |
+| 3 | **APPLY** khi 1 DB đang có session | `active_connections=1` ⇒ **REFUSED** `sa4e_db_uat_restore` ⇒ **chỉ drop** `sa4e_db_uat_scratch_old` ⇒ `dropped=1 refused_in_use=1` ✅ |
+| 4 | kết thúc session test ⇒ APPLY lại | drop nốt `sa4e_db_uat_restore` ⇒ `dropped=1 refused_in_use=0` ✅ |
+| 5 | PLAN lại | *"no orphan databases found — nothing to do"* ✅ |
+| 6 | cố nhắm prod | `--target sa4e_db` ⇒ **REFUSED** *"not a managed UAT database"*, exit **1** ✅ |
+| 6b | prod + UAT nguyên vẹn | prod **105 bảng** · UAT **103 bảng** · `ke=34629` · `ke_vector=2591` ✅ |
+| 7 | state cuối | 5 DB, **0 mồ côi** ✅ |
+
+⇒ **R-3 đóng.** Cơ chế "kill cứng giữa `pg_restore`" giờ đã có đường vệ sinh **an toàn theo mặc định** (PLAN) và **từ chối** DB đang được dùng.
+
+### 3. Hành động
+
+1. SM cập nhật `STATUS.json` (R-3 ⇒ RESOLVED) + `RUN-LOG.md` (mục này).
+2. **Đang chờ DEV 467** (session `ses_d81a2be14ffeP1yAgAtQDuGyYP`) — sau đó dispatch DEV 468 lát C (hotspot H-1 đã giải quyết bằng thứ tự tuần tự).
+
+### 4. Bài học
+
+11. **Vệ sinh tài nguyên cũng là thao tác phá huỷ** ⇒ nó cũng phải **safe-by-default** (PLAN mặc định) + **allow-list** + **từ chối khi đang dùng**. Script dọn dẹp mà mặc định xoá là một lỗ thiết kế giống hệt `db:uat:reset` cũ.
