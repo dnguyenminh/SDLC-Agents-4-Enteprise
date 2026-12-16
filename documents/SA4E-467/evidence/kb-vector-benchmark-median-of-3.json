@@ -1,0 +1,373 @@
+{
+  "measuredAt": "2026-12-16T16:39:48.326Z",
+  "runs": [
+    {
+      "label": "run1",
+      "file": "kb-vector-benchmark-apply-run1.report.json",
+      "runId": "kb-vector-benchmark-2026-12-16T16-21-07-557Z",
+      "seed": 20261216,
+      "queries": 200,
+      "corpus": {
+        "seededRows": 12000,
+        "insertedEntries": 12000,
+        "corpusRows": 14010
+      },
+      "cleanup": {
+        "deletedVectors": 12000,
+        "deletedEntries": 12000,
+        "runId": "kb-vector-benchmark-2026-12-16T16-21-07-557Z"
+      },
+      "chosenEfSearch": 80,
+      "recallAt10": 0.988,
+      "recallMin": 0.8,
+      "recallP5": 0.9,
+      "perQueryCount": 200,
+      "perQueryNulls": 0,
+      "exactP95Ms": 51,
+      "annP95Ms": 9,
+      "p95Ratio": 5.67,
+      "p95RatioNet": 9,
+      "p95RatioNetCommon": 9.4,
+      "explainUsesIndex": true,
+      "gatesPassed": true,
+      "durationMs": 365788
+    },
+    {
+      "label": "run2",
+      "file": "kb-vector-benchmark-apply-run2.report.json",
+      "runId": "kb-vector-benchmark-2026-12-16T16-27-14-305Z",
+      "seed": 20261216,
+      "queries": 200,
+      "corpus": {
+        "seededRows": 12000,
+        "insertedEntries": 12000,
+        "corpusRows": 14010
+      },
+      "cleanup": {
+        "deletedVectors": 12000,
+        "deletedEntries": 12000,
+        "runId": "kb-vector-benchmark-2026-12-16T16-27-14-305Z"
+      },
+      "chosenEfSearch": 80,
+      "recallAt10": 0.992,
+      "recallMin": 0.8,
+      "recallP5": 0.9,
+      "perQueryCount": 200,
+      "perQueryNulls": 0,
+      "exactP95Ms": 48,
+      "annP95Ms": 9,
+      "p95Ratio": 5.33,
+      "p95RatioNet": 8.4,
+      "p95RatioNetCommon": 8.8,
+      "explainUsesIndex": true,
+      "gatesPassed": true,
+      "durationMs": 348310
+    },
+    {
+      "label": "run3",
+      "file": "kb-vector-benchmark-apply-run3.report.json",
+      "runId": "kb-vector-benchmark-2026-12-16T16-33-03-440Z",
+      "seed": 20261216,
+      "queries": 200,
+      "corpus": {
+        "seededRows": 12000,
+        "insertedEntries": 12000,
+        "corpusRows": 14010
+      },
+      "cleanup": {
+        "deletedVectors": 12000,
+        "deletedEntries": 12000,
+        "runId": "kb-vector-benchmark-2026-12-16T16-33-03-440Z"
+      },
+      "chosenEfSearch": 100,
+      "recallAt10": 0.9945,
+      "recallMin": 0.9,
+      "recallP5": 0.9,
+      "perQueryCount": 200,
+      "perQueryNulls": 0,
+      "exactP95Ms": 49,
+      "annP95Ms": 9,
+      "p95Ratio": 5.44,
+      "p95RatioNet": 8.8,
+      "p95RatioNetCommon": 9,
+      "explainUsesIndex": true,
+      "gatesPassed": true,
+      "durationMs": 365081
+    }
+  ],
+  "median": {
+    "chosenEfSearch": 80,
+    "exactP95Ms": 49,
+    "annP95Ms": 9,
+    "p95Ratio": 5.44,
+    "p95RatioNet": 8.8,
+    "p95RatioNetCommon": 9,
+    "recallAt10": 0.992,
+    "recallMin": 0.8,
+    "recallP5": 0.9
+  },
+  "overhead": {
+    "perRun": [
+      {
+        "exactShapeP95Ms": 6,
+        "annShapeP95Ms": 4,
+        "commonP95Ms": 4
+      },
+      {
+        "exactShapeP95Ms": 6,
+        "annShapeP95Ms": 4,
+        "commonP95Ms": 4
+      },
+      {
+        "exactShapeP95Ms": 5,
+        "annShapeP95Ms": 4,
+        "commonP95Ms": 4
+      }
+    ],
+    "exactShapeP95MsMedian": 6,
+    "annShapeP95MsMedian": 4,
+    "commonP95MsMedian": 4
+  },
+  "perEf": [
+    {
+      "efSearch": 40,
+      "isChosenEf": false,
+      "exactP95Ms": {
+        "perRun": [
+          51,
+          48,
+          49
+        ],
+        "median": 49
+      },
+      "annP95Ms": {
+        "perRun": [
+          8,
+          7,
+          8
+        ],
+        "median": 8
+      },
+      "recallAt10": {
+        "perRun": [
+          0.9505,
+          0.9525,
+          0.9535
+        ],
+        "median": 0.9525
+      },
+      "recallMin": {
+        "perRun": [
+          0.6,
+          0.7,
+          0.7
+        ],
+        "median": 0.7
+      },
+      "recallP5": {
+        "perRun": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "median": 0.8
+      },
+      "p95Ratio": {
+        "perRun": [
+          6.38,
+          6.86,
+          6.13
+        ],
+        "median": 6.38
+      },
+      "p95RatioNet": {
+        "perRun": [
+          11.25,
+          14,
+          11
+        ],
+        "median": 11.25
+      }
+    },
+    {
+      "efSearch": 80,
+      "isChosenEf": true,
+      "exactP95Ms": {
+        "perRun": [
+          51,
+          48,
+          49
+        ],
+        "median": 49
+      },
+      "annP95Ms": {
+        "perRun": [
+          9,
+          9,
+          11
+        ],
+        "median": 9
+      },
+      "recallAt10": {
+        "perRun": [
+          0.988,
+          0.992,
+          0.99
+        ],
+        "median": 0.99
+      },
+      "recallMin": {
+        "perRun": [
+          0.8,
+          0.8,
+          0.7
+        ],
+        "median": 0.8
+      },
+      "recallP5": {
+        "perRun": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "median": 0.9
+      },
+      "p95Ratio": {
+        "perRun": [
+          5.67,
+          5.33,
+          4.45
+        ],
+        "median": 5.33
+      },
+      "p95RatioNet": {
+        "perRun": [
+          9,
+          8.4,
+          6.29
+        ],
+        "median": 8.4
+      }
+    },
+    {
+      "efSearch": 100,
+      "isChosenEf": true,
+      "exactP95Ms": {
+        "perRun": [
+          51,
+          48,
+          49
+        ],
+        "median": 49
+      },
+      "annP95Ms": {
+        "perRun": [
+          9,
+          9,
+          9
+        ],
+        "median": 9
+      },
+      "recallAt10": {
+        "perRun": [
+          0.994,
+          0.9945,
+          0.9945
+        ],
+        "median": 0.9945
+      },
+      "recallMin": {
+        "perRun": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "median": 0.9
+      },
+      "recallP5": {
+        "perRun": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "median": 0.9
+      },
+      "p95Ratio": {
+        "perRun": [
+          5.67,
+          5.33,
+          5.44
+        ],
+        "median": 5.44
+      },
+      "p95RatioNet": {
+        "perRun": [
+          9,
+          8.4,
+          8.8
+        ],
+        "median": 8.8
+      }
+    },
+    {
+      "efSearch": 200,
+      "isChosenEf": false,
+      "exactP95Ms": {
+        "perRun": [
+          51,
+          48,
+          49
+        ],
+        "median": 49
+      },
+      "annP95Ms": {
+        "perRun": [
+          11,
+          10,
+          11
+        ],
+        "median": 11
+      },
+      "recallAt10": {
+        "perRun": [
+          0.9985,
+          0.9995,
+          0.9995
+        ],
+        "median": 0.9995
+      },
+      "recallMin": {
+        "perRun": [
+          0.9,
+          0.9,
+          0.9
+        ],
+        "median": 0.9
+      },
+      "recallP5": {
+        "perRun": [
+          1,
+          1,
+          1
+        ],
+        "median": 1
+      },
+      "p95Ratio": {
+        "perRun": [
+          4.64,
+          4.8,
+          4.45
+        ],
+        "median": 4.64
+      },
+      "p95RatioNet": {
+        "perRun": [
+          6.43,
+          7,
+          6.29
+        ],
+        "median": 6.43
+      }
+    }
+  ]
+}

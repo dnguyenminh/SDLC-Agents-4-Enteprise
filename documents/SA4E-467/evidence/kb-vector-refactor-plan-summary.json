@@ -1,0 +1,52 @@
+﻿[
+    {
+        "alias":  "kb:vector:migrate",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-migrate.log"
+    },
+    {
+        "alias":  "kb:vector:migrate:plan",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-migrate-plan.log"
+    },
+    {
+        "alias":  "kb:vector:verify",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-verify.log"
+    },
+    {
+        "alias":  "kb:vector:verify:drift",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-verify-drift.log"
+    },
+    {
+        "alias":  "kb:vector:drain",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-drain.log"
+    },
+    {
+        "alias":  "kb:vector:drain:plan",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-drain-plan.log"
+    },
+    {
+        "alias":  "kb:vector:rollback",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-rollback.log"
+    },
+    {
+        "alias":  "kb:vector:rollback:plan",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-rollback-plan.log"
+    },
+    {
+        "alias":  "kb:vector:benchmark",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-benchmark.log"
+    },
+    {
+        "alias":  "kb:vector:benchmark:plan",
+        "exit":  0,
+        "log":  "kb-vector-refactor-kb-vector-benchmark-plan.log"
+    }
+]
