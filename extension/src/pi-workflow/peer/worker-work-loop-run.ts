@@ -35,13 +35,7 @@ import type {
   WorkerLoopState,
 } from './worker-work-loop-types.js';
 
-/**
- * JJ12 AC#3 — the thinking sink of ONE exploration turn.
- *
- * A fresh cap per turn (each turn owns its own output budget): a small-tier
- * worker ruminating past 8,000 chars is STOPPED instead of dying
- * `stop = length` with an empty report.
- */
+/** JJ12 AC#3 — the thinking sink of ONE exploration turn (a fresh cap per turn). */
 function exploreThinking(
   host: PeerSessionTurnExecutor, onThinking?: (t: string) => void, sessionCtx?: WorkerLoopSessionContext,
   onToolEvent?: (e: ToolLiveEvent) => void,
@@ -53,11 +47,25 @@ function exploreThinking(
   return { sink, toolEvents };
 }
 
-/** The budget gate of ONE continuation turn (true = blocked). */
+/**
+ * The budget gate of ONE continuation turn (true = blocked).
+ *
+ * SA4E-454 dot 8.5.2 — `recovered === true` (the dot 8.5 Nhánh A/B just armed
+ * a resume prompt): the turn was a HARD STOP (`TOKEN_HEADROOM_REACHED` /
+ * `aborted`) that the recovery path OWNS — `shouldContinueWork` would return
+ * `false` for both and break the loop BEFORE the resume prompt ever ran
+ * (the dot 8.5 bug). Still enforce `stopped` + `budgetStop`; still count the
+ * batch checkpoint for NORMAL batch stops only.
+ */
 function continuationBlocked(
-  state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
+  state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext, recovered?: boolean,
 ): boolean {
   if (stopped(sessionCtx)) return true;
+  if (recovered === true) {
+    const stop = budgetStop(state.startedAt, state.result, sessionCtx);
+    if (stop) { state.budgetStop = stop; return true; }
+    return false;
+  }
   if (state.result.stopReason === 'batch-budget-reached' && ++state.checkpoints > MAX_CHECKPOINT_CONTINUES) return true;
   const stop = budgetStop(state.startedAt, state.result, sessionCtx);
   if (stop) { state.budgetStop = stop; return true; }
@@ -67,11 +75,13 @@ function continuationBlocked(
 /** The dot 8.5 recovery arms (Nhánh A: compact; Nhánh B: one thinking-cap continue). */
 async function armDot85Recovery(
   host: PeerSessionTurnExecutor, state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
+  onToolEvent?: (e: ToolLiveEvent) => void,
 ): Promise<boolean> {
-  if (await compactAndResume(host, state, sessionCtx)) return true;
+  if (await compactAndResume(host, state, sessionCtx, onToolEvent)) return true;
   if (canContinueAfterThinkingCap(state, sessionCtx)) {
     state.thinkingCapContinues = (state.thinkingCapContinues ?? 0) + 1;
     state.continuePrompt = THINKING_CAP_CONTINUE_PROMPT;
+    return true;
   }
   return false;
 }
@@ -96,8 +106,8 @@ async function continueWorkerWork(
 ): Promise<void> {
   const exploration = exploreThinking(host, onThinking, sessionCtx, onToolEvent);
   while (true) {
-    await armDot85Recovery(host, state, sessionCtx);
-    if (continuationBlocked(state, sessionCtx)) break;
+    const recovered = await armDot85Recovery(host, state, sessionCtx, onToolEvent);
+    if (continuationBlocked(state, sessionCtx, recovered)) break;
     // SA4E-445 JJ12: resetTurn between turns — thinking of turn N+1 must never
     // be concatenated onto the tail of turn N's thinking.
     resetThinking?.();
@@ -150,10 +160,7 @@ async function maybeSynthesize(
   await runSynthesisTurn(host, state, opts, onToolEvent, onThinking, sessionCtx, resetThinking);
 }
 
-/**
- * SA4E-445 A2: the continuation + synthesis phases (the error is swallowed
- * ONLY when a partial report exists — a worker with nothing still fails).
- */
+/** SA4E-445 A2: the continuation + synthesis phases (a partial report survives a cut). */
 async function runLoopPhases(
   host: PeerSessionTurnExecutor, state: WorkerLoopState, opts: { turnOrigin: 'peer' },
   onToolEvent?: (e: ToolLiveEvent) => void, onThinking?: (text: string) => void,
@@ -169,11 +176,7 @@ async function runLoopPhases(
   }
 }
 
-/**
- * Runs the bounded continuation loop for ONE auto-spawned worker turn.
- * `first` is the result of the initial task prompt; the returned result's
- * `text` is the worker's FINAL report and `toolCalls` the cumulative calls.
- */
+/** Runs the bounded continuation loop for ONE auto-spawned worker turn. */
 export async function runWorkerWorkLoop(
   host: PeerSessionTurnExecutor,
   first: WorkerFinalResult,

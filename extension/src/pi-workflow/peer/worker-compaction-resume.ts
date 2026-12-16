@@ -11,11 +11,38 @@
 import { usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { COMPACT_RESUME_PROMPT, compactResumeEligible } from './worker-work-loop-policy.js';
 import { reportContext } from './worker-work-loop-state.js';
+import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import type { PeerSessionTurnExecutor } from './types-session.js';
 import type { WorkerLoopSessionContext, WorkerLoopState } from './worker-work-loop-types.js';
 
 /** The shape of the host's `compact()` result (the narrowed contract). */
-interface HostCompactResult { tokensAfter?: number; summary?: string }
+interface HostCompactResult { tokensBefore?: number; tokensAfter?: number; summary?: string }
+
+/** K tokens (1 decimal) for the `Compaction · X in · Y out` header. */
+function fmtK(tokens: number | undefined): string {
+  const n = Math.max(0, tokens ?? 0);
+  return `${Math.round(n / 100) / 10}K`;
+}
+
+/**
+ * Emit the `context-compaction` UI block of a SUCCESSFUL compact cycle
+ * (best-effort — `host.compact()` runs BETWEEN turns, when the turn pump has
+ * already unsubscribed, so the user would otherwise never see the 7-section
+ * summary that just shrank the context).
+ */
+function emitCompactionBlock(
+  state: WorkerLoopState, res: HostCompactResult, onToolEvent?: (e: ToolLiveEvent) => void,
+): void {
+  if (!onToolEvent) return;
+  const outTokens = Math.ceil((res.summary ?? '').length / 4);
+  const header = `Compaction · ${fmtK(res.tokensBefore ?? state.result.usedTokens)} in · ${fmtK(outTokens)} out`;
+  try {
+    onToolEvent({
+      phase: 'end', id: `compaction-resume-${state.compactionCycles ?? 1}`, name: 'context-compaction',
+      isError: false, result: `${header}\n\n${res.summary ?? ''}`,
+    });
+  } catch { /* the UI block must never break the loop */ }
+}
 
 /**
  * TRUE (and mutate `state` for the next turn) when the loop may continue after
@@ -25,6 +52,7 @@ interface HostCompactResult { tokensAfter?: number; summary?: string }
  */
 export async function compactAndResume(
   host: PeerSessionTurnExecutor, state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
+  onToolEvent?: (e: ToolLiveEvent) => void,
 ): Promise<boolean> {
   if (!compactResumeEligible(state, sessionCtx, host)) return false;
   const nCtx = sessionCtx!.nCtx!;
@@ -38,6 +66,7 @@ export async function compactAndResume(
   state.result.usedTokens = after;
   state.continuePrompt = COMPACT_RESUME_PROMPT;
   reportContext(state, sessionCtx);
+  emitCompactionBlock(state, res ?? {}, onToolEvent);
   return true;
 }
 

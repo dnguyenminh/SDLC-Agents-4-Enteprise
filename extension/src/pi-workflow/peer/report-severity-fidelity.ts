@@ -35,9 +35,11 @@ function maxRankForFile(records: readonly VerifiedFindingRecord[], file: string)
   return Math.max(...hits.map((r) => SEVERITY_RANK[r.severity] ?? 0));
 }
 
-/** The claimed severity of one line (`🔴 HIGH`, `**Severity:** LOW`, `Severity: MEDIUM`). */
+/** The claimed severity of one line — dot 8.5.2 Muc 2: bold `**Severity:**`, emoji, AND the heading parenthetical (`### 🔴 Lỗi #1 (HIGH — …)`). */
 export function claimedSeverityOf(line: string): { name: string; rank: number } | undefined {
-  const m = /(?:Severity:\s*|🔴\s*|🟠\s*|🟡\s*)\b(CRITICAL|HIGH|MEDIUM|MODERATE|LOW)\b/i.exec(line);
+  const bold = /\*{0,2}Severity:\*{0,2}\s*(?:[🔴🟠🟡🟢]\s*)?\b(CRITICAL|HIGH|MEDIUM|MODERATE|LOW)\b/i.exec(line);
+  const m = bold ?? /^#{1,6}\s.*\((CRITICAL|HIGH|MEDIUM|MODERATE|LOW)\b/i.exec(line)
+    ?? /[🔴🟠🟡]\s*\b(CRITICAL|HIGH|MEDIUM|MODERATE|LOW)\b/i.exec(line);
   if (!m) return undefined;
   const name = m[1]!.toUpperCase();
   return { name, rank: SEVERITY_RANK[name] ?? 0 };
@@ -59,6 +61,24 @@ function findingIdAbove(lines: readonly string[], i: number): string | undefined
     if (m) return m[0];
   }
   return undefined;
+}
+
+/** The nearest `- **File:** path` / `F-xx` BELOW a heading (≤ 4 lines, stop at a new heading). */
+function citationBelow(lines: readonly string[], heading: number): { file?: string; id?: string } {
+  const out: { file?: string; id?: string } = {};
+  for (let j = heading + 1; j < Math.min(lines.length, heading + 5); j++) {
+    if (/^#{1,6}\s/.test(lines[j]!)) break;
+    if (!out.file) {
+      const m = /\*\*File:\*\*\s*`?([^`\n]+?)`?\s*$/.exec(lines[j] ?? '');
+      if (m) out.file = m[1]!.trim();
+    }
+    if (!out.id) {
+      const f = /\bF-\d{1,3}\b/i.exec(lines[j] ?? '');
+      if (f) out.id = f[0];
+    }
+    if (out.file && out.id) break;
+  }
+  return out;
 }
 
 /** TRUE while line `i` sits inside a `## … Refuted / bị bác` or `Gaps` section. */
@@ -83,12 +103,16 @@ function labelForLine(
   if (inExcludedSection(lines, i)) return undefined;
   const claimed = claimedSeverityOf(lines[i]!);
   if (!claimed) return undefined;
-  // map the block to a verified record: by F-xx id on/above the line, else
-  // by the nearest `- **File:** path` above inside the same block.
-  const id = findingIdAbove(lines, i);
+  // map the block to a verified record: by F-xx id, else by `- **File:** path`.
+  // dot 8.5.2 Muc 2: a HEADING line maps via the citations BELOW it (the real
+  // `dfbfb54d` block has `- **File:** …` AFTER `### 🔴 Lỗi #1 (HIGH …)`); a
+  // bullet line maps via the citations ABOVE it.
+  const isHeading = /^#{1,6}\s/.test(lines[i]!);
+  const below = isHeading ? citationBelow(lines, i) : {};
+  const id = below.id ?? findingIdAbove(lines, i);
   const maxRank = id
     ? Math.max(0, ...records.filter((r) => r.id === id).map((r) => SEVERITY_RANK[r.severity] ?? 0))
-    : maxRankForFile(records, fileCitationAbove(lines, i) ?? '\u0000');
+    : maxRankForFile(records, below.file ?? fileCitationAbove(lines, i) ?? '\u0000');
   if (!maxRank || maxRank <= 0 || claimed.rank <= maxRank) return undefined;
   const verifiedName = Object.entries(SEVERITY_RANK).find(([, rank]) => rank === maxRank)?.[0] ?? 'UNKNOWN';
   return severityNote(verifiedName, claimed.name);

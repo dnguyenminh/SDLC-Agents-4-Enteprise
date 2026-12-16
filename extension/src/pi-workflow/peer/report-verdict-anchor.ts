@@ -51,15 +51,17 @@ export function isUnanchoredVerdict(lines: readonly string[], index: number): bo
 }
 
 /**
- * SA4E-454 dot 8.5 Muc 6 — a NEGATED verdict tag is a plain-language DENIAL,
- * never a claim: "chưa đưa vào [CONFIRMED]" / "not [CONFIRMED]" / "không
- * [CONFIRMED]" must NOT become "[UNVERIFIED]" (a denial says the OPPOSITE).
+ * SA4E-454 dot 8.5 Muc 6 + dot 8.5.2 Muc 4 — a NEGATED verdict tag is a
+ * plain-language DENIAL, never a claim: "chưa đưa vào [CONFIRMED]" /
+ * "not [CONFIRMED]" must NOT become "[UNVERIFIED]". The negation may sit 1–3
+ * words before the tag (Vietnamese diacritics break `\b`, so the window is a
+ * fixed 32 chars and the match anchors on separator/punctuation).
  */
-const VERDICT_NEGATION_RE = /\b(?:not|never|chưa|không)\s*$/i;
+const VERDICT_NEGATION_RE = /(?:^|[\s→(\[.,;:])(?:not|never|chưa|không)(?:\s+\S+){0,3}\s*$/i;
 
 function demoteTag(tag: string, offset: number, line: string): string {
-  const before = line.slice(Math.max(0, offset - 8), offset);
-  return VERDICT_NEGATION_RE.test(before.trimEnd()) ? tag : ANCHORED_VERDICT_REPLACEMENT;
+  const before = line.slice(Math.max(0, offset - 32), offset);
+  return VERDICT_NEGATION_RE.test(before) ? tag : ANCHORED_VERDICT_REPLACEMENT;
 }
 
 /** The demoted line — every UNNEGATED tag of the line becomes [UNVERIFIED]. */
