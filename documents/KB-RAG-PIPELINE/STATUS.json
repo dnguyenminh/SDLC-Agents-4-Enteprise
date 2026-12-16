@@ -4,7 +4,7 @@
   "workstream": "KB-RAG-PIPELINE",
   "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-459",
   "status": "READY_FOR_EXECUTION",
-  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). WAVE 0' ĐANG CHẠY: SA4E-467 + SA4E-468 chuyển In Progress — đo thực tế phát hiện 3+4 BLOCKER THIẾT KẾ (bytea ≠ pgvector; knowledge_vectors rỗng; thiếu 4 cột provenance; không có bảng failed_tasks; dead_lettered_at có sẵn nhưng chưa dùng; error_message NULL toàn bộ) ⇒ SA đang viết TDD delta trước khi DEV code. Wave 0' (SA4E-467 + SA4E-468) KHÔNG còn bị chặn bởi R8/R9.",
+  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). WAVE 0' ĐANG CHẠY: SA4E-467 + SA4E-468 In Progress. TDD delta 467+468 đã xong (5ddd6b87) ⇒ SM audit độc lập phát hiện SAI kết luận provenance của SA (mẫu 400 dòng không đại diện) ⇒ thực tế 2.010 ONNX + 581 hash-fallback (22,4%) ⇒ TDD 467 đã sửa (3589cb2a: §4.6.5 re-embed 581, §9.3 gate G-1..G-4, AC-A.1b) ⇒ SM CHỐT Q-6 (AC-A.1 = 2.591 provenance đầy đủ; AC-A.1b = 2.591 searchable sau re-embed) ⇒ DEV gate MỞ. DEV slice T+0 (468 dead-letter.ts + models.ts) đang chạy; DevOps db:uat:* đang chạy (đã bắt bug quoteIdent thiếu export). Wave 0' KHÔNG bị chặn bởi R8/R9.",
   "createdAt": "2026-12-15",
   "updatedAt": "2026-12-16",
   "coordinator": "SM",
@@ -125,7 +125,7 @@
         "Q-3_2_duplicate_TAG_pending_rows": "Thuộc SA4E-468",
         "Q-4_hnsw_index_concurrently": "NO lần này — bảng rỗng ở prod ⇒ CREATE INDEX thường; CONCURRENTLY ghi vào runbook cho bảng lớn tương lai",
         "Q-5_hnsw_ef_search_100": "ACCEPT 100 làm mặc định, tune bằng artefact benchmark §9.3",
-        "AC-A.1_interpretation": "CHỜ SA sửa TDD sau audit provenance — SM đề xuất: 2.591 dòng có provenance đầy đủ; 2.010 searchable (ONNX) ngay sau migrate; 581 `needs_reindex=true` (hash space) + 1 pass re-embed ONNX để đạt 2.591 searchable. Sẽ chốt sau khi SA trả đề xuất."
+        "AC-A.1_interpretation": "CHỐT (2026-12-16 ~15:00, SM) theo đề xuất của SA (Q-6): AC-A.1 = '2.591 dòng có provenance đầy đủ & đo được' (hợp đồng của migration: scanned = migrated + skipped + mismatch, mỗi dòng skipped có reason) ⇒ AC-A.1b (tiêu chí con, bắt buộc, nằm TRONG scope ticket 467): '2.591 searchable sau pass re-embed ONNX' = needs_reindex=0 ∧ COUNT(DISTINCT model)=1 ∧ COUNT(embedding IS NOT NULL)=2.591 ∧ 0 hash vector trong cột embedding (467-R-1..R-5). Lý do: hai cách hiểu loại trừ lẫn nhau — hiểu literal '2.591 searchable ngay sau migrate' sẽ buộc ghi vector hash vào không gian ONNX ⇒ vi phạm AC-A.7 + đầu độc ANN index. Re-embed (581 inference ONNX) vẫn nằm trong ticket, được báo cáo cùng AC-A.1, KHÔNG trì hoãn sang ticket khác."
       },
       "sa468": {
         "Q-1_drain_threshold": "ACCEPT `PENDING <= 100 AND 0 non-terminal FAILED` trên MỘT snapshot có timestamp, KÈM điều kiện hội tụ (§8.4: backlog phải đang giảm). Với prod: re-baseline ngay trước prod run vì snapshot lệch (TAG pending 5.223→5.258 chỉ trong ~1h).",
@@ -143,7 +143,15 @@
       "trigger": "Kết luận SA4E-467 TDD §4.6.1/§4.6.2: '2.591/2.591 migratable, 0 skipped' — chỉ dựa trên mẫu 400 dòng",
       "finding": "SAI. Đo trên TOÀN BỘ 2.591 dòng: 2.010 ONNX (mixed-sign, L2 0.9999995-1.0000005, mean component 0.00005, cosine trong nhóm 0.5129) + 581 HASH-FALLBACK (22.4%, không component âm, L2 đúng 1.0000000, mean component 0.04412 vs lý thuyết 0.0442, max 0.09586, cosine trong nhóm 0.7498 ≈ E[cos]=0.75 của hai sin-hash độc lập). Thử tái tạo bit-exact bằng HashEmbeddingBackend cho 5 dòng nhóm hash: không khớp bit-exact (text lúc ingest khác) nhưng cosine 0.72-0.77 = đúng E[cos] hash-hash.",
       "impact": "Nếu implement nguyên TDD: 581 vector hash bị ghi vào cùng không gian ONNX với backend_kind='onnx' => đầu độc ANN index, recall@10/p95 vô nghĩa, vi phạm AC-A.7. Hàm verdict §4.6.2 của SA ĐÚNG (nên runtime skip đúng 581) — sai là kết luận đo + kỳ vọng AC-A.1. Thêm: 581 task VECTOR_EMBEDDING đã COMPLETED ⇒ drain 244 (AC-A.2) KHÔNG phủ 581 ⇒ cần pass re-embed ONNX riêng.",
-      "action": "Đã trả TDD về sa-agent sửa (§4.6.1/.2/.3/.4, §9.3, §12, §15 AC-A.1/A.2/A.5/A.7 + câu hỏi mới cho SM về cách hiểu AC-A.1). DEV chưa được code tới khi TDD sửa xong.",
+      "action": "Đã trả TDD về sa-agent sửa (§4.6.1/.2/.3/.4, §9.3, §12, §15 AC-A.1/A.2/A.5/A.7 + câu hỏi mới cho SM về cách hiểu AC-A.1). SM đã kiểm chứng bản sửa và CHỐT Q-6 (xem smDecisionsWave0.sa467.AC-A.1_interpretation).",
+      "resolution": {
+        "status": "RESOLVED — TDD đã sửa (commit 3589cb2a, 2 file: documents/SA4E-467/TDD.md + documents/SA4E-468/TDD.md), SM verify độc lập 2026-12-16 ~15:00",
+        "correctedOutcome": "migrated = 2.010 (ONNX, needs_reindex=false, embedding được ghi) · skipped = 581 (reason `hash_backend_signature_not_comparable`, backend_kind='hash', model='sin-hash-fallback', needs_reindex=true, embedding=NULL nhưng DÒNG VẪN ĐƯỢC INSERT với provenance đầy đủ) · mismatch = 0",
+        "newSections": "§4.6.5 (pass re-embed 581: mark-stale → --requeue-stale → drain ONNX thật → verify; F-1..F-4 abort rules; 467-R-1..R-5) · §9.3 hard gate G-1..G-4 (0 stale ∧ 1 distinct model ∧ 0 hash trong ONNX ∧ seed synthetic bằng ONNX thật, cấm random noise) · §12.5 step 6 (UAT) + step 14/15 (prod) re-embed + đo lại · §15 AC-A.1b",
+        "preserved": "Hàm verdict §4.6.2 (discriminator hasNegativeComponent) GIỮ NGUYÊN — audit toàn 2.591 đã xác nhận tách đúng 2.010/581 không overlap. Guard P-1..P-8, Option A (cột embedding vector(384)), decode bytea→vector ở app, dead_lettered_at, include_worker_findings default false, dedupe partial unique index, backoff, benchmark 12k ONNX thật, ma trận quyền sở hữu file + thứ tự T+0/T+1/T+2 — KHÔNG đổi.",
+        "crossTicketNote": "468: trong window re-embed, `VECTOR_EMBEDDING` PENDING tạm thời 244 → 825 (468 KHÔNG claim task type này; ngưỡng §8.5 của 468 chỉ tính task type của 468). 467 có mốc T+3 cho pass re-embed.",
+        "devGate": "MỞ — DEV được implement SA4E-467 theo TDD đã sửa."
+      },
       "evidence": "documents/KB-RAG-PIPELINE/evidence/legacy-vector-provenance-audit.md (script đọc-only ngoài repo: legacy-vector-provenance-check.cjs / anisotropy-check / group-stats / hash-reproduce)"
     }
   },

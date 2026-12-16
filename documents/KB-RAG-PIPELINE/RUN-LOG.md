@@ -295,3 +295,80 @@ Thêm: tái tạo bằng đúng thuật toán `HashEmbeddingBackend` trên 5 dò
 ### 7. Cơ chế trỏ backend về UAT (phát hiện thêm, không phá cấu hình đang chạy)
 
 `CODE_INTEL_DATA_DIR` (`config/index.ts:91-92`) + `DATABASE_ADAPTER=postgresql` + `DATABASE_URL` ⇒ `seedEngineFromEnv.ts:99-114` ghi `database.json` vào **data dir tùy ý** (temp) ⇒ **KHÔNG** đụng `backend/.code-intel/database.json` đang chạy thật cho extension. `admin/db/core.ts:30` resolve `DATA_DIR = path.resolve(workspace, config.dataDir)` ⇒ data dir **tuyệt đối** được chấp nhận.
+
+---
+
+## 2026-12-16 ~14:25 — `devops-agent` chết giữa chừng (HTTP 429) ⇒ SM kiểm chứng thay ⇒ **phát hiện bug thật trong script `db:uat:*`**
+
+### 1. Sự cố
+
+`devops-agent` (session `ses_d828589b8ffeCIBnEpYcmQqWas`) chết với `Provider request failed with HTTP 429: Too Many Requests` **sau khi đã viết code nhưng trước bước verify + commit**. Dấu vết trong working tree (chưa commit): 5 file mới `backend/scripts/db/uat-db-{lib,info,backup,reset,down}.mjs` + 4 entry `db:uat:*` trong `backend/package.json`.
+
+### 2. SM kiểm chứng thay (đây là lý do cần verify, không tin lời)
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run db:uat:info` | ✅ **PASS** — `sa4e_db_uat` · `PostgreSQL 16.13 (Debian …)` · `vector extension: 0.8.2` · `[db:uat:info] OK` |
+| `npm run db:uat:reset -- --dry-run` | ❌ **CRASH** — `SyntaxError: The requested module './uat-db-lib.mjs' does not provide an export named 'quoteIdent'` (`uat-db-reset.mjs:22`) |
+| `npm run db:uat:down` | ❌ **chắc chắn crash cùng lý do** (`uat-db-down.mjs:11` cũng import `quoteIdent`) |
+
+**Root cause:** `uat-db-lib.mjs:57` khai báo `function quoteIdent(value)` — **thiếu từ khoá `export`** trong khi 2 script kia import nó là named export. SM rà toàn bộ: **chỉ `quoteIdent` thiếu**; 14 export còn lại đã đúng.
+
+⇒ **2/4 script crash ngay khi chạy** — nếu không verify thì DEV/QA sẽ gặp lỗi "tool hỏng" giữa đường.
+
+### 3. Đánh giá an toàn (SM tự rà, kết quả tốt)
+
+- `readUatConnection()` đọc creds từ `backend/.code-intel/database.json` (`engines[activeEngine]`, key `username`/`password`/`database`/`host`/`port`) — **không hardcode** host/port/password; hỗ trợ password mã hoá `ENC:` qua `.dbkey`.
+- `pg_dump`/`pg_restore`/`psql` chạy **trong container** `sa4e-postgres` với `PGPASSFILE` tạm + `trap rm` ⇒ không lộ password trên command line.
+- `assertSeparateSourceDatabase()` chặn thao tác mơ hồ khi DB cấu hình **là** UAT.
+- `db:uat:down` **bắt buộc `--yes`**, chỉ drop `sa4e_db_uat`, không bao giờ nhắm `sa4e_db`.
+- `db:uat:reset --dry-run` **read-only**, in kế hoạch trước khi ghi.
+- `backend/backups/` **đã gitignore** (`.gitignore:67`) ⇒ dump 3 GB không lọt vào git.
+
+### 4. Hành động
+
+- **Đã giao lại `devops-agent`** (cùng session) với đầy đủ: sửa `export` cho `quoteIdent` · verify **thật** cả 4 script (info / reset dry-run / down **không** `--yes` / backup) · rà an toàn bằng grep (không `DROP DATABASE sa4e_db`, không `volume rm/prune`, không `docker rm -f sa4e-postgres`, không `docker compose down -v`) · commit pathspec tường minh + transcript vào `documents/KB-RAG-PIPELINE/evidence/uat-db/` · đề xuất align compose (chưa commit).
+- **SM yêu cầu KHÔNG chạy `db:uat:down --yes`** (giữ nguyên dữ liệu UAT).
+
+### 5. Bài học (nguyên nhân gốc)
+
+Các script `db:uat:*` **không** hề được chạy trước khi agent chết ⇒ lỗi ESM import/export cơ bản lọt lưới. **Quy tắc:** script hạ tầng **bắt buộc** có **bằng chứng chạy thật** (transcript) trước khi coi là xong — đặc biệt script có **side effect** (backup/reset/down).
+
+---
+
+## 2026-12-16 ~15:00 — `sa-agent` sửa xong TDD 467 ⇒ SM kiểm chứng ⇒ **CHỐT Q-6** ⇒ mở DEV gate
+
+### 1. SA đã sửa (commit `3589cb2a`, 2 file: `documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md`)
+
+| # | Mục | Nội dung |
+|---|---|---|
+| 1 | §4.6.1 | Bảng đo **toàn bộ 2.591**: **2.010 ONNX (77,6 %) / 581 `sin-hash-fallback` (22,4 %)** + bằng chứng (0/581 component âm · L2 đúng 1,0000000 · mean 0,04412 vs lý thuyết 0,0442 · max 0,09586 · cosine trong nhóm 0,7498 ≈ E[cos]=0,75; nhóm ONNX 0,5129) + trích dẫn evidence audit của SM. Có **"Correction"** banner ghi rõ mẫu 400 dòng cũ **không đại diện**. |
+| 2 | §4.6.2 | `migrated = 2.010` · `skipped = 581` (reason `hash_backend_signature_not_comparable`) · `mismatch = 0`. **Hàm verdict giữ nguyên** — rút lại kết luận đo sai. |
+| 3 | §4.6.3 | **Branch B** cho 581: `model='sin-hash-fallback'` · `backend_kind='hash'` · `needs_reindex=true` · `provenance_source='legacy_bytea_hash_space'` · `embedding=NULL` — nhưng **dòng VẪN ĐƯỢC INSERT** với provenance đầy đủ. **Bảo đảm:** "skip" quyết định *cái gì được ghi vào `embedding`*, **không** phải *dòng có tồn tại hay không*. |
+| 4 | §4.6.5 (mới) | **Pass re-embed 581**: `mark-stale` → `--requeue-stale` (581 task `VECTOR_EMBEDDING`) → `drain` bằng **ONNX thật** → `verify`. Failure modes F-1…F-4 (**ONNX fail ⇒ abort, TUYỆT ĐỐI không fallback hash**) + 467-R-1…R-5. Ràng buộc rõ: **581 task đã COMPLETED ⇒ drain 244 KHÔNG phủ 581**. |
+| 5 | §15 | **AC-A.1** (2.591 provenance đầy đủ) + **AC-A.1b** (2.591 searchable sau re-embed) + **AC-A.2** (scope 244 ≠ 581) + **AC-A.5** (corpus đồng nhất 1 không gian) + **AC-A.7** (581 là skip **có chủ đích**). |
+| 6 | §9.3 | **Hard gate G-1…G-4**: `needs_reindex=0` ∧ `COUNT(DISTINCT model)=1` ∧ `0 hash trong embedding` ∧ seed synthetic bằng **ONNX thật** (cấm random noise). Fail ⇒ **AC-A.4/A.5 không được báo cáo**. |
+| 7 | §12 / §7.2a | §12.5 **step 6 (UAT)** + **step 14/15 (prod)** re-embed + **đo lại**; mọi bước re-embed là **ghi** ⇒ cùng target guard + `KB_VECTOR_ALLOW_WRITE=1` + backup flag; abort rules RE-A-1…A-5. |
+| 8 | §14.3 | Thêm **Q-6** (AC-A.1 đọc thế nào) + đề xuất mặc định của SA. |
+
+**468 chỉ bị ảnh hưởng 2 câu:** cross-ticket note (`VECTOR_EMBEDDING` PENDING tạm thời **244 → 825** trong window re-embed; 468 không claim type này) + mốc **T+3** cho pass re-embed của 467.
+
+### 2. SM kiểm chứng bản sửa — **ĐẠT**
+
+Đọc lại §4.6.1/§4.6.2/§4.6.3/§4.6.5/§9.3/§12.4/§12.5/§15: số liệu **khớp 100 %** với bằng chứng đo của SM (2.010 / 581 · 0,04412 · 0,7498 · 0,5566 · 0,09586); guard P-1…P-8 **giữ nguyên**; hàm verdict §4.6.2 **không đổi**; AC-A.1/A.1b/A.2/A.5/A.7 + gates G-1…G-4 + F-1…F-4 + 467-R-1…R-5 nhất quán với nhau.
+
+### 3. 🚦 SM CHỐT **Q-6**
+
+> **AC-A.1 = "2.591 dòng có provenance đầy đủ & đo được"** (hợp đồng của migration: `scanned = migrated + skipped + mismatch`, mỗi dòng skipped có reason) — **2.010 searchable ngay, 581 `needs_reindex=true` được đưa vào báo cáo + metric `stale_vectors` để không thể bị quên âm thầm**.
+>
+> **AC-A.1b** *(tiêu chí con, **bắt buộc**, nằm TRONG scope ticket 467)* = **"2.591 searchable sau pass re-embed ONNX"**: `needs_reindex = 0` ∧ `COUNT(DISTINCT model) = 1` ∧ `COUNT(embedding IS NOT NULL) = 2.591` ∧ `0 hash vector trong cột embedding` (467-R-1…R-5).
+
+**Lý do:** hai cách hiểu **loại trừ lẫn nhau**. Hiểu literal *"2.591 searchable ngay sau migrate"* sẽ buộc ghi vector hash vào không gian ONNX ⇒ **vi phạm AC-A.7** và **đầu độc ANN index** ⇒ recall@10/p95 đo ra là coin toss. ⇒ phải chọn cách hiểu giữ được AC-A.7.
+
+**Re-embed KHÔNG bị trì hoãn sang ticket khác**: 581 inference ONNX nằm trong scope 467, báo cáo **cùng** AC-A.1 (kèm AC-A.1b), chạy trên UAT trước, prod chỉ sau QA sign-off.
+
+⇒ **DEV gate MỞ cho SA4E-467.**
+
+### 4. Thứ tự wave 0' cập nhật
+
+`T+0` 468 land `dead-letter.ts` + `models.ts` (đang chạy) → `T+1` **467 implementation** (schema 008 + migrate + ANN read path + **`--requeue-stale`** + benchmark 12k ONNX, **chưa** chạy drain) + 468 dedupe/backoff/drain runner → `T+2` chạy drain 468 (TAG+CODE) **và** drain 244 `VECTOR_EMBEDDING` trên `sa4e_db_uat` → **`T+3` pass re-embed 581** (`--requeue-stale` + drain, ONNX thật) → **QA verify 467 → QA verify 468** → prod chỉ sau QA sign-off.
