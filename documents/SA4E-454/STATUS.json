@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot84_done_proportional_budget_ssot_no_cliffs_verifier_bare_filename_rail_gauge_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-16T10:45:00.000Z",
+  "currentPhase": "dot841_done_7_loi_p0p1p2_dogfood_live_max_tokens_served_window_stale_capture_prompt_poisoning_overflow_heal_false_verified_ui_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-16T17:15:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -202,6 +202,23 @@
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
     },
+    "dot841_dogfood_p0p1p2_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.4)",
+      "scope": "va 7 loi P0/P1/P2 tu 2 luot dogfood live (11:40 & 11:52) — commit f7024e81 (29 file) + size fix 7bf54637",
+      "fixes": [
+        "P0 max_tokens=1: modelForSession clone {contextWindow: budget.nCtx, maxTokens: resolveModelMaxTokens} vao createAgentSession (khong mutate registry); applySmallContextMaxTokensFloor bo gate >32768; payload guard dang ky moi nCtx (het vach da)",
+        "P0 served window: parseParallelArg + servedCtxFromArgs (--ctx-size/-c chia --parallel/-np) dung chung openai-model-detect + chat-models-gateway (GatewayModelEntry.status.args fallback) — 65536+parallel2 => 32768; HM7 giu; meta.n_ctx thang",
+        "P0 stale capture: setProviderContext(context, {force}) — coordinator host force=!isPeerWorker ghi de capture, worker giu first-winner; applyExplicitModelSwitch LUON reset gateway + reset probe (probeStateOf/resetContextProbeState — adapter-core 501 dong FROZEN) + syncOpenTabModel setModelId vao host cache (het Bonsai-8B keo dai 13/13 subagent)",
+        "P0 prompt poisoning: xoa vi du path that trong verifier brief (WaitForText.ts) => chi thi trung tinh 'EXACT full workspace-relative path verbatim'",
+        "P0 overflow self-heal: preservedAutoDelegation qua retry (giu summary 7.759 chars + re-lock setCoordinatorGate(true)); preflightProjectContext cap total static ve min(85% nCtx, staticBudget) (17.664: 13.034 -> <=9.941)",
+        "P1 false VERIFIED: verifiersSilentOnVerdicts (surviving=0 moi body doc duoc) => khong VERIFIED, ve QUOTE-MATCHED/UNVERIFIED; co [CONFIRMED] that => van VERIFIED",
+        "P2 UI: context toast bien mat khi ratio < 0.95; tab.toolCount SSOT + Math.max (worker background het '· 0 tools')"
+      ],
+      "tests": "moi 25 PASS (dot841 window-ctx 9 + gateway-switch 4 + verifier-retry 5 + overflow-retry 1 + status-ui 6); chat16k test chia 3 file 9 PASS; regression HM7+mcp 171, part18-status+1d1 33, dot83 13, dot84 17, peer 708, gateway/pipeline/rail 52",
+      "verification": "tsc 0 · size-scan 0 violation moi (runtime 203->198, probe helper tach, runSessionTurn 21->20) · design gate chat run_1797412666339_20r49upt 0.5/32 baseline 0 moi · Canonical Gate FULL (lan 2 sau size fix 7bf54637) GATE_FAIL=0: full vitest 868 file 6618 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 BAC5E4A7FC4B7C52A290362FA4BFF996AC6193DBB4B76F63FC8B25B6082129D1, bundle 3FC9AF7E24BCA819AD676883EAD698A7A1D5FA8A7D2A069EF4632CA99A9A5AFC repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong noi long rule SA4E-450, khong hardcode ten model; adapter-core.ts (501 dong debt FROZEN) khong dung — probe guard dat trong pi-adapter-context-probe.ts; 3 file .js webview-assets (debt) giu nguyen ngoai gate SIZE"
+    },
     "dot84_proportional_budget_and_scope_rail": {
       "status": "done",
       "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3.2)",
@@ -268,5 +285,5 @@
     "noMermaid": true
   },
   "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
-  "next": "DUNG — dot 8.4 da xong (SSOT proportional-budget xoá vách đá 16K/32K cho base-agents/skeleton/thinking/recall/headroom, fix Verifier OUT_OF_SCOPE bare-filename + full-path-first brief, Left Rail Coordinator gauge in-place, fallback report NO REPORT rows, het tier unknown L8). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. UAT dogfood #5 tren Antigravity IDE sau khi deploy dot 8.4 (LMStudio 32K: coordinator KHONG con chet stop=length sau 'Let', verifier song sot qua stop=length, golden bug F-03 giu [CONFIRMED], rail Coordinator gauge chay)."
+  "next": "DUNG — dot 8.4.1 da xong (7 loi P0/P1/P2 dogfood live: max_tokens=1 het vi contextWindow sync + payload floor moi cua so; served window 32768 dung voi --parallel; stale capture ket thuc — doi model chuyen den TAT CA subagent; verifier brief trung tinh khong vi du path; overflow retry giu [AUTO-DELEGATION] + re-lock gate; false VERIFIED chan boi verdict cards; toast + toolCount UI sua). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. USER CAN Reload Window roi dogfood qwen-text 32K sach: coordinator khong chet 'Let', header 32.8K, subagent chay dung model, verifier khong OUT_OF_SCOPE vi vi du, fallback report khong mat Verifier entry, toast/toolCount dung."
 }
