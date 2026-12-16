@@ -24,6 +24,39 @@
 /** The corpus size from which the TDD's V-7 applies. */
 export const ANN_PLAN_CORPUS_THRESHOLD = 10_000;
 
+/**
+ * The ANN (HNSW) index of `knowledge_vectors`.
+ *
+ * G-5 (TDD v3.0) — the V-7 proof is about **the ANN index**, not about "an
+ * index": the production query JOINs `knowledge_entries`, so its plan can
+ * contain a **btree** `Index Scan on knowledge_vectors` (the join's index)
+ * even when the HNSW is NOT used. A loose "any index scan" test would turn
+ * that plan into a false PASS — the very defect F2/F3 fixed on the read side.
+ */
+export const ANN_INDEX_NAME = 'idx_kv_embedding_hnsw';
+
+/** Is this index name the ANN (HNSW) index? */
+export function isAnnIndexName(name: string): boolean {
+  return (name ?? '').toLowerCase().includes('hnsw');
+}
+
+/**
+ * The index names that the index-scan nodes of a plan text name.
+ *
+ * PostgreSQL prints `Index Scan using <index> on <relation>` — the index name
+ * is the token after `using`.
+ */
+export function indexNamesFromPlan(plan: string): string[] {
+  const names = new Set<string>();
+  const re = /Index Scan using\s+([A-Za-z0-9_."]+)/gi;
+  let match = re.exec(plan ?? '');
+  while (match !== null) {
+    names.add(match[1].replace(/"/g, ''));
+    match = re.exec(plan ?? '');
+  }
+  return [...names];
+}
+
 /** The refusal code of an inadmissible ≥10k proof (G-3, TDD §4.8.3 V-7). */
 export const V7_PROOF_INVALID_CODE = 'KB_VECTOR_V7_PROOF_INVALID';
 
@@ -66,8 +99,23 @@ export interface AnnPlanVerdict {
   readonly proofRejection: ProofRejection | null;
 }
 
-/** The plan uses the ANN index? */
+/**
+ * The plan uses the ANN (HNSW) index?
+ *
+ * The check is about the ANN index (G-5): a plan whose only index scan is the
+ * join's btree (`idx_kv_entry`) does NOT prove that the ANN path is used.
+ */
 export function planUsesAnnIndex(plan: string): boolean {
+  return indexNamesFromPlan(plan).some(isAnnIndexName);
+}
+
+/**
+ * The plan uses ANY index scan?
+ *
+ * The LOOSE proxy — published for transparency only. It is NOT a V-7 proof
+ * (a btree index scan of the join satisfies it).
+ */
+export function planUsesAnyIndexScan(plan: string): boolean {
   return /Index Scan|Bitmap Index Scan/i.test(plan ?? '');
 }
 

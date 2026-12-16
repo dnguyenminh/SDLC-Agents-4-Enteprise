@@ -1,12 +1,12 @@
 {
   "gate": "SA4E-467 no-silent-skip (U-20 / TDD §16)",
-  "measuredAt": "2026-12-16T23:35:34.612Z",
-  "suites": 21,
+  "measuredAt": "2026-12-16T23:52:53.375Z",
+  "suites": 22,
   "skippedTests": 0,
-  "executedTests": 182,
-  "passedTests": 182,
+  "executedTests": 190,
+  "passedTests": 190,
   "failedTests": 0,
-  "totalTests": 182,
+  "totalTests": 190,
   "files": [
     {
       "file": "backend/tests/integration/sa4e-467-kb-vector-auth.it.test.ts",
@@ -38,7 +38,14 @@
     },
     {
       "file": "backend/src/modules/memory/vector/__tests__/ann-plan-evidence.test.ts",
-      "passed": 8,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/benchmark-plan.test.ts",
+      "passed": 5,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []

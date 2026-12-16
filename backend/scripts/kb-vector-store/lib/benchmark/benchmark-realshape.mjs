@@ -20,7 +20,7 @@
  * `knowledge_vectors` alone would NOT prove that the production query (which
  * joins) can use the index. The evidence is published as `explain.realShape`.
  */
-import { formatPlan, parsePlanJson } from './benchmark-explain.mjs';
+import { formatPlan, parsePlanJson, planFlags } from './benchmark-explain.mjs';
 
 /** The REAL query shape of `KbVectorStore.annSearch` (the JOIN included). */
 export const REAL_SHAPE_QUERY = `SELECT v.entry_id, v.embedding <=> $1::vector AS distance,
@@ -56,7 +56,9 @@ export async function explainRealShape(conn, options = {}) {
       json: null,
       executionTimeMs: null,
       usesIndex: false,
+      usesAnyIndexScan: false,
       usesSeqScan: false,
+      indexNames: [],
       hasJoin: true,
     };
   }
@@ -69,14 +71,11 @@ export async function explainRealShape(conn, options = {}) {
   );
   await conn.client.query('COMMIT');
   const json = parsePlanJson(res.rows[0]['QUERY PLAN']);
-  const plan = formatPlan(json);
   return {
     query: REAL_SHAPE_QUERY,
-    plan,
     json,
     executionTimeMs: json?.[0]?.['Execution Time'] ?? null,
-    usesIndex: /Index Scan|Bitmap Index Scan/i.test(plan),
-    usesSeqScan: /Seq Scan/i.test(plan),
+    ...planFlags(json),
     // The JOIN is part of the QUERY — the flag records that the captured plan
     // belongs to the production shape (never a single-table plan).
     hasJoin: true,

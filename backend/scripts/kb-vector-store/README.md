@@ -277,6 +277,13 @@ seeded corpus). The verdict is published in `explainVerdict`:
 > already **7,93×** (`5,173 / 0,652`) ⇒ the defect was in the **client-side
 > measurement + the corpus size**, NOT in HNSW. The official measurement MUST
 > run on a corpus of **≥ 10,000 rows** (§12.5 T+3).
+>
+> **Measured on the UAT (2,010 searchable rows) — the plan really flips.** Two
+> consecutive captures of the **same** JOIN query chose a **different** plan:
+> one `Index Scan using idx_kv_entry` (the join's btree — the HNSW unused) and
+> one `Index Scan using idx_kv_embedding_hnsw` ⇒ at that scale the choice is
+> unstable, not a property of the index. This is why the proof must name the
+> index (see §9.1.2) and why the official run needs ≥ 10,000 rows.
 
 ### 9.1.1 The admissibility of the ≥10k proof (G-3)
 
@@ -297,6 +304,23 @@ the reader never treats a missing field as `false`.
 ⇒ The legacy `kb-vector-benchmark-apply.report.json` (a flat `explain`, a
 `gates.g1 = true` next to `staleRows = 581`) is **orienting only** — it has
 **no evidentiary value** for V-7, AC-A.4 or AC-A.5.
+
+### 9.1.2 What `usesIndex` means (G-5 — the ANN index, not "any index")
+
+`usesIndex` means **"the plan uses the ANN (HNSW) index"**
+(`idx_kv_embedding_hnsw`), NOT "the plan uses an index":
+
+- the production query JOINs `knowledge_entries` ⇒ its plan can contain the
+  join's **btree** `Index Scan on knowledge_vectors` even when the HNSW is
+  **not** used ⇒ a loose "any index scan" test would sign a false PASS;
+- the plan text now publishes the index name
+  (`Index Scan using idx_kv_embedding_hnsw on knowledge_vectors`) and the
+  artefacts publish `indexNames[]` — the proof is readable, not inferred.
+
+The loose proxy stays available as `usesAnyIndexScan` (transparency only —
+never a V-7 proof). The reader of the ≥10k artefact applies the same rule
+(`ann-plan-evidence.ts`): a plan whose only index scan is the join's btree
+**fails** V-7 on a ≥10k corpus.
 
 ### 9.2 The benchmark guard G-1 (the stale corpus)
 

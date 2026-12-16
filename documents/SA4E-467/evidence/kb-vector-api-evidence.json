@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-16T23:35:12.428Z",
+  "capturedAt": "2026-12-16T23:52:26.807Z",
   "database": "sa4e_db_uat",
   "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
   "requests": [
@@ -69,9 +69,9 @@
               "threshold": 0.95,
               "drifted": 839,
               "driftedRate": 0.4174,
-              "measuredAt": "2026-12-16T23:12:44.680Z"
+              "measuredAt": "2026-12-16T23:51:57.134Z"
             },
-            "measuredAt": "2026-12-16T23:35:12.502Z"
+            "measuredAt": "2026-12-16T23:52:26.940Z"
           },
           "error": null
         }
@@ -103,7 +103,7 @@
             },
             "annAvailable": true,
             "mode": "ann",
-            "probeLatencyMs": 3,
+            "probeLatencyMs": 2,
             "notes": []
           },
           "error": null

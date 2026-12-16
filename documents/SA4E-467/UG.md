@@ -178,8 +178,17 @@ Lệnh **chỉ đọc** (mode cố định `PLAN`): không seed corpus, không g
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
 | 1 | Chạy lệnh | `realShapeVerdict.hasJoin: true` — plan của shape thật (kèm `natural`: plan tự nhiên của planner) |
-| 2 | Đọc `realShapeVerdict.usesIndex` | `true` khi corpus ≥ 10.000 dòng (khi đó plan là `Index Scan using idx_kv_embedding_hnsw`) |
+| 2 | Đọc `realShapeVerdict.usesIndex` | `true` **chỉ khi plan thật sự dùng index ANN (HNSW)** `idx_kv_embedding_hnsw` (danh sách tên index: `realShapeVerdict.annIndexNames`) |
 | 3 | Đọc `corpus.searchable` | Số dòng searchable của corpus hiện tại — quyết định tính **diễn giải được** của tỉ lệ |
+
+> **G-5 — `usesIndex` nghĩa là index ANN, KHÔNG phải "bất kỳ index nào".** Câu hỏi thật có
+> `JOIN knowledge_entries` ⇒ plan của nó có thể chứa `Index Scan` **btree** của phép join
+> (`idx_kv_entry`) **ngay cả khi HNSW không được dùng** ⇒ một kiểm tra "có index scan nào đó"
+> sẽ ký một **PASS giả**. Vì vậy `usesIndex` được tính từ **tên index trong plan**
+> (`idx_kv_embedding_hnsw`), plan in kèm tên index, artefact xuất `indexNames[]`, và proxy lỏng
+> được giữ riêng ở `usesAnyIndexScan` (chỉ để tham chiếu, **không bao giờ** là bằng chứng V-7).
+> Ở quy mô < 10.000 dòng, lựa chọn plan còn **không ổn định** giữa HNSW và btree ⇒
+> `corpus.searchable` quyết định tính diễn giải được của phép đo.
 
 ### 4.3 Quay lui (rollback) khi cần
 

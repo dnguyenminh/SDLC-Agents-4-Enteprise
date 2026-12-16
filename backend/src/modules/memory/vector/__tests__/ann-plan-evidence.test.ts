@@ -7,19 +7,45 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
+  ANN_INDEX_NAME,
   ANN_PLAN_CORPUS_THRESHOLD,
   evaluateAnnPlan,
+  indexNamesFromPlan,
+  isAnnIndexName,
   planUsesAnnIndex,
+  planUsesAnyIndexScan,
   V7_PROOF_INVALID_CODE,
 } from '../ann-plan-evidence.js';
 
 const INDEX_PLAN = 'Limit -> Index Scan using idx_kv_embedding_hnsw on knowledge_vectors';
 const SEQ_PLAN = 'Limit -> Sort -> Seq Scan on knowledge_vectors';
+// G-5 — the plan of the production query (the JOIN included) can contain the
+// join's btree index scan even when the HNSW is NOT used.
+const BTREE_PLAN = 'Limit -> Nested Loop -> Index Scan using idx_kv_entry on knowledge_vectors';
 
 describe('SA4E-467 the V-7 plan evaluation', () => {
   it('recognises the ANN index scan', () => {
     expect(planUsesAnnIndex(INDEX_PLAN)).toBe(true);
     expect(planUsesAnnIndex(SEQ_PLAN)).toBe(false);
+  });
+
+  it('G-5 — a btree index scan is NOT a proof that the ANN index is used', () => {
+    expect(planUsesAnnIndex(BTREE_PLAN)).toBe(false);
+    // the loose proxy is still true — it is published for transparency only
+    expect(planUsesAnyIndexScan(BTREE_PLAN)).toBe(true);
+  });
+
+  it('G-5 — the index names of the plan are readable and the ANN one is named', () => {
+    expect(indexNamesFromPlan(INDEX_PLAN)).toEqual([ANN_INDEX_NAME]);
+    expect(indexNamesFromPlan(BTREE_PLAN)).toEqual(['idx_kv_entry']);
+    expect(isAnnIndexName(ANN_INDEX_NAME)).toBe(true);
+    expect(isAnnIndexName('idx_kv_entry')).toBe(false);
+  });
+
+  it('G-5 — a ≥10k corpus whose plan only uses the join btree FAILS V-7', () => {
+    const verdict = evaluateAnnPlan(BTREE_PLAN, 14_010, null);
+    expect(verdict.passed).toBe(false);
+    expect(verdict.actual).toBe('seq scan');
   });
 
   it('fails on a ≥10k corpus whose plan is a sequential scan', () => {

@@ -12,6 +12,7 @@
  * The `Execution Time` of the JSON plan is the server-side ground truth of
  * the query cost; the client-side timer measures the round trip.
  */
+import { isAnnIndexName } from '../../../../src/modules/memory/vector/ann-plan-evidence.ts';
 
 /** The ANN / exact query of the benchmark (the same shape for both arms). */
 export const BENCHMARK_QUERY = `SELECT v.entry_id, v.embedding <=> $1::vector AS distance
@@ -33,7 +34,9 @@ export async function explainArm(conn, options) {
       json: null,
       executionTimeMs: null,
       usesIndex: false,
+      usesAnyIndexScan: false,
       usesSeqScan: false,
+      indexNames: [],
     };
   }
   await conn.client.query('BEGIN');
@@ -51,15 +54,39 @@ export async function explainArm(conn, options) {
   );
   await conn.client.query('COMMIT');
   const json = parsePlanJson(res.rows[0]['QUERY PLAN']);
+  return { arm, json, executionTimeMs: json?.[0]?.['Execution Time'] ?? null, ...planFlags(json) };
+}
+
+/**
+ * The flags of a plan (PURE — unit-tested).
+ *
+ * G-5 — `usesIndex` means "the plan uses the **ANN (HNSW) index**", NOT "the
+ * plan uses an index": the production query JOINs `knowledge_entries`, so its
+ * plan can contain the join's btree `Index Scan` while the HNSW is unused. The
+ * loose proxy is published separately (`usesAnyIndexScan`) for transparency.
+ */
+export function planFlags(json) {
   const plan = formatPlan(json);
+  const indexNames = collectIndexNames(json);
   return {
-    arm,
     plan,
-    json,
-    executionTimeMs: json?.[0]?.['Execution Time'] ?? null,
-    usesIndex: /Index Scan|Bitmap Index Scan/i.test(plan),
+    indexNames,
+    usesIndex: indexNames.some(isAnnIndexName),
+    usesAnyIndexScan: /Index Scan|Bitmap Index Scan/i.test(plan),
     usesSeqScan: /Seq Scan/i.test(plan),
   };
+}
+
+/** The names of the indexes that the plan nodes use. */
+export function collectIndexNames(json) {
+  const names = new Set();
+  const walk = (node) => {
+    if (!node) return;
+    if (node['Index Name']) names.add(node['Index Name']);
+    for (const child of node.Plans ?? []) walk(child);
+  };
+  walk(json?.[0]?.Plan);
+  return [...names];
 }
 
 /** The JSON of the plan (the driver returns a string or an object). */
@@ -81,7 +108,10 @@ export function formatPlan(json) {
   const walk = (node, depth) => {
     if (!node) return;
     const relation = node['Relation Name'] ? ` on ${node['Relation Name']}` : '';
-    lines.push(`${'  '.repeat(depth)}${node['Node Type']}${relation}`);
+    // The INDEX NAME is part of the proof (G-5): without it a reader cannot
+    // tell the ANN index from the join's btree.
+    const index = node['Index Name'] ? ` using ${node['Index Name']}` : '';
+    lines.push(`${'  '.repeat(depth)}${node['Node Type']}${index}${relation}`);
     for (const child of node.Plans ?? []) walk(child, depth + 1);
   };
   walk(root, 0);

@@ -70,7 +70,11 @@ try {
     // C-A.3-2 — the verdict of the REAL shape (the JOIN included).
     realShapeVerdict: {
       hasJoin: realShape.hasJoin === true,
+      // G-5 — `usesIndex` means "the ANN (HNSW) index": the JOIN plan can
+      // contain the join's btree `Index Scan` while the HNSW is NOT used.
       usesIndex: realShape.usesIndex === true,
+      usesAnyIndexScan: realShape.usesAnyIndexScan === true,
+      annIndexNames: realShape.indexNames ?? [],
       usesSeqScan: realShape.usesSeqScan === true,
       corpusAtLeast10k: counts.rows[0].searchable >= 10000,
     },

@@ -31,6 +31,7 @@ const REPO_ROOT = path.resolve(BACKEND_ROOT, '..');
 /** The 467 suites (relative to the backend root). */
 const SUITES = [
   'src/modules/memory/vector/__tests__/ann-plan-evidence.test.ts',
+  'src/modules/memory/vector/__tests__/benchmark-plan.test.ts',
   'src/modules/memory/vector/__tests__/benchmark-protocol.test.ts',
   'src/modules/memory/vector/__tests__/benchmark-recall.test.ts',
   'src/modules/memory/vector/__tests__/bytea-to-vector.test.ts',
