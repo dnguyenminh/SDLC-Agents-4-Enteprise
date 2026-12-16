@@ -222,6 +222,30 @@
         "owner": "SM gán cho SA4E-468 lát C (cùng file PendingTaskRepositoryWrites.ts vốn đã > 200 dòng ⇒ phải split trước khi sửa)"
       },
       "sliceC_468_required": ["error-classifier.ts (thay thế decideDeadLetter theo TDD §4)", "content-hash.ts", "backoff.ts", "backlog-drain.ts", "metrics/corpus-metrics.ts", "migration 009-pending-task-backlog", "fix root cause context overflow (engine/enrichment/**)", "include_worker_findings", "metric endpoint", "fix PENDING_TASKS_COLUMNS (mất dead_lettered_at)", "split PendingTaskRepositoryWrites.ts (>200 dòng)", "đường re-enqueue cho task context_overflow đã FAILED với retry_count=max_retries (15.372 dòng prod — nếu không có thì fix overflow không bao giờ áp dụng lại)"]
+    },
+    "saCliContract_467_468": {
+      "status": "DONE + SM-verified (commit 083c8b16 + 17f4bb4a + eb8777c9 — lượt 1, lượt 2)",
+      "smVerification": "commit eb8777c9: 2 file đúng pathspec (documents/SA4E-467/TDD.md + documents/SA4E-468/TDD.md), +93/-23, git diff --cached RỖNG, working tree sạch · grep toàn 2 file: 0 lệnh 'npm run … -- --flag' sót (chỉ 5 vị trí minh hoạ CỐ Ý trong khối CLI contract + 1 dòng nhắc nhở) · 5 mismatch đã sửa (db:uat:down:yes→down:apply, DB_UAT_MODE→DB_UAT_APPLY, DB_UAT_ALLOW_DROP→DB_UAT_DOWN, DB_UAT_TARGET_DB→DB_UAT_TARGET, thêm DB_UAT_SOURCE) · C-1 mutual exclusion + C-3 read-only mode cố định PLAN + C-4 alias benchmark plan/apply đã có · audit #2 giữ nguyên (58,7 %/41,3 %, content_hash = khoá re-index, Option A embedding vector(384), guard P-1..P-8) · hợp đồng dead-letter giữ nguyên (markDeadLettered 4 tham số L934-936 của TDD 468; decideDeadLetter là hàm ổn định mà error-classifier.ts sẽ thay thế nội bộ ở lát C — KHÔNG phải classifier thứ hai)",
+      "smDecisions": "C-1..C-6 — xem npmArgBug.cliContractDecisions (commit 81593209)",
+      "kbEntries": [658877, 658878, 658887, 658888, 658666, 658880]
+    },
+    "hotspotH1_packageJson": {
+      "problem": "CẢ 467 và 468 đều modify backend/package.json (khối alias kb:vector:* vs kb:backlog:*) — hotspot H-1 ghi trong cả 2 TDD.",
+      "smResolution": "DISPATCH TUẦN TỰ (không song song): DEV 467 trước (khối kb:vector:*) → commit xong → DEV 468 lát C (khối kb:backlog:*) trên nền đó, phải re-read package.json trước khi sửa, giữ nguyên khối của 467 và 8 alias db:uat:* của DevOps, không sắp xếp lại.",
+      "rationale": "Shared tree nhiều session — 2 agent sửa cùng 1 file JSON song song sẽ mất chỉnh sửa của nhau."
+    },
+    "devDispatch": {
+      "SA4E-467": {
+        "status": "DISPATCHED 2026-12-16 ~17:40 (session ses_d81a2be14ffeP1yAgAtQDuGyYP)",
+        "scope": "modules/memory/vector/** · migrations/008-kb-vector-ann.ts · scripts/kb-vector-store/** (migrate/drain/verify/rollback/benchmark) · schema/tables.ts + schema/indexes.ts · admin/db/kb-embeddings.ts · task-queue/code-summary.ts · server/routes/kb-vector-routes.ts + HttpRouteRegistrar-routes.ts · package.json (chỉ khối kb:vector:*)",
+        "mustNotTouch": "task-queue/dead-letter.ts + models.ts (468 sở hữu) · scripts/db/** (DevOps) · docker-compose.yml (chờ user) · documents/SA4E-468/** · documents/KB-RAG-PIPELINE/** · documents/SA4E-467/TDD.md (SA sở hữu)",
+        "phaseInScope": "T+1 — implement + verify + chứng minh trên UAT với SAMPLE giới hạn. KHÔNG chạy full drain 244 / full re-embed 581 (đó là T+2/T+3, SM giao sau khi 468 lát C xong)",
+        "dbScope": "CHỈ sa4e_db_uat — TUYỆT ĐỐI KHÔNG ghi sa4e_db (prod)"
+      },
+      "SA4E-468_sliceC": {
+        "status": "CHỜ — dispatch sau khi DEV 467 commit (hotspot H-1)",
+        "scope": "error-classifier.ts · content-hash.ts · backoff.ts · backlog-drain.ts · metrics/corpus-metrics.ts · migrations/009-pending-task-backlog · fix context overflow (engine/enrichment/**, token-budget.ts CONSERVATIVE_CHARS_PER_TOKEN=3.0 + margin 15%) · include_worker_findings (default false, MCP tool only) · metric endpoint · fix HttpServerDbBootstrap PENDING_TASKS_COLUMNS (mất dead_lettered_at) · split PendingTaskRepositoryWrites.ts (>200 dòng) trước khi sửa · đường re-enqueue cho 15.372 task context_overflow đã FAILED với retry_count=max_retries"
+      }
     }
   },
   "ragMaturity": {

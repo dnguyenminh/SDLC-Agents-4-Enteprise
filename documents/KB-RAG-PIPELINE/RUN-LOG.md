@@ -769,3 +769,54 @@ DevOps tự báo trong bàn giao commit `f3da6c1b`:
 7. **Kỷ luật tái hiện lỗi**: mọi lệnh phá huỷ — kể cả khi chạy để **điều tra** — **chỉ** được chạy trên **DB scratch**. "Chỉ để tái hiện" vẫn là ghi. Sai lầm lần 2 không phải do thiếu kỹ thuật mà do thiếu **ranh giới**.
 8. **Hai lần xoá cùng một DB với cùng một cơ chế** (`drop schema public cascade`) cho thấy: fix đúng là **đổi cơ chế** (staging/swap + allow-list + safe-by-default) chứ **không** phải "cẩn thận hơn lần sau".
 9. **Backup chỉ cứu được dữ liệu đã từng được dump**: UAT khớp tuyệt đối vì nó được seed từ **chính dump prod baseline** — đây là lý do quyết định "UAT = DB riêng trong prod Postgres + seed bằng restore dataset prod thật" là đúng.
+
+---
+
+## 2026-12-16 ~17:40 — ✅ **SA lượt 2 xong + SM verify** ⇒ 🚦 **SM resolve hotspot H-1** ⇒ 🚀 **dispatch DEV 467 (T+1)**
+
+### 1. SA lượt 2 — commit `eb8777c9` (SM verify độc lập)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Pathspec | ✅ đúng **2 file**: `documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md` (+93/−23) |
+| `git diff --cached` sau commit | ✅ **RỖNG** · working tree sạch 2 file |
+| `npm run … -- --flag` | ✅ **0 lệnh thực thi** còn sót — chỉ **5 vị trí minh hoạ CỐ Ý** trong khối CLI contract (467 L859/L865 · 468 L296/L1012/L1018) |
+| 5 mismatch | ✅ đã sửa (các dòng khớp grep là **cảnh báo "không có X"** chủ ý để chống trap) |
+| C-1 mutual exclusion | ✅ `KB_VECTOR_MARK_STALE` + `KB_VECTOR_REQUEUE_STALE` cùng bật ⇒ `exit 2` + `KB_VECTOR_MODE_CONFLICT` + zero write (cả env lẫn cờ) |
+| C-3 read-only | ✅ `verify` · `verify:drift` · `benchmark:plan` ⇒ mode **CỐ ĐỊNH PLAN**; `KB_VECTOR_MODE=apply` ⇒ `exit 2` |
+| C-4 benchmark | ✅ alias `kb:vector:benchmark` / `:plan` / `:apply`; `:apply` seed 12k ONNX ⇒ **ghi** ⇒ đủ 3 điều kiện guard |
+| C-5 DevOps contract | ✅ khối "contract DevOps đo được" + trích dẫn evidence 8/8 PASS + file:line thật (`uat-db-lib.mjs:132-159`, `package.json:32-39`) |
+| Audit #2 giữ nguyên | ✅ `58,7 %`/`41,3 %` (L627/L628) · `content_hash` = khoá re-index, **không** phải bằng chứng provenance (L715) · Option A `embedding vector(384)` (L312) · guard P-1…P-8 |
+| Hợp đồng dead-letter giữ nguyên | ✅ `markDeadLettered(db, taskId, errorClass, error)` (TDD 468 L934-936) · `decideDeadLetter` là **hàm ổn định** mà `error-classifier.ts` sẽ thay thế **nội bộ** ở lát C ⇒ **KHÔNG** phải classifier thứ hai (đã đối chiếu code thật `dead-letter.ts` 164 dòng) |
+| Không thêm TaskStatus/cột DB | ✅ `TaskStatus` vẫn 4 giá trị · `dead_lettered_at` dùng cột có sẵn |
+
+### 2. 🚦 SM resolve **hotspot H-1** (`backend/package.json`)
+
+Cả 467 và 468 đều modify `backend/package.json` (khối `kb:vector:*` vs `kb:backlog:*`).
+
+> **Quyết định SM: DISPATCH TUẦN TỰ — KHÔNG SONG SONG.** ① DEV 467 trước (khối `kb:vector:*`) → commit xong → ② DEV 468 lát C (khối `kb:backlog:*`) trên nền đó, **re-read** `package.json` trước khi sửa, **giữ nguyên** khối của 467 và 8 alias `db:uat:*` của DevOps, **không** sắp xếp lại.
+
+**Lý do:** shared tree có nhiều session — 2 agent sửa cùng 1 file JSON song song sẽ **mất chỉnh sửa của nhau** (không phải lỗi logic mà lỗi hợp tác).
+
+### 3. 🚀 **Dispatch DEV 467 (T+1)** — session `ses_d81a2be14ffeP1yAgAtQDuGyYP`
+
+| Hạng mục | Nội dung |
+|---|---|
+| Phạm vi | `modules/memory/vector/**` · `migrations/008-kb-vector-ann.ts` · `scripts/kb-vector-store/**` (migrate · drain · verify · rollback · benchmark) · `schema/tables.ts` + `schema/indexes.ts` · `admin/db/kb-embeddings.ts` · `task-queue/code-summary.ts` · `server/routes/kb-vector-routes.ts` + `HttpRouteRegistrar-routes.ts` · `package.json` (chỉ khối `kb:vector:*`) |
+| **KHÔNG** chạm | `task-queue/dead-letter.ts` + `models.ts` (468 sở hữu) · `scripts/db/**` (DevOps) · `docker-compose.yml` (chờ user) · `documents/SA4E-468/**` · `documents/KB-RAG-PIPELINE/**` · `documents/SA4E-467/TDD.md` (SA sở hữu) |
+| DB | **CHỈ `sa4e_db_uat`** — 🚫 tuyệt đối ghi `sa4e_db` (prod) |
+| Giai đoạn | **T+1**: implement + verify + chứng minh bằng **sample giới hạn** (`KB_VECTOR_REEMBED_SAMPLE`) — **KHÔNG** full drain 244 / full re-embed 581 (T+2/T+3, SM giao sau 468 lát C) |
+| CLI | K1 alias / K2 env / K3 flag — safe-by-default · 3 điều kiện APPLY · header `argv/env/mode` · mutual exclusion · read-only mode cố định PLAN · version gate pgvector ≥ 0.5 ⇒ zero-write · prod guard + re-read `current_database()` |
+| Hạt nhân | Option A `knowledge_vectors.embedding vector(384)` (không shadow table) · HNSW `m=16, ef_construction=64`, `ef_search=100`, **không** `CONCURRENTLY` · decode bytea→vector ở app · backfill 2.591 · **KHÔNG** re-embed 2.010 (ticket riêng) · re-embed **581** bằng ONNX thật, recipe A `` `${summary} ${content}`.slice(0,4000) `` · benchmark **12.000** dòng ONNX thật + **200** truy vấn · `recall@10` theo công thức TDD + EXPLAIN chứng minh planner dùng ANN |
+| Gate | `build` + `lint` + `lint:lines` (0 violation) + `test:unit` (**≥ 555 file pass**, fail **đúng 8** file baseline, **0** file fail mới, **100 %** pass cho `vector/**` · `task-queue/**` · `scripts/kb-vector-store/**`) |
+| Bằng chứng | `documents/SA4E-467/evidence/*.log` (thật, < 1 MB/file) + `documents/SA4E-467/UG.md` (API/MCP ⇒ §5 = request/response thật, **không** mockup; thiếu bằng chứng thì ghi `[EVIDENCE REQUIRED: lý do]` + báo SM, **không** bịa) |
+
+### 4. Hành động tiếp theo
+
+1. DEV 467 trả kết quả ⇒ SM verify (số đo UAT · benchmark artefact · CLI transcript · gate test) ⇒ commit pathspec.
+2. **Sau đó** dispatch DEV 468 lát C (hotspot H-1 đã giải quyết bằng thứ tự tuần tự).
+3. **T+2** full drain trên UAT (467 chạy sau 468) ⇒ **T+3** full re-embed 581 ⇒ **QA 467** ⇒ **QA 468** ⇒ prod **chỉ sau QA sign-off**.
+
+### 5. Bài học
+
+10. **Hotspot = xung đột thời gian, không phải xung đột ý định**: 2 ticket cùng sửa 1 file trong shared tree phải được **tuần tự hoá**, không phải "cứ làm song song rồi merge".
