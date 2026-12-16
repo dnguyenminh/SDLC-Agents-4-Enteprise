@@ -907,6 +907,20 @@ QA **đo lại độc lập** (không tin báo cáo implementer): probe end-to-e
 - **Đang chạy:** `sa-agent` viết `documents/SA4E-467/TDD.md` + `documents/SA4E-468/TDD.md` — chốt: chiến lược schema, cơ chế bytea→vector, xử lý vector legacy thiếu provenance, đường đọc ANN + fallback kèm log (AC-A.6), phương pháp benchmark ≥10k, dead-letter/dedupe/backoff/metric, cờ `include_worker_findings` + **xác định cơ chế session isolation thật**, và **ma trận quyền sở hữu file giữa 2 ticket** để tránh đụng file khi chạy song song.
 - **Sau khi TDD chốt:** DEV triển khai theo TDD → QA verify độc lập → SM chuyển Done.
 
+### Pre-flight hạ tầng (SM, 2026-12-16 ~10:55) — 3 blocker **hạ tầng** ngoài blocker thiết kế
+
+> SM kiểm tra hạ tầng **trước** khi giao DEV, tránh DEV mất ngày làm rồi mới biết test stack không dùng được.
+
+| # | Vấn đề | Bằng chứng | Hệ quả |
+|---|---|---|---|
+| **1** | **`npm run db:test:up` HỎNG** | `npm run db:test:config` fail: `DATABASE_URL_SECRET_FILE`, `POSTGRES_PASSWORD_SECRET_FILE`, `POSTGRES_USER`, `POSTGRES_DB`, `PRIMARY_WORKSPACE`, `ORCA_WORKSPACE_1` đều "missing a value" (`backend/scripts/db/test-compose.mjs` gọi compose mà **không set env**; `backend/docker-compose.yml` dùng `${VAR:?…}`). `backend/secrets/` chỉ có file `.example`. | Test stack không dựng được ⇒ **AC-A.4/A.5/A.9 không thực hiện được**. |
+| **2** | **Test stack KHÔNG có pgvector** | `backend/docker-compose.yml:65` → image **`postgres:15-alpine`**; `backend/docker-compose.test.yml` không override image. | Test stack **PG 15 không pgvector** ⇒ **không tạo được** HNSW/ivfflat ⇒ AC-A.3/A.4/A.5/A.9 **vô khả thi**. |
+| **3** | **Drift compose ↔ prod** | Prod thật: container **`sa4e-postgres`**, image **`pgvector/pgvector:pg16`** (PG **16.13**), `vector` **0.8.2**, port 5432, **không có label compose** ⇒ start thủ công. Compose trong repo khai `postgres-sa4e` + `postgres:15-alpine`. | DEV theo compose ⇒ chạy/test trên **PG 15 không pgvector** ⇒ **parity sai** với prod thật. |
+
+**Đã giao `devops-agent`** sửa (1)+(2) — override image test stack → `pgvector/pgvector:pg16` (khớp prod), `CREATE EXTENSION vector` trong `sa4e_db_test`, resolve env/secret, loại service app của base khỏi test stack, verify bằng `CREATE EXTENSION` + tạo/drop index HNSW thật. **Không** đụng prod. Align compose với thực tế prod ⇒ **đề xuất văn bản, chờ SM/user duyệt**.
+
+**Yêu cầu bổ sung cho TDD:** thiết kế **KHÔNG giả định** test stack đã có pgvector; phải nêu **tiền đề hạ tầng** (`vector` 0.8.x trên PG 16.x), phải **verify version thật** (`select version()`, `extversion`) **trong script migrate trước khi chạy** với hành vi **fail-safe** (thiếu extension ⇒ từ chối chạy kèm log, **không** fallback im lặng); **không hardcode port test** (port `5433` đang bị container `obpm-postgres` đã Exited giữ).
+
 ---
 
 ## ⚠️ SỰ CỐ 2026-12-16 — Mất WIP trong shared tree (bài học bắt buộc cho AI sau)

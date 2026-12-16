@@ -83,7 +83,16 @@
     },
     "ownership": "SA4E-467 sở hữu 244 task VECTOR_EMBEDDING; SA4E-468 chỉ drain TAG_ENRICHMENT + CODE_ENRICHMENT (5.223 + 3.911) ⇒ chống drain trùng",
     "backup": "npm run db:backup (prod) lúc 2026-12-16 10:40:49 ⇒ backend/backups/sa4e_db_2026-12-16-10-40-49.dump (3,3 GB)",
-    "currentStep": "sa-agent viết documents/SA4E-467/TDD.md + documents/SA4E-468/TDD.md (TDD delta) — DEV chưa được code cho tới khi TDD chốt"
+    "currentStep": "sa-agent viết documents/SA4E-467/TDD.md + documents/SA4E-468/TDD.md (TDD delta) — DEV chưa được code cho tới khi TDD chốt",
+    "infraBlockers": {
+      "measuredAt": "2026-12-16 ~10:55 (SM pre-flight, trước khi giao DEV)",
+      "testStackBroken": "npm run db:test:config FAIL — 6 env var compose thiếu: DATABASE_URL_SECRET_FILE, POSTGRES_PASSWORD_SECRET_FILE, POSTGRES_USER, POSTGRES_DB, PRIMARY_WORKSPACE, ORCA_WORKSPACE_1. backend/scripts/db/test-compose.mjs gọi compose mà không set env; backend/docker-compose.yml dùng ${VAR:?...} => compose abort. backend/secrets/ chỉ có file .example.",
+      "testStackNoPgvector": "backend/docker-compose.yml:65 dùng image postgres:15-alpine; backend/docker-compose.test.yml KHÔNG override image => test stack là PG15 alpine không pgvector => không tạo được HNSW/ivfflat => AC-A.3/A.4/A.5/A.9 vô khả thi trên test stack",
+      "composeDriftVsProd": "Prod thật: container sa4e-postgres, image pgvector/pgvector:pg16 (PG 16.13 Debian), pg_extension vector 0.8.2, port 127.0.0.1:5432, KHÔNG có label compose => start thủ công (docker run). Compose trong repo khai container_name postgres-sa4e + postgres:15-alpine => repo compose KHÔNG mô tả prod",
+      "portNote": "obpm-postgres (Exited) map 0.0.0.0:5433 => test stack có thể phải đổi port; backend/.env.test hiện dùng localhost:5433",
+      "owner": "devops-agent (đã giao) — sửa test stack; KHÔNG đụng prod; align compose với thực tế prod => đề xuất văn bản chờ SM/user duyệt",
+      "tddRequirement": "TDD phải nêu tiền đề hạ tầng (vector 0.8.x trên PG 16.x), phải verify version thật (select version(), extversion) TRONG script migrate trước khi chạy với fail-safe (thiếu extension => từ chối chạy kèm log, không fallback im lặng), và KHÔNG hardcode port test"
+    }
   },
   "ragMaturity": {
     "semantic": "yellow — có cho code, chưa cho KB",

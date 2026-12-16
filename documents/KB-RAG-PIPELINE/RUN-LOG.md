@@ -159,3 +159,21 @@ Phiên `SA4E-454` đã **làm lại dot 8.2 từ 2 file test đặc tả còn s�
 | **Worktree của phiên khác** | **KHÔNG đụng**: `SA4E-406`, `SA4E-411`, `SA4E-439`, `SA4E-443`, `SA4E-449` (orca workspaces) + 1 worktree trong `~/.local/share/kilo/worktree-pool/` + `wt-head` (12/10, không rõ sở hữu) — **giữ nguyên**. |
 | **Port 48721** | **KHÔNG kill** (là `DEFAULT_BACKEND_URL` của extension — xem mục rủi ro còn lại ở trên). |
 | **`backend/.code-intel/index.db`** | **Không tồn tại** và `backend/package.json` không có script `index` ⇒ engine active (PostgreSQL) là nguồn sự thật ⇒ **không cần rebuild**. |
+
+---
+
+## 2026-12-16 ~10:55 — Pre-flight hạ tầng cho wave 0' — phát hiện **3 blocker hạ tầng** (ngoài blocker thiết kế)
+
+SM kiểm tra hạ tầng **trước** khi giao DEV, tránh DEV mất ngày làm rồi mới biết test stack không dùng được.
+
+| # | Vấn đề | Bằng chứng | Hệ quả |
+|---|---|---|---|
+| **1** | **`npm run db:test:up` HỎNG** | `npm run db:test:config` fail với 6 lỗi compose interpolation: `DATABASE_URL_SECRET_FILE`, `POSTGRES_PASSWORD_SECRET_FILE`, `POSTGRES_USER`, `POSTGRES_DB`, `PRIMARY_WORKSPACE`, `ORCA_WORKSPACE_1` đều "missing a value". `backend/scripts/db/test-compose.mjs` gọi compose mà **không set env**; `backend/docker-compose.yml` dùng `${VAR:?…}` ⇒ compose abort. `backend/secrets/` chỉ có file `.example`. | **Test stack không dựng được** ⇒ AC-A.4/A.5/A.9 (bắt buộc chạy trên `sa4e-test`) không thực hiện được. |
+| **2** | **Test stack KHÔNG có pgvector** | `backend/docker-compose.yml:65` → service `postgres` dùng image **`postgres:15-alpine`**; `backend/docker-compose.test.yml` **không override image**. | Test stack = **PG 15 alpine không pgvector** ⇒ **không tạo được** cột `vector`/index HNSW/ivfflat ⇒ AC-A.3/A.4/A.5/A.9 **vô khả thi** trên test stack. |
+| **3** | **Drift: compose trong repo KHÔNG mô tả prod** | Container prod `sa4e-postgres` **không có label compose** ⇒ start **thủ công** (`docker run`), image **`pgvector/pgvector:pg16`** (PG **16.13** Debian), `vector` **0.8.2**, port `127.0.0.1:5432`. Compose trong repo khai `container_name: postgres-sa4e` + `postgres:15-alpine`. | DEV làm theo compose sẽ chạy/test trên **PG 15 không pgvector** ⇒ rủi ro **parity sai** với prod thật. |
+
+**Đã giao `devops-agent`** sửa (1) + (2): override image test stack → `pgvector/pgvector:pg16` (khớp prod), `CREATE EXTENSION vector` trong `sa4e_db_test`, resolve env/secret để `npm run db:test:up|down` chạy như tài liệu, loại service app của base khỏi test stack, verify bằng `CREATE EXTENSION` + tạo/drop index HNSW thật trong test DB. **Không** đụng prod (không restart/recreate `sa4e-postgres`). Phần **align compose với thực tế prod** ⇒ **đề xuất văn bản, chờ SM/user duyệt**, không tự commit.
+
+**Đã bổ sung dữ kiện cho `sa-agent`** (TDD delta): thiết kế **KHÔNG được giả định** test stack đã có pgvector; phải nêu **tiền đề hạ tầng** (`vector` 0.8.x trên PG 16.x), phải **verify version thật** (`select version()`, `extversion`) **trong script migrate trước khi chạy** với hành vi **fail-safe** (thiếu extension ⇒ từ chối chạy kèm log, **không** fallback im lặng); **không hardcode port test** (port `5433` đang bị container `obpm-postgres` đã Exited giữ ⇒ DevOps có thể đổi port).
+
+**Lưu ý port:** `obpm-postgres` (Exited) map `0.0.0.0:5433` ⇒ test stack có thể phải đổi port; `backend/.env.test` hiện dùng `localhost:5433`.
