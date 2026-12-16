@@ -1,0 +1,204 @@
+# transcript: db:uat:cleanup:orphans — R-3 orphan staging/retired DB cleanup
+# timestamp: 2026-12-16T17:20:42+07:00
+# cwd: backend
+# scope: backend/scripts/db/uat-db-cleanup-orphans.mjs + backend/package.json
+# NOTE: every destructive step below runs against EMPTY FAKE orphan databases
+#       (sa4e_db_uat_restore / sa4e_db_uat_scratch_old) created for this test.
+#       sa4e_db (prod) and sa4e_db_uat (UAT) are only ever READ.
+
+================================================================================
+## STEP 0 — pre-state (read-only)
+================================================================================
+docker exec sa4e-postgres psql -h 127.0.0.1 -p 5432 -U sa4e_user -d postgres -Atc "select datname from pg_database where datname not in ('template0','template1','postgres') order by datname;"
+
+PegaRULES
+obpm
+obpm_e2e
+sa4e_db
+sa4e_db_uat
+# exit code: 0
+
+================================================================================
+## STEP 1 — create EMPTY fake orphan databases matching the derived pattern
+================================================================================
+docker exec sa4e-postgres psql -h 127.0.0.1 -p 5432 -U sa4e_user -d postgres -c "create database sa4e_db_uat_restore;"
+
+CREATE DATABASE
+# exit code: 0
+docker exec sa4e-postgres psql -h 127.0.0.1 -p 5432 -U sa4e_user -d postgres -c "create database sa4e_db_uat_scratch_old;"
+
+CREATE DATABASE
+# exit code: 0
+
+# database list after creation:
+PegaRULES
+obpm
+obpm_e2e
+sa4e_db
+sa4e_db_uat
+sa4e_db_uat_restore
+sa4e_db_uat_scratch_old
+
+================================================================================
+## STEP 2 — PLAN alias (default, no opt-in): must LIST orphans and DROP NOTHING
+================================================================================
+npm run db:uat:cleanup:orphans
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:cleanup:orphans
+> node scripts/db/uat-db-cleanup-orphans.mjs
+
+[db:uat:cleanup:orphans] argv: [] · env: DB_UAT_CLEANUP= DB_UAT_TARGET= · mode: PLAN
+[db:uat:cleanup:orphans] managed targets in scope: sa4e_db_uat, sa4e_db_uat_scratch
+[db:uat:cleanup:orphans] orphan pattern candidates: sa4e_db_uat_restore, sa4e_db_uat_old, sa4e_db_uat_scratch_restore, sa4e_db_uat_scratch_old
+[db:uat:cleanup:orphans] orphan databases found: 2
+  - sa4e_db_uat_restore | size=7393 kB | active_connections=0
+  - sa4e_db_uat_scratch_old | size=7393 kB | active_connections=0
+[db:uat:cleanup:orphans] PLAN — no database changes performed
+[db:uat:cleanup:orphans] To drop them use an explicit opt-in: DB_UAT_CLEANUP=1 npm run db:uat:cleanup:orphans | npm run db:uat:cleanup:orphans:apply
+# exit code: 0
+
+================================================================================
+## STEP 2b — proof that PLAN dropped nothing (read-only)
+================================================================================
+# database list after PLAN:
+PegaRULES
+obpm
+obpm_e2e
+sa4e_db
+sa4e_db_uat
+sa4e_db_uat_restore
+sa4e_db_uat_scratch_old
+
+================================================================================
+## STEP 3 — ACTIVE session on sa4e_db_uat_restore + APPLY: must REFUSE the in-use DB
+================================================================================
+docker exec -d sa4e-postgres psql -h 127.0.0.1 -p 5432 -U sa4e_user -d sa4e_db_uat_restore -c "select pg_sleep(120);"
+
+
+# exit code: 0
+Start-Sleep -Seconds 3
+# active backends on the fake orphan:
+1
+# backend detail:
+59361|sa4e_db_uat_restore|active|select pg_sleep(120);
+
+npm run db:uat:cleanup:orphans:apply
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:cleanup:orphans:apply
+> node scripts/db/uat-db-cleanup-orphans.mjs --apply
+
+[db:uat:cleanup:orphans] argv: ["--apply"] · env: DB_UAT_CLEANUP= DB_UAT_TARGET= · mode: APPLY
+[db:uat:cleanup:orphans] managed targets in scope: sa4e_db_uat, sa4e_db_uat_scratch
+[db:uat:cleanup:orphans] orphan pattern candidates: sa4e_db_uat_restore, sa4e_db_uat_old, sa4e_db_uat_scratch_restore, sa4e_db_uat_scratch_old
+[db:uat:cleanup:orphans] orphan databases found: 2
+  - sa4e_db_uat_restore | size=7551 kB | active_connections=1
+  - sa4e_db_uat_scratch_old | size=7393 kB | active_connections=0
+[db:uat:cleanup:orphans] REFUSED — sa4e_db_uat_restore has 1 active connection(s); not dropping it (no session was terminated)
+[db:uat:cleanup:orphans] dropped orphan database: sa4e_db_uat_scratch_old
+[db:uat:cleanup:orphans] OK — dropped=1 refused_in_use=1 (live database sa4e_db untouched)
+# exit code: 0
+
+================================================================================
+## STEP 3b — state after APPLY with an in-use orphan (read-only)
+================================================================================
+# database list after APPLY:
+PegaRULES
+obpm
+obpm_e2e
+sa4e_db
+sa4e_db_uat
+sa4e_db_uat_restore
+
+================================================================================
+## STEP 4 — terminate the TEST session on the fake orphan, then APPLY again: must drop it
+================================================================================
+# terminate ONLY the test session of this transcript (fake orphan DB, not prod)
+docker exec sa4e-postgres psql -h 127.0.0.1 -p 5432 -U sa4e_user -d postgres -Atc "select pg_terminate_backend(pid) from pg_stat_activity where datname='sa4e_db_uat_restore' and pid <> pg_backend_pid();"
+
+t
+# exit code: 0
+Start-Sleep -Seconds 2
+# active backends on the fake orphan after terminate:
+0
+
+npm run db:uat:cleanup:orphans:apply
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:cleanup:orphans:apply
+> node scripts/db/uat-db-cleanup-orphans.mjs --apply
+
+[db:uat:cleanup:orphans] argv: ["--apply"] · env: DB_UAT_CLEANUP= DB_UAT_TARGET= · mode: APPLY
+[db:uat:cleanup:orphans] managed targets in scope: sa4e_db_uat, sa4e_db_uat_scratch
+[db:uat:cleanup:orphans] orphan pattern candidates: sa4e_db_uat_restore, sa4e_db_uat_old, sa4e_db_uat_scratch_restore, sa4e_db_uat_scratch_old
+[db:uat:cleanup:orphans] orphan databases found: 1
+  - sa4e_db_uat_restore | size=7551 kB | active_connections=0
+[db:uat:cleanup:orphans] dropped orphan database: sa4e_db_uat_restore
+[db:uat:cleanup:orphans] OK — dropped=1 refused_in_use=0 (live database sa4e_db untouched)
+# exit code: 0
+
+================================================================================
+## STEP 5 — PLAN again: must report NO orphans left
+================================================================================
+npm run db:uat:cleanup:orphans:plan
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:cleanup:orphans:plan
+> node scripts/db/uat-db-cleanup-orphans.mjs
+
+[db:uat:cleanup:orphans] argv: [] · env: DB_UAT_CLEANUP= DB_UAT_TARGET= · mode: PLAN
+[db:uat:cleanup:orphans] managed targets in scope: sa4e_db_uat, sa4e_db_uat_scratch
+[db:uat:cleanup:orphans] orphan pattern candidates: sa4e_db_uat_restore, sa4e_db_uat_old, sa4e_db_uat_scratch_restore, sa4e_db_uat_scratch_old
+[db:uat:cleanup:orphans] no orphan databases found — nothing to do
+[db:uat:cleanup:orphans] OK (PLAN mode, no changes)
+# exit code: 0
+
+================================================================================
+## STEP 6 — target prod on purpose: must REFUSE (read-only, prod never touched)
+================================================================================
+npm run db:uat:cleanup:orphans -- -- --target sa4e_db
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:cleanup:orphans
+> node scripts/db/uat-db-cleanup-orphans.mjs --target sa4e_db
+
+[db:uat:cleanup:orphans] argv: ["--target","sa4e_db"] · env: DB_UAT_CLEANUP= DB_UAT_TARGET= · mode: PLAN
+[db:uat:cleanup:orphans] REFUSED — target "sa4e_db" is not a managed UAT database — allowed targets: sa4e_db_uat, sa4e_db_uat_scratch
+[db:uat:cleanup:orphans] Nothing was changed. The live database sa4e_db is never a candidate.
+npm error Lifecycle script `db:uat:cleanup:orphans` failed with error:
+npm error code 1
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c node scripts/db/uat-db-cleanup-orphans.mjs --target sa4e_db
+# exit code: 1
+
+================================================================================
+## STEP 6b — proof that prod + UAT are untouched (read-only)
+================================================================================
+# database list:
+PegaRULES
+obpm
+obpm_e2e
+sa4e_db
+sa4e_db_uat
+# prod sa4e_db:
+prod_tables=105
+# UAT sa4e_db_uat:
+uat_tables=103
+uat_ke=34629
+uat_ke_vector=2591
+
+================================================================================
+## STEP 7 — final state
+================================================================================
+docker exec sa4e-postgres psql -h 127.0.0.1 -p 5432 -U sa4e_user -d postgres -Atc "select datname from pg_database where datname not in ('template0','template1','postgres') order by datname;"
+
+PegaRULES
+obpm
+obpm_e2e
+sa4e_db
+sa4e_db_uat
+# exit code: 0
