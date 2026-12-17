@@ -47,18 +47,15 @@ describe('SA4E-454 dot 8.5.2 Muc 1 — Nhánh A: headroom → compact → resume
       host, { text: '', toolCalls: [], stopReason: 'batch-budget-reached', tripReason: 'TOKEN_HEADROOM_REACHED', usedTokens: 24000 },
       { turnOrigin: 'peer' }, (e) => events.push(toolEvent(e as never)), undefined, ctxOf(32768),
     );
-    // compact ran EXACTLY once; the resume prompt RAN (the dot 8.5 bug broke here).
-    expect(compact).toHaveBeenCalledTimes(1);
+    expect(compact).toHaveBeenCalledTimes(1); // the resume prompt RAN (dot 8.5 bug broke here)
     expect(host.promptTurn).toHaveBeenCalledTimes(1);
     expect(host.promptTurn.mock.calls[0][0]).toBe(COMPACT_RESUME_PROMPT);
-    // dot 8.7: the block is a start+end PAIR (the webview router needs both).
-    const compactionEvents = events.filter((e) => e.name === 'context-compaction');
-    expect(compactionEvents.map((e) => e.phase)).toEqual(['start', 'end']);
-    const block = compactionEvents.find((e) => e.result !== undefined);
+    const comp = events.filter((e) => e.name === 'context-compaction');
+    expect(comp.map((e) => e.phase)).toEqual(['start', 'end']); // dot 8.7 pair
+    const block = comp.find((e) => e.result !== undefined);
     expect(block?.result).toContain('Compaction · 24K in');
     expect(block?.result).toContain('## Next Move');
-    // NO synthesis before the resumed turn: the worker returned the RESUMED result.
-    expect(res.text).toContain('resumed: F-02');
+    expect(res.text).toContain('resumed: F-02'); // no synthesis — the RESUMED turn
   });
 
   it('a FAILED compact (tokensAfter >= 65% usable) falls back to synthesis (no resume prompt)', async () => {
