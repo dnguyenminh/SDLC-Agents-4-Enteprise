@@ -2679,3 +2679,60 @@ pre-flight fail (thiếu `vector` / `extversion` cũ / sai target) · `mismatch 
 ### 5. ⛔ Ranh giới SM (SM **không** tự implement)
 
 SM **chạy** các lệnh trên + **đọc artefact** + **quyết định** dừng/đi tiếp; SM **không** viết code, **không** viết TDD, **không** tự ký AC ⇒ **QA ký AC‑A.4/A.5** (độc lập, theo gate D20) trước khi lên prod.
+
+---
+
+## 2026-12-17 15:45 — ✅ **SM VERIFY DEV 468 R7.2** (`6c8a98e4`) ⇒ **D34 ĐÃ ĐÓNG Ở CODE** · 📐 **D38** bản đồ blast radius schema-blind toàn repo (grep) ⇒ 🚀 **dispatch R7.3** · 🔒 **prod zero-write lần 6** · 📋 **D39** alias/env T+3 verify 100 % · 🚨 **INCIDENT #5 (429) lần 7** (TA chết lần 3 ⇒ charter rút gọn A1+A2 + KB ingest sớm)
+
+### 1. SM verify R7.2 — **FORM** (đo bằng `git`)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Commit | `6c8a98e4` · **3 file** · +251 / −4 ✔ |
+| Số dòng | `DialectHelper.ts` **135** · `DialectHelper.test.ts` **106** · `DialectHelper.pg.it.test.ts` **111** ⇒ **≤ 200** ✔ |
+| `git diff --cached` sau commit | **RỖNG** ✔ |
+| File cấm | `package.json` · `dialect/**` (file khác) · `vector/**` · `documents/**` · `dead-letter.ts` ⇒ **RỖNG** ✔ |
+| Version | **1.56.0** ✔ (không bump) |
+
+### 2. SM verify R7.2 — **HÀNH VI** (đọc code thật, không tin báo cáo)
+
+| Hạng mục | Bằng chứng | KQ |
+|---|---|---|
+| `tableExistsQuery` (PG) | `DialectHelper.ts:44` ⇒ `SELECT table_name FROM information_schema.tables WHERE ${this.schemaPredicate()} AND table_name = '…'` | ✔ |
+| `columnExistsQuery` (PG) | `:58` ⇒ cùng predicate ⇒ `WHERE table_schema = current_schema() AND table_name = '…'` | ✔ |
+| `schemaPredicate()` | `:74-77` ⇒ PG `table_schema = current_schema()` · MySQL `table_schema = DATABASE()` | ✔ |
+| SQLite **không** đổi | `:41-43` `sqlite_master` (table) · `:55-56` `PRAGMA table_info` (column) | ✔ |
+| **fail-closed** (không fallback) | `:61-73` ghi rõ: `current_schema()` = schema **đầu tiên tồn tại** trong `search_path` = đích resolve của tên **không qualify** ⇒ NULL ⇒ so khớp **0 dòng** ⇒ feature = **MISSING** ⇒ caller **fail closed** ⇒ **KHÔNG** có fallback schema-blind | ✔ |
+
+⇒ **D34 (điểm 1) ĐÃ ĐÓNG Ở CODE**: guard của 468 (`dead-letter.ts:165-171` `requireMarkerColumn`) + migration 009 (`009-pending-task-backlog.ts:111`) nay detect **đúng schema** ⇒ IT multi-schema fail-closed đúng như TDD 468 v1.3 §7.3.4 (`:1073`). **Prod = no-op** (1 schema `public`) ⇒ **không** cần bước migrate riêng cho D34.
+
+### 3. 📐 **D38** — bản đồ blast radius lớp lỗi **schema-blind** (SM grep `information_schema.(columns|tables)|pg_indexes` toàn `backend/src`)
+
+| Nhóm | File:line | Đánh giá |
+|---|---|---|
+| **Đã schema-aware** (`current_schema()`) | `vector/vector-writer.ts:72` (467) · `vector/vector-store.ts:112` (467) · `server/routes/kb-vector-schema-probe.ts:36` · `database/adapters/PostgresAdapter.ts:124` | ✔ không cần |
+| **Còn schema-blind — TRONG phạm vi 468** | `modules/memory/migrations/009-pending-task-backlog.ts:130` ⇒ `SELECT COUNT(*) … FROM pg_indexes WHERE indexname = ?` **không** lọc `schemaname` ⇒ cờ báo cáo `dedupeIndexReady` báo **READY giả** ở multi-schema | ⇒ 🚀 **R7.3 dispatch** (chỉ ảnh hưởng **cờ báo cáo**, không guard/DDL ⇒ prod no-op) |
+| **Schema-PINNED** (khác lớp lỗi) | `admin/db/kb-embeddings.ts:83` `table_schema = 'public'` ⇒ **false-NEGATIVE** (fail-closed vẫn đúng) ở schema khác, admin-only | MINOR · ngoài phạm vi 467/468 ⇒ **không** mở batch |
+| **Schema-blind — NGOÀI phạm vi** | `bootstrap/tool-ingestion.ts:146` · `bootstrap/graph-nodes-migration.ts:21` · `database/schema-registry/ensure-sa4e-303.ts:19` · `ensure-sa4e-300.ts:21` · `engine/graph/migrator.ts:131` · `engine/graph/graph-schema-columns.ts:97` · `modules/kb-graph/service/sync.ts:148` · `modules/memory/migrations/001-add-scope-columns.ts:13` · `002-add-evolution-columns.ts:14/:34` | ghi nhận để ticket riêng ⇒ **không** tự mở scope |
+
+⇒ **D38**: lớp lỗi D34 còn **1** điểm trong phạm vi 468 (`009:130`) + **1** điểm false-negative (admin) + **9** điểm ngoài scope.
+
+### 4. 🔒 **prod zero-write lần 6** (read-only `sm-verify-468-prod-uat.mjs sa4e_db`)
+
+`pending_tasks` **17 cột legacy** (có `dead_lettered_at`, **không** có `content_hash`/`next_attempt_at`/`error_class`) · `knowledge_vectors` **6 cột legacy** (`id, entry_id, vector, model, dimensions, created_at`) + **2 index btree** (`idx_kv_entry`, `knowledge_vectors_pkey`) ⇒ **không** HNSW, **không** cột `embedding` ⇒ script chạm cột `embedding` ⇒ `ERR column "embedding" does not exist` ⇒ **bằng chứng prod CHƯA migrate** ⇒ **zero-write giữ nguyên**. R7.2 là thay đổi **code**, **không** mở đường ghi nào.
+
+### 5. 📋 **D39** — alias/env của RUNBOOK T+3 verify **100 %** trên `backend/package.json`
+
+`:46-60` ⇒ `kb:vector:migrate:plan|apply` · `kb:vector:verify` · `kb:vector:drain:plan|apply` · `kb:vector:benchmark:plan|apply` · `kb:vector:benchmark:explain` · `kb:vector:rollback:*` · `:68-69` ⇒ `kb:backlog:hash:plan|apply` (đã dùng `tsx`) ⇒ **khớp 100 %** RUNBOOK T+3 (đã sửa theo D35) ⇒ **không** cần sửa alias.
+⚠️ `KB_VECTOR_LIMIT` **dùng CHUNG** migrate (`migrate-vectors.mjs:42` default **0**) + drain (`drain-vectors.mjs:69`) ⇒ **phải set SAU** `migrate:apply` (giữ nguyên D35).
+
+### 6. 🚨 **INCIDENT #5 (429) lần 7** — TA review chết lần 3
+
+Đo: `git status --short -- documents/SA4E-467 documents/SA4E-468 documents/KB-RAG-PIPELINE` = **RỖNG** + `git diff --cached` = **RỖNG** ⇒ TA **không** sửa file nào (đúng vai trò read-only) ⇒ bản đồ **100 % còn lại**.
+⇒ **Rút gọn charter** theo bài học 75: vòng A còn **A1 + A2** (**2 nhóm / 11 điểm kiểm**) + yêu cầu **`mem_ingest` NGAY sau từng nhóm** (để chết 429 vẫn giữ được phần đã làm) ⇒ dispatch lại **cùng session** `ses_d7d1121e7ffenybDF39ncjVK2L` (lần 4).
+
+### 7. Bài học
+
+87. **Fix 1 feature-detect sinh follow-up ⇒ phải grep TOÀN repo, không chỉ file được báo cáo** — R7.2 sửa 2 method của `DialectHelper` ⇒ grep toàn `backend/src` lộ **1** điểm cùng lớp trong phạm vi (`009:130`) + **1** điểm false-negative + **9** điểm ngoài scope ⇒ bản đồ blast radius phải là **bản đồ LỚP LỖI**, không phải bản đồ file.
+88. **Phân loại blast radius theo HƯỚNG lệch, không theo tên file** — schema-**blind** ⇒ false-**positive** ⇒ guard/fail-closed **vô hiệu** (nguy hiểm) vs schema-**pinned** (`'public'`) ⇒ false-**negative** ⇒ fail-closed **vẫn đúng** (an toàn) ⇒ 2 lớp này **không** cùng mức độ, không gộp làm 1.
+89. **Charter càng nhỏ + ingest sớm = giữ được phần đã làm khi provider chết** — sau 3 lần 429 liên tiếp, SM chỉ giữ **2 nhóm / 11 điểm** + `mem_ingest` ngay sau từng nhóm ⇒ kịch bản chết tiếp vẫn còn KB evidence để tiếp tục, không phải làm lại từ 0.
