@@ -2014,3 +2014,87 @@ Lần đo đầu của SM dùng **sai khoá** (hash của *text hiện tại* c�
 
 61. **Một spec có thể "đúng trong một scope" nhưng sai ở scope khác mà không ai kiểm** — con số `liveRowsWithoutHash = 244` của TDD 468 chỉ đúng **nếu** mọi dòng live của 2 type đều thuộc project của pilot ⇒ thực tế **468** dòng nằm ở project khác / NULL / default ⇒ vì mutation là project-scoped nên R7 **không thể** chạm chúng ⇒ **số liệu kỳ vọng phải luôn ghi kèm scope** (project + task-type), không ghi một con số trần.
 62. **Khoá gom nhóm phải lấy từ hàm shipped, không suy diễn lại từ mô tả** — lần đo đầu dùng hash của *text hiện tại* ⇒ **281 nhóm / max 22** (sai); hàm shipped hash **payload đã lưu** (stable-stringify) ⇒ **49 nhóm / max 2** (khớp TA 100 %) ⇒ trước khi đo một hệ thống có sẵn implementation, hãy **đọc hàm thật** — nếu không, ta đo một hệ thống khác với hệ thống đang chạy.
+
+---
+
+## 2026-12-17 10:15 — ✅ SM verify **TDD 467 v3.1** (`15552493`) · 🔴 **D30** (spec v3.1 KHÔNG đặc tả trạng thái cuối của task stale) · 🔵 **D31** (recipe A SQL≠JS khi NULL — tiềm ẩn) · 🔵 **D32** (thứ tự re-enqueue → drain là tiên điền)
+
+### 1. ✅ SM verify TDD 467 v3.1 (đọc file thật, không tin báo cáo)
+
+| Hạng mục | KQ |
+|---|---|
+| Commit | `15552493` — **1 file** (`documents/SA4E-467/TDD.md`), +261/−40 ⇒ **2.901 → 3.122 dòng** (Δ **+221** ≤ charter +400) ✔ |
+| `git diff --cached` sau commit | rỗng ✔ · working tree `documents/SA4E-467/` sạch ✔ |
+| Marker | 4 khối `SUPERSEDED (v3.0)` (V-5 `:1111` · V-6 `:1113` · §4.8.3.1 `:1122`) ⇒ **không xoá nội dung cũ** ✔ |
+| V-6′ (D19) | `:1128-1130` (a) `p05 ≥ 0,60` ∧ `median ≥ 0,90` · (b) `|r_s − r_pop| ≤ 0,20 + 1,96·√(r_pop(1−r_pop)/n)` · (c) V-10 REPORTING-ONLY ✔ |
+| D26 (ghim tập dân) | `:1136-1141` = `legacy_bytea_converted ∧ embedding NOT NULL ∧ needs_reindex=false` = **2.010** ✔ |
+| V-5 (D21) | `:1111` float32 byte-identity app-side (`Math.fround`, `divergent 0 / compared 2.010 / maxDiff 0`) ✔ |
+| D24 (scope+budget) | `:2428-2460` SC-1…SC-5 · BU-1…BU-4 · HI-1…HI-4 · `:2488` env `KB_VECTOR_DRAIN_SCOPE` ✔ |
+| D25 (1 protocol) | `:2575-2580` phase table · `:2582` recompute rule · `:2621` T+3-5 (14.591 / expectedTotal 2.591) ✔ |
+| S-3…S-6 | startup-degrade `:352/:433` · read-path invariant `:1290-1319` · expectedTotal theo pha `:1104` · V-7 artefact `KB_VECTOR_V7_ARTIFACT` `:1114/:2147` ✔ |
+| Charter | §4.6.1b 41 dòng byte-identical · §9.3 S-7 `:2031` · U-18 `:3012` byte-identical · AC-A.1…A.10 · P-1…P-9 · ngưỡng T+3-10 (5× / 0,95 / 0,80 / CI 4,0×) · escape 100k ✔ |
+| Backlog | §14.4 `:2900-2917` = 10 mục M1…M10 (M8 + M9 normative trước T+3-6) ✔ |
+| KB | `659065` (ARCHITECTURE) + `659066` (LESSON) ✔ |
+
+⇒ **Về mặt cấu trúc: PASS**. Nhưng SM đọc **code drain** để kiểm tra tính khả thi của §11.5.1 ⇒ phát hiện **D30**.
+
+### 2. 🔴 D30 — §11.5.1 (v3.1) **không đặc tả trạng thái cuối** của task bị `stale_text`
+
+**Spec v3.1 nói gì** (TDD `:2462-2470`): drain **phải** so sha256(payload.text) với sha256(text hiện tại) trước khi embed; nếu khác ⇒ **KHÔNG embed** ⇒ đếm `skipped.stale_text` ⇒ và *"the task remains claimable later (after the text is reconciled) ⇒ no information is lost"* (`:2468`).
+
+**Code shipped làm gì** (`backend/scripts/kb-vector-store/lib/drain/drain-tasks.mjs`):
+
+| Dòng | Hành vi |
+|---|---|
+| `:31-36` `claim` | `UPDATE … SET status='PROCESSING', started_at=NOW() WHERE id=$1 AND status='PENDING'` |
+| `:16-25` `selectCandidates` | `WHERE task_type='VECTOR_EMBEDDING' AND status='PENDING'` ⇒ **chỉ nhìn PENDING** |
+| `:54-101` `processOne` | embed → `persistLiveEmbedding` → `status='COMPLETED'`; **KHÔNG có nhánh skip** |
+
+⇒ **Hệ quả**: task bị skip mà không UPDATE ⇒ **kẹt `PROCESSING` vĩnh viễn** ⇒ lần drain sau **không thấy** (chỉ chọn PENDING) ⇒ **FV-7** (`status='PENDING'`) **không thấy** ⇒ nhưng **467-D-1** (*"PENDING = 0 **or** every remaining row has `dead_lettered_at`"*) ⇒ dòng PROCESSING **không thoả cả hai** ⇒ **FAIL**.
+
+Thêm nữa **467-D-2** (*"knowledge_vectors contains a row for every entry that had a VECTOR_EMBEDDING task"*) ⇒ với lựa chọn (a) "từ chối", 2 entry (`653486`, `653498`) **không có** dòng `knowledge_vectors` ⇒ **467-D-2 FAIL**.
+
+⇒ **§11.5.1 của v3.1 phá 3 tiêu chí nghiệm thu** mà **không đặc tả cách kết thúc task** ⇒ DEV có 3 cách hiểu (để lại PROCESSING / trả về PENDING / dead-letter) ⇒ **không thể viết test quyết định**.
+
+**Không gian lựa chọn của v3.1 chưa đầy đủ**: v3.1 chỉ so **(a)** từ-chối vs **(b)** embed-payload-với-nhãn-khác ⇒ **phương án (c) "embed TEXT HIỆN TẠI của entry"** chưa được cân nhắc.
+
+**Đo UAT (read-only, `sm-recipe-parity.mjs`)**:
+
+| Số đo | Giá trị |
+|---|---|
+| 244 task `VECTOR_EMBEDDING` PENDING | 242 payload **==** text hiện tại · **2 khác** |
+| task `1219354` / entry `653486` | payload **1.829** vs current **1.446** |
+| task `1219378` / entry `653498` | payload **4.000** vs current **1.183** |
+| 2 entry đó có dòng `knowledge_vectors`? | **KHÔNG** (244/244 entry của 244 task đều chưa có dòng vector) |
+
+**⇒ SM KHUYẾN NGHỊ phương án (c)**: drain load **text hiện tại** của entry (recipe A) và so hash; nếu khác ⇒ **embed text hiện tại** (KHÔNG phải payload) ⇒
+
+- vector **không bao giờ** mô tả text cũ ⇒ **hết false green** mà **không cần nhãn mới**;
+- `knowledge_vectors.content_hash` = sha256(text hiện tại) ⇒ **truy vết được** (cột này đã là hash của text đã embed — `vector-writer.ts:119` + `provenance.ts:66`);
+- task ⇒ **COMPLETED** ⇒ **FV-7 ✔ · 467-D-1 ✔ · 467-D-3 ✔** (lần 2 `claimed=0`) · **467-D-2 ✔** (mọi entry có task đều có dòng vector) ⇒ **KHÔNG cần sửa tiêu chí nghiệm thu**;
+- **KHÔNG cần class lỗi mới** ⇒ **không** đụng taxonomy của 468 ⇒ **không** xung đột hotspot `dead-letter.ts` (`H-3`) ⇒ **không** cần amend TDD 468 cho class này;
+- fallback đã có sẵn trong taxonomy 468: entry không còn ⇒ `entry_not_found` (terminal, `dead-letter.ts:44/:65`) · text rỗng ⇒ `invalid_payload` (terminal, `:46/:66`) ⇒ **không cần class mới cho 2 ca này**;
+- **hệ quả phải sửa trong spec**: phase table P-c/P-d + §12.5 step 5/13 ⇒ corpus **2,835** (KHÔNG phải 2,833) · tên trường báo cáo (`skipped.stale_text` → ví dụ `payloadStale` / `embeddedCurrentText`) · 2 dòng `653486`/`653498` là **bằng chứng guard hoạt động**.
+
+⇒ **SA 467 amend v3.2** (nhỏ) phải đặc tả: trạng thái cuối của task stale + số phase + trường báo cáo + tiêu chí nhất quán. **SA 468 amend v1.3** chỉ còn **D28** (số liệu `liveRowsWithoutHash`).
+
+### 3. 🔵 D31 — hai "recipe A" lệch byte khi NULL (tiềm ẩn, đo: **0** lệch)
+
+| Nơi | Công thức | Hành vi với NULL |
+|---|---|---|
+| SQL `lib/migrate/migrate-apply.mjs:153-155` | `left(concat_ws(' ', e.summary, e.content), 4000)` | `concat_ws` **bỏ qua NULL** |
+| JS shipped `src/modules/memory/vector/provenance.ts:58-63` | `` `${summary ?? ''} ${content ?? ''}`.slice(0, 4000) `` | **luôn giữ 1 space** |
+
+⇒ lệch byte khi `summary`/`content` IS NULL. **Đo UAT**: 2.591 entry ⇒ `summary_null = 0`, `content_null = 0`, `summary_empty = 0`, `content_empty = 0` ⇒ **mismatch 0 / 2.591**; 244 task ⇒ `sqlNeJs = 0` ⇒ **byte-identical trên corpus hiện tại** ⇒ **rủi ro tiềm ẩn, chưa materialize**.
+
+⇒ **TDD v3.2 phải chốt MỘT recipe canonical + MỘT nguồn sự thật**: khuyến nghị `requeueStale` tính `pending_tasks.content_hash` từ **CÙNG helper** trên **CÙNG text** mà nó đặt vào payload ⇒ mọi dòng drain ghi ra có `pending_tasks.content_hash == knowledge_vectors.content_hash` ⇒ hash vừa là **khoá dedupe** vừa là **bằng chứng truy vết**.
+
+### 4. 🔵 D32 — bộ phân biệt `scope=stale` **rỗng trước** khi re-enqueue ⇒ thứ tự là tiên điền
+
+Đo UAT: `VECTOR_EMBEDDING` với `content_hash <> ''` = **0 dòng** ⇒ **581 task re-enqueue CHƯA TỒN TẠI** (chúng là kết quả dự kiến của `requeueStale`, chạy khi `migrate:apply` với `KB_VECTOR_REQUEUE_STALE=1`) ⇒ theo SC-3 (discriminator = `content_hash <> ''`) một lần `drain:apply` `KB_VECTOR_DRAIN_SCOPE=stale` **trước** re-enqueue là **no-op** (đúng HI-4) ⇒ **thứ tự mang tính quyết định**: re-enqueue **PHẢI** chạy trước drain ⇒ TDD v3.2 phải nêu là **tiên điền**, không phải gợi ý.
+
+### 5. Bài học
+
+63. **Một spec có thể "đúng về ý" nhưng thiếu TRẠNG THÁI CUỐI** ⇒ khi đặc tả một nhánh "từ chối / bỏ qua", phải nói rõ dòng dữ liệu **kết thúc ở đâu** (COMPLETED / FAILED+dead_lettered_at / trả về PENDING + backoff) — nếu không, DEV sẽ tự chọn và có thể **để lại dòng mồ côi** (ở đây: kẹt `PROCESSING` ⇒ vô hình với cả lần chạy sau lẫn FV-7, nhưng vẫn phá 467-D-1).
+64. **Khi so sánh "phương án A" với "phương án B" phải kiểm tra phương án C** — ở đâc tả stale-text, SA đã cân nhắc (a) từ-chối vs (b) embed-payload-với-nhãn-khác mà bỏ sót (c) **embed text hiện tại** ⇒ phương án (c) là phương án **duy nhất không phá tiêu chí nghiệm thu** và **không cần class lỗi mới** ⇒ khi đóng một finding, hãy hỏi "còn phương án nào ít hậu quả hơn không?".
+65. **Hai cài đặt cùng ý nghĩa phải được kiểm chứng bằng SỐ ĐO, không bằng niềm tin** — SQL `concat_ws` và JS template lệch khi NULL; ta chỉ yên tâm vì đo được **0/2.591** lệch ⇒ hãy ghi con số đó vào hồ sơ để sau này biết điều gì đã được chứng minh và điều gì chỉ là "hiện chưa xảy ra".
