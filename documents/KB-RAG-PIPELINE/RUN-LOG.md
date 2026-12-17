@@ -2501,6 +2501,78 @@ Vì `capture-real-shape.mjs:52-54` đếm `searchable` trong `knowledge_vectors`
 
 ---
 
+## 2026-12-17 14:05 — ✅ **SM VERIFY DEV 467 batch 4** (7 commit) = **PASS** (form + hành vi) + 🚀 **DISPATCH TA review vòng cuối** + 🚨 TA chết *"Upstream request failed"* (lần 1) ⇒ redispatch cùng session + 📄 **D36**: truy nguồn khoảng trống **DOCX export** (root cause thật: `command: "uv"` **không** nằm trong allowlist) + 🔒 **backup UAT tươi đang chạy**
+
+### 1. SM verify — **FORM** (đo bằng `git`, không tin báo cáo)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| 7 commit | `ee71dee1` (12 file) · `39732a27` (1) · `8722e77a` (11) · `4fca281c` (12) · `9126560d` (2) · `779e3838` (1) · `614372e4` (4) ⇒ **7/7 tồn tại**, message khớp |
+| File distinct | **40** · ⛔ file cấm (`package.json`, `task-queue/**`, `provenance.ts`, `DialectHelper.ts`, `SA4E-467/TDD.md`, `KB-RAG-PIPELINE/**`) = **RỖNG** ✔ |
+| `git diff --cached` | **RỖNG** ✔ |
+| Version | **1.56.0** ✔ · `package.json` **không** trong diff HEAD ✔ |
+| Số dòng | **0 file > 200** trong toàn batch ✔ |
+| 5 file từng vượt | `model-space-guard.ts` 262→**186** · `drain-stale-text.test.ts` 264→**94** · `vector-migration.ts` 230→**196** · `ann-plan-evidence.ts` 216→**154** · `vector-store.ts` 235→**194** ✔ |
+
+### 2. SM verify — **HÀNH VI** (đọc code thật, 4 điểm quyết định)
+
+| Hạng mục | Bằng chứng | KQ |
+|---|---|---|
+| **A4 / D31** — `content_hash` **by construction** | `migrate-apply.mjs:150` `RECIPE_A_SQL = left(coalesce(summary,'') \|\| ' ' \|\| coalesce(content,''), 4000)` (đúng `buildEmbeddingText` dưới **mọi** tổ hợp NULL) + `:167-189` CTE tính `embedding_text` **một lần** ⇒ INSERT đọc **hai lần** (payload `:182` + hash `:184` `sha256(convert_to(...,'UTF8'))`) ⇒ **không thể lệch** + dedupe `NOT EXISTS` chỉ trên `status IN ('PENDING','PROCESSING')` (D12) | ✔ |
+| **B / D27 / D26** — V‑6′ drift-invariant | `verify-v6prime.mjs:30` floor **0.60** · `:33` median **0.90** · `:39` base **0.20** · `:42` z **1.96** · `:36` threshold **0.95** ⇒ **khớp tuyệt đối** tiêu chí đã chốt; `:84-85` `populationsMatch` đòi **cùng filter + cùng count** (D26); `:50-60` `V6P_CRITERION` nêu **mọi** ngưỡng + nêu rõ *"replaces the withdrawn V‑6"* + *"V‑10 is reporting-only and V‑5/V‑9/V‑1d/V‑2/V‑11 are unchanged"*; `:82` non-finite ⇒ tính vào **failure** (fail-closed) | ✔ |
+| **A2 / D30 (c) / ST‑5** — stale-text + mọi lối ra ở trạng thái cuối | `drain-lifecycle.mjs:80-85` hash lệch ⇒ `payloadStale`/`payloadStaleRows` + embed `guard.textToEmbed` (**text hiện tại**) · `:96` `text: guard.textToEmbed` ⇒ **hash của vector = hash của text ĐÃ embed** (RA‑4) · `:98` `provenance_source='onnx_reembed'` khi stale · `:105-109` catch ⇒ `terminateTask` · `:119-141` terminal ⇒ `markDeadLettered` (468) **hoặc** FAILED + `retry_count+1` **không** có `completed_at` (:127-133) · `:135-140` **kể cả khi terminal write fail** ⇒ `restorePending` ⇒ **không kẹt PROCESSING** (ST‑5) | ✔ |
+| **C/M5** — guard mọi write path (G‑2 zero-write) | `vector-store-guard.ts:28-45` `assertUpsertModelSpace` chạy **trước** lần ghi đầu ⇒ mismatch ⇒ `KbVectorModelMismatchError` (`KB_VECTOR_MODEL_MISMATCH`) ⇒ **0 write**; non-PG / không `embeddingLiteral` ⇒ không kiểm (không tạo space) | ✔ |
+
+⇒ **SM VERIFY DEV 467 batch 4 = PASS** ⇒ chuyển **TA review vòng cuối** (charter 467).
+
+### 3. 🚨 INCIDENT — TA review vòng cuối chết **"Upstream request failed"** (lần 1)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git status --short -- documents/SA4E-467 documents/SA4E-468 documents/KB-RAG-PIPELINE` | **RỖNG** ⇒ TA **không** sửa file nào (đúng vai trò read-only) |
+| `git diff --cached` | **RỖNG** |
+
+⇒ bản đồ: **100% còn lại** (chết **trước** khi làm gì) ⇒ **redispatch CÙNG session** (`ses_d7d1121e7ffenybDF39ncjVK2L`) với charter **nén** (8 nhóm kiểm tra + 6 điểm lệch spec + bằng chứng bắt buộc) ⇒ khác 429 (lỗi **upstream**, không phải quota).
+
+### 4. 📄 D36 — khoảng trống **DOCX export**: root cause **đầy đủ** (3 tầng)
+
+**Tầng 1 — catalog:** SM chạy **4** query `find_tools` — gồm **đúng query chuẩn của skill `file-writing`** (`"export docx"`, `top_k=5`) + `"export"` + `"markdown to office document converter"` + `"export markdown document to DOCX (Word) file"` ⇒ catalog trả **106 / 112 / 110 / 106** tool nhưng **`export_*` = 0** ⇒ `export_docx` **không** tồn tại (skill nói: `export_docx` là dynamic tool, phải discover qua `find_tools("export docx")` ⇒ đã thử đúng ⇒ **không có**).
+
+**Tầng 2 — child server:** `orchestration_status` ⇒ `markdown-exporter-local` **state = `invalid`**, `lastError = "command: Command is not in the allowed list"`, `toolCount = 0`; `markitdown` **state = `disconnected`**.
+
+**Tầng 3 — cấu hình spawn (row thật trong prod `sa4e_db`)**: bảng `mcp_servers` (13 cột) có **2 row**, `disabled = 0`:
+| name | transport | command | args | state |
+|---|---|---|---|---|
+| `markdown-exporter-local` | stdio | **`uv`** | `["--directory","C:/projects/python/markdown-exporter-mcp-local","run","markdown-exporter-mcp-local"]` (**đã sạch**, không còn bẫy dấu ngoặc kép) | `invalid` |
+| `markitdown` | stdio | `uvx` | `["markitdown-mcp"]` | `disconnected` |
+
+**Tầng 4 — allowlist trong code:** `backend/src/modules/orchestration/McpCommandAllowlist.ts:31` `DEFAULT_ALLOWED_COMMANDS = ['npx','uvx','node','python']`; `:79-81` cho phép mở rộng bằng env `SDLC_MCP_ALLOWED_COMMANDS`; `:112` ⇒ **đúng** message *"Command is not in the allowed list"*.
+⇒ **ROOT CAUSE**: lệnh spawn của `markdown-exporter-local` là **`uv`**, **không** nằm trong allowlist ⇒ spawn bị chặn ⇒ **0 tool** ⇒ `export_docx` không bao giờ được đăng ký.
+
+**3 phương án (SM đánh giá):**
+| # | Phương án | Đánh giá |
+|---|---|---|
+| **(a)** | đặt env `SDLC_MCP_ALLOWED_COMMANDS` kèm `uv` khi khởi động backend | khả thi nhưng **cần restart backend** ⇒ user đã **hoãn restart** ⇒ không khả thi lúc này; và mở rộng allowlist qua env là thay đổi **bề mặt bảo mật** ở cấp tiến trình |
+| **(b)** ✅ **khuyến nghị** | sửa **row cấu hình**: `command: "uvx"` (đã allowlisted) ⇒ `uvx --directory <dir> run markdown-exporter-mcp-local` | **config-only, KHÔNG code, KHÔNG restart backend** (chỉ restart **child server** — endpoint admin `POST /api/admin/mcp/servers/:id/restart` đã có sẵn) ⇒ **nhưng** ghi vào **DB prod `sa4e_db`** ⇒ cần **backup + quyết định của user** |
+| **(c)** | thêm `uv` vào `DEFAULT_ALLOWED_COMMANDS` | ⛔ **không khuyến nghị** — allowlist là **control an toàn** (chống arbitrary-command runner); mở rộng default là thay đổi posture ⇒ cần user duyệt riêng |
+
+**Quyết định SM (D36):**
+1. ⛔ **KHÔNG** workaround bằng script tự dựng DOCX — DEV 467 đã đúng khi dừng lại và báo cáo thay vì tự dựng artefact nhị phân (đúng "No Workaround Rule").
+2. ✅ **KHÔNG chặn AC của 467/468**: **không có rule nào trong `.opencode/rules` bắt buộc DOCX** — `grep "DOCX|docx"` toàn `.opencode/rules` = **1 hit duy nhất** ở `tool-usage-dynamic.md:193` và đó là **ví dụ trong bảng**, không phải ràng buộc ⇒ `.md` là source of truth; repo có precedent (30+ file `.docx` ở SA4E-84/82/77/121/193/…) nhưng đó là **convention**, không phải gate.
+3. ⏸️ Phương án **(b)** là **config-only nhưng ghi DB prod** ⇒ SM **không tự ghi** ⇒ đưa ra **câu hỏi user**; nếu duyệt ⇒ giao **DEV/DevOps** ở **ticket riêng** (ngoài 467/468), kèm backup trước.
+
+### 5. 🔒 Backup UAT tươi (tiền đề cho T+3)
+
+`npm run db:uat:backup` đang chạy nền (chạy trước **mọi** thao tác ghi theo guardrail D9/G‑6) ⇒ khi xong: kiểm `size > 0` + `pg_restore --list` có TOC ⇒ mới được đặt `KB_VECTOR_BACKUP_VERIFIED=1`.
+
+### 6. Bài học
+
+82. **Khoảng trống tool có 4 tầng: catalog → child server → row cấu hình → allowlist code** — kết luận "không có tool" chỉ sau `find_tools` là **kết luận thiếu**; SM phải đi tiếp `orchestration_status` → đọc **row cấu hình thật** trong DB → đọc **allowlist trong code** ⇒ mới tìm ra root cause là **1 chuỗi `command`** trong bảng config.
+83. **"Không có quy tắc bắt buộc" phải chứng minh bằng grep, không bằng trí nhớ** — grep `DOCX|docx` trong `.opencode/rules` ⇒ 1 hit (ví dụ) ⇒ kết luận "không chặn AC" có căn cứ, không phải suy đoán.
+84. **Agent chết vì lỗi upstream ≠ 429** ⇒ bản đồ vẫn phải đo (`git status` + staged) để biết đã làm gì; ở đây = **0** ⇒ redispatch cùng session với charter nén.
+
+---
+
 ## 2026-12-17 13:05 — 📋 **RUNBOOK T+3** (chuẩn bị read-only, đọc từ TDD v3.2 §12.5 + `cli-contract.ts`) ⇒ lệnh **chính xác** để chạy ngay khi DEV 467 batch 4 xong
 
 > Nguồn: `documents/SA4E-467/TDD.md:2740-2761` (bảng T+3‑1…T+3‑10) · `:2777` (stop conditions) · `:2813-2814` (OR‑3/OR‑4) · `backend/src/modules/memory/vector/cli-contract.ts:19-22/:103/:118-141/:153-157` (hợp đồng guard) · `backend/scripts/kb-vector-store/lib/kb-vector-db.mjs:59-83` (resolveConnection) · `backend/package.json:46-60` (alias) + `:30-42` (`db:*`).
