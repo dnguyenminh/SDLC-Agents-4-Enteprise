@@ -24,7 +24,7 @@
 | # | Mức | Vấn đề | Owner | Trạng thái |
 |---|---|---|---|---|
 | **F-M1** | MINOR | TDD dùng `node scripts/...` ⇒ `ERR_MODULE_NOT_FOUND` ⇒ phải là **`tsx`** | SA | ✅ **ĐÃ ĐÓNG** trong TDD 468 v1.2 |
-| **F-M2** | MINOR | §10.2 / §8.2 step 4-5 / §8.4 mô tả drain runner là **claim+process**, còn code shipped **chỉ quản lý queue** ⇒ **deviation chưa document** | **SA** | 🟡 **MỞ** — ghi rõ mục §19 "NOT IMPLEMENTED" trong TDD amend kế tiếp |
+| **F-M2** | MINOR | §10.2 / §8.2 step 4-5 / §8.4 mô tả drain runner là **claim+process**, còn code shipped **chỉ quản lý queue** ⇒ **deviation chưa document** | **SA** | 🟢 **ĐÓNG 2026-12-18** — SA amend TDD 468 **v1.4** (commit `5e5024a4`): dòng §19 của **AC-B.7** đã ghi rõ runner *"claim+process"* là **NOT IMPLEMENTED** (và không planned) kèm bằng chứng `backend/src/modules/memory/task-queue/backlog-drain.ts:113-145` (chỉ `retryAllFailedDetailed` = re-queue + dead-letter; **không** `claimBatch`, **không** dispatch LLM) + `backlog-drain.ts:20-23` (header: *"This runner manages the QUEUE"*) + `backend/scripts/kb-backlog/drain-backlog.mjs:101,103` (chỉ gọi plan/run; `KB_BACKLOG_CONCURRENCY` chỉ **echo** trong report ⇒ REPORTED, not used). ⇒ deviation đã document ⇒ **không** còn mở |
 
 ---
 
