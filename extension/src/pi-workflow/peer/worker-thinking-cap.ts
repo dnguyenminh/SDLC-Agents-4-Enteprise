@@ -18,7 +18,7 @@
  *   2. the cut turn is followed by EXACTLY ONE forced turn with
  *      `WORKER_SYNTHESIS_DIRECT_PROMPT` (no speculation, no reconstruction).
  */
-import { readVerifiedFindings } from './verified-findings-store.js';
+import { readVerifiedFindings, matchesWorkerTab } from './verified-findings-store.js';
 import type { VerifiedFindingRecord } from './models/structured-finding.js';
 import { synthesisEvidenceBlock } from './worker-work-loop-merge.js';
 import type { WorkerLoopSessionContext, WorkerTurnResult } from './worker-work-loop-types.js';
@@ -136,7 +136,9 @@ export function acceptedFindings(
   try {
     const all = readVerifiedFindings(parentTabId, workspaceRoot);
     if (!workerTabId) return all;
-    return all.filter((f) => f.workerTabId === workerTabId);
+    // dot 8.7.2 Muc 1: the Doer AND its confirmer both see the finding (EE2
+    // isolation between OTHER workers is unchanged).
+    return all.filter((f) => matchesWorkerTab(f, workerTabId));
   } catch { return []; }
 }
 

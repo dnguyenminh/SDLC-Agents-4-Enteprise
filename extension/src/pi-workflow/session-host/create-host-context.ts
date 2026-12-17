@@ -127,9 +127,10 @@ export async function resolvePromptParts(
   // the FULL 42 KB prompt ⇒ `400 exceed_context_size_error` on turn 0).
   const leafWorkerPrompt = opts.isPeerWorker === true
     && (opts.readOnly === true || (detectedNCtx ?? LEAF_WORKER_MAX_NCTX) <= LEAF_WORKER_MAX_NCTX);
-  // dot 8.7.1 Muc 2: the compact prompt is CONTINUOUS up to usable <= 28_500 —
-  // the 17,664 coordinator (tierSmall = false) no longer gets the full SM persona.
-  const slimCoordinator = shouldUseSlimCoordinatorPrompt(opts, model) || isCompactCoordinatorHost(opts);
+  // dot 8.7.1/8.7.2: the compact prompt is CONTINUOUS up to usable <= 28_500; pass
+  // the EFFECTIVE window so a catalog-declared window still triggers it.
+  const slimCoordinator = shouldUseSlimCoordinatorPrompt(opts, model)
+    || isCompactCoordinatorHost({ ...opts, nCtxDetected: detectedNCtx });
   const tierPersona = (leafWorkerPrompt || slimCoordinator) ? undefined : await resolvePersonaForTier(opts, detectedNCtx);
   const workspacePrompt = leafWorkerPrompt
     ? buildLeafWorkerSystemPrompt(opts.workspaceRoot, opts.role)

@@ -93,27 +93,23 @@ function buildLoaderOverrides(p: HostResourceLoaderParams) {
   };
 }
 
-/**
- * The custom PREAMBLE of this host (the Pi SDK drops the `tools` / `rules` /
- * `docs` sections when a custom preamble is set).
- *
- * SA4E-445 Z1: a small-tier peer worker gets `LEAF_WORKER_PREAMBLE`.
- * SA4E-445 Vòng 6 (Trụ cột 3): the small-tier COORDINATOR gets
- * `COORDINATOR_16K_PREAMBLE` (the 16K coordinator paid 4.083 chars for the
- * SDK default sections it never reads).
- */
+/** The custom PREAMBLE of this host (the SDK drops `tools`/`rules`/`docs` when set). */
+/** dot 8.7.2 Muc 3 — the compact-coordinator decision with the EFFECTIVE window (probe OR budget `nCtx`). */
+function isCompactCoordinator(p: HostResourceLoaderParams): boolean {
+  return isCompactCoordinatorHost({ ...p.opts, nCtxDetected: p.opts.nCtxDetected ?? p.budget.nCtx });
+}
+
 function hostPreamble(p: HostResourceLoaderParams): string | undefined {
   if (p.opts.isPeerWorker === true && p.tierSmall) return LEAF_WORKER_PREAMBLE;
   if (isSmallTierCoordinator(p.opts, p.tierSmall)) return COORDINATOR_16K_PREAMBLE;
-  if (isCompactCoordinatorHost(p.opts)) return COORDINATOR_16K_PREAMBLE; // dot 8.7.1: the 17,664 coordinator drops the SDK default preamble
+  if (isCompactCoordinator(p)) return COORDINATOR_16K_PREAMBLE; // dot 8.7.1: the 17,664 coordinator drops the SDK default preamble
   return undefined;
 }
 
 /** Builds DefaultResourceLoader with clean extension isolation on small/pinned sessions. */
 export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoaderParams): unknown {
   if (p.opts.resourceLoader) return p.opts.resourceLoader;
-  // dot 8.7.1: the compact coordinator suppresses heavy extensions + templates/themes.
-  const compactCoordinator = isCompactCoordinatorHost(p.opts);
+  const compactCoordinator = isCompactCoordinator(p); // dot 8.7.1: suppress heavy extensions + templates/themes
   const suppressHeavy = shouldSuppressHeavyExtensions(p.tierSmall, p.engineCtx.pin) || compactCoordinator;
   const preamble = hostPreamble(p);
   return new piCoding.DefaultResourceLoader({

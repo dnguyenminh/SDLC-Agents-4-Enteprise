@@ -61,15 +61,23 @@ export function synthesisTruncatedError(text: string): string | undefined {
   return `GAP — synthesis truncated after reading ${countFilesReadLine(t)} files`;
 }
 
-/** SA4E-445 Q3 AC#4: the ledger error naming the unread cited files (or the 0-read GAP). */
+/**
+ * SA4E-445 Q3 AC#4: the ledger error naming the unread cited files (or the 0-read
+ * GAP). dot 8.7.2 Muc 2 — a CLEAN scope (`FINDINGS: 0`) that read ≥1 file is NOT a
+ * GAP just because the explanation mentions another file; the 0-read GAP + the
+ * declared-defect GAP stay strict (SA4E-450), only a 0-defect clean scope is spared.
+ */
 function ledgerError(
   unread: string[],
   declared: number | null,
   ledgerEntries: Array<{ file: string; found: boolean }> | null,
 ): string | undefined {
-  if (unread.length > 0) return `GAP — cited files not in ledger: ${[...new Set(unread)].join(', ')}`;
   if (declared === 0 && ledgerEntries && !ledgerEntries.some((e) => e.found)) {
     return 'GAP — no files read this session';
+  }
+  if (unread.length > 0) {
+    if (declared === 0 && ledgerEntries && ledgerEntries.some((e) => e.found)) return undefined;
+    return `GAP — cited files not in ledger: ${[...new Set(unread)].join(', ')}`;
   }
   return undefined;
 }

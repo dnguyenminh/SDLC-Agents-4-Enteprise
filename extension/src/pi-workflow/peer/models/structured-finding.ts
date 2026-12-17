@@ -48,6 +48,12 @@ export const VerifiedFindingRecordSchema = StructuredFindingInputSchema.extend({
   scope: z.string(),
   round: z.number().int().min(1),
   verifiedAt: z.string(),
+  /**
+   * SA4E-454 dot 8.7.2 Muc 1 — the tabs that CONFIRMED this finding on top of
+   * the original `workerTabId` (a Round-2 Verifier confirming a Round-1 Doer).
+   * Optional ⇒ 100% backwards-compatible with the existing store files.
+   */
+  confirmedByTabIds: z.array(z.string()).optional(),
 });
 
 export type StructuredFindingInput = z.input<typeof StructuredFindingInputSchema>;

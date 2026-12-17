@@ -103,6 +103,8 @@ export function verifyFindingAgainstSource(
   const rejected = sourceRejection(opts, input);
   if (rejected) return { ok: false, reason: rejected };
   const record = buildVerifiedRecord(opts, input);
-  appendVerifiedFinding(opts.parentTabId, opts.workspaceRoot, record);
-  return { ok: true, record, totalAccepted: readVerifiedFindings(opts.parentTabId, opts.workspaceRoot).length };
+  // dot 8.7.2 Muc 1: a Verifier confirming a Doer's finding receives the CANONICAL
+  // stored record (the merged `F-01`), never a phantom `F-02`.
+  const stored = appendVerifiedFinding(opts.parentTabId, opts.workspaceRoot, record) ?? record;
+  return { ok: true, record: stored, totalAccepted: readVerifiedFindings(opts.parentTabId, opts.workspaceRoot).length };
 }
