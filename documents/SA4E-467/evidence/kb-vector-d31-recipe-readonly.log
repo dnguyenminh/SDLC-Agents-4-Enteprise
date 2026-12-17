@@ -1,0 +1,69 @@
+# SA4E-467 D31 — the read-only proof of the canonical recipe A
+# The invariant: pending_tasks.content_hash == sha256(payload.text) for EVERY
+# NULL / empty combination of the source columns.
+# SAFETY: BEGIN READ ONLY + SHOW transaction_read_only = on BEFORE the first
+# SELECT; every statement is a SELECT; the transaction ends with ROLLBACK.
+# The probe NEVER writes: it evaluates the recipe expression over a VALUES list.
+
+transaction_read_only = "on"
+[
+  {
+    "label": "both empty",
+    "embedding_text": " ",
+    "payload_text": " ",
+    "content_hash": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068",
+    "sha_of_payload_text": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068",
+    "invariant_holds": true
+  },
+  {
+    "label": "both NULL",
+    "embedding_text": " ",
+    "payload_text": " ",
+    "content_hash": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068",
+    "sha_of_payload_text": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068",
+    "invariant_holds": true
+  },
+  {
+    "label": "both present",
+    "embedding_text": "sum body",
+    "payload_text": "sum body",
+    "content_hash": "6f76727c0a240738f99734da9331f74c5fe6bffc9d6693249ac44a449383906d",
+    "sha_of_payload_text": "6f76727c0a240738f99734da9331f74c5fe6bffc9d6693249ac44a449383906d",
+    "invariant_holds": true
+  },
+  {
+    "label": "content empty",
+    "embedding_text": "sum ",
+    "payload_text": "sum ",
+    "content_hash": "60941ca4538bf8b61677f981c303f04327c8443a207fc1d89fb53e93e848f205",
+    "sha_of_payload_text": "60941ca4538bf8b61677f981c303f04327c8443a207fc1d89fb53e93e848f205",
+    "invariant_holds": true
+  },
+  {
+    "label": "content NULL",
+    "embedding_text": "sum ",
+    "payload_text": "sum ",
+    "content_hash": "60941ca4538bf8b61677f981c303f04327c8443a207fc1d89fb53e93e848f205",
+    "sha_of_payload_text": "60941ca4538bf8b61677f981c303f04327c8443a207fc1d89fb53e93e848f205",
+    "invariant_holds": true
+  },
+  {
+    "label": "summary empty",
+    "embedding_text": " body",
+    "payload_text": " body",
+    "content_hash": "79f0f1c9f5d2cb0762407dc77b92626bb970c14288c7e789552c7e840bf94b0f",
+    "sha_of_payload_text": "79f0f1c9f5d2cb0762407dc77b92626bb970c14288c7e789552c7e840bf94b0f",
+    "invariant_holds": true
+  },
+  {
+    "label": "summary NULL",
+    "embedding_text": " body",
+    "payload_text": " body",
+    "content_hash": "79f0f1c9f5d2cb0762407dc77b92626bb970c14288c7e789552c7e840bf94b0f",
+    "sha_of_payload_text": "79f0f1c9f5d2cb0762407dc77b92626bb970c14288c7e789552c7e840bf94b0f",
+    "invariant_holds": true
+  }
+]
+D31_INVARIANT_ALL_CASES = true
+=== ROLLBACK ===
+
