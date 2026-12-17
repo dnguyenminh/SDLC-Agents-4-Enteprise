@@ -101,6 +101,20 @@ export function proportionalRecallChars(usable: number): number {
 }
 
 /**
+ * SA4E-454 dot 8.6 Muc 2 — the static-files budget (AGENTS.md + skeleton) of a
+ * non-worker host: the WHOLE static prefix (basePrompt + toolSchemas + files)
+ * stays <= 42% of usable so >= 58% remains for the live history + recall.
+ * LIVE EVIDENCE (dogfood `15eb370a`, 32K coordinator): the static prefix
+ * measured 16.513 tokens (59% of usable) and the coordinator's compaction only
+ * moved 24.5K → 23.4K — the SDK could never fold the static bulk.
+ */
+export function proportionalStaticFilesBudget(
+  usable: number, basePromptTokens: number, toolSchemaTokens: number,
+): number {
+  return Math.max(0, Math.floor(usable * 0.42) - Math.max(0, basePromptTokens) - Math.max(0, toolSchemaTokens));
+}
+
+/**
  * SA4E-454 dot 8.5 Muc 1 — the Pi SDK CompactionSettings, PROPORTIONAL.
  *
  * LIVE EVIDENCE (dogfood `dfbfb54d`, 12/12 qwen-text 32K): the SDK default
@@ -110,21 +124,29 @@ export function proportionalRecallChars(usable: number): number {
  *
  * `reserveTokens = nCtx − ⌊usable × 0.80⌋` ⇒ the SDK `shouldCompact` fires
  * EXACTLY at the 80% high-water of usable (~22.5K on 32K, ~92K on 128K).
- * `keepRecentTokens = clamp(1500, ⌊usable × 0.15⌋, 12000)` ⇒ 32K keeps ~4.2K
- * recent and folds ~18K+ old tokens (context really drops ~23K → ~5-6K);
- * 128K keeps ~12K (~95K → ~15K).
+ * SA4E-454 dot 8.6 Muc 2 — `estimatedStaticTokens` (the measured static
+ * prefix) splits the budget: `dynamicBudget = max(4K, usable − static)` and
+ * `keepRecentTokens = clamp(800, ⌊dynamic × 0.15⌋, 10_000)` — the coordinator
+ * keeps ~2.5K recent (not 4.2K) so a stale 11.2K `worker_findings_recall`
+ * result folds INTO the summary instead of surviving every compaction.
+ * Without a static estimate the legacy usable-based behaviour holds (BC).
  */
 export function proportionalCompactionSettings(
-  nCtx: number, usable: number,
-): { reserveTokens: number; keepRecentTokens: number } {
+  nCtx: number, usable: number, estimatedStaticTokens?: number,
+): { reserveTokens: number; keepRecentTokens: number; dynamicBudget: number } {
   const reserveTokens = Math.max(2_048, Math.floor(nCtx) - Math.floor(usable * 0.80));
-  return { reserveTokens, keepRecentTokens: clamp(1_500, Math.floor(usable * 0.15), 12_000) };
+  const staticTokens = Number.isFinite(estimatedStaticTokens) ? Math.max(0, estimatedStaticTokens!) : 0;
+  const dynamicBudget = staticTokens > 0 ? Math.max(4_000, usable - staticTokens) : usable;
+  return { reserveTokens, dynamicBudget, keepRecentTokens: clamp(800, Math.floor(dynamicBudget * 0.15), 10_000) };
 }
 
 /**
- * SA4E-454 dot 8.5 Muc 1 — the output budget of ONE compaction summary call:
- * 8% of usable, [1K, 4K] tokens (16K → ~1K, 32K → ~2.2K, 128K+ → 4K).
+ * SA4E-454 dot 8.5 Muc 1 / dot 8.6 Muc 2 — the output budget of ONE compaction
+ * summary call: 8% of the DYNAMIC budget (`dynamicBudget ?? usable`), bounded
+ * [800, 3.5K] tokens — the summary never balloons to 6.1K chars on a small or
+ * mid window again.
  */
-export function proportionalCompactionMaxOutputTokens(usable: number): number {
-  return clamp(1_000, Math.floor(usable * 0.08), 4_000);
+export function proportionalCompactionMaxOutputTokens(usable: number, dynamicBudget?: number): number {
+  const base = (typeof dynamicBudget === 'number' && dynamicBudget > 0) ? dynamicBudget : usable;
+  return clamp(800, Math.floor(base * 0.08), 3_500);
 }

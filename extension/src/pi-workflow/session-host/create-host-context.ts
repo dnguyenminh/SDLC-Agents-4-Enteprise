@@ -22,7 +22,7 @@ import { resolveSessionGovernance } from './governance.js';
 import { resolvePersonaForTier } from './persona-tier.js';
 import { allEngineContextFiles, initEngineContext } from './engine-context.js';
 import { buildSessionLoadout } from './loadout.js';
-import { configureProportionalCompactionInMemory, disableCompactionInMemory } from './session-eviction-hook.js';
+import { configureProportionalCompactionInMemory, disableCompactionInMemory, type CompactionStaticTokensHolder } from './session-eviction-hook.js';
 import { createModelRuntime } from './model-resolution.js';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
@@ -48,6 +48,8 @@ export interface HostGovernance {
   tier: SessionTier;
   settingsManager: unknown;
   sessionManager: unknown;
+  /** dot 8.6 Muc 2: the measured static prefix (filled later by the gate). */
+  compactionStaticTokens: CompactionStaticTokensHolder;
 }
 
 /** The runtime half of the context (the engine files + the skeleton). */
@@ -152,12 +154,15 @@ export async function resolveHostGovernance(
   // SA4E-454 dot 8.5 Muc 1: a HIGH window (>16K) instead gets PROPORTIONAL
   // compaction (80% high-water, ~15% recent kept) — the SDK defaults never
   // shrank the context (dogfood `dfbfb54d`: 9/11 workers aborted 35–58%).
+  // dot 8.6 Muc 2: the compaction settings also subtract the MEASURED static
+  // prefix — the holder is filled by the budget gate AFTER this point (lazy).
+  const compactionStaticTokens: CompactionStaticTokensHolder = {};
   const settingsManager = rawSettingsManager && typeof rawSettingsManager === 'object'
     ? (tier === 'small'
       ? disableCompactionInMemory(rawSettingsManager as object)
-      : configureProportionalCompactionInMemory(rawSettingsManager as object, budget))
+      : configureProportionalCompactionInMemory(rawSettingsManager as object, budget, () => compactionStaticTokens.value))
     : rawSettingsManager;
-  return { workspacePrompt, tierPersona, budget, shouldCompress, tier, settingsManager, sessionManager };
+  return { workspacePrompt, tierPersona, budget, shouldCompress, tier, settingsManager, sessionManager, compactionStaticTokens };
 }
 
 /** The engine context + the skeleton runtime of ONE host. */

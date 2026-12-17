@@ -11,6 +11,9 @@
 import { usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { COMPACT_RESUME_PROMPT, compactResumeEligible } from './worker-work-loop-policy.js';
 import { reportContext } from './worker-work-loop-state.js';
+import { loadLedger } from './evidence-ledger.js';
+import { clearCoveredReads } from '../session-host/repetitive-guard-covered-tracker.js';
+import { markCompactedReads } from '../session-host/evicted-reads-tracker.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import type { PeerSessionTurnExecutor } from './types-session.js';
 import type { WorkerLoopSessionContext, WorkerLoopState } from './worker-work-loop-types.js';
@@ -45,6 +48,20 @@ function emitCompactionBlock(
 }
 
 /**
+ * SA4E-454 dot 8.6 Muc 1 — a successful compact between two turns opens a NEW
+ * context epoch for the CIRCUIT BREAKER too: the covered-read counter resets
+ * and every ledger file-read range earns ONE recovery read (the re-read of a
+ * lost range is legitimate, live `01a280f4`).
+ */
+function markCompactedEpoch(sessionId?: string, workspaceRoot?: string): void {
+  if (!sessionId) return;
+  clearCoveredReads(sessionId);
+  if (!workspaceRoot) return;
+  try { markCompactedReads(sessionId, loadLedger(sessionId, workspaceRoot)?.entries ?? []); }
+  catch { /* the epoch reset must never break the resume */ }
+}
+
+/**
  * TRUE (and mutate `state` for the next turn) when the loop may continue after
  * a REAL compact: eligibility checked, `session.compact()` succeeded and the
  * context dropped below 65% of usable. Any failure → `false` (the loop falls
@@ -65,6 +82,7 @@ export async function compactAndResume(
   state.usedTokens = after;
   state.result.usedTokens = after;
   state.continuePrompt = COMPACT_RESUME_PROMPT;
+  markCompactedEpoch(sessionCtx!.sessionId, sessionCtx!.workspaceRoot);
   reportContext(state, sessionCtx);
   emitCompactionBlock(state, res ?? {}, onToolEvent);
   return true;

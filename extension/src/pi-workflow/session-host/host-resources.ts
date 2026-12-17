@@ -1,8 +1,4 @@
-/**
- * Session-host resource & tool assembly helpers (SA4E-411 DEFECT-LIVE-01/02):
- * skips legacy skeleton on a pinned RepoMap, suppresses heavy Pi extensions
- * on small tier / pinned engine, omits the legacy `read_method` tool.
- */
+/** Session-host resource & tool assembly helpers (DEFECT-LIVE-01/02 + 8.6 Muc 2). */
 import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import { scopedSteering } from '../../pi-agent/scoped-steering.js';
 import { getPiExtensionEntries } from '../pi-extension-runtime.js';
@@ -10,11 +6,8 @@ import { buildSkeletonSections, emptySkeletonSections, type SkeletonRuntime } fr
 import type { SkeletonSections } from '../skeleton/skeleton-types.js';
 import { applyCompressedAgentsFiles, applyScopedSkills, failOpenOverride } from './overrides.js';
 import { capBaseAgentsFiles, computeMaxBaseAgentsTokens } from './agents-files-cap.js';
-import {
-  capCoordinatorProjectContext,
-  coordinatorContextPathChars,
-  coordinatorProjectContextTokenBudget,
-} from './small-tier-coordinator-context.js';
+import { applyStaticFilesCeiling } from './static-files-ceiling.js';
+import { capCoordinatorProjectContext, coordinatorContextPathChars, coordinatorProjectContextTokenBudget } from './small-tier-coordinator-context.js';
 import { applyEngineContextFilesOverride, type EngineSessionContext, type EngineVirtualContextFile } from './engine-context.js';
 import { preflightProjectContext, sliceToSecurityLines } from './worker-context-preflight.js';
 import { LEAF_WORKER_PREAMBLE } from '../peer/leaf-worker-prompt.js';
@@ -45,9 +38,8 @@ export async function resolveHostSkeletonSections(
   engineCtx: EngineSessionContext,
   nCtx?: number
 ): Promise<SkeletonSections> {
-  // SA4E-445: a non-positive budget means "no skeleton" — return empty WITHOUT
-  // consulting the provider (which has a functional-map floor and would still
-  // emit ~2.7K tokens, overflowing the real 8960 window). Workers on <=16K use this.
+  // non-positive budget: "no skeleton" WITHOUT consulting the provider
+  // (workers on <=16K use this path).
   if (staticBudget <= 0) {
     return emptySkeletonSections();
   }
@@ -138,18 +130,31 @@ export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoade
   });
 }
 
-/** Composes project agentsFiles (with small-tier/drop-steering cap) + skeleton + untruncated engine files. */
+/** The skeleton injection under the dot 8.6 Muc 2 static-files ceiling (identity passthrough keeps the DEFECT-LIVE-08 `out === base` chain). */
+function injectSkeletonUnderCeiling<T extends { path: string; content: string }>(
+  capped: { agentsFiles: T[] }, p: HostResourceLoaderParams,
+): { agentsFiles: T[] } {
+  const [files, sections] = applyStaticFilesCeiling(capped.agentsFiles, {
+    isPeerWorker: p.opts.isPeerWorker, nCtx: p.budget.nCtx, usable: usableTokensOf(p.budget),
+    workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens, sections: p.sections,
+  });
+  const unchanged = files === capped.agentsFiles && sections === p.sections;
+  return p.skeletonRuntime.injector.agentsFileOverride(sections, p.finalCompress)(
+    unchanged ? capped : { agentsFiles: files },
+  );
+}
+
+/** Composes project agentsFiles (small-tier/drop-steering cap) + skeleton + engine files. */
 export function composeAgentsFiles<T extends { path: string; content: string }>(
   base: { agentsFiles: T[] },
   p: HostResourceLoaderParams,
 ): { agentsFiles: T[] } {
-  // SA4E-445: workers get the security-lines slice on the REAL prompt path (not only the gate measurement).
+  // SA4E-445: workers get the security-lines slice on the REAL prompt path.
   const sliced = p.opts.isPeerWorker ? { agentsFiles: sliceToSecurityLines(base.agentsFiles) } : base;
-  const compressed = applyCompressedAgentsFiles(sliced, p.finalCompress);
-  const capped = applyBaseAgentsCap(compressed, p);
+  const capped = applyBaseAgentsCap(applyCompressedAgentsFiles(sliced, p.finalCompress), p);
   // SA4E-445 Vòng 6 (Trụ cột 3): the 16K coordinator ALSO caps its project_context.
   const coordinatorCapped = applyCoordinatorProjectContextCap(capped, p);
-  const withSkeleton = p.skeletonRuntime.injector.agentsFileOverride(p.sections, p.finalCompress)(coordinatorCapped);
+  const withSkeleton = injectSkeletonUnderCeiling(coordinatorCapped, p);
   const final = applyEngineContextFilesOverride(p.engineFiles, p.finalCompress)(withSkeleton);
   const paths = new Set(base.agentsFiles.map((f) => f.path));
   const ctx = { nCtx: p.budget.nCtx, workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens ?? 0, staticBudget: p.budget.staticBudget };
@@ -157,15 +162,7 @@ export function composeAgentsFiles<T extends { path: string; content: string }>(
   return guarded === final.agentsFiles ? final : { agentsFiles: guarded };
 }
 
-/**
- * SA4E-445 Vòng 6 (Trụ cột 3): the 16K coordinator's TOTAL static sections must
- * stay <= 3.000 chars — the `project_context` (the workspace `AGENTS.md`) is the
- * remaining bulk after the slim preamble + the slim prompt (7.585 chars live).
- *
- * The cap runs AFTER the base cap and BEFORE the skeleton injection, so the
- * `engine://…` virtual files are never touched. A peer worker / a phase-scoped
- * host / a bigger window keeps the base path BYTE-FOR-BYTE.
- */
+/** SA4E-445 Vòng 6: the 16K coordinator's static sections stay <= 3.000 chars; a peer worker / a bigger window keeps the base path BYTE-FOR-BYTE. */
 function applyCoordinatorProjectContextCap<T extends { path: string; content: string }>(
   input: { agentsFiles: T[] },
   p: HostResourceLoaderParams,

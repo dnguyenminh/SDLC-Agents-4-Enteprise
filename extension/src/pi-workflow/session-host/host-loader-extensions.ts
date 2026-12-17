@@ -27,9 +27,19 @@ function buildEconomizerExtensions(p: HostResourceLoaderParams): unknown[] {
   ];
 }
 
-function estimatedStaticTokensOf(p: HostResourceLoaderParams, preamble?: string): number | undefined {
-  if (p.opts.isPeerWorker !== true) return undefined;
-  return estimateStringTokens(`${preamble ?? ''}\n${p.workspacePrompt}`) + (p.toolSchemaTokens ?? 0);
+/**
+ * The static-prefix estimate of ANY host (dot 8.6 Muc 2): the prompt (preamble
+ * + workspace) + the tool schemas + the skeleton entries. The workers used it
+ * first (vá 4); the coordinator now needs it too — its compaction settings
+ * must subtract the static bulk to keep recent tokens small. AGENTS.md is not
+ * measurable here; the budget gate's measured count overrides it later.
+ */
+function estimatedStaticTokensOf(p: HostResourceLoaderParams, preamble?: string): number {
+  const skeleton = (() => {
+    try { return p.skeletonRuntime.injector.gateEntries(p.sections).reduce((s, f) => s + estimateStringTokens(f.content), 0); }
+    catch { return 0; }
+  })();
+  return estimateStringTokens(`${preamble ?? ''}\n${p.workspacePrompt}`) + (p.toolSchemaTokens ?? 0) + skeleton;
 }
 
 function payloadExtensions(p: HostResourceLoaderParams): unknown[] {
@@ -68,9 +78,12 @@ function lockGateExtensions(p: HostResourceLoaderParams): unknown[] {
 }
 
 /** The DEEP compaction factory (dot 8.5 Muc 2) — every window ABOVE the 16K tier. */
-function deepCompactionFactories(p: HostResourceLoaderParams): unknown[] {
+function deepCompactionFactories(p: HostResourceLoaderParams, preamble?: string): unknown[] {
   if (p.budget.nCtx <= 16384) return [];
-  return [deepCompactionExtension({ nCtx: p.budget.nCtx, llm: p.deepCompactionLlm as never })];
+  return [deepCompactionExtension({
+    nCtx: p.budget.nCtx, llm: p.deepCompactionLlm as never,
+    estimatedStaticTokens: estimatedStaticTokensOf(p, preamble),
+  })];
 }
 
 export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble?: string): unknown[] {
@@ -85,7 +98,7 @@ export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble
     ...(p.peerExtensionFactories as never[]),
     createSessionEvictionExtension(evictionOpts),
     toolFeedbackExtension(p, memSafeThresholdTokens(evictionOpts)),
-    ...deepCompactionFactories(p),
+    ...deepCompactionFactories(p, leafPreamble),
     ...lockGateExtensions(p),
     ...buildEconomizerExtensions(p), ...payloadExtensions(p),
   ];

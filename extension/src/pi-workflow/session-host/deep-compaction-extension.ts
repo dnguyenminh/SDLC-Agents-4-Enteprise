@@ -1,16 +1,12 @@
 /**
  * SA4E-454 dot 8.5 Muc 2 — the REAL DEEP COMPACTION of the Pi SDK.
  *
- * THE DEFECT (live `dfbfb54d`, 12/12 qwen-text 32K): the SDK default
- * CompactionSettings triggered at ~50% and KEPT 20K recent tokens, so the
- * "compaction" never shrank anything; workers died at 35–58% context with a
- * placeholder digest (`- (what the user ultimately wants)`). The REAL
- * compaction path (Pi SDK `AgentSession.compact()` → `compaction.js`) was
- * never driven by the harness.
+ * THE DEFECT (live `dfbfb54d`, 12/12 qwen-text 32K): the SDK default settings
+ * triggered at ~50% and KEPT 20K recent tokens, so compaction never shrank
+ * anything; workers died at 35–58% context with a placeholder digest.
  *
  * THE FIX — an extension on the OFFICIAL SDK hook `session_before_compact`:
- * it serialises EVERYTHING that is about to be dropped (`messagesToSummarize`
- * + `turnPrefixMessages` + `previousSummary`), folds it when it exceeds 80%
+ * it serialises EVERYTHING about to be dropped, folds it when it exceeds 80%
  * of the window, and asks the compact LLM for the SEVEN-SECTION summary.
  * Fail-open: any error/empty reply returns `undefined` so the SDK's own
  * default compaction runs instead (the session can never break).
@@ -40,8 +36,12 @@ interface Preparation {
 interface CompactionLlm {
   chat(messages: Array<{ role: string; content: string }>, options?: { maxTokens?: number; signal?: AbortSignal; disableThinking?: boolean }): Promise<string>;
 }
-/** The options of the extension (the budget + the digest LLM). */
-export interface DeepCompactionOptions { nCtx?: number; llm?: CompactionLlm }
+/** The options of the extension (the budget + the digest LLM + the static). */
+export interface DeepCompactionOptions {
+  nCtx?: number; llm?: CompactionLlm;
+  /** dot 8.6 Muc 2: the static prefix — the digest budget derives from usable − static. */
+  estimatedStaticTokens?: number;
+}
 
 /** Serialise ONE message (content may be any pi-ai block array). */
 function serializeMsg(m: PrepMsg): string {
@@ -50,7 +50,7 @@ function serializeMsg(m: PrepMsg): string {
   return `${(m.role ?? 'user').toUpperCase()}: ${text}`;
 }
 
-/** The WHOLE conversation the compaction is about to drop (previous summary first). */
+/** The whole conversation the compaction is about to drop (previous summary first). */
 function conversationText(prep: Preparation): string {
   const parts = [
     prep.previousSummary ? `[PREVIOUS SUMMARY]\n${prep.previousSummary}` : '',
@@ -117,14 +117,14 @@ export function postCheckSummary(raw: string, prep: Preparation): string {
 }
 
 /** One bounded digest call (timeout + maxTokens + anti-rumination). */
-async function deepSummary(text: string, prep: Preparation, llm: CompactionLlm, nCtx: number, signal: AbortSignal): Promise<string | undefined> {
-  const usable = usableFromNCtx(nCtx);
+async function deepSummary(text: string, prep: Preparation, llm: CompactionLlm, nCtx: number,
+  dynamicBudget: number, signal: AbortSignal): Promise<string | undefined> {
   const raw = await llm.chat(
     [
       { role: 'system', content: 'You compress coding-agent conversations. Output ONLY the 7 markdown sections.' },
       { role: 'user', content: deepPrompt(text) },
     ],
-    { maxTokens: proportionalCompactionMaxOutputTokens(usable), signal, disableThinking: true },
+    { maxTokens: proportionalCompactionMaxOutputTokens(usableFromNCtx(nCtx), dynamicBudget), signal, disableThinking: true },
   );
   const summary = postCheckSummary(raw ?? '', prep);
   return summary.trim().length >= 80 ? summary : undefined;
@@ -142,7 +142,11 @@ async function deepCompactionResult(prep: Preparation, opts: DeepCompactionOptio
     text = folded.text;
   }
   try {
-    return await withTimeout(deepSummary(text, prep, opts.llm, nCtx, signal), signal);
+    // dot 8.6 Muc 2: the digest budget derives from the DYNAMIC window (usable − static).
+    const usable = usableFromNCtx(nCtx);
+    const staticTokens = Math.max(0, opts.estimatedStaticTokens ?? 0);
+    const dynamicBudget = staticTokens > 0 ? Math.max(4_000, usable - staticTokens) : usable;
+    return await withTimeout(deepSummary(text, prep, opts.llm, nCtx, dynamicBudget, signal), signal);
   } catch {
     return undefined;
   }
@@ -150,6 +154,7 @@ async function deepCompactionResult(prep: Preparation, opts: DeepCompactionOptio
 
 /** The wrapped digest result (the `{ summary }` envelope of the pipeline). */
 interface DeepSummary { summary: string }
+
 
 /** Reject when the overall signal aborted (the SDK aborted the compaction). */
 function withTimeout(p: Promise<string | undefined>, signal: AbortSignal): Promise<DeepSummary | undefined> {

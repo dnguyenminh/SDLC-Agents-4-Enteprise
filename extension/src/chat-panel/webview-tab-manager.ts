@@ -16,14 +16,22 @@ import { setPeerTabManager } from '../pi-workflow/peer/runtime.js';
 
 export type WebviewSender = (msg: unknown) => void;
 
+/** dot 8.6 Muc 5: resolves the model the VIEWED environment currently runs. */
+export type ActiveModelResolver = () => string | undefined;
+
 /** Build a webview-backed PeerTabManager (pure — no global side effect). */
 /** The chat:createTab payload (title/role/model/parent/round/verifier). */
-function buildCreatePayload(tabId: string, opts?: SpawnTabOptions): Record<string, unknown> {
+function buildCreatePayload(
+  tabId: string, opts?: SpawnTabOptions, activeModel?: string,
+): Record<string, unknown> {
   return {
     tabId,
     title: opts?.title ?? opts?.role,
     role: opts?.role,
-    model: opts?.model,
+    // SA4E-454 dot 8.6 Muc 5: the model label of a worker tab must show the
+    // model that REALLY runs — never left empty (an empty model fell back to
+    // the webview's global default, e.g. the wrong Bonsai-8B label).
+    model: opts?.model || activeModel,
     // SA4E-445: parent (caller) tab — drives the parent↔child nav links.
     ...(opts?.parentTabId ? { parentTabId: opts.parentTabId } : {}),
     // SA4E-454 dot 8.1 Muc 3: round/verifier drive the Left Subagent Rail.
@@ -46,14 +54,14 @@ function toSpawnedTab(tabId: string, opts?: SpawnTabOptions): PeerSpawnedTab {
   };
 }
 
-export function createWebviewTabManager(send: WebviewSender): PeerTabManager {
+export function createWebviewTabManager(send: WebviewSender, resolveActiveModel?: ActiveModelResolver): PeerTabManager {
   return {
     createTab: (opts?: SpawnTabOptions): PeerSpawnedTab => {
       const tabId = uuidv4();
       // SA4E-445: headless workers (peer_spawn_parallel default, auto-delegate)
       // must NOT create a UI tab — only visible tabs (headless:false) do.
       if (!opts?.headless) {
-        send({ type: 'chat:createTab', payload: buildCreatePayload(tabId, opts) });
+        send({ type: 'chat:createTab', payload: buildCreatePayload(tabId, opts, resolveActiveModel?.()) });
       }
       return toSpawnedTab(tabId, opts);
     },
@@ -66,8 +74,8 @@ export function createWebviewTabManager(send: WebviewSender): PeerTabManager {
 }
 
 /** Build + install the webview-backed PeerTabManager as the process-wide one. */
-export function wireWebviewTabManager(send: WebviewSender): PeerTabManager {
-  const manager = createWebviewTabManager(send);
+export function wireWebviewTabManager(send: WebviewSender, resolveActiveModel?: ActiveModelResolver): PeerTabManager {
+  const manager = createWebviewTabManager(send, resolveActiveModel);
   setPeerTabManager(manager);
   return manager;
 }

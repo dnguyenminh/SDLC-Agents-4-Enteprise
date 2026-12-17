@@ -21,11 +21,10 @@ import { updateContextUsageAfterTurn } from "./chat-panel-provider/context-compa
 import { createChatEngine } from "./chat-panel-provider/engine-factory";
 import type { EngineSessionClientConfig } from "../pi-agent/engine-session-client";
 import { applyChatConfigChange } from "./chat-panel-provider/config-change";
-import { routeWebviewMessage, handleReadyMessage, dispatchToMessageHandler } from "./chat-panel-provider/message-dispatch";
-import type { ReadyMessageDeps } from "./chat-panel-provider/message-dispatch";
+import { routeWebviewMessage, handleReadyMessage, dispatchToMessageHandler, type ReadyMessageDeps } from "./chat-panel-provider/message-dispatch";
 import { applyCodeToEditor, insertCodeToEditor, pickAttachmentFiles, pickChatContext } from "./chat-panel-provider/code-actions";
-import { setLlmModelConfig, getLlmModelConfig } from "./chat-panel-provider/model-config";
 import { runProgrammaticChatPrompt, resolveTabIdFromSources, type ProgrammaticChatOptions, type ProgrammaticChatResult } from "./chat-panel-provider/programmatic-chat";
+import { setLlmModelConfig, getLlmModelConfig } from "./chat-panel-provider/model-config";
 import { collectProviderChatDiagnostics, type ChatDiagnosticsSnapshot } from "./chat-panel-provider/chat-diagnostics";
 import { createSessionCompactor } from "./chat-panel-provider/compaction-provider";
 import { clearProviderChatHistory } from "./chat-panel-provider/chat-panel-provider-history";
@@ -74,7 +73,9 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     this.statusManager = new ChatStatusManager(mcpManager, secrets, (msg) => this.sendToWebview(msg));
     this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg), this.secrets, this.extensionContext?.globalState);
     this.disposables.push(this.stateManager);
-    wireWebviewTabManager((msg) => this.sendToWebview(msg as ChatExtToWebviewMessage));
+    // dot 8.6 Muc 5: a spawned tab carries the REAL model — never an empty label.
+    wireWebviewTabManager((msg) => this.sendToWebview(msg as ChatExtToWebviewMessage),
+      () => { const m = getLlmModelConfig(); return m && m !== 'auto' ? m : undefined; });
     // dot 8.3.1: Settings fires this after a profile mutation → picker refresh, no reload.
     this.disposables.push(vscode.commands.registerCommand("sdlcAgents.refreshChatModels",
       () => { void this.modelManager.sendModels(); void this.statusManager.sendCombinedStatus(); }));

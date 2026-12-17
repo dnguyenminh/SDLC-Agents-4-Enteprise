@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import { DEDUPE_TOOLS, ReadDedupe } from './tool-feedback-dedupe.js';
 import { EnoentFeedback } from './tool-feedback-enoent.js';
 import { PathCaseTracker } from './path-case.js';
+import { BatchScopeGuard } from './scope-batch-guard.js';
 import { isScopeParent, outOfScopeReason, resolveBareScopePath, withinScope } from './scope-decision.js';
 import { codeSearchScopePatch, lsFullPathPatch } from './tool-feedback-scope.js';
 import { memSearchPatch } from './mem-search-offload.js';
@@ -33,10 +34,9 @@ const ENOENT_GUARDED_TOOLS = new Set(['read', 'read_code_block']);
 /**
  * SA4E-445 Y1 — normalize a worker scope label to a REAL directory. A worker
  * `run.scope` carries UI suffixes (`"qa-agent → e2e/src (retry) (verify)"`);
- * the raw string pointed `scopeDir` at a non-existent folder and the X6 guard
- * blocked 100% of the real files. Strip the arrow prefix + `(verify)`/`(retry)`/
- * `(round N)` markers + BATCH suffix (Vòng 2.5), keep only existing directories;
- * a scope that IS ONE FILE resolves to its dirname (vá 4 mục 5d).
+ * the raw string pointed `scopeDir` at a non-existent folder. Strip the arrow
+ * prefix + `(verify)`/`(retry)`/`(round N)` markers + BATCH suffix, keep only
+ * existing directories; a scope that IS ONE FILE resolves to its dirname.
  */
 export function resolveAssignedScopeDir(workspaceRoot: string, rawScope?: string): string | undefined {
   if (!rawScope) return undefined;
@@ -55,12 +55,7 @@ export function resolveAssignedScopeDir(workspaceRoot: string, rawScope?: string
   return undefined;
 }
 
-/**
- * SA4E-445 vá 4 (mục 5d) — the POSIX directory of a scope that IS one file.
- *
- * The `grep` default and the OUT_OF_SCOPE lock then stay inside the module
- * folder instead of being disabled (undefined) for a single-file scope.
- */
+/** The POSIX dir of a scope that IS one file (grep default + OOS lock stay alive). */
 function dirnameOfScope(cleaned: string): string | undefined {
   const dir = path.posix.dirname(cleaned.replace(/\\/g, '/'));
   return dir && dir !== '.' ? dir : undefined;
@@ -68,12 +63,15 @@ function dirnameOfScope(cleaned: string): string | undefined {
 
 /** Combined per-session handler state. */
 class ToolFeedback {
+
   private readonly enoent: EnoentFeedback;
   private readonly dedupe: ReadDedupe;
   private readonly pathCase: PathCaseTracker;
   private readonly assignedScope?: string;
   private readonly workspaceRoot: string;
   private readonly sessionId?: string;
+  /** SA4E-454 dot 8.6 Muc 4: the `#files=` batch lock (parsed from the RAW scope). */
+  private readonly batchGuard: BatchScopeGuard;
   /** SA4E-445 vá 4 — the threshold of the tier (the dynamic mem compaction). */
   private readonly safeThresholdTokens?: number;
   /**
@@ -89,6 +87,9 @@ class ToolFeedback {
     this.pathCase = new PathCaseTracker(opts.workspaceRoot);
     this.workspaceRoot = opts.workspaceRoot;
     this.assignedScope = resolveAssignedScopeDir(opts.workspaceRoot, opts.assignedScope);
+    // dot 8.6 Muc 4: the batch lock parses the RAW scope (the resolved dir
+    // strips the `#files=` suffix, so it must see the original string).
+    this.batchGuard = new BatchScopeGuard(opts.workspaceRoot, opts.assignedScope);
     this.sessionId = opts.sessionId;
     this.safeThresholdTokens = opts.safeThresholdTokens;
   }
@@ -142,7 +143,10 @@ class ToolFeedback {
     // SA4E-445 X6: OUT_OF_SCOPE has priority over the ENOENT guard.
     const oos = this.outOfScope(e);
     if (oos) return oos;
-    return ENOENT_GUARDED_TOOLS.has(e.toolName) ? this.enoent.guardRead(e) : undefined;
+    // SA4E-454 dot 8.6 Muc 4: inside the base dir, the `#files=` batch lock
+    // (the batch files + 2 dependencies; the 3rd distinct file is blocked).
+    return this.batchGuard.onToolCall(e.toolName, e.input)
+      ?? (ENOENT_GUARDED_TOOLS.has(e.toolName) ? this.enoent.guardRead(e) : undefined);
   }
 
   onToolResult(e: FeedbackResultEvent): FeedbackResultPatch | undefined {

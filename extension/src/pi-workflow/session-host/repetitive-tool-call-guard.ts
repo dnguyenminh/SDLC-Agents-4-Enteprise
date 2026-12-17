@@ -13,6 +13,7 @@
 import type { SessionTurnHooks } from './turn-guards.js';
 import { FailureClassTracker } from './failure-class-tracker.js';
 import { ToolActivityDigest } from './turn-tool-digest.js';
+import { observeCompactionEnd } from './repetitive-guard-observers.js';
 import { loadLedger, type LedgerFile } from '../peer/evidence-ledger.js';
 import {
   DEFAULT_TOKEN_HEADROOM_RATIO, MAX_TOTAL_TOOL_CALLS_PER_TURN, TOOL_BUDGET_REACHED_MESSAGE,
@@ -116,6 +117,9 @@ function observe(ctx: GuardContext, event: unknown): void {
   // message_end handler never ran in production and liveContextTokens
   // stayed 0 (the 70% headroom brake kept measuring raw accumulation).
   if (e.type === 'message_end') { observeMessageEnd(ctx, e); return; }
+  // SA4E-454 dot 8.6 Muc 1: a successful compaction opens a NEW context epoch
+  // (the gauge + the read counters + the recovery-read ledger all reset).
+  if (e.type === 'compaction_end') { observeCompactionEnd(ctx, e); return; }
   if (e.type === 'message_update') { observeTextDelta(ctx, e); observeThinkingDelta(ctx, e); }
 }
 

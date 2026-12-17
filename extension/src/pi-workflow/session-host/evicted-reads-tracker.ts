@@ -22,6 +22,7 @@
 import type { Message } from '@earendil-works/pi-ai';
 import { flattenContent } from '../transcript-compaction/messages.js';
 import { pathKey } from '../peer/worker-path-key.js';
+import type { LedgerEntry } from '../peer/evidence-ledger.js';
 
 /** One read range that eviction removed from the live context. */
 export interface EvictedReadRange {
@@ -123,6 +124,35 @@ export function markEvictedReads(
 ): void {
   if (!sessionId) return;
   const ranges = evictedRanges(before, after);
+  if (ranges.length === 0) return;
+  const current = evictedReads.get(sessionId) ?? [];
+  evictedReads.set(sessionId, [...current, ...ranges].slice(-200));
+}
+
+/**
+ * SA4E-454 dot 8.6 Muc 1 — mark EVERY ledger file-read range as compacted out.
+ *
+ * LIVE EVIDENCE (worker `01a280f4`, qwen-text 32K): the worker read
+ * `backend/src/index.ts`, went through TWO deep compactions, then re-read
+ * `index.ts:98-130` (the lines it had legitimately LOST) — and the circuit
+ * breaker killed it as a doom loop. After a compaction the whole ledger is no
+ * longer live context, so every file-read range earns ONE recovery read.
+ */
+export function markCompactedReads(sessionId: string | undefined, entries: readonly LedgerEntry[]): void {
+  if (!sessionId) return;
+  const ranges: EvictedReadRange[] = [];
+  for (const e of entries) {
+    if (e.kind !== 'file-read') continue;
+    const file = e.file;
+    const start = Number(e.lineStart ?? 1);
+    const endRaw = Number(e.lineEnd ?? 0);
+    if (typeof file !== 'string' || file.length === 0) continue;
+    // FF2: `end <= 0` means "until the end of the file" — a bounded marker keeps
+    // the overlap math finite (a re-read of any range of it is legitimate).
+    const end = endRaw > 0 ? endRaw : start + 1_000_000;
+    if (!Number.isFinite(start) || end < start) continue;
+    ranges.push({ filePath: normalizePath(file), startLine: start, endLine: end });
+  }
   if (ranges.length === 0) return;
   const current = evictedReads.get(sessionId) ?? [];
   evictedReads.set(sessionId, [...current, ...ranges].slice(-200));

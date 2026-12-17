@@ -30,12 +30,12 @@ describe('SA4E-454 dot 8.5 Muc 1 — proportional compaction settings (80% high-
     expect(keepRecentTokens).toBeLessThanOrEqual(4400);
   });
 
-  it('128K: threshold ~92K, keepRecentTokens caps at 12K; maxOutputTokens clamps [1K, 4K]', () => {
+  it('128K: threshold ~92K, keepRecentTokens caps at 10K; maxOutputTokens clamps [800, 3.5K] (dot 8.6)', () => {
     const usable128 = usableFromNCtx(131072);
     const { reserveTokens, keepRecentTokens } = proportionalCompactionSettings(131072, usable128);
     expect(131072 - reserveTokens).toBeGreaterThanOrEqual(Math.floor(usable128 * 0.80));
-    expect(keepRecentTokens).toBe(12000);
-    expect(proportionalCompactionMaxOutputTokens(usable128)).toBe(4000);
+    expect(keepRecentTokens).toBe(10000); // dot 8.6: the ceiling moved 12K → 10K
+    expect(proportionalCompactionMaxOutputTokens(usable128)).toBe(3500); // dot 8.6: 4K → 3.5K
     expect(proportionalCompactionMaxOutputTokens(usableFromNCtx(16384))).toBeGreaterThanOrEqual(1000);
     expect(proportionalCompactionMaxOutputTokens(usableFromNCtx(16384))).toBeLessThanOrEqual(1300);
   });

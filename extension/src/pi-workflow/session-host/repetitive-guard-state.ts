@@ -79,6 +79,19 @@ export interface GuardState {
    * for the direct callers that have NO session id.
    */
   coveredReadCounts: Map<string, number>;
+  /**
+   * SA4E-454 dot 8.6 Muc 3 — the sequence of the assistant turn (+1 per
+   * assistant `message_end`). Every tool end inside ONE assistant turn shares
+   * the same value, so a batch of PARALLEL blocked calls is recognisable.
+   */
+  assistantTurnSeq: number;
+  /**
+   * SA4E-454 dot 8.6 Muc 3 — per tool: the assistant turn whose POLICY denial
+   * was already counted. Parallel gate-blocked calls in the same turn count
+   * ONCE (the coordinator died from 3 parallel `read_code_block` denials
+   * counted as 3 failures in 1 ms); retries across turns still count.
+   */
+  lastPolicyFailTurnByTool: Map<string, number>;
 }
 
 /** Create the state of one guard. */
@@ -95,6 +108,8 @@ export function createGuardState(initialTokens: number): GuardState {
     liveContextTokens: 0,
     readCounts: new Map(),
     coveredReadCounts: new Map(),
+    assistantTurnSeq: 0,
+    lastPolicyFailTurnByTool: new Map(),
   };
 }
 

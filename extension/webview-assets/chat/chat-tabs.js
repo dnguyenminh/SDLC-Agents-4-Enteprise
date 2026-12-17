@@ -86,8 +86,12 @@ S.createTabFromHost = function (msg) {
     tokenCount: 0,
     // SA4E-454 dot 8.5 Muc 7: a spawned tab INHERITS the parent's window+model
     // (the hard 128000 default showed "0 / 128K" + a WRONG model name).
+    // SA4E-454 dot 8.6 Muc 5: an empty model falls back to the ACTIVE model
+    // (never the stale default label — the worker tab showed Bonsai-8B while
+    // the worker really ran qwen-text).
     maxTokens: payload.maxTokens || (parentTab && parentTab.maxTokens) || S.currentMaxTokens || 0,
-    model: payload.model || (parentTab && parentTab.model) || undefined,
+    model: payload.model || (parentTab && parentTab.model)
+      || (S.currentModel && S.currentModel !== "auto" ? S.currentModel : undefined),
     // SA4E-445: parent (caller) tab id — enables the "back to parent" link.
     parentTabId: parentTabId,
     // SA4E-454 dot 8.1 Muc 3: subagent-rail fields (forwarded from the host).

@@ -14,6 +14,14 @@ export { memSafeThresholdTokens } from './session-eviction-apply.js';
 export const SESSION_EVICTION_EXTENSION_NAME = 'sa4e-session-evidence-eviction';
 export const SMALL_TIER_HISTORY_BUDGET_CAP = 5500;
 
+/**
+ * SA4E-454 dot 8.6 Muc 2 — the holder of the MEASURED static prefix of one
+ * host. Created by `resolveHostGovernance` (empty), filled by the budget gate
+ * (`resolveHostGate`) once the static assembly is measured — the compaction
+ * proxy reads it lazily at `getCompactionSettings` time.
+ */
+export interface CompactionStaticTokensHolder { value?: number }
+
 export interface SessionEvictionHookOptions extends EvidenceCompactorOptions {
   historyBudgetTokens: number;
   nCtx?: number;
@@ -65,9 +73,17 @@ export function disableCompactionInMemory<T extends object>(settingsManager: T):
  * of usable and only ~15% recent tokens survive — the context really SHRINKS
  * (the SDK default `{ reserveTokens: 16384, keepRecentTokens: 20000 }` never
  * shrank a 32K window: dogfood `dfbfb54d`, 9/11 workers aborted at 35–58%).
+ *
+ * SA4E-454 dot 8.6 Muc 2 — `getEstimatedStaticTokens` (optional thunk) feeds
+ * the MEASURED static prefix into the settings: the keep-recent window derives
+ * from `usable − static` (the coordinator keeps ~2.5K recent, not 4.2K, so a
+ * stale 11.2K recall result finally folds into the summary). The thunk is read
+ * LAZILY at `getCompactionSettings` time — the budget gate measures the real
+ * static AFTER this proxy is created.
  */
-export function configureProportionalCompactionInMemory<T extends object>(settingsManager: T, budget: ContextBudget): T {
-  const settings = proportionalCompactionSettings(budget.nCtx, usableTokensOf(budget));
+export function configureProportionalCompactionInMemory<T extends object>(
+  settingsManager: T, budget: ContextBudget, getEstimatedStaticTokens?: () => number | undefined,
+): T {
   return new Proxy(settingsManager, {
     get(target, prop, receiver) {
       if (prop === 'getCompactionEnabled') return () => true;
@@ -75,6 +91,7 @@ export function configureProportionalCompactionInMemory<T extends object>(settin
         return (...args: unknown[]) => {
           const origFn = Reflect.get(target, 'getCompactionSettings', target);
           const base = typeof origFn === 'function' ? origFn.apply(target, args) : {};
+          const settings = proportionalCompactionSettings(budget.nCtx, usableTokensOf(budget), getEstimatedStaticTokens?.());
           return { ...(base && typeof base === 'object' ? base : {}), ...settings };
         };
       }

@@ -49,7 +49,7 @@ export function coordinatorGateToolCallOutcome(
   if (coordinatorActiveTools(state.allowlist, true).includes(toolName)) return undefined;
   return {
     block: true,
-    reason: `Coordinator gate closed while children run: '${toolName}' blocked at tool_call (nCtx>16K keeps the tool schema set).`,
+    reason: `Coordinator gate closed: '${toolName}' is disabled during delegation/synthesis (nCtx>16K keeps tool schemas). Do NOT read files directly — call worker_findings_recall or write the final report from the findings already collected.`,
   };
 }
 
