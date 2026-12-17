@@ -13,7 +13,7 @@
  */
 
 /** The client clock of the benchmark (never `Date.now()` — P-4a). */
-export function nowMs(): number {
+export function nowMs() {
   return performance.now();
 }
 
@@ -24,7 +24,7 @@ export function nowMs(): number {
  * published numbers are quantised to. The value is published next to the
  * ratios so that a reader can judge the precision of the measurement.
  */
-export function measureClockResolutionMs(samples = 2000): number {
+export function measureClockResolutionMs(samples = 2000) {
   let smallest = Number.POSITIVE_INFINITY;
   for (let i = 0; i < samples; i += 1) {
     const first = nowMs();
