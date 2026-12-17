@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot877_done_peer_429_wait_retry_jittered_backoff_rate_limited_category_worker_no_longer_dies_instantly_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T06:00:00.000Z",
+  "currentPhase": "dot878_done_coordinator_reactivate_subagent_after_429_cooldown_30s_rail_cancel_button_running_worker_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T08:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot878_reactivate_after_429_rail_cancel": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.7)",
+      "scope": "(A) Coordinator RE-ACTIVATE subagent tab sau 429 — recreate khong con spawn ngay trong rate-limit window; (B) nut CANCEL subagent tren rail cho user (truoc day toolbar Stop chi cancel tab ACTIVE) — commit de4cf8f5 (5 file)",
+      "fixes": [
+        "delegation-budgeted-rounds.ts: roundHadRateLimitDeath(round) (is429Text reuse tu spawn-concurrency, nhan ca raw 429 lan tag RATE_LIMITED) + RECREATE_RATE_LIMIT_DELAY_MS=30s — round co worker chet 429 va con recreate spec => round loop sleep 30s cho rate-limit window reset truoc khi spawn lai + onProgress '⏳ Rate limit (429) — chờ 30s...' (chat khong blind); round sach khong cho. Ket hop dot 8.7.7 => chi rate-limit storm that su moi cham recreate + cooldown",
+        "chat-subagent-rail.js: tab RUNNING co nut ⏹ inline trong name row (span role=button, margin-left:auto; e.stopPropagation KHONG switch tab) postMessage chat:cancelStream tabId do; updateSubagentRailItem dong bo nut theo status (running=>co, settle=>remove)",
+        "chat.css: .subagent-cancel + hover errorForeground — toan var() tokens khong hardcode. Handler chat:cancelStream co san (markPeerCancelled + engine.cancel) => worker settle CANCELLED, coordinator thay 'worker was cancelled by user'"
+      ],
+      "tests": "moi 8 PASS (sa4e-454-dot88-recreate-429-cooldown 4: roundHadRateLimitDeath raw/tagged/khac/fulfilled, sleep 30000 giua 429 round va recreate round, khong sleep round sach, khong sleep khi het recreate spec; sa4e-454-dot88-rail-cancel 4: running co ⏹ pending khong, click postMessage dung tabId + khong switch, nut bien mat khi settle, isolation cross-root); regression peer + rail 766 PASS / 102 file",
+      "verification": "tsc 0 · size-scan 0/3 violation · Design Gate design_gate_run (static, extension/webview-assets/chat) 0.5/32 = baseline dot 8.7.4 chinh xac (22 low + 10 medium + 0 high) — 0 finding moi, FAIL vs 0.8 la debt pre-existing da chap nhan tu dot 8.7.4 (justified) · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 890 file 6741 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 FB91B1598B690DB5D7FCF2A4C21D01DB167A8896C23BB956D85294CF17266D57, bundle C39DA25FA16B61FCDDFC50838D0D59D51C1265151D11B01BE7BBC3557C0D8ED3 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot877_peer_429_wait_retry": {
       "status": "done",

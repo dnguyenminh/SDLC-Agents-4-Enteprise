@@ -828,3 +828,27 @@ Bằng chứng live (session `01a2843d`, `nvidia/nemotron-3-ultra-550b`): 8 work
 - VSIX 1.56.0: **SHA-256 `02134712ACDFFE36AFFFC8459085F3D2816AB9C74F26E9EA56C440AD3556FE76` (9.907.697 B)**; bundle `out/extension.js` **`1A8F8D695FCA7B92A0F1E6003B87EA1B599ED91FC62E961935DA9B66220924C1` (22.218.302 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa `REASONING_HEADROOM_TOKENS` / `spawn-concurrency.ts` / file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.8 (repo chính kiro, nối tiếp dot 8.7.7) — Coordinator RE-ACTIVATE subagent sau 429 + nút CANCEL subagent trên rail
+
+Yêu cầu user: (A) "Coordinator phải reactive subagent tab khi subagent tab trả về lỗi 429" — recreate hiện tại spawn **ngay** ở round kế trong khi rate-limit window chưa reset → recreate chết tiếp → death budget abandon scope (GAP); (B) "Subagent tab phải có chức năng để user cancel nếu user muốn — hiện tại chưa có" — toolbar Stop chỉ cancel tab **ACTIVE**, worker chạy ở tab khác không thể cancel. Commit `de4cf8f5` (5 file).
+
+**Mục A — `delegation-budgeted-rounds.ts` (coordinator re-activate sau 429):**
+- `roundHadRateLimitDeath(round)` (export, pure): `results.some(res.error && is429Text(res.error))` — `is429Text` reuse từ `spawn-concurrency.ts`, nhận cả raw `429` lẫn tag `RATE_LIMITED:` của dot 8.7.7.
+- `RECREATE_RATE_LIMIT_DELAY_MS = 30_000`: khi round có worker chết 429 **và** còn recreate spec → round loop `sleep(30s)` cho cửa sổ rate-limit reset trước khi spawn lại; `onProgress('⏳ Rate limit (429) — chờ 30s cho cửa sổ rate-limit reset trước khi spawn lại worker…')` để chat không blind. Round sạch **không** chờ.
+- Kết hợp dot 8.7.7: worker tự hấp thụ 429 transient (3 retries, backoff ~5–25s) → chỉ rate-limit storm thật sự mới chạm tới recreate + cooldown.
+
+**Mục B — nút CANCEL subagent trên rail (`chat-subagent-rail.js` + `chat.css`):**
+- `buildItem`: tab **RUNNING** có nút `⏹` inline trong name row (`margin-left: auto`; dùng `<span role="button">` vì nested `<button>` không hợp lệ trong `<button>` item; `e.stopPropagation()` — **không** switch tab) → `S.vscode.postMessage({type:"chat:cancelStream", tabId})`.
+- `updateSubagentRailItem`: đồng bộ nút theo status — running mà chưa có → full re-render; settle (done/failed/cancelled) → remove.
+- Handler `chat:cancelStream` có sẵn (`cancelStreamCase`: `markPeerCancelled` + `engine.cancel` + spinner off) — worker settle **CANCELLED**, coordinator thấy "worker was cancelled by user" thay vì crash.
+- CSS `.subagent-cancel` + hover `errorForeground` — toàn `var()` tokens, không hardcode màu.
+
+**Design Gate (bắt buộc — sửa `.js` + `.css`):** `design_gate_run` (static, `extension/webview-assets/chat`) → **0.5/32 = baseline dot 8.7.4 chính xác** (22 low + 10 medium + 0 high) — **0 finding mới**; FAIL vs threshold 0.8 là debt pre-existing đã chấp nhận từ dot 8.7.4 (justified).
+
+**Kiểm chứng Đợt 8.7.8:**
+- Test mới: `sa4e-454-dot88-recreate-429-cooldown` **4 PASS** (`roundHadRateLimitDeath` raw-429/tagged/khác/fulfilled; sleep 30s giữa 429 round và recreate round; không sleep round sạch; không sleep khi không còn recreate spec) + `sa4e-454-dot88-rail-cancel` **4 PASS** (running có ⏹ / pending không; click postMessage đúng tabId + không switch; nút biến mất khi settle; isolation cross-root).
+- Regression: peer `__tests__` + rail tests **766 PASS / 102 file**; tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.8): GATE_FAIL=0** (lần 1 đã xanh) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.741 pass / 890 file / 0 fail** (888 + 2 file test mới; 6.733 + 8 test mới) (log `evidence/tier1-gate-full-dot878.log`).
+- VSIX 1.56.0: **SHA-256 `FB91B1598B690DB5D7FCF2A4C21D01DB167A8896C23BB956D85294CF17266D57` (9.908.223 B)**; bundle `out/extension.js` **`C39DA25FA16B61FCDDFC50838D0D59D51C1265151D11B01BE7BBC3557C0D8ED3` (22.218.611 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
