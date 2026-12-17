@@ -2449,6 +2449,58 @@ Phân định 4 file fail mà agent 468 báo (SM tự kiểm tra):
 
 ---
 
+## 2026-12-17 13:35 — 🚨 **INCIDENT #5 (429) lần 5**: DEV 468 R7.2 chết lần 3 (**0 dòng code**) ⇒ **HOÃN retry** (nhường quota cho DEV 467 batch 4 đang ở đích) + 📐 **D35**: RUNBOOK T+3 phải sửa **3 điểm** (alias/env verify 100% · thứ tự EXPLAIN phải khi seed còn · cleanup seed-only theo `source = runId`)
+
+### 1. Đo trạng thái R7.2 sau 429 lần 3
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git status --short -- backend/src/database/dialect backend/src/modules/memory/task-queue backend/src/modules/memory/migrations` | **RỖNG** |
+| `git diff --cached` (các path trên) | **RỖNG** |
+| Commit mới nhất | `d75486e5` (SM docs) ⇒ **không có commit code nào của R7.2** |
+
+⇒ **0 file sửa · 0 staged · 0 commit** ⇒ còn lại **100%** ⇒ chết **TRƯỚC** khi bắt đầu (khác INCIDENT #5 lần 3 của DEV 467 là chết *giữa lúc* ⇒ bản đồ khác hẳn).
+
+### 2. Quyết định SM: **HOÃN retry R7.2** (không phải vì khó — mà vì **quota**)
+
+Lý do **đo được**: **DEV 467 batch 4 đang ở đích** (§3) nhưng **provider đang trả 429 liên tục** (3 lần cho R7.2) ⇒ mỗi lần retry R7.2 **cạnh quota** mà DEV 467 batch 4 cần để chạy 5 gate + commit (còn đúng **1** việc hình thức: `vector-store.ts` **207** dòng > 200).
+⇒ **R7.2 nhỏ, độc lập, không chặn đường chính** (D34 ở prod = **no-op**) ⇒ **ưu tiên quota cho đường chính** ⇒ retry R7.2 **sau khi DEV 467 batch 4 về** (slot **và** quota đều trống).
+
+### 3. Đo tiến độ DEV 467 batch 4 (read-only, không poll agent)
+
+| Hạng mục | Kết quả |
+|---|---|
+| **Commit đã có (3)** | `ee71dee1` (A1‑A3+M4: scope-aware drain + stale-text + report contract) · `39732a27` (A4: canonical recipe A ⇒ `content_hash == sha256(payload.text)` **by construction**) · `8722e77a` (B: drift-invariant **V‑6′** thay V‑6 rút — M1/M2/M7/M8/M9) |
+| **File tách mới** | `model-space-decision.ts` · `vector-migration-guard.ts` · `vector-store-guard.ts` ✔ |
+| **Test mới** | `drain-test-helpers.ts` · `drain-stale-text-lifecycle.test.ts` · `verify-checks.test.ts` (**M7** ✔) · `ann-plan-evidence.test.ts` (**M1** ✔) |
+| **Số dòng 5 file từng > 200** | `model-space-guard.ts` 262→**186** ✔ · `drain-stale-text.test.ts` 264→**94** ✔ · `vector-migration.ts` 230→**196** ✔ · `ann-plan-evidence.ts` 216→**154** ✔ · ⚠️ **`vector-store.ts` 235→207 (còn 7 dòng vượt)** |
+| **Staged, chưa commit** | **11 file** (9 code + `documents/SA4E-467/UG.md` + `documents/SA4E-467/evidence/kb-vector-prod-readonly.log`) |
+
+⇒ còn lại: tách nốt `vector-store.ts` (7 dòng) → 5 gate → commit.
+
+### 4. 📐 D35 — RUNBOOK T+3: **3 điểm phải sửa** (SM verify trên **code thật**, không tin trí nhớ)
+
+**(a) Alias + env — verify 100% khớp RUNBOOK** (`backend/package.json:46-60` + grep trong `scripts/kb-vector-store`):
+- **Alias**: `kb:vector:migrate:plan` / `:migrate:apply` / `:drain:apply` / `:verify` / `:benchmark:apply` / `:benchmark:explain` (= `capture-real-shape.mjs`) ⇒ **đúng như RUNBOOK** ✔.
+- **Env**: `KB_VECTOR_TARGET_DB` · `KB_VECTOR_ALLOW_WRITE` · `KB_VECTOR_BACKUP_VERIFIED` · `KB_VECTOR_REQUEUE_STALE` (`migrate-vectors.mjs:44`) · `KB_VECTOR_MARK_STALE` (`:43`, **mutex**) · `KB_VECTOR_DRAIN_SCOPE` (`drain-vectors.mjs:67`) · `KB_VECTOR_EXPECTED_TOTAL` (`verify-vectors.mjs:47`, default **2.591**) · `KB_VECTOR_BENCH_CORPUS` **12.000** / `KB_VECTOR_BENCH_QUERIES` **200** / `KB_VECTOR_BENCH_SEED` **20261216** / `KB_VECTOR_BENCH_INTERIM` / `KB_VECTOR_BENCH_EF_SEARCH` **100** (`benchmark-ann.mjs:41-53`; `capture-real-shape.mjs:34`).
+- ⚠️ **`KB_VECTOR_LIMIT` dùng CHUNG** cho `migrate` (`migrate-vectors.mjs:42`, default **0**) **và** `drain` (`drain-vectors.mjs:69`) ⇒ **phải set SAU** `migrate:apply`, nếu không migrate sẽ backfill 1.000 dòng ⇒ RUNBOOK đã đặt đúng thứ tự ⇒ **giữ nguyên**, nhưng phải ghi rõ là **ràng buộc thứ tự**.
+
+**(b) ⚠️ THỨ TỰ EXPLAIN (bắt buộc)**: `KB_VECTOR_BENCH_KEEP_SEED` mặc định = **'1' ⇒ GIỮ seed** (`benchmark-ann.mjs:45`) ⇒ `artefact.corpus.cleanedUp = false` (`benchmark-artefact.mjs:194-196`).
+Vì `capture-real-shape.mjs:52-54` đếm `searchable` trong `knowledge_vectors` và `:79` tính `corpusAtLeast10k: searchable >= 10000` ⇒ **EXPLAIN phải chạy KHI 12.000 dòng synthetic CÒN trong bảng** ⇒ thứ tự bắt buộc: **T+3‑5 benchmark:apply (giữ seed) → T+3‑6 verify → T+3‑7 EXPLAIN → T+3‑9 cleanup**.
+⛔ **KHÔNG** đặt `KB_VECTOR_BENCH_KEEP_SEED=0` ở T+3‑5 (cleanup nằm trong chính run ⇒ EXPLAIN sau đó chỉ thấy **2.591** ⇒ `corpusAtLeast10k = false` ⇒ **mất bằng chứng C‑A.3‑2**).
+
+**(c) ⚠️ CƠ CHẾ CLEANUP SEED-ONLY (T+3‑9)**: `cleanupSeed` (`benchmark-scan.mjs:123-130`) xoá `WHERE source = $1` ở **cả** `knowledge_vectors` **và** `knowledge_entries` ⇒ **chính xác, không đụng dòng thật**. `runId` = `kb-vector-benchmark-<ISO>` (`benchmark-ann.mjs:48`) và **được publish trong artefact** (`benchmark-artefact.mjs:47`) ⇒ cleanup seed-only = **DELETE theo `source = <runId>` đọc từ artefact** (cùng predicate với code shipped).
+⛔ **KHÔNG** dùng `kb:vector:rollback:apply` để dọn seed: TDD `:2824` ⇒ rollback xoá **cả** `legacy_bytea_converted` / `onnx_reembed` ⇒ xoá luôn corpus thật **2.591** ⇒ **không được dùng**.
+⇒ Sau cleanup: `ANALYZE knowledge_vectors` + (khuyến nghị) `REINDEX idx_kv_embedding_hnsw` (index còn chứa dead tuples của 12.000 dòng đã xoá) ⇒ **REINDEX không CONCURRENTLY** ⇒ vẫn cần maintenance window khi lên prod.
+
+### 5. Bài học
+
+79. **Khi provider trả 429 lặp lại, "retry ngay" là SAI nếu còn agent khác đang ở đích** — ưu tiên **quota cho đường chính**, để lại việc **độc lập + không chặn** cho sau ⇒ đo tiến độ agent kia bằng `git status`/`git log` (read-only) để biết **ai cần quota hơn** (ở đây: DEV 467 còn 1 việc + 5 gate ⇒ cần quota **nhiều hơn** R7.2).
+80. **Alias/env trong runbook phải verify trên code thật** — grep `package.json` + script ⇒ phát hiện `KB_VECTOR_LIMIT` **dùng chung** giữa migrate (default 0) và drain ⇒ ràng buộc thứ tự mới.
+81. **"Có cơ chế cleanup" ≠ "cleanup đúng thứ cần dọn"** — 2 cơ chế tồn tại: `cleanupSeed` (đúng, theo `source = runId`) và `kb:vector:rollback:apply` (**sai** — xoá cả corpus thật) ⇒ phải đối chiếu **predicate** từng cơ chế, không chỉ đọc tên lệnh.
+
+---
+
 ## 2026-12-17 13:05 — 📋 **RUNBOOK T+3** (chuẩn bị read-only, đọc từ TDD v3.2 §12.5 + `cli-contract.ts`) ⇒ lệnh **chính xác** để chạy ngay khi DEV 467 batch 4 xong
 
 > Nguồn: `documents/SA4E-467/TDD.md:2740-2761` (bảng T+3‑1…T+3‑10) · `:2777` (stop conditions) · `:2813-2814` (OR‑3/OR‑4) · `backend/src/modules/memory/vector/cli-contract.ts:19-22/:103/:118-141/:153-157` (hợp đồng guard) · `backend/scripts/kb-vector-store/lib/kb-vector-db.mjs:59-83` (resolveConnection) · `backend/package.json:46-60` (alias) + `:30-42` (`db:*`).
