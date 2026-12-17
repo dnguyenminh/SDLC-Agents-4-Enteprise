@@ -36,6 +36,13 @@ export const BACKLOG_ERROR_CODES = {
    * The pass is ROLLED BACK and the group ids are reported for a manual triage.
    */
   DUPLICATE_RESOLUTION_PENDING: 'KB_BACKLOG_DUPLICATE_RESOLUTION_PENDING',
+  /**
+   * SA4E-468 R7.1 (D33) — the probe refused to publish its report because its
+   * OWN evidence was not consistent: a write survived the probe (the counts or
+   * the hashes of the probed rows moved) ⇒ the report would be FALSE evidence
+   * ⇒ the run is REFUSED instead of publishing a report.
+   */
+  PROBE_WRITE_LEAK: 'KB_BACKLOG_PROBE_WRITE_LEAK',
   REFUSED: 'KB_BACKLOG_REFUSED',
 } as const;
 

@@ -60,6 +60,40 @@ export function isUniqueViolation(err: unknown): boolean {
   return typeof message === 'string' && message.includes('UNIQUE constraint failed');
 }
 
+/** The name of the partial unique index that protects the live rows. */
+export const DEDUPE_INDEX_NAME = 'idx_pending_tasks_dedupe';
+
+/** The columns of the dedupe index — the key of the partial unique index. */
+const DEDUPE_INDEX_COLUMNS = ['entry_id', 'task_type', 'content_hash'] as const;
+
+/**
+ * Does the constraint identify the dedupe index?
+ *
+ * PostgreSQL reports the INDEX name (`idx_pending_tasks_dedupe`); SQLite
+ * reports the COLUMN list of the index (`pending_tasks.entry_id,
+ * pending_tasks.task_type, pending_tasks.content_hash`) — both are accepted,
+ * both are the SAME index.
+ */
+export function isDedupeIndexConstraint(constraint: string | null): boolean {
+  if (!constraint) return false;
+  if (constraint.includes(DEDUPE_INDEX_NAME)) return true;
+  return DEDUPE_INDEX_COLUMNS.every((column) => constraint.includes(column));
+}
+
+/**
+ * Is the error a unique violation raised by the DEDUPE INDEX?
+ *
+ * The driver code proves it is a unique violation (`23505` on PostgreSQL,
+ * `SQLITE_CONSTRAINT*` on SQLite) and the constraint proves it is the dedupe
+ * index and not another unique constraint (SA4E‑468 R7.1 / D33 — the evidence
+ * must name the index that protects the live rows).
+ */
+export function isDedupeIndexViolation(err: unknown): boolean {
+  const code = driverCodeOf(err) ?? '';
+  const unique = code === '23505' || code.startsWith('SQLITE_CONSTRAINT');
+  return unique && isDedupeIndexConstraint(constraintOf(err));
+}
+
 /** Map a unique violation to the R7 refusal — the pass is rolled back by the caller. */
 export function toDuplicateResolutionPending(
   err: unknown, details: Record<string, unknown> = {},

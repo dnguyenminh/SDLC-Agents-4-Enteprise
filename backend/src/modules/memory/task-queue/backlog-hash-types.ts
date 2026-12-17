@@ -84,6 +84,21 @@ export interface DedupeIndexProbe {
   attempted: boolean;
   /** Did the probe hit the real unique violation? */
   uniqueViolation: boolean;
+  /**
+   * Was a REAL unique violation of the DEDUPE INDEX observed?
+   *
+   * TRUE only when the probe captured a driver error whose code is `23505`
+   * (PostgreSQL) or `SQLITE_CONSTRAINT*` (SQLite) AND whose constraint
+   * identifies `idx_pending_tasks_dedupe` (the index name on PostgreSQL, the
+   * `(entry_id, task_type, content_hash)` column list on SQLite).
+   *
+   * FALSE when the probe ran but the index had NOTHING to reject — e.g. the
+   * group was already resolved (its victim is `FAILED` ⇒ outside the partial
+   * index predicate). The report then explains it in `reason`: the evidence is
+   * NEVER inflated, and the index is NEVER reported as failed (SA4E‑468 R7.1 /
+   * D33).
+   */
+  collisionObserved: boolean;
   /** The raw driver code — `23505` on PostgreSQL. */
   driverCode: string | null;
   /** The constraint the index reported — `idx_pending_tasks_dedupe` on PostgreSQL. */
@@ -106,7 +121,14 @@ export interface DedupeIndexProbe {
   liveWithoutHashBefore: number;
   /** The live rows without a hash after the ROLLBACK. */
   liveWithoutHashAfter: number;
-  /** Was the probe transaction rolled back? */
+  /**
+   * Was the probe transaction REALLY rolled back?
+   *
+   * MEASURED — never hardcoded (SA4E‑468 R7.1 / D33): it is TRUE only when
+   * every executed probe transaction was really terminated by a ROLLBACK. A
+   * transaction that did NOT roll back is a fail-closed refusal
+   * (`KB_BACKLOG_PROBE_WRITE_LEAK`), never a report.
+   */
   rolledBack: boolean;
   /** The canonical group the probe used. */
   groupKey: string | null;
