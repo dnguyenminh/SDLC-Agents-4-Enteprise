@@ -1962,3 +1962,55 @@ D23 (và **bài học 54/55**) ghi 244 task `VECTOR_EMBEDDING` là *"ngoài ph�
 58. **Con số mặc định của một tham số có thể biến một lệnh thành vô hiệu mà không báo lỗi** — `KB_VECTOR_LIMIT` default 244 (drain) + thứ tự *cũ trước mới* ⇒ lần drain "để re-embed 581" **chạy êm** nhưng thực ra chỉ xử lý 244 task cũ ⇒ **cổng T+3‑3 fail âm thầm**, chỉ lộ gián tiếp qua `KB_VECTOR_BENCH_STALE_CORPUS` ở bước sau ⇒ phải **kiểm tra "lệnh này thực sự chạm đúng tập dân mình định nghĩa"**, không chỉ "lệnh chạy xong".
 59. **Spec của chính mình có thể tự mâu thuẫn — phải đọc chéo các mục trước khi chạy** — §12.4 FV‑4 (2.835) vs §12.5 T+3‑5 (14.591) vs step 5 (drain trước benchmark) ⇒ ba chỗ, ba con số ⇒ SM chỉ đọc một mục thì kết luận sai ⇒ **trước mỗi chuỗi đo có ngưỡng, hãy lập bảng "con số kỳ vọng ở TỪNG bước"** và so với nhau.
 60. **Đính chính của SM phải minh bạch và giữ nguyên phần đúng** — D23 có số đo đúng nhưng diễn giải sai ⇒ D27 sửa **diễn giải**, giữ **số đo**, không xoá lịch sử (commit mới) ⇒ hồ sơ phải cho phép sửa sai **mà không giấu sai**.
+
+---
+
+## 2026-12-17 09:30 — 🔴 **D28** (TDD 468 v1.2: `liveRowsWithoutHash` = 244 là **sai**) · ✅ **D29** (oracle R7 chốt bằng hàm shipped) · 🚀 **dispatch DEV 468 batch R7**
+
+### 1. 🔴 D28 — con số `liveRowsWithoutHash` trong TDD 468 v1.2 sai
+
+TDD 468 v1.2 (F‑m3, §7.4.2) ghi: *"the global `liveRowsWithoutHash` stays **244** because the 244 `VECTOR_EMBEDDING` rows belong to SA4E‑467"* ⇒ con số đó **âm thầm giả định mọi dòng live của 2 type của 468 đều nằm trong project của pilot**.
+
+**SM đo (UAT, read-only):**
+
+| Scope | Dòng live (2 type của 468) |
+|---|---|
+| project `22b039993db3` | **8.715** (TAG 5.128 + CODE 3.587) |
+| project `168fda0c9e4c` | **404** (372 CODE + 32 TAG) |
+| `project_id IS NULL` | **63** (TAG) |
+| `project_id = 'default'` | **1** (CODE) |
+| **tổng** | **9.183** ⇒ **468** dòng **ngoài** project của pilot |
+
+Vì **mọi mutation đều project-scoped** (D‑SEC‑02 — `KB_BACKLOG_PROJECT` bắt buộc, không mutation xuyên project) ⇒ R7 **không thể** hash 468 dòng kia ⇒ sau R7 thành công:
+
+- `liveRowsWithoutHash` **toàn cục = 712** (244 `VECTOR_EMBEDDING` + 468) — **không phải 244**;
+- `liveRowsWithoutHash` **trong project + scope 2 type = 0** ✔;
+- `duplicateLiveTasks` (canonical, toàn cục) = **0** ✔; `COUNT(*)` **110.590** không đổi ✔.
+
+⇒ **SA 468 amend v1.3** (nhỏ) phải sửa con số + yêu cầu báo cáo **phân rã theo project**; **DEV 468 R7** đã được yêu cầu publish phân rã đó ⇒ **KHÔNG** cố làm cho khớp 244 (không được vượt project scope).
+
+### 2. ✅ D29 — oracle R7: khoá gom nhóm phải lấy từ **hàm shipped**
+
+Lần đo đầu của SM dùng **sai khoá** (hash của *text hiện tại* của entry thay vì hash của *payload đã lưu*) ⇒ ra **281 nhóm / 972 dòng / max 22** ⇒ **sai**. Đọc `backend/src/modules/memory/task-queue/content-hash.ts` ⇒ **canonical hash = sha256 của payload đã parse + stable-stringify** (`computeContentHashFromStored`; payload không parse ⇒ `''` ⇒ nằm ngoài index) ⇒ đo lại bằng **đúng hàm shipped** ⇒ **khớp 100 %** với TA:
+
+| Số đo (scope 2 type, hàm shipped) | Giá trị |
+|---|---|
+| live rows / canonical groups | **9.183 / 9.134** |
+| Nhóm trùng thật (cùng `(entry_id, task_type, canonical hash)`) | **49 nhóm / 98 dòng** · tất cả **size 2** · **0 nhóm > 2** |
+| Nhóm cùng `(entry_id, task_type)` nhưng hash khác | **51 nhóm / 102 dòng** ⇒ **2 nhóm tự giải quyết** (entry **658491**, **658661**, TAG_ENRICHMENT) |
+| Dòng live không parse payload | **0** ⇒ `skippedUnhashable` kỳ vọng **0** |
+| `content_hash` khác rỗng trên dòng live | **0** ⇒ index dedupe **INERT** (đúng D14) |
+| Phân bố project của 49 nhóm | **toàn bộ** nằm trong `22b039993db3` |
+| Quy tắc survivor (id nhỏ hơn = cũ hơn) | **0 disagreement** với thứ tự `created_at` trên 49 nhóm |
+
+⇒ Oracle này được đưa vào brief **DEV 468 batch R7** làm chuẩn đối chiếu từng số của output PLAN.
+
+### 3. 🚀 Hành động
+
+- **SA amend TDD 467 v3.1** — **đang chạy**: đóng D19 (V‑6′ + D26 ghim tập dân) · D21 (V‑5 float32) · D24 (scope + budget drain) · D25 (chọn MỘT protocol đo) · S‑3…S‑6 + ghi M1…M10 cho batch 4.
+- **DEV 468 batch R7** — **đã dispatch** (`ses_d7e510ad`): CLI `backend/scripts/kb-backlog/hash-backlog.mjs` + aliases `kb:backlog:hash:plan` / `:apply` (**`tsx`**) · gom nhóm theo **hàm shipped** · giữ 1 + chuyển 1 sang `FAILED` (`duplicate_live` + `dead_lettered_at`, **không xoá**) · nhóm >2 = **HARD STOP** (`KB_BACKLOG_DUPLICATE_RESOLUTION_PENDING`, exit 2, rollback) · backfill `content_hash` · map `23505` thật ⇒ exit 2 + rollback · thêm `duplicate_live` vào `decideDeadLetter` (RULES + ACTIONS) · giữ `hasLiveDuplicate()` (F‑m8) · `KB_BACKLOG_LIMIT` mặc định **10** + `budgetExhausted` · báo cáo **phân rã theo project** (theo D28) · **probe `23505` thật (rolled-back)** làm bằng chứng AC‑B.13.3 · **KHÔNG chạy APPLY** (SM sẽ review PLAN rồi duyệt, kèm backup UAT verified).
+
+### 4. Bài học
+
+61. **Một spec có thể "đúng trong một scope" nhưng sai ở scope khác mà không ai kiểm** — con số `liveRowsWithoutHash = 244` của TDD 468 chỉ đúng **nếu** mọi dòng live của 2 type đều thuộc project của pilot ⇒ thực tế **468** dòng nằm ở project khác / NULL / default ⇒ vì mutation là project-scoped nên R7 **không thể** chạm chúng ⇒ **số liệu kỳ vọng phải luôn ghi kèm scope** (project + task-type), không ghi một con số trần.
+62. **Khoá gom nhóm phải lấy từ hàm shipped, không suy diễn lại từ mô tả** — lần đo đầu dùng hash của *text hiện tại* ⇒ **281 nhóm / max 22** (sai); hàm shipped hash **payload đã lưu** (stable-stringify) ⇒ **49 nhóm / max 2** (khớp TA 100 %) ⇒ trước khi đo một hệ thống có sẵn implementation, hãy **đọc hàm thật** — nếu không, ta đo một hệ thống khác với hệ thống đang chạy.
