@@ -1847,4 +1847,44 @@ SM chạy **solo** cả 3 file ứng viên: `repo-map-service` **5 test ✅** ·
 50. **Một gate và một metric đo cùng đại lượng thì chỉ một trong hai có thể đúng** — V-6 (gate cứng, mọi dòng ≥0,95) và V-10 (metric không chặn) cùng đo `cosine(stored, fresh_onnx(current text))`; khi drift toàn quần thể là 41,74 % thì gate **không thể** pass ⇒ nguyên nhân gốc nằm ở **spec** (charter drift-không-chặn + không-re-embed-2.010 **loại trừ** gate đó), **không** phải ở code ⇒ DEV giữ nguyên tiêu chí + công bố phân phối + exit 1 trung thực là **hành vi đúng** (không silent weakening).
 51. **Đặc tả một thao tác SQL phải được kiểm tra chạy được trên DB đích** — TDD v3.0 V-5 giả định pgvector có cast `vector::bytea`; 0.8.2 **không** có ⇒ mệnh đề không thi hành được ⇒ 1 câu hỏi 5 giây (`SELECT '[1,2]'::vector::bytea`) tránh được cả vòng implement + 1 artefact FAIL.
 52. **Danh sách file baseline fail là hợp đồng mong manh** — 3 file ứng viên đều **pass solo** ⇒ 2 fail toàn suite là flaky tải song song ⇒ gate phải viết theo **nguyên tắc bằng chứng** (ngoài diff + pass solo), không theo tên file.
-53. **Alias CLI phải khớp runtime thực tế của script** — `node` không resolve được specifier `./x.js` trỏ tới module `.ts` ⇒ mọi script `.mjs` trong repo đều chạy bằng **`tsx`** ⇒ đặc tả CLI trong TDD phải dùng đúng runtime, nếu không cổng evidence của AC sẽ fail ngay lúc chạy (TA bắt được trước khi DEV viết code). "agent nói sai".
+53. **Alias CLI phải khớp runtime thực tế của script** — `node` không resolve được specifier `./x.js` trỏ tới module `.ts` ⇒ mọi script `.mjs` trong repo đều chạy bằng **`tsx`** ⇒ đặc tả CLI trong TDD phải dùng đúng runtime, nếu không cổng evidence của AC sẽ fail ngay lúc chạy (TA bắt được trước khi DEV viết code).
+
+---
+
+## 2026-12-17 08:40 — 🔴 **D23 — SM bắt được lỗi phạm vi drain TRƯỚC khi chạy T+3-3** (chuỗi đo chính thức bị chặn nếu không sửa)
+
+### 1. Vì sao phải đo trước
+
+T+3-3 (`migrate:apply` + `KB_VECTOR_REQUEUE_STALE=1` → `drain:apply`) là **lần ghi đầu tiên** của chuỗi đo chính thức trên UAT. Nó nằm **trước** T+3-5 (seed 12.000) ⇒ **mọi sai lệch quần thể do nó tạo ra sẽ làm hỏng V-1 và con số corpus 14.591 của TDD §12.5**. ⇒ SM đo **read-only** trước, không chạy mù.
+
+### 2. Đo đạc (UAT, read-only)
+
+| Số đo | Giá trị |
+|---|---|
+| dòng `knowledge_vectors` có `needs_reindex = true` | **581** |
+| task `VECTOR_EMBEDDING` theo status | COMPLETED **2.591** · PENDING **244** |
+| **581 dòng stale có task `VECTOR_EMBEDDING` sống không?** | **0 / 581** ⇒ `requeueStale` (NOT EXISTS) tạo đủ 581 task ⇒ **re-embed 581 KHÔNG bị chặn** ✅ |
+| 244 task PENDING thuộc entry nào? | **không có dòng `knowledge_vectors`** (`(no vector row)`) ⇒ **ngoài phạm vi ticket 467** |
+| `payload.text` của 244 task so với text hiện tại | **242 khớp** · **2 khác** (entry **653486**: payload 1.829 vs current 1.446 · entry **653498**: payload 4.000 vs current 1.183) |
+| `content_hash` của 244 task | **244/244 rỗng** ⇒ khoá dedupe vô hiệu (đúng cảnh báo N6 của 467) |
+
+### 3. Hệ quả nếu chạy nguyên trạng
+
+`lib/drain/drain-tasks.mjs:16-25 selectCandidates` chọn **mọi** task `VECTOR_EMBEDDING` có `status='PENDING'` ⇒ **không giới hạn phạm vi theo ticket** ⇒ drain sẽ xử lý cả 244 task kia ⇒ `persistLiveEmbedding` (`vector-writer.ts:190-192 INSERT … ON CONFLICT(entry_id)`) sẽ **tạo 244 dòng mới** `provenance_source='live_onnx'`:
+
+1. `knowledge_vectors` **2.591 → 2.835** ⇒ **V-1 (`count === expectedTotal` = 2.591) FAIL** ⇒ artefact verify không admiss.
+2. Corpus benchmark thành **2.835 + 12.000 = 14.835**, lệch con số **14.591** của TDD §12.5 ⇒ kết luận AC-A.4/A.5 không còn đúng với protocol.
+3. **2 task có payload text cũ** ⇒ embedding được tính từ **text cũ** nhưng gắn nhãn `live_onnx` (vì `stale=false` khi chưa có dòng vector) ⇒ **false green** — trông như embedding sống mà thực tế mô tả nội dung cũ.
+4. **244/244 `content_hash=''`** ⇒ dedupe key vô hiệu với chúng (đúng cảnh báo N6 của 467).
+
+### 4. Xử lý (SM quyết định hướng, SA đặc tả, DEV sửa)
+
+**SA amend TDD 467 v3.1** phải đặc tả lại **phạm vi candidate của drain** — giới hạn theo **dòng của ticket**: `needs_reindex = true` **hoặc** `provenance_source ∈ {legacy_bytea_converted, legacy_bytea_hash_space, onnx_reembed}` **hoặc** (bộ phân biệt sạch nhất) `content_hash` khớp hash của **text hiện tại** — đó là đúng đặc tính của 581 task re-enqueue, và **244 task cũ có `content_hash=''`** nên **tự động** bị loại ⇒ không cần join phức tạp.
+
+⇒ **DEV batch 4** sửa `selectCandidates` ⇒ giữ nguyên corpus **2.591 / 14.591** ⇒ **không đụng** 244 task của đường worker chuẩn (user đã chốt **không** chạy worker UAT ⇒ 244 task đó **ở lại PENDING** và phải được nêu minh bạch trong báo cáo, không được coi là đã xử lý).
+
+### 5. Bài học
+
+54. **Đo tính hiệu ứng của một lệnh ghi trước khi chạy lệnh ghi** — lệnh drain "chỉ xử lý task" nhưng vì không giới hạn phạm vi nên **tạo 244 dòng dữ liệu mới ngoài phạm vi ticket**, làm hỏng **tiêu chí đếm** (V-1) và **con số corpus** (14.591) của chính protocol đang dùng. ⇒ Trước mỗi bước ghi trong một chuỗi đo có ngưỡng, phải hỏi: *"lệnh này ghi thêm bao nhiêu dòng ngoài tập dân đã định nghĩa, và những dòng đó có làm lệch ngưỡng không?"* — trả lời bằng **đo read-only**, không bằng suy đoán.
+55. **"Task sống của người khác" là tài sản của pipeline khác** — 244 task `VECTOR_EMBEDDING` thuộc đường worker chuẩn; drain của ticket 467 không được quyền "tiện tay" xử lý chúng, vì (a) chúng mang **text cũ** ở 2 task, (b) chúng **không có `content_hash`**, (c) user đã chốt **không** chạy worker UAT ⇒ để lại PENDING là trạng thái **trung thực**, xử lý chúng là trạng thái **bịa**.
+56. **Thứ tự trong chuỗi đo có thể khuếch đại lỗi** — T+3-3 (re-embed) nằm **trước** T+3-5 (seed benchmark) ⇒ một lệch phạm vi nhỏ ở T+3-3 sẽ **nhân lên** thành lệch con số corpus ở T+3-5/10 ⇒ **đo trước, chạy sau**. "agent nói sai".
