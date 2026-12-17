@@ -29,7 +29,8 @@ import { budgetExpired, delegationBudgetMs } from './delegation-budget.js';
 import { delegationDeadlineAt } from './spawn-deadline.js';
 import { getAgentRuns } from './agent-runs.js';
 import { buildRoundsSummary } from './delegation-summary.js';
-import { buildVerifiedFindingsTable } from './verified-findings-table.js';
+import { buildVerifiedFindingsTable, maxVerifiedFindingsForWindow } from './verified-findings-table.js';
+import { getSessionHostGatewayContext } from './session-gateway.js';
 import { readWorkerFindingsIndex } from '../session-host/worker-findings-index.js';
 import type { WorkerFindingIndexEntry } from '../session-host/worker-findings-types.js';
 import { quoteMatchedScopeSet } from './delegation-quote-matched.js';
@@ -142,7 +143,12 @@ export async function runRounds(
   const ok = await finalizeRounds(ctx, rounds, hooks?.onProgress);
   // SA4E-445 Z3: the coordinator also receives the HOST-VERIFIED table — the
   // findings that really exist in the source (verified at submit time).
-  const verifiedTable = buildVerifiedFindingsTable(ctx.callerTabId, ctx.workspaceRoot);
+  // SA4E-454 dot 8.7.3 Muc 3: the table ceiling scales with the CALLER's window
+  // (registry first, captured gateway context fallback — the same pattern as
+  // `worker-findings-tool-execute.ts:55`), so 128K shows all real findings.
+  const callerNCtx = ctx.bus.deps?.registry?.getEntry(ctx.callerTabId)?.nCtxDetected
+    ?? getSessionHostGatewayContext()?.nCtxDetected;
+  const verifiedTable = buildVerifiedFindingsTable(ctx.callerTabId, ctx.workspaceRoot, maxVerifiedFindingsForWindow(callerNCtx));
   return {
     // SA4E-445 v2.6: the summary carries the findings INDEX only — text stays in the KB.
     summary: buildBlockingSummary(

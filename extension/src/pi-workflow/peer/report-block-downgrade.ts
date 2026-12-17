@@ -42,7 +42,13 @@ export function blockStart(lines: readonly string[], from: number): number {
 /** Indices of the ancestor headings (above `from`) that carry a verdict marker. */
 function ancestorVerdicts(lines: readonly string[], from: number): number[] {
   const out: number[] = [];
-  let level = 7;
+  // SA4E-454 dot 8.7.3 Muc 1: the ancestor walk starts at the heading level of
+  // `from` ITSELF — a sibling at the SAME level (`### F-08` above `### F-09`) is
+  // NOT an ancestor. The old `level = 7` made the first heading above (any level)
+  // a candidate, so a failing `### F-09` dragged its sibling `### F-08` down with
+  // it (live `22907abf`: 5 sibling pairs cross-contaminated).
+  const fromHeading = /^(#{1,6})\s/.exec(lines[from] ?? '');
+  let level = fromHeading ? fromHeading[1]!.length : 7;
   for (let j = from - 1; j >= 0; j--) {
     const h = /^(#{1,6})\s/.exec(lines[j]!);
     if (!h) continue;
