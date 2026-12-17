@@ -36,6 +36,8 @@ function remainingSummary(category: WorkerFailureCategory): string {
       return 'worker was cancelled by the user — it did not fail; re-plan or re-delegate a corrected task';
     case 'RATE_LIMITED':
       return 'provider rate limit (429) — the worker waited and retried with backoff; let the rate-limit window reset before retrying';
+    case 'TRANSIENT_ERROR':
+      return 'transient provider error (timeout / network / 5xx) — the worker waited and retried; retry once the provider is healthy again';
     case 'UNKNOWN':
     default:
       return 'unclassified failure — inspect the local log before retrying';

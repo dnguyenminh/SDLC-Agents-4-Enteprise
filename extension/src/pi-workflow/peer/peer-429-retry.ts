@@ -57,6 +57,28 @@ export function peer429DelayMs(errMessage: string, attempt: number): number {
   return Math.min(exp + jitter, PEER_429_MAX_DELAY_MS);
 }
 
+/**
+ * SA4E-454 dot 8.7.10 — the TRANSIENT family worth WAITING on (not just 429):
+ * timeouts (timeout / timed out / ETIMEDOUT / ECONNABORTED / HTTP 408 / 504),
+ * connection hiccups (ECONNRESET / ECONNREFUSED / ENOTFOUND / EPIPE / socket
+ * hang up / "fetch failed" / "terminated") and gateway 5xx (502 / 503).
+ * NOT transient — fail immediately: an intentional abort (user cancel /
+ * watchdog kill: "AbortError" / "Aborted"), auth (401/403), bad request
+ * (400/422), context overflow (has its own recreate policy).
+ */
+const TRANSIENT_PATTERN =
+  /429|too many requests|rate.?limit|timeout|timed out|etimedout|econnaborted|econnreset|econnrefused|enotfound|epipe|socket hang up|fetch failed|network (error|exception)|\b408\b|\b502\b|\b503\b|\b504\b|bad gateway|service unavailable|gateway time-?out|terminated/i;
+
+/** An intentional abort (user cancel / watchdog kill) is NEVER retried. */
+function isAbortText(errMessage: string): boolean {
+  return /aborterror/i.test(errMessage) || errMessage.trim().toLowerCase() === 'aborted';
+}
+
+/** True when the error is transient — a wait + retry can recover it. */
+export function isTransientText(errMessage: string): boolean {
+  return !isAbortText(errMessage) && TRANSIENT_PATTERN.test(errMessage);
+}
+
 /** The stop/cancel error thrown when the worker is ended during the wait. */
 function waitAbortedError(peer: PeerRegistryEntry): Error {
   return isPeerCancelled(peer.tabId)
@@ -80,9 +102,9 @@ async function waitBeforeRetry(
 /** The visible "waiting" notice on the worker transcript + the debug log. */
 function notifyWaiting(ctx: TurnContext, attempt: number, delayMs: number): void {
   const secs = Math.round(delayMs / 1000);
-  ctx.thinking.push(`[provider rate limit (429) — waiting ${secs}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`);
+  ctx.thinking.push(`[transient provider error — waiting ${secs}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`);
   ctx.thinking.flush();
-  debugLog(`[PeerWorker] 429 — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
+  debugLog(`[PeerWorker] transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
 }
 
 /** Injectable seams so the retry loop is testable without real timers. */
@@ -112,8 +134,11 @@ export async function runTurnWith429Retry(ctx: TurnContext, seams: Peer429RetryS
       return await runTurnWithWatchdog(ctx);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (!is429Text(msg)) throw err;
-      if (attempt >= maxRetries) throw new Error(`RATE_LIMITED: ${msg}`);
+      if (!isTransientText(msg)) throw err;
+      // 429 keeps the RATE_LIMITED tag (the caller pacing keys on it); the
+      // other transient errors (timeout / network / 5xx) get TRANSIENT_ERROR.
+      const tag = is429Text(msg) ? 'RATE_LIMITED' : 'TRANSIENT_ERROR';
+      if (attempt >= maxRetries) throw new Error(`${tag}: ${msg}`);
       const delayMs = delayOf(msg, attempt);
       notifyWaiting(ctx, attempt, delayMs);
       await waitBeforeRetry(delayMs, ctx.peer, sleep);

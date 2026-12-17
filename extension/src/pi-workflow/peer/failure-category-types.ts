@@ -13,4 +13,5 @@ export type WorkerFailureCategory =
   | 'WORKER_TIMEOUT'
   | 'CANCELLED'
   | 'RATE_LIMITED'
+  | 'TRANSIENT_ERROR'
   | 'UNKNOWN';
