@@ -9,6 +9,7 @@ import { toPgVectorLiteral } from '../../../../src/modules/memory/vector/bytea-t
 import { buildEmbeddingText } from '../../../../src/modules/memory/vector/provenance.ts';
 import { mulberry32 } from '../../../../src/modules/memory/vector/benchmark-protocol.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
+import { assertModelSpace } from '../guard/model-space.mjs';
 import { nowMs } from './benchmark-clock.mjs';
 
 /** The vocabulary of the synthetic corpus (realistic engineering text). */
@@ -55,10 +56,15 @@ async function insertEntries(conn, rows, runId) {
 
 /** B-3 — seed the synthetic corpus with the REAL ONNX backend. */
 export async function seedCorpus(conn, options) {
-  const { corpusSize, seed, model, runId, cacheDir } = options;
+  const { corpusSize, seed, model, runId, cacheDir, logger } = options;
   const embedder = await loadOnnxEmbedder({
     modelId: model, cacheDir, loggerName: 'kb-vector-benchmark', assertOnnx: true,
   });
+  // M10 (TDD §14.4) — the seed is a WRITE path into `knowledge_vectors` ⇒ it
+  // runs the model-space guard BEFORE the first write. Without the guard the
+  // seed could put a second vector space into the corpus (it was caught after
+  // the fact by G-2, so it was NOT a zero-write path).
+  await assertModelSpace(conn.client, model, logger);
   const rand = mulberry32(seed);
   let insertedEntries = 0;
   let insertedVectors = 0;

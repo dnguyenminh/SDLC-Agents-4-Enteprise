@@ -18,6 +18,7 @@ import {
   skipRowIdentity,
 } from './provenance.js';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import { assertMigrationModelSpace } from './vector-migration-guard.js';
 import type {
   VectorBackendKind,
   VectorProvenanceConfidence,
@@ -147,16 +148,36 @@ export const MIGRATION_UPSERT_SQL = `INSERT INTO knowledge_vectors
     provenance_confidence = EXCLUDED.provenance_confidence, embedded_at = EXCLUDED.embedded_at`;
 
 /**
+ * M5 (TDD §14.4) — the model-space guard of the migration writer.
+ *
+ * The guard lives in `vector-migration-guard.ts` (one responsibility per
+ * module); it is re-exported here so the callers keep ONE import path.
+ */
+export {
+  assertMigrationModelSpace,
+  selectMigrationTargetModels,
+} from './vector-migration-guard.js';
+
+/**
  * Apply the plan — one transaction per batch (TDD §7.2 M-3/M-4).
  *
  * A crash mid-run leaves a consistent partial state: the write is an
  * idempotent UPSERT on a unique index, so a re-run resumes (AC-A.8).
+ *
+ * M5 (TDD §14.4) — the model-space guard runs BEFORE the first write
+ * (`KB_VECTOR_MODEL_MISMATCH` ⇒ ZERO write).
+ *
+ * @deprecated Use `persistLiveEmbedding` (`vector-writer.ts`) — the canonical
+ * writer of a live embedding. This function applies the LEGACY bytea plan
+ * (the migration backfill); it is kept for the migration script and its
+ * integration tests.
  */
 export async function applyMigrationPlan(
   db: DatabaseAdapter,
   rows: readonly MigrationPlanRow[],
   batchSize = 500,
 ): Promise<number> {
+  await assertMigrationModelSpace(db, rows);
   let applied = 0;
   for (let i = 0; i < rows.length; i += batchSize) {
     const batch = rows.slice(i, i + batchSize);

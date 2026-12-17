@@ -1,3 +1,13 @@
+# SA4E-467 M6 — the prod read-only transcript
+# The connection is opened with BEGIN READ ONLY and the read-only state
+# is ASSERTED (SHOW transaction_read_only = on) BEFORE the first SELECT.
+# Every statement below is a SELECT; the transaction ends with ROLLBACK.
+
+=== BEGIN READ ONLY ===
+(issued)
+
+=== transaction_read_only ===
+"on"
 
 === database ===
 [{"db":"sa4e_db","pg":"PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit"}]
@@ -15,7 +25,10 @@
 [{"c":17}]
 
 === pending_tasks statuses ===
-[{"status":"COMPLETED","c":85532},{"status":"FAILED","c":15372},{"status":"PENDING","c":7361},{"status":"PROCESSING","c":1}]
+[{"status":"COMPLETED","c":85460},{"status":"FAILED","c":15372},{"status":"PENDING","c":7391}]
 
 === dead_lettered_at not null ===
 [{"c":0}]
+
+=== ROLLBACK ===
+(issued — the read-only transaction wrote nothing)

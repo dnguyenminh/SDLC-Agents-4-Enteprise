@@ -159,10 +159,19 @@ npm run kb:vector:benchmark:plan          # chỉ đọc
 > dưới ~10.000 dòng. Lý do **KHÔNG** phải "index không được dùng" — ở quy mô này **lựa chọn plan của
 > PostgreSQL phụ thuộc *shape của câu hỏi***: vế ANN của benchmark chọn
 > `Index Scan using idx_kv_embedding_hnsw` (server `Execution Time 0,652 ms`) trong khi EXPLAIN cùng
-> shape ở `verify-vectors` chọn `Seq Scan` ⇒ **plan không ổn định**, và **tỉ lệ phía client** bị
-> *floor giao thức* + *lượng tử 1 ms của `Date.now()`* chi phối. **Tỉ lệ phía server** của chính lần
+> shape ở `verify-vectors` chọn `Seq Scan` ⇒ **plan có thể đảo (may flip)** ở quy mô này, và **tỉ lệ
+> phía client** bị *floor giao thức* + *lượng tử đồng hồ* chi phối (harness hiện dùng
+> **`performance.now()`** (P-4a), **không** phải `Date.now()`). **Tỉ lệ phía server** của chính lần
 > chạy đó đã là **7,93×** (`5,173 / 0,652`) ⇒ lỗi nằm ở **phép đo phía client + quy mô corpus**, KHÔNG
 > phải ở HNSW. Lần đo chính thức (AC-A.4/A.5) **phải** chạy trên corpus **≥ 10.000 dòng** (chuỗi T+3).
+>
+> **Các capture đã commit (quan sát được, 2.010 dòng searchable):**
+> [`evidence/kb-vector-verify.report.json`](evidence/kb-vector-verify.report.json) →
+> `explain.plan` = `Index Scan using idx_kv_embedding_hnsw`; và
+> [`evidence/kb-vector-real-shape-explain.report.json`](evidence/kb-vector-real-shape-explain.report.json) →
+> `realShapeVerdict.usesIndex: true`, `annIndexNames: ["idx_kv_embedding_hnsw", …]`,
+> `corpus.searchable: 2010`. ⇒ Ở quy mô này HNSW **được** dùng, nhưng lựa chọn plan **có thể đảo**
+> giữa hai lần chụp ⇒ không thể coi plan là **thuộc tính của index**.
 
 #### 4.2.1 Chụp EXPLAIN của shape THẬT (có `JOIN knowledge_entries`)
 
@@ -187,7 +196,7 @@ Lệnh **chỉ đọc** (mode cố định `PLAN`): không seed corpus, không g
 > sẽ ký một **PASS giả**. Vì vậy `usesIndex` được tính từ **tên index trong plan**
 > (`idx_kv_embedding_hnsw`), plan in kèm tên index, artefact xuất `indexNames[]`, và proxy lỏng
 > được giữ riêng ở `usesAnyIndexScan` (chỉ để tham chiếu, **không bao giờ** là bằng chứng V-7).
-> Ở quy mô < 10.000 dòng, lựa chọn plan còn **không ổn định** giữa HNSW và btree ⇒
+> Ở quy mô < 10.000 dòng, lựa chọn plan còn **có thể đảo (may flip)** giữa HNSW và btree ⇒
 > `corpus.searchable` quyết định tính diễn giải được của phép đo.
 
 ### 4.3 Quay lui (rollback) khi cần

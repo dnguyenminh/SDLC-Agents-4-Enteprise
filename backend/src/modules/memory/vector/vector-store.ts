@@ -11,14 +11,15 @@ import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter
 import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
 import { EMBEDDING_DIMENSIONS } from './bytea-to-vector.js';
 import {
-  toExactCandidate,
   toKnowledgeVectorRow,
   toSearchHit,
   type AnnSearchHit,
   type ExactCandidate,
   type StoreRow,
 } from './vector-store-mapper.js';
+import { collectExactCandidates } from './vector-store-exact.js';
 import { buildUpsertParams, buildUpsertSql } from './vector-store-sql.js';
+import { assertUpsertModelSpace } from './vector-store-guard.js';
 import {
   vectorRuntimeMetrics,
   type VectorRuntimeMetrics,
@@ -52,8 +53,20 @@ export class KbVectorStore {
     return this.db.getEngine() === 'postgresql';
   }
 
-  /** Insert or update the canonical vector row (idempotent on entry_id). */
+  /**
+   * Insert or update the canonical vector row (idempotent on entry_id).
+   *
+   * M5 (TDD §14.4) — this PUBLIC raw-row writer bypassed the model-space
+   * guard: a second ONNX space could enter the corpus through it. It is now
+   * routed through the guard (RE-A-2) like every other write path.
+   *
+   * @deprecated Use `persistLiveEmbedding` (`vector-writer.ts`) — the canonical
+   * writer. It derives the provenance (the content hash of the embedded text)
+   * and enforces the model-space guard. This method keeps the caller-supplied
+   * provenance ⇒ it is a compatibility shim, not the canonical path.
+   */
   async upsert(row: KnowledgeVectorRow): Promise<void> {
+    await assertUpsertModelSpace(this.db, this.isPostgres, row, this.logger);
     const sql = buildUpsertSql(this.isPostgres, this.dialect.now());
     const params = buildUpsertParams(this.isPostgres, row);
     await this.db.runAsync(sql, params);
@@ -173,20 +186,7 @@ export class KbVectorStore {
        WHERE v.needs_reindex = false AND v.vector IS NOT NULL
        ORDER BY v.entry_id`,
     );
-    const candidates: ExactCandidate[] = [];
-    for (const row of rows) {
-      const result = toExactCandidate(row);
-      if (!result.ok) {
-        this.metrics.recordSkipped('undecodable');
-        this.logger.warn(
-          { entry_id: Number(row.entry_id), reason: result.reason, component: 'KbVectorStore' },
-          'The stored bytea could not be decoded — the row is skipped',
-        );
-        continue;
-      }
-      candidates.push(result.candidate);
-    }
-    return candidates;
+    return collectExactCandidates(rows, this.metrics, this.logger);
   }
 }
 

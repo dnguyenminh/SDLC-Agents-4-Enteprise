@@ -31,6 +31,19 @@ The non-suffixed aliases (`kb:vector:migrate`, `kb:vector:drain`,
 **read-only**: their mode is FIXED to PLAN. Setting `KB_VECTOR_MODE=apply` on
 them exits `2` with `KB_VECTOR_MODE_CONFLICT`.
 
+> **⚠️ The drain is a MAINTENANCE-WINDOW operation (D9 / G-6).** The APPLY
+> mode of the drain re-embeds the vectors and then REINDEXes the ANN graph
+> (`REINDEX INDEX idx_kv_embedding_hnsw` — **without** `CONCURRENTLY`) ⇒
+> PostgreSQL takes an **ACCESS EXCLUSIVE lock** on the index (and on the
+> table for the duration of the rebuild) ⇒ the writes of the running workers
+> are BLOCKED while it runs. The whole T+3 chain (drain ⇒ re-embed ⇒
+> benchmark ⇒ EXPLAIN) therefore belongs inside a maintenance window, never
+> against a live writer. `REINDEX` cannot run inside a transaction block ⇒
+> the drain calls it OUTSIDE its transaction. When the index does not exist
+> yet, the drain publishes `indexRebuildRequired: true` and the operator runs
+> the T+3-4 command of the migration (`REINDEX INDEX …; ANALYZE
+> knowledge_vectors;`).
+
 > **The CLI contract K1** — the flag of a command lives **INSIDE** its alias
 > (never `npm run x -- --flag`: npm ≥ 11.12.0 swallows the flag after one
 > `--`). `benchmark:explain` therefore has its own alias instead of a flag on
@@ -72,6 +85,7 @@ The PURE parts (the recall statistics, the ANN plan verdict) live in
 | `KB_VECTOR_ALLOW_PROD` | `1` allows a run against `sa4e_db` | `0` |
 | `KB_VECTOR_BACKUP_VERIFIED` | `1` asserts that a verified backup exists | `0` |
 | `KB_VECTOR_LIMIT` | The maximum number of rows processed | `0` = unlimited (the migrate) · `244` (the drain) |
+| `KB_VECTOR_DRAIN_SCOPE` | The scope of the drain — `all` (every PENDING `VECTOR_EMBEDDING` task) \| `stale` (only the tasks the re-enqueue created) | `all` |
 | `KB_VECTOR_BATCH_SIZE` | The batch size of the writes | `500` (the migrate) · `50` (the drain) |
 | `KB_VECTOR_CONCURRENCY` | The ONNX inference concurrency | `16` (the migrate) · `2` (the drain) |
 | `KB_VECTOR_SAMPLE` | The sample size of the verification (V-2 … V-4) | `200` |
@@ -272,18 +286,24 @@ seeded corpus). The verdict is published in `explainVerdict`:
 > `Execution Time 0,652 ms`) while the same shape in `verify-vectors` chose a
 > `Seq Scan` ⇒ the plan is **unstable at that scale** and the exact arm of the
 > same shape may well be a `Seq Scan` ⇒ **the client-side ratio on a sub-10k
-> corpus is NOT interpretable** (the protocol floor + the 1 ms quantisation of
-> `Date.now()` dominate it). The **server-side** ratio of that very run was
+> corpus is NOT interpretable** (the protocol floor + the clock quantisation
+> dominate it — the harness now uses **`performance.now()`** (P-4a), not
+> `Date.now()`). The **server-side** ratio of that very run was
 > already **7,93×** (`5,173 / 0,652`) ⇒ the defect was in the **client-side
 > measurement + the corpus size**, NOT in HNSW. The official measurement MUST
 > run on a corpus of **≥ 10,000 rows** (§12.5 T+3).
 >
-> **Measured on the UAT (2,010 searchable rows) — the plan really flips.** Two
-> consecutive captures of the **same** JOIN query chose a **different** plan:
-> one `Index Scan using idx_kv_entry` (the join's btree — the HNSW unused) and
-> one `Index Scan using idx_kv_embedding_hnsw` ⇒ at that scale the choice is
-> unstable, not a property of the index. This is why the proof must name the
-> index (see §9.1.2) and why the official run needs ≥ 10,000 rows.
+> **Measured on the UAT (2,010 searchable rows) — the plan MAY flip.** The
+> committed captures show the HNSW **is** used at that scale
+> ([`evidence/kb-vector-verify.report.json`](../../../documents/SA4E-467/evidence/kb-vector-verify.report.json)
+> → `explain.plan` = `Index Scan using idx_kv_embedding_hnsw`, and
+> [`evidence/kb-vector-real-shape-explain.report.json`](../../../documents/SA4E-467/evidence/kb-vector-real-shape-explain.report.json)
+> → `realShapeVerdict.usesIndex: true`, `annIndexNames: ["idx_kv_embedding_hnsw", …]`,
+> `corpus.searchable: 2010`) — but at that scale the choice **may** change
+> between two captures of the same JOIN query (a btree `Index Scan using
+> idx_kv_entry` instead of the HNSW) ⇒ the plan is **not a property of the
+> index** ⇒ this is why the proof must name the index (see §9.1.2) and why the
+> official run needs ≥ 10,000 rows.
 
 ### 9.1.1 The admissibility of the ≥10k proof (G-3)
 
