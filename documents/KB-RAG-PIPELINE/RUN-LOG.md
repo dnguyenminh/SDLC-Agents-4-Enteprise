@@ -2398,6 +2398,57 @@ Phân định 4 file fail mà agent 468 báo (SM tự kiểm tra):
 
 ---
 
+## 2026-12-17 13:20 — ✅ **SM VERIFY SA4E-468 TDD v1.3** (`4be4ea2d`) + 🚀 **DISPATCH DEV 468 R7.2** (fix **D34**) — slot 2/2
+
+### 1. SM verify — **không tin báo cáo, đọc file thật**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git show --stat 4be4ea2d` | `documents/SA4E-468/TDD.md` · **+236 / −37** (Δ **≤ +250** ✔) · net +199 |
+| File trong commit | **đúng 1** (`documents/SA4E-468/TDD.md`) ✔ |
+| `git diff --cached` sau commit | **RỖNG** ✔ · `git status --short -- documents/SA4E-468` → **CLEAN** ✔ |
+| Số dòng mới | **2.902** (2.703 → 2.902) |
+| HEAD | `4be4ea2d` (trên `f3c87eac` ⇒ commit nằm đúng trên HEAD hiện tại, không cần rebase) |
+
+**Đối chiếu nội dung (grep trên file thật):**
+
+| Yêu cầu | Bằng chứng | Kết luận |
+|---|---|---|
+| **D28** (global **712**, tách scope 0 vs global 712) | `:1125` (`globalLiveRowsWithoutHash` = **712**) · `:1130` (bảng phân rã **theo project**) · `:1140` (bảng phân rã **theo task type**) | ✔ |
+| **D28-b** (report MUST carry breakdown) | `:24` + `:45` + `:1186` (bảng alias) | ✔ |
+| **Deviation 1** (limit theo GROUP) + **Deviation 2** (`KB_BACKLOG_PROJECT` bắt buộc CẢ PLAN) | `:89` + `:90` + `:1186` | ✔ |
+| **§7.4.6 probe contract (R7.1)** | `:92` (D33) + `:1210` (`KB_BACKLOG_PROBE_WRITE_LEAK` — fail-closed, không publish report) | ✔ |
+| **D34** (schema-aware feature-detect) | `:1061` (§7.3.4) + `:1063` (D34) + `:1067-1069` (bảng D34-1/2/3) + `:1073` (**normative**: `table_schema = current_schema()`; schema không xác định ⇒ MISSING ⇒ fail closed) + `:1075` (blast radius) + `:1076` (ownership = 468) + `:1077` (**acceptance**: multi-schema thiếu marker ⇒ phải thấy thông báo fail-closed, **không** phải raw driver error) | ✔ |
+| **Phụ thuộc chéo-ticket** | `:1859` (§10.7.6) + `:1861` ("the list … is **EMPTY**") + `:1865` (taxonomy đã có trong 467 v3.2 ⇒ **NOT REQUIRED**) | ✔ **RỖNG** |
+| Marker `SUPERSEDED (v1.2)` | `:16` + `:45` + `:88` + `:89` + `:90` + `:95` + `:1081` + `:1083` (mọi câu bị thay **được giữ nguyên văn** + gắn nhãn) | ✔ (22 marker theo báo cáo SA, SM xác minh 8 điểm đầu bằng mắt) |
+| Charter / AC / threshold | **không đổi** — SA tự đối chiếu bằng script đọc file (25 dòng IDENTICAL · 6 dòng CHANGED chỉ ở **ô status/đo lường**) ⇒ **AC-B.1…B.13 giữ nguyên** | ✔ |
+
+⇒ **SM VERIFY = PASS.** Đóng được: **D28** · **D28-b** · 3 deviation R7 · hợp đồng probe R7.1 (**D33**) · **AC-B.13** (implemented + chạy trên UAT + `23505` thật) · **Q-7** (cả 2 tầng) · **D14** (lifted in scope) · **D34** (đặc tả xong) · phụ thuộc chéo-ticket **RỖNG**.
+
+> ⏳ **Còn nợ (không phải lỗi SA)**: **QA chưa ký §7.4.5** (dòng *"QA has not yet signed off this block"*) ⇒ chuyển sang batch QA.
+
+### 2. 🚀 Dispatch **DEV 468 R7.2** (fix D34) — session `ses_d7d51b547ffeBjIHYlGYi9qRsj`
+
+**Root cause (SM đã đo trên file thật, không đoán):** `backend/src/database/dialect/DialectHelper.ts:42-47` — PG branch của `columnExistsQuery` **không lọc `table_schema`** ⇒ `information_schema` trả về cột của **mọi schema** ⇒ trong IT multi-schema (`pg-fixture.ts:140-144` `SET search_path TO <schema>, public`) nó thấy cột của bảng thật `public.pending_tasks` ⇒ **false positive** ⇒ `requireMarkerColumn` (`dead-letter.ts:165-171`) **không kích hoạt** ⇒ lỗi thô PG lộ ra.
+
+**Blast radius — 5 call site (SM grep, DEV phải xem từng cái):** `dead-letter.ts:157` (đích) · `009-pending-task-backlog.ts:111` (**migration 009 của 468** ⇒ trong multi-schema nó thấy `public` đã có `content_hash` ⇒ **bỏ qua ALTER** trong schema fixture ⇒ fixture thiếu cột ⇒ `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING`) · `PendingTaskRepositoryBase.ts:32` · `HttpServerDbBootstrap.ts:163` · `GitMiner.ts:145/:150`. Cùng lớp lỗi: `tableExistsQuery` (`:34-39`, 1 call site `admin/db/kb-embeddings.ts:16`).
+
+**Yêu cầu đã giao (rút gọn, đúng phạm vi):**
+1. Fix ở **tầng dialect** (root cause), **KHÔNG** wrapper ở `dead-letter.ts`; SQLite branch **giữ nguyên**; schema không xác định ⇒ coi **MISSING** ⇒ fail closed (không fallback, không nuốt lỗi).
+2. Test 4 nhóm: unit dialect (PG có predicate / SQLite không đổi) · **IT multi-schema fail-closed** (theo acceptance `:1077`) · **IT regression "có marker thì vẫn chạy"** · **IT migration 009 trong multi-schema** (regression cho call site #2).
+3. ⛔ **KHÔNG** sửa `markDeadLettered`/`decideDeadLetter`/taxonomy (hotspot H-3) · ⛔ **KHÔNG** sửa `backend/package.json` (hotspot H-1 — DEV 467 batch 4 chạy song song) · ⛔ **KHÔNG** sửa `backend/src/modules/memory/vector/**` (việc của 467) · ⛔ **KHÔNG** sửa `documents/**`.
+4. Gate: `build` · `lint:lines` (**không** `--staged`) · `lint` · `vitest run src/database/dialect src/modules/memory/vector` (0 skipped) · `npm run test:unit` theo **D20** (≥575 file pass, file fail phải ngoài diff + PASS solo) · IT multi-schema phải **chạy thật**, nếu thiếu PG thì **báo skip + bằng chứng**, không được báo pass.
+5. Commit pathspec tường minh, **không** `--amend`, **không** `add -A`, **không** push/tag/merge/bump version.
+
+**Concurrency = 2/2:** DEV 467 batch 4 (`ses_d7de3e3cfffeeJSWQVOKax8bxP`) + DEV 468 R7.2 (`ses_d7d51b547ffeBjIHYlGYi9qRsj`).
+
+### 3. Bài học
+
+77. **Verify nội dung TDD bằng `grep` theo "từ khoá bắt buộc", không bằng đếm dòng hay diffstat** — SA báo "22 marker SUPERSEDED" và "charter/AC không đổi"; SM xác minh bằng **6 từ khoá** (`712` · `globalLiveRowsWithoutHash` · `KB_BACKLOG_PROBE_WRITE_LEAK` · `current_schema` · `cross-ticket dependency` · `SUPERSEDED (v1.2)`) + đọc trực tiếp §7.3.4 ⇒ xác nhận đúng **cả 8/8 mục** mà báo cáo agent khai.
+78. **Một defect "schema-blind" có blast radius rộng hơn file báo cáo ban đầu** — SM grep 5 call site thay vì 1 ⇒ phát hiện thêm **migration 009** (của chính 468) bị ảnh hưởng ⇒ nếu chỉ fix `dead-letter.ts` thì IT vẫn hỏng ⇒ **dispatch kèm bản đồ blast radius** (bảng call site + hành vi trước/sau) để DEV không phải tự khám phá lại.
+
+---
+
 ## 2026-12-17 13:05 — 📋 **RUNBOOK T+3** (chuẩn bị read-only, đọc từ TDD v3.2 §12.5 + `cli-contract.ts`) ⇒ lệnh **chính xác** để chạy ngay khi DEV 467 batch 4 xong
 
 > Nguồn: `documents/SA4E-467/TDD.md:2740-2761` (bảng T+3‑1…T+3‑10) · `:2777` (stop conditions) · `:2813-2814` (OR‑3/OR‑4) · `backend/src/modules/memory/vector/cli-contract.ts:19-22/:103/:118-141/:153-157` (hợp đồng guard) · `backend/scripts/kb-vector-store/lib/kb-vector-db.mjs:59-83` (resolveConnection) · `backend/package.json:46-60` (alias) + `:30-42` (`db:*`).
