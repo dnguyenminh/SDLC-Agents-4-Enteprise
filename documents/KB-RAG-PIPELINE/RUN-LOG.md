@@ -2223,3 +2223,93 @@ Script `sm-t3-preflight.mjs` · transcript `t3-preflight-uat-2026-12-17.json`:
 
 68. **Agent chết 429 KHÔNG đồng nghĩa với "chưa làm gì"** — nhưng cũng **không** đồng nghĩa với "đã làm xong": phải **đo** (`git status` + `git diff --cached` + `git log`) rồi **đọc file** để lập bản đồ ⇒ ở đây bản đồ cho thấy **0 dòng code** ⇒ còn lại **100%** ⇒ dispatch lại **cùng session** kèm bản đồ (giữ ngữ cảnh, không khởi tạo lại).
 69. **Sửa JSON bằng `edit` với `oldString` chỉ là PREFIX của một giá trị ⇒ dễ làm hỏng JSON** (phần dư của giá trị cũ sót lại sau dấu `"` ⇒ `JSON.parse` lỗi). ⇒ quy tắc: khi thay **một giá trị JSON dài**, `oldString` phải là **TOÀN BỘ** giá trị (hoặc dùng `replaceAll` với chuỗi đủ dài) ⇒ và **luôn** `JSON.parse` lại ngay sau khi sửa, trước khi commit.
+
+---
+
+## 2026-12-17 12:05 — ✅ **SM VERIFY DEV 468 R7.1** (`bace2b23`) ⇒ **D33 ĐÃ FIX** · 🧪 **PLAN + PROBE BẬT** trên UAT (read-only) ⇒ **0 write** + verify **13/13 PASS** · 🚨 **D34 MỚI**: `columnExistsQuery` **schema-blind** ⇒ fail-closed của 468 lỗ hổng trong multi-schema · 🔵 **DISPATCH SA 468 v1.3**
+
+### 1. ✅ **SM verify code R7.1 = PASS** (đọc file thật, không tin báo cáo)
+
+| Hạng mục | Bằng chứng `file:line` | Kết luận |
+|---|---|---|
+| **ROLLBACK vô điều kiện** | `backlog-hash-tx.ts:66-71` (`runRolledBackTransaction` dispatch theo engine) · `:79-95` (SQLite: `BEGIN` → `fn()` (lỗi bị bắt, **không** rethrow) → `ROLLBACK` **luôn** phát) · `:102-121` (PG/MySQL: **sentinel** `FORCED_ROLLBACK` ném **cuối callback**) · `:115` (`throw FORCED_ROLLBACK`) · `:124-130` (`rolledBack` chỉ true khi câu lệnh ROLLBACK **thành công**) | ✔ không còn đường "không có vi phạm ⇒ COMMIT" |
+| **Cả 2 experiment** | `backlog-hash-probe-experiments.ts:44-55` (probe #1 UPDATE) · `:58-72` (probe #2 INSERT) ⇒ **cả hai** đi qua `runRolledBackTransaction` | ✔ |
+| **`rolledBack` ĐO** | `backlog-hash-probe.ts:88` (`executedExperiments(...).every(e => e.rolledBack)`) · `backlog-hash-types.ts:117-125` (comment *"MEASURED, never hardcoded"*) — **không còn** `rolledBack: true` hardcode ở `:60` cũ | ✔ D33 đóng |
+| **`collisionObserved` ĐO** | `backlog-hash-probe.ts:66` (`update.collisionObserved \|\| insert.collisionObserved`) · `backlog-hash-probe-experiments.ts:78` (`isDedupeIndexViolation(err)`) · `backlog-hash-errors.ts:77-86` (`isDedupeIndexConstraint` — PG trả **tên index**, SQLite trả **danh sách cột** ⇒ chấp nhận **cả hai**) | ✔ chỉ true khi bắt vi phạm **thật** của index dedupe |
+| **Fail-closed** | `backlog-hash-probe-guard.ts:27-35` (`isProbeLeak` — 3 điều kiện: counts dòng, counts live-without-hash, **hash của chính dòng bị probe**) · `:37-50` (`assertNoLeak` ⇒ `KB_BACKLOG_PROBE_WRITE_LEAK`) · `:52-63` (`assertRolledBack`) · `backlog-hash-probe.ts:64-65` (**fail-closed TRƯỚC** khi dựng report) · `backlog-cli-guards.ts:45` (mã lỗi mới, **không** thêm class vào taxonomy 468) | ✔ report **không bao giờ** được phát hành khi bằng chứng sai |
+| **2 trạng thái** | `backlog-hash-probe-experiments.ts:107-119` (`isCollidableNow` — chỉ chạy experiment INSERT khi nhóm còn **≥2 dòng live**) · `backlog-hash-probe-guard.ts:66-78` (`probeReason` phân biệt "vi phạm xảy ra" vs "nhóm đã phân giải ⇒ index không có gì để chặn") | ✔ |
+| **Không đụng phần khác** | `git show --stat bace2b23 -- backlog-hash-runner.ts dead-letter.ts backlog-cli-modes.ts` ⇒ **RỖNG** ⇒ `decideDeadLetter`/`markDeadLettered`/taxonomy 468 **nguyên vẹn** | ✔ |
+
+Commit `bace2b23` — **9 file** (+670/−84), đều ≤ **200 dòng**; `git diff --cached` **rỗng** sau commit; **không** bump `1.56.0`; **không** push/tag/merge.
+
+### 2. 🧪 **PLAN + PROBE BẬT trên UAT** (read-only) ⇒ **0 write** + verify **13/13 PASS**
+
+Lệnh: `KB_BACKLOG_TARGET_DB=sa4e_db_uat` · `KB_BACKLOG_PROJECT=22b039993db3` · `KB_BACKLOG_TASK_TYPE=TAG_ENRICHMENT,CODE_ENRICHMENT` · `KB_BACKLOG_LIMIT=49` · `KB_BACKLOG_ALLOW_WRITE=0` · `KB_BACKLOG_BACKUP_VERIFIED=0` · **`KB_BACKLOG_HASH_PROBE=1`** ⇒ `npm run kb:backlog:hash:plan` ⇒ **exit 0** (mode PLAN ⇒ không thể ghi).
+
+| Trường đo | Giá trị |
+|---|---|
+| `probe.enabled` / `probe.attempted` | `true` / **`false`** |
+| `probe.collisionObserved` / `probe.driverCode` / `probe.constraint` | **`false`** / `null` / `null` |
+| `probe.rowsBefore` → `rowsAfter` | `0` → **`0`** |
+| `probe.liveWithoutHashBefore` → `After` | `0` → **`0`** |
+| `probe.rolledBack` | `false` — **đúng** (không có transaction nào mở ⇒ không có gì để rollback; cờ **đo**, không phải hardcode) |
+| `probe.reason` | *"no duplicate group exists in the scope — the index is already effective"* ⇒ **trạng thái đúng sau APPLY**, không phải lỗi |
+
+**Verify độc lập sau probe** (`sm-verify-r7.mjs after` ⇒ `r7-after-r7.1.json`): **ALL PASS = true · 13/13 PASS** ⇒ `COUNT(*)` **110.590** (không đổi) · FAILED **15.372** · PENDING **9.378** · `globalLiveWithoutHash` **712** · `duplicateLiveDeadLettered` **49** · `VECTOR_EMBEDDING` live **244** ⇒ **probe không để lọt 1 write nào** ✔.
+
+### 3. ✅ **D28 được XÁC NHẬN bằng artefact shipped** (không phải suy diễn)
+
+Report PLAN đọc từ `backlog-hash-report-builder.ts:101-108`:
+
+| Đại lượng | Giá trị đo được |
+|---|---|
+| `liveRowsWithoutHash` (project + scope của R7) | **0** ✔ |
+| **`globalLiveRowsWithoutHash`** | **712** (= **244** `VECTOR_EMBEDDING` của 467 **+ 468** dòng 2-type nằm ở **project khác**) ⇒ **khớp D28 chính xác** |
+| `globalLiveRowsWithoutHashByProject` | `168fda0c9e4c` **404** · `22b039993db3` **244** · `default` **1** · `(null)` **63** ⇒ **712** |
+| `globalLiveRowsWithoutHashByTaskType` | `CODE_ENRICHMENT` **373** · `TAG_ENRICHMENT` **95** · `VECTOR_EMBEDDING` **244** ⇒ **712** |
+| `limit` / `limitUnit` | `49` / **`"duplicate groups resolved per pass"`** ⇒ **bound theo GROUP** (deviation #1 đã ship) |
+
+⇒ TDD 468 v1.2 (F‑m3) đang khẳng định *"global `liveRowsWithoutHash` stays 244"* là **SAI** ⇒ cần **SA amend v1.3** (§5).
+
+### 4. 🚨 **D34 (MỚI) — `DialectHelper.columnExistsQuery` SCHEMA-BLIND ⇒ fail-closed của 468 lỗ hổng trong multi-schema**
+
+Phát hiện trong lúc SM chạy solo `kb-vector-model-space-paths.it.test.ts` (file fail) — **root cause truy tới cùng, 3 mắt xích**:
+
+1. `backend/src/database/dialect/DialectHelper.ts:42-46` — `columnExistsQuery` với PostgreSQL là `SELECT column_name as name FROM information_schema.columns WHERE table_name = '<table>'` ⇒ **KHÔNG lọc `table_schema`**.
+2. `backend/src/modules/memory/task-queue/dead-letter.ts:154-161` (`readPendingTaskColumns`) dùng chính query đó ⇒ trong **IT multi-schema** (`pg-fixture.ts:140-144` tạo schema riêng + `SET search_path TO <schema>, public`) nó thấy cột của **`public.pending_tasks`** (bảng thật, có `error_class`/`dead_lettered_at`) ⇒ feature-detect cho rằng cột **có** ⇒ bỏ qua `requireMarkerColumn` (`dead-letter.ts:165-171`) ⇒ **fail-closed KHÔNG kích hoạt** ⇒ lỗi thô của PG lộ ra (`column "error_class" … does not exist`) thay vì thông báo đúng.
+3. Hệ quả: hợp đồng **fail-closed** của 468 (dead-letter chỉ hoạt động khi migration đã apply) **không đáng tin** trong bất kỳ môi trường nhiều schema — bao gồm **fixture IT**.
+
+**Ảnh hưởng**: trên **prod** (một schema `public`) ⇒ **no-op** ⇒ **không** phải blocker của batch 467/468 hiện tại. Nhưng đây là **lỗ hổng fail-closed** ⇒ phải giao phạm vi **468** (H‑3 `dead-letter.ts` + `DialectHelper.ts` = phạm vi 468) ⇒ **SA 468 v1.3** phải đặc tả + **DEV 468 (R7.2)** phải sửa (thêm `table_schema = current_schema()` cho PostgreSQL) ⇒ **SM chưa giao DEV 468 R7.2** (concurrency đầy) — đã yêu cầu **SA** đưa vào TDD v1.3 để không lệch spec↔code.
+
+**Lưu ý phân định lỗi**: file fail `kb-vector-model-space-paths.it.test.ts` là **hệ quả trực tiếp của thay đổi của DEV 467 batch 4** (nhánh stale-text ST‑4 gọi `markDeadLettered` ⇒ UPDATE ghi `error_class` ⇒ fixture cũ `:23-27` **thiếu** `error_class`/`dead_lettered_at`/`next_attempt_at`) — **KHÔNG** phải lỗi của R7.1 ⇒ đã giao feedback cho agent 467 (§5.2).
+
+### 5. 🔵 **Dispatch SA 468 amend v1.3** — session `ses_d7da7b299ffefEvQobM34Plt5Z`
+
+Chỉ sửa `documents/SA4E-468/TDD.md` (v1.2 `c4c8dbe3` → **v1.3**, Δ ≤ **+250 dòng**):
+- **§1 D28** — sửa **244 → 712** cho mọi câu nói về **global** `liveRowsWithoutHash`; tách rõ **scope = 0** (đã bằng chứng) vs **global = 712** (context); ghi 2 bảng phân rã **đo được** (§3 ở trên).
+- **§1 D28‑b** — **REQUIRE** report mang `globalLiveRowsWithoutHash` + `globalLiveRowsWithoutHashByProject` + `globalLiveRowsWithoutHashByTaskType` + `globalScope` (tên field **đúng như shipped**).
+- **§2.1** — `KB_BACKLOG_LIMIT` bound theo **GROUP** (`limitUnit: 'duplicate groups resolved per pass'`, `hash-backlog.mjs:62-63/:102`) ⇒ **1 group ⇒ 1 dòng** chuyển `FAILED`; default **10** giữ nguyên (cần nhiều pass).
+- **§2.2** — `KB_BACKLOG_PROJECT` **bắt buộc cho CẢ PLAN** (`hash-backlog.mjs:71-77` + `backlog-cli-guards.ts:31` ⇒ `KB_BACKLOG_PROJECT_REQUIRED`, exit 2).
+- **§2.3** — REQUIRE `candidates{…}` · `nextAttemptRequired` · `groupsResolved` · `hardStopGroups` (shipped `backlog-hash-report-builder.ts:75-81/:103-105`).
+- **§3** — hợp đồng probe sau R7.1: rollback **vô điều kiện** · `rolledBack` **đo** · `collisionObserved` chỉ true khi vi phạm thật · fail-closed `KB_BACKLOG_PROBE_WRITE_LEAK` (kể cả bất biến thứ 3 — hash dòng bị probe đổi — là **hardening đã ship**) · phân biệt 2 trạng thái + `reason`; ghi 2 lệch nhỏ của DEV (SQLite constraint = **danh sách cột**; experiment INSERT chỉ chạy khi nhóm còn collidable ⇒ bằng chứng `23505` của AC‑B.13.3 lấy từ **PLAN**/probe rolled-back độc lập của SM).
+- **§4** — **AC‑B.13** chuyển sang *implement + đã chạy trên UAT + đã có bằng chứng `23505` thật* (giới hạn: bằng chứng từ **probe**, **không** phải `pg_indexes`; HTTP endpoint `GET /api/v1/enrichment/backlog-metrics` vẫn **DEFERRED** = AC‑B.12) · **Q‑7** cả 2 tầng đã xong · **D14** đã gỡ trong scope (global vẫn 712).
+- **D34** — đưa vào TDD để đặc tả `columnExistsQuery` **phải** lọc `table_schema` (phạm vi 468 ⇒ DEV 468 R7.2 sau khi có slot).
+
+### 6. 🔵 **Feedback cho DEV 467 batch 4** (cùng session `ses_d7de3e3c…`)
+
+Yêu cầu: sửa fixture `backend/src/modules/memory/vector/__tests__/pg-fixture-tasks.ts:23-27` để mô phỏng schema **hiện hành** (thêm `error_class TEXT`, `dead_lettered_at TIMESTAMPTZ`, `next_attempt_at TIMESTAMPTZ`) ⇒ chạy **CẢ HAI** file (`kb-vector-model-space-paths.it.test.ts` + `kb-vector-write-guards.it.test.ts`) ⇒ **không** nới lỏng assertion nào để "cho xanh" (giữ nguyên `expect(…).toContain('KB_VECTOR_MODEL_MISMATCH')`) · **BÁO CÁO** D34 (⛔ không tự sửa `dead-letter.ts`/`DialectHelper.ts` — phạm vi 468).
+
+Phân định 4 file fail mà agent 468 báo (SM tự kiểm tra):
+
+| File | Kết luận SM |
+|---|---|
+| `src/modules/memory/vector/__tests__/kb-vector-model-space-paths.it.test.ts` | ❌ **Lỗi của batch 467** (fixture cũ) ⇒ giao sửa |
+| `src/engine/map/__tests__/repo-map-service.test.ts` | flaky wall-clock của **SA4E‑418** (`expected 616–863ms to be less than 500`) ⇒ do **tranh CPU** khi 2 agent chạy song song ⇒ chạy solo để chứng minh PASS |
+| `src/server/routes/__tests__/engine-agent-routes.it.test.ts` | **PASS solo** ⇒ không phải regression |
+| `src/engine/pipeline/__tests__/incremental-snapshot.it.test.ts` | **PASS solo** ⇒ không phải regression |
+
+### 7. Bài học
+
+70. **Bằng chứng của một tính năng "không làm gì" vẫn phải là bằng chứng** — sau khi R7.1, chạy `PLAN` với `KB_BACKLOG_HASH_PROBE=1` trên UAT (read-only) trải về `attempted:false` + `collisionObserved:false` + `reason` rõ ràng ⇒ **đây là trạng thái đúng** (nhóm trùng đã phân giải) chứ không phải lỗi ⇒ và verify **13/13** sau probe chứng minh **0 write**.
+71. **Feature-detect phải "schema-aware" mới đáng tin** — `information_schema.columns` **không lọc `table_schema`** ⇒ trong multi-schema, `markDeadLettered` tin nhầm cột của bảng thật `public` ⇒ **fail-closed bị lỗ hổng** ⇒ mọi feature-detect phải ràng buộc theo **schema hiện hành** (`current_schema()`), nếu không thì phải coi là **thiếu** ⇒ fail-closed.
+72. **Một file test FAIL phải được truy tới cùng trước khi quy kết ánh** — `kb-vector-model-space-paths.it.test.ts` FAIL **không** phải vì R7.1 mà vì **fixture mô phỏng schema cũ** + **nhánh code mới của 467** ⇒ bài toán là **fixture drift**, không phải regression của 468 ⇒ **đừng** để agent chase nhầm (SM đã chạy solo để quy kết nhân quả trước khi phân định).
