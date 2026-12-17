@@ -1683,3 +1683,64 @@ DEV đề xuất (đo read-only trên UAT): 9.427 dòng live, **9.427** hash r�
 
 45. **Quyết định "chưa chạy worker" có hệ quả lan toả vào AC**: nó không chỉ dừng chi phí LLM, mà làm **2 mục AC không thể ký** (context_overflow chưa enrich lại · 49 dòng pilot chưa processed) ⇒ SM phải **ghi rõ giới hạn vào hồ sơ** để QA không "ký bừa" và để user biết wave 0' kết thúc ở đâu.
 46. **Knob "operator acknowledgment" chỉ hợp lệ khi điều kiện mà nó thừa nhận là đúng**: `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1` nghĩa là *"estimator `/3` đã deploy trong worker sẽ xử lý các dòng này"* ⇒ khi **chưa có worker UAT**, bật knob là **lời thừa nhận sai** ⇒ HOLD. ⇒ Nguyên tắc: **guard của operator phải được đối chiếu với hiện trạng thật, không bật theo thói quen**.
+
+---
+
+## 2026-12-17 07:50 — ✅ **SM verify SA amend TDD 468 v1.1 (`c054cc8e`) — PASS** · 🔵 **D17** đính chính tiền đề SM sai (default backfill **20.000**, không phải 10) · 🔵 **D18** giới hạn estimator check (build-level ≠ runtime-level) → **dispatch TA review 468**
+
+### 1. Hình học commit
+
+`c054cc8e` — **1 file** (`documents/SA4E-468/TDD.md`), **+240 / −6** · TDD **2.301 → 2.535 dòng** (+234, ≤ +250 theo charter) · `git diff --cached` **rỗng** · 6 dòng "deletion" đều là **thay thế hợp lệ** (version/date/status, 1 dòng threshold mở rộng, heading `### 11.3` restore, end-marker) — **không mất nội dung cũ** ⇒ đúng nguyên tắc "superseded thì **đánh dấu**, không xoá".
+
+### 2. SM verify nội dung (đọc TDD, đối chiếu code thật)
+
+| N | Hạng mục | Vị trí trong TDD v1.1 | Đối chiếu code (SM đọc) | KQ |
+|---|---|---|---|---|
+| **A1** | SQL re-queue khớp 100 % SET clause thật | §6.5 **SUPERSEDED banner** (L662) + **§6.5.1** (L686–736) | `PendingTaskRepositoryRequeueRows.ts:149-159` — 9 cột SET, `completed_at=NULL`, `error_class`, `content_hash` ✅ | ✅ |
+| **A1b** | guard live-duplicate app-level (SQLite+PG) | §6.5.1 (L721–731) + bảng "Why not a DB constraint" (L728) + "On a hit ⇒ SKIP, exit 0" (L730) | `RequeueRows.ts:130-137` ✅ | ✅ |
+| **A1c** | `context_overflow` ⇒ `next_attempt_at = NULL` (không backoff) | §6.5.1 (L710) | `RequeueRows.ts:145-147` ✅ | ✅ |
+| **A2** | knob default OFF + warning + header + 3 điều kiện APPLY **không** thay thế | §11.4.1 (L1731–1756) + §11.4.2 (L1746) + §16.1 (L2038) | `backlog-cli-contract.ts:49,60-78` + `requeue-backlog.mjs:81-83` ✅ | ✅ |
+| **A3** | 3 trường report | §10.2 (L1486–1497, bảng A3-1…A3-3) | `requeue-backlog.mjs:104-121` ✅ | ✅ |
+| **A4** | metric `liveRowsWithoutHash` (warn-only) | §8.5 (L1235) + §11.2 (L1629, L1641) + §11.3 (L1677) + §15.2 | `backlog-metrics.ts:100` + `backlog-metrics.mjs:55-66` ✅ | ✅ |
+| **B1–B5** | spec batch R7 (chưa có code) | §7.4.1 (L1021) · §7.4.2 (L1044) · §7.4.3 (L1060) · §7.4.4 · §7.4.5 (L1101) · §11.4.3 (L1756) · **AC-B.13** (L2418) · **Q-7** (L2396) | đánh dấu **"SPECIFIED, NOT IMPLEMENTED"** (L1019) + AC-B.13 = *"Designed — NOT IMPLEMENTED"* ✅ | ✅ |
+
+### 3. 🔵 **D17 — ĐÍNH CHÍNH TIỀN ĐỀ CỦA SM (SM SAI, SA ĐÚNG)**
+
+SM đã ghi vào hồ sơ (và giao cho SA): *"migration backfill giới hạn **10/pass** (không mass-update)"* ⇒ **SAI**.
+
+| Nguồn | Số thật |
+|---|---|
+| `backend/src/modules/memory/migrations/009-pending-task-backlog.ts:31` | **`DEFAULT_BACKFILL_LIMIT = 20_000`** |
+| `backend/src/modules/memory/migrations/009-pending-task-backlog-backfill.ts:20` | **`BACKFILL_BATCH = 200`** |
+| Thực tế đã chạy trên UAT | **2 lượt × `limit=10`** ⇒ `content_hash` populated = **20** ⇒ **số 10 là giá trị được truyền tường minh khi chạy, KHÔNG phải default** |
+
+⇒ **Quyết định của SM về R7 (default `KB_BACKLOG_LIMIT=10` cho R7) được GIỮ** (là bound **chặt hơn**, hợp lý vì R7 còn phải resolve duplicate trước), nhưng **rationale được sửa** trong TDD ⇒ **không** ghi "cùng số với migration" (sai). SA đã sửa minh bạch ✅.
+
+⇒ **Hệ quả lịch sử:** mục `otherDeviationsAccepted` trong `STATUS.json` (dev468_sliceC) nói *"migration backfill giới hạn 10/pass"* ⇒ **phải đính chính** (giữ nguyên lịch sử, thêm đính chính, không xoá dấu vết).
+
+### 4. 🔵 D18 — giới hạn của estimator check: **build-level ≠ runtime-level**
+
+TDD §11.4.1 (L1744) nêu: *"the CLI cannot prove that the **running** backend carries the new build — the operator's acknowledgement **is** the proof"*. SM kiểm chứng claim này:
+
+| Tầng | Cơ chế | Thực tế |
+|---|---|---|
+| **Build-level** (CLI tự kiểm) | `requeue-backlog.mjs:77-78` + `drain-backlog.mjs:77-78` ⇒ `!isOverflowFixDeployed(TOKEN_ESTIMATOR_VERSION) \|\| TOKEN_ESTIMATOR_VERSION !== REQUIRED_TOKEN_ESTIMATOR_VERSION` ⇒ `refuseFixNotDeployed()` ⇒ **exit 3** + `KB_BACKLOG_FIX_NOT_DEPLOYED` (`kb-backlog-errors.mjs:39-43`, `backlog-cli-guards.ts:29`) | ✅ **đúng** — pin là **literal** `'sa4e-468/3.0/0.85'` (`backlog-cli-contract.ts:49`), **không** phải re-export ⇒ không tautology |
+| **Runtime-level** (worker thật) | **không có** cơ chế nào trong repo kiểm tra version của instance đang chạy | ⛔ **rủi ro còn lại** |
+
+⇒ **D18**: khi knob `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1` **và** có worker thật, CLI **chỉ** xác nhận **build trên đĩa** có estimator `/3` ⇒ **không** bắt được worker đang chạy bằng build cũ (đúng như tình huống PID 41092 /4). ⇒ **Bắt buộc** khi drain prod (D9/G-6): **restart backend với build mới + xác nhận instance đã nạp build mới** *trước* khi re-queue `context_overflow`. TDD đã **trung thực** nêu giới hạn này ✅ (không phải lỗi TDD, là giới hạn đã được document).
+
+### 5. ✅ Bonus — SA tự phát hiện **sự thật mới** (SM cũng kiểm chứng)
+
+TDD v1.0 §7.1.3 mô tả predicate `content_hash IS NOT NULL`, nhưng DDL đã ship dùng **`content_hash <> ''`** (`009-pending-task-backlog-ddl.ts:5,48,58`) ⇒ `indexdef` thật trên UAT cũng là `<> ''`. ⇒ TDD v1.1 đánh dấu form đã ship là **normative** (L855) + giải thích **vì sao** (`''` phải **bị loại** khỏi index để 1 payload không parse được không chặn dòng khác — đúng quy tắc an toàn của SM) ✅.
+
+### 6. 🔵 Số liệu SA đo (read-only, UAT) — **khớp 100 %** với đo của SM
+
+SA đo `9.427` live · `9.427` hash rỗng · **index phủ 0 dòng ⇒ INERT** · `groups_total=9.378` · **duplicate_groups = 49** / **98 dòng** · **2 nhóm tự giải quyết** (payload khác ⇒ hash khác: `658491|TAG_ENRICHMENT`, `658661|TAG_ENRICHMENT`) · **0** payload không parse.
+
+⇒ **Hòa giải với đo của SM** (SM đo `duplicate-live groups = 51`): 51 nhóm theo `(entry_id, task_type)`; trong đó **2 nhóm** có payload khác ⇒ **không** va chạm hash ⇒ **49 nhóm va chạm thật (98 dòng)**. ⇒ kết quả R7 dự kiến: **49 dòng → FAILED**, còn **9.378** live có hash ⇒ index bảo vệ **9.378** dòng, `COUNT(*)` giữ **110.590** nguyên vẹn.
+
+### 7. Bài học
+
+47. **Agent đối chiếu code có thể phát hiện lỗi của SM** — và cách xử lý đúng là **giữ quyết định, sửa rationale minh bạch** (SA làm đúng: giữ `LIMIT=10` cho R7, sửa lý do "không phải cùng số với migration"). ⇒ Không có chuyện "agent phải im lặng vì SM đã nói".
+48. **Kiểm chứng 1 claim mới của TDD = đọc code, không đọc lại TDD**: claim *"refuse exit 3 `KB_BACKLOG_FIX_NOT_DEPLOYED` khi estimator không khớp"* đã được SM đọc tới `kb-backlog-errors.mjs:39-43` + `backlog-cli-guards.ts:29` + 2 script ⇒ **đúng**, kèm phát hiện thêm: nó chỉ kiểm **build-level** ⇒ **runtime-level vẫn là lời thừa nhận của operator** (D18).
+49. **"Số đo" của hai bên có thể khác nhau mà cùng đúng** — SM đo 51 nhóm (theo `entry_id, task_type`), SA đo 49 nhóm va chạm hash ⇒ **không phải** mâu thuẫn, mà là **2 mức khác** (trùng khoá vs trùng *hash*) ⇒ phải **phân tầng** mức đo trước khi kết luận "agent nói sai".
