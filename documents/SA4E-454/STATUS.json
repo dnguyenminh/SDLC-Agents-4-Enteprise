@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot872_done_rc_1.56.0_three_p2_polish_doer_verifier_dedup_clean_scope_no_gap_catalog_window_fallback_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T21:00:00.000Z",
+  "currentPhase": "dot873_done_rc_1.56.0_128k_report_guards_ancestor_sibling_block_heading_citation_scaled_findings_table_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T23:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot873_128k_report_guards": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.2)",
+      "scope": "va 3 loi P0/P1 bao cáo lộ ra ở lượt nghiệm thu Cloud 128K (22907abf, nvidia/nemotron-3-ultra) — commit c93e24ca (5 file)",
+      "fixes": [
+        "P0 report-block-downgrade.ancestorVerdicts: khởi tạo level từ cấp heading của lines[from] (truoc let level=7) — anh em cùng cấp (### F-08 trên ### F-09) không bao giờ bị coi là cha => hết lây chéo lý do (5 cặp live F-08/F-09..F-33/F-34); cha thật (##/#) vẫn hạ theo SA4E-450 S4",
+        "P0 report-confirmed-pass.blockText: giữ from=block.start khi heading CO file:line (CITE_LINE_RE) de verifyFinding nhin thay file + symbol + line bounds (truoc cat bo heading => cited=[] => quét SCAN_BUDGET=1500 => ha oan 10/12 lỗi thật); heading nhóm thuần vẫn from=block.start+1 (SA4E-450 S3 pure prose không fail)",
+        "P1 verified-findings-table.maxVerifiedFindingsForWindow(nCtx): <=16K=>12 (byte-exact 12factors-16k), >16K=>min(60,max(12,floor(usable/1500))) (32K=>18, 64K=>38, 128K=>60); delegation-blocking.runRounds dùng callerNCtx (bus.deps?.registry?.getEntry ?? gateway context) => buildVerifiedFindingsTable theo cửa sổ — 128K hien toan bộ lỗi thật (cắt 25/37 trước => Coordinator tự chế F-13..F-37)"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot873-128k-report-guards: Muc 1 sibling F-08 survives + F-09 downgraded + cha ## vẫn hạ; Muc 2 heading-cited finding-title giữ [CONFIRMED] regression-proof + citation giả vẫn hạ + group heading không fail; Muc 3 maxVerifiedFindingsForWindow 12/18/60 + table cap 60 đủ 30 dòng default cắt 12); regression targeted 88 PASS / 11 file + peer/session-host 1042 PASS + __tests__ 1852 PASS",
+      "verification": "tsc 0 · size-scan 0/5 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 885 file 6712 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 97532B40F76A00AC8F1A2AAFC8F5A0AF0EAC6443424C717C34EA5C09185AE7D3, bundle 9B5CDE3E3CB9A95075284346507A001EBF037415369A60F5E2D1A1D58ED291E7 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump); KHONG dung file dong bang; KHONG noi long SA4E-450 (heading nhóm không file:line + pure prose vẫn không fail; citation sai vẫn hạ [UNVERIFIED]); CHUA push/tag/publish"
     },
     "dot872_rc_polish": {
       "status": "done",
