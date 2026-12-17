@@ -2313,3 +2313,49 @@ Phân định 4 file fail mà agent 468 báo (SM tự kiểm tra):
 70. **Bằng chứng của một tính năng "không làm gì" vẫn phải là bằng chứng** — sau khi R7.1, chạy `PLAN` với `KB_BACKLOG_HASH_PROBE=1` trên UAT (read-only) trải về `attempted:false` + `collisionObserved:false` + `reason` rõ ràng ⇒ **đây là trạng thái đúng** (nhóm trùng đã phân giải) chứ không phải lỗi ⇒ và verify **13/13** sau probe chứng minh **0 write**.
 71. **Feature-detect phải "schema-aware" mới đáng tin** — `information_schema.columns` **không lọc `table_schema`** ⇒ trong multi-schema, `markDeadLettered` tin nhầm cột của bảng thật `public` ⇒ **fail-closed bị lỗ hổng** ⇒ mọi feature-detect phải ràng buộc theo **schema hiện hành** (`current_schema()`), nếu không thì phải coi là **thiếu** ⇒ fail-closed.
 72. **Một file test FAIL phải được truy tới cùng trước khi quy kết ánh** — `kb-vector-model-space-paths.it.test.ts` FAIL **không** phải vì R7.1 mà vì **fixture mô phỏng schema cũ** + **nhánh code mới của 467** ⇒ bài toán là **fixture drift**, không phải regression của 468 ⇒ **đừng** để agent chase nhầm (SM đã chạy solo để quy kết nhân quả trước khi phân định).
+
+---
+
+## 2026-12-17 12:35 — 🚨 **INCIDENT #5 (429) lần 3**: DEV 467 batch 4 chết **SAU KHI đã ghi code** ⇒ bản đồ "đã xong / còn lại" bằng **đọc file thật** ⇒ dispatch lại **cùng session** + 🔴 phát hiện **5 file VƯỢT 200 dòng** (gate `lint:lines` chắc chắn FAIL) + 🔴 **M1/M7 test còn thiếu** + ⚠️ rủi ro **lock của `REINDEX`**
+
+### 1. Đo trạng thái (protocol 429 — lần này agent **ĐÃ** ghi code)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git status --short -- backend/scripts/kb-vector-store backend/src/modules/memory/vector` | **15 file M** + **9 file ??** |
+| `git diff --cached` | **RỖNG** ⇒ **CHƯA COMMIT GÌ** |
+| `git log --oneline -2` | `21402453` (SM docs) · `bace2b23` (DEV 468 R7.1) ⇒ HEAD đã dịch chuyển |
+
+⇒ Khác lần 1/2 (agent chết **trước** khi ghi dòng nào), lần này agent chết **giữa lúc** ⇒ phải lập bản đồ chi tiết trước khi dispatch lại.
+
+### 2. Bản đồ "đã xong" — SM xác minh bằng `file:line` (**11/13 mục đã xong**)
+
+| Mục | Bằng chứng |
+|---|---|
+| **V2-1** | `drain-scope.mjs:99` (discriminator `content_hash <> ''`) · `:112` (`LEFT JOIN knowledge_entries`) · `:115` (backoff **trong cùng statement**) · `:124-128` (counts `all`/`stale`) |
+| **V2-2** | `drain-lifecycle.mjs:61` (`markDeadLettered`) · `:81-83` (`payloadStale`/`payloadStaleRows`) · `:113-138` (ST-5: mọi lối ra ở trạng thái cuối; `:135-138` cả khi terminal write fail ⇒ `restorePending` + backoff) · `drain-guard.mjs:57` (`entry_not_found`) |
+| **V2-3** | `drain-vectors.mjs:67-70` + `:79-86` (refuse **trước** `connect()` ở `:95`) · `drain-report.mjs:42-43/:50` |
+| **V2-4** | `migrate-apply.mjs:150` (`RECIPE_A_SQL`) · `:167-189` (`requeueStale`: CTE tính `embedding_text` **một lần** ⇒ `content_hash = sha256(payload.text)` BY CONSTRUCTION) |
+| **V-6′** | `verify-v6prime.mjs:42/:52-59/:71-110` + `verify-sampling.mjs` (`percentile`, `toleranceBand`) + wiring `verify-embedding/checks/vectors` |
+| **M1 (code)** | `ann-plan-evidence.ts:41-47` (whitelist 2 tên) · `:54-56` (exact match) · `:67` (heuristic còn lại nhưng **có nhãn**) |
+| **M2** | `verify-explain.mjs:98-103` (`provisional !== false` ⇒ reject) · `:105-111` (`staleRows` phải có và `=== 0`) |
+| **M3** | `README.md:268-289` ("MAY flip" + observable run + `performance.now()`) · `UG.md:162-164/:199` **đã** "may flip" ⇒ UG **không** cần sửa thêm |
+| **M4** | `drain-index.mjs:30-48` (`REINDEX` + `ANALYZE`) · `drain-report.mjs:83-89` (warning trong report) · `drain-vectors.mjs:183-188` |
+| **M5** | `vector-store.ts:66-72` (`@deprecated` + `assertModelSpace`) · `vector-migration.ts:204` |
+| **M6** | `evidence/kb-vector-prod-readonly.log:6/:9` (`BEGIN READ ONLY` + `transaction_read_only`) ⇒ **đã thoả** (từ batch 3) |
+| **M8 / M9 / M10** | `verify-v6prime.test.ts:74-76` · `verify-checks.mjs:64/:79/:84` + `:36` · `benchmark-corpus.mjs:63-67` (`assertModelSpace` **trước** lần ghi) |
+| **Fixture IT** | `pg-fixture-tasks.ts` đã thêm `error_class`/`dead_lettered_at`/`next_attempt_at` (49 dòng) ✔ (theo feedback SM) |
+
+### 3. 🔴 Còn lại — 6 việc (đã giao lại cùng session)
+
+1. **5 file VƯỢT 200 dòng** ⇒ `npm run lint:lines` **chắc chắn FAIL**: `model-space-guard.ts` **262** (HEAD 171) · `drain-stale-text.test.ts` **264** (mới) · `vector-migration.ts` **230** (HEAD 175) · `vector-store.ts` **235** (HEAD 194) · `ann-plan-evidence.ts` **216** (HEAD 178) ⇒ phải **TÁCH** theo trách nhiệm, **giữ nguyên tên export** đã được import.
+2. **M7** — `compareRepresentations` đã `export` (`verify-checks.mjs:97`) nhưng **0 test nào import** (grep `__tests__` = 0) ⇒ tạo `verify-checks.test.ts` với **4 ca**: giống hệt · lệch **1-ULP** · độ dài khác · `bytea` không decode được (V-5 chính xác byte là dạng **normative** theo D21).
+3. **M1** — thêm **3 ca** vào `ann-plan-evidence.test.ts`: `idx_kv_hnsw_backup` ⇒ NOT ANN · `idx_kv_embedding_ivfflat` ⇒ IS ANN · `idx_kv_embedding_hnsw` ⇒ IS ANN.
+4. **Chạy 5 gate**: `npm run build` · `npm run lint:lines` (**không** dùng `--staged` vì chưa stage) · `npm run lint` · `npx vitest run src/modules/memory/vector` (**0 skipped / N executed / 0 failed**, đặc biệt `kb-vector-model-space-paths.it.test.ts` 5/5 + `kb-vector-write-guards.it.test.ts`) · `npm run test:unit` theo **D20** (≥575 file pass; file fail phải ngoài diff + PASS solo).
+5. **COMMIT** — hiện **0 commit** ⇒ pathspec tường minh, **không** `--amend`, **không** `git add -A`, trên **HEAD hiện tại**.
+6. ⚠️ **Ghi nhận rủi ro lock** — `drain-index.mjs:41` chạy **`REINDEX INDEX` KHÔNG `CONCURRENTLY`** ⇒ **ACCESS EXCLUSIVE lock** ⇒ trên **prod** (worker sống) nó **chặn ghi** ⇒ củng cố lý do T+3/prod phải nằm trong **maintenance window** (D9/G‑6) ⇒ ghi rõ vào README/comment, **không** đổi hành vi runtime. (SM đã kiểm tra: call-site `drain-vectors.mjs:184` **ngoài** transaction ⇒ `REINDEX` không gặp lỗi "cannot run inside a transaction block".)
+
+### 4. Bài học
+
+73. **Agent chết 429 giữa lúc ⇒ phải lập bản đồ chi tiết bằng `file:line`, không chỉ đếm file** — lần này 11/13 mục **đã xong** ⇒ dispatch lại với bản đồ (đã xong / còn lại / còn thiếu) tiết kiệm ~80% thời gian so với bắt agent làm lại từ đầu; nhưng **phải kiểm tra cả gate về hình thức** (số dòng) — không chỉ gate hành vi.
+74. **"Code đã viết" ≠ "gate sẽ xanh"** — 5 file vượt 200 dòng là lỗi **hình thức** mà agent chưa kịp chạy `lint:lines` ⇒ SM phải **đo trước** (đếm dòng thật + so với HEAD) để bắt lỗi này ngay khi agent chết, thay vì chờ agent tự phát hiện.
