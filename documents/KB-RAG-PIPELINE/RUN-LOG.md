@@ -1743,4 +1743,108 @@ SA đo `9.427` live · `9.427` hash rỗng · **index phủ 0 dòng ⇒ INERT** 
 
 47. **Agent đối chiếu code có thể phát hiện lỗi của SM** — và cách xử lý đúng là **giữ quyết định, sửa rationale minh bạch** (SA làm đúng: giữ `LIMIT=10` cho R7, sửa lý do "không phải cùng số với migration"). ⇒ Không có chuyện "agent phải im lặng vì SM đã nói".
 48. **Kiểm chứng 1 claim mới của TDD = đọc code, không đọc lại TDD**: claim *"refuse exit 3 `KB_BACKLOG_FIX_NOT_DEPLOYED` khi estimator không khớp"* đã được SM đọc tới `kb-backlog-errors.mjs:39-43` + `backlog-cli-guards.ts:29` + 2 script ⇒ **đúng**, kèm phát hiện thêm: nó chỉ kiểm **build-level** ⇒ **runtime-level vẫn là lời thừa nhận của operator** (D18).
-49. **"Số đo" của hai bên có thể khác nhau mà cùng đúng** — SM đo 51 nhóm (theo `entry_id, task_type`), SA đo 49 nhóm va chạm hash ⇒ **không phải** mâu thuẫn, mà là **2 mức khác** (trùng khoá vs trùng *hash*) ⇒ phải **phân tầng** mức đo trước khi kết luận "agent nói sai".
+49. **"Số đo" của hai bên có thể khác nhau mà cùng đúng** — SM đo 51 nhóm (theo `entry_id, task_type`), SA đo 49 nhóm va chạm hash ⇒ **không phải** mâu thuẫn, mà là **2 mức khác** (trùng khoá vs trùng *hash*) ⇒ phải **phân tầng** mức đo trước khi kết luận
+
+---
+
+## 2026-12-17 08:10 — ✅ **SM verify DEV 467 batch 3** (`46125a43` + `4100b860`) — code **PASS** (F1…F10 + R1…R7) nhưng lộ **2 MÂU THUẪN CẤP SPEC** (D19 V-6 · D21 V-5) ⇒ TDD 467 cần amend v3.1 · ✅ **TA review 468 vòng 1 = APPROVED (scoped)** (2 MAJOR lỗi văn bản TDD + 13 MINOR) ⇒ SA amend TDD 468 v1.2 (đã dispatch)
+
+### 1. Git integrity — **không mất gì** (INCIDENT #6)
+
+DEV 467 dùng `git commit --amend` giữa 2 lệnh ⇒ vô tình nuốt commit `c054cc8e` của SA 468. DEV tự phát hiện và khôi phục bằng **plumbing** (`git commit-tree` + `git update-ref`), **KHÔNG** dùng `reset/rebase/restore` (bị cấm).
+
+**SM kiểm chứng độc lập:**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git log --oneline -6` | `8d7585fa` → `4100b860` → `c054cc8e` → `46125a43` → `dc503bdd` ⇒ đúng thứ tự, không mất commit |
+| `git cat-file -p c054cc8e` | tree + parent **giữ nguyên** ⇒ **hash không đổi** ⇒ commit byte-identical |
+| `git fsck --no-progress --no-dangling` | sạch |
+| `git diff --cached` | **rỗng** |
+
+⇒ **Không có dữ liệu mất**; có **dấu vết audit** (INCIDENT #6) để lưu.
+
+### 2. SM verify **F1…F10** (đọc code, không tin báo cáo)
+
+| F | KQ | Bằng chứng SM đọc |
+|---|---|---|
+| **F1** | ✅ | guard RE-A-2 nối vào **3** đường ghi: live writer `vector-writer.ts:139/141/145` + `model-space-guard.ts:166`; backfill `lib/migrate/migrate-backfill.mjs:26/37`; drain `drain-vectors.mjs:112` ⇒ mã `KB_VECTOR_MODEL_MISMATCH`, abort **zero-write** |
+| **F2** | ✅ | `lib/verify/verify-explain.mjs:33 reject / :49 / :79-84` đọc **M4** + quy tắc chấp nhận bằng chứng ⇒ artefact legacy **bị từ chối** bằng mã riêng `KB_VECTOR_V7_PROOF_INVALID` (SM thấy rejection được **công bố** trong artefact) |
+| **F3** | ✅ | artefact verify tái sinh trên UAT: `failed=[V-6]`, `reembed {50, min 0,231309, p50 0,995016, below 17, population 2010, ladder}`, `drift {population 2010, populationSource legacy_bytea_converted, wholePopulation true, drifted 839, driftedRate 0,4174}`; câu drift có tham số `$1/$2` **đúng** (`verify-sampling.mjs:70-81`) ⇒ đóng U-17 |
+| **F4** | ✅ | `scripts/check-line-count.sh` phủ `backend/scripts/**/*.mjs` ở `--changed` (L93-94) / `--staged` (L89-90) / `--all` (L74-80); hành vi `backend/src/**/*.ts` **không đổi** |
+| **F5** | ✅ | README: env (L69-73), error code (L153-160), CORRECTED CONCLUSION G-5 (L262-300), §9.1.2 `usesIndex` = index **ANN** (L301-320) |
+| **F6** | ✅ | startup-ensure **không** tạo extension mặc định (`008-kb-vector-ann.ts:62/125-135`; `kb-vector-schema-ensure.ts:35`) + giữ **cả hai** mã `KB_VECTOR_NO_PGVECTOR` + `KB_VECTOR_EXTENSION_MISSING` |
+| **F7** | ✅ | `vector-timeout.ts:17` + README §9.5: *reject ≠ cancel* |
+| **F8** | ✅ | `re-embed-guards.ts` **xoá** (93 dòng), guard chuyển sang `model-space-guard.ts` (không mất hành vi) |
+| **F9** | ✅ (code) | `performance.now()` (`benchmark-clock.mjs:17`) · `enable_seqscan=off` + tên index trong plan (`benchmark-explain.mjs:46/68/81/104`) · `explainByEf` (`benchmark-evidence.mjs:51`) · `ratio_server` (`benchmark-verdict.mjs:83`) · JOIN thật (`benchmark-realshape.mjs:44`) · `corpus.seededRows/cleanedUp` (`benchmark-artefact.mjs:187-195`) |
+| **F10** | ✅ | `cli-error-codes.ts:20` + `migrate-vectors.mjs:146` abort **trước** lần ghi đầu ⇒ zero-write |
+
+### 3. SM verify **R1…R7**
+
+| R | KQ | Bằng chứng |
+|---|---|---|
+| **R1** | ✅ **REINDEX/ANALYZE thực sự thực thi** | `migrate-backfill.mjs:35-41` (DDL → guard → applyRows → buildAnnIndex) → `migrate-apply.mjs:48-74` (kiểm tra index theo `current_schema()`; `REINDEX` nếu có, `CREATE … hnsw (m=16, ef_construction=64)` nếu chưa; rồi `ANALYZE knowledge_vectors`) ⇒ đúng thứ tự §4.3, no-op an toàn |
+| **R2** | ✅ | alias add-only **+1 dộng** (`kb:vector:benchmark:explain` → `tsx scripts/kb-vector-store/capture-real-shape.mjs`); `capture-real-shape.mjs` PLAN cố định (`--apply`/`KB_VECTOR_MODE=apply` ⇒ exit 2 `KB_VECTOR_MODE_CONFLICT`); **không** seed dòng nào |
+| **R3** | ✅ | wording khớp bằng chứng: 2 lần chụp **cùng** câu JOIN ở 2.010 dòng chọn plan **khác nhau** (`idx_kv_entry` btree vs `idx_kv_embedding_hnsw`) ⇒ ở 2.010 dòng tỉ lệ **không diễn giải được** ⇒ phép đo ≥10.000 dòng **bắt buộc** |
+| **R4** | ✅ | 4 artefact UAT sinh lại + `kb-vector-v6-text-drift-gap.md` (124 dòng) + `kb-vector-prod-readonly.log` |
+| **R5** | ✅ | **KHÔNG** chạy đo chính thức T+3 (không `benchmark:apply`/`migrate:apply`, không seed 12.000); artefact benchmark cũ giữ nguyên, chỉ bị V-7 reader từ chối |
+| **R6** | ✅ | prod **zero-write**: `knowledge_vectors` **0 dòng / 6 cột legacy (`vector` bytea) / 2 index btree, KHÔNG HNSW**; `pending_tasks` **17 cột**; `dead_lettered_at` = 0 |
+| **R7** | ✅ | `verify-sampling.test.ts` (8) + `benchmark-plan.test.ts` (5) + `ann-plan-evidence.test.ts` (+3); artefact suite-467: **0 skipped / 190 executed / 0 failed** |
+
+### 4. 🔴 **D19 — ROOT CAUSE V-6: MÂU THUẪN CẤP SPEC** (không phải lỗi code)
+
+**SM đo lại tập dân (read-only UAT):**
+
+| `provenance_source` | `model` | `needs_reindex` | `embedding` | số dòng |
+|---|---|---|---|---|
+| `legacy_bytea_converted` | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | false | NOT NULL | **2.010** |
+| `legacy_bytea_hash_space` | `sin-hash-fallback` | true | NULL | **581** |
+
+⇒ **Tập dân V-6 = đúng 2.010 dòng**; `COUNT(DISTINCT model)` trên tập searchable = **1**.
+
+**Mâu thuẫn:** V-6 (gate cứng: 50 dòng stratified, `≥0,95` cho **mọi** dòng) và **V-10** (metric **REPORTING-ONLY**) đo **cùng một đại lượng** `cosine(stored, fresh_onnx(current text))`. Drift toàn quần thể = **839/2.010 = 41,74 %** ⇒ mẫu 50 dòng stratified **chắc chắn** chứa ~17 dòng dưới 0,95 (đo: **17/50**, `p50 0,995016`, `min 0,231309`) ⇒ **V-6 không thể PASS trên corpus này**.
+
+Trong khi TDD v3.0 đã **charter** (SM decision 2026-12-16 ~15:40 — §4.6.1b / §9.3 S-7 / AC-A.1c / U-18): (i) drift **không bao giờ** chặn AC-A.1/A.4/A.5; (ii) **2.010 dòng trôi không re-embed trong 467** (U-18). ⇒ **Ba quyết định đó loại trừ lẫn nhau với V-6 như đang viết.**
+
+⇒ **Xử lý đúng:** **SA amend TDD 467 v3.1** (đặc tả tiêu chí **drift-invariant** nhưng **vẫn phát hiện được model mismatch**) ⇒ **KHÔNG** nới code, **KHÔNG** re-embed 2.010 trong 467. TA được yêu cầu **đề xuất tiêu chí cụ thể** (p50 + tỉ lệ dưới ngưỡng đối chiếu drift rate toàn quần thể V-10 + mức sàn mismatch) kèm **lập luận sức phát hiện** — **không** được chỉ hạ tiêu chí.
+
+### 5. 🔴 **D21 — lỗi spec thứ 2: V-5 giả định một cast không tồn tại**
+
+TDD v3.0 V-5 mệnh lệnh `WHERE embedding::bytea <> vector` + khẳng định *"pgvector ≥ 0.7 exposes `vector::bytea`"*.
+
+**SM đo trên UAT (pgvector 0.8.2):** `pg_cast` với `castsource='vector'` chỉ gồm `{vector, real[], halfvec, sparsevec}`; `SELECT '[1,2]'::vector::bytea` ⇒ **ERROR `cannot cast type vector to bytea`** ⇒ **mệnh đề SQL không thi hành được trên DB đích**.
+
+⇒ DEV đã dùng phép thay thế **đúng**: so **float32 chính xác** bytea ↔ pgvector literal trong JS (`lib/verify/verify-population.mjs:40-84` + `compareRepresentations` `lib/verify/verify-checks.mjs:61-80`, dùng `Math.fround`) ⇒ artefact: `divergent 0 / compared 2010 / maxDiff 0`. ⇒ **SA** sửa V-5 (đặc tả dạng normative = so float32) + xác nhận phép thay thế của DEV.
+
+### 6. 🔵 **D20 — gate fail đúng 2 file KHÔNG ỔN ĐỊNH**
+
+SM chạy **solo** cả 3 file ứng viên: `repo-map-service` **5 test ✅** · `shared/per-tool-base-dir.file-tools` **14 test ✅** · `api-index-ingest-docs-failures` **2 test ✅** ⇒ 2 fail toàn suite là **flaky do tải song song**, đều **ngoài diff 467** (`git log dc503bdd..HEAD -- <3 path>` = rỗng) ⇒ **không có file fail mới do 467**. Số đo DEV: `Test Files 2 failed | 593 passed (595)`, `Tests 2 failed | 4829 passed | 4 skipped` ⇒ vượt ngưỡng ≥575 file pass.
+
+⇒ **Hồ sơ phải dùng nguyên tắc bằng chứng**, không dùng danh sách tên file: (i) ≥575 file PASS; (ii) mọi file fail phải (a) ngoài diff 467/468, (b) **PASS khi chạy lại SOLO**; (iii) không file fail mới do 467/468. QA sẽ chạy lại độc lập ở gate của mình.
+
+### 7. ✅ **TA review 468 vòng 1 = APPROVED (scoped)** — 0 BLOCKER
+
+| Hạng mục | KQ |
+|---|---|
+| **A1–A4 conformance** | **4/4 PASS** (TA dán transcript PLAN thật trên UAT; SQL 9/9 cột SET; guard đúng phạm vi; knob default OFF ở **cả hai** entry point; 3 field report có thật; metric đếm NULL **hoặc** `''`) |
+| **TA đo lại độc lập** | live 9.427 · no-hash 9.427 · index phủ **0** (INERT) · canonical groups 9.378 · **49** va chạm canonical / 98 dòng · **51** nhóm theo cột DB / 102 dòng · 2 self-resolving · 0 unparsable · tổng **110.590** ⇒ **khớp 100 %** với §7.4.1 + Appendix A.1; quy tắc id nhỏ hơn ⇔ cũ hơn: **0 disagreement** trên 51 nhóm |
+| **F‑M1 (MAJOR)** | 🔴 TDD v1.1 đặt alias R7 = **`node scripts/kb-backlog/hash-backlog.mjs …`** ⇒ **lệnh không chạy được** (`ERR_MODULE_NOT_FOUND` — script `.mjs` import module `.ts`); shipped convention là **`tsx`** ⇒ phải sửa TDD **trước** khi DEV implement R7 |
+| **F‑M2 (MAJOR)** | 🔴 §10.2 / §8.2 step 4-5 / §8.4 mô tả drain runner là claim+process, code shipped chỉ **quản lý queue** (`backlog-drain.ts:20-23`) ⇒ deviation **chưa document** + thiếu điểm kiểm chứng ở §17/§19 ⇒ sửa TDD (không sửa code) |
+| **13 MINOR** | F-m1…F-m13 (align `duplicate_live`; khoá gom nhóm = canonical hash; default scope 468 = 2 type + tính lại số kỳ vọng; exit code không có `1` + map `23505`; `content_hash <> ''`; số liệu prod 2 / UAT 51; điều kiện warn; guard **vẫn cần** sau R7; `duplicate_live` vào union §4.1 + RULES; tên field theo payload thật; clamp cuối của backoff; §19 tách Shipped/Designed/NOT IMPLEMENTED; nhóm >2 = **hard stop**) |
+| **4 rủi ro mới** | **race 2 tiến trình R7** (cần advisory lock / FOR UPDATE / quy tắc 1 runner) · guard **không** project-scoped trong khi re-queue thì project-scoped · `duplicate_live` không có trong union ⇒ on-read classifier gán `unknown` ⇒ `failedByErrorClass` không hiện 49 dòng R7 · scope drift R7 vs 467 (244 `VECTOR_EMBEDDING`) |
+| **AC‑B.13** | **VẪN CHƯA ĐẠT** — nhãn *Designed — NOT IMPLEMENTED* trong TDD là **đúng và đủ**; cần batch R7 + bằng chứng `23505` **thật** (không dùng `pg_indexes`) |
+| **AC‑B.12** | **NỬA** — CLI có & chạy thật; HTTP `GET /api/v1/enrichment/backlog-metrics` **không tồn tại** ⇒ §19 phải ghi rõ *deferred* để không ai hiểu là đã ship |
+
+### 8. Hành động
+
+- **SA amend TDD 468 v1.2** — **ĐÃ DISPATCH** (`ses_d7e88d7f`): F‑M1 (`node`→`tsx`) + F‑M2 (shape drain report + TA Note + điểm kiểm chứng) + 13 MINOR + 4 rủi ro mới; giữ nguyên D14/D15/D16/D17/D18; Q‑7 chuyển sang *user-approved nhưng vẫn cần SM duyệt PLAN trước APPLY*.
+- **TA review 467 batch 3** — **CHẾT 429** (read-only ⇒ không mất gì; `git diff --cached` rỗng, chỉ dirty path là WIP `backend/documents/SA4E-190/*` của phiên khác) ⇒ **dispatch lại cùng session** kèm bản đồ (INCIDENT #5).
+- **SA amend TDD 467 v3.1** (D19 + D21) — **chờ** verdict TA 467 (để TA không phải mở vòng 2) ⇒ sau đó **DEV batch 4** (code V-6' + test) nếu spec đổi.
+- **T+3 re-embed 581** (ONNX recipe A, script — **không** qua worker ⇒ **không** bị chặn bởi quyết định chưa chạy worker UAT) ⇒ có thể chạy ngay sau batch 3 (đã xong).
+
+### 9. Bài học
+
+50. **Một gate và một metric đo cùng đại lượng thì chỉ một trong hai có thể đúng** — V-6 (gate cứng, mọi dòng ≥0,95) và V-10 (metric không chặn) cùng đo `cosine(stored, fresh_onnx(current text))`; khi drift toàn quần thể là 41,74 % thì gate **không thể** pass ⇒ nguyên nhân gốc nằm ở **spec** (charter drift-không-chặn + không-re-embed-2.010 **loại trừ** gate đó), **không** phải ở code ⇒ DEV giữ nguyên tiêu chí + công bố phân phối + exit 1 trung thực là **hành vi đúng** (không silent weakening).
+51. **Đặc tả một thao tác SQL phải được kiểm tra chạy được trên DB đích** — TDD v3.0 V-5 giả định pgvector có cast `vector::bytea`; 0.8.2 **không** có ⇒ mệnh đề không thi hành được ⇒ 1 câu hỏi 5 giây (`SELECT '[1,2]'::vector::bytea`) tránh được cả vòng implement + 1 artefact FAIL.
+52. **Danh sách file baseline fail là hợp đồng mong manh** — 3 file ứng viên đều **pass solo** ⇒ 2 fail toàn suite là flaky tải song song ⇒ gate phải viết theo **nguyên tắc bằng chứng** (ngoài diff + pass solo), không theo tên file.
+53. **Alias CLI phải khớp runtime thực tế của script** — `node` không resolve được specifier `./x.js` trỏ tới module `.ts` ⇒ mọi script `.mjs` trong repo đều chạy bằng **`tsx`** ⇒ đặc tả CLI trong TDD phải dùng đúng runtime, nếu không cổng evidence của AC sẽ fail ngay lúc chạy (TA bắt được trước khi DEV viết code). "agent nói sai".
