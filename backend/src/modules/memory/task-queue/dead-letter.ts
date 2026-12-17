@@ -45,6 +45,11 @@ const RULES: readonly DeadLetterRule[] = [
   { cls: 'entry_not_found', test: e => e.startsWith('entry_not_found') },
   { cls: 'invalid_payload', test: e => e.startsWith('invalid_payload') },
   { cls: 'invalid_json', test: e => e.startsWith('invalid_json') },
+  // SA4E-468 R7 (TDD §4.1/§4.3, F-m9): the duplicate-live resolution writes
+  // `error = 'duplicate_live: …'`. The classifier reads the RAW error text, so
+  // without this rule the moved rows would be classified as `unknown` when the
+  // report reads them back — the evidence would contradict itself.
+  { cls: 'duplicate_live', test: e => e.startsWith('duplicate_live') },
   { cls: 'auth', test: e => e.startsWith('llm_auth:') },
   { cls: 'budget', test: e => e.startsWith('budget_error:') },
   { cls: 'rate_limit', test: e => e.includes('429') || e.includes('rate_limit') },
@@ -61,6 +66,7 @@ const ACTIONS: Readonly<Record<string, DeadLetterAction>> = {
   entry_not_found: 'dead_letter',
   invalid_payload: 'dead_letter',
   invalid_json: 'dead_letter',
+  duplicate_live: 'dead_letter',
   auth: 'dead_letter',
   budget: 'dead_letter',
   rate_limit: 'retry_with_backoff',
@@ -78,6 +84,7 @@ const REASONS: Readonly<Record<string, string>> = {
   entry_not_found: 'the knowledge_entries row no longer exists for that id',
   invalid_payload: 'the payload does not match the schema',
   invalid_json: 'the payload is not valid JSON',
+  duplicate_live: 'another live row already covers the same (entry_id, task_type, canonical payload) — the duplicate was resolved and the row was retained for inspection',
   auth: 'the provider credentials are invalid — an operator problem, not a data problem',
   budget: 'the map-reduce pipeline failed and the truncated single-shot also failed',
   rate_limit: 'the provider rate-limited the request',

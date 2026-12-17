@@ -65,6 +65,9 @@
     "kb:backlog:requeue:plan": "tsx scripts/kb-backlog/requeue-backlog.mjs --dry-run",
     "kb:backlog:requeue:apply": "tsx scripts/kb-backlog/requeue-backlog.mjs --apply",
     "kb:backlog:metrics": "tsx scripts/kb-backlog/backlog-metrics.mjs",
+    "kb:backlog:hash": "tsx scripts/kb-backlog/hash-backlog.mjs",
+    "kb:backlog:hash:plan": "tsx scripts/kb-backlog/hash-backlog.mjs --dry-run",
+    "kb:backlog:hash:apply": "tsx scripts/kb-backlog/hash-backlog.mjs --apply",
     "check:ci": "npm run lint && npm run lint:lines && npm run build && npm run test:unit && npm run test:contract",
     "prepare": "node -e \"process.exit(0)\""
   },

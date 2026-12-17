@@ -29,6 +29,13 @@ export const BACKLOG_ERROR_CODES = {
   FIX_NOT_DEPLOYED: 'KB_BACKLOG_FIX_NOT_DEPLOYED',
   MIGRATION_MISSING: 'KB_BACKLOG_MIGRATION_MISSING',
   MISSING_PROJECT: 'KB_BACKLOG_PROJECT_REQUIRED',
+  /**
+   * SA4E-468 R7 (TDD §7.4.3) — the APPLY stopped because a collision group
+   * could not be resolved safely in this pass (a group with more than 2 live
+   * rows, or a REAL unique violation `23505` raised by the dedupe index).
+   * The pass is ROLLED BACK and the group ids are reported for a manual triage.
+   */
+  DUPLICATE_RESOLUTION_PENDING: 'KB_BACKLOG_DUPLICATE_RESOLUTION_PENDING',
   REFUSED: 'KB_BACKLOG_REFUSED',
 } as const;
 
