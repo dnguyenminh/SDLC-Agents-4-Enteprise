@@ -10,12 +10,6 @@
  * (under a wrong space `r_s` and `r_pop` collapse TOGETHER ⇒ the band alone
  * can never catch it).
  *
- * The three parts (a hard gate = all three must hold): (a) the mismatch floor
- * `p05(cosine) >= max(0,30 ; p05_pop - 0,10)` AND `median(cosine) >= 0,90`;
- * (b) the drift self-consistency `|r_s − r_pop| <= 0,20 + 1,96·√(r_pop·(1−r_pop)/n)`
- * AND the anti-collapse guard `p50_pop >= 0,90`; (c) V-10 stays REPORTING-ONLY
- * and the hard gates V-5 / V-9 / V-1d / V-2 / V-11 keep their thresholds.
- *
  * M8 — an EMPTY sample is `passed: null` + the label "not measured" (never a
  * failure). M9 — a non-finite cosine is NOT comparable ⇒ fail-closed.
  *
@@ -140,8 +134,8 @@ function evaluatePartB(summary, state) {
   };
 }
 
-/** The verdict of V-6′ (the three states — M8 / F-9). */
-function decideVerdict(summary, state, partA, partB) {
+/** The verdict of the MEASURABILITY (M8 / D33-5) — it precedes the criterion. */
+function decideMeasurability(summary, state) {
   if (summary.n === 0) {
     return { passed: null, label: 'not measured', reason: 'the sample is empty — nothing was measured' };
   }
@@ -157,6 +151,11 @@ function decideVerdict(summary, state, partA, partB) {
   if (!state.populationMeasurable) {
     return { passed: null, label: 'not measured', reason: POPULATION_NOT_EVALUABLE };
   }
+  return null;
+}
+
+/** The verdict of the CRITERION itself (the parts (a) and (b)). */
+function decideCriterion(partA, partB) {
   if (!partA.passed) {
     return { passed: false, label: 'fail', reason: MISMATCH_FLOOR_FAILED };
   }
@@ -170,6 +169,11 @@ function decideVerdict(summary, state, partA, partB) {
     return { passed: false, label: 'fail', reason: GUARD_FAILED };
   }
   return { passed: true, label: 'pass', reason: null };
+}
+
+/** The verdict of V-6′ (the three states — M8 / F-9). */
+function decideVerdict(summary, state, partA, partB) {
+  return decideMeasurability(summary, state) ?? decideCriterion(partA, partB);
 }
 
 /**
