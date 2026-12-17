@@ -90,6 +90,14 @@ export interface DedupeIndexProbe {
   constraint: string | null;
   /** The raw error message of the violation. */
   message: string | null;
+  /** Did the COLLIDING INSERT (TDD AC‑B.13.3) hit the index? */
+  insertViolation: boolean;
+  /** The raw driver code of the colliding INSERT. */
+  insertDriverCode: string | null;
+  /** The constraint the colliding INSERT reported. */
+  insertConstraint: string | null;
+  /** The raw error message of the colliding INSERT. */
+  insertMessage: string | null;
   /** `COUNT(*) FROM pending_tasks` before the probe. */
   rowsBefore: number;
   /** `COUNT(*) FROM pending_tasks` after the ROLLBACK. */

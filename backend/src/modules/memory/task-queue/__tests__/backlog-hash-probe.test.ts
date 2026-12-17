@@ -90,4 +90,30 @@ describe('the probe — the REAL unique violation (AC-B.13.3)', () => {
     expect(probe.constraint).toBeTruthy();
     expect(probe.hashPrefix).toBe(computeContentHash(JSON.parse(PAYLOAD_A)).slice(0, 12));
   });
+
+  it('rejects a COLLIDING INSERT with the real violation (TDD AC-B.13.3)', async () => {
+    await insertLive(db, 1, 100, PAYLOAD_A);
+    await insertLive(db, 2, 100, PAYLOAD_A);
+    const group = groupByCanonicalHash(await liveRows())[0];
+
+    const probe = await probeDedupeIndex(adapter, SCOPE, group, true);
+
+    expect(probe.insertViolation).toBe(true);
+    expect(probe.insertDriverCode).toBeTruthy();
+    expect(probe.insertConstraint).toBeTruthy();
+    expect(probe.insertMessage).toContain('UNIQUE constraint failed');
+  });
+
+  it('leaves NO row behind — the inserted row is rolled back', async () => {
+    await insertLive(db, 1, 100, PAYLOAD_A);
+    await insertLive(db, 2, 100, PAYLOAD_A);
+    const group = groupByCanonicalHash(await liveRows())[0];
+
+    const probe = await probeDedupeIndex(adapter, SCOPE, group, true);
+
+    expect(probe.rowsBefore).toBe(probe.rowsAfter);
+    const rows = await liveRows();
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.content_hash === '')).toBe(true);
+  });
 });

@@ -6,12 +6,17 @@
  * NOT a `pg_indexes` catalogue row — a catalogue row is a SCHEMA fact, not a
  * BEHAVIOUR fact.
  *
- * The probe runs inside a transaction and is ALWAYS rolled back:
- *   1. the canonical hash of a duplicate group is written on the FIRST row;
- *   2. the SAME hash is written on the SECOND row ⇒ the partial unique index
- *      rejects it ⇒ the REAL violation is raised;
- *   3. the transaction is ROLLED BACK;
- *   4. the counts are read again ⇒ they are IDENTICAL ⇒ ZERO write survived.
+ * The probe runs TWO independent transactions and BOTH are ALWAYS rolled back:
+ *   1. the COLLIDING HASH — the canonical hash is written on the FIRST row,
+ *      then the SAME hash is written on the SECOND row ⇒ the partial unique
+ *      index rejects the second write ⇒ the REAL violation is raised;
+ *   2. the COLLIDING INSERT — the canonical hash is written on the FIRST row,
+ *      then a NEW live row that duplicates `(entry_id, task_type, content_hash)`
+ *      is inserted ⇒ the index rejects the INSERT ⇒ the REAL violation is
+ *      raised (TDD AC‑B.13.3 — "the INSERT must fail with the real 23505").
+ *
+ * The counts are read before and after the two transactions ⇒ they are
+ * IDENTICAL ⇒ ZERO write survived.
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { canonicalHashOf, HASH_PREFIX_LENGTH } from './backlog-hash-groups.js';
@@ -21,7 +26,7 @@ import { runInTransaction } from './backlog-hash-tx.js';
 import { constraintOf, driverCodeOf, isUniqueViolation } from './backlog-hash-errors.js';
 import type { CanonicalGroup, DedupeIndexProbe } from './backlog-hash-types.js';
 
-/** The probe of one duplicate group — the transaction is ALWAYS rolled back. */
+/** The probe of one duplicate group — every transaction is ALWAYS rolled back. */
 export async function probeDedupeIndex(
   db: DatabaseAdapter,
   scope: HashScope,
@@ -34,15 +39,20 @@ export async function probeDedupeIndex(
     return { ...empty, reason: 'no duplicate group exists in the scope — the index is already effective' };
   }
   const before = await snapshotCounts(db, scope);
-  const violation = await runProbeTransaction(db, group);
+  const update = await runCollidingHashProbe(db, group);
+  const insert = await runCollidingInsertProbe(db, group);
   const after = await snapshotCounts(db, scope);
   return {
     ...empty,
     attempted: true,
-    uniqueViolation: violation.uniqueViolation,
-    driverCode: violation.driverCode,
-    constraint: violation.constraint,
-    message: violation.message,
+    uniqueViolation: update.uniqueViolation || insert.uniqueViolation,
+    driverCode: update.driverCode ?? insert.driverCode,
+    constraint: update.constraint ?? insert.constraint,
+    message: update.message ?? insert.message,
+    insertViolation: insert.uniqueViolation,
+    insertDriverCode: insert.driverCode,
+    insertConstraint: insert.constraint,
+    insertMessage: insert.message,
     rowsBefore: before.rows,
     rowsAfter: after.rows,
     liveWithoutHashBefore: before.withoutHash,
@@ -64,7 +74,7 @@ async function snapshotCounts(
   };
 }
 
-/** The outcome of the probe transaction — the captured violation. */
+/** The outcome of one probe transaction — the captured violation. */
 interface ProbeViolation {
   uniqueViolation: boolean;
   driverCode: string | null;
@@ -72,26 +82,20 @@ interface ProbeViolation {
   message: string | null;
 }
 
-/** The probe transaction — the violation is captured, then the pass is rolled back. */
-async function runProbeTransaction(
+/** The probe #1 — the colliding HASH: the second write of the same hash. */
+async function runCollidingHashProbe(
   db: DatabaseAdapter, group: CanonicalGroup,
 ): Promise<ProbeViolation> {
   const hash = canonicalHashOf(group.rows[0]);
-  const first = group.rows[0];
-  const second = group.rows[1];
-  let captured: ProbeViolation = { uniqueViolation: false, driverCode: null, constraint: null, message: null };
+  const [first, second] = group.rows;
+  let captured = emptyViolation();
   try {
     await runInTransaction(db, async () => {
       await db.runAsync('UPDATE pending_tasks SET content_hash = ? WHERE id = ?', [hash, first.id]);
       try {
         await db.runAsync('UPDATE pending_tasks SET content_hash = ? WHERE id = ?', [hash, second.id]);
       } catch (err) {
-        captured = {
-          uniqueViolation: isUniqueViolation(err),
-          driverCode: driverCodeOf(err),
-          constraint: constraintOf(err),
-          message: (err as { message?: unknown } | null)?.message as string | null ?? null,
-        };
+        captured = captureViolation(err);
         throw err;
       }
     });
@@ -100,6 +104,43 @@ async function runProbeTransaction(
     // violation is the evidence, the thrown error is swallowed on purpose.
   }
   return captured;
+}
+
+/** The probe #2 — the colliding INSERT (TDD AC‑B.13.3). */
+async function runCollidingInsertProbe(
+  db: DatabaseAdapter, group: CanonicalGroup,
+): Promise<ProbeViolation> {
+  const hash = canonicalHashOf(group.rows[0]);
+  const first = group.rows[0];
+  let captured = emptyViolation();
+  try {
+    await runInTransaction(db, async () => {
+      await db.runAsync('UPDATE pending_tasks SET content_hash = ? WHERE id = ?', [hash, first.id]);
+      try {
+        await db.runAsync(
+          `INSERT INTO pending_tasks (task_type, entry_id, status, payload, project_id, content_hash)
+           VALUES (?, ?, 'PENDING', ?, ?, ?)`,
+          [first.task_type, first.entry_id, first.payload ?? '{}', first.project_id, hash],
+        );
+      } catch (err) {
+        captured = captureViolation(err);
+        throw err;
+      }
+    });
+  } catch {
+    // The transaction was rolled back — the captured violation is the evidence.
+  }
+  return captured;
+}
+
+/** Capture the raw driver error — the evidence of the index. */
+function captureViolation(err: unknown): ProbeViolation {
+  return {
+    uniqueViolation: isUniqueViolation(err),
+    driverCode: driverCodeOf(err),
+    constraint: constraintOf(err),
+    message: (err as { message?: unknown } | null)?.message as string | null ?? null,
+  };
 }
 
 /** A probe that did not run. */
@@ -111,6 +152,10 @@ function emptyProbe(enabled: boolean): DedupeIndexProbe {
     driverCode: null,
     constraint: null,
     message: null,
+    insertViolation: false,
+    insertDriverCode: null,
+    insertConstraint: null,
+    insertMessage: null,
     rowsBefore: 0,
     rowsAfter: 0,
     liveWithoutHashBefore: 0,
@@ -120,4 +165,9 @@ function emptyProbe(enabled: boolean): DedupeIndexProbe {
     hashPrefix: null,
     reason: null,
   };
+}
+
+/** The neutral violation — the probe did not hit the index. */
+function emptyViolation(): ProbeViolation {
+  return { uniqueViolation: false, driverCode: null, constraint: null, message: null };
 }
