@@ -2359,3 +2359,39 @@ Phân định 4 file fail mà agent 468 báo (SM tự kiểm tra):
 
 73. **Agent chết 429 giữa lúc ⇒ phải lập bản đồ chi tiết bằng `file:line`, không chỉ đếm file** — lần này 11/13 mục **đã xong** ⇒ dispatch lại với bản đồ (đã xong / còn lại / còn thiếu) tiết kiệm ~80% thời gian so với bắt agent làm lại từ đầu; nhưng **phải kiểm tra cả gate về hình thức** (số dòng) — không chỉ gate hành vi.
 74. **"Code đã viết" ≠ "gate sẽ xanh"** — 5 file vượt 200 dòng là lỗi **hình thức** mà agent chưa kịp chạy `lint:lines` ⇒ SM phải **đo trước** (đếm dòng thật + so với HEAD) để bắt lỗi này ngay khi agent chết, thay vì chờ agent tự phát hiện.
+
+---
+
+## 2026-12-17 12:50 — 🚨 **INCIDENT #5 (429) lần 4**: SA 468 v1.3 chết **SAU KHI đã viết nội dung** ⇒ bản đồ cho thấy **nội dung ĐÃ ĐỦ** ⇒ chỉ còn **commit + KB** ⇒ dispatch lại **cùng session** (lần 3 của SA v1.3)
+
+### 1. Đo trạng thái
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git status --short -- documents/SA4E-468` | ` M documents/SA4E-468/TDD.md` |
+| `git diff HEAD --stat -- documents/SA4E-468/TDD.md` | **+222 / −35** (Δ **≤ +250** ✔) · file **2.890 dòng** |
+| `git diff --cached` | **RỖNG** ⇒ **CHƯA COMMIT** |
+| `git log --oneline -2` | `3c426179` · `99fd1b21` (2 commit SM) ⇒ HEAD dịch chuyển |
+
+### 2. Bản đồ — nội dung v1.3 **ĐÃ ĐỦ** (SM đối chiếu bằng `grep` trên file thật)
+
+| Yêu cầu | Bằng chứng |
+|---|---|
+| Header / changelog v1.3 | `:14` · `:16` · `:24` · `:45` |
+| Bảng "what changed and why" | `:84-95` (D28 · Deviation 1 · Deviation 2 · D28-b · D15-D18 giữ nguyên · **D14 lifted**) |
+| **D28** (244 → **712**, tách scope/global, 2 bảng phân rã **đo được**) | `:1117` · `:1119` · `:1121-1149` (project 404/244/1/63 = 712 · task-type 373/95/244 = 712) · `:1173-1175` (APPLY thật + SUPERSEDED v1.2) · `:1231` · `:1418` · `:1884` · `:1898` · `:2802` |
+| **D28-b** (report MUST carry breakdown) | `:88` · `:1231` · `:1252` |
+| **Deviation 1** (limit theo GROUP) + **Deviation 2** (`KB_BACKLOG_PROJECT` bắt buộc cho PLAN) | `:89-90` · `:1185-1186` · `:1188-1193` |
+| **§7.4.6 probe contract (R7.1)** | `:1259` · `:1281` (trạng thái đo được: `attempted=false` · `collisionObserved=false` · `rolledBack=false` **đúng** vì không mở transaction) |
+| **AC-B.13** → implemented + run on UAT + `23505` thật | `:2706` (+ 2 giới hạn: probe không phải `pg_indexes`; HTTP **DEFERRED**) · `:1081` |
+| **Q-7** (cả 2 tầng) | `:2674` |
+| **AC-B.4** (D14 lifted) | `:2697` |
+| **D34** (column feature-detect schema-aware) | `:1061` (§7.3.4) · `:1071` |
+| **Appendix A.2** (APPLY + verify 13/13) | `:2806` · `:2836` (global **712** ✔ khớp D28) |
+| Ví dụ payload pre-R7 được ghi nhãn | `:1918` |
+
+⇒ **KHÔNG cần viết thêm** ⇒ chỉ còn 3 việc: **(1)** grep chứng minh không còn câu "global = 244" + charter/AC/threshold giữ nguyên + phụ thuộc chéo-ticket **RỖNG** · **(2)** **COMMIT** (pathspec tường minh, không `--amend`, không `git add -A`, trên HEAD hiện tại) · **(3)** **KB** (`mem_ingest_file` + `mem_ingest` + `mem_search` verify).
+
+### 3. Bài học
+
+75. **Khi agent chết 429 lần thứ N, bản đồ phải phân biệt "còn viết" với "còn làm thủ tục"** — SA v1.3 đã **viết xong nội dung** (+222 dòng, 9/9 yêu cầu có bằng chứng `file:line`) ⇒ phần còn lại chỉ là **commit + KB** ⇒ lượt dispatch kế tiếp phải **rút gọn** xuống đúng 3 việc thủ tục + bằng chứng grep, thay vì gửi lại toàn bộ yêu cầu (điều mà lượt trước đã làm và vẫn dẫn tới một vòng 429 nữa).
