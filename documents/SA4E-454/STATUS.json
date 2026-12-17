@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot871_done_rc_1.56.0_three_p0_guards_no_snapback_no_16k_cliff_always_fallback_report_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T19:00:00.000Z",
+  "currentPhase": "dot872_done_rc_1.56.0_three_p2_polish_doer_verifier_dedup_clean_scope_no_gap_catalog_window_fallback_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T21:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot872_rc_polish": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.1)",
+      "scope": "va 3 hạt sạn P2 cuối trước Go-Live RC 1.56.0 (phiên 1ce0fbc2 PASS 0 P0/0 P1) — commit 12c28033 (8 file)",
+      "fixes": [
+        "Muc 1 Dedup finding trùng vị trí Doer vs Verifier: confirmedByTabIds (optional) + sameFindingLocation (cùng file/role + dải dòng giao nhau hoặc lệch <=2) + matchesWorkerTab; appendVerifiedFinding merge TẠI CHỖ giữ id canonical F-01 (Verifier R2 xác nhận Doer R1 không append F-02 ma) + bump round/verifiedAt; verifiedFindingsCount + acceptedFindings dùng matchesWorkerTab (cả Doer lẫn Verifier tính đúng, EE2 worker khác giữ nguyên); submit-finding-verify nhận canonical stored record",
+        "Muc 2 Không giáng GAP cho scope sạch (FINDINGS: 0) đã đọc file thật chỉ vì nhắc phụ file khác: ledgerError — declared===0 && ledger.some(found) && unread => undefined; declared===0 && !some(found) => vẫn GAP no files read; declared>0/null + unread => vẫn GAP cited files (SA4E-450/anti-hallucination giữ strict)",
+        "Muc 3 Fallback detectedNCtx/p.budget.nCtx cho isCompactCoordinatorHost: create-host-context truyền {...opts, nCtxDetected: detectedNCtx}; host-resources helper isCompactCoordinator(p) — cửa sổ 17,664/32,768 khai báo qua catalog (chưa probe) vẫn kích hoạt compact prompt"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot872-polish-guards: Muc 1 dedup F-01 round 2 confirmedByTabIds + count=1 cho cả 2 + EE2 + 2 lỗi xa giữ F-01/F-02; Muc 2 clean scope undefined + 2 regression GAP; Muc 3 catalog window 17664/32768 slim, 128000 full); regression targeted 74 PASS / 14 file + peer/session-host 1040 PASS (2 flake solo PASS)",
+      "verification": "tsc 0 · size-scan 0/8 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 884 file 6706 pass 0 fail, PHAND-18 count 0, fix-real 60/60 (lane 1 regression that part18-fix-f -> gate-fix 3ca055bf; lane 2 flake aa1-aa7 timeout solo PASS) · VSIX 1.56.0 SHA-256 F37062EF30890A871D95836D4659D9ABEB24DF5A905A768231C1CF21A67EBEE2, bundle CFB8D594CB4CC35766E5EEE8D3C95D8284C4B0704DB6B3D80D0D678FB18AFB5E repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump); KHONG dung file dong bang; KHONG noi long SA4E-450/anti-hallucination; CHUA push/tag/publish — cho Go-Live RC 1.56.0"
     },
     "dot871_rc_p0_guards": {
       "status": "done",
