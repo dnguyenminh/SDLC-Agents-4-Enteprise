@@ -886,3 +886,37 @@ Yêu cầu user: "Ngoài lỗi 429, còn những lỗi nào chúng ta cũng có 
 - VSIX 1.56.0: **SHA-256 `39D5EEA8DEC835A763C4943C40F09FAB287C6ECF8408AE7184AEC60F60307BA0` (9.909.252 B)**; bundle `out/extension.js` **`667B7BA74908AE43A154DDA8E6CCC90EFA765C1C52C2CA3F9B07D880FFF0CCA0` (22.219.735 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.11 (repo chính kiro, nối tiếp dot 8.7.10) — Align OpenCode retry policy: 10 retries thay vì 3/2/2
+
+Yêu cầu user: "worker retry 3 lần, coordinator retry 2 lần ít quá, xem OpenCode retry bao nhiêu lần". Đã tra cứu policy **thật** của OpenCode (repo `anomalyco/opencode`, branch `dev` — repo đã chuyển sang Rust/TS hybrid): `packages/core/src/model-retry.ts` — model call chính **10 retries** (`Schedule.recurs(10)`), exponential 2s **cap 10s/gap** (~84s tổng, jittered), tôn trọng Retry-After của server (cap 15 phút); **Timeout riêng** `MAX_TIMEOUT_RETRIES = 3`; **Unreachable** (ENOTFOUND/EAI_AGAIN/ENETUNREACH/EHOSTUNREACH/ENETDOWN) riêng: cap 30s/gap tối đa **1 giờ**; **certificate failure không retry**; **one-shot** (image/decision) 3 retries chỉ khi provider chưa chạy (429/503/529/not-sent). Commit `73cc8a8c` (7 file).
+
+**Điều chỉnh của chúng ta (align):**
+- `peer-429-retry.ts`: `PEER_MAX_429_RETRIES` 3 → **10**; `PEER_429_BASE_DELAY_MS` 5000 → **2000**; `PEER_429_MAX_DELAY_MS` 60000 → **10000** (cap 10s/gap → tổng ~84–104s như OpenCode); **`RETRY_AFTER_MAX_PEER = 60000` mới** — server Retry-After được tôn trọng trọn vẹn đến 60s (trước đây bị cắt về cap chung).
+- `strategy-decider.ts`: `DECIDER_429_RETRIES` 2 → **10**.
+- `adapter-session-429.ts`: `MAX_429_RETRIES` 2 → **10**; `COOLDOWN_429_MS` 30000 → **10000** (10 retries × 10s ≈ 100s; Retry-After của server vẫn thắng). Fallback chain main session vẫn chạy SAU 10 retries như cũ.
+- Hằng `PEER_*` giữ tên (API ổn định, test hiện có không phá).
+
+**Kiểm chứng Đợt 8.7.11:**
+- Test cập nhật theo công mới: `1d2-detect` (delayMs = `COOLDOWN_429_MS`; `MAX_429_RETRIES === 10`); `1d2-handler` (pre-hits loop `MAX_429_RETRIES + 1`); `peer-429-retry` (Retry-After cap = `RETRY_AFTER_MAX_PEER`); `dot89-decider` (exhausted = 11 calls với 10 retries).
+- Regression: adapter + peer **830 PASS / 113 file** (`peer-stop-watchdog` flake đã biết — solo 10/10 PASS); tsc **0 lỗi**; size-scan **0/6 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.11): GATE_FAIL=0** (lần 1 đã xanh) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.753 pass / 893 file / 0 fail** (log `evidence/tier1-gate-full-dot8711.log`); bundle tại gate này `B45859AE…3DE3C0` (dot 8.7.12 chỉ sửa webview JS nên bundle KHÔNG đổi).
+- VSIX 1.56.0; Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
+## 2026-12-18 — Đợt 8.7.12 (repo chính kiro, nối tiếp dot 8.7.11) — AUTO-RESUME coordinator: worker trả kết quả về mà main đã chết → cửa sổ main tự chạy tiếp
+
+Báo cáo user: "khi model main chính chết mà worker trả kết quả về thì cửa sổ main [không chạy tiếp —] bị ngừng luôn". Chẩn đoán live (session `d1f5e6c7`): coordinator turn **FAILED "Request timed out."** lúc `18:30:39` (error index 11) sau khi đã spawn workers; workers chạy nền trả kết quả `18:48 → 18:58 → 18:59 → 19:19:35` — findings về đầy đủ, hydrate vào transcript (`peer-reply-hydrated` index 28/30) nhưng **không ai tổng hợp** → cửa sổ main đóng băng, user mất ~50 phút. Commit `8d791165` (2 file).
+
+**Fix — `chat-peer-activity.js` (webview):** `maybeAutoResume(tab)` gọi sau **mỗi** lần hydrate reply của worker:
+1. `findResumableErrorTs(tab)` — quét từ cuối transcript **bỏ qua** `agent-link`/`peer-reply-hydrated` cards; nếu entry "thật" đầu tiên là **error** → turn đã chết và không có turn live mới (assistant/tool/thinking sau error → không resume).
+2. `lastUserTextOf(tab)` — user prompt mới nhất của **chính tab đó** (transcript là nguồn sự thật, không dùng `S.lastUserPrompt` của active tab).
+3. Điều kiện: tab **ACTIVE** only (send path tab-scoped); chưa resume đúng error này (`autoResumeAfterError === errTs`); cap **3/tab** (`autoResumeCount`) chống bão chi phí → append notice `⏳ Coordinator đã dừng giữa chừng (timeout / rate limit) nhưng workers đã trả kết quả về — tự động tiếp tục (lần k/3)…` rồi `setInputText(lastUser)` + `sendMessage()` qua **đường gửi thật**. Turn resume thấy findings đã hydrate + `worker_findings_recall` KB → synthesis chạy tiếp.
+
+**Design Gate (bắt buộc — sửa `.js`):** `design_gate_run` (static, `extension/webview-assets/chat`) → **0.5/32 = baseline dot 8.7.4 chính xác**, 0 finding trong `chat-peer-activity.js` (debt pre-existing, justified).
+
+**Kiểm chứng Đợt 8.7.12:**
+- Test mới `sa4e-454-dot812-auto-resume` **5 PASS** (resume 1 lần + notice đúng; không resume 2 lần cùng error; dừng sau 3 resume; không resume khi có turn live sau error; không resume tab background). Eval độc lập `chat-peer-activity.js` với ChatState stub (module **wrap** `S.appendBlock` lúc load → assert qua original mock tham chiếu trước eval).
+- size-scan: test TS **0 violation**; `chat-peer-activity.js` là IIFE webview 313 dòng — quy ước webview khác src TS (rail 352 dòng từ dot 8.7.4), size-gate chính thức không quét webview assets. tsc **0 lỗi**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.12): GATE_FAIL=0** (lần 1 đã xanh) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.758 pass / 894 file / 0 fail** (893 + 1 file test mới; 6.753 + 5 test mới) (log `evidence/tier1-gate-full-dot8712.log`).
+- VSIX 1.56.0: **SHA-256 `32548B3CC62DCF6787D74AD7DA84091F08342F9FA2A1140841A9E881C4E30970` (9.910.242 B)** — chứa CẢ dot 8.7.11 + 8.7.12; bundle `out/extension.js` **`B45859AE660F86E4D4FB6EB903D055E88A437CCDF609B6F32E653D870A2DE3C0` (22.219.750 B)** — **không đổi giữa 2 gate** (8.7.12 chỉ sửa webview JS, không nằm trong bundle) — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

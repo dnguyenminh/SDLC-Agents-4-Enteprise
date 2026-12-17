@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8710_done_transient_retry_family_timeout_network_5xx_beyond_429_transient_error_category_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T10:30:00.000Z",
+  "currentPhase": "dot8712_done_auto_resume_coordinator_after_worker_replies_10_retries_aligned_opencode_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T12:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,30 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8712_auto_resume_coordinator": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.11)",
+      "scope": "AUTO-RESUME coordinator — worker trả kết quả về mà main đã chết (timeout/429) thì cửa sổ main tự chạy tiếp thay vì đóng băng. Live session d1f5e6c7: coordinator FAILED 'Request timed out.' 18:30:39, workers trả kết quả 18:48→19:19, findings hydrate nhưng không ai tổng hợp => main đóng băng ~50 phút — commit 8d791165 (2 file)",
+      "fixes": [
+        "chat-peer-activity.js: findResumableErrorTs(tab) — quét từ cuối bỏ qua agent-link/peer-reply-hydrated; entry 'thật' đầu là error => turn chết, không có turn live mới (assistant/tool/thinking sau error => không resume); lastUserTextOf(tab) — prompt mới nhất của CHÍNH tab đó; maybeAutoResume(tab) sau MỖI hydrate — tab ACTIVE only, chưa resume error này, cap 3/tab; notice '⏳ Coordinator đã dừng giữa chừng… tự động tiếp tục (lần k/3)…' + setInputText(lastUser) + sendMessage qua đường gửi thật; turn resume thấy findings đã hydrate + worker_findings_recall => synthesis chạy tiếp"
+      ],
+      "tests": "moi sa4e-454-dot812-auto-resume 5 PASS (resume 1 lần + notice; không resume 2 lần cùng error; dừng sau 3; không resume khi turn live sau error; không resume tab background); Design Gate 0.5/32 = baseline, 0 finding chat-peer-activity.js (justified); size-scan test TS 0 (webview IIFE 313 dòng — quy ước webview khác src TS, size-gate không quét webview assets)",
+      "verification": "tsc 0 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 894 file 6758 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 32548B3CC62DCF6787D74AD7DA84091F08342F9FA2A1140841A9E881C4E30970 (chua ca 8.7.11+8.7.12), bundle B45859AE660F86E4D4FB6EB903D055E88A437CCDF609B6F32E653D870A2DE3C0 khong doi giua 2 gate (8.7.12 chi webview JS) — repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8711_align_opencode_retries": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.10)",
+      "scope": "Align OpenCode retry policy — 10 retries thay vì 3/2/2 (user: 'ít quá'). Đã tra cứu policy thật của OpenCode (anomalyco/opencode branch dev, packages/core/src/model-retry.ts): model call chính 10 retries, exponential 2s cap 10s/gap (~84s, jittered), Retry-After tôn trọng (cap 15 phút); Timeout riêng 3; Unreachable riêng cap 30s/gap tối đa 1 giờ; certificate failure không retry; one-shot 3 retries — commit 73cc8a8c (7 file)",
+      "fixes": [
+        "peer-429-retry.ts: PEER_MAX_429_RETRIES 3=>10; PEER_429_BASE_DELAY_MS 5000=>2000; PEER_429_MAX_DELAY_MS 60000=>10000 (cap 10s/gap => tổng ~84-104s); RETRY_AFTER_MAX_PEER=60000 mới — server Retry-After tôn trọng trọn vẹn đến 60s",
+        "strategy-decider.ts: DECIDER_429_RETRIES 2=>10",
+        "adapter-session-429.ts: MAX_429_RETRIES 2=>10; COOLDOWN_429_MS 30000=>10000 (10 retries x 10s ≈ 100s; Retry-After vẫn thắng); fallback chain vẫn chạy sau 10 retries"
+      ],
+      "tests": "test cập nhật theo công mới (1d2-detect: delayMs COOLDOWN_429_MS, MAX_429_RETRIES 10; 1d2-handler: pre-hits loop MAX+1; peer-429-retry: Retry-After cap RETRY_AFTER_MAX_PEER; dot89-decider: exhausted 11 calls); regression adapter + peer 830 PASS / 113 file (peer-stop-watchdog flake đã biết — solo 10/10 PASS)",
+      "verification": "tsc 0 · size-scan 0/6 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 893 file 6753 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · bundle tại gate B45859AE…3DE3C0 (8.7.12 chỉ webview nên bundle không đổi); deploy chung VSIX 32548B3C…0970 với dot 8.7.12",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8710_transient_retry_family": {
       "status": "done",
