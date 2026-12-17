@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot878_done_coordinator_reactivate_subagent_after_429_cooldown_30s_rail_cancel_button_running_worker_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T08:00:00.000Z",
+  "currentPhase": "dot879_done_decider_retry_429_no_more_failopen_direct_missing_subagents_retry_notice_visible_in_transcript_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T09:30:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot879_decider_429_retry_visible_notice": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.8)",
+      "scope": "Chẩn đoán session mới không response (d1f5e6c7, 17:49, nemotron cloud): decider là LLM call ĐẦU TIÊN của turn — 429 => catch => fail-open DIRECT ngay => 0 subagent, coordinator tự làm cả review; chuỗi cooldown 429 im lặng hoàn toàn (webview DROP eventType retry, 17 phút trắng chat) — commit d4d47c33 (4 file)",
+      "fixes": [
+        "strategy-decider.ts: askDeciderWith429Retry — is429Text (reuse spawn-concurrency, nhận cả tag RATE_LIMITED) + peer429DelayMs (reuse peer-429-retry dot 8.7.7, backoff 5-25s + Retry-After) + DECIDER_429_RETRIES=2; non-429 fail-open ngay (không block turn); hết retries vẫn fail-open DIRECT như cũ. Dot 8.7.6 (empty-reply retry 4096) giữ nguyên, đi qua wrapper này",
+        "chat-stream.js: handleStreamChunk thêm eventType 'retry' — parse JSON {attempt,maxAttempts,delayMs,error,success} => appendBlock notice '⏳ Rate limited (429) — chờ 30s rồi thử lại (lần 1/2)…' / '⛔ … thất bại' vào transcript; flush answerEntry sau notice. Trước đây webview DROP eventType này => cooldown vô hình. Cùng phục vụ self-correction retry (KSA-233)"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot89-decider-429-retry 3: 429x2 thanh cong => delegate 3 calls, 429 mai => direct 3 calls, non-429 => direct 1 call — fake timers; sa4e-454-dot89-retry-notice 3: notice ⏳ 30s lan 1/2, notice ⛔ that bai, JSON hong khong throw); regression peer + rail 772 PASS / 104 file",
+      "verification": "tsc 0 · size-scan 0/1 violation · Design Gate 0.5/32 = baseline dot 8.7.4, 0 finding trong chat-stream.js (justified) · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 892 file 6747 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 8D97E6E4E6B81F4884A0B1B4C085274CB898A65196E00330EA1B517600C88DA0, bundle 6335EB1FED8B55DB94DE9BC39F8E9F3F2DB481246AC8B6D69EA672222184B6B9 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot878_reactivate_after_429_rail_cancel": {
       "status": "done",

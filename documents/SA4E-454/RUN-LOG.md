@@ -852,3 +852,20 @@ Yêu cầu user: (A) "Coordinator phải reactive subagent tab khi subagent tab 
 - VSIX 1.56.0: **SHA-256 `FB91B1598B690DB5D7FCF2A4C21D01DB167A8896C23BB956D85294CF17266D57` (9.908.223 B)**; bundle `out/extension.js` **`C39DA25FA16B61FCDDFC50838D0D59D51C1265151D11B01BE7BBC3557C0D8ED3` (22.218.611 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.9 (repo chính kiro, nối tiếp dot 8.7.8) — Decider RETRY 429 (hết fail-open DIRECT mất subagent) + dòng retry hiển thị trong transcript
+
+**Chẩn đoán session mới không response (`d1f5e6c7`, 17:49, nemotron cloud):** decider là **LLM call ĐẦU TIÊN** của turn — 429 ở đây → `catch` → **fail-open DIRECT ngay** → **0 subagent**, coordinator tự làm cả review (31K tokens, tự chạy tsc/lint); và chuỗi cooldown 429 **im lặng hoàn toàn** (webview **drop** `eventType:"retry"`, working bar chỉ label generic) — khoảng 17:50→18:07 (17 phút) không có gì hiển thị → user thấy "không response". Commit `d4d47c33` (4 file).
+
+**Mục A — `strategy-decider.ts`:** `askDeciderWith429Retry` — gặp 429 (`is429Text` reuse `spawn-concurrency`, nhận cả tag `RATE_LIMITED:` của dot 8.7.7) → chờ backoff (`peer429DelayMs` reuse `peer-429-retry` dot 8.7.7: 5–25s + Retry-After) → retry, tối đa `DECIDER_429_RETRIES = 2`; non-429 fail-open **ngay** (không bao giờ block turn); hết retries vẫn fail-open DIRECT như cũ. Dot 8.7.6 (empty-reply → retry 4096) giữ nguyên và cũng đi qua wrapper này.
+
+**Mục B — `chat-stream.js`:** `handleStreamChunk` thêm handler `eventType === "retry"` — parse JSON `{attempt, maxAttempts, delayMs, error, success}` → `appendBlock` notice vào transcript: `⏳ Rate limited (429) — chờ 30s rồi thử lại (lần 1/2)…` / `⛔ … thất bại`; flush `answerEntry` sau notice (token kế tiếp mở block mới). Trước đây webview **DROP** eventType này hoàn toàn → cooldown vô hình. Cùng phục vụ retry của self-correction (KSA-233, "Network timeout").
+
+**Design Gate (bắt buộc — sửa `.js`):** `design_gate_run` (static, `extension/webview-assets/chat`) → **0.5/32 = baseline dot 8.7.4 chính xác**, 0 finding trong `chat-stream.js` (debt pre-existing, justified).
+
+**Kiểm chứng Đợt 8.7.9:**
+- Test mới: `sa4e-454-dot89-decider-429-retry` **3 PASS** (429×2 rồi thành công → delegate 3 calls; 429 mãi → direct sau 3 calls; non-429 → direct 1 call — `vi.useFakeTimers` + `advanceTimersByTimeAsync` qua backoff) + `sa4e-454-dot89-retry-notice` **3 PASS** (notice ⏳ 30s lần 1/2; notice ⛔ thất bại; JSON hỏng không throw).
+- Regression: peer + rail **772 PASS / 104 file**; tsc **0 lỗi**; size-scan **0/1 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.9): GATE_FAIL=0** (lần 1 đã xanh) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.747 pass / 892 file / 0 fail** (890 + 2 file test mới; 6.741 + 6 test mới) (log `evidence/tier1-gate-full-dot879.log`).
+- VSIX 1.56.0: **SHA-256 `8D97E6E4E6B81F4884A0B1B4C085274CB898A65196E00330EA1B517600C88DA0` (9.908.847 B)**; bundle `out/extension.js` **`6335EB1FED8B55DB94DE9BC39F8E9F3F2DB481246AC8B6D69EA672222184B6B9` (22.218.916 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
