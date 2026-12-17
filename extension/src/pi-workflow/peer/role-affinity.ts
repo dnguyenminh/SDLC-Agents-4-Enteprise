@@ -78,16 +78,47 @@ export function scoreRoleForScope(role: string, scopePath: string): number {
   return roleAffinity(role, scopePath).score;
 }
 
-/** Pick among top-scoring roles: the positional one if present, else the least loaded. */
+/**
+ * SA4E-454 role diversity — roles that are NEVER a production-tree fallback.
+ * On a generic production scope with no domain owner the pool is shared among
+ * the production-eligible specialists, but qa/ba/sm must never take production
+ * code (they are review/coordination lenses).
+ */
+const NON_PROD_FALLBACK_ROLES = new Set(['qa-agent', 'ba-agent', 'sm-agent']);
+
+type Affinity = readonly (readonly [string, RoleAffinity])[];
+
+/** The top-scoring roles, a tie broken by the DOMAIN owner (unchanged rule). */
+function topScoring(aff: Affinity): string[] {
+  const top = Math.max(...aff.map(([, a]) => a.score));
+  const tied = aff.filter(([, a]) => a.score === top);
+  const domain = Math.max(...tied.map(([, a]) => a.domainHits));
+  return tied.filter(([, a]) => a.domainHits === domain).map(([r]) => r);
+}
+
+/**
+ * Pick among the best roles: balance the LOAD first, then the decider's
+ * positional role WITHIN the least-loaded group (SA4E-454 role diversity — the
+ * old code always took the positional role, so one role could eat every scope).
+ */
 function pickAmongBest(best: string[], positional: string, load: Map<string, number>): string {
-  if (best.includes(positional)) return positional;
-  return [...best].sort((a, b) => (load.get(a) ?? 0) - (load.get(b) ?? 0))[0]!;
+  const minLoad = Math.min(...best.map((r) => load.get(r) ?? 0));
+  const leastLoaded = best.filter((r) => (load.get(r) ?? 0) === minLoad);
+  if (leastLoaded.includes(positional)) return positional;
+  return leastLoaded[0]!;
 }
 
 /**
  * Assign one role to every scope (one item per SCOPE).
  * Highest affinity wins; a tie goes to the DOMAIN owner, then to the
  * decider's positional role, then to the role with the fewest scopes so far.
+ *
+ * SA4E-454 role diversity — a GENERIC production tree with NO domain owner
+ * (`backend/src`, `extension/src`: only the generic `src`/`backend` hints hit)
+ * is shared among the production-eligible specialists instead of dev-agent
+ * taking it all on its +1 generic hint; qa/ba/sm are never a production
+ * fallback. A scope WITH a domain owner (`backend/src/modules` → sa-agent,
+ * `backend/src/auth` → security-agent) keeps the domain-owner rule.
  * @param roles - Roles chosen by the decider (positional order matters for ties)
  * @param scopes - Scopes to cover
  * @returns One `{role, scope}` per scope, in scope order
@@ -100,13 +131,18 @@ export function assignRolesToScopes(
   const load = new Map<string, number>();
   return scopes.map((scope, i) => {
     const aff = pool.map((r) => [r, roleAffinity(r, scope)] as const);
-    const top = Math.max(...aff.map(([, a]) => a.score));
-    const tied = aff.filter(([, a]) => a.score === top);
-    // The DOMAIN owner wins a tie: `backend/src/auth` → security-agent (the
-    // `auth` token), NOT dev-agent (the generic `backend` + `src` tokens).
-    const domain = Math.max(...tied.map(([, a]) => a.domainHits));
-    const best = tied.filter(([, a]) => a.domainHits === domain).map(([r]) => r);
-    const role = pickAmongBest(best, roles[i % Math.max(roles.length, 1)] ?? DEFAULT_ROLE, load);
+    const positional = roles[i % Math.max(roles.length, 1)] ?? DEFAULT_ROLE;
+    const maxDomainHits = Math.max(...aff.map(([, a]) => a.domainHits));
+    const isGenericProdScope = pathTokens(stripBatchSuffix(scope))
+      .some((t) => GENERIC_SCOPE_TOKENS.includes(t));
+    let best = topScoring(aff);
+    if (maxDomainHits === 0 && isGenericProdScope) {
+      const prodEligible = aff
+        .filter(([r, a]) => a.score >= 0 && !NON_PROD_FALLBACK_ROLES.has(r))
+        .map(([r]) => r);
+      if (prodEligible.length > 0) best = prodEligible;
+    }
+    const role = pickAmongBest(best, positional, load);
     load.set(role, (load.get(role) ?? 0) + 1);
     return { role, scope };
   });

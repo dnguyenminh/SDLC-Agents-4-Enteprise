@@ -33,15 +33,33 @@ describe("SA4E-454 dot 8.1 Muc 3 — Left Subagent Rail", () => {
     expect(items(S)[0].className).toContain("status-pending");
   });
 
-  it("2 root sessions in parallel: bar shows roots, rail shows all workers", () => {
+  it("rail is ISOLATED per active root tab (root1 workers hidden while Chat 2 is active)", () => {
     const S = loadChatModules() as S;
+    const rail = document.getElementById("subagent-rail") as HTMLElement;
     const root1 = S.activeTabId;
     S.createTabFromHost({ payload: { tabId: "w1", parentTabId: root1 } });
-    S.createNewTab(); // root2
+    expect(items(S).length).toBe(1); // root1 active → w1 visible
+    S.createNewTab(); // root2 (empty, becomes active)
     const root2 = S.tabs[S.tabs.length - 1].id;
-    S.createTabFromHost({ payload: { tabId: "w2", parentTabId: root2 } });
     expect(document.querySelectorAll(".tab-item").length).toBe(2); // roots only
-    expect(items(S).length).toBe(2);
+    expect(rail.classList.contains("hidden")).toBe(true); // root2 has no subagent → hidden
+    S.createTabFromHost({ payload: { tabId: "w2", parentTabId: root2 } });
+    expect(items(S).length).toBe(1); // ONLY w2 (root2) — w1 of root1 is NOT shown
+    expect(items(S)[0].getAttribute("data-tab-id")).toBe("w2");
+    expect((rail.querySelector(".subagent-item.coordinator") as HTMLElement).getAttribute("data-tab-id")).toBe(root2);
+    // a background root1 event must NOT reveal w1 into root2's rail
+    S.updateSubagentRailItem("w1");
+    expect(items(S).length).toBe(1);
+    expect(items(S)[0].getAttribute("data-tab-id")).toBe("w2");
+    // back to root1 → its own worker is shown (coordinator root1)
+    S.switchToTab(root1);
+    expect(items(S).length).toBe(1);
+    expect(items(S)[0].getAttribute("data-tab-id")).toBe("w1");
+    expect((rail.querySelector(".subagent-item.coordinator") as HTMLElement).getAttribute("data-tab-id")).toBe(root1);
+    // viewing w1 keeps root1's rail (activeRootTabId() is still root1)
+    S.switchToTab("w1");
+    expect(items(S).length).toBe(1);
+    expect(items(S)[0].getAttribute("data-tab-id")).toBe("w1");
   });
 
   it("pinned coordinator + Round groups (Doers / Verifiers)", () => {

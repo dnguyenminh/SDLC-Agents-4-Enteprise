@@ -60,7 +60,10 @@ export const ROLE_KEYWORDS: Readonly<Record<string, RoleKeywords>> = {
     cannotExecute: false,
   },
   'security-agent': {
-    scopeHints: ['auth', 'security', 'crypto', 'jwt', 'oauth', 'secrets', 'middleware', 'permission', 'sandbox', 'guard'],
+    // SA4E-454 role diversity: `admin` / `policy` / `rbac` / `acl` are the
+    // security lens of an admin/policy surface (no GENERIC token added — the
+    // `backend/src/auth` → 1 score contract stays intact).
+    scopeHints: ['auth', 'security', 'crypto', 'jwt', 'oauth', 'secrets', 'middleware', 'permission', 'sandbox', 'guard', 'admin', 'policy', 'rbac', 'acl'],
     avoidScopeHints: [],
     does: ['security', 'owasp', 'vulnerability', 'pentest', 'audit', 'cve', 'injection', 'review'],
     doesNot: ['code', 'feature'],
@@ -74,21 +77,26 @@ export const ROLE_KEYWORDS: Readonly<Record<string, RoleKeywords>> = {
     cannotExecute: false,
   },
   'ui-agent': {
-    scopeHints: ['webview', 'svelte', 'ui', 'components', 'css', 'styles', 'assets', 'wireframe', 'frontend', 'pages', 'html'],
-    avoidScopeHints: TEST_TOKENS,
+    // SA4E-454 role diversity: the UI lens of the chat panel / webview assets.
+    // `backend` joins the avoid list (doesNot already bans it) so a ui-agent is
+    // NEVER pointed at a production backend scope.
+    scopeHints: ['webview', 'svelte', 'ui', 'components', 'css', 'styles', 'assets', 'wireframe', 'frontend', 'pages', 'html', 'chat-panel', 'webview-assets', 'panels', 'sidebar'],
+    avoidScopeHints: [...TEST_TOKENS, 'backend'],
     does: ['wireframe', 'mockup', 'ui', 'ux', 'layout', 'design system', 'prototype'],
     doesNot: ['backend', 'tdd', 'stp'],
     cannotExecute: false,
   },
   'ta-agent': {
-    scopeHints: ['api', 'routes', 'contracts', 'openapi', 'schema', 'integration', 'mcp', 'protocol', 'rest', 'endpoints'],
+    // SA4E-454 role diversity: the API/integration lens (server/proxy/routing).
+    scopeHints: ['api', 'routes', 'contracts', 'openapi', 'schema', 'integration', 'mcp', 'protocol', 'rest', 'endpoints', 'server', 'proxy', 'tool-router', 'connection'],
     avoidScopeHints: [],
     does: ['technical review', 'fsd', 'api contract', 'integration', 'pseudocode', 'review'],
     doesNot: ['brd', 'tdd', 'code', 'test'],
     cannotExecute: false,
   },
   'sa-agent': {
-    scopeHints: ['architecture', 'design', 'modules', 'core', 'engine', 'services', 'domain', 'models', 'database', 'db'],
+    // SA4E-454 role diversity: the architecture lens (DI/bootstrap/RAG/KB).
+    scopeHints: ['architecture', 'design', 'modules', 'core', 'engine', 'services', 'domain', 'models', 'database', 'db', 'di', 'bootstrap', 'pi-workflow', 'rag', 'knowledge'],
     avoidScopeHints: TEST_TOKENS,
     does: ['design', 'architecture', 'tdd', 'component', 'diagram', 'discrepancy', 'review'],
     doesNot: ['brd', 'fsd', 'code', 'test'],
@@ -109,7 +117,11 @@ export const ROLE_KEYWORDS: Readonly<Record<string, RoleKeywords>> = {
     // and the TIE was resolved by the decider's positional order (qa first).
     // The dev lens now owns the production source trees; the test trees are
     // explicitly AVOIDED (they belong to the qa lens).
-    scopeHints: ['src', 'backend', 'extension', 'modules', 'services', 'engine', 'expression', 'semantic', 'parser', 'evaluator', 'analyzer', 'operators', 'lib', 'utils', 'handlers'],
+    // SA4E-454 role diversity: the ARCHITECTURE tokens (`modules`, `services`,
+    // `engine`) are REMOVED — they belong to the sa lens, and keeping them let
+    // dev-agent win `backend/src/modules` (domain + generic = 2) over sa-agent
+    // (1) and starve every specialist on a generic production tree.
+    scopeHints: ['src', 'backend', 'extension', 'expression', 'semantic', 'parser', 'evaluator', 'analyzer', 'operators', 'lib', 'utils', 'handlers'],
     avoidScopeHints: TEST_TOKENS,
     does: ['implement', 'code', 'fix', 'refactor', 'unit test', 'ug', 'build'],
     doesNot: ['brd', 'fsd', 'tdd', 'stp', 'dpg'],

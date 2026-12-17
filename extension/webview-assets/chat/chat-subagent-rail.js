@@ -22,20 +22,38 @@
 
   var FILTERS = ["all", "running", "done", "failed"];
 
+  /**
+   * SA4E-454 UI Polish follow-up — the root tab the rail is scoped to. Viewing
+   * a subagent (`w1` of `root1`) still resolves to `root1`; switching to an
+   * empty `Chat 2` resolves to `root2` (whose rail then hides — no subagent).
+   */
+  function activeRootTabId() {
+    var active = S.getTab(S.activeTabId);
+    if (!active) return null;
+    return active.parentTabId || active.id;
+  }
+
+  /**
+   * SA4E-454 UI Polish follow-up — ONLY the subagents of the ACTIVE root tab.
+   * The old code returned every subagent of every root, so opening an empty
+   * `Chat 2` still showed `★ /sm-agent` + all of Tab 1's workers.
+   */
   function subagentTabs() {
+    var rootId = activeRootTabId();
+    if (!rootId) return [];
     var out = [];
     for (var i = 0; i < S.tabs.length; i++) {
       var t = S.tabs[i];
-      if (t.parentTabId && !t.archived) out.push(t);
+      if (t.parentTabId === rootId && !t.archived) out.push(t);
     }
     return out;
   }
 
   function coordinatorTab(subs) {
-    if (subs.length > 0) {
-      var p = S.getTab(subs[0].parentTabId);
-      if (p) return p;
-    }
+    var rootId = activeRootTabId();
+    var p = rootId ? S.getTab(rootId) : null;
+    if (!p && subs.length > 0) p = S.getTab(subs[0].parentTabId);
+    if (p) return p;
     var active = S.getTab(S.activeTabId);
     if (active && !active.parentTabId) return active;
     return S.rootTabIds && S.rootTabIds().length ? S.getTab(S.rootTabIds()[0]) : null;
@@ -260,6 +278,13 @@
     if (!rail) return;
     var tab = S.getTab(tabId);
     if (!tab) return;
+    // SA4E-454 UI Polish follow-up — block cross-tab updates: while `root1` runs
+    // subagents in the background, an event of `root1`'s worker must NOT re-arm
+    // or mis-draw the rail of the active `Chat 2`. The data stays in S.tabs; when
+    // the user returns to root1, switchToTab → renderSubagentRail redraws it.
+    var activeRoot = activeRootTabId();
+    var tabRoot = tab.parentTabId || tab.id;
+    if (activeRoot && tabRoot !== activeRoot) return;
     if (rail.classList.contains("hidden")) { S.renderSubagentRail(); return; }
     // SA4E-454 dot 8.4: a ROOT (Coordinator) tab must NOT return early — its
     // ★ Coordinator gauge stayed at 0 while the coordinator filled the window
