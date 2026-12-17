@@ -3,6 +3,10 @@
  *
  * SA4E-467 (TDD §4.8.3). V-4 / V-5 compare the legacy `bytea` with the new
  * `pgvector` column; V-7 proves that the planner uses the HNSW index.
+ *
+ * M9 — a NON-FINITE component is NOT comparable: the parse fails closed and
+ * the cosine returns `NaN` ⇒ the caller counts the row in `nonComparable`
+ * instead of mistaking it for "not drifted".
  */
 import {
   bytesToFloat32Array,
@@ -14,38 +18,70 @@ import {
 export function measureAgreement(rows) {
   let maxSelfDistance = 0;
   let identical = 0;
+  let nonComparable = 0;
   for (const row of rows) {
     const decoded = decodeFloat32Vector(row.vector);
-    const literal = toPgVectorLiteral(decoded.values);
+    const literal = decoded ? toPgVectorLiteral(decoded.values) : null;
     const fromPg = parsePgVector(row.embedding);
-    if (fromPg && fromPg.length === decoded.values.length) {
+    if (decoded && fromPg && fromPg.length === decoded.values.length) {
       let maxDiff = 0;
       for (let i = 0; i < fromPg.length; i++) {
         maxDiff = Math.max(maxDiff, Math.abs(fromPg[i] - decoded.values[i]));
       }
       if (maxDiff <= 1e-6) identical += 1;
       maxSelfDistance = Math.max(maxSelfDistance, maxDiff);
+    } else {
+      // M9 — the row is NOT comparable (an undecodable bytea or a non-finite
+      // pgvector component) ⇒ it never counts as "identical".
+      nonComparable += 1;
     }
     void literal;
   }
-  return { maxSelfDistance, identical };
+  return { maxSelfDistance, identical, nonComparable };
 }
 
-/** Parse a pgvector text literal. */
-export function parsePgVector(text) {
+/**
+ * Parse the components of a pgvector text literal — WITHOUT the finiteness
+ * guard (the diagnostics of M9 need to see the offending component).
+ */
+export function parsePgVectorComponents(text) {
   if (!text) return null;
   const inner = String(text).trim().replace(/^\[/, '').replace(/\]$/, '');
   if (!inner.trim()) return [];
   return inner.split(',').map((part) => Number(part.trim()));
 }
 
-/** The cosine similarity of two equal-length vectors. */
+/**
+ * Parse a pgvector text literal.
+ *
+ * M9 — a component that is not finite makes the whole literal NOT
+ * COMPARABLE ⇒ the parse returns `null` (fail-closed) instead of a vector
+ * that carries a `NaN` into the arithmetic.
+ */
+export function parsePgVector(text) {
+  const values = parsePgVectorComponents(text);
+  if (values === null) return null;
+  if (values.some((value) => !Number.isFinite(value))) return null;
+  return values;
+}
+
+/**
+ * The cosine similarity of two equal-length vectors.
+ *
+ * M9 — every non-comparable input yields `NaN`: a length mismatch, a
+ * non-finite component, a zero norm or a non-finite result. `NaN` is NEVER
+ * silently read as "0" (that would count a broken row as "not drifted").
+ */
 export function cosine(a, b) {
-  if (!a || !b || a.length !== b.length) return 0;
+  if (!a || !b || a.length !== b.length) return Number.NaN;
   let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
-  if (na === 0 || nb === 0) return 0;
-  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+  for (let i = 0; i < a.length; i++) {
+    if (!Number.isFinite(a[i]) || !Number.isFinite(b[i])) return Number.NaN;
+    dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i];
+  }
+  if (na === 0 || nb === 0) return Number.NaN;
+  const value = dot / (Math.sqrt(na) * Math.sqrt(nb));
+  return Number.isFinite(value) ? value : Number.NaN;
 }
 
 /**
@@ -64,11 +100,18 @@ export function compareRepresentations(row) {
     return { identical: false, maxDiff: null, reason: 'the legacy bytea is not decodable' };
   }
   const pg = parsePgVector(row.embedding);
-  if (!pg || pg.length !== legacy.length) {
+  if (!pg) {
+    const raw = parsePgVectorComponents(row.embedding);
+    const reason = raw === null
+      ? 'the pgvector literal is missing'
+      : 'the pgvector literal carries a non-finite component (or is not decodable)';
+    return { identical: false, maxDiff: null, reason };
+  }
+  if (pg.length !== legacy.length) {
     return {
       identical: false,
       maxDiff: null,
-      reason: `dimension mismatch (the bytea has ${legacy.length}, the pgvector has ${pg?.length ?? 0})`,
+      reason: `dimension mismatch (the bytea has ${legacy.length}, the pgvector has ${pg.length})`,
     };
   }
   let maxDiff = 0;

@@ -60,6 +60,43 @@ export function summariseReembedScores(scored, threshold = REEMBED_COSINE_THRESH
 }
 
 /**
+ * The percentile of a numeric sample (the PERCENTILE.INC definition — the
+ * linear interpolation between the two neighbours).
+ *
+ * V-6′ (TDD §4.8.3.1) needs `p05` and `median` of the sampled cosines. The
+ * method is stated explicitly in the published criterion so a reviewer can
+ * recompute it by hand.
+ */
+export function percentile(values, p) {
+  const sorted = (values ?? []).filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  if (sorted.length === 1) return sorted[0];
+  const rank = (sorted.length - 1) * Math.min(Math.max(p, 0), 1);
+  const low = Math.floor(rank);
+  const high = Math.ceil(rank);
+  if (low === high) return sorted[low];
+  return sorted[low] + (sorted[high] - sorted[low]) * (rank - low);
+}
+
+/**
+ * The tolerance band of the drift self-consistency test (V-6′ part (b)).
+ *
+ * `|r_s − r_pop| ≤ 0,20 + 1,96 · √( r_pop · (1 − r_pop) / n )` — the band is
+ * published with BOTH ends so a reader never recomputes it from the formula.
+ */
+export function toleranceBand(rPop, n) {
+  const rate = Number(rPop);
+  const size = Number(n);
+  if (!Number.isFinite(rate) || !Number.isFinite(size) || size <= 0) return null;
+  const halfWidth = 0.2 + 1.96 * Math.sqrt((rate * (1 - rate)) / size);
+  return {
+    lower: Number((rate - halfWidth).toFixed(6)),
+    upper: Number((rate + halfWidth).toFixed(6)),
+    halfWidth: Number(halfWidth.toFixed(6)),
+  };
+}
+
+/**
  * The V-10 drift query (the whole population, or a bounded sample).
  *
  * The parameter numbering is FIXED: `$1` is ALWAYS the provenance filter and

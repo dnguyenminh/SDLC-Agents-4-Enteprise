@@ -7,6 +7,11 @@
  *
  * V-10 (the text-drift metric) is REPORTING-ONLY: it NEVER fails the run.
  * V-1 uses the PARAMETERISED expected total (N5) — never `> 0`.
+ *
+ * S-1 / D19 (v3.1) — the V-6′ verdict (TDD §4.8.3.1) is orchestrated in the
+ * SAME run as the V-10 measurement: part (b) of V-6′ needs `r_pop` measured
+ * over the SAME pinned population (D26) ⇒ the drift is measured on every run
+ * of this command (`--drift-measure` stays accepted and is now redundant).
  */
 import { DEFAULT_ACTIVE_MODEL } from '../../src/modules/memory/vector/provenance.ts';
 import { checkReadOnlyMode, envInt } from '../../src/modules/memory/vector/cli-contract.ts';
@@ -23,6 +28,7 @@ import { explainAnn, measureAgreement } from './lib/verify/verify-checks.mjs';
 import { evaluateV7 } from './lib/verify/verify-explain.mjs';
 import { explainRealShape } from './lib/benchmark/benchmark-realshape.mjs';
 import { measureDrift, verifyReembed } from './lib/verify/verify-embedding.mjs';
+import { evaluateV6Prime } from './lib/verify/verify-v6prime.mjs';
 import {
   buildPopulationChecks,
   buildSampleAgreementCheck,
@@ -39,7 +45,6 @@ const REEMBED_SAMPLE = envInt(env, 'KB_VECTOR_REEMBED_SAMPLE', 50);
 // N5 (V-1): the expected total is a PARAMETER of the run, not a literal in
 // the assertion. The default is the current corpus (2,591).
 const EXPECTED_TOTAL = envInt(env, 'KB_VECTOR_EXPECTED_TOTAL', 2591);
-const DRIFT_MEASURE = (env.KB_VECTOR_DRIFT_MEASURE ?? '') === '1' || argv.includes('--drift-measure');
 const DRIFT_LIMIT = envInt(env, 'KB_VECTOR_DRIFT_LIMIT', 0);
 const CACHE_DIR = env.TRANSFORMERS_CACHE
   || `${process.cwd()}/.code-intel/models-cache`;
@@ -77,6 +82,7 @@ try {
 /** The V-1 … V-11 checklist. */
 async function runChecks(conn, engine) {
   const checks = [];
+  const notMeasured = [];
   const add = (id, description, expected, actual, passed) =>
     checks.push({ id, description, expected, actual, passed });
 
@@ -118,17 +124,30 @@ async function runChecks(conn, engine) {
   const reembed = await verifyReembed(conn, {
     model: ACTIVE_MODEL, cacheDir: CACHE_DIR, sampleSize: REEMBED_SAMPLE,
   });
-  // The description carries the distribution (the count below the threshold)
-  // so the report line explains itself: a text drift (a minority of the rows)
-  // is not a model mismatch (all of them) — V-10 measures the same thing over
-  // the whole population (REPORTING-ONLY, §4.6.1b).
-  add('V-6', `re-embed check over ${reembed.sampled} ONNX rows (cosine >= 0.95 for every row; `
-    + `${reembed.belowThreshold ?? 0} below the threshold)`, 'min >= 0.95',
-    reembed.min, reembed.min >= 0.95);
+  // S-1 / D19 (v3.1) — the V-10 drift is measured in the SAME run over the
+  // SAME pinned population ⇒ part (b) of V-6′ is computable in one run.
+  const drift = await measureDrift(conn, {
+    model: ACTIVE_MODEL, cacheDir: CACHE_DIR, limit: DRIFT_LIMIT,
+  });
+  const v6prime = evaluateV6Prime(reembed.scores ?? [], {
+    requested: reembed.requested,
+    population: reembed.population,
+    drift: drift.measured
+      ? { filter: drift.population.filter, count: drift.population.count, driftedRate: drift.driftedRate }
+      : null,
+  });
+  // M8 — an empty sample (or an unevaluable part (b)) is "not measured",
+  // NEVER a failure — but it is published so a reader never mistakes it for
+  // a PASS.
+  if (v6prime.passed === null) notMeasured.push('V-6-prime');
+  add('V-6-prime',
+    `V-6' drift-invariant re-embed check over ${v6prime.n} rows of the pinned population `
+    + `(p05 >= 0.60 AND p50 >= 0.90 AND |r_s - r_pop| <= 0.20 + 1.96*sqrt(r_pop*(1-r_pop)/n); `
+    + `${v6prime.nonComparable} non-comparable)`,
+    'p05 >= 0.60 AND p50 >= 0.90 AND inside the tolerance band',
+    v6prime.passed === null ? `not measured (${v6prime.reason})` : v6prime.passed,
+    v6prime.passed !== false);
 
-  const drift = DRIFT_MEASURE
-    ? await measureDrift(conn, { model: ACTIVE_MODEL, cacheDir: CACHE_DIR, limit: DRIFT_LIMIT })
-    : { measured: false };
   add('V-10', 'legacy_text_drift_rate (REPORTING-ONLY — never fails)', 'reported only',
     drift.measured ? drift.driftedRate : 'not measured', true);
 
@@ -139,6 +158,7 @@ async function runChecks(conn, engine) {
     engine,
     checks,
     failed,
+    notMeasured,
     vectors: counts,
     expectedTotal: EXPECTED_TOTAL,
     byteIdentity,
@@ -146,6 +166,7 @@ async function runChecks(conn, engine) {
     explain: { ...explain, realShape },
     explainVerdict: v7,
     reembed,
+    v6prime,
     drift,
   };
 }

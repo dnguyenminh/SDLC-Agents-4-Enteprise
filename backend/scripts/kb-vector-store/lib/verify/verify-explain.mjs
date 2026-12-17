@@ -29,6 +29,30 @@ import {
 /** The artefact that carries the ≥10k EXPLAIN of the benchmark. */
 export const BENCHMARK_ARTEFACT = 'kb-vector-benchmark-apply.report.json';
 
+/**
+ * S-6 — resolve the artefact the V-7 reader reads.
+ *
+ * The order is normative (TDD §4.8.3 V-7):
+ *   (1) the env override `KB_VECTOR_V7_ARTIFACT` (an absolute path, or a path
+ *       relative to `KB_VECTOR_EVIDENCE_DIR`) — the ONLY way to point the
+ *       reader at a run-labelled file;
+ *   (2) the canonical name `kb-vector-benchmark-apply.report.json`;
+ *   (3) otherwise ⇒ V-7 is NOT MEASURED (never a default pass).
+ *
+ * The RESOLVED path is published (`v7.artifactPath`) ⇒ a reader can always
+ * tell WHICH file produced the proof.
+ */
+export function resolveV7Artifact(env = process.env) {
+  const override = (env.KB_VECTOR_V7_ARTIFACT ?? '').trim();
+  if (override) {
+    const resolved = path.isAbsolute(override)
+      ? override
+      : path.resolve(EVIDENCE_DIR, override);
+    return { path: resolved, source: 'KB_VECTOR_V7_ARTIFACT' };
+  }
+  return { path: path.join(EVIDENCE_DIR, BENCHMARK_ARTEFACT), source: 'canonical' };
+}
+
 /** Build the explicit rejection of an inadmissible artefact (G-3). */
 function reject(file, checks) {
   return {
@@ -42,13 +66,14 @@ function reject(file, checks) {
 /**
  * Read the ≥10k EXPLAIN proof of the benchmark.
  *
- * Returns `{ proof, rejection }` — the proof is non-null ONLY when the
- * artefact is admissible (the M4 schema + the evidence-acceptance rule).
- * The artefact is READ-ONLY here — the verifier never writes the corpus.
+ * Returns `{ proof, rejection, artifactPath }` — the proof is non-null ONLY
+ * when the artefact is admissible (the M4 schema + the evidence-acceptance
+ * rule). The artefact is READ-ONLY here — the verifier never writes the corpus.
  */
-export function readBenchmarkPlanProof() {
-  const file = path.join(EVIDENCE_DIR, BENCHMARK_ARTEFACT);
-  if (!fs.existsSync(file)) return { proof: null, rejection: null };
+export function readBenchmarkPlanProof(env = process.env) {
+  const resolved = resolveV7Artifact(env);
+  const file = resolved.path;
+  if (!fs.existsSync(file)) return { proof: null, rejection: null, artifactPath: null };
   let data;
   try {
     data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -56,22 +81,39 @@ export function readBenchmarkPlanProof() {
     return {
       proof: null,
       rejection: reject(BENCHMARK_ARTEFACT, [`the artefact is not valid JSON (${err.message})`]),
+      artifactPath: file,
     };
   }
 
   const corpusRows = Number(data?.corpus?.corpusRows ?? 0);
-  if (corpusRows < ANN_PLAN_CORPUS_THRESHOLD) return { proof: null, rejection: null };
+  if (corpusRows < ANN_PLAN_CORPUS_THRESHOLD) {
+    return { proof: null, rejection: null, artifactPath: file };
+  }
 
   const checks = [];
   // 1 — the evidence-acceptance rule (TDD §9.3.4 G-3).
   if (data?.gates?.passed !== true) {
     checks.push(`gates.passed !== true (measured ${JSON.stringify(data?.gates?.passed)})`);
   }
-  if (data?.provisional === true) {
-    checks.push('provisional === true (an interim artefact is engineering data only)');
+  // M2 — the reader is STRICT: `provisional !== false` is a rejection. The
+  // shipped code tested `provisional === true` ⇒ an ABSENT (`undefined`) or
+  // any other truthy value slipped through as an accepted proof.
+  if (data?.provisional !== false) {
+    checks.push(`provisional !== false (measured ${JSON.stringify(data?.provisional)}) `
+      + '— only a final (non-provisional) artefact is admissible');
   }
-  if (Number(data?.staleRows ?? 0) !== 0) {
-    checks.push(`staleRows !== 0 (measured ${data?.staleRows})`);
+  // M2 — `staleRows` MUST be PRESENT and `=== 0`. The shipped code coerced an
+  // absent value to 0 ⇒ an artefact that never measured the stale rows was
+  // accepted as a clean proof.
+  if (!Object.prototype.hasOwnProperty.call(data ?? {}, 'staleRows')) {
+    checks.push('staleRows is absent — it MUST be measured and present');
+  } else if (data.staleRows !== 0) {
+    checks.push(`staleRows !== 0 (measured ${JSON.stringify(data.staleRows)})`);
+  }
+  // M2 — when the artefact carries the seeded-row count, it MUST be a number
+  // (a string / null would make the corpus-size comparison meaningless).
+  if (data?.corpus?.seededRows !== undefined && typeof data.corpus.seededRows !== 'number') {
+    checks.push(`corpus.seededRows is not a number (measured ${JSON.stringify(data.corpus.seededRows)})`);
   }
   // 2 — the M4 schema (the legacy flat `explain` is rejected).
   const ann = data?.explain?.ann;
@@ -82,7 +124,9 @@ export function readBenchmarkPlanProof() {
   if (!exact || typeof exact.usesSeqScan !== 'boolean') {
     checks.push('explain.exact.usesSeqScan is missing (the M4 schema is required)');
   }
-  if (checks.length > 0) return { proof: null, rejection: reject(BENCHMARK_ARTEFACT, checks) };
+  if (checks.length > 0) {
+    return { proof: null, rejection: reject(BENCHMARK_ARTEFACT, checks), artifactPath: file };
+  }
 
   return {
     proof: {
@@ -93,11 +137,12 @@ export function readBenchmarkPlanProof() {
       measuredAt: data?.measuredAt ?? null,
     },
     rejection: null,
+    artifactPath: file,
   };
 }
 
 /** The V-7 verdict of the verification report. */
-export function evaluateV7(explainPlan, searchableRows) {
-  const { proof, rejection } = readBenchmarkPlanProof();
-  return evaluateAnnPlan(explainPlan, searchableRows, proof, rejection);
+export function evaluateV7(explainPlan, searchableRows, env = process.env) {
+  const { proof, rejection, artifactPath } = readBenchmarkPlanProof(env);
+  return evaluateAnnPlan(explainPlan, searchableRows, proof, rejection, artifactPath);
 }

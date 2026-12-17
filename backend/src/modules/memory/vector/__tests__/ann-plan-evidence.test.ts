@@ -8,10 +8,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   ANN_INDEX_NAME,
+  ANN_INDEX_NAMES,
   ANN_PLAN_CORPUS_THRESHOLD,
   evaluateAnnPlan,
   indexNamesFromPlan,
   isAnnIndexName,
+  looksLikeAnnIndexName,
   planUsesAnnIndex,
   planUsesAnyIndexScan,
   V7_PROOF_INVALID_CODE,
@@ -114,5 +116,23 @@ describe('SA4E-467 the V-7 plan evaluation', () => {
     expect(verdict.proofRejection).toEqual(rejection);
     expect(verdict.actual).toContain(V7_PROOF_INVALID_CODE);
     expect(verdict.actual).toContain('REJECTED');
+  });
+});
+
+describe('SA4E-467 M1 — the EXACT-NAME whitelist of the ANN indexes', () => {
+  it('a btree index whose name merely contains "hnsw" is NOT an ANN index', () => {
+    expect(isAnnIndexName('idx_kv_hnsw_backup')).toBe(false);
+    // the HEURISTIC still matches it — it is published, never decisive
+    expect(looksLikeAnnIndexName('idx_kv_hnsw_backup')).toBe(true);
+  });
+
+  it('the IVFFlat fallback of §4.3 IS an ANN index', () => {
+    expect(isAnnIndexName('idx_kv_embedding_ivfflat')).toBe(true);
+    expect(ANN_INDEX_NAMES).toContain('idx_kv_embedding_ivfflat');
+  });
+
+  it('the HNSW index IS an ANN index (the default one)', () => {
+    expect(isAnnIndexName('idx_kv_embedding_hnsw')).toBe(true);
+    expect(ANN_INDEX_NAME).toBe('idx_kv_embedding_hnsw');
   });
 });
