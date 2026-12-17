@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot86_done_compaction_aware_breaker_static_files_ceiling_parallel_gate_dedup_batch_scope_lock_worker_model_label_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T15:30:00.000Z",
+  "currentPhase": "dot87_done_rc_1.56.0_feature_freeze_compaction_ui_block_fix_prod_readiness_smoke_tests_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T17:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot87_rc_freeze": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.6)",
+      "scope": "CHOT RC 1.56.0 & Feature Freeze — commit 69369ab0 (7 file)",
+      "fixes": [
+        "Muc 1 FIX 0/6 khi context-compaction UI: publishCompactionEnd + emitCompactionBlock phat CAP start/end CUNG 1 id (truoc chi phat 'end' — tool-live-events doi 'end' thanh toolCallUpdate, updateToolCall khong tim thay block cung id nen bo qua 100%); forwardCompactionEvents goi onWorkingStatus(false,'') khi compaction_end du aborted (het treo nhan 'Dang nen ngu canh...')",
+        "Muc 2 Integration Smoke Test 15s Production Readiness: 2 file chay xuyen code production THAT — Flow 1 compaction_end -> forwardToolLiveEvent -> routeStreamEvent => block completed 'Compaction · 24.8K in' + gauge sut ngay; Flow 2 read 1-181 -> headroom 80% -> runWorkerWorkLoop compact() -> compaction_end mo epoch + cap start/end -> resume re-doc 98-130 = 0 trip; Flow 3 3 parallel gate denials 1 turn guard khong trip + sanitizeReport that (cat meta-preamble, giu 'chua dua vao [CONFIRMED]', REFUTED note #658913, severity LOW-not-HIGH); Flow 4 batch #files lock; Flow 5 createWebviewTabManager model qwen-text + maxTokens 32768",
+        "Fix kem SA4E-450 (khong noi long): isNegatedVerdictLine + marker pass bo qua dong PHU DINH thuan ('chua dua vao [CONFIRMED]') — claim that khong-citation van downgrade; dot852-recovery Case A cap nhat theo cap start/end"
+      ],
+      "tests": "moi 6 PASS (smoke 4 + fidelity 2, <15s); regression __tests__+peer+session-host+chat-panel+pi-agent 3825 PASS (2 flake moi truong solo PASS)",
+      "verification": "tsc 0 · size-scan 0/6 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 882 file 6694 pass 0 fail, PHAND-18 count 0, fix-real 60/60 (lan 1 SIZE=1 dot852-recovery 22 dong -> gate-fix 752dce64) · VSIX 1.56.0 SHA-256 B8F60E8A7C45B7CA4384D8D9164A42A1ED9D2B964B1A2D8B07276FD74F95B35E, bundle F86A93120E4DB888C6F862634C4343DE526426FB208590A13DD2E66CC6AFBE60 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump 1.57.0); KHONG dung file dong bang; KHONG noi long SA4E-450; CHUA push/tag/publish — cho duyet RC + 2 luong nghiem thu thuc te (Cloud 128K+ & Local 32K)"
     },
     "dot86_harness_hardening": {
       "status": "done",
