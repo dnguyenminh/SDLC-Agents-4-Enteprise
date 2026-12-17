@@ -9,9 +9,9 @@
  * V-1 uses the PARAMETERISED expected total (N5) — never `> 0`.
  *
  * S-1 / D19 (v3.1) — the V-6′ verdict (TDD §4.8.3.1) is orchestrated in the
- * SAME run as the V-10 measurement: part (b) of V-6′ needs `r_pop` measured
- * over the SAME pinned population (D26) ⇒ the drift is measured on every run
- * of this command (`--drift-measure` stays accepted and is now redundant).
+ * SAME run as the V-10 measurement: part (b) of V-6′ needs `r_pop` AND the
+ * population percentiles measured over the SAME pinned population (D26 / D33)
+ * ⇒ the drift is measured on every run of this command.
  */
 import { DEFAULT_ACTIVE_MODEL } from '../../src/modules/memory/vector/provenance.ts';
 import { checkReadOnlyMode, envInt } from '../../src/modules/memory/vector/cli-contract.ts';
@@ -25,7 +25,6 @@ import {
   writeEvidence,
 } from './kb-vector-lib.mjs';
 import {
-  checklistPassedState,
   explainAnn,
   failedCheckIds,
   measureAgreement,
@@ -35,6 +34,7 @@ import { evaluateV7 } from './lib/verify/verify-explain.mjs';
 import { explainRealShape } from './lib/benchmark/benchmark-realshape.mjs';
 import { measureDrift, verifyReembed } from './lib/verify/verify-embedding.mjs';
 import { evaluateV6Prime } from './lib/verify/verify-v6prime.mjs';
+import { buildV6PrimeCheck } from './lib/verify/verify-v6prime-checklist.mjs';
 import {
   buildPopulationChecks,
   buildSampleAgreementCheck,
@@ -137,22 +137,23 @@ async function runChecks(conn, engine) {
   const v6prime = evaluateV6Prime(reembed.scores ?? [], {
     requested: reembed.requested,
     population: reembed.population,
+    // D33 (v3.3) — the population percentiles of the SAME run travel with
+    // the drift measurement: the relative floor of part (a) and the
+    // anti-collapse guard of part (b) are not evaluable without them.
     drift: drift.measured
-      ? { filter: drift.population.filter, count: drift.population.count, driftedRate: drift.driftedRate }
+      ? {
+        filter: drift.population.filter,
+        count: drift.population.count,
+        driftedRate: drift.driftedRate,
+        p05: drift.p05, p50: drift.p50, min: drift.min, max: drift.max,
+        mean: drift.mean, percentileMethod: drift.percentileMethod,
+      }
       : null,
   });
   // M8 — an empty sample (or an unevaluable part (b)) is "not measured",
   // NEVER a failure — but it is published so a reader never mistakes it for
   // a PASS. F-10 — the same for V-7 (no admissible ≥10k proof).
-  add('V-6-prime',
-    `V-6' drift-invariant re-embed check over ${v6prime.n} rows of the pinned population `
-    + `(p05 >= 0.60 AND p50 >= 0.90 AND |r_s - r_pop| <= 0.20 + 1.96*sqrt(r_pop*(1-r_pop)/n); `
-    + `${v6prime.nonComparable} non-comparable)`,
-    'p05 >= 0.60 AND p50 >= 0.90 AND inside the tolerance band',
-    v6prime.passed === null ? `not measured (${v6prime.reason})` : v6prime.passed,
-    // F-9 — the checklist row carries the SAME three states as the verdict:
-    // `true` / `false` / `null` ("not measured" — never a silent pass).
-    checklistPassedState(v6prime.passed));
+  checks.push(buildV6PrimeCheck(v6prime));
 
   add('V-10', 'legacy_text_drift_rate (REPORTING-ONLY — never fails)', 'reported only',
     drift.measured ? drift.driftedRate : 'not measured', true);

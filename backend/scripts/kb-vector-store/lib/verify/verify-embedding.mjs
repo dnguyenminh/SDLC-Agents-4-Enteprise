@@ -15,6 +15,7 @@
 import { buildEmbeddingText } from '../../../../src/modules/memory/vector/provenance.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
 import { cosine, parsePgVector } from './verify-checks.mjs';
+import { PERCENTILE_METHOD, summariseCosines } from './verify-drift-distribution.mjs';
 import {
   buildDriftQuery,
   buildReembedLadder,
@@ -127,6 +128,12 @@ function notMeasuredSample(population, requested, reason) {
  * M9 — a non-finite cosine is NOT comparable ⇒ the row is counted in
  * `nonComparable` and NEVER as "not drifted".
  *
+ * D33 (v3.3) — the loop ALREADY computes the cosine of EVERY row of the
+ * pinned population; the values are now COLLECTED and published as the
+ * population's distribution (p05 / p50 / min / max / mean — the shared
+ * PERCENTILE.INC helper) ⇒ the V-6′ relative floor and the anti-collapse
+ * guard are measurable in the SAME run (the cost is 0 — no second re-embed).
+ *
  * F-8 — the SAME rule as the V-6′ side of the same formula (M9): the
  * non-comparable rows are in the NUMERATOR of the rate (they are a failure of
  * the comparison, not "not drifted") ⇒ the rate is never optimistic. With
@@ -140,13 +147,16 @@ export async function measureDrift(conn, options) {
   const embedder = await loadEmbedder(model, cacheDir);
   let drifted = 0;
   let nonComparable = 0;
+  const cosines = [];
   for (const row of rows.rows) {
     const fresh = await embedder(buildEmbeddingText(row.summary, row.content));
     const stored = parsePgVector(row.embedding);
     const value = cosine(stored, fresh);
+    cosines.push(value);
     if (!Number.isFinite(value)) { nonComparable += 1; continue; }
     if (value < 0.95) drifted += 1;
   }
+  const distribution = summariseCosines(cosines);
   return {
     measured: true,
     // The population descriptor (the artefact contract of §4.8.3.1) — the
@@ -163,6 +173,17 @@ export async function measureDrift(conn, options) {
     // (M9): a non-comparable row (a NaN cosine) is in the NUMERATOR.
     driftedRate: rows.rowCount ? Number(((drifted + nonComparable) / rows.rowCount).toFixed(4)) : null,
     nonComparable,
+    // D33 (v3.3) — the population's distribution (the same run, no extra
+    // inference): the V-6′ relative floor and the anti-collapse guard need
+    // the population's percentiles.
+    p05: distribution.p05,
+    p50: distribution.p50,
+    min: distribution.min,
+    max: distribution.max,
+    mean: distribution.mean,
+    percentileMethod: PERCENTILE_METHOD,
+    reembeddedRows: rows.rowCount,
+    percentilesMeasured: true,
     measuredAt: new Date().toISOString(),
   };
 }
