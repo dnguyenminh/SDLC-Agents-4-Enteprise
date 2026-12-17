@@ -1,27 +1,54 @@
 /**
- * drain-tasks.mjs — the task lifecycle of the bounded drain.
+ * drain-tasks.mjs — the candidate selection + the claim of the bounded drain.
  *
  * SA4E-467 (TDD §11). The dead-letter classification is NOT re-implemented
  * here: the decision is delegated to `decideDeadLetter` and the write to
  * `markDeadLettered` — both owned by SA4E-468 (TDD §11.3.1, hotspot H-3).
  * `context_overflow` is therefore NEVER dead-lettered (it is
  * `requeue_after_fix`).
+ *
+ * D30 (v3.2) — two normative additions:
+ *   - the candidate SELECT carries the SCOPE and the BACKOFF predicate in the
+ *     SAME statement (HI-1 / HI-3) and JOINs the entry's CURRENT text in
+ *     (ST-1) — see `drain-scope.mjs`;
+ *   - the stale-text guard (ST-1 … ST-4) and the NO-ORPHAN `PROCESSING`
+ *     invariant (ST-5) — see `drain-lifecycle.mjs`.
  */
-import { decideDeadLetter, markDeadLettered } from '../../../../src/modules/memory/task-queue/dead-letter.ts';
-import { persistLiveEmbedding } from '../../../../src/modules/memory/vector/vector-writer.ts';
 import { translatePlaceholders } from '../../../../src/database/adapters/pg-sql-utils.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
+import {
+  DRAIN_SCOPE_ALL,
+  STALE_VECTOR_ROWS_SQL,
+  buildCandidateCountSql,
+  buildCandidateSql,
+} from './drain-scope.mjs';
+import { processOne, assertBatchModelSpace, terminateTask } from './drain-lifecycle.mjs';
 
-/** D-1 — the type-scoped candidate selection (SA4E-468's rows are never touched). */
-export async function selectCandidates(conn, limit) {
-  const res = await conn.client.query(
-    `SELECT id, entry_id, payload, retry_count, max_retries
-       FROM pending_tasks
-      WHERE task_type = 'VECTOR_EMBEDDING' AND status = 'PENDING'
-      ORDER BY priority DESC, created_at ASC
-      LIMIT $1`,
-    [limit]);
+/**
+ * D-1 / HI-1 / HI-3 / ST-1 — the type-scoped candidate selection.
+ *
+ * The scope predicate and the backoff predicate are in the SAME statement
+ * (SA4E-468's rows are never touched) and the entry's current text is JOINed
+ * in so that the stale-text guard has it.
+ */
+export async function selectCandidates(conn, limit, scope = DRAIN_SCOPE_ALL) {
+  const res = await conn.client.query(buildCandidateSql(scope), [limit]);
   return res.rows;
+}
+
+/** The candidate COUNT per scope — measured BEFORE the claim (the report contract). */
+export async function countCandidates(conn) {
+  const res = await conn.client.query(buildCandidateCountSql());
+  return {
+    all: Number(res.rows[0]?.all_count ?? 0),
+    stale: Number(res.rows[0]?.stale_count ?? 0),
+  };
+}
+
+/** The number of the rows that still need a re-embed (the BU-1 ceiling). */
+export async function countStaleVectorRows(conn) {
+  const res = await conn.client.query(STALE_VECTOR_ROWS_SQL);
+  return Number(res.rows[0]?.c ?? 0);
 }
 
 /** D-2 — the atomic claim (the same optimistic lock as `claimBatch`). */
@@ -39,6 +66,20 @@ export async function claim(conn, candidates, claimedIds) {
 
 /** Process the claimed batch with a bounded concurrency. */
 export async function processBatch(conn, runner, embedder, claimed, report, options) {
+  // G-2 (RE-A-2) — the model-space guard runs BEFORE the batch: a corpus in
+  // another vector space ⇒ every write of the batch is refused (zero write)
+  // with the code `KB_VECTOR_MODEL_MISMATCH`. It is a CORPUS-level
+  // precondition ⇒ it precedes the per-task stale-text branch (ST-1 … ST-4).
+  try {
+    await assertBatchModelSpace(runner, options.model);
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    for (const task of claimed) {
+      report.errors.push({ taskId: task.id, error: raw });
+      await terminateTask(conn, runner, task, raw, report);
+    }
+    return;
+  }
   let cursor = 0;
   const workers = Array.from({ length: Math.min(options.concurrency, claimed.length) }, async () => {
     while (cursor < claimed.length) {
@@ -48,56 +89,6 @@ export async function processBatch(conn, runner, embedder, claimed, report, opti
     }
   });
   await Promise.all(workers);
-}
-
-/** D-3 … D-6 — process one claimed task and apply the lifecycle. */
-async function processOne(conn, runner, embedder, task, report, options) {
-  try {
-    const payload = JSON.parse(task.payload ?? '{}');
-    const text = String(payload.text ?? '');
-    const vector = await embedder(text);
-    const existing = await conn.client.query(
-      'SELECT backend_kind, needs_reindex FROM knowledge_vectors WHERE entry_id = $1',
-      [task.entry_id]);
-    const stale = existing.rowCount > 0 && existing.rows[0].needs_reindex === true;
-    await persistLiveEmbedding(runner, options.logger, {
-      entryId: task.entry_id,
-      vector,
-      modelId: options.model,
-      text,
-      source: null,
-      provenanceSource: stale ? 'onnx_reembed' : 'live_onnx',
-      provenanceConfidence: stale ? 'verified_recompute' : 'measured',
-    });
-    await conn.client.query(
-      `UPDATE pending_tasks SET status = 'COMPLETED', completed_at = NOW() WHERE id = $1`,
-      [task.id]);
-    report.completed += 1;
-  } catch (err) {
-    const raw = err instanceof Error ? err.message : String(err);
-    const decision = decideDeadLetter(raw);
-    if (decision.terminal) {
-      await markDeadLettered(runner, task.id, decision.errorClass, raw);
-      report.deadLettered += 1;
-    } else if (decision.action === 'requeue_after_fix') {
-      await conn.client.query(
-        `UPDATE pending_tasks SET status = 'FAILED', started_at = NULL, error = $1,
-                retry_count = retry_count + 1 WHERE id = $2`,
-        [raw, task.id]);
-      report.failed += 1;
-    } else {
-      // M10: a FAILED row MUST NOT carry `completed_at` — the row never
-      // completed. The retry backoff (`next_attempt_at`) belongs to SA4E-468
-      // (`backoff.ts`, migration 009) ⇒ this pass never writes a second
-      // backoff, it only increments `retry_count`.
-      await conn.client.query(
-        `UPDATE pending_tasks SET status = 'FAILED', error = $1,
-                retry_count = retry_count + 1 WHERE id = $2`,
-        [raw, task.id]);
-      report.failed += 1;
-    }
-    report.errors.push({ taskId: task.id, error: raw, errorClass: decision.errorClass });
-  }
 }
 
 /** The `VectorSqlRunner` over the raw `pg` client. */
