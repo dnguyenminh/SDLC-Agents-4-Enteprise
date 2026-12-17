@@ -2098,3 +2098,71 @@ Thêm nữa **467-D-2** (*"knowledge_vectors contains a row for every entry that
 63. **Một spec có thể "đúng về ý" nhưng thiếu TRẠNG THÁI CUỐI** ⇒ khi đặc tả một nhánh "từ chối / bỏ qua", phải nói rõ dòng dữ liệu **kết thúc ở đâu** (COMPLETED / FAILED+dead_lettered_at / trả về PENDING + backoff) — nếu không, DEV sẽ tự chọn và có thể **để lại dòng mồ côi** (ở đây: kẹt `PROCESSING` ⇒ vô hình với cả lần chạy sau lẫn FV-7, nhưng vẫn phá 467-D-1).
 64. **Khi so sánh "phương án A" với "phương án B" phải kiểm tra phương án C** — ở đâc tả stale-text, SA đã cân nhắc (a) từ-chối vs (b) embed-payload-với-nhãn-khác mà bỏ sót (c) **embed text hiện tại** ⇒ phương án (c) là phương án **duy nhất không phá tiêu chí nghiệm thu** và **không cần class lỗi mới** ⇒ khi đóng một finding, hãy hỏi "còn phương án nào ít hậu quả hơn không?".
 65. **Hai cài đặt cùng ý nghĩa phải được kiểm chứng bằng SỐ ĐO, không bằng niềm tin** — SQL `concat_ws` và JS template lệch khi NULL; ta chỉ yên tâm vì đo được **0/2.591** lệch ⇒ hãy ghi con số đó vào hồ sơ để sau này biết điều gì đã được chứng minh và điều gì chỉ là "hiện chưa xảy ra".
+
+---
+
+## 2026-12-17 11:05 — ✅ **DEV 468 batch R7** xong → SM **DUYỆT APPLY** → **VERIFY 13/13 PASS** · 🔴 **D33** (probe commit khi không vi phạm ⇒ bằng chứng giả) · ✅ **SA 467 v3.2** verify PASS
+
+### 1. ✅ SM verify code R7 (đọc file thật — không tin báo cáo)
+
+| Hạng mục | Bằng chứng |
+|---|---|
+| Commit | `49718655` (26 file, +2.321/−147) · `9d9d9725` (probe INSERT colliding) · `5b912378` (`.code-intel/notes/…`) — **chỉ** `backend/**` + `.code-intel/notes/**`, **không** đụng `documents/**` hay `kb-vector-store/**` ✔ |
+| Header + guard | `hash-backlog.mjs:59` header là dòng **đầu tiên** ✔ · `:74-77` `KB_BACKLOG_PROJECT` bắt buộc cho **cả PLAN** ✔ · `:80-83` guard **trước khi nối DB** ✔ · `:94` `assertTargetBeforeWrite` (đo `current_database()` lại **ngay trước** lần ghi) ✔ |
+| Alias | `package.json:68-69` → `tsx scripts/kb-backlog/hash-backlog.mjs --dry-run/--apply` ⇒ **cờ trong chuỗi alias** (K1), `tsx` (F‑M1) ✔ |
+| Khoá gom nhóm | `backlog-hash-groups.ts:31` dùng **hàm shipped** `computeContentHashFromStored` ✔ · `:89-97` survivor = **id nhỏ hơn** ✔ |
+| An toàn backfill | `backlog-hash-analysis.ts:115-125` chỉ hash dòng mà nhóm còn **đúng 1** dòng live ⇒ không tự gây `23505` ✔ |
+| HARD STOP + rollback | `backlog-hash-runner.ts:79-88` (>2 dòng ⇒ **trước** lần ghi) · `:96-111` **1 transaction nguyên tử** + map `23505` ⇒ `KB_BACKLOG_DUPLICATE_RESOLUTION_PENDING` + rollback ✔ |
+| Không xoá dòng | `backlog-hash-rows.ts:72-83` chỉ UPDATE (không DELETE) ✔ · `:105-118` backfill **project-scoped trong WHERE** ✔ |
+| Taxonomy | `dead-letter.ts:52/69/87` class `duplicate_live` ✔ · đường re-queue 468 loại `dead_lettered_at IS NULL` (`PendingTaskRepositoryRequeueRows.ts:84`) ⇒ 49 dòng đã chuyển **không** bị re-queue ✔ |
+
+### 2. ✅ Bằng chứng `23505` **THẬT** — SM tự probe (độc lập, rolled-back)
+
+```
+errorCode: 23505
+constraint: idx_pending_tasks_dedupe
+detail: Key (entry_id, task_type, content_hash)=(410806, CODE_ENRICHMENT, aaeed3d2b92f…) already exists.
+rowsAfterRollback: id 1190900 content_hash='' · id 1226108 content_hash=''   ⇒ writePersisted = false
+```
+
+⇒ **AC‑B.13.3 có bằng chứng HÀNH VI thật** (không phải dòng catalogue `pg_indexes`) ⇒ **QA có thể ký AC‑B dedupe**.
+
+### 3. ✅ APPLY (SM duyệt) + verify 13/13
+
+- **Điều kiện**: backup `backend/backups/sa4e_db_uat_2026-12-17-09-47-25.dump` (3.317.181.020 byte · TOC 679 OK) · env `KB_BACKLOG_TARGET_DB=sa4e_db_uat` + `KB_BACKLOG_PROJECT=22b039993db3` + `KB_BACKLOG_TASK_TYPE=TAG_ENRICHMENT,CODE_ENRICHMENT` + `KB_BACKLOG_LIMIT=49` + `ALLOW_WRITE=1` + `BACKUP_VERIFIED=1` + **KHÔNG** `KB_BACKLOG_ALLOW_PROD` · probe **TẮT** (bằng chứng `23505` đã lấy ở chế độ PLAN + probe độc lập) · đã **xoá** `DATABASE_URL`/`PG*` khỏi môi trường để không vô tình trỏ DB khác.
+- **Report**: `resolvedDuplicates 49` · `hashedRows 8.666` · `remainingDuplicateGroups 0` · `budgetExhausted false` · `duplicateLiveTasks 0` · `liveRowsWithoutHash 0` (scope) · `failedByClass {duplicate_live: 49, invalid_utf8: 1}` ⇒ **classifier đọc đúng class mới** (bằng chứng tự nhất quán).
+
+| Assertion (script độc lập `sm-verify-r7.mjs`) | KQ |
+|---|---|
+| `COUNT(*)` **không đổi** | 110.590 → **110.590** ✔ |
+| FAILED **+49** / PENDING **−49** / PROCESSING **0** | 15.323→**15.372** · 9.427→**9.378** · **0** ✔ |
+| `duplicateLiveTasks` (canonical, toàn cục) | **0** ✔ |
+| live 2-type trong project | 8.715 → **8.666** ✔ |
+| `liveRowsWithoutHash` **trong project + scope** | **0** ✔ |
+| `liveRowsWithoutHash` **toàn cục** | **712** ✔ (= 244 `VECTOR_EMBEDDING` + 468 dòng 2-type scope khác ⇒ **khớp D28 chính xác**) |
+| `VECTOR_EMBEDDING` live | **244 không đổi** (phạm vi 467 không bị đụng) ✔ |
+| 49 dòng `error_class='duplicate_live'` + `dead_lettered_at` | **49** ✔ · shape sai **0** (FAILED + dead_lettered_at + `completed_at` NULL + `error` bắt đầu `duplicate_live`) ✔ |
+| `skippedUnhashable` | **0** ✔ · index dedupe nguyên vẹn ✔ |
+
+⇒ **13/13 PASS** ⇒ **R7 xong** ⇒ **D14 (index dedupe inert) đã được gỡ** ⇒ AC‑B.13 có bằng chứng thật.
+
+### 4. 🔴 D33 — probe của R7 **commit** khi vi phạm không xảy ra ⇒ *bằng chứng giả*
+
+`backlog-hash-probe.ts:86-134`: `runCollidingHashProbe` / `runCollidingInsertProbe` chỉ **rethrow** khi UPDATE/INSERT **thực sự** ném lỗi ⇒ nếu vi phạm **KHÔNG** xảy ra (ví dụ nhóm trùng đã phân giải ⇒ victim đã `FAILED` ⇒ **nằm ngoài** predicate `status IN ('PENDING','PROCESSING')`) ⇒ `runInTransaction` (`backlog-hash-tx.ts:15-27`) **COMMIT** ⇒ UPDATE của probe **được lưu**, trong khi report **ghi cứng** `rolledBack: true` (`:60`) ⇒ **vừa lọt 1 write, vừa công bố bằng chứng sai**.
+
+- **Ảnh hưởng lần chạy hôm nay = 0** (probe TẮT; bằng chứng `23505` lấy ở chế độ PLAN + probe độc lập ⇒ dữ liệu sạch).
+- **Fix bắt buộc (DEV 468 batch R7.1)**: ép **ROLLBACK vô điều kiện** cho cả hai transaction của probe · `rolledBack` **phản ánh sự thật** (không hardcode) · unit test kịch bản 'không có vi phạm' ⇒ **0 write** · report tách `collisionObserved` vs `rolledBack`.
+
+### 5. ✅ SM verify TDD 467 v3.2 (`abbe65f6`) — PASS
+
+- §11.5.1 (v3.1) **giữ nguyên từng chữ** + nhãn `SUPERSEDED (v3.1)` (`:2526/:2536`) ✔
+- **§11.5.1a** (`:2538-2591`): **ST-1** guard (current side = canonical recipe A, payload side = nguyên trạng) · **ST-2** hash bằng ⇒ embed payload · **ST-3** hash khác ⇒ embed **currentText** + `payloadStale`/`payloadStaleRows[]` + `COMPLETED` · **ST-4** fallback `entry_not_found`/`invalid_payload` (**taxonomy 468, `dead-letter.ts` KHÔNG đổi**) · **ST-5** invariant **no-orphan `PROCESSING`** cho MỌI nhánh · **ST-6** corpus **2.835** (rút 2,833/14,833) · **ST-7** 467-D-1…D-4 + FV-7 **giữ nguyên văn bản** ⇒ bề mặt nghiệm thu **không đổi**
+- **Bản đồ triển khai file→function→lines** (`:2564-2571`) + **pseudocode `processOne`** (`:2575-2589`) ⇒ **implementation-ready** ✔
+- **D31** §4.6.1c RA-1…RA-5 (canonical recipe + điều kiện tương đương SQL + 1 nguồn sự thật cho hash re-enqueue + invariant `pending_tasks.content_hash = sha256(payload.text) = knowledge_vectors.content_hash` + số đo 0/2.591) ✔
+- **D32** §12.5.1 OR-1…OR-5 (thứ tự re-enqueue→drain = **tiên điền cứng** + kiểm chứng bằng 1 SELECT = 581 + chữ ký no-op + stop condition) ✔ · **FV-14** (`PROCESSING` = 0) + **FV-15** (precondition 581) ✔
+- Charter/AC/P/threshold **không đổi** (đối chiếu bằng script) ✔ · **danh sách phụ thuộc chéo-ticket = RỖNG** ✔ ⇒ **mở đường DEV 467 batch 4**.
+
+### 6. Bài học
+
+66. **Một "bằng chứng" chỉ đáng tin khi nó được sinh ra trong điều kiện mà nó kiểm** — probe của R7 chỉ rollback **khi** vi phạm xảy ra; ở trạng thái "vi phạm đã được xử lý" thì nó **commit** ⇒ báo cáo ghi cứng `rolledBack: true` ⇒ **bằng chứng sai**. ⇒ quy tắc: **mọi transaction dùng để chứng minh phải rollback VÔ ĐIỀU KIỆN**, và mọi cờ "đã rollback" phải **được đo**, không được hardcode.
+67. **Đo lại trạng thái sau khi một batch ghi dữ liệu cũng là một loại kiểm thử** — sau APPLY, `liveRowsWithoutHash` toàn cục = **712**, đúng bằng D28 dự đoán (244 + 468) ⇒ **con số dự đoán trong spec được xác nhận bằng dữ liệu thật**, không chỉ bằng lập luận.
