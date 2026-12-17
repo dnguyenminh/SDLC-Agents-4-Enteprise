@@ -44,7 +44,8 @@ import {
   resolveDrainBudget,
   resolveDrainScope,
 } from './lib/drain/drain-scope.mjs';
-import { addIndexWarning, buildDrainReport, predictPayloadStale } from './lib/drain/drain-report.mjs';
+import { addIndexWarning, addStaleCeilingWarning, buildDrainReport,
+  predictPayloadStale } from './lib/drain/drain-report.mjs';
 import { rebuildAnnIndex } from './lib/drain/drain-index.mjs';
 import { assertModelSpace } from './lib/guard/model-space.mjs';
 
@@ -132,6 +133,10 @@ async function runDrain(conn, engine) {
   // BU-1 — a `scope=stale` run may never claim more than the stale rows.
   const effectiveLimit = applyStaleCeiling(DECLARED_LIMIT, staleRows ?? 0, SCOPE);
   report.limit = effectiveLimit;
+  // F-5 — an effective limit BELOW the declared budget is EXPLAINED (the BU-1
+  // ceiling was measured at the start of the run).
+  addStaleCeilingWarning(report, { scope: SCOPE, effectiveLimit,
+    declaredLimit: DECLARED_LIMIT, staleRows: staleRows ?? 0, logger });
 
   if (mode === 'PLAN') {
     const rows = await selectCandidates(conn, effectiveLimit, SCOPE);

@@ -65,7 +65,9 @@ describe('SA4E-467 the V-7 plan evaluation', () => {
 
   it('does NOT fail on a small corpus (the planner prefers the seq scan there)', () => {
     const verdict = evaluateAnnPlan(SEQ_PLAN, 2_010, null);
-    expect(verdict.passed).toBe(true);
+    // F-10 — no admissible ≥10k proof ⇒ V-7 is NOT MEASURED (`null`): it is
+    // NEITHER a pass NOR a failure (it never passes by default).
+    expect(verdict.passed).toBeNull();
     expect(verdict.actual).toContain('not measured');
     expect(verdict.actual).toContain('2010');
   });
@@ -111,7 +113,8 @@ describe('SA4E-467 the V-7 plan evaluation', () => {
       checks: ['staleRows !== 0 (measured 581)'],
     };
     const verdict = evaluateAnnPlan(SEQ_PLAN, 2_010, null, rejection);
-    expect(verdict.passed).toBe(true);
+    // F-10 — a REJECTED artefact is "not measured" (`null`), never a pass.
+    expect(verdict.passed).toBeNull();
     expect(verdict.benchmarkProof).toBeNull();
     expect(verdict.proofRejection).toEqual(rejection);
     expect(verdict.actual).toContain(V7_PROOF_INVALID_CODE);

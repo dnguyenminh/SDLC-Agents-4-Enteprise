@@ -3,16 +3,11 @@
  *
  * SA4E-467 (TDD §4.8.3, §9.3.4). PURE — no I/O.
  *
- * The V-7 check of the TDD is defined on the **≥10k corpus**:
- *
- *   | V-7 | `EXPLAIN (ANALYZE, BUFFERS)` the ANN query on the ≥10k corpus |
- *   |     | plan shows `Index Scan using idx_kv_embedding_hnsw` … **not** `Seq Scan` |
- *
- * On a SMALL corpus the PostgreSQL planner legitimately prefers a sequential
- * scan (the whole table fits in the cache and the top-N sort is cheaper) —
- * that is NOT a defect of the ANN index, so the check must not fail there.
- * The ≥10k proof is the EXPLAIN of the benchmark (the only place where a
- * ≥10k corpus exists) — it is read from its artefact.
+ * The V-7 check of the TDD is defined on the **≥10k corpus**: the plan of the
+ * ANN query must show `Index Scan using idx_kv_embedding_hnsw` … **not**
+ * `Seq Scan`. On a SMALL corpus the PostgreSQL planner legitimately prefers
+ * a sequential scan ⇒ the check must not fail there; the ≥10k proof is the
+ * EXPLAIN of the benchmark (the only place where a ≥10k corpus exists).
  *
  * G-3 (TDD v3.0) — the proof MUST satisfy the evidence-acceptance rule of
  * §9.3.4 (`gates.passed === true` AND `provisional === false` AND
@@ -21,7 +16,12 @@
  * is REJECTED with its own code (`KB_VECTOR_V7_PROOF_INVALID`).
  */
 
-import { planUsesAnnIndex } from './ann-index-names.js';
+import {
+  indexNamesFromPlan,
+  looksLikeAnnIndexName,
+  planUsesAnnIndex,
+  planUsesAnyIndexScan,
+} from './ann-index-names.js';
 
 /** The corpus size from which the TDD's V-7 applies. */
 export const ANN_PLAN_CORPUS_THRESHOLD = 10_000;
@@ -44,6 +44,13 @@ export {
 
 /** The refusal code of an inadmissible ≥10k proof (G-3, TDD §4.8.3 V-7). */
 export const V7_PROOF_INVALID_CODE = 'KB_VECTOR_V7_PROOF_INVALID';
+
+/**
+ * F-11 — the explicit label of the HEURISTIC values of the verdict: they are
+ * PUBLISHED for transparency ONLY and NEVER decide the verdict (the
+ * exact-name whitelist `isAnnIndexName` is the only decider — G-5 / M1).
+ */
+export const HEURISTIC_LABEL = 'heuristic — published for transparency only; it NEVER decides the V-7 verdict (the exact-name whitelist is the only decider)';
 
 /** The benchmark artefact that carries the ≥10k EXPLAIN. */
 export interface BenchmarkPlanProof {
@@ -70,9 +77,13 @@ export interface ProofRejection {
 
 /** The outcome of the V-7 evaluation. */
 export interface AnnPlanVerdict {
-  /** The check passes when the ≥10k proof uses the index (or is absent below the threshold). */
-  readonly passed: boolean;
-  /** The human-readable actual value published in the report. */
+  /**
+   * F-10 — `null` means **NOT MEASURED** (no admissible ≥10k proof on a
+   * corpus below the threshold): NEITHER a pass NOR a failure. TDD §4.8.3
+   * (V-7 clause (iii) + S-6): "otherwise ⇒ V-7 is NOT MEASURED … it never
+   * passes by default" ⇒ a default `true` was a FALSE GREEN.
+   */
+  readonly passed: boolean | null;  /** The human-readable actual value published in the report. */
   readonly actual: string;
   /** The searchable corpus of the measured database. */
   readonly searchableRows: number;
@@ -89,6 +100,29 @@ export interface AnnPlanVerdict {
    * artefact was resolved ⇒ V-7 is "not measured").
    */
   readonly artifactPath: string | null;
+  /**
+   * F-11 — the index names that merely LOOK like an ANN index (the heuristic).
+   *
+   * PUBLISHED for transparency with its label (`heuristicLabel`) — it NEVER
+   * decides the verdict.
+   */
+  readonly looksLikeAnn: readonly string[];
+  /** F-11 — the loose "any index scan" proxy (published, never decisive). */
+  readonly usesAnyIndexScan: boolean;
+  /** F-11 — the explicit label of the two heuristic values above. */
+  readonly heuristicLabel: string;
+}
+
+/**
+ * F-11 — the HEURISTIC values of the verdict (published, never decisive): the
+ * exact-name whitelist (`isAnnIndexName`) stays the ONLY decider.
+ */
+function heuristicOf(explainPlan: string) {
+  return {
+    looksLikeAnn: indexNamesFromPlan(explainPlan).filter(looksLikeAnnIndexName),
+    usesAnyIndexScan: planUsesAnyIndexScan(explainPlan),
+    heuristicLabel: HEURISTIC_LABEL,
+  };
 }
 
 /**
@@ -96,10 +130,11 @@ export interface AnnPlanVerdict {
  *
  * - corpus ≥ threshold → the plan of THIS database decides (the TDD's rule).
  * - corpus < threshold → the ≥10k benchmark proof decides; when there is no
- *   ADMISSIBLE proof, the check is NOT APPLICABLE (it never fails on a small
- *   corpus — the planner's choice there is correct). The rejection of an
- *   inadmissible artefact is PUBLISHED (the code + the reason) so a reader
- *   never mistakes "no proof" for "the proof passed".
+ *   ADMISSIBLE proof, the check is NOT MEASURED (F-10: `passed: null` — it
+ *   never fails on a small corpus — the planner's choice there is correct —
+ *   and it NEVER passes by default either). The rejection of an inadmissible
+ *   artefact is PUBLISHED (the code + the reason) so a reader never mistakes
+ *   "no proof" for "the proof passed".
  */
 export function evaluateAnnPlan(
   explainPlan: string,
@@ -109,6 +144,9 @@ export function evaluateAnnPlan(
   artifactPath: string | null = null,
 ): AnnPlanVerdict {
   const usesIndex = planUsesAnnIndex(explainPlan);
+  // F-11 — the heuristic values are PUBLISHED (with their label); they NEVER
+  // decide the verdict.
+  const heuristic = heuristicOf(explainPlan);
   if (searchableRows >= ANN_PLAN_CORPUS_THRESHOLD) {
     return {
       passed: usesIndex,
@@ -118,6 +156,7 @@ export function evaluateAnnPlan(
       benchmarkProof,
       proofRejection,
       artifactPath,
+      ...heuristic,
     };
   }
   if (benchmarkProof) {
@@ -136,6 +175,7 @@ export function evaluateAnnPlan(
       benchmarkProof,
       proofRejection,
       artifactPath,
+      ...heuristic,
     };
   }
   const actual = proofRejection
@@ -143,12 +183,16 @@ export function evaluateAnnPlan(
       + `was REJECTED: ${proofRejection.code}: ${proofRejection.reason})`
     : `not measured (corpus ${searchableRows} < ${ANN_PLAN_CORPUS_THRESHOLD} — no benchmark artefact)`;
   return {
-    passed: true,
+    // F-10 — no admissible ≥10k proof ⇒ V-7 is NOT MEASURED (`null`): it
+    // never passes by default (TDD §4.8.3 V-7 clause (iii) + S-6) and it is
+    // not a failure either (the small corpus is not the subject of V-7).
+    passed: null,
     actual,
     searchableRows,
     threshold: ANN_PLAN_CORPUS_THRESHOLD,
     benchmarkProof: null,
     proofRejection,
     artifactPath,
+    ...heuristic,
   };
 }

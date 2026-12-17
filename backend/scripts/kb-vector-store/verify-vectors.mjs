@@ -24,7 +24,13 @@ import {
   resolveScriptMode,
   writeEvidence,
 } from './kb-vector-lib.mjs';
-import { explainAnn, measureAgreement } from './lib/verify/verify-checks.mjs';
+import {
+  checklistPassedState,
+  explainAnn,
+  failedCheckIds,
+  measureAgreement,
+  notMeasuredCheckIds,
+} from './lib/verify/verify-checks.mjs';
 import { evaluateV7 } from './lib/verify/verify-explain.mjs';
 import { explainRealShape } from './lib/benchmark/benchmark-realshape.mjs';
 import { measureDrift, verifyReembed } from './lib/verify/verify-embedding.mjs';
@@ -82,7 +88,6 @@ try {
 /** The V-1 … V-11 checklist. */
 async function runChecks(conn, engine) {
   const checks = [];
-  const notMeasured = [];
   const add = (id, description, expected, actual, passed) =>
     checks.push({ id, description, expected, actual, passed });
 
@@ -138,20 +143,26 @@ async function runChecks(conn, engine) {
   });
   // M8 — an empty sample (or an unevaluable part (b)) is "not measured",
   // NEVER a failure — but it is published so a reader never mistakes it for
-  // a PASS.
-  if (v6prime.passed === null) notMeasured.push('V-6-prime');
+  // a PASS. F-10 — the same for V-7 (no admissible ≥10k proof).
   add('V-6-prime',
     `V-6' drift-invariant re-embed check over ${v6prime.n} rows of the pinned population `
     + `(p05 >= 0.60 AND p50 >= 0.90 AND |r_s - r_pop| <= 0.20 + 1.96*sqrt(r_pop*(1-r_pop)/n); `
     + `${v6prime.nonComparable} non-comparable)`,
     'p05 >= 0.60 AND p50 >= 0.90 AND inside the tolerance band',
     v6prime.passed === null ? `not measured (${v6prime.reason})` : v6prime.passed,
-    v6prime.passed !== false);
+    // F-9 — the checklist row carries the SAME three states as the verdict:
+    // `true` / `false` / `null` ("not measured" — never a silent pass).
+    checklistPassedState(v6prime.passed));
 
   add('V-10', 'legacy_text_drift_rate (REPORTING-ONLY — never fails)', 'reported only',
     drift.measured ? drift.driftedRate : 'not measured', true);
 
-  const failed = checks.filter((x) => !x.passed).map((x) => x.id);
+  // F-9 — only an EXPLICIT `false` is a failure: a `null` row is "not
+  // measured" (M8) and MUST NOT land in the `failed` list.
+  const failed = failedCheckIds(checks);
+  // F-9 / F-10 — the rows that were NOT MEASURED (`passed === null`): they
+  // are published in `notMeasured[]` (never as a pass, never as a failure).
+  const notMeasured = notMeasuredCheckIds(checks);
   return {
     mode: 'plan',
     measuredAt: new Date().toISOString(),
@@ -165,6 +176,16 @@ async function runChecks(conn, engine) {
     agreement,
     explain: { ...explain, realShape },
     explainVerdict: v7,
+    // F-12 — the `v7` block of the artefact contract (TDD S-6): the resolved
+    // path of the artefact the reader read, under the SPEC name. The
+    // `explainVerdict` block above is kept (the existing consumers).
+    v7: {
+      artifactPath: v7.artifactPath,
+      proofRejection: v7.proofRejection,
+      benchmarkProof: v7.benchmarkProof,
+      passed: v7.passed,
+      actual: v7.actual,
+    },
     reembed,
     v6prime,
     drift,

@@ -122,6 +122,40 @@ export function compareRepresentations(row) {
   return { identical: maxDiff === 0, maxDiff, reason: null };
 }
 
+/**
+ * F-9 — the tri-state of a checklist row.
+ *
+ * A checklist verdict is `true` / `false` / `null` ("not measured" — M8) ⇒
+ * the row MUST carry the SAME three states: `null` is NOT a pass (the reader
+ * would mistake it for a PASS) and it is NOT a failure either (M8 — "not
+ * measured" never blocks). The helper is PURE ⇒ it is unit-tested directly.
+ */
+export function checklistPassedState(passed) {
+  if (passed === true) return true;
+  if (passed === false) return false;
+  return null;
+}
+
+/**
+ * F-9 — the ids of the checklist rows that EXPLICITLY failed.
+ *
+ * Only `passed === false` is a failure: a `null` row is "not measured" (M8)
+ * and MUST NOT land in the `failed` list.
+ */
+export function failedCheckIds(checks) {
+  return (checks ?? []).filter((check) => check.passed === false).map((check) => check.id);
+}
+
+/**
+ * F-10 — the ids of the checklist rows that were NOT MEASURED.
+ *
+ * A row with `passed === null` was NOT MEASURED (M8 / F-9 / F-10): it is
+ * published in `notMeasured[]` so a reader never mistakes it for a PASS.
+ */
+export function notMeasuredCheckIds(checks) {
+  return (checks ?? []).filter((check) => check.passed === null).map((check) => check.id);
+}
+
 /** V-7 — the EXPLAIN of the ANN query. */
 export async function explainAnn(conn, model) {
   const sample = await conn.client.query(

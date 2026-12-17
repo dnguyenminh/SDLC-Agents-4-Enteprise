@@ -126,6 +126,12 @@ function notMeasuredSample(population, requested, reason) {
  *
  * M9 — a non-finite cosine is NOT comparable ⇒ the row is counted in
  * `nonComparable` and NEVER as "not drifted".
+ *
+ * F-8 — the SAME rule as the V-6′ side of the same formula (M9): the
+ * non-comparable rows are in the NUMERATOR of the rate (they are a failure of
+ * the comparison, not "not drifted") ⇒ the rate is never optimistic. With
+ * `nonComparable = 0` (the measured UAT population) the rate is UNCHANGED
+ * (AC-A.1c = 839 / 2.010 = 41,74 %).
  */
 export async function measureDrift(conn, options) {
   const { model, cacheDir, limit } = options;
@@ -153,7 +159,9 @@ export async function measureDrift(conn, options) {
     recipe: 'summary_content_4000',
     threshold: 0.95,
     drifted,
-    driftedRate: rows.rowCount ? Number((drifted / rows.rowCount).toFixed(4)) : null,
+    // F-8 — fail-closed, exactly like the V-6′ side of the same formula
+    // (M9): a non-comparable row (a NaN cosine) is in the NUMERATOR.
+    driftedRate: rows.rowCount ? Number(((drifted + nonComparable) / rows.rowCount).toFixed(4)) : null,
     nonComparable,
     measuredAt: new Date().toISOString(),
   };

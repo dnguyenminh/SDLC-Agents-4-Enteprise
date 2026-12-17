@@ -154,11 +154,16 @@ export class KbVectorStore {
    *
    * The counters are read from a dedicated count query with the SAME
    * precedence as the exact scan (the model mismatch wins).
+   *
+   * P2 — `COUNT(*) FILTER (...)` is PostgreSQL-only ⇒ the query THROWS on
+   * SQLite. The SQLite schema has NO `embedding` column ⇒ no row can carry
+   * one ⇒ both counters are genuinely zero there.
    */
   async countMismatches(
     model: string,
     dimensions: number = EMBEDDING_DIMENSIONS,
   ): Promise<{ dimension: number; model: number }> {
+    if (!this.isPostgres) return { dimension: 0, model: 0 };
     const row = await this.db.getAsync<{ dimension: number; model: number }>(
       `SELECT COUNT(*) FILTER (WHERE model = ? AND dimensions <> ?) AS dimension,
               COUNT(*) FILTER (WHERE model <> ?) AS model

@@ -12,7 +12,10 @@
  *   - RA-4 — the writer receives the text that was ACTUALLY embedded ⇒ the
  *     `content_hash` of the row is the hash of that text;
  *   - ST-5 — EVERY exit path ends the task in a terminal state. The task is
- *     NEVER left at `PROCESSING`.
+ *     NEVER left at `PROCESSING`;
+ *   - F-3 — a payload that is not valid JSON is prefixed with the 468 class
+ *     (`invalid_json: …`) BEFORE the classification ⇒ it is DEAD-LETTERED
+ *     (never retried as an `unknown` error).
  */
 import { decideDeadLetter, markDeadLettered } from '../../../../src/modules/memory/task-queue/dead-letter.ts';
 import { computeBackoff } from '../../../../src/modules/memory/task-queue/backoff.ts';
@@ -22,6 +25,32 @@ import {
   KbVectorModelMismatchError,
 } from '../../../../src/modules/memory/vector/model-space-guard.ts';
 import { evaluateStaleText } from './drain-guard.mjs';
+
+/**
+ * The 468 class of a payload that is not valid JSON (TDD §4.3 — the class
+ * ALREADY exists in the taxonomy of SA4E-468).
+ */
+const INVALID_JSON_CLASS = 'invalid_json';
+
+/**
+ * F-3 — the payload of the task, parsed.
+ *
+ * `decideDeadLetter` classifies the RAW error text (`e.startsWith('invalid_json')`)
+ * ⇒ a bare `JSON.parse` message ("Unexpected token …") would be classified as
+ * `unknown` ⇒ `ACTIONS.unknown = retry_with_backoff` ⇒ the task would be
+ * FAILED + retried instead of dead-lettered (ST-4 of the 468 taxonomy).
+ *
+ * The prefix is added HERE (in 467) ⇒ the 468 module stays untouched (H-3).
+ * Every OTHER error keeps its original text (the prefix is NOT applied to it).
+ */
+function parsePayload(payload) {
+  try {
+    return JSON.parse(payload ?? '{}');
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    throw new Error(`${INVALID_JSON_CLASS}: ${raw}`);
+  }
+}
 
 /**
  * G-2 (RE-A-2) — the model-space guard of ONE BATCH.
@@ -53,7 +82,7 @@ export async function assertBatchModelSpace(runner, model) {
  */
 export async function processOne(conn, runner, embedder, task, report, options) {
   try {
-    const payload = JSON.parse(task.payload ?? '{}');
+    const payload = parsePayload(task.payload);
     const payloadText = String(payload.text ?? '');
     // ST-1 / ST-4 — the guard decides BEFORE anything is embedded.
     const guard = evaluateStaleText(task, payloadText);
