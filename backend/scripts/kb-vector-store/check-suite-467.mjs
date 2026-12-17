@@ -53,6 +53,7 @@ const SUITES = [
   'src/modules/memory/vector/__tests__/verify-checks.test.ts',
   'src/modules/memory/vector/__tests__/verify-sampling.test.ts',
   'src/modules/memory/vector/__tests__/verify-v6prime.test.ts',
+  'src/modules/memory/vector/__tests__/verify-v7-reader.test.ts',
   'src/server/routes/__tests__/kb-vector-stats.test.ts',
   'tests/integration/sa4e-467-kb-vector-auth.it.test.ts',
   'tests/integration/sa4e-467-kb-vector-uat.it.test.ts',
