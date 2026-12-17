@@ -807,3 +807,24 @@ Bằng chứng live (session `01a2843d` / tab `01050bfd`, `nvidia/nemotron-3-ult
 - VSIX 1.56.0: **SHA-256 `8C28E04FF05A9B79B2F2ADDBA74F6FFA8D501A4FABE18868D22641ADA72C99C0` (9.907.063 B)**; bundle `out/extension.js` **`17ECDA569C0575D3717853899BE347940475AB3470C0C35F84B33F26A513212D` (22.216.579 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa `REASONING_HEADROOM_TOKENS` / file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-17 — Đợt 8.7.7 (hotfix, repo chính kiro, nối tiếp dot 8.7.6) — 429 PHẢI có cơ chế WAIT + retry, worker không chết ngay
+
+Bằng chứng live (session `01a2843d`, `nvidia/nemotron-3-ultra-550b`): 8 worker spawn cùng lúc → cloud provider trả `429 Too Many Requests` → **mọi worker CHẾT ngay với `PEER_003 … UNKNOWN`** (10 hit `PEER_003`, 14 hit `Too Many Requests`). Pacing phía caller (`spawn-concurrency.ts`, SA4E-454 1D-4b) chỉ spaced các spawn kế tiếp; worker đã bị hit vẫn chết ở lần gọi model đầu. Commit `a58155a8` (7 file). Ràng buộc: KHÔNG sửa `REASONING_HEADROOM_TOKENS` / `spawn-concurrency.ts` / file đóng băng.
+
+**Mục 1 — MỚI `peer-429-retry.ts` (worker-side wait+retry):**
+- `runTurnWith429Retry(ctx)` bọc `runTurnWithWatchdog` — gặp 429 (`is429Text` reuse từ `spawn-concurrency.ts`) thì **WAIT + retry** turn với jittered exponential backoff thay vì chết: base `5s × 2^attempt` + jitter `0–5s`, cap `60s`, tôn trọng `Retry-After`. Jitter chống fan-out re-collide cùng cửa sổ rate-limit.
+- Wait poll từng chunk `250ms` tôn trọng stop/cancel (`WORKER_TIMEOUT`/`WORKER_CANCELLED`); `notifyWaiting` đẩy `'[provider rate limit (429) — waiting Xs before retry N/3]'` lên transcript worker + debugLog (user thấy worker đang chờ, không phải treo).
+- Sau `PEER_MAX_429_RETRIES = 3` → throw `'RATE_LIMITED: <msg>'`.
+- `peer429DelayMs` + `parseRetryAfterSec` pure (parser LOCAL — KHÔNG import `adapter-session-429` vì `adapter-session-turn-host` import ngược `peer/runtime`, tránh coupling chéo layer). Seam injectable (`maxRetries`/`delayMs`/`sleep`) để test không cần real timer.
+
+**Mục 2 — `dispatch-turn.ts::runTurn`:** `runTurnWithWatchdog(ctx)` → `runTurnWith429Retry(ctx)` (1 dòng + comment). Đây là call-site DUY NHẤT của watchdog.
+
+**Mục 3 — Category `RATE_LIMITED` mới** (`failure-category-types/summary/retry` + `ALL_CATEGORIES`): khi cạn retry, coordinator thấy `'provider rate limit (429) — the worker waited and retried with backoff'` + retryGuidance `'RETRY AFTER WAITING'` thay vì `'unclassified failure'`; msg tagged vẫn chứa `'429'` nên caller-side pacing (`noteWorkerResult429`) vẫn fire.
+
+**Kiểm chứng Đợt 8.7.7:**
+- Test mới `sa4e-454-peer-429-retry` **7 PASS** (`peer429DelayMs`: Retry-After / exponential+jitter / cap; `parseRetryAfterSec`; `runTurnWith429Retry`: retry-then-success 3 calls, exhausted → RATE_LIMITED với maxRetries=2, non-429 rethrow 1 call) — dùng `mockImplementation` + counter local (Vitest 4 `mockRejectedValue`/`mockReset` không đáng tin).
+- Regression: peer `__tests__` + `__tests__/peer` **891 PASS / 117 file**; tsc **0 lỗi**; size-scan **0/7 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.7): GATE_FAIL=0** (lần 2 chốt) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.733 pass / 888 file / 0 fail** (888 = 887 + test file mới; 6.733 = 6.726 + 7 test mới). Lần 1 `GATE_FAIL=1` **KHÔNG liên quan dot 8.7.7**: `TSC_BACK` lỗi ở `backend/src/test-minimal.test.ts(3,5)` — file scratch UNTRACKED (`describe('minimal test')`, không import vitest, tạo 21:23 hôm nay) rơi vào `include: src/**/*` của backend tsconfig; đã xóa file này + `backend/test-simple.test.ts` (cùng scratch untracked), xác nhận `npx tsc --noEmit` backend = 0, chạy lại gate lần 2 → xanh (log `evidence/tier1-gate-full-dot877.log`).
+- VSIX 1.56.0: **SHA-256 `02134712ACDFFE36AFFFC8459085F3D2816AB9C74F26E9EA56C440AD3556FE76` (9.907.697 B)**; bundle `out/extension.js` **`1A8F8D695FCA7B92A0F1E6003B87EA1B599ED91FC62E961935DA9B66220924C1` (22.218.302 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa `REASONING_HEADROOM_TOKENS` / `spawn-concurrency.ts` / file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
