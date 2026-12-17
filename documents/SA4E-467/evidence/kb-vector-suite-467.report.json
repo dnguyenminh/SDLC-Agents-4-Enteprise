@@ -1,12 +1,12 @@
 {
   "gate": "SA4E-467 no-silent-skip (U-20 / TDD §16)",
-  "measuredAt": "2026-12-16T23:52:53.375Z",
-  "suites": 22,
+  "measuredAt": "2026-12-17T06:47:20.784Z",
+  "suites": 27,
   "skippedTests": 0,
-  "executedTests": 190,
-  "passedTests": 190,
+  "executedTests": 248,
+  "passedTests": 248,
   "failedTests": 0,
-  "totalTests": 190,
+  "totalTests": 248,
   "files": [
     {
       "file": "backend/tests/integration/sa4e-467-kb-vector-auth.it.test.ts",
@@ -38,7 +38,7 @@
     },
     {
       "file": "backend/src/modules/memory/vector/__tests__/ann-plan-evidence.test.ts",
-      "passed": 11,
+      "passed": 14,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []
@@ -74,6 +74,27 @@
     {
       "file": "backend/src/modules/memory/vector/__tests__/cli-mode.test.ts",
       "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/drain-scope.test.ts",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/drain-stale-text-lifecycle.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/drain-stale-text.test.ts",
+      "passed": 8,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []
@@ -156,8 +177,22 @@
       "skippedTests": []
     },
     {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-checks.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
       "file": "backend/src/modules/memory/vector/__tests__/verify-sampling.test.ts",
       "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-v6prime.test.ts",
+      "passed": 14,
       "failed": 0,
       "skipped": 0,
       "skippedTests": []
