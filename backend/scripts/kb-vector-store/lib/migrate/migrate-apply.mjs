@@ -139,28 +139,50 @@ export async function hasPendingTaskContentHash(conn) {
 }
 
 /**
+ * The canonical recipe A in its SQL form (RA-2).
+ *
+ * `left(coalesce(e.summary, '') || ' ' || coalesce(e.content, ''), 4000)` is the
+ * SQL equivalent of the shipped helper `buildEmbeddingText(summary, content)`
+ * (RA-1) under EVERY NULL combination. The `concat_ws` form is only correct
+ * when BOTH columns are NOT NULL (the measured corpus has 0 NULLs, but that is
+ * not a guarantee) ⇒ it is deprecated.
+ */
+export const RECIPE_A_SQL = "left(coalesce(e.summary, '') || ' ' || coalesce(e.content, ''), 4000)";
+
+/**
  * R-2 — re-enqueue a `VECTOR_EMBEDDING` task per stale row (dedupe on open tasks).
  *
  * M9 (N6): the task carries the `content_hash` of the CURRENT text (recipe A)
  * so the drain can detect that the row changed; `retry_count` restarts at 0
  * and the status is `PENDING`.
+ *
+ * D31 / RA-3 / RA-4 — the payload text and the hash are derived from ONE
+ * expression: the CTE computes `embedding_text` ONCE and the INSERT reads it
+ * twice (the payload + the hash) ⇒ `pending_tasks.content_hash` is BY
+ * CONSTRUCTION `sha256(payload.text)`. The shipped code computed the two
+ * values with two INDEPENDENT expressions ⇒ a divergence was structurally
+ * possible (and the `concat_ws` form diverged from the canonical recipe on a
+ * NULL summary / content).
  */
 export async function requeueStale(conn, limit) {
   const res = await conn.client.query(
-    `INSERT INTO pending_tasks (task_type, entry_id, status, payload, retry_count, max_retries, priority, content_hash)
-     SELECT 'VECTOR_EMBEDDING', v.entry_id, 'PENDING',
-            json_build_object('entry_id', v.entry_id, 'text',
-              left(concat_ws(' ', e.summary, e.content), 4000))::text,
+    `WITH stale AS (
+       SELECT v.entry_id, ${RECIPE_A_SQL} AS embedding_text
+         FROM knowledge_vectors v
+         JOIN knowledge_entries e ON e.id = v.entry_id
+        WHERE v.needs_reindex = TRUE
+          AND NOT EXISTS (
+            SELECT 1 FROM pending_tasks t
+             WHERE t.task_type = 'VECTOR_EMBEDDING'
+               AND t.entry_id = v.entry_id
+               AND t.status IN ('PENDING', 'PROCESSING'))
+     )
+     INSERT INTO pending_tasks (task_type, entry_id, status, payload, retry_count, max_retries, priority, content_hash)
+     SELECT 'VECTOR_EMBEDDING', s.entry_id, 'PENDING',
+            json_build_object('entry_id', s.entry_id, 'text', s.embedding_text)::text,
             0, 3, 0,
-            encode(sha256(convert_to(left(concat_ws(' ', e.summary, e.content), 4000), 'UTF8')), 'hex')
-       FROM knowledge_vectors v
-       JOIN knowledge_entries e ON e.id = v.entry_id
-      WHERE v.needs_reindex = TRUE
-        AND NOT EXISTS (
-          SELECT 1 FROM pending_tasks t
-           WHERE t.task_type = 'VECTOR_EMBEDDING'
-             AND t.entry_id = v.entry_id
-             AND t.status IN ('PENDING', 'PROCESSING'))
+            encode(sha256(convert_to(s.embedding_text, 'UTF8')), 'hex')
+       FROM stale s
       ${limit > 0 ? 'LIMIT $1' : ''}`,
     limit > 0 ? [limit] : [],
   );
