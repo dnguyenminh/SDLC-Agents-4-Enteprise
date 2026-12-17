@@ -58,6 +58,42 @@
   };
 
 /**
+ * SA4E-454 UI Polish — the run/scope metadata helpers of `createTabFromHost`.
+ * A subagent tab is grouped in the rail by the CHAT TURN that spawned it, so it
+ * carries the turn's prompt + time + the assigned scope (see chat-subagent-runs).
+ */
+/** Strip a leading slash-command (`/sm-agent`, `/qa`) from a prompt. */
+function stripCommandPrefix(text) {
+  return String(text == null ? "" : text).replace(/^\s*\/[a-z][a-z0-9-]*\s*/i, "").trim();
+}
+/** The prompt truncated to `max` chars (+ `…`), "" when there is nothing. */
+function shortPrompt(text, max) {
+  var t = stripCommandPrefix(text);
+  if (!t) return "";
+  return t.length > max ? t.substring(0, max) + "…" : t;
+}
+/** The readable scope (the part after `→`, the `#files=…` list removed). */
+function scopeLabelOf(payload) {
+  var raw = String(payload.title || payload.scope || "");
+  if (!raw) return "";
+  var after = raw.indexOf("→") >= 0 ? raw.slice(raw.indexOf("→") + 1).trim() : raw.trim();
+  return after.replace(/#files=.*$/, "").trim();
+}
+/** The 1-based ordinal of the latest user message of a parent tab (0 = none). */
+function latestUserTurn(parentMsgs) {
+  var idx = -1;
+  for (var i = parentMsgs.length - 1; i >= 0; i--) {
+    if (parentMsgs[i] && parentMsgs[i].role === "user") { idx = i; break; }
+  }
+  if (idx < 0) return 0;
+  var n = 0;
+  for (var j = 0; j <= idx; j++) {
+    if (parentMsgs[j] && parentMsgs[j].role === "user") n++;
+  }
+  return n;
+}
+
+/**
  * SA4E-445 — create a tab on behalf of the EXTENSION (peer_spawn_tab with
  * headless:false). The tab id is generated host-side so the peer registry and
  * the webview agree on it. Does NOT switch focus (workers run in background).
@@ -79,6 +115,17 @@ S.createTabFromHost = function (msg) {
   if (!parentTabId && S.visibleTabCount() >= S.MAX_TABS) return;
   var parentTab = parentTabId ? S.getTab(parentTabId) : null;
   var title = String(payload.title || payload.name || payload.role || "Worker").substring(0, 30);
+  // SA4E-454 UI Polish: the run (chat-turn) metadata + the assigned scope.
+  var parentMsgs = (parentTab && parentTab.messages) || [];
+  var turnIndex = latestUserTurn(parentMsgs);
+  var lastUser = null;
+  for (var mi = parentMsgs.length - 1; mi >= 0; mi--) {
+    if (parentMsgs[mi] && parentMsgs[mi].role === "user") { lastUser = parentMsgs[mi]; break; }
+  }
+  var runKey = (parentTabId || "root") + "::" + turnIndex;
+  var runTimestamp = payload.runTimestamp || (lastUser && lastUser.timestamp) || new Date().toISOString();
+  var runPrompt = shortPrompt(lastUser && lastUser.content, 36) || (parentTab && parentTab.name) || "Lần chat";
+  var runPromptFull = shortPrompt(lastUser && lastUser.content, 160) || runPrompt;
   var newTab = {
     id: tabId || crypto.randomUUID(),
     name: title,
@@ -99,7 +146,15 @@ S.createTabFromHost = function (msg) {
     round: typeof payload.round === "number" ? payload.round : undefined,
     isVerifier: payload.isVerifier === true,
     subagentStatus: "pending",
-    toolCount: 0
+    toolCount: 0,
+    // SA4E-454 UI Polish: the run (chat-turn) grouping + the scope label.
+    runKey: runKey,
+    runTimestamp: runTimestamp,
+    runPrompt: runPrompt,
+    runPromptFull: runPromptFull,
+    scopeLabel: scopeLabelOf(payload),
+    scopeFull: String(payload.title || payload.scope || ""),
+    createdAt: new Date().toISOString()
   };
   S.tabs.push(newTab);
 

@@ -90,6 +90,16 @@
     name.className = "subagent-name";
     name.textContent = itemName(tab);
     el.appendChild(name);
+    // SA4E-454 UI Polish: the assigned scope (one compact ellipsis line) when it
+    // differs from the role name; the full role + scope + time live in `title`.
+    var scope = tab.scopeLabel && tab.scopeLabel !== itemName(tab) ? String(tab.scopeLabel) : "";
+    if (scope) {
+      var sc = document.createElement("span");
+      sc.className = "subagent-scope";
+      sc.textContent = scope;
+      sc.title = tab.scopeFull || scope; // the full role → scope string
+      el.appendChild(sc);
+    }
     var meta = document.createElement("span");
     meta.className = "subagent-meta";
     meta.textContent = itemMeta(tab);
@@ -99,21 +109,37 @@
       un.className = "subagent-unread";
       el.appendChild(un);
     }
+    el.title = itemName(tab) + (scope ? " · " + scope : "") +
+      (tab.runTimestamp ? " · " + (S.fmtRunTime ? S.fmtRunTime(tab.runTimestamp) : "") : "");
     el.addEventListener("click", function () { S.switchToTab(tab.id); });
     return el;
   }
 
-  function buildGroup(key, tabs) {
+  /** The Round groups of ONE run (the open state is scoped per run + round). */
+  function buildRoundGroups(runKey, tabs) {
+    var groups = {};
+    for (var i = 0; i < tabs.length; i++) {
+      var rk = roundKey(tabs[i]);
+      (groups[rk] = groups[rk] || []).push(tabs[i]);
+    }
+    var keys = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; });
+    var out = [];
+    for (var k = 0; k < keys.length; k++) out.push(buildGroup(runKey, keys[k], groups[keys[k]]));
+    return out;
+  }
+
+  function buildGroup(runKey, key, tabs) {
+    var openKey = runKey + "::" + key; // each run keeps its OWN Round 1/2 state
     var g = document.createElement("div");
     g.className = "subagent-round";
     g.setAttribute("data-round", String(key));
     var head = document.createElement("button");
     head.type = "button";
     head.className = "subagent-round-head";
-    var open = S.railOpenRounds[key] !== false;
+    var open = S.railOpenRounds[openKey] !== false;
     head.textContent = (open ? "▾ " : "▸ ") + roundLabel(key) + " (" + tabs.length + ")";
     head.addEventListener("click", function () {
-      S.railOpenRounds[key] = !open;
+      S.railOpenRounds[openKey] = !open;
       S.renderSubagentRail();
     });
     g.appendChild(head);
@@ -206,14 +232,21 @@
       var coordEl = buildCoordinatorItem(coord);
       if (coordEl) rail.appendChild(coordEl);
       rail.appendChild(buildPills());
-      var groups = {};
-      for (var i = 0; i < subs.length; i++) {
-        if (!passesFilter(subs[i])) continue;
-        var key = roundKey(subs[i]);
-        (groups[key] = groups[key] || []).push(subs[i]);
+      // SA4E-454 UI Polish: group by CHAT TURN (run) first — newest run on top,
+      // open by default — then by Round inside each run. A filtered-out run with
+      // no matching item is hidden; a run WITH a match is auto-opened.
+      var runs = S.computeRuns(subs);
+      for (var ri = 0; ri < runs.length; ri++) {
+        var run = runs[ri];
+        var matching = [];
+        for (var ti = 0; ti < run.tabs.length; ti++) {
+          if (passesFilter(run.tabs[ti])) matching.push(run.tabs[ti]);
+        }
+        if (S.railFilter !== "all" && matching.length === 0) continue;
+        var open = S.isRunOpen(run, ri, matching.length > 0);
+        var roundEls = buildRoundGroups(run.runKey, matching);
+        rail.appendChild(S.buildRunContainer(run, open, roundEls));
       }
-      var keys = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; });
-      for (var k = 0; k < keys.length; k++) rail.appendChild(buildGroup(keys[k], groups[keys[k]]));
     } else {
       var badge = document.createElement("span");
       badge.className = "subagent-collapsed-badge";

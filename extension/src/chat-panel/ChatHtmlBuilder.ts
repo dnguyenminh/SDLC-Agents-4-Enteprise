@@ -33,6 +33,8 @@ export class ChatHtmlBuilder {
     "chat-core.js", "chat-tabroute.js", "chat-context-usage.js", "chat-tabs.js", "chat-tabs-ui.js",
     // SA4E-454 dot 8.1 Muc 3: Left Subagent Rail module — after chat-tabs.js
     // (it reads S.tabs/S.switchToTab) and before chat-init.js (initial render).
+    // SA4E-454 UI Polish: the run tier (chat-subagent-runs.js) loads first.
+    "chat-subagent-runs.js",
     "chat-subagent-rail.js",
     "chat-input.js", "chat-attachments.js", "chat-toolbar.js",
     // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /

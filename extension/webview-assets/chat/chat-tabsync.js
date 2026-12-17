@@ -32,6 +32,10 @@
           // SA4E-454 dot 8.1 Muc 3: subagent-rail fields survive a reload.
           role: t.role, round: t.round, isVerifier: t.isVerifier,
           subagentStatus: t.subagentStatus, toolCount: t.toolCount,
+          // SA4E-454 UI Polish: the run (chat-turn) grouping + scope survive too.
+          runKey: t.runKey, runTimestamp: t.runTimestamp, runPrompt: t.runPrompt,
+          runPromptFull: t.runPromptFull, scopeLabel: t.scopeLabel,
+          scopeFull: t.scopeFull, createdAt: t.createdAt,
         };
       });
     }
@@ -189,6 +193,10 @@
         // SA4E-454 dot 8.1 Muc 3: subagent-rail fields persist across reloads.
         role: t.role, round: t.round, isVerifier: t.isVerifier,
         subagentStatus: t.subagentStatus, toolCount: t.toolCount,
+        // SA4E-454 UI Polish: the run (chat-turn) grouping + scope persist too.
+        runKey: t.runKey, runTimestamp: t.runTimestamp, runPrompt: t.runPrompt,
+        runPromptFull: t.runPromptFull, scopeLabel: t.scopeLabel,
+        scopeFull: t.scopeFull, createdAt: t.createdAt,
         // SA4E-454 1D-3: keep the retryable flag so a persisted error block
         // still renders its Retry button after a webview reload.
       };

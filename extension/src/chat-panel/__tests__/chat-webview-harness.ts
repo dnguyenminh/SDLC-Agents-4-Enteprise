@@ -18,6 +18,8 @@ export const CHAT_MODULES = [
   "chat-tabs-ui.js",
   // SA4E-454 dot 8.1 Muc 3: Left Subagent Rail module (after chat-tabs.js,
   // before chat-init.js) — see ChatHtmlBuilder.SCRIPTS order.
+  // SA4E-454 UI Polish: the run tier (chat-subagent-runs.js) loads first.
+  "chat-subagent-runs.js",
   "chat-subagent-rail.js",
   "chat-input.js",
   "chat-attachments.js",
