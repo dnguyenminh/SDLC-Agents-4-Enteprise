@@ -207,6 +207,62 @@
     };
   }
 
+  /**
+   * SA4E-454 dot 8.7.12 — auto-resume helpers.
+   *
+   * Live evidence (session `d1f5e6c7`): the coordinator's turn FAILED with
+   * "Request timed out." (18:30) while its workers kept running — their full
+   * replies landed later (18:48 → 19:19) and the tab just FROZE: nobody
+   * synthesized the findings the user had already waited 50 minutes for.
+   *
+   * The fix: when a worker's full reply lands in a coordinator whose latest
+   * REAL transcript entry is that error (only agent-link / hydrated-reply
+   * cards came after it — no live turn), resend the last user prompt so the
+   * synthesis continues. Bounded at 3 resumes per tab; only the ACTIVE tab
+   * (the send path is tab-scoped); already-resumed errors never repeat.
+   */
+
+  /** The timestamp of the error entry a resume would continue, else ''. */
+  function findResumableErrorTs(tab) {
+    var msgs = tab.messages || [];
+    var skipped = { "agent-link": true, "peer-reply-hydrated": true };
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var m = msgs[i];
+      if (!m || skipped[m.role]) continue;
+      if (m.role !== "error") return "";
+      return m.timestamp || "";
+    }
+    return "";
+  }
+
+  /** The newest user prompt of the tab (the transcript is the source of truth). */
+  function lastUserTextOf(tab) {
+    var msgs = tab.messages || [];
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var m = msgs[i];
+      if (m && m.role === "user" && typeof m.content === "string" && m.content.trim()) return m.content;
+    }
+    return "";
+  }
+
+  function maybeAutoResume(tab) {
+    if (tab.id !== S.activeTabId) return; // the send path is tab-scoped
+    var errTs = findResumableErrorTs(tab);
+    if (!errTs || tab.autoResumeAfterError === errTs) return;
+    if ((tab.autoResumeCount || 0) >= 3) return;
+    var lastUser = lastUserTextOf(tab);
+    if (!lastUser.trim() || !S.setInputText || !S.sendMessage) return;
+    tab.autoResumeAfterError = errTs;
+    tab.autoResumeCount = (tab.autoResumeCount || 0) + 1;
+    S.appendBlock(tab.id, {
+      role: "assistant",
+      content: "⏳ Coordinator đã dừng giữa chừng (timeout / rate limit) nhưng workers đã trả kết quả về — tự động tiếp tục (lần " +
+        tab.autoResumeCount + "/3)…",
+    });
+    S.setInputText(lastUser);
+    S.sendMessage();
+  }
+
   /** chat:peerReplyHydrated — the FULL reply of ONE sub-agent, below its block. */
   S.handlePeerReplyHydrated = function (msg) {
     if (!msg || !msg.parentTabId) return;
@@ -226,10 +282,12 @@
           S.scrollIfAtBottom();
         }
         S.saveStateToDisk();
+        try { maybeAutoResume(tab); } catch (e) { /* never break the renderer */ }
         return;
       }
     }
     S.appendBlock(msg.parentTabId, entry);
+    try { maybeAutoResume(tab); } catch (e) { /* never break the renderer */ }
   };
 
   /** Apply the buffered payload as soon as the spawn tool block appears. */
