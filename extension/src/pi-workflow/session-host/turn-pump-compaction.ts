@@ -24,13 +24,26 @@ function fmtK(tokens: number | undefined): string {
   return `${Math.round(n / 100) / 10}K`;
 }
 
-/** Publish the `compaction_end` summary block + the instant gauge drop. */
+/**
+ * Publish the `compaction_end` summary block + the instant gauge drop.
+ *
+ * SA4E-454 dot 8.7 Muc 1 — the webview `updateToolCall` only updates a block
+ * that `renderToolCall` already appended (same `id`): publishing ONLY the
+ * `end` phase made the router silently drop 100% of the blocks (0/6 rendered
+ * on live `15eb370a`). The `start`/`end` pair mirrors `publishTripCompaction`
+ * and `notifyRepetitiveTrip`.
+ */
 function publishCompactionEnd(result: PumpCompactionResult, ctx: TurnPumpContext, hooks: SessionTurnHooks): void {
   const outTokens = result.usage?.output ?? Math.ceil((result.summary ?? '').length / 4);
   const header = `Compaction · ${fmtK(result.tokensBefore)} in · ${fmtK(outTokens)} out`;
+  const id = `compaction-${Date.now()}`;
   try {
     hooks.onToolEvent?.({
-      phase: 'end', id: `compaction-${Date.now()}`, name: 'context-compaction',
+      phase: 'start', id, name: 'context-compaction',
+      args: { reason: 'deep-compaction', tokensBefore: result.tokensBefore },
+    });
+    hooks.onToolEvent?.({
+      phase: 'end', id, name: 'context-compaction',
       isError: false, result: `${header}\n\n${result.summary ?? ''}`,
     });
   } catch { /* the UI block must never break the turn */ }
@@ -46,6 +59,9 @@ export function forwardCompactionEvents(event: unknown, ctx: TurnPumpContext, ho
     try { ctx.onWorkingStatus?.(true, '🗜️ Đang nén ngữ cảnh…'); } catch { /* status only */ }
     return;
   }
-  if (e?.type !== 'compaction_end' || e.aborted === true || !e.result) return;
+  if (e?.type !== 'compaction_end') return;
+  // dot 8.7: the working label never hangs — even an ABORTED compaction ends it.
+  try { ctx.onWorkingStatus?.(false, ''); } catch { /* status only */ }
+  if (e.aborted === true || !e.result) return;
   publishCompactionEnd(e.result, ctx, hooks);
 }

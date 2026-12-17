@@ -69,6 +69,18 @@ export function demoteUnanchoredVerdict(line: string): string {
   return line.replace(ANCHORED_VERDICT_TAG_G, demoteTag);
 }
 
+/**
+ * SA4E-454 dot 8.7 — TRUE when EVERY verdict tag of the line sits inside a
+ * negation window, i.e. the line is a plain-language DENIAL ("chưa đưa vào
+ * [CONFIRMED]"), never a claim. The marker pass uses it to skip pure denials:
+ * a denial is NOT a fabricated claim, so it must never be downgraded (the same
+ * negation the anchor pass already honours — SA4E-450 claims stay strict).
+ */
+export function isNegatedVerdictLine(line: string): boolean {
+  if (!ANCHORED_VERDICT_TAG.test(line)) return false;
+  return demoteUnanchoredVerdict(line) === line; // nothing demoted ⇒ every tag negated
+}
+
 /** The pass: every UNANCHORED verdict tag of the text is demoted. */
 export function demoteUnanchoredVerdicts(text: string): string {
   const lines = text.split('\n');

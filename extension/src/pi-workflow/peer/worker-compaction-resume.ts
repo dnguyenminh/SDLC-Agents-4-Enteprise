@@ -32,6 +32,10 @@ function fmtK(tokens: number | undefined): string {
  * (best-effort — `host.compact()` runs BETWEEN turns, when the turn pump has
  * already unsubscribed, so the user would otherwise never see the 7-section
  * summary that just shrank the context).
+ *
+ * SA4E-454 dot 8.7 Muc 1 — the SAME `start`/`end` pair as
+ * `publishTripCompaction`: without the `start` the webview router drops the
+ * block (no matching tool entry to update).
  */
 function emitCompactionBlock(
   state: WorkerLoopState, res: HostCompactResult, onToolEvent?: (e: ToolLiveEvent) => void,
@@ -39,9 +43,14 @@ function emitCompactionBlock(
   if (!onToolEvent) return;
   const outTokens = Math.ceil((res.summary ?? '').length / 4);
   const header = `Compaction · ${fmtK(res.tokensBefore ?? state.result.usedTokens)} in · ${fmtK(outTokens)} out`;
+  const id = `compaction-resume-${state.compactionCycles ?? 1}`;
   try {
     onToolEvent({
-      phase: 'end', id: `compaction-resume-${state.compactionCycles ?? 1}`, name: 'context-compaction',
+      phase: 'start', id, name: 'context-compaction',
+      args: { reason: 'compact-resume', tokensBefore: res.tokensBefore ?? state.result.usedTokens },
+    });
+    onToolEvent({
+      phase: 'end', id, name: 'context-compaction',
       isError: false, result: `${header}\n\n${res.summary ?? ''}`,
     });
   } catch { /* the UI block must never break the loop */ }

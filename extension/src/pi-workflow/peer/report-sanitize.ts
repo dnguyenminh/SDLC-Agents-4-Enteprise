@@ -23,7 +23,7 @@ import { trySubsectionRescue } from './report-subsection-anchor.js';
 import { downgradeRefutedFindings } from './report-refuted-findings.js';
 import { downgradeSeverityFidelity } from './report-severity-fidelity.js';
 import { stripMetaPreamble } from './report-meta-preamble.js';
-import { ANCHOR_CITATION_RE, demoteUnanchoredVerdicts, isUnanchoredVerdict } from './report-verdict-anchor.js';
+import { ANCHOR_CITATION_RE, demoteUnanchoredVerdicts, isNegatedVerdictLine, isUnanchoredVerdict } from './report-verdict-anchor.js';
 
 /** A verdict-marker HEADING — the confirmed-scope pass owns it. */
 function isVerdictHeading(line: string): boolean {
@@ -74,6 +74,7 @@ function downgradeMarkerBlocks(lines: readonly string[], out: string[], root: st
   for (let i = 0; i < lines.length; i++) {
     if (!hasVerdictMarker(lines[i]!)) continue;
     if (isVerdictHeading(lines[i]!)) continue; // SA4E-450: the scope pass owns it
+    if (isNegatedVerdictLine(lines[i]!)) continue; // dot 8.7: a pure DENIAL is not a claim (SA4E-450 claims stay strict)
     const end = markerBlockEnd(lines, i);
     // SA4E-454 dot 8: include the heading above in the VERIFIED text — a real
     // finding whose file:line sits on that heading must NOT be downgraded.
