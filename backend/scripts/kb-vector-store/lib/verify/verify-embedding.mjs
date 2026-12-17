@@ -16,7 +16,14 @@ import { buildEmbeddingText } from '../../../../src/modules/memory/vector/proven
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
 import { cosine, parsePgVector } from './verify-checks.mjs';
 import { summariseCosines } from './verify-drift-distribution.mjs';
-import { publishDistribution, publishDriftCounts, scorePopulation } from './verify-drift-measure.mjs';
+import {
+  DRIFT_POPULATION_FILTER,
+  DRIFT_POPULATION_SOURCE,
+  publishDistribution,
+  publishDriftCounts,
+  publishDriftPopulation,
+  scorePopulation,
+} from './verify-drift-measure.mjs';
 import {
   buildDriftQuery,
   buildReembedLadder,
@@ -34,11 +41,7 @@ async function loadEmbedder(model, cacheDir) {
 export { REEMBED_COSINE_THRESHOLD };
 
 /** The provenance filter of the pinned population (V-11 / D26). */
-export const DRIFT_POPULATION_SOURCE = 'legacy_bytea_converted';
-
-/** The published descriptor of the pinned population (both denominators). */
-export const DRIFT_POPULATION_FILTER =
-  'provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false';
+export { DRIFT_POPULATION_FILTER, DRIFT_POPULATION_SOURCE };
 
 /**
  * The ids of the PINNED population — the ONE source of the V-6′ and the V-10
@@ -140,6 +143,13 @@ function notMeasuredSample(population, requested, reason) {
  * The published `population` descriptor (the artefact contract of §4.8.3.1)
  * lets the reviewer compare it with the V-6′ denominator; `populationSource`
  * is the provenance filter the population was computed over (V-11).
+ *
+ * C-1 (D41) — V-11 (TDD §4.8.3): `population` is the ROW COUNT (a NUMBER).
+ * The D33 batch published it as an OBJECT ⇒ the public API
+ * (`legacyTextDrift.population`) changed shape ⇒ a contract break. The
+ * publisher keeps the v3.1 contract and publishes the filter literal
+ * ADDITIVELY (`populationFilter`) ⇒ a reader can always tell WHICH
+ * population the number describes.
  */
 export async function measureDrift(conn, options) {
   const { model, cacheDir, limit } = options;
@@ -150,9 +160,7 @@ export async function measureDrift(conn, options) {
   const distribution = summariseCosines(scored.cosines);
   return {
     measured: true,
-    population: { filter: DRIFT_POPULATION_FILTER, count: rows.rowCount },
-    populationRows: rows.rowCount,
-    populationSource: DRIFT_POPULATION_SOURCE,
+    ...publishDriftPopulation(rows.rowCount),
     wholePopulation: limit === 0,
     recipe: 'summary_content_4000',
     threshold: 0.95,

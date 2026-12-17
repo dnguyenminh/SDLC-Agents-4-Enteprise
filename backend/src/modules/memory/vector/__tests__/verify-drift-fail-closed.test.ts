@@ -63,7 +63,11 @@ describe('SA4E-467 F-8 — a NaN cosine is counted in the drift rate', () => {
   it('the population descriptor stays the denominator', async () => {
     const drift = await driftOf([row(SAME, 1), row(NOT_FINITE, 2)]);
     expect(drift.populationRows).toBe(2);
-    expect(drift.population.count).toBe(2);
+    // C-1 (D41) — V-11 (TDD §4.8.3): `population` is the ROW COUNT (a
+    // NUMBER), never an object ⇒ the public API contract
+    // (`legacyTextDrift.population`) holds.
+    expect(drift.population).toBe(2);
+    expect(drift.populationFilter).toContain('legacy_bytea_converted');
   });
 
   it('the drifted rows are still counted with their own class', async () => {

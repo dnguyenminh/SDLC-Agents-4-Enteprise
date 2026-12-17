@@ -101,6 +101,23 @@ describe('SA4E-467 the KB vector stats payload', () => {
     expect(artefact.measured).toBe(true);
     expect(artefact.drifted).toBe(839);
     expect(artefact.driftedRate).toBe(0.4174);
+    // C-1 (D41) — V-11 (TDD §4.8.3): `population` is the ROW COUNT (a NUMBER)
+    // ⇒ the public contract of `legacyTextDrift.population` is a number,
+    // never an object.
+    expect(artefact.population).toBe(2010);
+    // The legacy D33 artefact (`population` = an OBJECT) is NORMALISED ⇒ the
+    // contract holds for an artefact of either vintage.
+    const legacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-467-drift-legacy-'));
+    fs.writeFileSync(path.join(legacyDir, 'kb-vector-drift.json'), JSON.stringify({
+      measured: true,
+      population: { filter: 'provenance_source = legacy_bytea_converted', count: 2010 },
+      populationRows: 2010,
+      drifted: 839,
+      driftedRate: 0.4174,
+    }), 'utf8');
+    const legacy = readDriftArtefact(legacyDir);
+    expect(legacy.population).toBe(2010);
+    expect(legacy.populationFilter).toBe('provenance_source = legacy_bytea_converted');
   });
 });
 

@@ -6,9 +6,27 @@
  * percentiles of the SAME pinned population (D26 / D33) ⇒ the drift option of
  * the verdict carries the percentiles that `measureDrift` published.
  *
+ * C-1 (D41) — V-11 (TDD §4.8.3): the drift block publishes `population` as
+ * the ROW COUNT (a NUMBER) ⇒ the option reads the filter + the count
+ * ROBUSTLY: the current shape (`populationFilter` + `populationRows` + a
+ * numeric `population`) AND the legacy object shape (`population{filter,
+ * count}`) ⇒ the published V-6′ block is unchanged either way.
+ *
  * The helper is PURE (the sample + the drift measurement in ⇒ the verdict out).
  */
 import { evaluateV6Prime } from './verify-v6prime.mjs';
+
+/** The filter literal of the drift population (robust over both shapes). */
+function filterOf(drift) {
+  return drift.populationFilter ?? drift.population?.filter ?? '';
+}
+
+/** The row count of the drift population (robust over both shapes). */
+function countOf(drift) {
+  if (Number.isFinite(drift.populationRows)) return drift.populationRows;
+  if (Number.isFinite(drift.population)) return drift.population;
+  return drift.population?.count ?? null;
+}
 
 /**
  * The drift option of V-6′ — the population percentiles of the SAME run.
@@ -20,8 +38,8 @@ import { evaluateV6Prime } from './verify-v6prime.mjs';
 export function driftOption(drift) {
   if (!drift?.measured) return null;
   return {
-    filter: drift.population.filter,
-    count: drift.population.count,
+    filter: filterOf(drift),
+    count: countOf(drift),
     driftedRate: drift.driftedRate,
     p05: drift.p05, p50: drift.p50, min: drift.min, max: drift.max,
     mean: drift.mean, percentileMethod: drift.percentileMethod,

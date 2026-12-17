@@ -5,6 +5,11 @@
  * re-embeds the migrated rows with the live ONNX backend, which is far too
  * expensive for an HTTP request. The endpoint therefore serves the STORED
  * value; an unmeasured metric is never presented as a number.
+ *
+ * V-11 (TDD §4.8.3): `population` is the ROW COUNT (a NUMBER) — the reader
+ * NORMALISES the artefact so the public contract (`population: number | null`)
+ * holds for an artefact of either vintage ⇒ the shape of the file on disk
+ * never leaks into the API.
  */
 
 import fs from 'node:fs';
@@ -42,6 +47,31 @@ export function evidenceDir(): string {
   return path.join(backendRoot, '..', 'documents', 'SA4E-467', 'evidence');
 }
 
+/**
+ * The row count of the measured population (V-11 — `population` is a NUMBER).
+ *
+ * The D33 artefact published `population` as an OBJECT (`{ filter, count }`)
+ * ⇒ the reader NORMALISES it back to the row count ⇒ the public contract of
+ * `legacyTextDrift.population` (`number | null`) holds for an artefact of
+ * either vintage — a reader never has to know which producer wrote the file.
+ */
+function populationCountOf(parsed: any): number | null {
+  if (Number.isFinite(parsed?.population)) return parsed.population;
+  const count = parsed?.population?.count;
+  return Number.isFinite(count) ? count : null;
+}
+
+/**
+ * The filter literal of the measured population (V-11 — additive).
+ *
+ * The producer publishes it as `populationFilter`; the D33 artefact carried it
+ * inside the `population` object ⇒ both are read ⇒ a reader can always tell
+ * WHICH population the number describes.
+ */
+function populationFilterOf(parsed: any): string {
+  return parsed?.populationFilter ?? parsed?.population?.filter ?? '';
+}
+
 /** Read the stored drift measurement (the unmeasured shape when absent). */
 export function readDriftArtefact(dir?: string): Record<string, unknown> {
   try {
@@ -49,7 +79,12 @@ export function readDriftArtefact(dir?: string): Record<string, unknown> {
     if (!fs.existsSync(file)) return { ...UNMEASURED };
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!parsed?.measured) return { ...UNMEASURED };
-    return { ...parsed, populationSource: parsed.populationSource ?? DRIFT_POPULATION_SOURCE };
+    return {
+      ...parsed,
+      population: populationCountOf(parsed),
+      populationFilter: populationFilterOf(parsed),
+      populationSource: parsed.populationSource ?? DRIFT_POPULATION_SOURCE,
+    };
   } catch {
     return { ...UNMEASURED };
   }
