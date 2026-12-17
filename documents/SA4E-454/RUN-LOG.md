@@ -869,3 +869,20 @@ Yêu cầu user: (A) "Coordinator phải reactive subagent tab khi subagent tab 
 - VSIX 1.56.0: **SHA-256 `8D97E6E4E6B81F4884A0B1B4C085274CB898A65196E00330EA1B517600C88DA0` (9.908.847 B)**; bundle `out/extension.js` **`6335EB1FED8B55DB94DE9BC39F8E9F3F2DB481246AC8B6D69EA672222184B6B9` (22.218.916 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.10 (repo chính kiro, nối tiếp dot 8.7.9) — Mở rộng WAIT+retry ra TOÀN BỘ lỗi transient: timeout / network / gateway 5xx
+
+Yêu cầu user: "Ngoài lỗi 429, còn những lỗi nào chúng ta cũng có thể chờ, ví dụ timeout". Trả lời + implement: 3 nhóm **transient** mới ngoài 429 — (1) **TIMEOUT** (`timeout` / `timed out` / `ETIMEDOUT` / `ECONNABORTED` / HTTP 408 / 504 / "Gateway Timeout"); (2) **NETWORK** (`ECONNRESET` / `ECONNREFUSED` / `ENOTFOUND` / `EPIPE` / "socket hang up" / "fetch failed" / "terminated"); (3) **GATEWAY 5XX** (502 / 503 — thường kèm Retry-After). **KHÔNG retry** (fail ngay): abort cố ý (`AbortError` / `Aborted` — user cancel / watchdog kill, tránh fight watchdog), auth 401/403, bad request 400/422, context overflow (đã có recreate policy riêng). Commit `d59c1cb6` (7 file).
+
+**Mục 1 — `peer-429-retry.ts`:** `isTransientText(errMessage)` (export) = `TRANSIENT_PATTERN` + guard `isAbortText` (abort KHÔNG bao giờ retry); `runTurnWith429Retry` dùng `isTransientText` thay `is429Text` — tag **429 vẫn `RATE_LIMITED`** (caller pacing phụ thuộc), tag còn lại **`TRANSIENT_ERROR`**; `notifyWaiting` generic "transient provider error — waiting Xs before retry N/3". Pacing caller (`noteWorkerResult429`) **vẫn chỉ 429** — timeout không pace (đúng).
+
+**Mục 2 — `strategy-decider.ts`:** `askDeciderWith429Retry` → `askDeciderWithTransientRetry` (`isTransientText`) — decider chịu cả timeout/network/5xx trước khi fail-open DIRECT.
+
+**Mục 3 — Category `TRANSIENT_ERROR` mới** (types + `ALL_CATEGORIES` + summary "transient provider error (timeout / network / 5xx) — the worker waited and retried; retry once the provider is healthy again" + retryGuidance "RETRY AFTER WAITING") — coordinator thấy nguyên nhân thật thay vì UNKNOWN. Hằng số `PEER_*` giữ tên (API ổn định, test hiện có không phá).
+
+**Kiểm chứng Đợt 8.7.10:**
+- Test mới `sa4e-454-dot810-transient-retry` **6 PASS** (isTransientText: timeout/ETIMEDOUT/ECONNRESET/ECONNREFUSED/503/504/socket-hang-up + 429 → true; Aborted/AbortError/401/boom → false; retry TIMEOUT 3 calls thành công; 503 cạn retries → tag `TRANSIENT_ERROR`; `Aborted` rethrow ngay 1 call; decider retry 2 timeout rồi delegate 3 calls — fake timers).
+- Regression: peer `__tests__` **757 PASS / 101 file**; tsc **0 lỗi**; size-scan **0/7 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.10): GATE_FAIL=0** (lần 1 đã xanh) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.753 pass / 893 file / 0 fail** (892 + 1 file test mới; 6.747 + 6 test mới) (log `evidence/tier1-gate-full-dot8710.log`).
+- VSIX 1.56.0: **SHA-256 `39D5EEA8DEC835A763C4943C40F09FAB287C6ECF8408AE7184AEC60F60307BA0` (9.909.252 B)**; bundle `out/extension.js` **`667B7BA74908AE43A154DDA8E6CCC90EFA765C1C52C2CA3F9B07D880FFF0CCA0` (22.219.735 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

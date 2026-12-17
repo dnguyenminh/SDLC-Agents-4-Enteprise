@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot879_done_decider_retry_429_no_more_failopen_direct_missing_subagents_retry_notice_visible_in_transcript_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T09:30:00.000Z",
+  "currentPhase": "dot8710_done_transient_retry_family_timeout_network_5xx_beyond_429_transient_error_category_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T10:30:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8710_transient_retry_family": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.9)",
+      "scope": "Mở rộng WAIT+retry ra TOÀN BỘ lỗi transient ngoài 429 — TIMEOUT (timeout/timed out/ETIMEDOUT/ECONNABORTED/408/504/Gateway Timeout) + NETWORK (ECONNRESET/ECONNREFUSED/ENOTFOUND/EPIPE/socket hang up/fetch failed/terminated) + GATEWAY 5XX (502/503); KHÔNG retry: AbortError/Aborted (user cancel/watchdog), 401/403, 400/422, context overflow — commit d59c1cb6 (7 file)",
+      "fixes": [
+        "peer-429-retry.ts: isTransientText (TRANSIENT_PATTERN + isAbortText guard — abort KHÔNG bao giờ retry); runTurnWith429Retry dùng isTransientText — tag 429 vẫn RATE_LIMITED (caller pacing phụ thuộc), tag còn lại TRANSIENT_ERROR; notifyWaiting generic. Pacing caller (noteWorkerResult429) vẫn chỉ 429 — timeout không pace (đúng)",
+        "strategy-decider.ts: askDeciderWith429Retry => askDeciderWithTransientRetry (isTransientText) — decider chịu cả timeout/network/5xx trước khi fail-open DIRECT",
+        "Category TRANSIENT_ERROR mới (types + ALL_CATEGORIES + summary + retryGuidance 'RETRY AFTER WAITING') — coordinator thấy nguyên nhân thật thay vì UNKNOWN. Hằng PEER_* giữ tên (API ổn định)"
+      ],
+      "tests": "moi sa4e-454-dot810-transient-retry 6 PASS (isTransientText timeout/ETIMEDOUT/ECONNRESET/ECONNREFUSED/503/504/socket-hang-up/429 true, Aborted/AbortError/401/boom false; retry TIMEOUT 3 calls thanh cong; 503 exhausted => TRANSIENT_ERROR tag; Aborted rethrow ngay 1 call; decider retry 2 timeout roi delegate — fake timers); regression peer __tests__ 757 PASS / 101 file",
+      "verification": "tsc 0 · size-scan 0/7 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 893 file 6753 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 39D5EEA8DEC835A763C4943C40F09FAB287C6ECF8408AE7184AEC60F60307BA0, bundle 667B7BA74908AE43A154DDA8E6CCC90EFA765C1C52C2CA3F9B07D880FFF0CCA0 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot879_decider_429_retry_visible_notice": {
       "status": "done",
