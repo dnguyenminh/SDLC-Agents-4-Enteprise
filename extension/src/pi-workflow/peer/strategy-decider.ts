@@ -35,6 +35,28 @@ export type { StrategyDecision } from './strategy-decider-types.js';
 const DECISION_ANSWER_TOKENS = 200;
 
 /**
+ * SA4E-454 hotfix (session `01a2843d`, `nvidia/nemotron-3-ultra-550b`): a cloud
+ * REASONING model burns the whole `max_tokens` on hidden reasoning
+ * (`finish_reason="length"`, `content=null` → reply `""`) and the decider fails
+ * open to DIRECT (0 subagents) after 53s. A LARGE window gets a LARGER first-call
+ * budget so the reasoning + the JSON both fit; `REASONING_HEADROOM_TOKENS` itself
+ * is NEVER touched (it would perturb the 16K compaction budget).
+ */
+const LARGE_WINDOW_THRESHOLD = 32768;
+const LARGE_WINDOW_DECISION_MAX_TOKENS = 4096;
+
+/**
+ * The first-call decision budget: a cloud / large window (NVIDIA Nemotron,
+ * DeepSeek-R1, …) gets `LARGE_WINDOW_DECISION_MAX_TOKENS`; the small tier and an
+ * unknown window keep the reasoning-headroom contract (`strategy-decider-budget`).
+ */
+function initialDecisionMaxTokens(provider: LlmProvider): number {
+  const nCtx = provider.getContextWindow?.() ?? 0;
+  if (nCtx > LARGE_WINDOW_THRESHOLD) return LARGE_WINDOW_DECISION_MAX_TOKENS;
+  return withReasoningHeadroom(DECISION_ANSWER_TOKENS);
+}
+
+/**
  * Physical guardrails only — no heuristics. A real session on the small tier,
  * a non-trivial message, and no prior delegation this turn are all that is
  * needed before asking the model. Anything else fails open to `direct`.
@@ -97,7 +119,14 @@ export async function decideStrategy(
     const available = await provider.isAvailable();
     if (!available) return direct;
     const messages = buildStrategyMessages(task, workspaceShape);
-    const text = await askDecider(provider, messages);
+    const initialBudget = initialDecisionMaxTokens(provider);
+    let text = await askDecider(provider, messages, initialBudget);
+    // SA4E-454 hotfix: a REASONING model can spend the ENTIRE budget on hidden reasoning (reply "").
+    // Retry ONCE with the large-window budget when EMPTY; a non-empty unparseable reply keeps 1 call.
+    if (!text.trim() && initialBudget < LARGE_WINDOW_DECISION_MAX_TOKENS) {
+      debugLog('[StrategyDecider] empty reply — retrying with maxTokens=4096');
+      text = await askDecider(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS);
+    }
     return finalizeDecision(text, direct);
   } catch (err) {
     debugLog(`[StrategyDecider] error — failing open to direct: ${(err as Error)?.message ?? err}`);
@@ -105,11 +134,12 @@ export async function decideStrategy(
   }
 }
 
-/** The single decision call — terse output budget for the JSON answer. */
-async function askDecider(provider: LlmProvider, messages: LlmMessage[]): Promise<string> {
-  return provider.chat(messages, {
-    temperature: 0,
-    // The JSON answer needs ~200 tokens; reasoning models spend more first.
-    maxTokens: withReasoningHeadroom(DECISION_ANSWER_TOKENS),
-  });
+/**
+ * The single decision call — terse output budget for the JSON answer.
+ * `disableThinking: true` lets a LOCAL reasoning server (LM Studio `qwen-text`)
+ * drop its `<think>` block and answer in ~400ms; a cloud provider ignores the
+ * flag safely (`applyDisableThinking` never sends it upstream).
+ */
+async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxTokens: number): Promise<string> {
+  return provider.chat(messages, { temperature: 0, maxTokens, disableThinking: true });
 }
