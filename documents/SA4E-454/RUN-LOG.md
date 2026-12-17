@@ -784,3 +784,26 @@ Xếp chồng sạch lên UI Polish #1 (dot 8.7.4). Commit `a8bf7109` (8 file). 
 - VSIX 1.56.0: **SHA-256 `F68AE372DCB4F43CC03F12638E68121F4F115606F751083446D3C46B273AF9C3` (9.906.900 B)**; bundle `out/extension.js` **`BADFDA97E1D54A7AB6240B85C99EB89FE44DD71EF0764B6687EC10774CB973ED` (22.216.149 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-17 — Đợt 8.7.6 (hotfix, repo chính kiro, nối tiếp dot 8.7.5) — StrategyDecider cạn max_tokens trên reasoning model cloud
+
+Bằng chứng live (session `01a2843d` / tab `01050bfd`, `nvidia/nemotron-3-ultra-550b-a55b`): `13:42:25` gọi `decideStrategy()` với `maxTokens = withReasoningHeadroom(200) = 1224`; sau **53.3s**, `13:43:19.050` log `[StrategyDecider] unparseable LLM reply — failing open to direct` (reply rỗng `""` vì `reasoning_content` ăn hết 1.224 token, `finish_reason="length"`, `message.content=null`) → **0 subagent** được spawn. Commit `38b58d9e` (3 file). Ràng buộc: KHÔNG sửa `REASONING_HEADROOM_TOKENS` (tránh ảnh hưởng 16K compaction), KHÔNG sửa file đóng băng.
+
+**Mục 1 — `strategy-decider.ts`:**
+- Hằng số mới: `LARGE_WINDOW_THRESHOLD = 32768` + `LARGE_WINDOW_DECISION_MAX_TOKENS = 4096`.
+- `initialDecisionMaxTokens(provider)`: `(provider.getContextWindow?.() ?? 0) > 32768` (cloud / 64K–128K+ như NVIDIA Nemotron, DeepSeek-R1) → trả `4096` ngay lần 1 (tránh đốt 53s chết); ngược lại (`<= 32768` hoặc `undefined` — giữ contract `strategy-decider-budget.test.ts:28`) → `withReasoningHeadroom(200) = 1224`.
+- `askDecider(provider, messages, maxTokens)`: truyền `disableThinking: true` cùng `temperature: 0, maxTokens` — local server (LM Studio `qwen-text`) tắt `<think>` và trả JSON trong ~400ms; cloud bỏ qua an toàn qua `applyDisableThinking`.
+- `decideStrategy(...)`: gọi `askDecider(provider, messages, initialBudget)`; nếu reply **rỗng (`!text.trim()`)** VÀ `initialBudget < 4096` → retry **đúng 1 lần** với `4096` + `debugLog('[StrategyDecider] empty reply — retrying with maxTokens=4096')`. Reply có chữ nhưng unparseable vẫn chỉ 1 lần như cũ (`strategy-decider.test.ts` không đổi).
+
+**Mục 2 — `openai-provider.ts::chat()`:** mở rộng type `choices[0]` có `finish_reason?: string` + `message?: { content?: string | null; reasoning_content?: string | null }`; nếu `!content` → `debugLog('[OpenAIProvider] chat() empty content (finish_reason=…, reasoning_len=…, max_tokens=…)')` trước khi trả `""` — sau này luôn thấy rõ nguyên nhân trong `SDLC Agents Debug.log`.
+
+**Mục 3 — Test `strategy-decider-budget.test.ts` (+3, giữ ≤200 dòng / ≤20 SLOC mỗi `it`):**
+1. Cloud reasoning provider (`getContextWindow: () => 128000`) → `askDecider` gọi ngay `maxTokens: 4096` + `disableThinking: true` và parse được `delegate` với 4 specialist roles.
+2. Provider trả `""` (cạn reasoning budget ở `maxTokens=1224`, `getContextWindow: () => 16384`) rồi trả JSON hợp lệ ở `maxTokens=4096` → retry đúng 1 lần + trả `strategy: "delegate"`.
+3. Provider local (`getContextWindow: () => 16384`) nhận `disableThinking: true` + giữ `maxTokens === withReasoningHeadroom(200)` ở lần 1.
+
+**Kiểm chứng Đợt 8.7.6:**
+- Tests: `strategy-decider-budget` **5 PASS** (2 cũ + 3 mới); targeted **84 PASS / 9 file** (`strategy-decider-budget` + `strategy-decider` + `sa4e-454-role-diversity` + `openai-provider` chat/disable-thinking/lifecycle/local-host + `dot81-subagent-rail` + `subagent-rail-runs`); peer + session-host **1.049 PASS / 142 file**; tsc **0 lỗi**; size-scan **0/3 violation** (`decideStrategy` nén comment ≤20 SLOC; `openai-provider` nén comment 204 → 199 dòng).
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.6): GATE_FAIL=0** (lần 1 đã xanh) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.726 pass / 887 file / 0 fail** (log `evidence/tier1-gate-full-dot876.log`).
+- VSIX 1.56.0: **SHA-256 `8C28E04FF05A9B79B2F2ADDBA74F6FFA8D501A4FABE18868D22641ADA72C99C0` (9.907.063 B)**; bundle `out/extension.js` **`17ECDA569C0575D3717853899BE347940475AB3470C0C35F84B33F26A513212D` (22.216.579 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa `REASONING_HEADROOM_TOKENS` / file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

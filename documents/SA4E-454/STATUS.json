@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot875_done_followup_rail_isolated_per_active_root_role_diversity_specialists_no_longer_starved_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T03:00:00.000Z",
+  "currentPhase": "dot876_done_hotfix_strategy_decider_large_window_budget_4096_disable_thinking_empty_reply_retry_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T05:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot876_hotfix_strategy_decider_budget": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.5)",
+      "scope": "hotfix StrategyDecider cạn max_tokens (1224) trên reasoning model cloud (nemotron-3-ultra-550b) => trả rỗng & fail-open Direct Mode (0 subagent) — live session 01a2843d — commit 38b58d9e (3 file)",
+      "fixes": [
+        "strategy-decider.ts: LARGE_WINDOW_THRESHOLD=32768 + LARGE_WINDOW_DECISION_MAX_TOKENS=4096; initialDecisionMaxTokens(provider) — getContextWindow?.()>32768 (cloud) => 4096 ngay lần 1, ngược lại withReasoningHeadroom(200)=1224; askDecider truyền disableThinking:true (local tắt <think> ~400ms, cloud bỏ qua an toàn); decideStrategy — reply rỗng && initialBudget<4096 => retry đúng 1 lần với 4096 + debugLog (reply có chữ unparseable vẫn 1 lần như cũ). KHÔNG sửa REASONING_HEADROOM_TOKENS",
+        "openai-provider.ts chat(): type choices[0] thêm finish_reason? + message.reasoning_content?; !content => debugLog empty content (finish_reason/reasoning_len/max_tokens) trước khi trả ''",
+        "strategy-decider-budget.test.ts +3: cloud 128000 => maxTokens 4096 + disableThinking + 4 specialist roles; '' ở 1224 rồi JSON ở 4096 => retry 1 lần + delegate; local 16384 => disableThinking + maxTokens 1224 lần 1"
+      ],
+      "tests": "strategy-decider-budget 5 PASS (2 cũ + 3 mới); targeted 84 PASS / 9 file (strategy-decider + role-diversity + openai-provider chat/disable-thinking/lifecycle/local-host + dot81-subagent-rail + subagent-rail-runs); peer+session-host 1049 PASS / 142 file",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 887 file 6726 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 8C28E04FF05A9B79B2F2ADDBA74F6FFA8D501A4FABE18868D22641ADA72C99C0, bundle 17ECDA569C0575D3717853899BE347940475AB3470C0C35F84B33F26A513212D repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sửa REASONING_HEADROOM_TOKENS / file đóng băng; CHUA push/tag/publish"
     },
     "dot875_followup_rail_isolation_role_diversity": {
       "status": "done",
