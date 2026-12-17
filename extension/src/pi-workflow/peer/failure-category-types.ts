@@ -12,4 +12,5 @@ export type WorkerFailureCategory =
   | 'GOVERNANCE_BUDGET'
   | 'WORKER_TIMEOUT'
   | 'CANCELLED'
+  | 'RATE_LIMITED'
   | 'UNKNOWN';

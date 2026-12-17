@@ -34,6 +34,8 @@ function remainingSummary(category: WorkerFailureCategory): string {
       return 'worker turn exceeded the wall-clock watchdog — it hung (no progress); the task was aborted to free the coordinator';
     case 'CANCELLED':
       return 'worker was cancelled by the user — it did not fail; re-plan or re-delegate a corrected task';
+    case 'RATE_LIMITED':
+      return 'provider rate limit (429) — the worker waited and retried with backoff; let the rate-limit window reset before retrying';
     case 'UNKNOWN':
     default:
       return 'unclassified failure — inspect the local log before retrying';

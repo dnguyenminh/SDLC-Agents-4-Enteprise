@@ -35,6 +35,9 @@ const ALL_CATEGORIES: readonly WorkerFailureCategory[] = [
   'GOVERNANCE_BUDGET',
   'WORKER_TIMEOUT',
   'CANCELLED',
+  // SA4E-454 dot 8.7.7: a worker that exhausted its 429 retries is tagged
+  // RATE_LIMITED (peer-429-retry.ts) so the coordinator sees the real cause.
+  'RATE_LIMITED',
 ];
 
 /** Marker → category map. Extend here when new guards add messages. */

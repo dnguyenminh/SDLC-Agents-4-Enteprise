@@ -19,7 +19,7 @@ import type { PeerBus } from './bus.js';
 import type { PeerRegistryEntry, PeerSessionTurnExecutor, PeerTask } from './types.js';
 import type { TurnContext } from './dispatch-turn-types.js';
 import { createToolEventHandler } from './dispatch-tool-events.js';
-import { runTurnWithWatchdog } from './dispatch-turn-execute.js';
+import { runTurnWith429Retry } from './peer-429-retry.js';
 import { handleTurnStop, settleTurn } from './dispatch-turn-settle.js';
 import { failTask } from './dispatch-failure.js';
 import { appendEbvGuidance } from './dispatch-report.js';
@@ -58,7 +58,9 @@ async function runTurn(bus: PeerBus, taskId: string, peer: PeerRegistryEntry): P
   let ctx: TurnContext | undefined;
   try {
     ctx = await resolveTurnContext(bus, taskId, peer, task);
-    const result = await runTurnWithWatchdog(ctx);
+    // SA4E-454 dot 8.7.7: a provider 429 makes the worker WAIT and retry its
+    // turn (jittered backoff) instead of dying with PEER_003/UNKNOWN.
+    const result = await runTurnWith429Retry(ctx);
     if (handleTurnStop(ctx, result)) return;
     settleTurn(ctx, result);
   } catch (err) {
