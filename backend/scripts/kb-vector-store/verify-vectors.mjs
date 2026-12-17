@@ -33,7 +33,7 @@ import {
 import { evaluateV7 } from './lib/verify/verify-explain.mjs';
 import { explainRealShape } from './lib/benchmark/benchmark-realshape.mjs';
 import { measureDrift, verifyReembed } from './lib/verify/verify-embedding.mjs';
-import { evaluateV6Prime } from './lib/verify/verify-v6prime.mjs';
+import { evaluateV6PrimeInRun } from './lib/verify/verify-v6prime-run.mjs';
 import { buildV6PrimeCheck } from './lib/verify/verify-v6prime-checklist.mjs';
 import {
   buildPopulationChecks,
@@ -134,22 +134,11 @@ async function runChecks(conn, engine) {
   const drift = await measureDrift(conn, {
     model: ACTIVE_MODEL, cacheDir: CACHE_DIR, limit: DRIFT_LIMIT,
   });
-  const v6prime = evaluateV6Prime(reembed.scores ?? [], {
-    requested: reembed.requested,
-    population: reembed.population,
-    // D33 (v3.3) — the population percentiles of the SAME run travel with
-    // the drift measurement: the relative floor of part (a) and the
-    // anti-collapse guard of part (b) are not evaluable without them.
-    drift: drift.measured
-      ? {
-        filter: drift.population.filter,
-        count: drift.population.count,
-        driftedRate: drift.driftedRate,
-        p05: drift.p05, p50: drift.p50, min: drift.min, max: drift.max,
-        mean: drift.mean, percentileMethod: drift.percentileMethod,
-      }
-      : null,
-  });
+  // D33 (v3.3) — the V-6′ verdict of the SAME run: the drift option carries
+  // the population percentiles that `measureDrift` published ⇒ the relative
+  // floor of part (a) and the anti-collapse guard of part (b) are not
+  // evaluable without them (D33-7 — the helper keeps the block self-contained).
+  const v6prime = evaluateV6PrimeInRun(reembed, drift);
   // M8 — an empty sample (or an unevaluable part (b)) is "not measured",
   // NEVER a failure — but it is published so a reader never mistakes it for
   // a PASS. F-10 — the same for V-7 (no admissible ≥10k proof).

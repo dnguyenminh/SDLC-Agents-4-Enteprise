@@ -4,10 +4,9 @@
  * D33 (v3.3) — the mismatch floor of part (a) is `p05 >= max(0,30 ; p05_pop
  * - 0,10)` (the absolute anti-collapse anchor + the drift-invariant relative
  * companion) and part (b) gains the anti-collapse guard `p50_pop >= 0,90`.
- * The drift fixture mirrors the MEASURED distribution (p05_sample = 0,543728,
- * p05_population = 0,362802) ⇒ PASS; the wrong-space fixture (every cosine
- * ≈ 0,20) ⇒ FAIL on BOTH parts. M8 — an empty sample is `passed: null`; M9 —
- * a non-finite cosine is NOT comparable ⇒ fail-closed.
+ * The drift fixture mirrors the MEASURED distribution ⇒ PASS; the wrong-space
+ * fixture (every cosine ≈ 0,20) ⇒ FAIL on BOTH parts. M8 — an empty sample is
+ * `passed: null`; M9 — a non-finite cosine is NOT comparable ⇒ fail-closed.
  */
 import { describe, it, expect } from 'vitest';
 import { percentile, toleranceBand } from '../../../../../scripts/kb-vector-store/lib/verify/verify-sampling.mjs';
@@ -22,12 +21,9 @@ function sample(cosines: number[]) {
   return cosines.map((cosine, index) => ({ entry_id: index + 1, cosine }));
 }
 
-/**
- * The drift measurement of the SAME run over the SAME population. The
- * percentiles default to the MEASURED population (the 2.010 pinned rows, UAT
- * 2026-12-17): p05 = 0,362802 and p50 = 0,994678. D33-5 — a drift block
- * WITHOUT the percentiles is NOT measurable ⇒ `passed: null` ("not measured").
- */
+/** The drift measurement of the SAME run over the SAME population. The percentiles
+ * default to the MEASURED population (UAT 2026-12-17): p05 = 0,362802, p50 = 0,994678.
+ * D33-5 — a drift block WITHOUT the percentiles is NOT measurable ⇒ `passed: null`. */
 function drift(driftedRate: number, count = 2010, percentiles: Record<string, number> = {}) {
   return {
     filter: POPULATION.filter, count, driftedRate,
@@ -36,10 +32,7 @@ function drift(driftedRate: number, count = 2010, percentiles: Record<string, nu
   };
 }
 
-/**
- * The MEASURED id-stratified ladder sample of 50 rows (UAT 2026-12-17):
- * 17 rows below 0,95 (r_s = 0,34), p05 = 0,543728 and p50 = 0,994488.
- */
+/** The MEASURED id-stratified ladder sample of 50 rows (UAT 2026-12-17): 17 rows < 0,95 (r_s = 0,34), p05 = 0,543728, p50 = 0,994488. */
 function measuredDriftRows(): number[] {
   return [0.23130921, 0.36995239, 0.40, 0.719396,
     ...Array(13).fill(0.85), ...Array(7).fill(0.99), ...Array(26).fill(0.994488)];
@@ -92,7 +85,7 @@ describe('SA4E-467 D33 — the drift fixture mirrors the MEASURED distribution',
     expect(verdict.toleranceBand.halfWidth).toBeCloseTo(0.336689, 6);
   });
 
-  it('publishes the new fields + the new criterion (the contract of §4.8.3.1)', () => {
+  it('publishes the new fields (the floors + the population percentiles)', () => {
     const verdict = evaluateV6Prime(sample(measuredDriftRows()), {
       requested: 50, population: POPULATION, drift: drift(0.4174),
     });
@@ -107,6 +100,13 @@ describe('SA4E-467 D33 — the drift fixture mirrors the MEASURED distribution',
     expect(verdict.partA.relativePassed).toBe(true);
     expect(verdict.partB.antiCollapseMedian).toBeCloseTo(0.994678, 6);
     expect(verdict.partB.antiCollapsePassed).toBe(true);
+    expect(verdict.population).toEqual({ filter: POPULATION.filter, count: 2010 });
+  });
+
+  it('publishes the new criterion (the contract of §4.8.3.1)', () => {
+    const verdict = evaluateV6Prime(sample(measuredDriftRows()), {
+      requested: 50, population: POPULATION, drift: drift(0.4174),
+    });
     expect(verdict.criterion).toBe(V6P_CRITERION);
     expect(verdict.criterion).toContain('0,30');
     expect(verdict.criterion).toContain('0,10');
@@ -114,7 +114,6 @@ describe('SA4E-467 D33 — the drift fixture mirrors the MEASURED distribution',
     expect(verdict.criterion).toContain('0,95');
     expect(verdict.criterion).toContain('1,96');
     expect(verdict.criterion).not.toContain('0,60');
-    expect(verdict.population).toEqual({ filter: POPULATION.filter, count: 2010 });
   });
 });
 

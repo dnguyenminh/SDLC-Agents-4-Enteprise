@@ -23,6 +23,66 @@ function publishScores(rows) {
     .sort((a, b) => a.entry_id - b.entry_id);
 }
 
+/** The filter + the count of a population side (null when it was not measured). */
+function publishPopulation(descriptor) {
+  return descriptor ? { filter: descriptor.filter, count: descriptor.count } : null;
+}
+
+/** The published sample side (the size + the percentiles of the sample). */
+function publishSample(summary, requested) {
+  return {
+    n: summary.n,
+    requested,
+    nBelowRequested: summary.n < requested,
+    p05: round6(summary.p05),
+    p50: round6(summary.p50),
+  };
+}
+
+/** The published drift side (r_s, r_pop, the difference, the tolerance band). */
+function publishDrift(partB) {
+  return {
+    r_s: partB.r_s,
+    r_pop: partB.r_pop,
+    difference: partB.difference,
+    toleranceBand: partB.band,
+  };
+}
+
+/** The published floors + the population percentiles (the D33 block). */
+function publishFloors(state) {
+  return {
+    p05_pop: state.p05Population,
+    p50_pop: state.p50Population,
+    populationPercentiles: state.percentiles,
+    absoluteFloor: V6P_MISMATCH_FLOOR,
+    floorMargin: V6P_RELATIVE_FLOOR_MARGIN,
+    relativeFloor: state.relativeFloor,
+  };
+}
+
+/** The published verdict + the measure flags (M8 / F-9). */
+function publishVerdict(summary, partB, verdict) {
+  return {
+    measured: summary.n > 0 && partB.evaluable,
+    sampleMeasured: summary.n > 0,
+    passed: verdict.passed,
+    label: verdict.label,
+    reason: verdict.reason,
+  };
+}
+
+/** The published part (a) — the floors + the two flags of the mismatch floor. */
+function publishPartA(partA, state) {
+  return {
+    ...partA,
+    absoluteFloor: V6P_MISMATCH_FLOOR,
+    floorMargin: V6P_RELATIVE_FLOOR_MARGIN,
+    relativeFloor: state.relativeFloor,
+    medianFloor: V6P_MEDIAN_FLOOR,
+  };
+}
+
 /**
  * Build the V-6′ block of the verification artefact.
  *
@@ -32,40 +92,18 @@ function publishScores(rows) {
 export function buildV6PrimeArtefact(context) {
   const { rows, summary, state, partA, partB, verdict, requested, population, drift } = context;
   return {
-    measured: summary.n > 0 && partB.evaluable,
-    sampleMeasured: summary.n > 0,
-    passed: verdict.passed,
-    label: verdict.label,
-    reason: verdict.reason,
-    n: summary.n,
-    requested,
-    nBelowRequested: summary.n < requested,
-    r_s: partB.r_s,
-    r_pop: partB.r_pop,
-    difference: partB.difference,
-    toleranceBand: partB.band,
-    p05: round6(summary.p05),
-    p50: round6(summary.p50),
-    p05_pop: state.p05Population,
-    p50_pop: state.p50Population,
-    populationPercentiles: state.percentiles,
-    absoluteFloor: V6P_MISMATCH_FLOOR,
-    floorMargin: V6P_RELATIVE_FLOOR_MARGIN,
-    relativeFloor: state.relativeFloor,
+    ...publishVerdict(summary, partB, verdict),
+    ...publishSample(summary, requested),
+    ...publishDrift(partB),
+    ...publishFloors(state),
     scores: publishScores(rows),
     nonComparable: summary.nonComparable,
     criterion: V6P_CRITERION,
     driftInvariant: true,
-    population: population ? { filter: population.filter, count: population.count } : null,
-    driftPopulation: drift ? { filter: drift.filter, count: drift.count } : null,
+    population: publishPopulation(population),
+    driftPopulation: publishPopulation(drift),
     populationsMatch: state.populationsMatch,
-    partA: {
-      ...partA,
-      absoluteFloor: V6P_MISMATCH_FLOOR,
-      floorMargin: V6P_RELATIVE_FLOOR_MARGIN,
-      relativeFloor: state.relativeFloor,
-      medianFloor: V6P_MEDIAN_FLOOR,
-    },
+    partA: publishPartA(partA, state),
     partB,
     stratification: 'entry_id ladder — floor(i * N / sampleSize)',
   };

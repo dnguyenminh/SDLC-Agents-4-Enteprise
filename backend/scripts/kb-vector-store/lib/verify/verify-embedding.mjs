@@ -15,7 +15,8 @@
 import { buildEmbeddingText } from '../../../../src/modules/memory/vector/provenance.ts';
 import { loadOnnxEmbedder } from '../kb-vector-onnx.mjs';
 import { cosine, parsePgVector } from './verify-checks.mjs';
-import { PERCENTILE_METHOD, summariseCosines } from './verify-drift-distribution.mjs';
+import { summariseCosines } from './verify-drift-distribution.mjs';
+import { publishDistribution, publishDriftCounts, scorePopulation } from './verify-drift-measure.mjs';
 import {
   buildDriftQuery,
   buildReembedLadder,
@@ -133,57 +134,30 @@ function notMeasuredSample(population, requested, reason) {
  * population's distribution (p05 / p50 / min / max / mean — the shared
  * PERCENTILE.INC helper) ⇒ the V-6′ relative floor and the anti-collapse
  * guard are measurable in the SAME run (the cost is 0 — no second re-embed).
+ * The scoring + the publishing live in verify-drift-measure.mjs (the <=20
+ * SLOC rule) — the behaviour is unchanged.
  *
- * F-8 — the SAME rule as the V-6′ side of the same formula (M9): the
- * non-comparable rows are in the NUMERATOR of the rate (they are a failure of
- * the comparison, not "not drifted") ⇒ the rate is never optimistic. With
- * `nonComparable = 0` (the measured UAT population) the rate is UNCHANGED
- * (AC-A.1c = 839 / 2.010 = 41,74 %).
+ * The published `population` descriptor (the artefact contract of §4.8.3.1)
+ * lets the reviewer compare it with the V-6′ denominator; `populationSource`
+ * is the provenance filter the population was computed over (V-11).
  */
 export async function measureDrift(conn, options) {
   const { model, cacheDir, limit } = options;
   const query = buildDriftQuery(limit, DRIFT_POPULATION_SOURCE);
   const rows = await conn.client.query(query.sql, query.params);
   const embedder = await loadEmbedder(model, cacheDir);
-  let drifted = 0;
-  let nonComparable = 0;
-  const cosines = [];
-  for (const row of rows.rows) {
-    const fresh = await embedder(buildEmbeddingText(row.summary, row.content));
-    const stored = parsePgVector(row.embedding);
-    const value = cosine(stored, fresh);
-    cosines.push(value);
-    if (!Number.isFinite(value)) { nonComparable += 1; continue; }
-    if (value < 0.95) drifted += 1;
-  }
-  const distribution = summariseCosines(cosines);
+  const scored = await scorePopulation(rows, embedder);
+  const distribution = summariseCosines(scored.cosines);
   return {
     measured: true,
-    // The population descriptor (the artefact contract of §4.8.3.1) — the
-    // reviewer must be able to compare it with the V-6′ denominator.
     population: { filter: DRIFT_POPULATION_FILTER, count: rows.rowCount },
     populationRows: rows.rowCount,
-    // The provenance filter the population was computed over (V-11).
     populationSource: DRIFT_POPULATION_SOURCE,
     wholePopulation: limit === 0,
     recipe: 'summary_content_4000',
     threshold: 0.95,
-    drifted,
-    // F-8 — fail-closed, exactly like the V-6′ side of the same formula
-    // (M9): a non-comparable row (a NaN cosine) is in the NUMERATOR.
-    driftedRate: rows.rowCount ? Number(((drifted + nonComparable) / rows.rowCount).toFixed(4)) : null,
-    nonComparable,
-    // D33 (v3.3) — the population's distribution (the same run, no extra
-    // inference): the V-6′ relative floor and the anti-collapse guard need
-    // the population's percentiles.
-    p05: distribution.p05,
-    p50: distribution.p50,
-    min: distribution.min,
-    max: distribution.max,
-    mean: distribution.mean,
-    percentileMethod: PERCENTILE_METHOD,
-    reembeddedRows: rows.rowCount,
-    percentilesMeasured: true,
+    ...publishDriftCounts(scored, rows.rowCount),
+    ...publishDistribution(distribution, rows.rowCount),
     measuredAt: new Date().toISOString(),
   };
 }
