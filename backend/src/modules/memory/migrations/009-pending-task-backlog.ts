@@ -122,12 +122,27 @@ async function readDatabase(db: DatabaseAdapter): Promise<string> {
   }
 }
 
-/** Does the named index exist? */
-async function hasIndex(db: DatabaseAdapter, dialect: DialectHelper, name: string): Promise<boolean> {
+/**
+ * Does the named index exist in the CURRENT schema?
+ *
+ * SA4E-468 D34: the PostgreSQL branch is bound to `current_schema()` — a
+ * schema-blind detect is satisfied by the index of ANOTHER schema (a false
+ * positive) and reports `dedupeIndexReady` as READY when the current schema
+ * has no such index. `current_schema()` is the FIRST EXISTING schema of the
+ * search path (the resolution target of an unqualified name) and is NULL
+ * when the search path resolves to no schema ⇒ the comparison matches NO row
+ * ⇒ the index is reported MISSING ⇒ the caller fails closed (there is NO
+ * schema-blind fallback).
+ *
+ * Exported for the D34 multi-schema IT — the feature-detect is the unit under
+ * test (the migration cannot reach it with an undetermined schema: it stops
+ * at the column detect).
+ */
+export async function hasIndex(db: DatabaseAdapter, dialect: DialectHelper, name: string): Promise<boolean> {
   try {
     if (dialect.engine === 'postgresql') {
       const row = await db.getAsync<{ cnt: number }>(
-        `SELECT COUNT(*) AS cnt FROM pg_indexes WHERE indexname = ?`, [name],
+        `SELECT COUNT(*) AS cnt FROM pg_indexes WHERE indexname = ? AND schemaname = current_schema()`, [name],
       );
       return Number(row?.cnt ?? 0) > 0;
     }
