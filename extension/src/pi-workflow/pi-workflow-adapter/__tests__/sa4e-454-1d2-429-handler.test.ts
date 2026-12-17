@@ -77,7 +77,7 @@ describe('SA4E-454 1D-2 — handle429Error cooldown → same-model retry', () =>
     const handled = await p;
 
     expect(handled).toBe(true);
-    expect(emitRetry).toHaveBeenCalledWith('pi-agent', 1, MAX_429_RETRIES, 30000, 'Rate limited (429)', 'stream-1', true);
+    expect(emitRetry).toHaveBeenCalledWith('pi-agent', 1, MAX_429_RETRIES, COOLDOWN_429_MS, 'Rate limited (429)', 'stream-1', true);
     expect(retryTurn).toHaveBeenCalledTimes(1);
     expect(retryTurn.mock.calls[0][0]).toEqual({ overrideModelId: undefined, fallbackIndex: undefined });
     expect(endTurn).not.toHaveBeenCalled(); // ⛔ never FAILED before a retry
@@ -117,7 +117,7 @@ describe('SA4E-454 1D-2 — handle429Error cooldown → same-model retry', () =>
 describe('SA4E-454 1D-2 — fallback chain is session-scoped, exhaustion is retryable', () => {
   it('after MAX retries it walks the fallback models, then claims the turn retryable', async () => {
     const tabId = `tab-exh-${++tabSeq}`;
-    record429Hit(tabId); record429Hit(tabId); record429Hit(tabId); // attempt 3 > MAX
+    for (let i = 0; i < MAX_429_RETRIES + 1; i++) record429Hit(tabId); // attempt MAX+1 > MAX
     const { ctx, onEvent, endTurn, retryTurn } = makeCtx(async () => false);
     const handled = await handle429Error(ctx, makeArgs(tabId), {} as never, Date.now(), 'HTTP 429');
 
@@ -138,7 +138,7 @@ describe('SA4E-454 1D-2 — fallback chain is session-scoped, exhaustion is retr
 
   it('a successful fallback stops the chain (no exhaustion error)', async () => {
     const tabId = `tab-ok-${++tabSeq}`;
-    record429Hit(tabId); record429Hit(tabId); record429Hit(tabId);
+    for (let i = 0; i < MAX_429_RETRIES + 1; i++) record429Hit(tabId);
     const { ctx, onEvent, endTurn, retryTurn } = makeCtx(async () => true);
     const handled = await handle429Error(ctx, makeArgs(tabId), {} as never, Date.now(), 'HTTP 429');
 

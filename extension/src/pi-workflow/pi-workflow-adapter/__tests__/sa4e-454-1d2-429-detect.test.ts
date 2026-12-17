@@ -1,6 +1,6 @@
 /**
  * SA4E-454 Đợt 1 — 1D-2 429 detection primitives (adapter-session-429.ts):
- * classifier, Retry-After parsing, the 30s cooldown, the fallback index,
+ * classifier, Retry-After parsing, the 10s cooldown (dot 8.7.11), the fallback index,
  * the abortable wait, and the hard source guarantees (no global config write,
  * ≤200 lines/file).
  */
@@ -29,14 +29,14 @@ describe('SA4E-454 1D-2 — 429 detection + Retry-After', () => {
     expect(parseRetryAfter('HTTP 429 plain')).toBeUndefined();
   });
 
-  it('the cooldown is 30s (raised from 15s) on every attempt', () => {
+  it('the cooldown is 10s (dot 8.7.11, aligned with OpenCode) on every attempt', () => {
     const tabId = 'tab-cooldown';
-    expect(record429Hit(tabId)).toEqual({ attempt: 1, delayMs: 30000 });
+    expect(record429Hit(tabId)).toEqual({ attempt: 1, delayMs: COOLDOWN_429_MS });
     expect(record429Hit(tabId).delayMs).toBe(COOLDOWN_429_MS);
-    expect(record429Hit(tabId)).toEqual({ attempt: 3, delayMs: 30000 });
+    expect(record429Hit(tabId)).toEqual({ attempt: 3, delayMs: COOLDOWN_429_MS });
     clear429State(tabId);
     expect(record429Hit(tabId).attempt).toBe(1);
-    expect(MAX_429_RETRIES).toBe(2);
+    expect(MAX_429_RETRIES).toBe(10); // dot 8.7.11 — aligned with OpenCode
   });
 
   it('firstFallbackIndex starts after the current model when listed', () => {
@@ -84,3 +84,4 @@ describe('SA4E-454 1D-2 — hard source guarantees', () => {
     }
   });
 });
+

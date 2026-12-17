@@ -27,12 +27,19 @@ import { runTurnWithWatchdog } from './dispatch-turn-execute.js';
 import type { TurnContext, TurnResult } from './dispatch-turn-types.js';
 import type { PeerRegistryEntry } from './types.js';
 
-/** Max same-task 429 retries a worker performs before it surfaces RATE_LIMITED. */
-export const PEER_MAX_429_RETRIES = 3;
+/**
+ * SA4E-454 dot 8.7.11 — the counts ALIGN OpenCode's own model-retry policy
+ * (`packages/core/src/model-retry.ts`, branch dev): **10 retries** with an
+ * exponential backoff from 2s capped at 10s per gap — about 84s of waiting
+ * when every attempt fails. The old 3 felt too few on a stormy cloud model.
+ */
+export const PEER_MAX_429_RETRIES = 10;
 /** Base backoff (ms) — doubled per attempt, plus 0–base jitter (fan-out stagger). */
-export const PEER_429_BASE_DELAY_MS = 5000;
-/** Cap so one attempt never waits forever on a long storm. */
-export const PEER_429_MAX_DELAY_MS = 60000;
+export const PEER_429_BASE_DELAY_MS = 2000;
+/** Cap per gap so the whole allowance stays ≈ the 84s OpenCode budget. */
+export const PEER_429_MAX_DELAY_MS = 10000;
+/** A server Retry-After is honored up to this bound (a worker turn is bounded). */
+export const RETRY_AFTER_MAX_PEER = 60000;
 /** The wait is polled in chunks so a stop/cancel is honoured quickly. */
 const PEER_429_WAIT_CHUNK_MS = 250;
 
@@ -51,7 +58,7 @@ export function parseRetryAfterSec(errMessage: string): number | undefined {
  */
 export function peer429DelayMs(errMessage: string, attempt: number): number {
   const retryAfterSec = parseRetryAfterSec(errMessage);
-  if (retryAfterSec !== undefined) return Math.min(retryAfterSec * 1000, PEER_429_MAX_DELAY_MS);
+  if (retryAfterSec !== undefined) return Math.min(retryAfterSec * 1000, RETRY_AFTER_MAX_PEER);
   const exp = PEER_429_BASE_DELAY_MS * Math.pow(2, attempt);
   const jitter = Math.floor(Math.random() * PEER_429_BASE_DELAY_MS);
   return Math.min(exp + jitter, PEER_429_MAX_DELAY_MS);

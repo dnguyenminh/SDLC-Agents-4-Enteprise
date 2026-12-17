@@ -153,7 +153,7 @@ async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxToke
  * auto-delegation (0 subagents; the coordinator did the whole review itself).
  * An intentional abort (user cancel / watchdog) still fails open immediately.
  */
-const DECIDER_429_RETRIES = 2;
+const DECIDER_429_RETRIES = 10;
 
 async function askDeciderWithTransientRetry(
   provider: LlmProvider, messages: LlmMessage[], maxTokens: number,

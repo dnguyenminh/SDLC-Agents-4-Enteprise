@@ -44,10 +44,10 @@ describe('SA4E-454 dot 8.7.9 — the decider retries a 429 instead of failing op
     expect(d.roles).toEqual(['sa-agent', 'dev-agent']);
   });
 
-  it('fails open to DIRECT after the retries are exhausted (still 3 calls, never blocks)', async () => {
+  it('fails open to DIRECT after the retries are exhausted (dot 8.7.11: 1 initial + 10 retries)', async () => {
     const chat = vi.fn(async () => { throw new Error('HTTP 429 {"status":429,"title":"Too Many Requests"}'); });
     const d = await runUnderFakeTimers(chat);
-    expect(chat).toHaveBeenCalledTimes(3); // 1 initial + DECIDER_429_RETRIES
+    expect(chat).toHaveBeenCalledTimes(11); // 1 initial + DECIDER_429_RETRIES (aligned with OpenCode)
     expect(d.strategy).toBe('direct');
     expect(d.reason).toBe('fail-open');
   });

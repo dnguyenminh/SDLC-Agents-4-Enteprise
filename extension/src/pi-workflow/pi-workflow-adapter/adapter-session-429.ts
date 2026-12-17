@@ -14,8 +14,13 @@ import { SessionPromptError } from '../session-host/prompt-error.js';
 import { readTurnProviderConfig } from './adapter-session-turn-host.js';
 import type { SessionTurnArgs, SessionTurnCtx, TurnState } from './adapter-session-turn-types.js';
 
-/** Max same-model 429 retries before the fallback chain starts. */
-export const MAX_429_RETRIES = 2;
+/**
+ * Max same-model 429 retries before the fallback chain starts.
+ * SA4E-454 dot 8.7.11: 2 → 10, ALIGNING OpenCode's own model-retry policy
+ * (`packages/core/src/model-retry.ts`: 10 retries, exponential 2s capped
+ * 10s/gap ≈ 84s). The fallback chain still runs after these.
+ */
+export const MAX_429_RETRIES = 10;
 
 /** Is the error a 429 (rate limit) — can be retried with backoff? */
 export function isRateLimitError(errMessage: string): boolean {
@@ -36,8 +41,12 @@ export function parseRetryAfter(errMessage: string): number | undefined {
 /** 429 cooldown state per tab. */
 const rateLimitState = new Map<string, { attempt: number; last429: number }>();
 
-/** The 429 cooldown (SA4E-454 1D-2: raised from 15s to 30s). */
-export const COOLDOWN_429_MS = 30000;
+/**
+ * The 429 cooldown when the server sends no Retry-After.
+ * SA4E-454 dot 8.7.11: 30s → 10s so 10 retries spend ≈ the same ~100s total
+ * OpenCode spends (its gaps cap at 10s); a server Retry-After still wins.
+ */
+export const COOLDOWN_429_MS = 10000;
 
 /** Record one 429 hit; returns the attempt number + the default backoff (ms). */
 export function record429Hit(tabId: string): { attempt: number; delayMs: number } {

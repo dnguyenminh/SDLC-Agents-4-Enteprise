@@ -13,7 +13,7 @@ vi.mock('../dispatch-turn-execute.js', () => ({ runTurnWithWatchdog: vi.fn() }))
 import { runTurnWithWatchdog } from '../dispatch-turn-execute.js';
 import {
   runTurnWith429Retry, peer429DelayMs, parseRetryAfterSec,
-  PEER_429_BASE_DELAY_MS, PEER_429_MAX_DELAY_MS,
+  PEER_429_BASE_DELAY_MS, PEER_429_MAX_DELAY_MS, RETRY_AFTER_MAX_PEER,
 } from '../peer-429-retry.js';
 import type { TurnContext } from '../dispatch-turn-types.js';
 
@@ -33,8 +33,8 @@ describe('peer429DelayMs — Retry-After, exponential backoff + jitter, cap', ()
     expect(peer429DelayMs('rate limited "retry_after": 3', 1)).toBe(3000);
   });
 
-  it('caps a huge Retry-After at the max delay', () => {
-    expect(peer429DelayMs('Retry-After: 99999', 0)).toBe(PEER_429_MAX_DELAY_MS);
+  it('caps a huge Retry-After at the peer bound (dot 8.7.11)', () => {
+    expect(peer429DelayMs('Retry-After: 99999', 0)).toBe(RETRY_AFTER_MAX_PEER);
   });
 
   it('exponential backoff + jitter stays in [base*2^n, base*2^n+base] and is capped', () => {
