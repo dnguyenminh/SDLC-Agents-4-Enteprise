@@ -2631,9 +2631,12 @@ npm run db:uat:backup           # ⇒ backend/backups/sa4e_db_uat_<timestamp>.du
 
 **T+3‑1 — pre-flight (read-only)**: `npm run db:uat:info` ⇒ PG **16.13** · pgvector **0.8.2** · extension `vector` có · target `sa4e_db_uat`.
 
-**T+3‑2 — normalise corpus (idempotent)**: `npm run kb:vector:migrate:plan` ⇒ **ĐỌC report**: `migrated` phải **0** (2.010 đã convert, 581 đã quarantine từ batch 1/3) ⇒ nếu `migrated > 0` ⇒ **DỪNG** (corpus lệch ⇒ điều tra trước).
+**T+3‑2 — normalise corpus (idempotent)**: `npm run kb:vector:migrate:plan` ⇒ **ĐỌC report** — ⛔ **ĐÍNH CHÍNH D40 (2026-12-17)**: gate cũ *"migrated phải = 0"* là **KHÔNG THỂ ĐẠT** ⇒ đo thật trên UAT (`migrate:plan` read-only): `scanned: 2591` · `migrated: 2010` · `skipped: 581` (`hash_backend_signature_not_comparable`) · `mismatch: 0` · `checksumBefore == checksumAfter` · `engine.database = sa4e_db_uat`.
+⇒ **NGỮ NGHĨA THẬT** (`lib/migrate/migrate-plan.mjs:10-21`): reader đọc `knowledge_entries WHERE vector IS NOT NULL` (**2.591** dòng legacy) ⇒ `migrated` = số dòng legacy **CHUYỂN ĐỔI ĐƯỢC** (2.010 — đã convert từ batch 1/3), **KHÔNG** phải "số dòng còn thiếu" ⇒ vì vậy `migrated` **luôn = 2.010** cho tới khi cột legacy `vector` bị drop ⇒ gate cũ sẽ **abort cả chuỗi T+3 vì một tiền đề sai**.
+⇒ **GATE ĐÚNG (D40)**: `scanned == 2591` ∧ `migrated == 2010` ∧ `skipped == 581` ∧ `mismatch == 0` ∧ `checksumBefore == checksumAfter` (PLAN = **zero-write**) ∧ `engine.database == "sa4e_db_uat"` ∧ `engine.target == "uat"`.
+⇒ "không còn gì để migrate" được chứng minh bởi **T+3‑6 (V‑1/V‑2/V‑5)**, **không** phải bởi `migrated` của PLAN.
 
-**T+3‑3 — re-embed 581 (2 chân, CÓ THỨ TỰ — D32/OR‑1…OR‑4)**:
+**T+3‑3 — re-embed 581 (2 chân, CÓ THỨ TỰ — D32/OR‑1…OR‑4) + drain 244 (chân (d), AC‑A.2)**:
 ```
 $env:KB_VECTOR_TARGET_DB='sa4e_db_uat'; $env:KB_VECTOR_ALLOW_WRITE='1'; $env:KB_VECTOR_BACKUP_VERIFIED='1'
 $env:KB_VECTOR_REQUEUE_STALE='1'
@@ -2643,28 +2646,44 @@ npm run kb:vector:migrate:apply          # (a) re-enqueue 581
 #   SELECT count(*) FROM pending_tasks WHERE task_type='VECTOR_EMBEDDING' AND content_hash <> ''  ⇒ PHẢI = 581
 $env:KB_VECTOR_DRAIN_SCOPE='stale'; $env:KB_VECTOR_LIMIT='1000'
 npm run kb:vector:drain:apply            # (c) drain scope=stale, budget 1000
+# (d) drain phần 244 còn lại (AC-A.2) — PHẢI SAU (c):
+Remove-Item Env:KB_VECTOR_DRAIN_SCOPE; $env:KB_VECTOR_LIMIT='1000'
+npm run kb:vector:drain:apply            # (d) drain scope=all (mặc định) ⇒ 244 task cũ
 ```
-⇒ **Gate T+3‑3**: report phải có `scope: "stale"` · `candidates.stale: 581` · `budgetExhausted: false` · `payloadStale: 2` (entries **653486** / **653498** — D30 (c)) · sau đó: `embedding IS NOT NULL` = **2.591** · `distinct model` = **1** · `needs_reindex` = **0** · `content_hash` hash-row = **0**.
+⇒ **Gate T+3‑3(c)** — scope=stale: report phải có `scope: "stale"` · `candidates.stale: 581` · `budgetExhausted: false` · **`payloadStale: 0`** · `staleCeiling: 581` · `limit: 581` ⇒ sau đó: `embedding IS NOT NULL` = **2.591** · `distinct model` = **1** · `needs_reindex` = **0** · `content_hash` hash-row = **0**.
 ⛔ `candidates.stale: 0` ⇒ **NO-OP** (OR‑3) ⇒ dừng, chạy lại chân (a) rồi kiểm tra OR‑2.
+
+⇒ **Gate T+3‑3(d)** — scope=all: report phải có `scope: "all"` · `candidates.all: 244` · `budgetExhausted: false` · **`payloadStale: 2`** (entries **653486** / **653498** — D30 (c)) ⇒ sau đó: `knowledge_vectors` = **2.835** (2.591 + **244** dòng mới — 244/244 entry của task cũ **chưa** có dòng `knowledge_vectors`) · `embedding IS NOT NULL` = **2.835** · `needs_reindex` = **0**.
+
+> ⛔ **ĐÍNH CHÍNH D40 (2026-12-17) — gate cũ bất khả thi**: gate cũ bắt buộc **`payloadStale: 2` ngay trong lần drain `scope=stale`** ⇒ **KHÔNG THỂ ĐẠT**, vì `scopePredicate` (`lib/drain/drain-scope.mjs:99`) lọc `AND t.content_hash <> ''` mà **2 task stale-text đều có `content_hash = ''`** (đo thật: id 1219354/entry 653486, id 1219378/entry 653498) ⇒ chúng **không** thuộc scope `stale` (244 task cũ `content_hash=''` cũng vậy ⇒ `candidates.stale` chỉ gồm 581 task re-enqueue, payload dựng từ **text hiện tại** ⇒ `payloadStale` = **0** theo cấu tử).
+> ⇒ Bằng chứng D30(c)/ST‑5 (`payloadStale = 2`) **chỉ** thu được ở chân **(d)** `scope=all` (244 task cũ, 242/244 payload khớp text hiện tại, **2** khác) ⇒ **tách thành 2 lần drain** để có **cả 2** bằng chứng (581 re-embed **và** 244 AC‑A.2) mà không lẫn tập dân.
+> ⚠️ Vì (d) chạy **trước** T+3‑5 ⇒ corpus đo = **2.835** thật + **12.000** synthetic = **14.835** (D25 cho phép: "nếu drain 244 đã chạy ⇒ expectedTotal 2.835, corpus 14.835") ⇒ dùng **một** vòng REINDEX (T+3‑4) sau khi **cả hai** lần drain ⇒ **không** có 2 vòng REINDEX (giảm bề mặt lock ACCESS EXCLUSIVE theo D9/G‑6).
+> ⚠️ `scope=stale` **chạy lần 2** sau khi `needs_reindex = 0` ⇒ `applyStaleCeiling` (`drain-scope.mjs:139-144`) trả **0** ⇒ `LIMIT 0` ⇒ **no-op im lặng** ⇒ cần đọc `limit`/`staleCeiling` trong report trước khi kết luận "đã xử lý hết".
 
 **T+3‑4 — rebuild ANN graph**: `REINDEX INDEX idx_kv_embedding_hnsw; ANALYZE knowledge_vectors;` (ngoài transaction; **ACCESS EXCLUSIVE lock** ⇒ trên UAT OK, trên **prod** phải trong maintenance window).
 
-**T+3‑5 — đo chính thức**: `npm run kb:vector:benchmark:apply` với `KB_VECTOR_ALLOW_WRITE=1` · `KB_VECTOR_BACKUP_VERIFIED=1` · ⛔ **`KB_VECTOR_BENCH_INTERIM` KHÔNG ĐƯỢC ĐẶT** (artefact provisional **không** ký AC) · corpus = **2.591** thật + **12.000** synthetic (ONNX thật, seed `20261216`) = **14.591** ⇒ artefact phải publish `corpus.seededRows = 12000` + `corpus.cleanedUp`.
+**T+3‑5 — đo chính thức**: `npm run kb:vector:benchmark:apply` với `KB_VECTOR_ALLOW_WRITE=1` · `KB_VECTOR_BACKUP_VERIFIED=1` · ⛔ **`KB_VECTOR_BENCH_INTERIM` KHÔNG ĐƯỢC ĐẶT** (artefact provisional **không** ký AC) · corpus = **2.835** thật (đã qua chân (d)) + **12.000** synthetic (ONNX thật, seed `20261216`) = **14.835** ⇒ artefact phải publish `corpus.seededRows = 12000` + `corpus.cleanedUp`.
+> ⛔ **ĐÍNH CHÍNH D40**: corpus = **14.835** (không phải 14.591) vì chân (d) đã drain 244 ⇒ **phải publish corpus THẬT** (`corpus.seededRows` + tổng searchable đo được) — không được dùng con số 14.591 cứng.
 
-**T+3‑6 — verify (read-only)**: `npm run kb:vector:verify` với `KB_VECTOR_EXPECTED_TOTAL=2591` ⇒ V‑1…V‑11 + **V‑6′** (`r_s`/`r_pop`/`toleranceBand`/`p05`/`p50`/`scores[]`/`criterion`/`driftInvariant:true` + `population{filter,count}` cho **cả 2 vế** = **2.010**).
+**T+3‑6 — verify (read-only)**: `npm run kb:vector:verify` với **`KB_VECTOR_EXPECTED_TOTAL=14835`** ⇒ V‑1…V‑11 + **V‑6′** (`r_s`/`r_pop`/`toleranceBand`/`p05`/`p50`/`scores[]`/`criterion`/`driftInvariant:true` + `population{filter,count}` cho **cả 2 vế** = **2.010**).
+> ⛔ **ĐÍNH CHÍNH D40 (quan trọng)**: `readPopulationCounts` (`lib/verify/verify-population.mjs:15-27`) đếm **TOÀN BỘ** `knowledge_vectors` (**không** lọc nguồn synthetic) ⇒ tại T+3‑6 **seed 12.000 vẫn còn** (D35: phải giữ seed cho EXPLAIN T+3‑7) ⇒ `total_rows` = **2.835 + 12.000 = 14.835** ⇒ gate cũ `KB_VECTOR_EXPECTED_TOTAL=2591` **chắc chắn FAIL V‑1** (`verify-population.mjs:97` so sánh `c.total_rows === expectedTotal`) ⇒ abort T+3 vì một con số sai.
+> ⇒ `KB_VECTOR_EXPECTED_TOTAL` phải = **tổng searchable thật + 12.000** lúc T+3‑6 ⇒ **14.835** (nếu chân (d) **đã** chạy) · **14.591** (nếu chưa) — **đọc từ report T+3‑5**, không hardcode.
+> ⇒ V‑1b (`with_embedding == total_rows − stale`) ⇒ `stale` (needs_reindex=true) phải = **0** ⇒ `embedding IS NOT NULL` = **14.835** ✓. V‑9 (`distinct_models == 1`) ⇒ seed dùng **cùng** model ONNX ✓ (`benchmark-corpus.mjs:67` `assertModelSpace` trước lần ghi đầu). V‑5 (byte-identity) ⇒ drain ghi **cả 2 biểu diễn** từ **cùng** `Float32Array` (`vector-writer.ts:159/:173-181`) ⇒ không phát sinh divergence.
 
 **T+3‑7 — EXPLAIN shape thật (read-only, CẠNH chain)**: EXPLAIN của shape `JOIN knowledge_entries … ORDER BY embedding <=> $q LIMIT 10` ⇒ phải có **`Index Scan using idx_kv_embedding_hnsw`** và **KHÔNG** có `Seq Scan on knowledge_vectors` ⇒ alias `npm run kb:vector:benchmark:explain`.
 
 **T+3‑8/9/10** — query sets + cleanup + verdict: đọc từ artefact T+3‑5.
+**T+3‑9 — cleanup seed-only (đọc `runId` từ artefact T+3‑5 ⇒ `corpus.cleanupSeed`)** ⇒ `DELETE` theo `source = <runId>` ở **cả 2** bảng (`lib/benchmark/benchmark-scan.mjs:123-130`) ⇒ ⛔ **KHÔNG** dùng `kb:vector:rollback:apply` (xoá cả corpus thật) ⇒ sau đó `ANALYZE knowledge_vectors` + `REINDEX INDEX idx_kv_embedding_hnsw` (**không** CONCURRENTLY ⇒ vẫn cần maintenance window ở prod) ⇒ `knowledge_vectors` = **2.835** (chỉ corpus thật).
+**T+3‑10 — verify LẦN 2 (read-only, trạng thái cuối)**: `npm run kb:vector:verify` với **`KB_VECTOR_EXPECTED_TOTAL=2835`** (đã cleanup seed ⇒ chỉ corpus thật) ⇒ đây là **con số khớp prod** khi triển khai (prod: schema + index + số dòng `knowledge_vectors` — theo phương pháp verify prod đã chốt) ⇒ **KHÔNG** ký AC‑A.4/A.5 ở T+3‑6 nếu T+3‑10 chưa xanh.
 
-### 2. Bảng phase (expectedTotal — D25/S‑5, **không hardcode**)
+### 2. Bảng phase (expectedTotal — D25/S‑5 + D40, **không hardcode**)
 
-| Trạng thái | `KB_VECTOR_EXPECTED_TOTAL` | Corpus đo được |
-|---|---|---|
-| Drain **244** (AC‑A.2) **CHƯA** chạy | **2.591** | **14.591** |
-| Drain **244** **ĐÃ** chạy | **2.835** | **14.835** |
+| Trạng thái | Corpus THẬT (searchable) | `KB_VECTOR_EXPECTED_TOTAL` **tại T+3‑6** (seed **còn**) | `KB_VECTOR_EXPECTED_TOTAL` **tại T+3‑10** (sau cleanup) |
+|---|---|---|---|
+| Drain **244** (AC‑A.2) **CHƯA** chạy | **2.591** | **14.591** | **2.591** |
+| Drain **244** **ĐÃ** chạy (chân (d) của T+3‑3) | **2.835** | **14.835** | **2.835** |
 
-⇒ artefact **luôn** publish giá trị **đo được** (`corpus.seededRows` + tổng searchable thật).
+⇒ `readPopulationCounts` đếm **toàn bộ** `knowledge_vectors` (`verify-population.mjs:15-27`) ⇒ **T+3‑6** (seed còn) và **T+3‑10** (đã cleanup) dùng **hai** con số **khác nhau** ⇒ artefact **luôn** publish giá trị **đo được** (`corpus.seededRows` + tổng searchable thật).
 
 ### 3. Ngưỡng T+3‑10 (**ALL** phải thoả)
 
@@ -2675,10 +2694,56 @@ npm run kb:vector:drain:apply            # (c) drain scope=stale, budget 1000
 ### 4. Stop conditions (TDD:2777 — phải dừng, không "làm tiếp cho xong")
 
 pre-flight fail (thiếu `vector` / `extversion` cũ / sai target) · `mismatch > 0` hoặc `skipped` không giải thích được · **V‑2 / V‑5 / V‑6′ fail** · migration > 10 phút · `pg_try_advisory_lock` false · re-embed abort (F‑2…F‑4) hoặc còn `needs_reindex > 0` · benchmark G‑1…G‑3 fail · **QA chưa ký** (bước 9) trước mọi bước prod · `KB_VECTOR_BENCH_STALE_CORPUS` ⇒ **KHÔNG** workaround bằng `KB_VECTOR_BENCH_INTERIM` · `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` ⇒ 468 slice C chưa land · `scope ≠ "stale"` · `budgetExhausted: true` · `KB_VECTOR_DRAIN_SCOPE_INVALID`/`_BUDGET_INVALID` (zero-write) · population count của V‑6′ ≠ V‑10 ⇒ **V‑6′ chưa được đo** ⇒ abort (đừng ký AC‑A.4/A.5).
+> **D40 — thêm 4 stop condition** (từ số đo thật 2026-12-17): ⓵ `scope=stale` mà `payloadStale ≠ 0` ⇒ **DỪNG** (theo lý thuyết `scope=stale` chỉ gặp task re-enqueue có payload = text hiện tại ⇒ `payloadStale` phải = **0**; ≠ 0 ⇒ tập dân sai ⇒ điều tra trước khi đo) · ⓶ `scope=stale` mà `limit` hoặc `staleCeiling` = **0** ⇒ **NO-OP** (BU‑1 ceiling = 0 khi `needs_reindex = 0`) ⇒ **KHÔNG** được coi là "đã xử lý hết" · ⓷ V‑1 `total_rows ≠ KB_VECTOR_EXPECTED_TOTAL` ⇒ **DỪNG** (đặc biệt tại T+3‑6: seed **còn** ⇒ phải là **14.835**, tại T+3‑10: đã cleanup ⇒ **2.835**) · ⓸ `migrate:plan` mà `migrated ≠ 2010` hoặc `skipped ≠ 581` hoặc `mismatch ≠ 0` ⇒ **DỪNG** (corpus lệch ⇒ điều tra trước).
 
 ### 5. ⛔ Ranh giới SM (SM **không** tự implement)
 
 SM **chạy** các lệnh trên + **đọc artefact** + **quyết định** dừng/đi tiếp; SM **không** viết code, **không** viết TDD, **không** tự ký AC ⇒ **QA ký AC‑A.4/A.5** (độc lập, theo gate D20) trước khi lên prod.
+
+---
+
+## 2026-12-17 16:20 — 🔴 **D40**: SM chạy **PLAN thật trên UAT** ⇒ phát hiện **3 GATE trong RUNBOOK T+3 KHÔNG THỂ ĐẠT** (đã sửa tại chỗ) · ✅ **TA review 467 batch 4 — VÒNG A1 (A1+A2)** = **A1 PASS · A2 PASS · 0 BLOCKER · 0 MAJOR · 4 MINOR** (KB `659258`/`659259`) + SM verify từng finding bằng `file:line` thật
+
+### 1. 🔴 **D40** — 3 gate bất khả thi (đo thật, không suy đoán)
+
+**Cách đo**: `KB_VECTOR_EVIDENCE_DIR=<temp>` ⇒ `npm run kb:vector:migrate:plan` + `npm run kb:vector:drain:plan` (`KB_VECTOR_DRAIN_SCOPE=stale`) trên UAT ⇒ **zero-write** (`checksumBefore == checksumAfter`, `budgetExhausted=false`, `claimed=0`) + artefact nằm ở **temp** ⇒ `git status --short -- documents/SA4E-467/evidence` = **RỖNG** ⇒ **cây repo không bị bẩn** (shared tree, nhiều session). Script đo: `C:\Users\ASUS\AppData\Local\Temp\opencode\sm-t3-gate-semantics.mjs` ⇒ transcript `t3-gate-semantics-uat-2026-12-17.txt`.
+
+| # | Gate cũ | Đo thật | Kết luận |
+|---|---|---|---|
+| **1** | T+3‑2: `migrate:plan` ⇒ **`migrated` phải = 0** | `scanned: 2591` · **`migrated: 2010`** · `skipped: 581` (`hash_backend_signature_not_comparable`) · `mismatch: 0` · `checksumBefore == checksumAfter` · `engine.database = sa4e_db_uat` | ⛔ **BẤT KHẢ THI** — `readLegacyRows` (`lib/migrate/migrate-plan.mjs:10-21`) đọc `knowledge_entries WHERE vector IS NOT NULL` ⇒ `migrated` = số dòng legacy **CHUYỂN ĐỔI ĐƯỢC** (2.010), **không** phải "số dòng còn thiếu" ⇒ **luôn = 2.010** ⇒ gate cũ abort cả chuỗi T+3 vì tiền đề sai ⇒ **đã sửa**: gate mới = `scanned 2591 ∧ migrated 2010 ∧ skipped 581 ∧ mismatch 0 ∧ checksum bằng ∧ target uat`; "không còn gì để migrate" do **T+3‑6 (V‑1/V‑2/V‑5)** chứng minh |
+| **2** | T+3‑3: drain `scope=stale` ⇒ **`payloadStale: 2`** (entries 653486/653498) | 2 task stale-text (id **1219354**/entry 653486, id **1219378**/entry 653498) đều **`content_hash = ''`**; `scopePredicate` (`lib/drain/drain-scope.mjs:99`) lọc `AND t.content_hash <> ''` ⇒ **loại**; 244 task cũ cũng `content_hash=''` ⇒ `candidates.stale` chỉ gồm 581 task re-enqueue (payload dựng từ **text hiện tại**) ⇒ `payloadStale` phải = **0** | ⛔ **BẤT KHẢ THI** ⇒ **đã tách thành 2 lần drain**: **(c)** `scope=stale` ⇒ 581 (`payloadStale=0`, `staleCeiling=581`, `limit=581`) rồi **(d)** `scope=all` ⇒ 244 (`payloadStale=2` ⇒ bằng chứng D30(c)/ST‑5) ⇒ **một** vòng REINDEX sau cả hai |
+| **3** | T+3‑6: `kb:vector:verify` ⇒ **`KB_VECTOR_EXPECTED_TOTAL=2591`** | `readPopulationCounts` (`lib/verify/verify-population.mjs:15-27`) đếm **TOÀN BỘ** `knowledge_vectors` (**không** lọc synthetic) ⇒ tại T+3‑6 **seed 12.000 vẫn còn** (D35: phải giữ seed cho EXPLAIN T+3‑7) ⇒ `total_rows` = **2.835 + 12.000 = 14.835** ⇒ V‑1 (`verify-population.mjs:97` so `c.total_rows === expectedTotal`) **chắc chắn FAIL** | ⛔ **BẤT KHẢ THI** ⇒ **đã sửa**: T+3‑6 dùng **14.835** (đọc từ report T+3‑5, không hardcode) + **thêm T+3‑10** verify lần 2 (sau cleanup seed) với **2.835** ⇒ 2 con số, 2 thời điểm |
+
+**3 kiểm tra phụ đã làm trong lúc đo (đều XANH)**:
+- **V‑5 an toàn sau drain**: `persistLiveEmbedding` ghi **cả 2 biểu diễn** từ **cùng** `Float32Array` (`vector-writer.ts:159` `buf` + `:173-181` cột `vector` **và** `embedding`) ⇒ re-embed 581 / drain 244 **không** tạo divergence bytea↔pgvector ⇒ V‑5 vẫn `maxDiff 0`.
+- **`budgetExhausted`**: `drain-vectors.mjs:178` ⇒ `left.length > 0` ⇒ khi budget = candidates (581 = 581) ⇒ `left = 0` ⇒ **`false`** ✔ khớp gate.
+- **`KB_VECTOR_LIMIT` dùng CHUNG** migrate/drain (D35) ⇒ trong (a) **KHÔNG** đặt (migrate default **0** = toàn bộ) ⇒ đặt **sau** cho (c)/(d) (`1000`).
+- **BU‑1 ceiling**: `applyStaleCeiling` (`drain-scope.mjs:139-144`) = `min(limit, needs_reindex đo lúc đầu)` ⇒ lúc (c): `needs_reindex = 581` ⇒ trần = 581 ⇒ **đủ** 581 (đo: 581 dòng `needs_reindex`, **0** task `VECTOR_EMBEDDING` sống ⇒ `requeueStale` tạo đúng 581 task) ⇒ **không** chặn nhầm (D24 đã được xử lý).
+
+### 2. ✅ **TA review 467 batch 4 — VÒNG A1 (A1 + A2)** — SM verify từng finding bằng **đọc code thật**
+
+TA (session `ses_d7d1121e7ffenybDF39ncjVK2L`) ⇒ **A1 PASS** (A4/D31/RA‑1…RA‑5) · **A2 PASS** (A2/D30(c)/ST‑1…ST‑7) · **0 BLOCKER · 0 MAJOR · 4 MINOR** ⇒ KB `659258` (A1) / `659259` (A2). ⛔ TA **không** sửa file nào (SM đo: `git status --short -- documents/SA4E-467 documents/SA4E-468 documents/KB-RAG-PIPELINE backend/scripts/kb-vector-store backend/src/modules/memory/vector` = **RỖNG**; 2 dòng "biến mất" là do actor khác commit `6c8a98e4`).
+
+| Finding | Mức | **SM verify `file:line`** | Kết luận SM | Xử lý |
+|---|---|---|---|---|
+| **F‑1** | MINOR | `provenance.ts:62` `` `${summary ?? ''} ${content ?? ''}`.slice(0, EMBEDDING_TEXT_LIMIT) `` (JS đếm **UTF‑16 code unit**) vs `migrate-apply.mjs:150` `left(...)` (PG đếm **code point**) ⇒ lệch **duy nhất** với ký tự ngoài BMP (emoji) gần offset 4000 | ✅ **THẬT** nhưng **latent**: đo thật **0/2.591** mismatch (D31) ⇒ **không** materialized; RA‑2 *mandate* dạng SQL ⇒ **KHÔNG** hack code 467 | **TA Note** ⇒ SA ghi vào TDD (parity chỉ đúng với BMP) — **không** mở vòng review mới |
+| **F‑2** | MINOR | `drain-lifecycle.mjs:98-99` ⇒ `provenanceSource: stale ? 'onnx_reembed' : 'live_onnx'` + `provenanceConfidence: stale ? 'verified_recompute' : 'measured'`; ST‑3(b) (TDD:2556) nói `live_onnx`+`measured` phải **truthful** | ✅ **THẬT ở mức văn bản**: case *quarantine* dùng nhãn **re-embed** — nhưng 2 nhãn **đã có sẵn** trong taxonomy (`models.ts:18/:23`, `vector-writer.ts:53-56`) ⇒ **không** phải "new label" ⇒ **không** vi phạm ST‑4; RA‑4 vẫn đúng (`vector-writer.ts:119` băm đúng text đã embed) | **TA Note** ⇒ SA sửa **văn bản** TDD §11.5.1a (không sửa code) |
+| **F‑3** | MINOR | `dead-letter.ts:47` ⇒ rule `invalid_json` test `e.startsWith('invalid_json')`; `drain-lifecycle.mjs:106-108` ⇒ `const raw = err instanceof Error ? err.message : String(err)` ⇒ message thô của `JSON.parse` ("Unexpected token …") **không** có prefix ⇒ rule **không match** ⇒ `decideDeadLetter` ⇒ class **`unknown`** ⇒ `ACTIONS.unknown = retry_with_backoff` (`dead-letter.ts:76`) ⇒ task **FAILED** + `retry_count+1`, **KHÔNG** dead-letter ⇒ lệch ST‑4 (taxonomy của 468) | ✅ **THẬT** ⇒ ST‑5 vẫn thoả (task kết thúc, không kẹt PROCESSING) nhưng **phân loại sai** ⇒ fix **1 dòng** phía **467** (`'invalid_json: ' + msg`) — **KHÔNG** đụng file 468 (H‑3) | ⇒ **DEV 467 batch 5** (queue) |
+| **F‑4** | MINOR | `drain-report.mjs:66-81` `predictPayloadStale` chỉ đếm `guard.stale`; `catch { continue }` (`:72-74`) ⇒ candidate JSON lỗi bị **bỏ qua im lặng**; report PLAN phát `deadLettered: 0` + `errors: []` (skeleton `:39/:44`) ⇒ **không** thấy số task sẽ chết trước APPLY | ✅ **THẬT** (quan sátability, **không** chặn AC) ⇒ fix: thêm counter `deadLetterPredicted` + `deadLetterPredictedRows[]` (**không** dùng chung `deadLettered`) | ⇒ **DEV 467 batch 5** (queue) |
+
+⇒ **A1 + A2 không có điều kiện đóng bắt buộc** ⇒ không có lý do chặn vòng A2 (đã dispatch: A3 scope/BU‑1/D24 + A4 V‑6′) rồi vòng B.
+
+### 3. 📋 **Queue** — DEV 467 **batch 5** (2 fix nhỏ, 2 file của 467)
+
+`drain-lifecycle.mjs` (prefix `invalid_json:`) + `drain-report.mjs` (`deadLetterPredicted`) + unit test tương ứng ⇒ **dispatch khi có slot** (hiện 2/2: TA vòng A2 + DEV 468 R7.3). **KHÔNG** đụng `dead-letter.ts` (H‑3) · **KHÔNG** đụng `vector/**` của 467 batch 4 · **KHÔNG** đụng `package.json` · **KHÔNG** bump version.
+
+### 4. Bài học
+
+90. **Gate phải được ĐO trước khi viết** — 3/3 gate của RUNBOOK T+3 được viết từ **suy đoán** về ngữ nghĩa code ⇒ **1 lần PLAN** (1,3 s, read-only) lộ ra 3 gate **bất khả thi** ⇒ nếu không đo, T+3 sẽ abort giữa chừng ở 3 chỗ khác nhau và mỗi lần abort đều tốn 1 vòng điều tra.
+91. **Đo cả "hành vi dự kiến" lẫn "hành vi đã ghi"** — PLAN của drain báo `limit=581` **khi chưa có 581 task stale** (trần BU‑1 theo `needs_reindex`) ⇒ phải hiểu **trần** trước khi tin báo cáo ⇒ `limit` trong report **không** phải "số task sẽ xử lý".
+92. **Tập dân của một predicate là HỢP ĐỒNG** — `scope=stale` ⇒ `content_hash <> ''` ⇒ 2 task stale-text (`content_hash=''`) **không thuộc** tập dân ⇒ bằng chứng `payloadStale=2` **bắt buộc** thu ở scope khác ⇒ mỗi gate phải ghi rõ **tập dân + predicate** (không chỉ con số kỳ vọng).
+93. **Số đo của "cổng đếm" quyết định giá trị expected** — `readPopulationCounts` đếm **toàn bộ** bảng ⇒ `expectedTotal` phải **gồm seed** ⇒ T+3‑6 = **14.835** còn T+3‑10 = **2.835** ⇒ **1** tham số, **2** thời điểm, **2** giá trị.
+94. **Giữ cây repo sạch khi chạy PLAN trong shared tree** — `KB_VECTOR_EVIDENCE_DIR` trỏ artefact ra **temp** ⇒ `git status` **RỖNG** ⇒ không lẫn artefact của SM vào diff của agent khác (và không đụng phạm vi file của người khác).
 
 ---
 
