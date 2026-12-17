@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot852_done_recovery_unblocked_nhanhAB_chay_that_severity_bold_heading_family_verifier_negation_window_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T13:00:00.000Z",
+  "currentPhase": "dot86_done_compaction_aware_breaker_static_files_ceiling_parallel_gate_dedup_batch_scope_lock_worker_model_label_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-17T15:30:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,21 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot86_harness_hardening": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.5.2)",
+      "scope": "5 fix tu live dogfood 15eb370a (qwen-text 32K) — commit 6364de6d (25 file)",
+      "fixes": [
+        "P0 Compaction-aware Circuit Breaker: compaction_end mo NEW context epoch (liveContextTokens = estimatedTokensAfter, reset read counters, markCompactedReads moi ledger file-read earn 1 recovery read); consumeEvictedRead TRUOC moi bo dem; compactAndResume cung mo epoch — replay 01a280f4 = 0 trip, cung 1 epoch van trip",
+        "P0 proportionalStaticFilesBudget(usable, base, schema) = floor(usable*0.42) - base - schema: static-files-ceiling tran AGENTS.md (security lines truoc) + skeleton (du < 1200 thi bo) cho non-worker nCtx>16K — 32K 16.5K -> ~11.4K; proportionalCompactionSettings tru static (keepRecent 32K 4.221 -> 2.496); maxOutputTokens [800, 3.5K] theo dynamic; gate do static that vao holder lazy; <=16K + worker byte-exact (identity passthrough)",
+        "P0 Parallel gate-block dedup: assistantTurnSeq + lastPolicyFailTurnByTool — nhieu parallel denial CUNG 1 assistant turn chi +1 fail; retry khac turn van tinh (trip dung turn 3); isDeniedToolResult (sandbox world-denial) KHONG phải policy — S4 contract giu nguyen; message gate moi huong dan worker_findings_recall",
+        "P1 scope-batch-guard.ts: batch #files= lock — chi batch files + test-sibling + 2 dependency distinct; file thu 3 BLOCKED BATCH_SCOPE_LIMIT; non-batch/coordinator no-op",
+        "P2 Worker model label: host gui model that trong chat:createTab (resolver getLlmModelConfig); webview fallback parent -> S.currentModel; #model-btn hien dung tab.model"
+      ],
+      "tests": "moi 19 PASS (dot86-compaction-breaker 4 + dot86-coordinator-gate-budget 10 + dot86-batch-scope-ux 5 jsdom); regression peer 730, session-host 311 (+4 flake solo PASS), pi-agent+chat-panel 950, S4 sandbox contract nguyen van",
+      "verification": "tsc 0 · size-scan 0/24 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 880 file 6688 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 BD0C1C18C334C2A5F2A3140F03CE9BBAC94B0881F4770183D62B7F24B906D4E3, bundle D3C8F08A9E24DC1717570CD3D7BE2DBC14B80EBBF229BC2BFE8C60652DA1C24B repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG dung file dong bang; KHONG noi long SA4E-450; khong hardcode ten model/moc 16K-32K"
     },
     "dot852_audit_fixes": {
       "status": "done",
