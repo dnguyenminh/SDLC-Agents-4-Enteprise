@@ -710,6 +710,21 @@ body {
   border-radius: 50%;
   background: var(--vscode-focusBorder, #6366f1);
 }
+/* SA4E-454 dot 8.7.8: inline Cancel button on a RUNNING subagent item —
+   sits at the right edge of the name row; hover turns it red (destructive). */
+.subagent-item .subagent-cancel {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--vscode-descriptionForeground);
+}
+.subagent-item .subagent-cancel:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+  color: var(--vscode-errorForeground);
+}
 .subagent-item.coordinator { border-left-color: var(--vscode-charts-yellow); padding-left: 8px; }
 .subagent-collapsed-badge {
   font-size: 10px;

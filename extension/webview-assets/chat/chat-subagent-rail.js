@@ -127,6 +127,22 @@
       un.className = "subagent-unread";
       el.appendChild(un);
     }
+    // SA4E-454 dot 8.7.8: a RUNNING subagent gets an inline Cancel button —
+    // the toolbar Stop only cancels the ACTIVE tab, so a worker running in
+    // another tab was not cancellable at all. A nested <button> is invalid
+    // inside this <button> item, hence a span; the click must not switch tabs.
+    if (statusOf(tab) === "running") {
+      var stop = document.createElement("span");
+      stop.className = "subagent-cancel";
+      stop.setAttribute("role", "button");
+      stop.title = "Cancel this subagent";
+      stop.textContent = "⏹";
+      stop.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (S.vscode) S.vscode.postMessage({ type: "chat:cancelStream", tabId: tab.id });
+      });
+      name.appendChild(stop);
+    }
     el.title = itemName(tab) + (scope ? " · " + scope : "") +
       (tab.runTimestamp ? " · " + (S.fmtRunTime ? S.fmtRunTime(tab.runTimestamp) : "") : "");
     el.addEventListener("click", function () { S.switchToTab(tab.id); });
@@ -319,6 +335,15 @@
       }
     } else if (un) {
       un.remove();
+    }
+    // SA4E-454 dot 8.7.8: keep the inline Cancel button in sync with the
+    // status — it appears when the subagent starts RUNNING, disappears when
+    // the subagent settles (done/failed/cancelled).
+    var stop = el.querySelector(".subagent-cancel");
+    if (statusOf(tab) === "running") {
+      if (!stop) { S.renderSubagentRail(); return; }
+    } else if (stop) {
+      stop.remove();
     }
     var title = rail.querySelector(".subagent-rail-title");
     if (title) {

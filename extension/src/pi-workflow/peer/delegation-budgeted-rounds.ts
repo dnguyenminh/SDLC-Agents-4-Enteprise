@@ -11,11 +11,27 @@ import { singleFileScopePath } from './delegation-scope-single-file.js';
 import { getAgentRuns } from './agent-runs.js';
 import { budgetExpired, budgetGapRound, runOneRound, quoteMatchedScopes } from './delegation-blocking.js';
 import { nextRoundSpecs } from './delegation-round-policy.js';
+import { is429Text } from './spawn-concurrency.js';
+import { sleep } from '../../pi-agent/context-retrieval/search-provider.js';
 import type { DelegateContext } from './delegation-context.js';
 import type { DelegationRound } from './delegation-rounds.js';
 import type { WorkerSpec } from './delegation-types.js';
 
 const MAX_DELEGATION_ROUNDS = 10;
+/**
+ * SA4E-454 dot 8.7.8 — the wait between rounds when a worker died with a
+ * provider 429. Recreating IMMEDIATELY re-collided with the same rate-limit
+ * window (live session `01a2843d`: every recreate died with 429 too), so the
+ * coordinator waits it out before re-spawning the dead scopes. With dot
+ * 8.7.7 the worker itself already absorbs transient 429s, so only a REAL
+ * rate-limit storm reaches this branch.
+ */
+export const RECREATE_RATE_LIMIT_DELAY_MS = 30_000;
+
+/** True when any result of the round died with a provider rate limit (429). */
+export function roundHadRateLimitDeath(round: DelegationRound): boolean {
+  return round.results.some((res) => Boolean(res.error) && is429Text(res.error ?? ''));
+}
 
 /**
  * Pre-compute realFilesInScope map for scope exhaustion detection.
@@ -93,6 +109,15 @@ export async function runBudgetedRounds(
     rounds.push(...result.rounds);
     current = result.current;
     if (result.stopped) break;
+    // SA4E-454 dot 8.7.8 — coordinator RE-ACTIVATES the 429-dead subagent
+    // tabs, but only AFTER the rate-limit window resets: an immediate
+    // recreate re-collided with the same window and died again (the death
+    // budget then abandoned the scope as a GAP).
+    if (current.length > 0 && result.rounds.some(roundHadRateLimitDeath)) {
+      const secs = Math.round(RECREATE_RATE_LIMIT_DELAY_MS / 1000);
+      onProgress?.(`⏳ Rate limit (429) — chờ ${secs}s cho cửa sổ rate-limit reset trước khi spawn lại worker…`);
+      await sleep(RECREATE_RATE_LIMIT_DELAY_MS);
+    }
   }
   return rounds;
 }
