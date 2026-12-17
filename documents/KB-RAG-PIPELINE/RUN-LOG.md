@@ -2561,15 +2561,43 @@ Vì `capture-real-shape.mjs:52-54` đếm `searchable` trong `knowledge_vectors`
 2. ✅ **KHÔNG chặn AC của 467/468**: **không có rule nào trong `.opencode/rules` bắt buộc DOCX** — `grep "DOCX|docx"` toàn `.opencode/rules` = **1 hit duy nhất** ở `tool-usage-dynamic.md:193` và đó là **ví dụ trong bảng**, không phải ràng buộc ⇒ `.md` là source of truth; repo có precedent (30+ file `.docx` ở SA4E-84/82/77/121/193/…) nhưng đó là **convention**, không phải gate.
 3. ⏸️ Phương án **(b)** là **config-only nhưng ghi DB prod** ⇒ SM **không tự ghi** ⇒ đưa ra **câu hỏi user**; nếu duyệt ⇒ giao **DEV/DevOps** ở **ticket riêng** (ngoài 467/468), kèm backup trước.
 
-### 5. 🔒 Backup UAT tươi (tiền đề cho T+3)
+### 5. 🔒 Backup UAT tươi (tiền đề cho T+3) — **ĐÃ XONG + ĐÃ VERIFY**
 
-`npm run db:uat:backup` đang chạy nền (chạy trước **mọi** thao tác ghi theo guardrail D9/G‑6) ⇒ khi xong: kiểm `size > 0` + `pg_restore --list` có TOC ⇒ mới được đặt `KB_VECTOR_BACKUP_VERIFIED=1`.
+`npm run db:uat:backup` ⇒ **OK**: archive `backend/backups/sa4e_db_uat_2026-12-17-14-57-27.dump` · **3.317.100.204 byte** · `pg_restore --list` **679 TOC entries** ⇒ backup **đã verify** ⇒ chỉ khi đó mới được đặt `KB_VECTOR_BACKUP_VERIFIED=1` cho các bước ghi của T+3 (re-enqueue 581 · drain 244 · benchmark seed 12.000).
+Header lệnh: `argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=` ⇒ chạy ở **mode dump mặc định** ⇒ **không** `down`, **không** `apply`, **không** chạm prod, **không** `-v`/prune/`docker rm`. `git status --short -- backend/backups` ⇒ **RỖNG** ⇒ file `.dump` **không** làm nhiễu repo. Prod **vẫn zero-write** (schema legacy 17 cột / 6 cột, không HNSW, không cột `embedding`) — xác nhận lần 5.
 
 ### 6. Bài học
 
 82. **Khoảng trống tool có 4 tầng: catalog → child server → row cấu hình → allowlist code** — kết luận "không có tool" chỉ sau `find_tools` là **kết luận thiếu**; SM phải đi tiếp `orchestration_status` → đọc **row cấu hình thật** trong DB → đọc **allowlist trong code** ⇒ mới tìm ra root cause là **1 chuỗi `command`** trong bảng config.
 83. **"Không có quy tắc bắt buộc" phải chứng minh bằng grep, không bằng trí nhớ** — grep `DOCX|docx` trong `.opencode/rules` ⇒ 1 hit (ví dụ) ⇒ kết luận "không chặn AC" có căn cứ, không phải suy đoán.
 84. **Agent chết vì lỗi upstream ≠ 429** ⇒ bản đồ vẫn phải đo (`git status` + staged) để biết đã làm gì; ở đây = **0** ⇒ redispatch cùng session với charter nén.
+
+---
+
+## 2026-12-17 15:10 — 🚨 **INCIDENT #5 (429) lần 6**: TA review vòng cuối chết 429 **lần 2** (0 đổi) ⇒ 📐 **D37: CHIA vòng review cuối thành 2 vòng nhỏ** (vẫn **một** review logic) + ✅ R7.2 **đã qua được rào 429**
+
+### 1. Đo sau 429 (lần 2 của TA)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git status --short -- documents/SA4E-467 documents/SA4E-468 documents/KB-RAG-PIPELINE` | **RỖNG** ⇒ TA **không** sửa file nào (đúng vai trò read-only) |
+| `git diff --cached` | **RỖNG** |
+| `git status --short -- backend/src/database/dialect ...` | **`M backend/src/database/dialect/DialectHelper.ts`** + **`?? backend/src/database/dialect/__tests__/`** ⇒ **R7.2 ĐÃ ghi code + tạo test folder** ⇒ lần retry này **đã qua được rào 429** |
+
+⇒ quota **đang hồi** ⇒ ưu tiên dùng ngay cho **đường chính** (TA) thay vì R7.2.
+
+### 2. 📐 D37 — SM chia **vòng review cuối** của 467 thành **2 vòng**
+
+**Lý do (đo được, không phải suy đoán):** provider trả **429 liên tục** (TA chết 2 lần, R7.2 chết 3 lần) ⇒ một review round quá lớn (8 nhóm + 6 điểm lệch spec) là **mục tiêu rủi ro cao nhất** ⇒ chia theo **rủi ro quyết định**:
+- **VÒNG A** (đã dispatch, session `ses_d7d1121e7ffenybDF39ncjVK2L`): **4 nhóm hành vi quyết định** — **A1** A4/D31 (recipe A **by construction**) · **A2** A2/ST‑5 (stale-text + mọi lối ra ở trạng thái cuối) · **A3** A1/V2‑1 (scope/budget/backoff + **nguy cơ trần BU‑1 chặn nhầm 581 lần re-embed**) · **A4** B/V‑6′ (4 ngưỡng + `populationsMatch` + **PERCENTILE.INC** + mẫu rỗng ⇒ `passed:null`).
+- **VÒNG B** (sau): **4 nhóm còn lại** — M1 (whitelist ANN) · M2 (reader V‑7 strict) · M5/M10 (guard mọi write path) · M3/M4/M6 + evidence + **phán đoán 6 điểm lệch spec** ⇒ **VERDICT CUỐI**.
+
+⛔ **Vòng A KHÔNG đưa verdict cuối** (chỉ findings + số BLOCKER/MAJOR tạm thời) ⇒ **không** có 2 vòng review độc lập, **không** mở thêm vòng review nào ⇒ giữ nguyên tinh thần *"TA review 467 = vòng review cuối"*.
+
+### 3. Bài học
+
+85. **Chia round theo *rủi ro quyết định*, không theo *số nhóm kiểm*** — khi provider không ổn định, một round lớn là "all-or-nothing"; chia theo **4 nhóm hành vi quyết định** trước (quyết định có ký AC hay không) ⇒ mất round thì vẫn giữ được phần giá trị nhất.
+86. **Đo trạng thái agent khác trước khi quyết định retry** — thấy R7.2 đã ghi code ⇒ quota đang hồi ⇒ ưu tiên slot cho đường chính (TA) thay vì giữ slot cho việc phụ.
 
 ---
 
