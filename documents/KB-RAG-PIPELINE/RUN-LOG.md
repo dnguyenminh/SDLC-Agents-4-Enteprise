@@ -2395,3 +2395,84 @@ Phân định 4 file fail mà agent 468 báo (SM tự kiểm tra):
 ### 3. Bài học
 
 75. **Khi agent chết 429 lần thứ N, bản đồ phải phân biệt "còn viết" với "còn làm thủ tục"** — SA v1.3 đã **viết xong nội dung** (+222 dòng, 9/9 yêu cầu có bằng chứng `file:line`) ⇒ phần còn lại chỉ là **commit + KB** ⇒ lượt dispatch kế tiếp phải **rút gọn** xuống đúng 3 việc thủ tục + bằng chứng grep, thay vì gửi lại toàn bộ yêu cầu (điều mà lượt trước đã làm và vẫn dẫn tới một vòng 429 nữa).
+
+---
+
+## 2026-12-17 13:05 — 📋 **RUNBOOK T+3** (chuẩn bị read-only, đọc từ TDD v3.2 §12.5 + `cli-contract.ts`) ⇒ lệnh **chính xác** để chạy ngay khi DEV 467 batch 4 xong
+
+> Nguồn: `documents/SA4E-467/TDD.md:2740-2761` (bảng T+3‑1…T+3‑10) · `:2777` (stop conditions) · `:2813-2814` (OR‑3/OR‑4) · `backend/src/modules/memory/vector/cli-contract.ts:19-22/:103/:118-141/:153-157` (hợp đồng guard) · `backend/scripts/kb-vector-store/lib/kb-vector-db.mjs:59-83` (resolveConnection) · `backend/package.json:46-60` (alias) + `:30-42` (`db:*`).
+
+### 0. Hợp đồng guard (đọc từ `cli-contract.ts` — KHÔNG đoán)
+
+| Cổng | Biến | Giá trị T+3 trên UAT |
+|---|---|---|
+| K1 — alias | `npm run <alias>` (alias mang `--apply` / `--dry-run`) | dùng **đúng alias**, **KHÔNG** `npm run x -- --flag` (bug npm ≥ 11.12.0) |
+| K2 — env | `KB_VECTOR_MODE` | **KHÔNG đặt** (alias đã mang mode; đặt thêm ⇒ dễ đụng mode-conflict) |
+| K3 — flag CLI | `--apply` / `--dry-run` | **KHÔNG** truyền thủ công |
+| Target | `KB_VECTOR_TARGET_DB` | `sa4e_db_uat` (mặc định cũng là UAT — nhưng **đặt tường minh**) |
+| Ghi | `KB_VECTOR_ALLOW_WRITE` | `1` (chỉ ở các bước ghi) |
+| Backup | `KB_VECTOR_BACKUP_VERIFIED` | `1` (chỉ sau khi backup **đã verify**) |
+| Prod | `KB_VECTOR_ALLOW_PROD` | **KHÔNG đặt** ⇒ prod bị chặn kể cả khi target bị đổi |
+| Target DB | `connect()` đọc lại `current_database()` | guard **không** tin tên ⇒ đối chiếu bằng `db:uat:info` |
+
+> `resolveConnection` (`kb-vector-db.mjs:59-83`): `DATABASE_URL` → `PG*` → `backend/.code-intel/database.json` (khoá/host/user đúng; **tên DB** lấy từ `KB_VECTOR_TARGET_DB`) ⇒ **không** hardcode host/port/password.
+
+### 1. Chuỗi lệnh (thứ tự là **tiên điền cứng**, D32)
+
+**T+3‑0 (SM, bắt buộc trước mọi bước ghi)** — backup UAT tươi + verify:
+```
+cd backend
+npm run db:uat:backup           # ⇒ backend/backups/sa4e_db_uat_<timestamp>.dump
+# VERIFY: kích thước > 0 + pg_restore --list có TOC ⇒ đặt KB_VECTOR_BACKUP_VERIFIED=1
+```
+
+**T+3‑1 — pre-flight (read-only)**: `npm run db:uat:info` ⇒ PG **16.13** · pgvector **0.8.2** · extension `vector` có · target `sa4e_db_uat`.
+
+**T+3‑2 — normalise corpus (idempotent)**: `npm run kb:vector:migrate:plan` ⇒ **ĐỌC report**: `migrated` phải **0** (2.010 đã convert, 581 đã quarantine từ batch 1/3) ⇒ nếu `migrated > 0` ⇒ **DỪNG** (corpus lệch ⇒ điều tra trước).
+
+**T+3‑3 — re-embed 581 (2 chân, CÓ THỨ TỰ — D32/OR‑1…OR‑4)**:
+```
+$env:KB_VECTOR_TARGET_DB='sa4e_db_uat'; $env:KB_VECTOR_ALLOW_WRITE='1'; $env:KB_VECTOR_BACKUP_VERIFIED='1'
+$env:KB_VECTOR_REQUEUE_STALE='1'
+npm run kb:vector:migrate:apply          # (a) re-enqueue 581
+# ⚠️ KHÔNG đặt KB_VECTOR_MARK_STALE (mutually exclusive với REQUEUE_STALE — cli-contract.ts:153-157)
+# (b) ĐỌC-ONLY precondition (OR-2/FV-15):
+#   SELECT count(*) FROM pending_tasks WHERE task_type='VECTOR_EMBEDDING' AND content_hash <> ''  ⇒ PHẢI = 581
+$env:KB_VECTOR_DRAIN_SCOPE='stale'; $env:KB_VECTOR_LIMIT='1000'
+npm run kb:vector:drain:apply            # (c) drain scope=stale, budget 1000
+```
+⇒ **Gate T+3‑3**: report phải có `scope: "stale"` · `candidates.stale: 581` · `budgetExhausted: false` · `payloadStale: 2` (entries **653486** / **653498** — D30 (c)) · sau đó: `embedding IS NOT NULL` = **2.591** · `distinct model` = **1** · `needs_reindex` = **0** · `content_hash` hash-row = **0**.
+⛔ `candidates.stale: 0` ⇒ **NO-OP** (OR‑3) ⇒ dừng, chạy lại chân (a) rồi kiểm tra OR‑2.
+
+**T+3‑4 — rebuild ANN graph**: `REINDEX INDEX idx_kv_embedding_hnsw; ANALYZE knowledge_vectors;` (ngoài transaction; **ACCESS EXCLUSIVE lock** ⇒ trên UAT OK, trên **prod** phải trong maintenance window).
+
+**T+3‑5 — đo chính thức**: `npm run kb:vector:benchmark:apply` với `KB_VECTOR_ALLOW_WRITE=1` · `KB_VECTOR_BACKUP_VERIFIED=1` · ⛔ **`KB_VECTOR_BENCH_INTERIM` KHÔNG ĐƯỢC ĐẶT** (artefact provisional **không** ký AC) · corpus = **2.591** thật + **12.000** synthetic (ONNX thật, seed `20261216`) = **14.591** ⇒ artefact phải publish `corpus.seededRows = 12000` + `corpus.cleanedUp`.
+
+**T+3‑6 — verify (read-only)**: `npm run kb:vector:verify` với `KB_VECTOR_EXPECTED_TOTAL=2591` ⇒ V‑1…V‑11 + **V‑6′** (`r_s`/`r_pop`/`toleranceBand`/`p05`/`p50`/`scores[]`/`criterion`/`driftInvariant:true` + `population{filter,count}` cho **cả 2 vế** = **2.010**).
+
+**T+3‑7 — EXPLAIN shape thật (read-only, CẠNH chain)**: EXPLAIN của shape `JOIN knowledge_entries … ORDER BY embedding <=> $q LIMIT 10` ⇒ phải có **`Index Scan using idx_kv_embedding_hnsw`** và **KHÔNG** có `Seq Scan on knowledge_vectors` ⇒ alias `npm run kb:vector:benchmark:explain`.
+
+**T+3‑8/9/10** — query sets + cleanup + verdict: đọc từ artefact T+3‑5.
+
+### 2. Bảng phase (expectedTotal — D25/S‑5, **không hardcode**)
+
+| Trạng thái | `KB_VECTOR_EXPECTED_TOTAL` | Corpus đo được |
+|---|---|---|
+| Drain **244** (AC‑A.2) **CHƯA** chạy | **2.591** | **14.591** |
+| Drain **244** **ĐÃ** chạy | **2.835** | **14.835** |
+
+⇒ artefact **luôn** publish giá trị **đo được** (`corpus.seededRows` + tổng searchable thật).
+
+### 3. Ngưỡng T+3‑10 (**ALL** phải thoả)
+
+`ratio_net ≥ 5×` (tại `ef_search` nhỏ nhất thoả cả 2 điều kiện recall) · `recall@10` (mean, QS‑A) **≥ 0,95** · **per-query min** **≥ 0,80** · **bootstrap CI 95 %** của `ratio_net`: cận dưới **≥ 4,0×** · **co-primary server-side ratio** (P‑8a) phải **được publish** (verdict chỉ dựa trên client-side = **verdict yếu**, phải nói rõ).
+
+⇒ **< 5× ⇒ đi thẳng phương án 100k (D11)**.
+
+### 4. Stop conditions (TDD:2777 — phải dừng, không "làm tiếp cho xong")
+
+pre-flight fail (thiếu `vector` / `extversion` cũ / sai target) · `mismatch > 0` hoặc `skipped` không giải thích được · **V‑2 / V‑5 / V‑6′ fail** · migration > 10 phút · `pg_try_advisory_lock` false · re-embed abort (F‑2…F‑4) hoặc còn `needs_reindex > 0` · benchmark G‑1…G‑3 fail · **QA chưa ký** (bước 9) trước mọi bước prod · `KB_VECTOR_BENCH_STALE_CORPUS` ⇒ **KHÔNG** workaround bằng `KB_VECTOR_BENCH_INTERIM` · `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` ⇒ 468 slice C chưa land · `scope ≠ "stale"` · `budgetExhausted: true` · `KB_VECTOR_DRAIN_SCOPE_INVALID`/`_BUDGET_INVALID` (zero-write) · population count của V‑6′ ≠ V‑10 ⇒ **V‑6′ chưa được đo** ⇒ abort (đừng ký AC‑A.4/A.5).
+
+### 5. ⛔ Ranh giới SM (SM **không** tự implement)
+
+SM **chạy** các lệnh trên + **đọc artefact** + **quyết định** dừng/đi tiếp; SM **không** viết code, **không** viết TDD, **không** tự ký AC ⇒ **QA ký AC‑A.4/A.5** (độc lập, theo gate D20) trước khi lên prod.
