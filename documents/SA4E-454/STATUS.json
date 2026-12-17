@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot873_done_rc_1.56.0_128k_report_guards_ancestor_sibling_block_heading_citation_scaled_findings_table_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-17T23:00:00.000Z",
+  "currentPhase": "dot874_done_uipolish_subagent_rail_groups_by_chat_turn_run_then_round_then_subagent_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T01:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,21 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot874_uipolish_subagent_rail": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.3)",
+      "scope": "UI Polish — Left Subagent Rail gom nhóm theo từng Lần chat (Thời gian + Prompt) → Round → Subagent — commit 6bb4ad73 (9 file)",
+      "fixes": [
+        "chat-tabs.js createTabFromHost: gắn metadata run/scope — turnIndex, runKey=(parentTabId||root)::turnIndex, runTimestamp, runPrompt (bỏ /sm-agent, ~36 ký tự + …, fallback parent.name), runPromptFull (<=160), scopeLabel (phần sau →, bỏ #files=), scopeFull, createdAt",
+        "chat-tabsync.js handleTabsUpdated + sanitizeTabsForSave giữ runKey/runTimestamp/runPrompt/runPromptFull/scopeLabel/scopeFull/createdAt qua Reload; tab cũ fallback runKey=root::0 + runPrompt='Lần chat trước'",
+        "chat-subagent-runs.js (MỚI 117 dòng): Run tier — runKeyOf, fmtRunTime (HH:mm/dd-MM HH:mm), computeRuns (sort runTimestamp giảm dần), isRunOpen (toggle user thắng; filter auto-open; mặc định mở run mới nhất), buildRunContainer (head + body giữ DOM node khi display:none)",
+        "chat-subagent-rail.js: renderSubagentRail gom Run→Round (round open key = runKey::roundKey per-run); buildItem thêm subagent-scope (ellipsis) + title đủ role→scope→giờ; filter ẩn run 0 match + tự mở run có match; updateSubagentRailItem in-place giữ nguyên",
+        "chat.css: .subagent-run/.subagent-run-head/.subagent-run-body/.subagent-scope — 100% var(--vscode-*), không hardcode màu; nạp chat-subagent-runs.js trước rail ở index.html + ChatHtmlBuilder.ts + chat-webview-harness.ts"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-subagent-rail-runs: 2 turn => 2 run, 19:05 trên+mở, 14:44 dưới+thu gọn giữ DOM, Round không trộn, click mở + toggle Round per-run, filter Failed, scopeLabel gọn + title đủ, legacy tab sạch, persist sau reload); regression chat-panel 312 PASS + smoke 12 PASS",
+      "verification": "tsc 0 · size-scan 0 violation · Design Gate static extension/webview-assets/chat runId run_1797510838698_mcjjy22m score 0.5/32 issues = BASELINE dot 8.5 (0 finding mới, CSS 100% var(--vscode-*)) · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 flake peer-stop-watchdog solo PASS): full vitest 886 file 6718 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 7012055774EE69F091DB7954B2D6467040D9BCF48287D98ABA40853B7441F14F, bundle 5BF7CE052EEAD13AB325E27619E0B4FD5F9158DE584F53B2CF27E2280D2017FB repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG đụng extension/src/pi-workflow/**, backend/**, documents/SA4E-445/**, file đóng băng; CHUA push/tag/publish"
     },
     "dot873_128k_report_guards": {
       "status": "done",
