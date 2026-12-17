@@ -2896,3 +2896,32 @@ TA (session `ses_d7d1121e7ffenybDF39ncjVK2L`) ⇒ **A1 PASS** (A4/D31/RA‑1…R
 | **B-7 — fixture IT còn sót trong UAT** | `information_schema` trả **cột trùng lặp** ⇒ phát hiện schema thứ hai `sa4e_467_it_44520_53494` chứa `knowledge_vectors` **12.000** dòng (51 MB) + `knowledge_entries` **12.000** dòng, cả hai với `source = 'documents/SA4E-467'` (tạo 2026-12-17T08:05:44Z ⇒ từ lần chạy IT của DEV batch, **không** phải seed benchmark: seed đặt `source = 'kb-vector-benchmark-<runId>'`). 🟢 `search_path = "$user", public` ⇒ **mọi** lệnh T+3 chỉ chạm `public`; corpus đo = **14.835** khớp artefact ⇒ **không** cleanup trong T+3-9 (ngoài charter, tránh ghi ngoài phạm vi) ⇒ ghi **B-7** vào `BACKLOG-MINOR.md` cho DEV ticket sau release | 📌 **B-7** (MINOR, không chặn AC) |
 
 > **Trạng thái T+3:** T+3-0 ✔ · T+3-1 ✔ · T+3-2 ✔ · T+3-3a ✔ · T+3-4a ✔ · T+3-4b ✔ · **T+3-5 ✔ (gate PASS trọn vẹn)** · T+3-6 ⏳ (V-6′ chờ SA v3.3 + 1 lượt DEV) · **T+3-7 ✔** · T+3-8 (n/a) · T+3-9 ⏳ (chờ T+3-6 xanh) · T+3-10 ⏳ (chờ T+3-9) · canonical artefact state B ⏳ (chờ T+3-10) ⇒ QA sign-off chung 467+468 ⇒ **Wave 1**.
+
+---
+
+## 2026-12-17 19:50 → 20:20 — 🟢 **ĐO p05 TOÀN TẬP DÂN ghim (2.010 dòng)** — bằng chứng để chốt ngưỡng V-6′ (lesson 90) · 🔑 phát hiện: **sàn tương đối thuần túy là VACUOUS trước wrong-space**
+
+**Phép đo** (READ-ONLY, **không** ghi DB): re-embed **toàn bộ 2.010 dòng** của tập dân ghim (`provenance_source = 'legacy_bytea_converted' AND embedding IS NOT NULL AND needs_reindex = false`) bằng **đúng** công thức runtime (`summary_content_4000`) + ONNX `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, **trong cùng 1 run**. Cosine của toàn tập dân **đã được** `measureDrift` tính sẵn nhưng code hiện **chỉ giữ** `driftedRate` ⇒ publish `p05_population` có **chi phí = 0** (không cần re-embed lần nữa).
+
+| Vùng | n | min | p01 | **p05** | p10 | p25 | p50 | p75 | p95 | max |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **TẬP DÂN ghim** | 2.010 | −0,05199405 | 0,23582238 | **0,36280170** | 0,49437224 | 0,83790792 | 0,99467832 | 0,99842427 | 0,99932902 | 0,99999999 |
+| **LADDER mẫu 50** | 50 | 0,23130921 | 0,36995239 | **0,54372784** | 0,80542794 | 0,90560530 | 0,99448793 | 0,99827581 | 0,99928845 | 0,99994162 |
+
+`drifted(<0,95) = 839 / 2.010 = 0,4174` ✔ **khớp đúng** charter **AC-A.1c** (39,4 %→**41,74 %**) · `nonComparable = 0` ⇒ phép đo **tái lập đúng** V-10 của T+3-6 (`r_pop = 0,4174`).
+
+### 🔑 Ba kết luận (đã gửi SA để chốt thiết kế v3.3)
+
+1. **`p05` của mẫu (0,54373) CAO HƠN `p05` của tập dân (0,36280)** ⇒ ladder id-stratified 50 dòng **KHÔNG đại diện** cho đuôi dưới của phân bố ⇒ **không** dùng `p05_population` làm chuẩn để "chứng minh" mẫu ổn, và **không** đặt sàn tuyệt đối ở mức mà chỉ mẫu vượt qua trong khi tập dân không vượt (không nhất quán).
+2. **Sàn TƯƠNG ĐỐI thuần túy (`p05_sample ≥ p05_population − margin`) là VACUOUS trước wrong-space**: sai model/sai space ⇒ **cả hai** vế cùng sập về ≈ 0 ⇒ `p05_sample ≈ p05_population` ⇒ **vẫn PASS** ⇒ mất sức phát hiện mà TDD §4.8.3.1 đòi (double detection). Mô phỏng wrong-space trên corpus thật: toàn bộ cosine ≈ 0,2 ⇒ `p05 = 0,2`, `p50 = 0,2`.
+3. Sàn **TUYẾT ĐỐI** đặt ở **mức của tập dân** (`p05_population = 0,36280`) mới giữ được **cả hai** tính chất cùng lúc: dưới phân bố thật (có biên an toàn) **và** trên mức wrong-space (≈ 0,2):
+
+| Sàn tuyệt đối (áp lên **tập dân**) | Tập dân 0,36280 | Mẫu 0,54373 | Wrong-space 0,2 | Kết luận |
+|---|---|---|---|---|
+| **0,30** | ✔ PASS | ✔ PASS | ✘ FAIL | ✅ **giữ double detection + biên an toàn 0,0628** |
+| 0,35 | ✔ PASS (sát biên 0,0128) | ✔ PASS | ✘ FAIL | ⚠️ biên quá mỏng |
+| 0,40 / 0,45 / 0,50 | ✘ FAIL | ✔ PASS | ✘ FAIL | ❌ tập dân FAIL ⇒ không dùng được |
+
+⇒ **Đã gửi bằng chứng cho SA** (session `ses_d7c1da7f3ffeqPi3EsnM7bAyOl`) kèm yêu cầu: tiêu chí cuối **phải** giữ đồng thời (i) phát hiện wrong-space (sàn tuyệt đối **AND/HOẶC** điều kiện tương đương), (ii) drift **không** chặn (không sàn tuyệt đối nào bị drift tăng làm FAIL), (iii) `p05_population` phải được **publish** (chi phí = 0), (iv) fixture M-9 phải dùng **hai** số liệu thật đã đo (`p05_sample = 0,543728`, `p05_population = 0,362802`), (v) thêm risk entry *"a purely RELATIVE floor is vacuous against a wrong model/space"*.
+
+**KB:** `659279` (lesson: đo p05 toàn tập dân · sàn tương đối thuần túy vacuous · `measureDrift` đã có sẵn cosine toàn tập dân).
