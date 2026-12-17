@@ -1887,4 +1887,78 @@ T+3-3 (`migrate:apply` + `KB_VECTOR_REQUEUE_STALE=1` → `drain:apply`) là **l�
 
 54. **Đo tính hiệu ứng của một lệnh ghi trước khi chạy lệnh ghi** — lệnh drain "chỉ xử lý task" nhưng vì không giới hạn phạm vi nên **tạo 244 dòng dữ liệu mới ngoài phạm vi ticket**, làm hỏng **tiêu chí đếm** (V-1) và **con số corpus** (14.591) của chính protocol đang dùng. ⇒ Trước mỗi bước ghi trong một chuỗi đo có ngưỡng, phải hỏi: *"lệnh này ghi thêm bao nhiêu dòng ngoài tập dân đã định nghĩa, và những dòng đó có làm lệch ngưỡng không?"* — trả lời bằng **đo read-only**, không bằng suy đoán.
 55. **"Task sống của người khác" là tài sản của pipeline khác** — 244 task `VECTOR_EMBEDDING` thuộc đường worker chuẩn; drain của ticket 467 không được quyền "tiện tay" xử lý chúng, vì (a) chúng mang **text cũ** ở 2 task, (b) chúng **không có `content_hash`**, (c) user đã chốt **không** chạy worker UAT ⇒ để lại PENDING là trạng thái **trung thực**, xử lý chúng là trạng thái **bịa**.
-56. **Thứ tự trong chuỗi đo có thể khuếch đại lỗi** — T+3-3 (re-embed) nằm **trước** T+3-5 (seed benchmark) ⇒ một lệch phạm vi nhỏ ở T+3-3 sẽ **nhân lên** thành lệch con số corpus ở T+3-5/10 ⇒ **đo trước, chạy sau**. "agent nói sai".
+56. **Thứ tự trong chuỗi đo có thể khuếch đại lỗi** — T+3-3 (re-embed) nằm **trước** T+3-5 (seed benchmark) ⇒ một lệch phạm vi nhỏ ở T+3-3 sẽ **nhân lên** thành lệch con số corpus ở T+3-5/10 ⇒ **đo trước, chạy sau**.
+
+---
+
+## 2026-12-17 09:05 — ✅ **TA review 467 batch 3** (code PASS, 2 finding SPEC) · ✅ **SA amend TDD 468 v1.2** (`c4c8dbe3`, 15/15 FIXED, SM verify PASS) · 🔴 **D24** budget drain chặn T+3‑3 · 🔴 **D25** TDD tự mâu thuẫn 14.591 vs 14.835 · 🔴 **D26** V‑6′/V‑10 lệch tập dân · ✅ **D27** đính chính D23 (lỗi của SM)
+
+### 1. ✅ TA review 467 batch 3 — `CHANGES_REQUESTED` **hẹp hướng SPEC**
+
+| Hạng mục | KQ |
+|---|---|
+| **F1…F10** | **10/10 PASS** (F2 = PASS + MINOR) |
+| **R1…R7** | **7/7 PASS** (R3 = PASS + MINOR) |
+| **Code BLOCKER / MAJOR** | **0** ⇒ code batch 3 (`46125a43` + `4100b860`) **được duyệt về conformance** |
+| **Spec BLOCKER / MAJOR** | **2** ⇒ giao **SA** (TDD v3.1): **S‑1/D19** (V‑6 vs V‑10 cùng đại lượng ⇒ V‑6 bất khả thi) · **S‑2/D21** (cast `vector::bytea` không tồn tại ở pgvector 0.8.2; phép thay thế float32 của DEV là **normative đúng**) |
+| **4 spec MINOR** | S‑3 wording startup‑ensure (log + degrade, không phải 'hard startup failure') · S‑4 thiếu hard invariant: **cả ANN lẫn exact‑fallback phải lọc `needs_reindex=false` + `model=activeModel`** · S‑5 V‑1 `expectedTotal` theo pha · S‑6 chưa chỉ định artefact nguồn chứng minh V‑7 |
+| **10 code MINOR** | M1 `isAnnIndexName` substring match · M2 reader `provisional` truthy / `staleRows` vắng · M3 README 'plan flips' không tái lập được + lỗi thời 'Date.now 1 ms' · M4 drain không REINDEX/ANALYZE sau re‑embed · M5 2 API ghi không qua guard · M6 log prod read‑only không *chứng minh* read‑only · M7 thiếu unit test `compareRepresentations` · M8 mẫu rỗng ⇒ **FAIL** thay vì 'not measured' · M9 NaN trong cosine · M10 benchmark seed path không qua guard ⇒ **giao batch kế tiếp**, không kéo dài vòng review (charter 467: 1 vòng TA riêng cho batch 3) |
+| **Tiêu chí V‑6′ (TA)** | (a) sàn mismatch `p05 ≥ 0,60` **AND** `median ≥ 0,90` · (b) test nhất quán drift `|r_s − r_pop| ≤ 0,20 + 1,96·√(r_pop(1−r_pop)/n)` · (c) trung vị · giữ **V‑5/V‑9/V‑1d** làm cổng hard, **V‑10 = REPORTING‑ONLY** · artefact phải publish `r_s`/`r_pop`/băng dung/`p05`/`p50`/`scores[]`/`driftInvariant` · **TA khuyến nghị O‑2** (space check text‑independent) + test nhất quán drift; **REJECT** O‑1 (gate rỗng = false green), O‑3 (phá U‑18), O‑4 (xoá sức phát hiện) |
+| **KB** | `659061` |
+
+### 2. ✅ SA amend TDD 468 **v1.2** = `c4c8dbe3` — SM verify **PASS**
+
+1 file, **+245/−77** ⇒ TDD 2.535 → **2.703** dòng (+168 ≤ charter +250); **15/15 finding FIXED**, **0 code sửa**. SM đọc file (không tin báo cáo): **F‑M1** alias `tsx` ở `:1112/:1114/:1247‑1256/:1909` kèm transcript lỗi `ERR_MODULE_NOT_FOUND` của `node` ✔ · **F‑M2** §10.2 shape **shipped** + bảng mapping + `SUPERSEDED (v1.1)` + TA Note ở `:1202/:1288/:1526` ✔ · **F‑m9** `duplicate_live` vào union `:356` + RULES/ACTIONS `:410/:427` ✔ · **F‑m4** exit **2** + mã mới `KB_BACKLOG_DUPLICATE_RESOLUTION_PENDING` `:1119/:1122/:1135` ✔ · **F‑m13** nhóm >2 live = **HARD STOP** `:1137` ✔ · **F‑m12** AC‑B.12 = *CLI shipped; HTTP endpoint **DEFERRED*** ✔ · **F‑m3** số liệu scope 468 (live **9.183 → 9.134** sau R7, 49 → FAILED, tổng **110.590** bất biến, `liveRowsWithoutHash` ngoài scope = **244** của 467) ✔. Giữ nguyên D14/D15/D16/D17/D18 + **Q‑7 2 tầng** (user‑approved 2026‑12‑17, **vẫn cần SM duyệt PLAN trước APPLY**). KB `659062` + `659063`.
+
+⇒ **hotspot `backend/package.json` đã rảnh** (batch 3 của 467 xong) ⇒ mở đường cho **DEV 468 batch R7** (alias `kb:backlog:hash:*` dùng **`tsx`**).
+
+### 3. 🔴 **D24 — T+3‑3 KHÔNG THỂ CHẠY NHƯ TDD VIẾT** (đo read‑only + đọc code)
+
+| Mắt xích | Bằng chứng |
+|---|---|
+| Budget của drain | `drain-vectors.mjs:39` ⇒ `LIMIT = envInt(env,'KB_VECTOR_LIMIT', 244)` ⇒ **mỗi lần chạy chỉ claim ≤ 244 task** |
+| Thứ tự chọn | `lib/drain/drain-tasks.mjs:16‑25` ⇒ `task_type='VECTOR_EMBEDDING' AND status='PENDING'` ORDER BY `priority DESC, created_at ASC` ⇒ **CŨ TRƯỚC MỚI** |
+| 244 task cũ | đo UAT: **244/244** `priority=0` (DB default) · `created_at` 2026‑12‑04…12‑05 · `content_hash=''` · `next_attempt_at` NULL |
+| 581 task mới | `requeueStale` (`lib/migrate/migrate-apply.mjs:148‑168`) INSERT `priority=0`, `created_at=NOW()`, `content_hash` = sha256(text hiện tại) ⇒ **ĐỨNG SAU 244 task cũ** |
+| **Hệ quả** | T+3‑3 (`migrate:apply KB_VECTOR_REQUEUE_STALE=1` → `drain:apply`) **ăn hết budget 244 vào 244 task CŨ** ⇒ **581 dòng re‑embed không bao giờ được xử lý** ⇒ gate T+3‑3 ('0 stale · 2.591 searchable') **FAIL** ⇒ benchmark T+3‑5 **từ chối** (`KB_VECTOR_BENCH_STALE_CORPUS`) ⇒ **chuỗi đo chính thức không thể chạy** |
+
+Lệch code↔spec phụ (S‑7): `migrate-vectors.mjs:42` đặt `KB_VECTOR_LIMIT` default **0** (= không bound) ⇒ re‑enqueue tạo đủ 581, nhưng TDD `:210/:801/:962` ghi *"bounded by `KB_VECTOR_LIMIT`, default 581"*.
+
+⇒ **SA phải đặc tả**: (a) **scope mode** của drain — bộ phân biệt sạch đã đo: `content_hash <> ''` (**244/244** task cũ rỗng; 581 task re‑enqueue có hash = sha256(text hiện tại)) hoặc một cờ scope riêng; (b) **budget** của lần drain T+3‑3 phải ≥ 581 (hoặc drain lặp tới hết candidate trong scope); (c) TDD nêu rõ T+3‑3 chạy với `KB_VECTOR_LIMIT` nào; (d) **DEV batch 4** sửa `selectCandidates` + budget + test.
+
+### 4. 🔴 **D25 — TDD TỰ MÂU THUẪN về con số corpus**
+
+| Nơi | Nói gì |
+|---|---|
+| §12.4 **FV‑4** | 2.010 → 2.591 sau re‑embed → **up to 2.835** *"after the drain of the 244 live tasks"* ⇒ TDD **cố ý** cho drain tạo thêm ≤244 dòng ⇒ **244 task thuộc phạm vi 467** (C‑7 / S‑5 / AC‑A.2 / step 5) |
+| G‑7 **T+3‑5** | corpus = *2.591 (real, after the re‑embed) + 12.000* = **14.591** ⇒ chỉ đúng nếu drain 244 **chưa** chạy |
+| §12.5 **step 5 → 7** | rollout UAT: drain 244 **đứng trước** re‑embed + benchmark ⇒ corpus thật = 2.835 + 12.000 = **14.835** ≠ 14.591 |
+| escape clause | *"the corpus size (14,591)"* ⇒ đóng bằng con số của **một** protocol trong khi TDD đang chạy protocol **khác** |
+
+⇒ **SA phải chọn MỘT protocol**: khuyến nghị **(i) cửa sổ đo = chỉ 581 re‑enqueue** ⇒ corpus **14.591**, V‑1 `expectedTotal = 2.591`, drain 244 (AC‑A.2) ở **bước riêng ngoài cửa sổ đo** (AC‑A.2 được ký bằng lần drain riêng, phải nêu minh bạch); **HOẶC (ii)** drain 244 chạy trước ⇒ mọi con số đổi sang 2.835/14.835 + V‑1 theo pha + V‑6′/V‑10 cùng tập dân + **2 task mang text cũ** phải bị loại hoặc gắn nhãn đúng (hiện `drain-tasks.mjs:69` gắn `live_onnx` vì `stale=false` khi chưa có dòng vector ⇒ **false green**).
+
+### 5. 🔴 **D26 — V‑6′ của TA chỉ hợp lệ nếu V‑6 và V‑10 cùng tập dân**
+
+- V‑6 population = `embedding IS NOT NULL AND needs_reindex = FALSE` (`lib/verify/verify-embedding.mjs:48‑52`) ⇒ **sau re‑embed = 2.591** (2.010 legacy + **581 `onnx_reembed`**).
+- V‑10 population = **pinned** `provenance_source='legacy_bytea_converted'` = **2.010** (V‑11) ⇒ `r_s` và `r_pop` **khác mẫu số** ⇒ công thức tự nhất quán của TA **không có ý nghĩa** khi so hai tập khác nhau; hơn nữa 581 dòng vừa re‑embed có cosine ≈ 1 **theo cấu trúc** ⇒ **pha loãng** `r_s` (ladder 50 dòng lấy theo `entry_id` sẽ trộn cả 581) ⇒ test **vừa không hợp lệ vừa dễ bị lỏng**.
+
+⇒ **SA phải ghim tập dân V‑6′ = tập dân V‑10**: khuyến nghị **2.010 `legacy_bytea_converted`** (đúng là tập dân có ý nghĩa để kiểm *stored vs fresh ONNX* — 581 dòng kia vừa được tính bằng chính backend đó ⇒ kiểm chúng là **tự đối chiếu**; **giữ nguyên** AC‑A.1c drift trên toàn bộ 2.010 ⇒ không đổi số 41,74 % đã charter) HOẶC định nghĩa lại V‑10 trên cùng tập 2.591 (khi đó drift rate báo cáo đổi 41,74 % → 839/2.591 = **32,38 %** ⇒ phá AC‑A.1c). ⇒ artefact V‑6′ phải publish **tập dân** (filter + count) của cả hai để reviewer tự kiểm mẫu số.
+
+### 6. ✅ **D27 — ĐÍNH CHÍNH D23: SM đã sai**
+
+D23 (và **bài học 54/55**) ghi 244 task `VECTOR_EMBEDDING` là *"ngoài phạm vi ticket"* ⇒ **SAI** — §12.4 FV‑4 + C‑7 + S‑5 + AC‑A.2 + step 5 đều xác nhận drain 244 **thuộc phạm vi 467** và **cố ý** tạo thêm dòng. **Đo đạc và hệ quả của D23 thì ĐÚNG** (244 task sẽ tạo 244 dòng `live_onnx`, 2 task mang text cũ, 244/244 `content_hash=''`) ⇒ giữ nguyên số đo, chỉ sửa **diễn giải**. Phần **SA** phải đặc tả là **D24/D25/D26**; phần **DEV batch 4** sửa `selectCandidates` + budget theo spec mới.
+
+⇒ Nguyên tắc: khi đo trước một lệnh ghi, phải **đối chiếu với spec của chính ticket** (SM đọc §4.6.5/§12.5 T+3 nhưng **bỏ sót §12.4 FV‑4**) trước khi kết luận *"ngoài phạm vi"*.
+
+### 7. Hành động
+
+- **SA amend TDD 467 v3.1** — **ĐÃ DISPATCH**: đóng **D19** (V‑6′ + D26 ghim tập dân) · **D21** (V‑5 float32 normative) · **D24** (scope + budget drain) · **D25** (chọn MỘT protocol đo) · **S‑3…S‑6** · ghi **M1…M10** cho batch kế tiếp; giữ nguyên charter §4.6.1b / §9.3 S‑7 / AC‑A.1c / U‑18.
+- **DEV 468 batch R7** — chờ SA v1.2 verify xong (✅ xong) + hotspot `package.json` rảnh (✅) ⇒ có thể dispatch ngay sau khi 467 v3.1 rõ phạm vi.
+- **AC‑A.4/A.5** — vẫn **chưa** ký được; cần 467 v3.1 → DEV batch 4 → T+3‑1…T+3‑10.
+
+### 8. Bài học
+
+57. **Một "cổng so sánh tự nhất quán" chỉ có nghĩa khi hai vế cùng tập dân** — V‑6′ so `r_s` (mẫu 50 dòng) với `r_pop` (toàn quần thể) ⇒ nhưng V‑6 lấy mẫu trên **2.591** (gồm 581 dòng vừa re‑embed, cosine ≈ 1 *theo cấu trúc*) còn V‑10 ghim trên **2.010** ⇒ vế so khác mẫu số ⇒ công thức tự nhất quán **hợp thức mà vô nghĩa**, và bản thân nó còn **dễ bị lỏng** vì các dòng "tự khớp" làm loãng tỉ lệ ⇒ **mọi tiêu chí so sánh phải khai báo tập dân của TỪNG vế** (filter + count) trong artefact.
+58. **Con số mặc định của một tham số có thể biến một lệnh thành vô hiệu mà không báo lỗi** — `KB_VECTOR_LIMIT` default 244 (drain) + thứ tự *cũ trước mới* ⇒ lần drain "để re-embed 581" **chạy êm** nhưng thực ra chỉ xử lý 244 task cũ ⇒ **cổng T+3‑3 fail âm thầm**, chỉ lộ gián tiếp qua `KB_VECTOR_BENCH_STALE_CORPUS` ở bước sau ⇒ phải **kiểm tra "lệnh này thực sự chạm đúng tập dân mình định nghĩa"**, không chỉ "lệnh chạy xong".
+59. **Spec của chính mình có thể tự mâu thuẫn — phải đọc chéo các mục trước khi chạy** — §12.4 FV‑4 (2.835) vs §12.5 T+3‑5 (14.591) vs step 5 (drain trước benchmark) ⇒ ba chỗ, ba con số ⇒ SM chỉ đọc một mục thì kết luận sai ⇒ **trước mỗi chuỗi đo có ngưỡng, hãy lập bảng "con số kỳ vọng ở TỪNG bước"** và so với nhau.
+60. **Đính chính của SM phải minh bạch và giữ nguyên phần đúng** — D23 có số đo đúng nhưng diễn giải sai ⇒ D27 sửa **diễn giải**, giữ **số đo**, không xoá lịch sử (commit mới) ⇒ hồ sơ phải cho phép sửa sai **mà không giấu sai**.
