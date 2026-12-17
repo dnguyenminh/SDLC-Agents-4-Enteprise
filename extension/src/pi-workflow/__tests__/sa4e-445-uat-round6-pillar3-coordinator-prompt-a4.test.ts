@@ -125,9 +125,13 @@ describe('SA4E-445 Vòng 6 — Trụ cột 3 — bản vá #2: the chat DEFAULT 
     expect(parts.workspacePrompt).not.toContain('[GROUNDING]');
   });
 
-  it('(g) tier > 16.384 keeps the FULL prompt (the chat default phase included)', async () => {
-    const parts = await resolvePromptParts(chatOpts({ nCtxDetected: 32768 }), {});
-    expect(parts.workspacePrompt).not.toBe(buildSmallTierCoordinatorPrompt(WS, 'sm-agent'));
+  it('(g) dot 8.7.1: 32K (chat default phase) uses the COMPACT prompt; 64K stays FULL', async () => {
+    // SA4E-454 dot 8.7.1 Muc 2: the 16,384 cliff is GONE — the compact prompt is
+    // continuous up to usable <= 28_500; the chat DEFAULT phase changes nothing.
+    const compact = await resolvePromptParts(chatOpts({ nCtxDetected: 32768 }), {});
+    expect(compact.workspacePrompt).toBe(buildSmallTierCoordinatorPrompt(WS, 'sm-agent'));
+    const big = await resolvePromptParts(chatOpts({ nCtxDetected: 65536 }), {});
+    expect(big.workspacePrompt).not.toBe(buildSmallTierCoordinatorPrompt(WS, 'sm-agent'));
   });
 });
 

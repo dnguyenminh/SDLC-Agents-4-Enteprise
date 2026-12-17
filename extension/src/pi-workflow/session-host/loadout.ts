@@ -13,7 +13,8 @@
 import type { AgentTool } from '@earendil-works/pi-agent-core';
 import { buildSessionToolLoadout, nameTools, toolSchemaTokenCap } from '../../pi-agent/tool-loadout.js';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
-import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
+import { proportionalToolSchemaCap } from '../../pi-agent/proportional-budget.js';
+import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
 import { resolveBridgeTools, resolveExtensionToolNames } from './loadout-bridge-tools.js';
 import { getSessionToolLoadout, isLeafReviewWorker } from './loadout-base-tools.js';
@@ -113,6 +114,21 @@ async function resolveHostTools(
   return { extNames, bridgeTools };
 }
 
+/**
+ * SA4E-454 dot 8.7.1 Muc 2 — the schema-token cap of the loadout. A non-leaf
+ * session uses the PROPORTIONAL cap (`min(25% staticBudget, 22% usable)`) so
+ * the 30+ tool schemas can never push a small-window request past the window
+ * (live `6d14a4b6`: 17,664 coordinator). A leaf review worker keeps the legacy
+ * cap (it holds only the 2 core MCP bridges — the cap never binds). The core
+ * tool groups (peer_*, worker_findings_recall, mem_search, code_search,
+ * read_code_block, grep, ls) are protected by buildSessionToolLoadout (BR-06).
+ */
+function schemaCapFor(budget: ContextBudget, leafWorker: boolean): number {
+  return leafWorker
+    ? toolSchemaTokenCap(budget)
+    : proportionalToolSchemaCap(usableTokensOf(budget), budget.staticBudget);
+}
+
 /** The final loadout (the role + phase filter under the schema-token cap). */
 function buildFinalLoadout(
   opts: SessionHostOptions,
@@ -121,11 +137,12 @@ function buildFinalLoadout(
   bridgeDynamicNames: string[],
   keptPool: string[],
   compactProfile: boolean,
+  leafWorker: boolean,
 ): ReturnType<typeof buildSessionToolLoadout> {
   return buildSessionToolLoadout({
     role: opts.role,
     phase: opts.phase,
-    schemaTokenCap: toolSchemaTokenCap(budget),
+    schemaTokenCap: schemaCapFor(budget, leafWorker),
     coreTools: nameTools(baseTools),
     discoveryTools: nameTools(bridgeDynamicNames),
     mcpTools: nameTools(keptPool),
@@ -149,6 +166,6 @@ export async function buildSessionLoadout(
   const { extNames, bridgeTools } = await resolveHostTools(opts, getEnginePin, budget, shape);
   const { bridgeDynamicNames, mcpPool } = buildMcpPool(baseTools, extNames, bridgeTools);
   const keptPool = pruneByEvidence(mcpPool, opts.workspaceRoot, opts.role);
-  const loadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile);
+  const loadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile, shape.leafWorker);
   return { baseTools, extNames, bridgeTools, loadout, loadoutProfile: shape.loadoutProfile };
 }

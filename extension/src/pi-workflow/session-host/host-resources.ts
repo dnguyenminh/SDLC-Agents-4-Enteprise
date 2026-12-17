@@ -1,4 +1,4 @@
-/** Session-host resource & tool assembly helpers (DEFECT-LIVE-01/02 + 8.6 Muc 2). */
+/** Session-host resource & tool assembly helpers (DEFECT-LIVE-01/02 + dot 8.6/8.7.1). */
 import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import { scopedSteering } from '../../pi-agent/scoped-steering.js';
 import { getPiExtensionEntries } from '../pi-extension-runtime.js';
@@ -7,6 +7,7 @@ import type { SkeletonSections } from '../skeleton/skeleton-types.js';
 import { applyCompressedAgentsFiles, applyScopedSkills, failOpenOverride } from './overrides.js';
 import { capBaseAgentsFiles, computeMaxBaseAgentsTokens } from './agents-files-cap.js';
 import { applyStaticFilesCeiling } from './static-files-ceiling.js';
+import { isCompactCoordinatorHost } from './coordinator-compact-policy.js';
 import { capCoordinatorProjectContext, coordinatorContextPathChars, coordinatorProjectContextTokenBudget } from './small-tier-coordinator-context.js';
 import { applyEngineContextFilesOverride, type EngineSessionContext, type EngineVirtualContextFile } from './engine-context.js';
 import { preflightProjectContext, sliceToSecurityLines } from './worker-context-preflight.js';
@@ -32,14 +33,10 @@ export function shouldSuppressHeavyExtensions(tierSmall: boolean, pin: EngineSes
 
 /** DEFECT-LIVE-01: skip legacy skeleton when engine RepoMap is already pinned and non-empty. */
 export async function resolveHostSkeletonSections(
-  skeletonRuntime: SkeletonRuntime,
-  workspaceRoot: string,
-  staticBudget: number,
-  engineCtx: EngineSessionContext,
-  nCtx?: number
+  skeletonRuntime: SkeletonRuntime, workspaceRoot: string, staticBudget: number,
+  engineCtx: EngineSessionContext, nCtx?: number,
 ): Promise<SkeletonSections> {
-  // non-positive budget: "no skeleton" WITHOUT consulting the provider
-  // (workers on <=16K use this path).
+  // non-positive budget: "no skeleton" WITHOUT consulting the provider (<=16K workers).
   if (staticBudget <= 0) {
     return emptySkeletonSections();
   }
@@ -108,13 +105,16 @@ function buildLoaderOverrides(p: HostResourceLoaderParams) {
 function hostPreamble(p: HostResourceLoaderParams): string | undefined {
   if (p.opts.isPeerWorker === true && p.tierSmall) return LEAF_WORKER_PREAMBLE;
   if (isSmallTierCoordinator(p.opts, p.tierSmall)) return COORDINATOR_16K_PREAMBLE;
+  if (isCompactCoordinatorHost(p.opts)) return COORDINATOR_16K_PREAMBLE; // dot 8.7.1: the 17,664 coordinator drops the SDK default preamble
   return undefined;
 }
 
 /** Builds DefaultResourceLoader with clean extension isolation on small/pinned sessions. */
 export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoaderParams): unknown {
   if (p.opts.resourceLoader) return p.opts.resourceLoader;
-  const suppressHeavy = shouldSuppressHeavyExtensions(p.tierSmall, p.engineCtx.pin);
+  // dot 8.7.1: the compact coordinator suppresses heavy extensions + templates/themes.
+  const compactCoordinator = isCompactCoordinatorHost(p.opts);
+  const suppressHeavy = shouldSuppressHeavyExtensions(p.tierSmall, p.engineCtx.pin) || compactCoordinator;
   const preamble = hostPreamble(p);
   return new piCoding.DefaultResourceLoader({
     cwd: p.opts.workspaceRoot,
@@ -122,7 +122,7 @@ export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoade
     settingsManager: p.settingsManager as never,
     additionalExtensionPaths: suppressHeavy ? [] : getPiExtensionEntries(p.opts.workspaceRoot),
     ...(suppressHeavy ? { noExtensions: true } : {}),
-    ...(p.tierSmall ? { noPromptTemplates: true, noThemes: true } : {}),
+    ...(p.tierSmall || compactCoordinator ? { noPromptTemplates: true, noThemes: true } : {}),
     ...(preamble ? { systemPrompt: preamble } : {}),
     appendSystemPrompt: [p.workspacePrompt],
     extensionFactories: hostExtensionFactories(p, preamble) as never[],

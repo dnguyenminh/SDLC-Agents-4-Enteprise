@@ -143,9 +143,16 @@ describe('SA4E-445 Vòng 6 — Trụ cột 3 — the 16K coordinator prompt is s
     expect(parts.workspacePrompt).not.toBe(buildSmallTierCoordinatorPrompt(WS, 'dev-agent'));
   });
 
-  it('(c5) nCtx > 16.384 keeps the FULL prompt (the bigger tiers are untouched)', async () => {
-    const parts = await resolvePromptParts(hostOpts({ role: 'sm-agent', nCtxDetected: 32768 }), {});
-    expect(parts.workspacePrompt).not.toBe(buildSmallTierCoordinatorPrompt(WS, 'sm-agent'));
+  it('(c5) dot 8.7.1: 32K uses the COMPACT prompt; the genuinely big tier (64K) stays FULL', async () => {
+    // SA4E-454 dot 8.7.1 Muc 2: the 16,384 cliff is GONE — the compact prompt is
+    // continuous up to usable <= 28_500 (covers 16K / 17,664 / 24K / 32K, where
+    // the full SM persona + SDK default + 30 tool schemas eat >40% of usable).
+    const compact = await resolvePromptParts(hostOpts({ role: 'sm-agent', nCtxDetected: 32768 }), {});
+    expect(compact.workspacePrompt).toBe(buildSmallTierCoordinatorPrompt(WS, 'sm-agent'));
+    expect(compact.tierPersona).toBeUndefined();
+    // 64K (usable 58,293 > 28,500) keeps the FULL prompt — the big tiers untouched.
+    const big = await resolvePromptParts(hostOpts({ role: 'sm-agent', nCtxDetected: 65536 }), {});
+    expect(big.workspacePrompt).not.toBe(buildSmallTierCoordinatorPrompt(WS, 'sm-agent'));
   });
 
   it('(c6) the guard itself: worker / phase-scoped / big window / other role are skipped', () => {

@@ -23,6 +23,7 @@ import { resolvePersonaForTier } from './persona-tier.js';
 import { allEngineContextFiles, initEngineContext } from './engine-context.js';
 import { buildSessionLoadout } from './loadout.js';
 import { configureProportionalCompactionInMemory, disableCompactionInMemory, type CompactionStaticTokensHolder } from './session-eviction-hook.js';
+import { isCompactCoordinatorHost } from './coordinator-compact-policy.js';
 import { createModelRuntime } from './model-resolution.js';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
@@ -120,17 +121,15 @@ export async function resolvePromptParts(
   opts: SessionHostOptions, model: unknown,
 ): Promise<{ workspacePrompt: string; tierPersona?: string }> {
   const detectedNCtx = opts.nCtxDetected ?? (model as { contextWindow?: number }).contextWindow;
-  // SA4E-445 live `9b9af7b5` (P0): the leaf decision MUST match
-  // `isLeafReviewWorker` (loadout.ts) EXACTLY — a read-only review worker is
-  // a leaf worker even when the window was not probed yet. The old condition
-  // only looked at the window ⇒ two first workers booted with the stale
-  // `nCtxDetected > 16384` ⇒ they got the FULL prompt (69.400 chars — the
-  // 42 KB `project_context`) ⇒ `400 exceed_context_size_error` on turn 0.
+  // SA4E-445 live `9b9af7b5` (P0): the leaf decision MUST match `isLeafReviewWorker`
+  // (loadout.ts) EXACTLY — a read-only review worker is a leaf worker even when the
+  // window was not probed yet (the old window-only check booted stale workers with
+  // the FULL 42 KB prompt ⇒ `400 exceed_context_size_error` on turn 0).
   const leafWorkerPrompt = opts.isPeerWorker === true
     && (opts.readOnly === true || (detectedNCtx ?? LEAF_WORKER_MAX_NCTX) <= LEAF_WORKER_MAX_NCTX);
-  // SA4E-445 Vòng 6 (Trụ cột 3): the 16K COORDINATOR gets the SLIM prompt — the
-  // full workspace prompt + the SM persona was 20.388 chars of static junk.
-  const slimCoordinator = shouldUseSlimCoordinatorPrompt(opts, model);
+  // dot 8.7.1 Muc 2: the compact prompt is CONTINUOUS up to usable <= 28_500 —
+  // the 17,664 coordinator (tierSmall = false) no longer gets the full SM persona.
+  const slimCoordinator = shouldUseSlimCoordinatorPrompt(opts, model) || isCompactCoordinatorHost(opts);
   const tierPersona = (leafWorkerPrompt || slimCoordinator) ? undefined : await resolvePersonaForTier(opts, detectedNCtx);
   const workspacePrompt = leafWorkerPrompt
     ? buildLeafWorkerSystemPrompt(opts.workspaceRoot, opts.role)

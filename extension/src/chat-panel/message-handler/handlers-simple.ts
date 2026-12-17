@@ -42,11 +42,14 @@ async function applyExplicitPick(msg: Extract<ChatWebviewToExtMessage, { type: "
 }
 
 async function handleSetModel(msg: Extract<ChatWebviewToExtMessage, { type: "chat:setModel" }>, h: HandlerCtx): Promise<void> {
-  h.setCurrentModel(msg.model);
   if (msg.explicit !== true) {
-    // Passive tab-switch: engine model only — no provider switch, and onSetModel
-    // (the flat llm.model write) stays the SOLE writer for this path.
-    if (h.onSetModel) h.onSetModel(msg.model);
+    // SA4E-454 dot 8.7.1 P0 #1: a PASSIVE tab-switch / webview-init must NEVER
+    // write `sdlcAgents.llm.model` (onSetModel) — that wiped the configured
+    // model and snapped the engine back to `models[0]` (Bonsai-8B) after a
+    // Reload Window. Only a real (non-"auto") model is kept in RAM; "auto" is
+    // ignored entirely so it never erases the engine's real model. Only an
+    // EXPLICIT pick (applyExplicitPick) may write the settings.
+    if (msg.model && msg.model !== "auto") h.setCurrentModel(msg.model);
     return;
   }
   await applyExplicitPick(msg, h);

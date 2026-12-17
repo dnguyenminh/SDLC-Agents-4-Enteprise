@@ -115,6 +115,29 @@ export function proportionalStaticFilesBudget(
 }
 
 /**
+ * SA4E-454 dot 8.7.1 Muc 2 — TRUE when the coordinator must use the COMPACT
+ * (slim) prompt. The old cliff keyed on `nCtx <= 16384`, so a 17,664 window
+ * (tierSmall = false) got the FULL SM persona + SDK default + 30 tool schemas
+ * (~16,300 static tokens = 92% of the window) and died 3/3 with
+ * `400 exceed_context_size_error` (live `6d14a4b6`). The compact prompt applies
+ * CONTINUOUSLY up to `usable <= 28_500` (covers 16K / 17,664 / 24K / 32K, where
+ * the full prompt eats >40% of usable); 64K / 128K+ keep the full prompt.
+ */
+export function shouldUseCompactCoordinatorPrompt(usable: number): boolean {
+  return usable > 0 && usable <= 28_500;
+}
+
+/**
+ * SA4E-454 dot 8.7.1 Muc 2 — the tool-schema cap of a non-leaf session:
+ * `min(25% of staticBudget, 22% of usable)`. On 17,664 (usable 14,250) ⇒
+ * <= 3,135 tokens; on 32K ⇒ <= 6,192; on 128K it stays roomy. This keeps the
+ * 30+ tool schemas from ever pushing a request past the small window.
+ */
+export function proportionalToolSchemaCap(usable: number, staticBudget: number): number {
+  return Math.min(Math.floor(Math.max(0, staticBudget) * 0.25), Math.floor(Math.max(0, usable) * 0.22));
+}
+
+/**
  * SA4E-454 dot 8.5 Muc 1 — the Pi SDK CompactionSettings, PROPORTIONAL.
  *
  * LIVE EVIDENCE (dogfood `dfbfb54d`, 12/12 qwen-text 32K): the SDK default

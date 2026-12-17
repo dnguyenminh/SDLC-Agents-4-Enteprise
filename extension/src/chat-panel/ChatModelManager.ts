@@ -44,9 +44,7 @@ export class ChatModelManager {
     if (models.length === 0) return false;
     const { configuredModelId } = readProviderTurnConfig();
     const serverHasAuto = models.some((m) => m.id.toLowerCase() === "auto");
-    const selected = configuredModelId && models.some((m) => m.id === configuredModelId)
-      ? configuredModelId
-      : (models[0]?.id ?? getDefaultModel(""));
+    const selected = keepConfiguredSelected(models, configuredModelId);
     this.sendToWebview({
       type: "chat:models", provider: readProviderTurnConfig().providerId, models, selected,
       supportsAuto: serverHasAuto, ...(selectedProfileId ? { selectedProfileId } : {}),
@@ -90,4 +88,21 @@ function resolveSingleSelection(
     models.push({ id: llmModel, name: llmModel });
   }
   return llmModel || (models.length > 0 ? models[0].id : getDefaultModel(provider));
+}
+
+/**
+ * SA4E-454 dot 8.7.1 P0 #1 — keep the REAL configured model selected. When it
+ * is temporarily missing from the aggregated catalog (a provider not yet
+ * connected), the old code snapped back to `models[0]` (Bonsai-8B) after a
+ * Reload Window. We instead push the configured model into the list (same
+ * shape as `resolveSingleSelection`) and keep it selected.
+ */
+function keepConfiguredSelected(models: ChatModelEntry[], configuredModelId: string): string {
+  const real = Boolean(configuredModelId) && configuredModelId.toLowerCase() !== "auto";
+  if (real && !models.some((m) => m.id === configuredModelId)) {
+    models.push({ id: configuredModelId, name: configuredModelId, provider: readProviderTurnConfig().providerId });
+  }
+  return configuredModelId && models.some((m) => m.id === configuredModelId)
+    ? configuredModelId
+    : (models[0]?.id ?? getDefaultModel(""));
 }

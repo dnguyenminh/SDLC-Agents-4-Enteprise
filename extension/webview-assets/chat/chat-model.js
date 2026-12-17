@@ -185,6 +185,12 @@
    */
   S.applyTabModel = function (tab) {
     if (!tab) return;
+    // SA4E-454 dot 8.7.1 P0 #1: right after a Reload Window the webview may not
+    // have received chat:models from the host yet, so S.currentModel is still
+    // "auto". Pinning tab.model = "auto" + posting setModel("auto") would wipe
+    // the engine's real configured model (snap-back to models[0]). Do nothing
+    // until a real model is known.
+    if (!tab.model && S.currentModel === "auto") return;
     var model = tab.model || S.currentModel || "auto";
     if (!tab.model) tab.model = model;
     S.setModel(model, false);
