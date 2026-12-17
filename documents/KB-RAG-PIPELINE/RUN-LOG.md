@@ -2166,3 +2166,60 @@ rowsAfterRollback: id 1190900 content_hash='' · id 1226108 content_hash=''   �
 
 66. **Một "bằng chứng" chỉ đáng tin khi nó được sinh ra trong điều kiện mà nó kiểm** — probe của R7 chỉ rollback **khi** vi phạm xảy ra; ở trạng thái "vi phạm đã được xử lý" thì nó **commit** ⇒ báo cáo ghi cứng `rolledBack: true` ⇒ **bằng chứng sai**. ⇒ quy tắc: **mọi transaction dùng để chứng minh phải rollback VÔ ĐIỀU KIỆN**, và mọi cờ "đã rollback" phải **được đo**, không được hardcode.
 67. **Đo lại trạng thái sau khi một batch ghi dữ liệu cũng là một loại kiểm thử** — sau APPLY, `liveRowsWithoutHash` toàn cục = **712**, đúng bằng D28 dự đoán (244 + 468) ⇒ **con số dự đoán trong spec được xác nhận bằng dữ liệu thật**, không chỉ bằng lập luận.
+
+---
+
+## 2026-12-17 11:40 — 🔵 **DISPATCH 2 BATCH SONG SONG** (concurrency 2/2) · **PREFLIGHT T+3** (read-only) · 🚨 **INCIDENT #5 (429)** lần 1 ở R7.1 ⇒ đo lại + dispatch lại **cùng session**
+
+### 1. 🔵 Dispatch DEV 467 **batch 4** — session `ses_d7de3e3cfffeeJSWQVOKax8bxP`
+
+Theo **TDD v3.2** (`abbe65f6`) + checklist **V2‑1…V2‑4** (TDD:3078‑3090) + **V‑6′** (TDD:1165‑1244) + backlog **M1…M10** (TDD:3063‑3074):
+
+| Nhóm | Nội dung |
+|---|---|
+| **A1 (V2‑1)** | `selectCandidates`: scope `all\|stale` (discriminator `content_hash <> ''`) + predicate backoff `next_attempt_at IS NULL OR <= now()` **trong CÙNG statement** (HI‑3) + JOIN `knowledge_entries.summary/content` (LEFT JOIN) |
+| **A2 (V2‑2)** | `processOne`: nhánh stale-text **ST‑1…ST‑5** — sha256(payload.text) vs sha256(buildEmbeddingText(current)) ⇒ khác ⇒ embed **currentText** + `payloadStale`/`payloadStaleRows[]`; entry mất ⇒ `entry_not_found`; text rỗng (`trim()`) ⇒ `invalid_payload`; **mọi lối ra kết thúc ở trạng thái cuối — không để task kẹt `PROCESSING`**; `persistLiveEmbedding` nhận **textToEmbed** ⇒ RA‑4 |
+| **A3 (V2‑3)** | `drain-vectors.mjs`: validate scope/budget **trước lần ghi** (`KB_VECTOR_DRAIN_SCOPE_INVALID`/`KB_VECTOR_DRAIN_BUDGET_INVALID`, zero-write) + report `scope`/`limit`/`candidates{all,stale}`/`budgetExhausted`/`payloadStale`/`payloadStaleRows[]` |
+| **A4 (V2‑4)** | `requeueStale`: payload text + hash từ **MỘT biểu thức** trên recipe chuẩn (`left(coalesce(summary,'')‖' '‖coalesce(content,''),4000)`) ⇒ `pending_tasks.content_hash = sha256(payload.text)` |
+| **B (V‑6′ + M7/M8/M9)** | population **ghim** `legacy_bytea_converted` (**2.010** = đúng V‑10) · (a) `p05 ≥ 0,60` ∧ `median ≥ 0,90` · (b) `\|r_s − r_pop\| ≤ 0,20 + 1,96·√(r_pop(1−r_pop)/n)` · artefact `r_s`/`r_pop`/`toleranceBand{lower,upper}`/`p05`/`p50`/`scores[]`/`criterion`/`driftInvariant:true`/`population{filter,count}` **cả 2 vế**/`n`/`measured`/`passed`/`nonComparable` · mẫu rỗng ⇒ `passed:null`+`"not measured"` · NaN ⇒ non-comparable fail-closed · unit test `compareRepresentations` 4 ca |
+| **C (M1…M10)** | M1 whitelist tên index ANN + test 3 ca · M2 reader `provisional !== false` + `staleRows` bắt buộc · M3 README/UG 'may flip' + `performance.now()` (P‑4a) · M4 REINDEX/ANALYZE hoặc `indexRebuildRequired` · M5 2 API ghi qua guard + `@deprecated` · M6 transcript prod **chứng minh** read-only · M10 seed path qua guard |
+
+**Ràng buộc đã giao**: ⛔ KHÔNG ghi DB (chỉ read-only/PLAN) · ⛔ KHÔNG sửa `backend/package.json` (hotspot, R7.1 chạy song song) · ⛔ KHÔNG sửa `dead-letter.ts` (H‑3 của 468) · ⛔ KHÔNG sửa `provenance.ts` (RA‑1) · ⛔ KHÔNG sửa TDD · ⛔ không bump `1.56.0` · cấm `stash/reset/checkout --/restore/clean/rebase/merge` + `worktree add/remove` · **không** `--amend` · **không** `git add -A` · gate **D20** (≥575 file pass; file fail phải **ngoài diff** + **PASS solo**) · suite‑467 (`npx vitest run src/modules/memory/vector`) phải **0 skipped / N executed / 0 failed**.
+
+### 2. 🔵 Dispatch DEV 468 **batch R7.1** — session `ses_d7ded5ac3ffe0gY1y4eUBTogyD` (fix **D33**)
+
+Yêu cầu: **ROLLBACK VÔ ĐIỀU KIỆN** cho cả 2 transaction của probe (`runRolledBackTransaction` **hoặc** sentinel error) · `rolledBack` **đo** (không hardcode) + `collisionObserved` · **fail-closed** khi counts lệch (`KB_BACKLOG_PROBE_WRITE_LEAK`) · probe chạy được ở **CẢ HAI** trạng thái (còn sống ⇒ `23505` thật; đã phân giải ⇒ `collisionObserved:false` + **0 write**) · **không** đổi `decideDeadLetter`/`markDeadLettered`, **không** class lỗi mới trong taxonomy 468.
+
+### 3. 🚨 **INCIDENT #5 (429) — lần 1** (agent R7.1 chết)
+
+Protocol 429 áp dụng ngay: đo `git status` + `git diff --cached` + diffstat ⇒ **bản đồ "đã xong / còn lại"** bằng **đọc file** (không đoán):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `git status --short -- backend/src/modules/memory/task-queue backend/scripts/kb-backlog backend/package.json` | **RỖNG** |
+| `git diff --cached` | **RỖNG** |
+| commit mới | **KHÔNG có** (`git log -1` = `7c30c169`) |
+| `backlog-hash-probe.ts:60` | vẫn `rolledBack: true` **hardcode** · `:163` vẫn `rolledBack: false` |
+| `runRolledBackTransaction` / `collisionObserved` | **CHƯA có** |
+| `__tests__/backlog-hash-probe.test.ts:54` | còn là test cũ |
+
+⇒ agent chết **trước khi ghi dòng code nào** ⇒ **CÒN LẠI 100% D33** ⇒ dispatch lại **cùng session** kèm bản đồ (không tạo session mới ⇒ không mất ngữ cảnh).
+
+### 4. ✅ **PREFLIGHT T+3** (SM đo READ-ONLY trên UAT `sa4e_db_uat`, 03:47Z)
+
+Script `sm-t3-preflight.mjs` · transcript `t3-preflight-uat-2026-12-17.json`:
+
+| Đại lượng | Giá trị |
+|---|---|
+| `knowledge_vectors` | **2.591** = `legacy_bytea_converted` **2.010** (embedding NOT NULL) + `legacy_bytea_hash_space` **581** (embedding NULL, `needs_reindex=true`) |
+| `distinct_dimensions` / `distinct_models` | **1** / **2** (⇒ sau re-embed phải = **1** ⇒ AC‑A.1b) |
+| task `VECTOR_EMBEDDING` | PENDING **244** · PROCESSING **0** · COMPLETED **2.591** · FAILED **0** · `content_hash <> ''` = **0** · `next_attempt_at` NOT NULL = **0** |
+| **OR‑2 / FV‑15** | `SELECT count(*) … WHERE task_type='VECTOR_EMBEDDING' AND content_hash <> ''` = **0** ⇒ **CHƯA thoả** (kỳ vọng **581** sau re-enqueue) ⇒ `scope=stale` **hiện là no-op** ⇒ bắt buộc `migrate:apply KB_VECTOR_REQUEUE_STALE=1` **trước** (OR‑1) |
+| `knowledge_entries` NULL/empty | `summary_null`/`content_null`/`summary_empty`/`content_empty` = **0/0/0/0** ⇒ **recipe parity D31 đúng byte** trên corpus hiện tại (rủi ro vẫn **tiềm ẩn**) |
+| index | `idx_kv_embedding_hnsw` (**hnsw (embedding vector_cosine_ops) WITH (m='16', ef_construction='64')**) + 5 index btree |
+| server | pgvector **0.8.2** · PostgreSQL **16.13** |
+
+### 5. Bài học
+
+68. **Agent chết 429 KHÔNG đồng nghĩa với "chưa làm gì"** — nhưng cũng **không** đồng nghĩa với "đã làm xong": phải **đo** (`git status` + `git diff --cached` + `git log`) rồi **đọc file** để lập bản đồ ⇒ ở đây bản đồ cho thấy **0 dòng code** ⇒ còn lại **100%** ⇒ dispatch lại **cùng session** kèm bản đồ (giữ ngữ cảnh, không khởi tạo lại).
+69. **Sửa JSON bằng `edit` với `oldString` chỉ là PREFIX của một giá trị ⇒ dễ làm hỏng JSON** (phần dư của giá trị cũ sót lại sau dấu `"` ⇒ `JSON.parse` lỗi). ⇒ quy tắc: khi thay **một giá trị JSON dài**, `oldString` phải là **TOÀN BỘ** giá trị (hoặc dùng `replaceAll` với chuỗi đủ dài) ⇒ và **luôn** `JSON.parse` lại ngay sau khi sửa, trước khi commit.
