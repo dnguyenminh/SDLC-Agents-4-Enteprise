@@ -27,6 +27,8 @@ import { buildStrategyMessages } from './strategy-decider-prompt.js';
 import { finalizeDecision } from './strategy-decider-parse.js';
 import type { StrategyDecision } from './strategy-decider-types.js';
 import { needsDelegationCheck } from './delegation-intent-gate.js';
+import { is429Text } from './spawn-concurrency.js';
+import { peer429DelayMs } from './peer-429-retry.js';
 
 export { ROLE_SCOPE_MATCHING_RULE, KNOWN_AGENT_ROLES } from './strategy-decider-constants.js';
 export type { StrategyDecision } from './strategy-decider-types.js';
@@ -120,12 +122,12 @@ export async function decideStrategy(
     if (!available) return direct;
     const messages = buildStrategyMessages(task, workspaceShape);
     const initialBudget = initialDecisionMaxTokens(provider);
-    let text = await askDecider(provider, messages, initialBudget);
+    let text = await askDeciderWith429Retry(provider, messages, initialBudget);
     // SA4E-454 hotfix: a REASONING model can spend the ENTIRE budget on hidden reasoning (reply "").
     // Retry ONCE with the large-window budget when EMPTY; a non-empty unparseable reply keeps 1 call.
     if (!text.trim() && initialBudget < LARGE_WINDOW_DECISION_MAX_TOKENS) {
       debugLog('[StrategyDecider] empty reply — retrying with maxTokens=4096');
-      text = await askDecider(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS);
+      text = await askDeciderWith429Retry(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS);
     }
     return finalizeDecision(text, direct);
   } catch (err) {
@@ -142,4 +144,30 @@ export async function decideStrategy(
  */
 async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxTokens: number): Promise<string> {
   return provider.chat(messages, { temperature: 0, maxTokens, disableThinking: true });
+}
+
+/**
+ * SA4E-454 dot 8.7.9 — the decision call retries a provider 429 instead of
+ * failing open to DIRECT on the first rate-limit hit. Live evidence (session
+ * `d1f5e6c7`, 17:49): the decider is the FIRST model call of the turn — a 429
+ * there silently killed auto-delegation (0 subagents; the coordinator did the
+ * whole review itself). A 429 is TRANSIENT: 2 retries with the peer backoff;
+ * a non-429 error still fails open immediately (never block the turn).
+ */
+const DECIDER_429_RETRIES = 2;
+
+async function askDeciderWith429Retry(
+  provider: LlmProvider, messages: LlmMessage[], maxTokens: number,
+): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await askDecider(provider, messages, maxTokens);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!is429Text(msg) || attempt >= DECIDER_429_RETRIES) throw err;
+      const delayMs = peer429DelayMs(msg, attempt);
+      debugLog(`[StrategyDecider] 429 — waiting ${delayMs}ms before retry ${attempt + 1}/${DECIDER_429_RETRIES}`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
 }
