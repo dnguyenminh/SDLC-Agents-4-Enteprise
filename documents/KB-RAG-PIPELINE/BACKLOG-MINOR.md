@@ -1,0 +1,61 @@
+# BACKLOG-MINOR — Epic `SA4E-459` (Wave 0' → Wave 6)
+
+> **Chính sách LEAN-SDLC (User, 2026-12-17):** **KHÔNG** mở thêm vòng TA review / R7.x / batch mới cho lỗi **MINOR**. Mọi MINOR ghi vào file này để làm **sau release `1.56.0`**.
+> **Owner:** SM (Scrum Master). **Sửa code:** DEV ticket riêng sau release. **Sửa văn bản spec:** SA amend TDD.
+> **Gate:** MINOR **KHÔNG** chặn AC sign-off. BLOCKER/MAJOR thì **CÓ** chặn ⇒ phải vào lượt fix duy nhất trước QA sign-off.
+
+---
+
+## A. `SA4E-467` — MINOR còn mở sau TA review batch 4 (VERDICT cuối `ABPROVED`, 0 BLOCKER / 2 MAJOR / 11 MINOR)
+
+| # | Mức | `file:line` | Vấn đề | Owner | Hướng xử lý |
+|---|---|---|---|---|---|
+| **F-1** | MINOR | `backend/src/modules/memory/vector/provenance.ts:62` vs `backend/scripts/kb-vector-store/lib/migrate/migrate-apply.mjs:150` | **Recipe A parity**: JS `.slice(0, 4000)` đếm **UTF-16 code unit**; PG `left(...)` đếm **code point** ⇒ lệch **duy nhất** với ký tự ngoài BMP (emoji) gần offset 4000. Đo thật trên UAT: **0/2.591 mismatch** ⇒ *latent*, chưa materialized | **SA** (văn bản) | Ghi vào TDD §4.6.1c RA-1…RA-5: *"parity chỉ đúng với ký tự BMP"*. **KHÔNG** hack code (RA-2 *mandate* dạng SQL). |
+| **F-2** | MINOR | `backend/scripts/kb-vector-store/lib/drain/drain-lifecycle.mjs:98-99` | Nhãn provenance của case *quarantine* là `onnx_reembed`/`verified_recompute` còn TDD §11.5.1a ST-3(b) nói `live_onnx`+`measured`. 2 nhãn **đã có sẵn** trong taxonomy (`models.ts:18/:23`, `vector-writer.ts:53-56`) ⇒ **không** vi phạm ST-4 | **SA** (văn bản) | Sửa câu chữ §11.5.1a cho khớp taxonomy; **không** sửa code. |
+| **F-7** | MINOR | `backend/scripts/kb-vector-store/lib/verify/verify-v6prime.mjs:117-118` | Contract §4.8.3.1 (TDD:1221-1222) ghi **hai** field tên `population` (V-6′ + V-10) ⇒ JSON không cho 2 key trùng ⇒ code đặt vế V-10 là `driftPopulation` ⇒ dữ liệu đủ nhưng **khác tên spec** | **SA** (văn bản) | Ghi TA Note vào TDD §4.8.3.1: *"vế V-10 publish dưới tên `driftPopulation`"*; tuỳ chọn thêm alias `populationV10`. |
+| **F-11** | MINOR | `backend/src/modules/memory/vector/ann-index-names.ts:41-50` | Comment nói heuristic *"PUBLISHED for transparency"* nhưng **không report nào publish** giá trị heuristic ⇒ người đọc tìm trong artefact mà không thấy | **DEV** (sau release) | Publish nhãn `explainVerdict.looksLikeAnn: [...]` **hoặc** sửa comment thành *"internal only"*. Heuristic **KHÔNG** được quyết định verdict (whitelist exact vẫn là nguồn quyết định). |
+| **F-12** | MINOR | `backend/src/modules/memory/vector/ann-plan-evidence.ts:85-92` + `backend/scripts/kb-vector-store/verify-vectors.mjs:167` | TDD:1159 (S-6) + TDD:2190 yêu cầu report publish path dưới tên **`v7.artifactPath`**; code publish `explainVerdict.artifactPath` ⇒ consumer viết theo spec không tìm thấy | **DEV** (sau release) | Thêm alias block `v7: { artifactPath, proofRejection, benchmarkProof, passed, actual }` (giữ `explainVerdict` cũ). |
+| **F-13** | MINOR | `backend/scripts/kb-vector-store/**` + TDD G-2 | G-2 (TDD:41) liệt kê *"EXACTLY THREE write paths"* nhưng nay có **5** public write path **đều đã guard** (`migrate-backfill.mjs:37`, `vector-migration.ts:180`, `vector-store.ts:69`, `vector-writer.ts:139`, `benchmark-corpus.mjs:67`) ⇒ **văn bản spec lỗi thời** | **SA** (văn bản) | Cập nhật G-2 thành *"5 write paths, all guarded"*. **Code không cần sửa.** |
+
+### A2. MINOR của TA 468 vòng 1 (13 mục F-m1…F-m13) — trạng thái
+
+Đã được **SA amend TDD 468 v1.2 (`c4c8dbe3`) + v1.3 (`4be4ea2d`)** xử lý về mặt **văn bản**: align `duplicate_live` · khoá gom nhóm = canonical hash · default scope 468 = 2 type + tính lại số kỳ vọng · exit code không có `1` + map `23505` · `content_hash <> ''` · số liệu prod 2 / UAT 51 · điều kiện warn · guard vẫn cần sau R7 · `duplicate_live` vào union §4.1 + RULES · tên field theo payload thật · clamp cuối của backoff · §19 tách Shipped/Designed/NOT IMPLEMENTED · nhóm >2 = **hard stop**.
+
+| # | Mức | Vấn đề | Owner | Trạng thái |
+|---|---|---|---|---|
+| **F-M1** | MINOR | TDD dùng `node scripts/...` ⇒ `ERR_MODULE_NOT_FOUND` ⇒ phải là **`tsx`** | SA | ✅ **ĐÃ ĐÓNG** trong TDD 468 v1.2 |
+| **F-M2** | MINOR | §10.2 / §8.2 step 4-5 / §8.4 mô tả drain runner là **claim+process**, còn code shipped **chỉ quản lý queue** ⇒ **deviation chưa document** | **SA** | 🟡 **MỞ** — ghi rõ mục §19 "NOT IMPLEMENTED" trong TDD amend kế tiếp |
+
+---
+
+## B. MINOR / kỹ thuật nợ sau release (không thuộc AC 467/468)
+
+| # | Mức | Vị trí | Vấn đề | Owner | Ghi chú |
+|---|---|---|---|---|---|
+| **B-1** | MINOR | `SA4E-468` TDD §9.7 | Index `idx_ke_source_prefix` (tối ưu prefix search) **chưa tạo** ⇒ prefix query vẫn **Seq Scan**. ⛔ **KHÔNG** tạo migration mới ở batch hiện tại vì số **`010` đã reserved** cho `SA4E-460` (`010-add-knowledge-chunk.ts`) | **DEV** (ticket riêng sau 460) | Tạo ở migration `011` trở đi; đo lại p95 theo TDD §9.8 IM-2 |
+| **B-2** | MINOR | `SA4E-468` TDD §9.5 | Audit payload của `SEARCH` chưa phân biệt lệnh `include_worker_findings=true` (nếu `engine.auditLog` không nhận payload ⇒ chưa đổi chữ ký để tránh mở rộng phạm vi) | **DEV** | Kiểm tra lại khi implement audit payload |
+| **B-3** | MINOR | `backend/src/modules/memory/admin/db/kb-embeddings.ts:83` | **Schema-PINNED** `table_schema = 'public'` ⇒ **false-NEGATIVE** (fail-closed vẫn **đúng**, an toàn) ở schema khác; admin-only | **DEV** | Lớp lỗi **khác** schema-blind (xem D38) |
+| **B-4** | MINOR | Toolchain repo | **DOCX export** không có tool: `find_tools("export docx")` ⇒ 0 `export_*`; child server `markdown-exporter-local` **invalid** vì row config `mcp_servers.command = "uv"` **không** nằm trong allowlist `['npx','uvx','node','python']` (`backend/src/modules/orchestration/McpCommandAllowlist.ts:31`) | **DevOps + User** | Phương án (b): đổi row config `command:"uvx"` + restart child server (ghi DB prod ⇒ **cần User duyệt**, ticket riêng). **KHÔNG** chặn 467/468 (TDD 467 = **0 hit** "docx"). |
+
+---
+
+## C. MINOR đã ĐÓNG trong DEV 467 batch 5 (giữ để truy vết)
+
+| # | Vấn đề | Đóng tại |
+|---|---|---|
+| **F-3** | `invalid_json` không được phân loại (message thô của `JSON.parse` không match `startsWith('invalid_json')`) ⇒ class `unknown` ⇒ `retry_with_backoff` thay vì `dead_letter` | `drain-lifecycle.mjs` — prefix `'invalid_json: '` |
+| **F-4** | PLAN mode không publish số task **dự đoán** sẽ chết (`deadLetterPredicted` / `deadLetterPredictedRows[]`) | `drain-report.mjs` |
+| **F-5** | Im lặng về nguyên nhân khi trần BU-1 = 0 (`scope=stale` + `needs_reindex=0` ⇒ `limit=0` < `declaredLimit`) | `drain-vectors.mjs` — warning |
+| **F-8** | V-10 (drift) **không** đối xứng V-6′ về NaN ⇒ 1 dòng NaN bị co "not drifted" ⇒ lệch M9 | `verify-embedding.mjs` — `driftedRate = (drifted + nonComparable)/rows.rowCount` |
+| **F-9** | Dòng checklist V-6′ thiếu trạng thái "not measured" (`passed !== false` ⇒ `null` hiện thành `true`) | `verify-vectors.mjs` + `verify-checks.mjs` — tristate |
+| **F-10** *(MAJOR)* | **V-7 pass mặc định** khi không có proof ≥10k ⇒ false green (pre-existing từ batch 3) | `ann-plan-evidence.ts` — `passed: null` + `notMeasured.push('V-7')` |
+
+---
+
+## D. Quy trình
+
+1. Mỗi mục MINOR được chuyển thành **ticket riêng** sau release `1.56.0` (hoặc gộp vào story có sẵn của Wave 1–6 nếu trùng phạm vi).
+2. **KHÔNG** mở vòng TA review mới cho MINOR.
+3. Mục **B-4** cần **User duyệt** (ghi DB prod) ⇒ không tự động làm.
+4. Mục **B-1** phải chờ `SA4E-460` commit migration `010` ⇒ số migration kế tiếp = `011`.
+5. SM cập nhật file này khi có item mới (1 dòng/item, không luận văn).

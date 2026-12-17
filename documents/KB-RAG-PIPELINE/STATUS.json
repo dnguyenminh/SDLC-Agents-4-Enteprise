@@ -13,18 +13,123 @@
   "evidenceDir": "documents/KB-RAG-PIPELINE/evidence/phase-N/",
   "notes": "Thư mục KHÔNG dùng key Jira (để tránh đụng documents/SA4E-454/ của AI khác). Epic ban đầu được cấp key SA4E-454 nhưng key đã bị burn (xoá trong project next-gen = vĩnh viễn), nội dung migrate nguyên vẹn sang SA4E-459.",
   "children": [
-    { "key": "SA4E-460", "phase": "Phase 1", "title": "Document Chunking + Metadata + Per-Chunk Embedding & Vector Store", "priority": "High", "dependsOn": [], "wave": 1 },
-    { "key": "SA4E-461", "phase": "Phase 2", "title": "Hybrid Retrieval for KB: Embed Query + Vector Search + RRF Fusion", "priority": "High", "dependsOn": ["SA4E-460"], "wave": 2 },
-    { "key": "SA4E-462", "phase": "Phase 3", "title": "Generation Service: Prompt + Enough-Context Loop + Citations", "priority": "High", "dependsOn": ["SA4E-461"], "wave": 4 },
-    { "key": "SA4E-463", "phase": "Phase 4", "title": "Anti-Hack Hardening: Prompt Injection, Poisoning, Secret Masking, Tenant Isolation, Audit", "priority": "High", "dependsOn": [], "wave": "1'" },
-    { "key": "SA4E-467", "phase": "P0", "title": "KB Vector Store v2: Migrate 2.591 Vector Cũ + pgvector/HNSW ANN Index + Drain VECTOR_EMBEDDING", "priority": "Highest", "dependsOn": ["SA4E-460"], "wave": "0'" },
-    { "key": "SA4E-468", "phase": "P0", "title": "KB Enrichment Backlog Drain + Corpus Visibility Audit (WORKER_FINDING 83%)", "priority": "Highest", "dependsOn": [], "wave": "0'" },
-    { "key": "SA4E-469", "phase": "P1", "title": "KB Reranker: Cross-Encoder MiniLM (RRF top-50 → top-10) + Offline Eval Harness", "priority": "High", "dependsOn": ["SA4E-461"], "wave": 3 },
-    { "key": "SA4E-470", "phase": "P1", "title": "CRAG tổng quát cho KB: Retrieval Evaluator + Query Rewrite + Fallback mở rộng", "priority": "High", "dependsOn": ["SA4E-461"], "wave": 3 },
-    { "key": "SA4E-471", "phase": "P1", "title": "KB Doc-Graph: Backfill knowledge_graph_edges + Edge Lifecycle Sync + Multi-hop Expansion", "priority": "High", "dependsOn": ["SA4E-460"], "wave": 3 },
-    { "key": "SA4E-472", "phase": "P2", "title": "Self-RAG Gate: Retrieval Grader Node (cần retrieve không?) trước tool loop", "priority": "Medium", "dependsOn": ["SA4E-461", "SA4E-462"], "wave": 5 },
-    { "key": "SA4E-473", "phase": "P2", "title": "Multimodal KB Ingest: OCR/VLM mô tả cho .drawio / PNG / PDF scan + provenance", "priority": "Medium", "dependsOn": ["SA4E-460", "SA4E-463"], "wave": 5 },
-    { "key": "SA4E-474", "phase": "P2", "title": "Self-Learning Loop: Bật citations + quality_scores + kb_promotion_queue", "priority": "Medium", "dependsOn": ["SA4E-461", "SA4E-462"], "wave": 5 }
+    {
+      "key": "SA4E-460",
+      "phase": "Phase 1",
+      "title": "Document Chunking + Metadata + Per-Chunk Embedding & Vector Store",
+      "priority": "High",
+      "dependsOn": [],
+      "wave": 1
+    },
+    {
+      "key": "SA4E-461",
+      "phase": "Phase 2",
+      "title": "Hybrid Retrieval for KB: Embed Query + Vector Search + RRF Fusion",
+      "priority": "High",
+      "dependsOn": [
+        "SA4E-460"
+      ],
+      "wave": 2
+    },
+    {
+      "key": "SA4E-462",
+      "phase": "Phase 3",
+      "title": "Generation Service: Prompt + Enough-Context Loop + Citations",
+      "priority": "High",
+      "dependsOn": [
+        "SA4E-461"
+      ],
+      "wave": 4
+    },
+    {
+      "key": "SA4E-463",
+      "phase": "Phase 4",
+      "title": "Anti-Hack Hardening: Prompt Injection, Poisoning, Secret Masking, Tenant Isolation, Audit",
+      "priority": "High",
+      "dependsOn": [],
+      "wave": "1'"
+    },
+    {
+      "key": "SA4E-467",
+      "phase": "P0",
+      "title": "KB Vector Store v2: Migrate 2.591 Vector Cũ + pgvector/HNSW ANN Index + Drain VECTOR_EMBEDDING",
+      "priority": "Highest",
+      "dependsOn": [
+        "SA4E-460"
+      ],
+      "wave": "0'"
+    },
+    {
+      "key": "SA4E-468",
+      "phase": "P0",
+      "title": "KB Enrichment Backlog Drain + Corpus Visibility Audit (WORKER_FINDING 83%)",
+      "priority": "Highest",
+      "dependsOn": [],
+      "wave": "0'"
+    },
+    {
+      "key": "SA4E-469",
+      "phase": "P1",
+      "title": "KB Reranker: Cross-Encoder MiniLM (RRF top-50 → top-10) + Offline Eval Harness",
+      "priority": "High",
+      "dependsOn": [
+        "SA4E-461"
+      ],
+      "wave": 3
+    },
+    {
+      "key": "SA4E-470",
+      "phase": "P1",
+      "title": "CRAG tổng quát cho KB: Retrieval Evaluator + Query Rewrite + Fallback mở rộng",
+      "priority": "High",
+      "dependsOn": [
+        "SA4E-461"
+      ],
+      "wave": 3
+    },
+    {
+      "key": "SA4E-471",
+      "phase": "P1",
+      "title": "KB Doc-Graph: Backfill knowledge_graph_edges + Edge Lifecycle Sync + Multi-hop Expansion",
+      "priority": "High",
+      "dependsOn": [
+        "SA4E-460"
+      ],
+      "wave": 3
+    },
+    {
+      "key": "SA4E-472",
+      "phase": "P2",
+      "title": "Self-RAG Gate: Retrieval Grader Node (cần retrieve không?) trước tool loop",
+      "priority": "Medium",
+      "dependsOn": [
+        "SA4E-461",
+        "SA4E-462"
+      ],
+      "wave": 5
+    },
+    {
+      "key": "SA4E-473",
+      "phase": "P2",
+      "title": "Multimodal KB Ingest: OCR/VLM mô tả cho .drawio / PNG / PDF scan + provenance",
+      "priority": "Medium",
+      "dependsOn": [
+        "SA4E-460",
+        "SA4E-463"
+      ],
+      "wave": 5
+    },
+    {
+      "key": "SA4E-474",
+      "phase": "P2",
+      "title": "Self-Learning Loop: Bật citations + quality_scores + kb_promotion_queue",
+      "priority": "Medium",
+      "dependsOn": [
+        "SA4E-461",
+        "SA4E-462"
+      ],
+      "wave": 5
+    }
   ],
   "dbBaseline": {
     "measuredAt": "2026-12-15",
@@ -221,44 +326,64 @@
         "impact": "rebuildPendingTasksWithoutFk() (dòng 112-128) rebuild bảng pending_tasks mỗi lần khởi động backend ở SQLite local ⇒ MẤT cột dead_lettered_at ⇒ markDeadLettered fail-closed (throw) ⇒ dead-letter KHÔNG hoạt động trên SQLite local",
         "owner": "SM gán cho SA4E-468 lát C (cùng file PendingTaskRepositoryWrites.ts vốn đã > 200 dòng ⇒ phải split trước khi sửa)"
       },
-      "sliceC_468_required": ["error-classifier.ts (thay thế decideDeadLetter theo TDD §4)", "content-hash.ts", "backoff.ts", "backlog-drain.ts", "metrics/corpus-metrics.ts", "migration 009-pending-task-backlog", "fix root cause context overflow (engine/enrichment/**)", "include_worker_findings", "metric endpoint", "fix PENDING_TASKS_COLUMNS (mất dead_lettered_at)", "split PendingTaskRepositoryWrites.ts (>200 dòng)", "đường re-enqueue cho task context_overflow đã FAILED với retry_count=max_retries (15.372 dòng prod — nếu không có thì fix overflow không bao giờ áp dụng lại)"],
-    "sliceC_468_preflight_sm": {
-      "measuredAt": "2026-12-16 ~18:05 (SM đọc code + đo READ-ONLY trên sa4e_db_uat — không phỏng đoán)",
-      "failedTaskBreakdown_15372": {
-        "context_overflow": 14886,
-        "symbol_not_found": 292,
-        "network_fetch_failed": 91,
-        "timeout": 49,
-        "provider_5xx_504": 32,
-        "provider_5xx_502": 21,
-        "other": 1,
-        "task_type": "100% CODE_ENRICHMENT",
-        "distinct_error_strings": 298,
-        "source": "OpenAI 400: 'maximum context length is 32768 tokens … prompt contains at least 31969 input tokens, for a total of at least 32769'"
-      },
-      "retryProfile": "15.080 task retry_count=3 = max_retries (ĐÃ CẠN RETRY ⇒ cần re-enqueue sau khi fix estimator) · 292 task retry_count=1 < max_retries=3 (= đúng nhóm symbol_not_found terminal ⇒ dead-letter, KHÔNG re-queue) · dead_lettered_at IS NOT NULL = 0 · error_message IS NOT NULL = 0 (phải group theo cột error)",
-      "byProject": "3e268111b055 = 15.040 · default = 282 · 22b039993db3 = 50",
-      "pendingNow": "TAG_ENRICHMENT 5.223 · CODE_ENRICHMENT 3.911 · VECTOR_EMBEDDING 244",
-      "rootCauseCode": {
-        "token-budget-manager.ts": "estimateTokens = ceil(len/4) ⇒ thiếu ~25% ; truncateToFit dùng remaining*4 ⇒ phải *3",
-        "CodeEnrichmentPromptBuilder/token-budget.ts:15": "export const CHARS_PER_TOKEN = 4 ⇒ đổi thành 3.0 (hằng số SM chốt)",
-        "budget-guard.ts:22-39": "withinBudget dùng estimator /4 ⇒ sai ⇒ map-reduce không kích hoạt đúng ⇒ dùng cùng estimator thận trọng",
-        "CodeEnrichmentHandler.ts:119": "promptOverheadTokens = 2000 ước lượng tĩnh ⇒ margin 15% (SAFETY_MARGIN 0.85) áp ĐÚNG 1 LẦN tại inputBudget",
-        "context-window.ts:51": "reservedOutputTokens mặc định = 800 ⇒ hạn input = 32768 - 800 = 31.968 token",
-        "arithmeticProof": "Hiện tại: cho phép chars tới 31.968*4 ⇒ token thật ~42.624 > 31.968 ⇒ vượt hạn (đúng lỗi 31.969). Sau fix: chars/3 ≈ token thật, ×0.85 ⇒ hạn thực ~27.228 ⇒ headroom ~15%. ⇒ TDD 468 KHỚP thực tế, không cần sửa TDD."
-      },
-      "newFinding_1_reconcileOrphans": "PendingTaskRepositoryWrites.ts:162-180 DELETE mọi task CODE_ENRICHMENT mà entry_id không còn trong symbols — kể cả FAILED. Được gọi ĐỊNH KỲ tại engine/indexer/cleanup-scheduler.ts:66 và từ enrichment-status-routes.ts:108,143. ĐO HIỆN TẠI: sẽ xoá 0 dòng (cả 292 symbol_not_found đều còn entry_id trong symbols) ⇒ KHÔNG mất dữ liệu đang xảy ra. NHƯNG là rủi ro TIỀM ẨN: khi symbol bị xoá ở re-index sau, task FAILED tương ứng bị DELETE ⇒ vi phạm SM Q-2 (dead-letter, không xoá). ⇒ Lát C: reconcileOrphans phải loại trừ dead_lettered_at IS NOT NULL và dead-letter thay vì xoá dòng FAILED terminal. SM đã tự đính chính giả thuyết ban đầu sau khi đo.",
-      "newFinding_2_retryAllFailed": "PendingTaskRepositoryWrites.ts:134-153 chỉ loại budget_error:% + llm_auth:% ⇒ ĐO: eligible = 15.372/15.372 (100%) ⇒ admin 'retry failed' sẽ re-queue CẢ 292 symbol_not_found (terminal) ⇒ chúng fail lặp. ⇒ Lát C phải gate re-queue theo error class: terminal ⇒ dead-letter; context_overflow ⇒ re-queue SAU khi fix estimator; transient ⇒ re-queue + backoff.",
-      "newFinding_3_scale": "retryAllFailed giới hạn RETRY_ALL_MAX_LIMIT = 500/lượt và BẮT BUỘC có projectScope ⇒ re-queue 15.040 task của project 3e268111b055 cần ≥ 31 LƯỢT ⇒ drain runner 468 phải batch + resumable + báo tiến độ.",
-      "newFinding_4_sizeAndSqlite": "PendingTaskRepositoryWrites.ts = 201 dòng (đếm đúng (Get-Content).Count) > 200 ⇒ phải SPLIT trước khi thêm method mới · HttpServerDbBootstrap.ts:86-106 CẢ DDL (PENDING_TASKS_NO_FK_DDL L86-103) LẪN danh sách cột (PENDING_TASKS_COLUMNS L106) đều thiếu dead_lettered_at / error_message / updated_at / claimed_at ⇒ rebuild mỗi lần khởi động SQLite làm MẤT cột ⇒ markDeadLettered fail-closed throw ⇒ dead-letter KHÔNG hoạt động trên SQLite local.",
-      "noTddChangeNeeded": "4 phát hiện là RÀNG BUỘC BỔ SUNG cho implement, không mâu thuẫn thiết kế TDD 468 ⇒ SM KHÔNG sửa TDD."
-    }
+      "sliceC_468_required": [
+        "error-classifier.ts (thay thế decideDeadLetter theo TDD §4)",
+        "content-hash.ts",
+        "backoff.ts",
+        "backlog-drain.ts",
+        "metrics/corpus-metrics.ts",
+        "migration 009-pending-task-backlog",
+        "fix root cause context overflow (engine/enrichment/**)",
+        "include_worker_findings",
+        "metric endpoint",
+        "fix PENDING_TASKS_COLUMNS (mất dead_lettered_at)",
+        "split PendingTaskRepositoryWrites.ts (>200 dòng)",
+        "đường re-enqueue cho task context_overflow đã FAILED với retry_count=max_retries (15.372 dòng prod — nếu không có thì fix overflow không bao giờ áp dụng lại)"
+      ],
+      "sliceC_468_preflight_sm": {
+        "measuredAt": "2026-12-16 ~18:05 (SM đọc code + đo READ-ONLY trên sa4e_db_uat — không phỏng đoán)",
+        "failedTaskBreakdown_15372": {
+          "context_overflow": 14886,
+          "symbol_not_found": 292,
+          "network_fetch_failed": 91,
+          "timeout": 49,
+          "provider_5xx_504": 32,
+          "provider_5xx_502": 21,
+          "other": 1,
+          "task_type": "100% CODE_ENRICHMENT",
+          "distinct_error_strings": 298,
+          "source": "OpenAI 400: 'maximum context length is 32768 tokens … prompt contains at least 31969 input tokens, for a total of at least 32769'"
+        },
+        "retryProfile": "15.080 task retry_count=3 = max_retries (ĐÃ CẠN RETRY ⇒ cần re-enqueue sau khi fix estimator) · 292 task retry_count=1 < max_retries=3 (= đúng nhóm symbol_not_found terminal ⇒ dead-letter, KHÔNG re-queue) · dead_lettered_at IS NOT NULL = 0 · error_message IS NOT NULL = 0 (phải group theo cột error)",
+        "byProject": "3e268111b055 = 15.040 · default = 282 · 22b039993db3 = 50",
+        "pendingNow": "TAG_ENRICHMENT 5.223 · CODE_ENRICHMENT 3.911 · VECTOR_EMBEDDING 244",
+        "rootCauseCode": {
+          "token-budget-manager.ts": "estimateTokens = ceil(len/4) ⇒ thiếu ~25% ; truncateToFit dùng remaining*4 ⇒ phải *3",
+          "CodeEnrichmentPromptBuilder/token-budget.ts:15": "export const CHARS_PER_TOKEN = 4 ⇒ đổi thành 3.0 (hằng số SM chốt)",
+          "budget-guard.ts:22-39": "withinBudget dùng estimator /4 ⇒ sai ⇒ map-reduce không kích hoạt đúng ⇒ dùng cùng estimator thận trọng",
+          "CodeEnrichmentHandler.ts:119": "promptOverheadTokens = 2000 ước lượng tĩnh ⇒ margin 15% (SAFETY_MARGIN 0.85) áp ĐÚNG 1 LẦN tại inputBudget",
+          "context-window.ts:51": "reservedOutputTokens mặc định = 800 ⇒ hạn input = 32768 - 800 = 31.968 token",
+          "arithmeticProof": "Hiện tại: cho phép chars tới 31.968*4 ⇒ token thật ~42.624 > 31.968 ⇒ vượt hạn (đúng lỗi 31.969). Sau fix: chars/3 ≈ token thật, ×0.85 ⇒ hạn thực ~27.228 ⇒ headroom ~15%. ⇒ TDD 468 KHỚP thực tế, không cần sửa TDD."
+        },
+        "newFinding_1_reconcileOrphans": "PendingTaskRepositoryWrites.ts:162-180 DELETE mọi task CODE_ENRICHMENT mà entry_id không còn trong symbols — kể cả FAILED. Được gọi ĐỊNH KỲ tại engine/indexer/cleanup-scheduler.ts:66 và từ enrichment-status-routes.ts:108,143. ĐO HIỆN TẠI: sẽ xoá 0 dòng (cả 292 symbol_not_found đều còn entry_id trong symbols) ⇒ KHÔNG mất dữ liệu đang xảy ra. NHƯNG là rủi ro TIỀM ẨN: khi symbol bị xoá ở re-index sau, task FAILED tương ứng bị DELETE ⇒ vi phạm SM Q-2 (dead-letter, không xoá). ⇒ Lát C: reconcileOrphans phải loại trừ dead_lettered_at IS NOT NULL và dead-letter thay vì xoá dòng FAILED terminal. SM đã tự đính chính giả thuyết ban đầu sau khi đo.",
+        "newFinding_2_retryAllFailed": "PendingTaskRepositoryWrites.ts:134-153 chỉ loại budget_error:% + llm_auth:% ⇒ ĐO: eligible = 15.372/15.372 (100%) ⇒ admin 'retry failed' sẽ re-queue CẢ 292 symbol_not_found (terminal) ⇒ chúng fail lặp. ⇒ Lát C phải gate re-queue theo error class: terminal ⇒ dead-letter; context_overflow ⇒ re-queue SAU khi fix estimator; transient ⇒ re-queue + backoff.",
+        "newFinding_3_scale": "retryAllFailed giới hạn RETRY_ALL_MAX_LIMIT = 500/lượt và BẮT BUỘC có projectScope ⇒ re-queue 15.040 task của project 3e268111b055 cần ≥ 31 LƯỢT ⇒ drain runner 468 phải batch + resumable + báo tiến độ.",
+        "newFinding_4_sizeAndSqlite": "PendingTaskRepositoryWrites.ts = 201 dòng (đếm đúng (Get-Content).Count) > 200 ⇒ phải SPLIT trước khi thêm method mới · HttpServerDbBootstrap.ts:86-106 CẢ DDL (PENDING_TASKS_NO_FK_DDL L86-103) LẪN danh sách cột (PENDING_TASKS_COLUMNS L106) đều thiếu dead_lettered_at / error_message / updated_at / claimed_at ⇒ rebuild mỗi lần khởi động SQLite làm MẤT cột ⇒ markDeadLettered fail-closed throw ⇒ dead-letter KHÔNG hoạt động trên SQLite local.",
+        "noTddChangeNeeded": "4 phát hiện là RÀNG BUỘC BỔ SUNG cho implement, không mâu thuẫn thiết kế TDD 468 ⇒ SM KHÔNG sửa TDD."
+      }
     },
     "saCliContract_467_468": {
       "status": "DONE + SM-verified (commit 083c8b16 + 17f4bb4a + eb8777c9 — lượt 1, lượt 2)",
       "smVerification": "commit eb8777c9: 2 file đúng pathspec (documents/SA4E-467/TDD.md + documents/SA4E-468/TDD.md), +93/-23, git diff --cached RỖNG, working tree sạch · grep toàn 2 file: 0 lệnh 'npm run … -- --flag' sót (chỉ 5 vị trí minh hoạ CỐ Ý trong khối CLI contract + 1 dòng nhắc nhở) · 5 mismatch đã sửa (db:uat:down:yes→down:apply, DB_UAT_MODE→DB_UAT_APPLY, DB_UAT_ALLOW_DROP→DB_UAT_DOWN, DB_UAT_TARGET_DB→DB_UAT_TARGET, thêm DB_UAT_SOURCE) · C-1 mutual exclusion + C-3 read-only mode cố định PLAN + C-4 alias benchmark plan/apply đã có · audit #2 giữ nguyên (58,7 %/41,3 %, content_hash = khoá re-index, Option A embedding vector(384), guard P-1..P-8) · hợp đồng dead-letter giữ nguyên (markDeadLettered 4 tham số L934-936 của TDD 468; decideDeadLetter là hàm ổn định mà error-classifier.ts sẽ thay thế nội bộ ở lát C — KHÔNG phải classifier thứ hai)",
       "smDecisions": "C-1..C-6 — xem npmArgBug.cliContractDecisions (commit 81593209)",
-      "kbEntries": [658877, 658878, 658887, 658888, 658666, 658880]
+      "kbEntries": [
+        658877,
+        658878,
+        658887,
+        658888,
+        658666,
+        658880
+      ]
     },
     "hotspotH1_packageJson": {
       "problem": "CẢ 467 và 468 đều modify backend/package.json (khối alias kb:vector:* vs kb:backlog:*) — hotspot H-1 ghi trong cả 2 TDD.",
@@ -296,7 +421,7 @@
         "indexes": "idx_kv_embedding_hnsw (m=16, ef_construction=64) + idx_kv_entry_uidx + idx_kv_model + idx_kv_needs_reindex"
       },
       "prodUntouched": "sa4e_db vẫn 6 cột legacy (id, entry_id, vector bytea, model, dimensions, created_at), KHÔNG có cột embedding, KHÔNG có HNSW ⇒ zero-write thật; migrate:apply với ALLOW_PROD=0 bị từ chối exit 2 KB_VECTOR_PROD_NOT_ALLOWED",
-      "verifyArtifact": "V-1..V-10 PASS, failed: [] · V-4 7.45e-9 · V-5 100/100 · V-6 min cosine 0.995521 (sample 20) · V-7 index scan · V-10 drift 0.4174 (reporting-only)",
+      "verifyArtifact": "⛔ STALE — KHÔNG PHẢI EVIDENCE (F-6, TA review 467 batch4 final): artefact `documents/SA4E-467/evidence/kb-vector-verify.report.json` được sinh dưới tiêu chí **V-6 ĐÃ RÚT** (commit 4100b860, batch 3) ⇒ KHÔNG có block `v6prime` · `criterion` cũ (>= 0.95 mọi dòng) ⇒ theo TDD §4.8.3.1 consequence 1 (TDD:1231) **KHÔNG được trích dẫn để ký AC-A.4/A.5**. Nội dung gốc (giữ để lịch sử): V-1..V-10 PASS, failed: [] · V-4 7.45e-9 · V-5 100/100 · V-6 min cosine 0.995521 (sample 20) · V-7 index scan · V-10 drift 0.4174 (reporting-only). ⚠️ V-7 index scan trong artefact này thực tế là **not measured** (F-10 MAJOR: `ann-plan-evidence.ts:146` trả `passed: true` khi không có proof ≥10k admissible) ⇒ cũng **không** phải bằng chứng. ⇒ Artefact V-6′ thật sẽ sinh ở **T+3-6** (`npm run kb:vector:verify` PLAN read-only) ⇒ **AC-A.4/A.5 UNSIGNED** cho tới lúc đó.",
       "benchmarkApply": {
         "corpus": "14010 dòng (12000 seed synthetic ONNX thật + 2010 thật) · 200 câu hỏi thật · seed đã dọn 12000",
         "methodFairness": "exact scan ép SET LOCAL enable_indexscan=off + enable_bitmapscan=off ⇒ Seq Scan thật ✅",
@@ -495,7 +620,7 @@
       "smVerified_F1_F10": {
         "F1": "PASS — guard RE-A-2 nối vào 3 đường ghi: live writer `vector-writer.ts:139/141/145` + `model-space-guard.ts:166 guardLiveWrite`; backfill `lib/migrate/migrate-backfill.mjs:26/37`; drain `drain-vectors.mjs:112`. Mã `KB_VECTOR_MODEL_MISMATCH`; abort ZERO-write (IT `kb-vector-model-space-paths.it.test.ts` 5 test).",
         "F2": "PASS — V-7 reader `lib/verify/verify-explain.mjs:33 reject / :49 readBenchmarkPlanProof / :79-84` đọc M4 (`explain.ann.usesIndex` + `explain.exact.usesSeqScan`) + quy tắc chấp nhận bằng chứng (`gates.passed===true`, `provisional!==true`, `staleRows===0`) ⇒ artefact legacy BỊ TỪ CHỐI với mã riêng `KB_VECTOR_V7_PROOF_INVALID` (SM đọc artefact: rejection được công bố đúng).",
-        "F3": "PASS — artefact verify tái sinh trên UAT (`documents/SA4E-467/evidence/kb-vector-verify.report.json`): failed=[V-6], reembed {sampled 50, min 0.231309, p50 0.995016, belowThreshold 17, population 2010, ladder id-stratified}, drift {population 2010, populationSource legacy_bytea_converted, wholePopulation true, drifted 839, driftedRate 0.4174}, explainVerdict có proofRejection. V-10 câu drift có tham số $1/$2 ĐÚNG (verify-sampling.mjs:70-81) ⇒ đóng U-17.",
+        "F3": "⛔ STALE — claim gốc đã bị **thu hồi** (F-6, TA review 467 batch4 final): artefact verify `documents/SA4E-467/evidence/kb-vector-verify.report.json` được sinh dưới tiêu chí **V-6 ĐÃ RÚT** ⇒ failed=[V-6], reembed {sampled 50, min 0.231309, p50 0.995016, belowThreshold 17, population 2010, ladder id-stratified}, drift {population 2010, populationSource legacy_bytea_converted, wholePopulation true, drifted 839, driftedRate 0.4174}, explainVerdict có proofRejection. V-10 câu drift có tham số $1/$2 ĐÚNG (verify-sampling.mjs:70-81) ⇒ đóng U-17. ⚠️ **KHÔNG được dùng làm evidence cho V-6′ / AC-A.4/A.5** (TDD:1231) ⇒ chỉ dùng để đối chiếu lịch sử; artefact V-6′ thật sẽ sinh ở T+3-6 (`KB_VECTOR_EXPECTED_TOTAL` theo D40) ⇒ **AC-A.4/A.5 UNSIGNED** cho tới lúc đó.",
         "F4": "PASS — `scripts/check-line-count.sh` phủ `backend/scripts/**/*.mjs` ở --changed (L93-94), --staged (L89-90), --all (L74-80); hành vi `backend/src/**/*.ts` KHÔNG đổi.",
         "F5": "PASS — README `backend/scripts/kb-vector-store/README.md`: bảng env (L69-73), bảng error code (L153-160), khối CORRECTED CONCLUSION G-5 (L262-300), §9.1.2 `usesIndex` = index ANN (L301-320).",
         "F6": "PASS — startup-ensure KHÔNG tạo extension mặc định (`008-kb-vector-ann.ts:62 createExtensionIfMissing? default false`, `:125-135`; `kb-vector-schema-ensure.ts:35 false`) + giữ CẢ HAI mã `KB_VECTOR_NO_PGVECTOR` + `KB_VECTOR_EXTENSION_MISSING`.",
@@ -558,7 +683,13 @@
       "prod_zero_write_confirm_6": "🔒 **prod zero-write lần 6** (read-only `sm-verify-468-prod-uat.mjs sa4e_db`, 2026-12-17 ~15:45) — prod `sa4e_db`: `pending_tasks` **17 cột legacy** (có `dead_lettered_at`, **không** `content_hash`/`next_attempt_at`/`error_class`) · `knowledge_vectors` **6 cột legacy** (`id, entry_id, vector, model, dimensions, created_at`) + **2 index btree** (`idx_kv_entry`, `knowledge_vectors_pkey`) ⇒ **không** HNSW, **không** cột `embedding` ⇒ script chạm cột `embedding` ⇒ `ERR column \"embedding\" does not exist` ⇒ **bằng chứng prod CHƯA migrate** ⇒ **zero-write giữ nguyên**. R7.2 là thay đổi **code**, **không** mở đường ghi nào. UAT `sa4e_db_uat` đã có backup tươi verified (`sa4e_db_uat_2026-12-17-14-57-27.dump`, 3.317.100.204 byte, 679 TOC) ⇒ sẵn sàng cho T+3.",
       "d39_t3_alias_env_verify": "📋 **D39 (SM, 2026-12-17 15:45) — alias/env RUNBOOK T+3 verify 100 %** trên `backend/package.json:46-60` ⇒ `kb:vector:migrate:plan|apply` · `kb:vector:verify` · `kb:vector:drain:plan|apply` · `kb:vector:benchmark:plan|apply` · `kb:vector:benchmark:explain` · `kb:vector:rollback:*` · `:68-69` `kb:backlog:hash:plan|apply` (đã `tsx`) ⇒ **khớp 100 %** RUNBOOK T+3 (đã sửa theo D35) ⇒ **không** cần sửa alias. ⚠️ `KB_VECTOR_LIMIT` **dùng CHUNG** migrate (`migrate-vectors.mjs:42` default **0**) + drain (`drain-vectors.mjs:69`) ⇒ **phải set SAU** `migrate:apply` (giữ nguyên D35).",
       "sm_incident429_lan7_ta_roundA_reroute": "🚨 **INCIDENT #5 (429) lần 7** (2026-12-17 ~15:40) — **TA review vòng cuối của DEV 467 batch 4 chết 429 lần 3** (lần 1 = upstream failed, lần 2 = 429) ⇒ SM đo: `git status --short -- documents/SA4E-467 documents/SA4E-468 documents/KB-RAG-PIPELINE` = **RỖNG** + staged **RỖNG** ⇒ **không** sửa file nào (đúng vai trò read-only) ⇒ bản đồ **100 % còn lại** ⇒ **RÚT GỌN charter** theo bài học 75: vòng A còn **A1 + A2** (**2 nhóm / 11 điểm kiểm**: A1 = A4/D31 recipe-A by construction + dedupe D12 + hash JS↔SQL byte-level + LIMIT; A2 = A2/D30(c)/ST‑5 stale-text + hash của text ĐÃ embed + `onnx_reembed` + **mọi lối ra** ở trạng thái cuối + FAILED không có `completed_at` + `entry_not_found`/`invalid_payload`) + yêu cầu **`mem_ingest` NGAY sau từng nhóm** (để chết 429 vẫn giữ được phần đã làm) ⇒ dispatch lại **cùng session** `ses_d7d1121e7ffenybDF39ncjVK2L` (lần 4). **Bài học 87**: fix 1 feature-detect sinh follow-up ⇒ phải grep **toàn repo**, bản đồ blast radius phải là **bản đồ LỚP LỖI**. **Bài học 88**: phân loại blast radius theo **HƯỚNG lệch** (schema-blind = false-positive ⇒ guard vô hiệu, NGUY HIỂM vs schema-pinned = false-negative ⇒ fail-closed vẫn đúng, AN TOÀN) chứ không theo tên file. **Bài học 89**: charter nhỏ + ingest sớm = giữ được phần đã làm khi provider chết.",
-      "nextMove": "1) **DEV 467 batch 4** (đang chạy — session `ses_d7de3e3cfffeeJSWQVOKax8bxP`): V2‑1…V2‑4 + V‑6′ + M1…M10 + **fix fixture IT** (`pg-fixture-tasks.ts:23-27` thêm `error_class`/`dead_lettered_at`/`next_attempt_at`) → SM verify code + chạy **T+3 chính thức** → 2) **SA amend TDD 468 v1.3** (đang chạy — session `ses_d7da7b299ffefEvQobM34Plt5Z`): D28 (global **712** vs scope **0** + phân rã theo project/task-type) + 3 deviation R7 + hợp đồng probe R7.1 + AC-B.13/Q-7/D14 + **D34** → SM verify → commit + KB sync → 3) **DEV 468 R7.2** (chờ slot — fix **D34**: `DialectHelper.columnExistsQuery` phải lọc `table_schema = current_schema()` cho PostgreSQL ⇒ fail-closed của `markDeadLettered` đáng tin trong multi-schema) → 4) **AC-A.4/A.5 chính thức** theo TDD §12.5 T+3‑1..T+3‑10: T+3‑3 re-enqueue 581 **trước** T+3‑5 (OR‑1 ⇒ precondition SELECT = **581**) · drain 244 theo D30 (c) (2 dòng stale-text 653486/653498 ⇒ `payloadStale=2`) · corpus cửa sổ đo = **14.591** (`expectedTotal` 2.591) nếu drain 244 **chưa** chạy, **14.835** (`expectedTotal` 2.835) nếu đã chạy ⇒ publish corpus thật, **không hardcode** · ngưỡng `ratio_net ≥ 5×` · recall@10 ≥ 0,95 · per-query ≥ 0,80 · CI ≥ 4,0× ⇒ **< 5× ⇒ thẳng phương án 100k (D11)** → 5) **QA độc lập** 2 ticket (gate D20: ≥575 file pass; file fail ngoài diff + pass solo) + ghi rõ giới hạn (không worker UAT · M1 49 dòng `completed_at` · AC‑B.12 **CLI-only** · **QA ĐƯỢC ký AC‑B dedupe** vì đã có `23505` thật của SM) → 6) **prod CHỈ sau QA sign-off** (D9/G‑6: backup validated + maintenance window + thông báo + REINDEX sau backfill + SM gate; D18: restart backend build mới trước khi re-queue `context_overflow`)"
+      "d40_t3_gate_corrections": "🔴 **D40 (SM, 2026-12-17 16:20) — 3 GATE của RUNBOOK T+3 BẤT KHẢ THI, đã sửa tại chỗ** (phát hiện bằng **PLAN thật trên UAT**, zero-write; artefact đẩy ra temp qua `KB_VECTOR_EVIDENCE_DIR` ⇒ `git status --short -- documents/SA4E-467/evidence` = **RỖNG** ⇒ cây repo không bị bẩn; script `C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\sm-t3-gate-semantics.mjs` ⇒ transcript `t3-gate-semantics-uat-2026-12-17.txt`). **GATE 1 — T+3-2 `migrate:plan`**: cũ bắt buộc **`migrated` phải = 0** ⇒ đo thật `scanned: 2591` · **`migrated: 2010`** · `skipped: 581` (`hash_backend_signature_not_comparable`) · `mismatch: 0` · `checksumBefore == checksumAfter` · `engine.database = sa4e_db_uat` ⇒ ⛔ **BẤT KHẢ THI** vì `readLegacyRows` (`lib/migrate/migrate-plan.mjs:10-21`) đọc `knowledge_entries WHERE vector IS NOT NULL` ⇒ `migrated` = số dòng legacy **CHUYỂN ĐỔI ĐƯỢC** (2.010), **KHÔNG** phải số dòng còn thiếu ⇒ **luôn = 2.010** ⇒ gate cũ abort cả chuỗi T+3 vì tiền đề sai ⇒ **gate mới**: `scanned 2591 ∧ migrated 2010 ∧ skipped 581 ∧ mismatch 0 ∧ checksum bằng ∧ target uat`; việc không còn gì để migrate do **T+3-6 (V-1/V-2/V-5)** chứng minh. **GATE 2 — T+3-3 drain**: cũ bắt buộc **`payloadStale: 2` ngay trong `scope=stale`** ⇒ đo thật 2 task stale-text (id **1219354**/entry 653486, id **1219378**/entry 653498) đều **`content_hash = ''`** ⇒ `scopePredicate` (`lib/drain/drain-scope.mjs:99`) lọc `AND t.content_hash <> ''` ⇒ **loại**; 244 task cũ cũng `content_hash=''` ⇒ `candidates.stale` chỉ gồm 581 task re-enqueue (payload dựng từ **text hiện tại**) ⇒ `payloadStale` phải = **0** ⇒ ⛔ **BẤT KHẢ THI** ⇒ **đã tách thành 2 lần drain**: **(c)** `scope=stale` ⇒ 581 (`payloadStale=0`, `staleCeiling=581`, `limit=581`, `budgetExhausted=false`) rồi **(d)** `scope=all` ⇒ 244 (`payloadStale=2` ⇒ bằng chứng D30(c)/ST-5) ⇒ **một** vòng REINDEX sau cả hai. **GATE 3 — T+3-6 verify**: cũ `KB_VECTOR_EXPECTED_TOTAL=2591` ⇒ `readPopulationCounts` (`lib/verify/verify-population.mjs:15-27`) đếm **TOÀN BỘ** `knowledge_vectors` (**không** lọc synthetic) ⇒ tại T+3-6 **seed 12.000 vẫn còn** (D35: giữ seed cho EXPLAIN T+3-7) ⇒ `total_rows` = **2.835 + 12.000 = 14.835** ⇒ V-1 (`verify-population.mjs:97` so sánh `c.total_rows === expectedTotal`) **chắc chắn FAIL** ⇒ ⛔ **BẤT KHẢ THI** ⇒ **đã sửa**: T+3-6 dùng **14.835** (đọc từ report T+3-5, không hardcode) + **thêm T+3-10** verify lần 2 (sau cleanup seed) với **2.835** ⇒ 2 con số, 2 thời điểm. **3 kiểm tra phụ đều XANH**: **V-5 an toàn sau drain** (`persistLiveEmbedding` ghi **cả 2 biểu diễn** từ **cùng** `Float32Array` — `vector-writer.ts:159` + `:173-181` ⇒ re-embed 581 / drain 244 không tạo divergence bytea↔pgvector) · **`budgetExhausted`** (`drain-vectors.mjs:178` `left.length > 0` ⇒ budget = candidates ⇒ **false**) · **BU-1 ceiling** (`applyStaleCeiling` `drain-scope.mjs:139-144` = `min(limit, needs_reindex đo lúc đầu)` ⇒ lúc (c) `needs_reindex=581` ⇒ trần 581 ⇒ **đủ** 581, không chặn nhầm — đo: 581 dòng `needs_reindex`, **0** task `VECTOR_EMBEDDING` sống ⇒ `requeueStale` tạo đúng 581 task). **Bài học 90**: gate phải được **ĐO** trước khi viết (3/3 gate viết từ suy đoán). **Bài học 91**: đo cả hành vi dự kiến lẫn hành vi đã ghi (`limit=581` khi chưa có 581 task stale ⇒ `limit` khác số task sẽ xử lý). **Bài học 92**: tập dân của một predicate là **hợp đồng** ⇒ mỗi gate phải ghi rõ tập dân + predicate. **Bài học 93**: số đo của cổng đếm quyết định giá trị expected. **Bài học 94**: `KB_VECTOR_EVIDENCE_DIR` ⇒ giữ cây repo sạch khi chạy PLAN trong shared tree.",
+      "sm_ta_review_467_batch4_roundA1_result": "✅ **TA review 467 batch 4 — VÒNG A1 (A1 + A2)** (session `ses_d7d1121e7ffenybDF39ncjVK2L`) ⇒ **A1 PASS** (A4/D31/RA-1…RA-5) · **A2 PASS** (A2/D30(c)/ST-1…ST-7) · **0 BLOCKER · 0 MAJOR · 4 MINOR** ⇒ KB `659258` (A1) / `659259` (A2). ⛔ TA **không** sửa file nào (SM đo `git status --short -- documents/SA4E-467 documents/SA4E-468 documents/KB-RAG-PIPELINE backend/scripts/kb-vector-store backend/src/modules/memory/vector` = **RỖNG**; 2 dòng biến mất là do actor khác commit `6c8a98e4`). **SM verify từng finding bằng đọc code thật**: **F-1** (MINOR, latent) `provenance.ts:62` `.slice(0, EMBEDDING_TEXT_LIMIT)` (JS đếm UTF-16 code unit) vs `migrate-apply.mjs:150` `left(...)` (PG đếm code point) ⇒ lệch **duy nhất** với ký tự ngoài BMP gần offset 4000 ⇒ đo thật **0/2.591** mismatch (D31) ⇒ RA-2 *mandate* dạng SQL ⇒ **KHÔNG** hack code ⇒ **TA Note** cho SA (ghi vào TDD: parity chỉ đúng với BMP). **F-2** (MINOR, văn bản) `drain-lifecycle.mjs:98-99` dùng `onnx_reembed`/`verified_recompute` khi *quarantine* ⇒ 2 nhãn **đã có sẵn** trong taxonomy (`models.ts:18/:23`, `vector-writer.ts:53-56`) ⇒ **không** phải new label ⇒ ST-4 không vi phạm; RA-4 đúng (`vector-writer.ts:119` băm đúng text đã embed) ⇒ **TA Note** cho SA sửa **văn bản** §11.5.1a. **F-3** (MINOR, **THẬT**) `dead-letter.ts:47` rule `invalid_json` test `e.startsWith('invalid_json')` nhưng `drain-lifecycle.mjs:106-108` đưa **message thô** của `JSON.parse` ⇒ **không match** ⇒ `decideDeadLetter` ⇒ class **`unknown`** ⇒ `ACTIONS.unknown = retry_with_backoff` (`dead-letter.ts:76`) ⇒ task **FAILED** + `retry_count+1`, **KHÔNG** dead-letter ⇒ lệch ST-4 ⇒ ST-5 vẫn thoả (task kết thúc, không kẹt PROCESSING) ⇒ fix **1 dòng** phía **467** (`invalid_json: ` + msg), **KHÔNG** đụng file 468 (H-3). **F-4** (MINOR, **THẬT**, observability) `drain-report.mjs:66-81` `predictPayloadStale` chỉ đếm `guard.stale` + `catch { continue }` (`:72-74`) ⇒ candidate JSON lỗi **bỏ qua im lặng**; report PLAN phát `deadLettered: 0` + `errors: []` (skeleton `:39/:44`) ⇒ **không** thấy số task sẽ chết trước APPLY ⇒ fix: thêm counter `deadLetterPredicted` + `deadLetterPredictedRows[]` (**không** dùng chung `deadLettered`). ⇒ **A1+A2 không có điều kiện đóng bắt buộc** ⇒ không chặn vòng A2.",
+      "sm_ta_review_467_batch4_roundA2_result": "✅ **TA review 467 batch 4 — VÒNG A2 (A3 + A4)** ⇒ **A3 PASS** (A1/D24/V2-1: scope explicit, discriminator `content_hash<>''`, backoff trong cùng statement, LEFT JOIN, refuse trước `connect()`, report contract đủ) · **A4 PASS về CODE** (V-6′: 4 ngưỡng 0,60/0,90/0,20/1,96 đúng; công thức PERCENTILE.INC **đúng** (nội suy tuyến tính, `verify-sampling.mjs:70-79`); `populationsMatch` đòi cùng filter + cùng count (D26); mẫu rỗng ⇒ `passed:null` + `not measured`; NaN fail-closed ở vế V-6′) ⇒ **0 BLOCKER · 1 MAJOR (F-6 evidence) · 4 MINOR** ⇒ KB `659264` (A3) / `659265` (A4). **SM verify**: **F-5** (MINOR, THẬT) `drain-vectors.mjs:130-134` + `drain-scope.mjs:142` ⇒ khi trần BU-1 = 0 (`needs_reindex=0` ⇒ đã re-embed xong) ⇒ `report.limit = 0` trong khi `declaredLimit = 1000` ⇒ **không** warning nào giải thích ⇒ người đọc phải tự đối chiếu field `staleCeiling` (ngoài report contract) ⇒ fix 1 dòng warning. **F-6** (MAJOR, evidence, **THẬT**) artefact `documents/SA4E-467/evidence/kb-vector-verify.report.json` (commit `4100b860` — **batch 3**) **không** có block `v6prime`, `criterion` cũ (`>= 0.95 every sampled row`), `failed=[\"V-6\"]` ⇒ theo §4.8.3.1 consequence 1 (TDD:1231) nó **KHÔNG phải evidence** cho V-6′ ⇒ repo hiện chỉ có artefact của **V-6 ĐÃ RÚT** ⇒ **không** có evidence nào cho gate V-6′. **F-7** (MINOR, văn bản) `verify-v6prime.mjs:117-118` — contract §4.8.3.1 (TDD:1221-1222) ghi **hai** field tên `population` (một cho V-6′, một cho V-10) ⇒ JSON không cho 2 key trùng ⇒ code đặt vế V-10 là `driftPopulation` ⇒ dữ liệu đủ nhưng **khác tên** ⇒ **TA Note** cho SA (không sửa code). **F-8** (MINOR, THẬT) `verify-embedding.mjs:141` (vế V-10) để NaN nằm trong **mẫu số** mà không vào tử số ⇒ một dòng NaN bị co như **not drifted** ⇒ lệch **M9** (TDD:3073) ⇒ bất đối xứng 2 vế ⇒ fix 1 dòng: `driftedRate = (drifted + nonComparable)/rows.rowCount` (giữ nguyên AC-A.1c = 839/2.010 = 41,74 % khi nonComparable=0). **F-9** (MINOR, THẬT) `verify-vectors.mjs:149` dùng `v6prime.passed !== false` ⇒ mẫu rỗng ⇒ dòng checklist hiện `passed: true` (dễ đọc sai là PASS) ⇒ fix 1 dòng về **3 trạng thái** (true/false/null). ⇒ **Điều kiện đóng bắt buộc duy nhất**: F-6 (sinh lại artefact bằng lần chạy PLAN read-only ở T+3-6 **hoặc** đánh dấu STALE + chặn trích dẫn) ⇒ **AC-A.4/A.5 vẫn UNSIGNED**.",
+      "sm_ta_review_467_batch4_final_verdict": "✅ **TA review 467 batch 4 — VÒNG B (VERDICT CUỐI)** ⇒ **APPROVED (scope-conditioned)** — 8/8 nhóm (A1…A4 + B1…B4) **PASS về code** · **0 BLOCKER** · **MAJOR do batch 4 đưa vào = 0** · M1…M10 (§14.4) + V2-1…V2-5 (§14.4.1) + hợp đồng V-6′ (§4.8.3.1) **conformant** · test `npx vitest run src/modules/memory/vector` = **25 file / 245 test pass, 0 fail** · gate no-silent-skip trong commit = **28 file / 256 executed / 256 pass / 0 fail / 0 skipped** ⇒ KB `659266` (final) + `659267` (amendment V7-default-pass). **TỔNG CUỐI toàn review: 0 BLOCKER · 2 MAJOR · 11 MINOR** — **F-6** (MAJOR evidence: artefact verify của **V-6 ĐÃ RÚT**) · **F-10** (MAJOR code **pre-existing** từ batch 3: `ann-plan-evidence.ts:141-153`, nhánh no-proof → **`:146 passed: true`** ⇒ `verify-vectors.mjs:122` phát `checks[V-7].passed = true` cho một check **chưa đo** (`actual` = *not measured (corpus 2010 < 10000 — artefact REJECTED)*) + `notMeasured[]` không chứa `V-7` ⇒ **false green** ⇒ vi phạm TDD:1159 (S-6) / :2190 / :2610 ⇒ có thể ký AC-A.3/A.4/A.5 bằng artefact không phải evidence; attribution đã chứng minh bằng `git show 8722e77a^`) · 11 MINOR: F-1 (recipe A code point vs UTF-16), F-2 (nhãn provenance), F-3 (invalid_json), F-4 (PLAN dead-letter dự đoán), F-5 (warning trần BU-1=0), F-7 (tên field `driftPopulation`), F-8 (M9 vế V-10), F-9 (tristate checklist), F-11 (heuristic ANN không được publish dù comment nói PUBLISHED), F-12 (tên field `v7.artifactPath` theo TDD:1159/:2190), F-13 (G-2 ghi **exactly three** write path nhưng nay có **5** public write path đều đã guard ⇒ **văn bản spec lỗi thời** ⇒ SA cập nhật, code không cần sửa). **Phán đoán 6/6 điểm lệch spec**: (1) D34 **không** ảnh hưởng 467 (code 467 chỉ dùng `DialectHelper` cho `dialect.now()`; probe index của 467 đã schema-aware sẵn `drain-index.mjs:41`) ⇒ không cần closure cho 467; (2) rủi ro lock REINDEX = **điều kiện vận hành D9/G-6**, đã cảnh báo trong code (`drain-index.mjs:30-37`) + README ⇒ chuyển thành điều kiện cho DPG/prod; (3) gate D20 **PASS** (2 file fail **ngoài diff** 40 file + PASS solo ⇒ ≥575 file pass, không file fail mới); (4) khoảng trống DOCX export: grep toàn TDD v3.2 = **0 hit** ⇒ **467 KHÔNG có deliverable DOCX** ⇒ gap là toolchain-level của repo ⇒ **không** chặn 467, nên mở ticket repo-level riêng; (5) M2 thêm test ngoài yêu cầu = **hợp lý, rủi ro ≈ 0** (chạy reader thật trên artefact thật, không mock, đã đăng ký trong gate no-silent-skip) ⇒ **không** cần closure; (6) T+3 chưa chạy = **đúng yêu cầu** ⇒ bước kế tiếp của SM. **TA CHẤP THUẬN cách đóng F-6 của SM** với **2 bổ sung bắt buộc**: (b1) gắn nhãn STALE / sửa **2 chỗ trích dẫn** `KB-RAG-PIPELINE/STATUS.json:299` (claim V-1..V-10 PASS của artefact batch 1/2 đã bị thu hồi) và `:498` (F3 trích artefact stale) ⇒ SM đã sửa; (b2) khai báo tường minh `v6prime: null` trong artefact ⇒ DEV batch 5 thêm `staleNotice`; artefact V-6′ thật sinh ở T+3-6 ⇒ **AC-A.4/A.5 UNSIGNED** cho tới lúc đó.",
+      "user_master_directive_lean_sdlc_2026_12_17": "🔴 **USER MASTER EXECUTION DIRECTIVE — 2026-12-17 (LEAN-SDLC)**: User yêu cầu hoàn tất **toàn bộ 12 story của Epic `SA4E-459`** (`SA4E-467`/`468` đang dở + `SA4E-460..463`, `SA4E-469..474`) rồi deploy Prod cùng Harness v2 `1.56.0` (đã đạt GO). **Kỷ luật mới (bắt buộc, chấm dứt vòng xoáy kiểm toán siêu vi mô)**: (1) **1 Wave = 1 TDD gọn (≤ 350 dòng, tập trung schema/API/file-ownership/ACs) → 1 lượt DEV → 1 lượt QA/Security verify → TỐI ĐA 1 lượt fix cho BLOCKER/MAJOR**; (2) **KHÔNG** mở thêm vòng TA review / R7.x / batch mới cho lỗi MINOR ⇒ mọi MINOR ghi vào `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` làm sau release; (3) **RUN-LOG gọn** ≤ ~15 dòng/story. **Ràng buộc an toàn tuyệt đối (không phá vỡ)**: giữ nguyên version **`1.56.0`** (không bump, không `git push`/`tag`/`merge`/publish VSIX) · Prod **`sa4e_db` = ZERO-WRITE** cho tới khi toàn bộ Wave 0'→6 xong **và User duyệt lệnh Deploy Prod cuối** (mọi test/migrate/drain chạy trên `sa4e_db_uat` hoặc SQLite/PG tạm) · **KHÔNG** đụng `extension/src/pi-workflow/**`, `documents/SA4E-454/**`, `documents/SA4E-445/**` · **size gate** mọi file `.ts`/`.mjs` mới/sửa **≤ 200 dòng/file, ≤ 20 SLOC/hàm** · **git an toàn shared tree**: test pass ⇒ commit ngay bằng **pathspec tường minh**; cấm `git add -A`, `git commit -a`, `git reset`, `git stash`, `git restore`, `git checkout -- .`, `git worktree remove` · **không viết lại primitive đã có** (`IMPLEMENTATION_PLAN.md` §2.2: `EmbeddingService`, `KbVectorStore`/`VectorSearchService`, `fuseRankedList` RRF_K=60, `RRFMerger`, `BudgetAllocator`, `TokenBudgetManager`, `KnowledgeService`, `LLMService`, `PiiDetector`/`CredentialDetector`, `IsolationLayer`, real-path-containment, edge-on-ingest). **Thứ tự thực thi**: Wave 0' (`467`+`468` khép gọn → **1 lượt UAT T+3 theo RUNBOOK D40 `T+3-0..T+3-10` + Drain UAT 468 → 1 lượt QA sign-off chung**) → Wave 1 (`460` chunking+per-chunk embedding & `463` anti-hack hardening; migration `460` = **`010-add-knowledge-chunk.ts`** vì `008`/`009` đã tồn tại) → Wave 2 (`461` hybrid retrieval) → Wave 3 (`469` reranker + `470` CRAG + `471` KB doc-graph) → Wave 4 (`462` generation service + citations) → Wave 5 (`472` Self-RAG gate + `473` multimodal ingest + `474` self-learning loop) → Wave 6 (full verification + **1 bảng Go-Live** để User duyệt Deploy Prod `1.56.0`). **Điều kiện thoát escape clause của benchmark**: nếu `ratio_net < 5×` tại corpus **14.835** ⇒ ghi rõ **server-side ratio** + phân tích theo escape clause AC-A.4, **không** lặp vô hạn.",
+      "backlog_minor_file": "📋 **BACKLOG-MINOR** — file mới `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` (SM sở hữu) theo directive LEAN-SDLC: **KHÔNG** mở vòng TA review / R7.x / batch mới cho MINOR ⇒ MINOR ghi vào backlog làm sau release `1.56.0`. **Nội dung**: **A.** `SA4E-467` còn mở **6 MINOR** — **F-1** (recipe A parity: JS `.slice(0,4000)` đếm UTF-16 code unit vs PG `left()` đếm code point ⇒ lệch chỉ với ký tự ngoài BMP; đo thật **0/2.591 mismatch** ⇒ latent; **SA** ghi vào TDD RA-1…RA-5, **KHÔNG** hack code vì RA-2 *mandate* dạng SQL) · **F-2** (nhãn provenance `onnx_reembed`/`verified_recompute` của case quarantine vs ST-3(b) ⇒ 2 nhãn đã có sẵn trong taxonomy `models.ts:18/:23` ⇒ **không** vi phạm ST-4; **SA** sửa văn bản §11.5.1a) · **F-7** (contract §4.8.3.1 ghi 2 field trùng tên `population` ⇒ JSON không cho ⇒ code đặt vế V-10 là `driftPopulation` ⇒ dữ liệu đủ nhưng khác tên; **SA** ghi TA Note) · **F-11** (heuristic ANN `ann-index-names.ts:41-50` không được publish dù comment nói \"PUBLISHED for transparency\"; **DEV** sau release publish `explainVerdict.looksLikeAnn` hoặc sửa comment — heuristic **KHÔNG** được quyết định verdict) · **F-12** (tên field artefact `v7.artifactPath` theo TDD:1159/:2190 vs code `explainVerdict.artifactPath`; **DEV** thêm alias block `v7`) · **F-13** (G-2 TDD:41 ghi \"EXACTLY THREE write paths\" nhưng nay có **5** public write path **đều đã guard** (`migrate-backfill.mjs:37`, `vector-migration.ts:180`, `vector-store.ts:69`, `vector-writer.ts:139`, `benchmark-corpus.mjs:67`) ⇒ văn bản lỗi thời; **SA** cập nhật, code không cần sửa). **A2.** `SA4E-468` — **F-M1** ✅ đã đóng trong TDD v1.2 (`node`→`tsx`); **F-M2** 🟡 còn mở (TDD §10.2/§8.2/§8.4 mô tả drain runner là claim+process còn code shipped chỉ quản lý queue ⇒ deviation chưa document ⇒ **SA** ghi rõ mục §19 \"NOT IMPLEMENTED\"). **B.** Nợ sau release: **B-1** index `idx_ke_source_prefix` (TDD 468 §9.7) **chưa tạo** ⇒ prefix search còn Seq Scan; ⛔ **KHÔNG** tạo migration mới ở batch hiện tại vì số **`010` đã reserved** cho `SA4E-460` (`010-add-knowledge-chunk.ts`) ⇒ tạo ở `011` trở đi · **B-2** audit payload `SEARCH` chưa phân biệt `include_worker_findings=true` · **B-3** `admin/db/kb-embeddings.ts:83` **schema-PINNED** `table_schema='public'` ⇒ false-NEGATIVE (fail-closed vẫn đúng, an toàn), admin-only, ngoài phạm vi 467/468 · **B-4** khoảng trống **DOCX export** (repo-level): `find_tools(\"export docx\")` ⇒ 0 `export_*`; child server `markdown-exporter-local` **invalid** vì row config `mcp_servers.command=\"uv\"` **không** nằm trong allowlist `['npx','uvx','node','python']` (`McpCommandAllowlist.ts:31`) ⇒ phương án (b) đổi row config `command:\"uvx\"` + restart child server (ghi DB prod ⇒ **cần User duyệt**, ticket riêng) ⇒ **KHÔNG** chặn 467/468 (TDD 467 = **0 hit** \"docx\"). **C.** 6 mục **đã đóng** trong DEV 467 batch 5 giữ để truy vết (F-3 `invalid_json` prefix · F-4 `deadLetterPredicted` · F-5 warning trần BU-1=0 · F-8 V-10 drift fail-closed · F-9 tristate checklist · F-10 MAJOR V-7 default-pass).",
+      "nextMove": "1) **DEV 467 batch 5** (đang chạy — session `ses_d7cc7fc1cffeBYSznHJLIQiKg6`): đóng **F-3** (`invalid_json: ` prefix) · **F-4** (`deadLetterPredicted` + `deadLetterPredictedRows[]`) · **F-5** (warning trần BU-1=0) · **F-8** (V-10 drift fail-closed) · **F-9** (tristate checklist) · **F-10 MAJOR** (V-7 no-proof ⇒ `passed:null` + `notMeasured.push('V-7')`) · **F-11** (publish `looksLikeAnn`) · **F-12** (alias `v7.artifactPath`) · **P1** (`vector-writer.ts`: `withPgVector` chỉ phụ thuộc `hasPgVectorColumn` ⇒ `needs_reindex=true` xoá sạch `embedding` qua `ON CONFLICT`) · **P2** (`vector-store.ts`: `countMismatches` guard `isPostgres` cho SQLite) ⇒ SM verify 12 mục + commit. 2) **DEV 468 `include_worker_findings`** (chờ slot — session `ses_d7ca43cddffeQQAq4IsuQ4PbM3` đã chết 429 **trước khi ghi file**, scope sạch ⇒ dispatch lại): `search-filters.ts` (flag + `validateWorkerFindingsRequest` fail-closed, regex `^(worker-findings|worker-verdicts|temp-kb)/[0-9a-f-]{8,}/`) · `engine/search-filter-sql.ts` (khi `!explicitType` + cờ ⇒ chỉ exclude `WORKER_TASK_TYPE` + **luôn** AND `source LIKE ? ESCAPE '!'`) · `engine/core.ts` + `dispatchers/search.ts` (plumb options + trả `Error:` khi thiếu/sai prefix) · `definitions/search.ts` (**MCP-only**, không HTTP) + test E-6/E-7/E-8/E-9/IM-3 ⇒ ⛔ **KHÔNG** tạo migration mới (số **`010` reserved cho `SA4E-460`** ⇒ index `idx_ke_source_prefix` để `BACKLOG-MINOR` B-1). 3) **1 lượt UAT T+3** (`SA4E-467`, theo RUNBOOK D40 `T+3-0..T+3-10`): T+3-0 backup UAT tươi verified → T+3-1 `db:uat:info` → T+3-2 `kb:vector:migrate:plan` (gate **migrated=2010 / skipped=581 / mismatch=0**, KHÔNG còn gate \"migrated=0\") → T+3-3(a) `KB_VECTOR_REQUEUE_STALE=1` + `migrate:apply` ⇒ `content_hash<>''` count = **581** → T+3-3(c) `KB_VECTOR_DRAIN_SCOPE=stale` + `KB_VECTOR_LIMIT=1000` + `drain:apply` ⇒ 581 / `payloadStale=0` / `staleCeiling=581` → T+3-3(d) bỏ scope + `KB_VECTOR_LIMIT=1000` + `drain:apply` ⇒ 244 / `payloadStale=2` → T+3-4 REINDEX+ANALYZE (**một** vòng) → T+3-5 `benchmark:apply` (**giữ seed**) → T+3-6 `kb:vector:verify` (`KB_VECTOR_EXPECTED_TOTAL=14835`) → T+3-7 `benchmark:explain` (searchable ≥ 10000) → T+3-9 cleanup seed-only theo `source=<runId>` + ANALYZE + REINDEX → **T+3-10 verify lần 2** (`KB_VECTOR_EXPECTED_TOTAL=2835`). Mọi lệnh ghi cần backup verified + 3 điều kiện, **KHÔNG** `ALLOW_PROD`; ngưỡng `ratio_net ≥ 5×` · recall@10 ≥ 0,95 · per-query ≥ 0,80 · CI ≥ 4,0× ⇒ < 5× ⇒ ghi server-side ratio + escape clause AC-A.4, **không** lặp vô hạn. 4) **Drain UAT `SA4E-468`** ⇒ 1 lượt QA sign-off chung 467+468. 5) **Wave 1** (`460` chunking+per-chunk embedding & `463` anti-hack hardening) → Wave 2 (`461`) → Wave 3 (`469`+`470`+`471`) → Wave 4 (`462`) → Wave 5 (`472`+`473`+`474`) → Wave 6 (full verification + **1 bảng Go-Live** để User duyệt Deploy Prod `1.56.0`). ⛔ Prod `sa4e_db` **ZERO-WRITE** tới khi User duyệt lệnh Deploy cuối."
     },
     "taReview_468_r1": {
       "status": "✅ TA review 468 vòng 1 = APPROVED (scoped) — 0 BLOCKER, 0 finding nào đòi DEV sửa code đã ship. Phạm vi duyệt: A1–A4 conformance 4/4 PASS + spec R7 §7.4 APPROVED để implement (kèm 2 sửa chữa BẮT BUỘC trong TDD). AC-B.13 (dedupe thật) VẪN CHƯA ĐẠT (index inert) — đúng như TDD đã ghi 'Designed — NOT IMPLEMENTED'. AC-B.12 NỬA: CLI có & chạy thật, HTTP endpoint GET /api/v1/enrichment/backlog-metrics KHÔNG tồn tại.",
@@ -647,9 +778,19 @@
       "db": "sa4e_db (prod)",
       "knowledge_vectors_rows": 0,
       "knowledge_vectors_columns": 6,
-      "column_list": ["id", "entry_id", "vector", "model", "dimensions", "created_at"],
+      "column_list": [
+        "id",
+        "entry_id",
+        "vector",
+        "model",
+        "dimensions",
+        "created_at"
+      ],
       "has_embedding_column": false,
-      "indexes": ["idx_kv_entry (btree)", "knowledge_vectors_pkey (unique btree)"],
+      "indexes": [
+        "idx_kv_entry (btree)",
+        "knowledge_vectors_pkey (unique btree)"
+      ],
       "has_hnsw_index": false,
       "knowledge_entries_with_vector": 2591,
       "pending_tasks": 108191,
@@ -658,7 +799,14 @@
       "dead_lettered_at_notnull": 0,
       "code_embedding": 1492668,
       "code_chunk": 1548251,
-      "databases_on_server": ["PegaRULES", "obpm", "obpm_e2e", "postgres", "sa4e_db", "sa4e_db_uat"],
+      "databases_on_server": [
+        "PegaRULES",
+        "obpm",
+        "obpm_e2e",
+        "postgres",
+        "sa4e_db",
+        "sa4e_db_uat"
+      ],
       "conclusion": "Claim 'prod chưa bị đụng' của commit 553c7076 VẪN ĐÚNG — chưa migrate, không cột embedding, không HNSW, không DB staging mồ côi"
     },
     "adminTypecheckCommand_467": {
@@ -682,7 +830,14 @@
         "package_json_diff_vs_HEAD": "không khác ⇒ hotspot package.json CHƯA bị đụng ⇒ lát C 468 an toàn",
         "tracked_modified": 56,
         "batch1_done": "benchmark-recall.ts + test · ann-plan-evidence.ts + test · lib/** tách script · artefact median-of-3 (run1/2/3) · kb-vector-ac-a4-analysis.md · UG.md + evidence",
-        "batch2_todo": ["B1 rollback scope/refusal/drill", "B2 nối guard RE-A-2", "B3 KB_VECTOR_BENCH_INTERIM + G-1 đúng nghĩa", "M5 drift population legacy_bytea_converted", "M6 skipIf (grep ra 0 chỗ)", "M11 xoá re-embed.ts + re-embed.test.ts"]
+        "batch2_todo": [
+          "B1 rollback scope/refusal/drill",
+          "B2 nối guard RE-A-2",
+          "B3 KB_VECTOR_BENCH_INTERIM + G-1 đúng nghĩa",
+          "M5 drift population legacy_bytea_converted",
+          "M6 skipIf (grep ra 0 chỗ)",
+          "M11 xoá re-embed.ts + re-embed.test.ts"
+        ]
       },
       "recovery": "Dispatch lại CÙNG session với prompt ngắn + bản đồ trạng thái đã đo (không yêu cầu viết lại). Sub-sub-agent M6 của DEV (ses_d803c51b) vẫn chạy.",
       "noAction": "Không rollback / không revert / không commit thay — index sạch, không có commit rác"
@@ -735,15 +890,60 @@
         "fullUnit": "4517 passed | 4 skipped | 1 failed — fail duy nhất là repo-map-service perf-budget 500ms (flake có sẵn; module đo thuần, 0 import module đã sửa; chạy riêng 3/3 lần pass)"
       },
       "findings": [
-        { "id": "F-1", "severity": "Major", "status": "CLOSED — fix 12b704bc + QA re-verify 49ef3d8e xác nhận PASS", "detail": "Nguyên nhân gốc: primitive dùng chung `resolveWithinWorkspace` (backend/src/shared/path-safety.ts:37-42) chỉ SO CHUỖI (lexical-only), KHÔNG realpath. Có 3 call site dùng chung: legacy-path-gate.ts:47 (nhánh relative — lỗ), multi-worktree-path-resolver.ts:55 (site #2, chưa ai nêu trước), dispatchers/helpers.ts:40 (đường đọc file). 2 nhánh khác ĐÃ gọi symlinkEscape() nên an toàn: legacy-path-gate.ts:58 (absolute), multi-worktree-path-resolver.ts:116 (base_dir). QA tái lập END-TO-END bằng module production thật + SQLite tạm: nội dung ngoài repo ĐÃ được đọc và GHI VÀO KB (row chứa marker OUTSIDE_MARKER) — không phải cosmetic. PRE-EXISTING: `git diff 1ec86d35^ 1ec86d35` KHÔNG đụng 5 file này ⇒ 1ec86d35 chỉ THU HẸP bán kính, không gây/đẩy rộng lỗ hổng. FIX (12b704bc): primitive DÙNG CHUNG `backend/src/shared/real-path-containment.ts` (172 dòng) — resolveContainedPath · symlinkEscape (nay so realpath(root) vs realpath(candidate) ⇒ hết false-positive khi root đứng sau junction) · canonicalRealPathSync (dùng .native ⇒ mở rộng 8.3 DOS) · nearestExistingRealPath · containsPath/containsFolded · stripDevicePrefix (\\\\?\\, \\\\?\\UNC\\) · isDriveRelativePath (C:foo); `engine/indexer/path-safety.ts` re-export mỏng (public API giữ nguyên cho 4 consumer) để dùng CHUNG implementation với pattern SA4E-223; `path-resolution-errors.ts` = message builder dùng chung (wording byte-identical). Đã áp cho site #1, #2, #3. `resolveWithinWorkspace` KHÔNG đổi (8 consumer production; realpath fail với file chưa tồn tại)." },
-        { "id": "F-2", "severity": "Major", "status": "CLOSED — fix 12b704bc + QA re-verify 49ef3d8e xác nhận PASS", "detail": "Test symlink bị `return` sớm trên win32 (sa4e-475-file-access-boundary.test.ts:168-192) ⇒ escape KHÔNG được test trên Windows — đó là lý do F-1 lọt. FIX: bỏ skip, thêm fixture `sa4e-475-junction-fixture.ts` (junction qua fs.symlinkSync 'junction', không cần admin; fixture ngoài cây repo) + file test `sa4e-475-symlink-escape.test.ts` (192 dòng) + `real-path-containment.test.ts` (181 dòng). Ma trận 10 case CHẠY THẬT trên win32, 0 skip: T1 junction escape relative legacy · T2 absolute legacy · T3 base_dir · T4 resolver-no-base_dir (site #2) · T5 .. traversal · T6 sibling-prefix <repo>-evil · T7 case-insensitive (phải ACCEPT) · T8 NUL byte · T9 root nằm sau junction + file hợp lệ (phải ACCEPT, chống false-positive) · T10 end-to-end handleIngestFile assert row không chứa marker ngoài repo." },
-        { "id": "F-3", "severity": "Minor", "status": "open — cần tài liệu hoá", "detail": "find_skill quét <repo>/.code-intel/skills (0 → 62 skills) do boundary đổi." },
-        { "id": "F-4", "severity": "Minor", "status": "CLOSED — đã verify LIVE bởi SA4E-476 (QA verdict PASS)", "detail": "Mirror extension chưa nhận repo root. Đã đóng: SA4E-476 (e524ff79) + QA verify live (4d8bd930..a2b7ccc8) xác nhận P1 base_dir=repo root → {\"status\":\"ingested\",\"entries\":1}; P2 control ingested; P3/P4/P5/P6 bị từ chối đúng mã lỗi; ledger 34584 trước/sau 6 probe = delta 0, 0 row chứa marker ngoài ranh giới." },
-        { "id": "F-5", "severity": "Minor", "status": "open", "detail": "AC-6 chưa có assertion tự động." },
-        { "id": "F-6", "severity": "Trivial", "status": "open", "detail": "lint:lines mặc định rỗng." },
-        { "id": "F-7", "severity": "Minor", "status": "FIXED trong 12b704bc — đã sửa wording; QA re-verify xác nhận 3 file evidence (README.md, ac9-live-proof.md, unit-test-output.md) đã có block '⚠️ Đính chính (F-7, QA review)'", "detail": "Commit message 1ec86d35 + evidence/path-boundary-fix/README.md ghi 'symlink escapes are still rejected' — câu này KHÔNG chính xác cho nhánh legacy-relative. Đã sửa thành đính chính (không xoá lịch sử). Lưu ý: commit message cũ vẫn ghi wording cũ (không sửa được sau khi commit) — cần đọc §11 của TEST-REPORT.md." },
-        { "id": "F-8", "severity": "Minor", "status": "closed — QA re-verify đã xác nhận động 4/4 ESCAPE ⇒ chi tiết chuyển F-9 + ticket SA4E-477", "detail": "8 consumer khác của resolveWithinWorkspace (UtilityModule.ts:77, AgentShieldScanner.ts:50, code-intel-handlers.ts:71,136, code-context.ts:39, api-index-file-events.ts:124, traverse-helpers.ts:90) — QA re-verify đã probe ĐỘNG 4 consumer và xác nhận ESCAPE (4/4) + attribution pre-existing bằng git diff ⇒ tách F-9 + mở ticket SA4E-477. Ngoài ra: drive-relative `C:foo` chưa bị chặn, ADS `plan.md::$DATA` được accept, UNC `\\\\?\\` prefix chưa có helper (chỉ có ở extension/src/services/worktree-trust/path-fold.ts) — đã đưa vào AC-8 của SA4E-477." },
-        { "id": "F-9", "severity": "Major", "status": "OPEN — đã tách ticket SA4E-477 (không chặn SA4E-475)", "detail": "4 consumer khác của resolveWithinWorkspace vẫn escape (QA re-verify xác nhận động 4/4): handleStreamWriteFile (legacy branch → GHI file ra ngoài ranh giới — nghiêm trọng nhất), AgentShieldScanner (đọc — lệch ý nghĩa security scanner), getSourceSnippet, handleCodeContext. Attribution: git diff 12b704bc^ 12b704bc và git diff 1ec86d35^ 1ec86d35 cho các file này → rỗng ⇒ PRE-EXISTING. Ràng buộc thiết kế: 3 consumer GHI file cần file chưa tồn tại ⇒ cần primitive write-safe mới (nearestExistingRealPath của ancestor + kiểm tra phần chưa tồn tại), đây là thiết kế chứ không phải vá tay ⇒ tách SA4E-477." }
+        {
+          "id": "F-1",
+          "severity": "Major",
+          "status": "CLOSED — fix 12b704bc + QA re-verify 49ef3d8e xác nhận PASS",
+          "detail": "Nguyên nhân gốc: primitive dùng chung `resolveWithinWorkspace` (backend/src/shared/path-safety.ts:37-42) chỉ SO CHUỖI (lexical-only), KHÔNG realpath. Có 3 call site dùng chung: legacy-path-gate.ts:47 (nhánh relative — lỗ), multi-worktree-path-resolver.ts:55 (site #2, chưa ai nêu trước), dispatchers/helpers.ts:40 (đường đọc file). 2 nhánh khác ĐÃ gọi symlinkEscape() nên an toàn: legacy-path-gate.ts:58 (absolute), multi-worktree-path-resolver.ts:116 (base_dir). QA tái lập END-TO-END bằng module production thật + SQLite tạm: nội dung ngoài repo ĐÃ được đọc và GHI VÀO KB (row chứa marker OUTSIDE_MARKER) — không phải cosmetic. PRE-EXISTING: `git diff 1ec86d35^ 1ec86d35` KHÔNG đụng 5 file này ⇒ 1ec86d35 chỉ THU HẸP bán kính, không gây/đẩy rộng lỗ hổng. FIX (12b704bc): primitive DÙNG CHUNG `backend/src/shared/real-path-containment.ts` (172 dòng) — resolveContainedPath · symlinkEscape (nay so realpath(root) vs realpath(candidate) ⇒ hết false-positive khi root đứng sau junction) · canonicalRealPathSync (dùng .native ⇒ mở rộng 8.3 DOS) · nearestExistingRealPath · containsPath/containsFolded · stripDevicePrefix (\\\\?\\, \\\\?\\UNC\\) · isDriveRelativePath (C:foo); `engine/indexer/path-safety.ts` re-export mỏng (public API giữ nguyên cho 4 consumer) để dùng CHUNG implementation với pattern SA4E-223; `path-resolution-errors.ts` = message builder dùng chung (wording byte-identical). Đã áp cho site #1, #2, #3. `resolveWithinWorkspace` KHÔNG đổi (8 consumer production; realpath fail với file chưa tồn tại)."
+        },
+        {
+          "id": "F-2",
+          "severity": "Major",
+          "status": "CLOSED — fix 12b704bc + QA re-verify 49ef3d8e xác nhận PASS",
+          "detail": "Test symlink bị `return` sớm trên win32 (sa4e-475-file-access-boundary.test.ts:168-192) ⇒ escape KHÔNG được test trên Windows — đó là lý do F-1 lọt. FIX: bỏ skip, thêm fixture `sa4e-475-junction-fixture.ts` (junction qua fs.symlinkSync 'junction', không cần admin; fixture ngoài cây repo) + file test `sa4e-475-symlink-escape.test.ts` (192 dòng) + `real-path-containment.test.ts` (181 dòng). Ma trận 10 case CHẠY THẬT trên win32, 0 skip: T1 junction escape relative legacy · T2 absolute legacy · T3 base_dir · T4 resolver-no-base_dir (site #2) · T5 .. traversal · T6 sibling-prefix <repo>-evil · T7 case-insensitive (phải ACCEPT) · T8 NUL byte · T9 root nằm sau junction + file hợp lệ (phải ACCEPT, chống false-positive) · T10 end-to-end handleIngestFile assert row không chứa marker ngoài repo."
+        },
+        {
+          "id": "F-3",
+          "severity": "Minor",
+          "status": "open — cần tài liệu hoá",
+          "detail": "find_skill quét <repo>/.code-intel/skills (0 → 62 skills) do boundary đổi."
+        },
+        {
+          "id": "F-4",
+          "severity": "Minor",
+          "status": "CLOSED — đã verify LIVE bởi SA4E-476 (QA verdict PASS)",
+          "detail": "Mirror extension chưa nhận repo root. Đã đóng: SA4E-476 (e524ff79) + QA verify live (4d8bd930..a2b7ccc8) xác nhận P1 base_dir=repo root → {\"status\":\"ingested\",\"entries\":1}; P2 control ingested; P3/P4/P5/P6 bị từ chối đúng mã lỗi; ledger 34584 trước/sau 6 probe = delta 0, 0 row chứa marker ngoài ranh giới."
+        },
+        {
+          "id": "F-5",
+          "severity": "Minor",
+          "status": "open",
+          "detail": "AC-6 chưa có assertion tự động."
+        },
+        {
+          "id": "F-6",
+          "severity": "Trivial",
+          "status": "open",
+          "detail": "lint:lines mặc định rỗng."
+        },
+        {
+          "id": "F-7",
+          "severity": "Minor",
+          "status": "FIXED trong 12b704bc — đã sửa wording; QA re-verify xác nhận 3 file evidence (README.md, ac9-live-proof.md, unit-test-output.md) đã có block '⚠️ Đính chính (F-7, QA review)'",
+          "detail": "Commit message 1ec86d35 + evidence/path-boundary-fix/README.md ghi 'symlink escapes are still rejected' — câu này KHÔNG chính xác cho nhánh legacy-relative. Đã sửa thành đính chính (không xoá lịch sử). Lưu ý: commit message cũ vẫn ghi wording cũ (không sửa được sau khi commit) — cần đọc §11 của TEST-REPORT.md."
+        },
+        {
+          "id": "F-8",
+          "severity": "Minor",
+          "status": "closed — QA re-verify đã xác nhận động 4/4 ESCAPE ⇒ chi tiết chuyển F-9 + ticket SA4E-477",
+          "detail": "8 consumer khác của resolveWithinWorkspace (UtilityModule.ts:77, AgentShieldScanner.ts:50, code-intel-handlers.ts:71,136, code-context.ts:39, api-index-file-events.ts:124, traverse-helpers.ts:90) — QA re-verify đã probe ĐỘNG 4 consumer và xác nhận ESCAPE (4/4) + attribution pre-existing bằng git diff ⇒ tách F-9 + mở ticket SA4E-477. Ngoài ra: drive-relative `C:foo` chưa bị chặn, ADS `plan.md::$DATA` được accept, UNC `\\\\?\\` prefix chưa có helper (chỉ có ở extension/src/services/worktree-trust/path-fold.ts) — đã đưa vào AC-8 của SA4E-477."
+        },
+        {
+          "id": "F-9",
+          "severity": "Major",
+          "status": "OPEN — đã tách ticket SA4E-477 (không chặn SA4E-475)",
+          "detail": "4 consumer khác của resolveWithinWorkspace vẫn escape (QA re-verify xác nhận động 4/4): handleStreamWriteFile (legacy branch → GHI file ra ngoài ranh giới — nghiêm trọng nhất), AgentShieldScanner (đọc — lệch ý nghĩa security scanner), getSourceSnippet, handleCodeContext. Attribution: git diff 12b704bc^ 12b704bc và git diff 1ec86d35^ 1ec86d35 cho các file này → rỗng ⇒ PRE-EXISTING. Ràng buộc thiết kế: 3 consumer GHI file cần file chưa tồn tại ⇒ cần primitive write-safe mới (nearestExistingRealPath của ancestor + kiểm tra phần chưa tồn tại), đây là thiết kế chứ không phải vá tay ⇒ tách SA4E-477."
+        }
       ],
       "smLiveVerification": {
         "verifiedAt": "2026-12-16",
@@ -760,8 +960,18 @@
       "priority": "High",
       "title": "[Security] 4 consumer khác của resolveWithinWorkspace vẫn đọc/ghi được nội dung NGOÀI ranh giới (symlink/junction escape) — gồm handleStreamWriteFile (ghi file ra ngoài) và AgentShieldScanner",
       "rootCause": "Cùng primitive lexical-only `resolveWithinWorkspace` (backend/src/shared/path-safety.ts) — SA4E-475 (12b704bc) đã migrate 3 site của đường ingest KB, nhưng 8 consumer production khác chưa migrate. Lỗ hổng PRE-EXISTING, không do 1ec86d35/12b704bc gây ra.",
-      "escapedConsumers": ["getSourceSnippet (đọc)", "handleCodeContext (đọc)", "handleStreamWriteFile (GHI ra ngoài — rủi ro cao nhất)", "AgentShieldScanner (đọc — lệch ý nghĩa security scanner)"],
-      "staticAuditedOnly": ["UtilityModule.ts:77", "code-intel-handlers.ts:71,136", "api-index-file-events.ts:124", "traverse-helpers.ts:90"],
+      "escapedConsumers": [
+        "getSourceSnippet (đọc)",
+        "handleCodeContext (đọc)",
+        "handleStreamWriteFile (GHI ra ngoài — rủi ro cao nhất)",
+        "AgentShieldScanner (đọc — lệch ý nghĩa security scanner)"
+      ],
+      "staticAuditedOnly": [
+        "UtilityModule.ts:77",
+        "code-intel-handlers.ts:71,136",
+        "api-index-file-events.ts:124",
+        "traverse-helpers.ts:90"
+      ],
       "designConstraint": "3 consumer GHI file (stream_write_file / embed_image / drawio_export_png) cần file CHƯA TỒN TẠI ⇒ không áp realpath bắt buộc như đường đọc ⇒ cần primitive write-safe mới (nearestExistingRealPath của ancestor + kiểm tra phần chưa tồn tại), đây là THIẾT KẾ chứ không phải vá tay.",
       "owner": "dev-agent",
       "status": "To Do — mở trong lúc remediated SA4E-475",
@@ -779,7 +989,12 @@
       "liveTranscript": "documents/KB-RAG-PIPELINE/evidence/path-boundary-fix/extension-mirror-live-transcript.md (§5 + §6 — append-only, 173 insertions / 0 deletions so với e524ff79)",
       "qaReport": "documents/SA4E-476/TEST-REPORT.md",
       "commit": "e524ff79",
-      "qaCommits": ["4d8bd930", "a202fcb2", "05562943", "a2b7ccc8"],
+      "qaCommits": [
+        "4d8bd930",
+        "a202fcb2",
+        "05562943",
+        "a2b7ccc8"
+      ],
       "qaVerdict": "PASS — AC-1 xanh LIVE sau Developer: Reload Window (extension host PID 56464, startedAt 2026-12-16T00:22:38.823Z)",
       "tests": "npm run compile PASS (exit 0) · npm run lint 0 error (69 warning có sẵn) · targeted 5 file 53/53 PASS · full extension suite 858 file: 857 passed | 1 skipped; 6572 test: 6566 passed | 6 skipped | 0 failure (136.02s)",
       "liveProbe": "P1 base_dir=repo root → {\"status\":\"ingested\",\"entries\":1} (AC-1) · P2 control không base_dir → ingested · P3 base_dir ngoài repo → PATH_REJECTED_OUTSIDE_ALLOWLIST · P4 traversal '..' → PATH_REJECTED_OUTSIDE_ALLOWLIST · P5 sibling prefix <repo>-evil → PATH_REJECTED_OUTSIDE_ALLOWLIST · P6 absolute ngoài repo → PATH_REJECTED_OUTSIDE_WORKSPACE. Cả 4 probe tiêu cực bị chặn ở TẦNG EXTENSION (base-dir-resolution.ts:70 allowlist admission / :99-106 containment / fs-guards.ts:49-50), chưa tới backend. Ledger 34584 trước/sau 6 probe = delta 0; mem_search(marker)=0 hit; content ILIKE '%This file lives OUTSIDE the repository tree on purpose%' = 0 rows.",
@@ -838,9 +1053,23 @@
       "02:14-02:22 session SA4E-454 bắt đầu làm lại dot 8.2"
     ],
     "damage": {
-      "restored": ["3.305 file tracked backend/", "3.610 file tracked extension/", "node_modules root/backend/extension", "backend/dist", "backend/.code-intel/database.json", "backend/.code-intel/.jwt-secret"],
-      "lostForever": ["backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts (untracked WIP của session khác)", "WIP extension/src/pi-workflow/peer/** + documents/SA4E-445/** + documents/SA4E-190/STATUS.json của SA4E-454 dot 8.2"],
-      "survivors": ["SA4E-454 dot 8.1 (b40c9deb + 1d96c120) — đã commit nên nguyên vẹn", "2 file test đặc tả dot 8.2 (untracked ⇒ không bị xoá): sa4e-454-dot82-verifier-brief.test.ts, sa4e-454-dot82-sanitizer-precision.test.ts", "PostgreSQL sa4e_db — corpus KB nguyên vẹn (34.576 row)"],
+      "restored": [
+        "3.305 file tracked backend/",
+        "3.610 file tracked extension/",
+        "node_modules root/backend/extension",
+        "backend/dist",
+        "backend/.code-intel/database.json",
+        "backend/.code-intel/.jwt-secret"
+      ],
+      "lostForever": [
+        "backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts (untracked WIP của session khác)",
+        "WIP extension/src/pi-workflow/peer/** + documents/SA4E-445/** + documents/SA4E-190/STATUS.json của SA4E-454 dot 8.2"
+      ],
+      "survivors": [
+        "SA4E-454 dot 8.1 (b40c9deb + 1d96c120) — đã commit nên nguyên vẹn",
+        "2 file test đặc tả dot 8.2 (untracked ⇒ không bị xoá): sa4e-454-dot82-verifier-brief.test.ts, sa4e-454-dot82-sanitizer-precision.test.ts",
+        "PostgreSQL sa4e_db — corpus KB nguyên vẹn (34.576 row)"
+      ],
       "secondaryLoss": "backend/.code-intel/index.db (SQLite mirror của code-index) bị mất — engine active là PostgreSQL nên corpus KB không ảnh hưởng; cần reindex."
     },
     "forensics": [
@@ -863,8 +1092,13 @@
       "dot82RedoCommit": "aa750d28",
       "dot82RedoAt": "2026-12-16T02:47:55+07:00",
       "dot82RedoScope": "13 files / +480 -59 — M1 verifier brief (hasFileLineCitation guard + fallback verified-findings brief + no respawn verifier vòng 3) + M2 BORDER_CHARS thêm '|:' + M3 sanitizer precision (intro ví dụ tiếng Việt, example-list, absence mention, require('pkg/package.json'), mỗi hàng TABLE = 1 ScopeBlock ở cả 3 pass); kèm 3 file test dot82",
-      "dot81Commits": ["b40c9deb", "1d96c120"],
-      "stillLostForever": ["backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts (untracked WIP của phiên khác — không có trong HEAD/index, không có trong stash/dangling/local-history)"]
+      "dot81Commits": [
+        "b40c9deb",
+        "1d96c120"
+      ],
+      "stillLostForever": [
+        "backend/src/modules/orchestration/__tests__/McpClientManager.connect-timeout.test.ts (untracked WIP của phiên khác — không có trong HEAD/index, không có trong stash/dangling/local-history)"
+      ]
     },
     "report": "documents/KB-RAG-PIPELINE/RUN-LOG.md"
   },
@@ -890,11 +1124,66 @@
       "git add -A",
       "git commit -a"
     ],
-    "readOnlyGitAllowed": ["git show", "git diff", "git log", "git status", "git fsck", "git worktree list"],
+    "readOnlyGitAllowed": [
+      "git show",
+      "git diff",
+      "git log",
+      "git status",
+      "git fsck",
+      "git worktree list"
+    ],
     "noJunctionIntoSharedTree": "Không tạo junction/symlink trong cây repo; luôn đặt dưới C:\\Users\\ASUS\\AppData\\Local\\Temp\\opencode\\",
-    "dontTouch": ["branch SA4E-454", "branch SA4E-454-m3", "documents/SA4E-454/", "SA4E-466", "extension/src/pi-workflow/**", "documents/SA4E-445/**", "documents/SA4E-190/**"]
+    "dontTouch": [
+      "branch SA4E-454",
+      "branch SA4E-454-m3",
+      "documents/SA4E-454/",
+      "SA4E-466",
+      "extension/src/pi-workflow/**",
+      "documents/SA4E-445/**",
+      "documents/SA4E-190/**"
+    ]
   },
-  "kbEntries": [658665, 658666, 658661, 658672, 658679, 658695, 658696, 658697, 658702, 658708, 658709, 658714, 658717, 658718, 658726, 658870, 658873, 658874, 658877, 658878, 658880, 658884, 658886, 658887, 658888, 658891, 658892, 658894, 658898, 658953, 658958, 658959, 658960, 658961, 658965, 658966, 658967, 658968, 658969],
+  "kbEntries": [
+    658665,
+    658666,
+    658661,
+    658672,
+    658679,
+    658695,
+    658696,
+    658697,
+    658702,
+    658708,
+    658709,
+    658714,
+    658717,
+    658718,
+    658726,
+    658870,
+    658873,
+    658874,
+    658877,
+    658878,
+    658880,
+    658884,
+    658886,
+    658887,
+    658888,
+    658891,
+    658892,
+    658894,
+    658898,
+    658953,
+    658958,
+    658959,
+    658960,
+    658961,
+    658965,
+    658966,
+    658967,
+    658968,
+    658969
+  ],
   "incidentUatDbWipe": {
     "id": "INC-W0-02",
     "severity": "SEV-1 (UAT only — prod untouched, no data loss)",
@@ -904,7 +1193,11 @@
     "impact": "public schema dropped, vector extension dropped, 0 tables — the UAT corpus was left empty. PROD sa4e_db was NEVER touched.",
     "recovery": {
       "method": "pg_restore from backend/backups/sa4e_db_uat_2026-12-16-15-19-48.dump (3.08 GB, TOC 672 entries, PG 16.13)",
-      "steps": ["CREATE SCHEMA public + GRANT ALL TO sa4e_user", "pg_restore --jobs=4 --no-owner --no-privileges (no --clean — the DB was empty)", "verify by query"],
+      "steps": [
+        "CREATE SCHEMA public + GRANT ALL TO sa4e_user",
+        "pg_restore --jobs=4 --no-owner --no-privileges (no --clean — the DB was empty)",
+        "verify by query"
+      ],
       "exitCode": 0,
       "verified": "public schema OK · vector 0.8.2 OK · 103 tables · knowledge_entries 34,629 · knowledge_vectors 0 · pending_tasks 110,590 · code_embedding 1,462,086 · code_chunk 1,517,669 · knowledge_entries.vector 2,591 ⇒ parity with the prod baseline"
     },
@@ -927,14 +1220,26 @@
       "sa4e_db_uat": "103 tables · vector 0.8.2 · knowledge_entries 34,629 · knowledge_entries.vector 2,591 · pending_tasks 110,590 (FAILED 15,372) · code_embedding 1,462,086 · code_chunk 1,517,669 · dead_lettered_at 0 ⇒ EXACT parity with the baseline",
       "sa4e_db": "105 tables · vector 0.8.2 · knowledge_entries 34,674 (live growth) · knowledge_entries.vector 2,591 · pending_tasks 108,165 (FAILED 15,372) · code_embedding 1,462,086 · code_chunk 1,517,669 · dead_lettered_at 0 ⇒ PROD INTACT",
       "orphanStagingDbs": "[] — no *_restore / *_old / scratch left behind (no 3.3 GB leak)",
-      "databasesOnServer": ["PegaRULES", "obpm", "obpm_e2e", "postgres", "sa4e_db", "sa4e_db_uat"]
+      "databasesOnServer": [
+        "PegaRULES",
+        "obpm",
+        "obpm_e2e",
+        "postgres",
+        "sa4e_db",
+        "sa4e_db_uat"
+      ]
     },
     "devOpsRemainingRisks": {
       "R-1_resetApplyAlias": "SM keeps the name db:uat:reset:apply (canonical contract already closed + referenced by the TDDs); the runbook MUST pass DB_UAT_SOURCE=<explicit dump path> and the header must state 'reset to prod baseline'.",
       "R-2_npmConfig": "npm_config_apply / npm_config_yes only trigger a WARNING, never authorise — every transcript must have the WARNING line read before concluding which mode ran.",
       "R-3_orphanStaging": "RESOLVED 2026-12-16 ~17:30 (commit 43774863) — alias db:uat:cleanup:orphans / :plan / :apply + DB_UAT_CLEANUP=1; allow-list dẫn xuất <managed>_restore + <managed>_old; dùng assertManagedName + assertNotLiveDatabase; IN-USE GUARD (pg_stat_activity) ⇒ REFUSE DB đang có backend, KHÔNG terminate session nào; transcript 7 bước verify thật: PLAN liệt kê 2 orphan và KHÔNG drop ⇒ APPLY drop đúng 1 DB rảnh + REFUSE 1 DB đang dùng ⇒ sau khi kết thúc session test thì drop nốt ⇒ PLAN lại = 0 orphan ⇒ --target sa4e_db REFUSE exit 1 ⇒ prod 105 bảng / UAT 103 bảng (ke=34629, ke_vector=2591) nguyên vẹn ⇒ DB list cuối = 5 DB, 0 mồ côi. DevOps minh bạch: lần verify ĐẦU có 2 lỗi trong SCRIPT TRANSCRIPT (không phải trong code) — STEP 1/4 chỉ ghi lệnh mà không thực thi ⇒ đã sửa, xoá DB mồ côi cũ, chạy lại TOÀN BỘ từ trạng thái sạch ⇒ transcript trong repo là lần chạy đầy đủ & đúng.",
       "R-3_operationalFollowUp": "DEFERRED — DevOps đề xuất gắn db:uat:cleanup:orphans:plan vào cron/gate sau mỗi db:uat:reset. SM HOÃN tới khi DEV 467 commit xong vì cả hai cùng sửa backend/package.json (hotspot H-1) ⇒ chạy song song sẽ mất chỉnh sửa. Sẽ giao DevOps ở lượt sau: self-check orphan trong uat-db-reset.mjs sau swap (không cần alias mới, không cần cron máy).",
-      "devOpsKbEntries": [658891, 658892, 658894, 658898],
+      "devOpsKbEntries": [
+        658891,
+        658892,
+        658894,
+        658898
+      ],
       "R-4_backupRetention": "Retention chốt: keep the 3 newest UAT + 2 newest prod archives; clean manually (no auto-delete). Files live in backend/backups/ (git-ignored).",
       "R-5_kbCli": "RESOLVED — SA commits 083c8b16 + 17f4bb4a + SM decisions C-1..C-6 (commit 81593209).",
       "R-6_composeDrift": "PENDING USER APPROVAL — repo backend/docker-compose.yml (postgres:15-alpine, container_name postgres-sa4e) still differs from the real prod topology (sa4e-postgres, pgvector/pgvector:pg16, PG 16.13 + vector 0.8.2, volume sa4e_postgres_data). DevOps did NOT commit it (verified in f3da6c1b).",
@@ -966,11 +1271,65 @@
     ],
     "smDecision": "CLI standard: (1) SAFE BY DEFAULT — every script defaults to PLAN, never writes; (2) 3 channels — K1 package.json alias (primary, npm-proof) / K2 environment variable / K3 direct node invocation (through npm only with TWO '--'); (3) the write mode requires 3 simultaneous conditions (target allow-list + ALLOW_WRITE + BACKUP_VERIFIED) ⇒ a swallowed flag leaves the script in PLAN (fail-safe); (4) every script prints a header proving its effective mode.",
     "canonicalEnvVars": {
-      "SA4E-467": ["KB_VECTOR_MODE", "KB_VECTOR_TARGET_DB", "KB_VECTOR_ALLOW_WRITE", "KB_VECTOR_ALLOW_PROD", "KB_VECTOR_BACKUP_VERIFIED", "KB_VECTOR_LIMIT", "KB_VECTOR_BATCH_SIZE", "KB_VECTOR_CONCURRENCY", "KB_VECTOR_SAMPLE", "KB_VECTOR_REEMBED_SAMPLE", "KB_VECTOR_DRIFT_MEASURE", "KB_VECTOR_MARK_STALE", "KB_VECTOR_REQUEUE_STALE"],
-      "SA4E-468": ["KB_BACKLOG_MODE", "KB_BACKLOG_TARGET_DB", "KB_BACKLOG_ALLOW_WRITE", "KB_BACKLOG_ALLOW_PROD", "KB_BACKLOG_BACKUP_VERIFIED", "KB_BACKLOG_LIMIT", "KB_BACKLOG_BATCH_SIZE", "KB_BACKLOG_CONCURRENCY", "KB_BACKLOG_TASK_TYPE", "KB_BACKLOG_PROJECT"],
-      "devOpsUat": ["DB_UAT_APPLY", "DB_UAT_DOWN", "DB_UAT_TARGET", "DB_UAT_SOURCE"]
+      "SA4E-467": [
+        "KB_VECTOR_MODE",
+        "KB_VECTOR_TARGET_DB",
+        "KB_VECTOR_ALLOW_WRITE",
+        "KB_VECTOR_ALLOW_PROD",
+        "KB_VECTOR_BACKUP_VERIFIED",
+        "KB_VECTOR_LIMIT",
+        "KB_VECTOR_BATCH_SIZE",
+        "KB_VECTOR_CONCURRENCY",
+        "KB_VECTOR_SAMPLE",
+        "KB_VECTOR_REEMBED_SAMPLE",
+        "KB_VECTOR_DRIFT_MEASURE",
+        "KB_VECTOR_MARK_STALE",
+        "KB_VECTOR_REQUEUE_STALE"
+      ],
+      "SA4E-468": [
+        "KB_BACKLOG_MODE",
+        "KB_BACKLOG_TARGET_DB",
+        "KB_BACKLOG_ALLOW_WRITE",
+        "KB_BACKLOG_ALLOW_PROD",
+        "KB_BACKLOG_BACKUP_VERIFIED",
+        "KB_BACKLOG_LIMIT",
+        "KB_BACKLOG_BATCH_SIZE",
+        "KB_BACKLOG_CONCURRENCY",
+        "KB_BACKLOG_TASK_TYPE",
+        "KB_BACKLOG_PROJECT"
+      ],
+      "devOpsUat": [
+        "DB_UAT_APPLY",
+        "DB_UAT_DOWN",
+        "DB_UAT_TARGET",
+        "DB_UAT_SOURCE"
+      ]
     },
-    "canonicalAliases": ["kb:vector:migrate:plan", "kb:vector:migrate:apply", "kb:vector:drain:plan", "kb:vector:drain:apply", "kb:vector:verify", "kb:vector:verify:drift", "kb:vector:rollback:plan", "kb:vector:rollback:apply", "kb:vector:benchmark:plan", "kb:vector:benchmark:apply", "kb:backlog:drain:plan", "kb:backlog:drain:apply", "kb:backlog:requeue:plan", "kb:backlog:requeue:apply", "kb:backlog:metrics", "db:uat:info", "db:uat:backup", "db:uat:reset", "db:uat:reset:plan", "db:uat:reset:apply", "db:uat:down", "db:uat:down:apply", "db:uat:env"],
+    "canonicalAliases": [
+      "kb:vector:migrate:plan",
+      "kb:vector:migrate:apply",
+      "kb:vector:drain:plan",
+      "kb:vector:drain:apply",
+      "kb:vector:verify",
+      "kb:vector:verify:drift",
+      "kb:vector:rollback:plan",
+      "kb:vector:rollback:apply",
+      "kb:vector:benchmark:plan",
+      "kb:vector:benchmark:apply",
+      "kb:backlog:drain:plan",
+      "kb:backlog:drain:apply",
+      "kb:backlog:requeue:plan",
+      "kb:backlog:requeue:apply",
+      "kb:backlog:metrics",
+      "db:uat:info",
+      "db:uat:backup",
+      "db:uat:reset",
+      "db:uat:reset:plan",
+      "db:uat:reset:apply",
+      "db:uat:down",
+      "db:uat:down:apply",
+      "db:uat:env"
+    ],
     "cliContractDecisions": {
       "decidedAt": "2026-12-16 ~17:05 (SM chốt sau khi SA bàn giao commit 083c8b16 + 17f4bb4a)",
       "C-1_mark_requeue_stale_env": "ACCEPT — thêm KB_VECTOR_MARK_STALE / KB_VECTOR_REQUEUE_STALE vào danh mục K2 chính thức; bắt buộc mutual exclusion (bật cả hai => exit 2 + KB_VECTOR_MODE_CONFLICT + zero write)",
