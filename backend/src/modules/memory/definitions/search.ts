@@ -14,6 +14,12 @@ export const TIER1_TOOLS = [
         tier: { type: 'string', description: 'Filter by tier: WORKING, EPISODIC, SEMANTIC, PROCEDURAL' },
         type: { type: 'string', description: 'Filter by type: DECISION, ERROR_PATTERN, ARCHITECTURE, etc. WORKER_FINDING entries are hidden unless type=WORKER_FINDING is given.' },
         source_prefix: { type: 'string', description: 'Only entries whose source starts with this prefix (e.g. worker-findings/<sessionId>/)' },
+        include_worker_findings: {
+          type: 'boolean',
+          description: 'Include WORKER_FINDING entries (session-scoped raw worker output). Default false. '
+            + 'REQUIRES a session-shaped source_prefix (worker-findings|worker-verdicts|temp-kb)/<uuid>/); '
+            + 'the request is rejected without it. WORKER_TASK is never included.',
+        },
         tags: { type: 'string', description: 'Only entries carrying ALL these comma-separated tags' },
         scope: { type: 'string', description: 'Filter by scope: USER, PROJECT, SHARED, all (default: auto from context)' },
         detail: { type: 'boolean', description: 'If true, include content preview (default: summary only)' },

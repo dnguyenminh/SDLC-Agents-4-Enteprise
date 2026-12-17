@@ -19,7 +19,7 @@ import { CompositeScorer } from '../evolution/CompositeScorer.js';
 import { searchPegaSymbols, mergeDedupResults } from './pega-search.js';
 import { MemoryEngineScopeTools } from './MemoryEngineScopeTools.js';
 import type { SearchFilters } from '../search-filters.js';
-import { buildFilterSql } from './search-filter-sql.js';
+import { buildFilterSql, type SearchFilterOptions } from './search-filter-sql.js';
 
 export class MemoryEngine extends MemoryEngineScopeTools {
   private compositeScorer: CompositeScorer;
@@ -54,7 +54,7 @@ export class MemoryEngine extends MemoryEngineScopeTools {
   }
 
   /** FTS search. No explicit type → WORKER_FINDING excluded; filters narrow by source prefix/tags. */
-  async search(query: string, limit = 10, tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters): Promise<SearchResult[]> {
+  async search(query: string, limit = 10, tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters, options?: SearchFilterOptions): Promise<SearchResult[]> {
     const clauses: string[] = [
       'ke.archived = 0',
       this.dialect.expiryCheck('ke.expires_at'),
@@ -62,7 +62,7 @@ export class MemoryEngine extends MemoryEngineScopeTools {
     const params: unknown[] = [];
     if (tier) { clauses.push('ke.tier = ?'); params.push(tier); }
     if (type) { clauses.push('ke.type = ?'); params.push(type); }
-    const extra = buildFilterSql(type, filters, 'ke');
+    const extra = buildFilterSql(type, filters, 'ke', options);
     clauses.push(...extra.clauses); params.push(...extra.params);
     if (scopeCtx) {
       clauses.push(this.buildScopeClause(scopeCtx, 'ke'));

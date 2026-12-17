@@ -3,12 +3,23 @@
  * prefix, tags, module). Dialect-portable: plain LIKE with an explicit '!'
  * escape character works the same on SQLite, PostgreSQL and MySQL.
  */
-import { DEFAULT_EXCLUDED_TYPES, type SearchFilters } from '../search-filters.js';
+import {
+  DEFAULT_EXCLUDED_TYPES, WORKER_FINDING_TYPE, type SearchFilters,
+} from '../search-filters.js';
 
 /** WHERE fragments + their positional params. */
 export interface FilterSql {
   clauses: string[];
   params: unknown[];
+}
+
+/** SA4E-468 — the options that change the filter MODE (not its narrowing). */
+export interface SearchFilterOptions {
+  /**
+   * Lift the WORKER_FINDING exclusion for the session addressed by
+   * `filters.sourcePrefix`. WORKER_TASK stays excluded always.
+   */
+  includeWorkerFindings?: boolean;
 }
 
 /** Escape LIKE wildcards with '!' (paired with ESCAPE '!'). */
@@ -74,24 +85,43 @@ function moduleClause(tagsCol: string, modulePath: string, out: FilterSql): void
 }
 
 /**
+ * SA4E-468 — the types hidden from a search without an explicit type.
+ * With the flag on, only WORKER_FINDING is un-hidden; WORKER_TASK stays
+ * excluded always (a delegated task brief is an internal artefact).
+ */
+function excludedTypes(includeWorker: boolean): readonly string[] {
+  return includeWorker
+    ? DEFAULT_EXCLUDED_TYPES.filter((t) => t !== WORKER_FINDING_TYPE)
+    : DEFAULT_EXCLUDED_TYPES;
+}
+
+/**
  * Build filter clauses for knowledge_entries.
  * When no explicit type is requested, session-scoped types (WORKER_FINDING)
  * are excluded so they never add noise to normal searches.
  * @param explicitType - Type the caller asked for (disables default exclusion)
  * @param filters - Optional source-prefix / tags / module narrowing
  * @param alias - Table alias (e.g. 'ke') or undefined for bare columns
+ * @param options - SA4E-468 mode flag (includeWorkerFindings)
  */
 export function buildFilterSql(
   explicitType: string | undefined,
   filters: SearchFilters | undefined,
   alias?: string,
+  options?: SearchFilterOptions,
 ): FilterSql {
+  const includeWorker = options?.includeWorkerFindings ?? filters?.includeWorkerFindings ?? false;
   const out: FilterSql = { clauses: [], params: [] };
-  if (!explicitType && DEFAULT_EXCLUDED_TYPES.length > 0) {
+  const excluded = excludedTypes(includeWorker);
+  if (!explicitType && excluded.length > 0) {
     // NULL-safe: a bare NOT IN would also drop legacy rows with type = NULL.
     const typeCol = col(alias, 'type');
-    out.clauses.push(`(${typeCol} IS NULL OR ${typeCol} NOT IN (${DEFAULT_EXCLUDED_TYPES.map(() => '?').join(', ')}))`);
-    out.params.push(...DEFAULT_EXCLUDED_TYPES);
+    out.clauses.push(`(${typeCol} IS NULL OR ${typeCol} NOT IN (${excluded.map(() => '?').join(', ')}))`);
+    out.params.push(...excluded);
+  }
+  // SA4E-468 defense-in-depth: the flag is only safe with a session prefix.
+  if (includeWorker && !filters?.sourcePrefix) {
+    throw new Error('include_worker_findings requires source_prefix (e.g. "worker-findings/<sessionId>/")');
   }
   if (filters?.sourcePrefix) {
     out.clauses.push(`${col(alias, 'source')} LIKE ? ESCAPE '!'`);
