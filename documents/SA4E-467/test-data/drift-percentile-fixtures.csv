@@ -1,0 +1,7 @@
+case_id,test_case_id,fixture_name,p05_sample,p50_sample,r_s,r_pop,p05_pop,p50_pop,expected_outcome,test_reference
+DPF-01,TC-100,measured distribution,0.543728,0.994488,0.34,0.4174,0.362802,0.994678,PASS; reporting-only drift=839/2010=0.4174,backend/src/modules/memory/vector/__tests__/verify-v6prime.test.ts
+DPF-02,TC-100,collapsed median,0.200000,0.200000,1.0,0.4174,0.362802,0.994678,FAIL on anti-collapse median floor,backend/src/modules/memory/vector/__tests__/verify-v6prime.test.ts
+DPF-03,TC-100,drift-rate outside tolerance band,0.543728,0.994488,0.95,0.4174,0.362802,0.994678,FAIL because |r_s-r_pop|=0.5326 exceeds upper band 0.754089,backend/src/modules/memory/vector/__tests__/verify-v6prime.test.ts
+DPF-04,TC-400,wrong vector space,0.200000,0.200000,1.0,0.4174,0.362802,0.994678,FAIL both parts and refuse model-space write,backend/src/modules/memory/vector/__tests__/kb-vector-model-space-paths.it.test.ts
+DPF-05,TC-302,empty sample tri-state,,,,0.4174,0.362802,0.994678,passed=null; notMeasured not failed,backend/src/modules/memory/vector/__tests__/verify-v6prime-checklist-tristate.test.ts
+DPF-06,TC-602,live drift block,0.362802,0.994678,0.34,0.4174,0.362802,0.994678,Expected legacyTextDrift block; blocked because running instance is stale,documents/SA4E-467/evidence/kb-vector-drift.json@ac3b0db8

@@ -1,0 +1,21 @@
+cli_alias,env_guard,required_value,expected_behavior,verification_mode(read-only),reference,test_case_id,case_id
+kb:backlog:metrics,KB_BACKLOG_TARGET_DB,sa4e_db_uat,Read-only backlog snapshot; never writes,PLAN,backend/package.json,TC-018,CSM-01
+kb:backlog:drain:plan,KB_BACKLOG_LIMIT,500,PLAN reports at most 500 candidates,PLAN,backend/src/modules/memory/task-queue/backlog-drain.ts,TC-104,CSM-02
+kb:vector:migrate:apply,KB_VECTOR_ALLOW_WRITE,1,Refuse with KB_VECTOR_WRITE_NOT_ALLOWED when absent,PLAN/refusal,documents/SA4E-467/evidence/kb-vector-migrate-apply-refused-no-write.log@ac3b0db8,TC-200,CSM-03
+kb:vector:migrate:apply,KB_VECTOR_BACKUP_VERIFIED,1,Refuse with KB_VECTOR_BACKUP_NOT_VERIFIED when absent,PLAN/refusal,documents/SA4E-467/evidence/kb-vector-migrate-apply-refused-no-backup.log@ac3b0db8,TC-201,CSM-04
+kb:vector:migrate:apply,KB_VECTOR_ALLOW_PROD,1,Refuse prod with KB_VECTOR_PROD_NOT_ALLOWED,PLAN/refusal,documents/SA4E-467/evidence/kb-vector-migrate-apply-refused-prod-not-allowed.log@ac3b0db8,TC-202,CSM-05
+kb:vector:migrate:apply,KB_VECTOR_MARK_STALE + KB_VECTOR_REQUEUE_STALE,not both 1,Refuse mutually exclusive sub-modes,PLAN/refusal,documents/SA4E-467/evidence/kb-vector-migrate-apply-refused-mutual-exclusion.log@ac3b0db8,TC-203,CSM-06
+kb:vector:drain,KB_VECTOR_DRAIN_SCOPE,all or stale,Refuse unknown scope with KB_VECTOR_DRAIN_SCOPE_INVALID,PLAN/refusal,backend/src/modules/memory/vector/__tests__/drain-scope.test.ts,TC-204,CSM-07
+kb:vector:drain,KB_VECTOR_LIMIT,integer >= 0,Refuse non-numeric negative or fractional with KB_VECTOR_DRAIN_BUDGET_INVALID; scope=stale+0 refused; scope=all+0 accepted as explicit no-op,unit/refusal,backend/src/modules/memory/vector/__tests__/drain-scope.test.ts,TC-205,CSM-08
+kb:backlog:metrics,KB_BACKLOG_TARGET_DB,not sa4e_db,Refuse wrong database with KB_BACKLOG_WRONG_DATABASE,unit/refusal (supplementary read-only run exit 0 - 21 tests),backend/src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts,TC-210,CSM-09
+GET /api/v1/enrichment/backlog-metrics,route guard,B-21 and B-16 closed,Endpoint remains unmounted and deferred,read-only source check,documents/SA4E-467/FSD.md#3.6,TC-211,CSM-10
+kb:backlog:metrics,surface selection,CLI only,CLI ships; HTTP half stays DEFERRED,read-only alias check,documents/SA4E-467/BRD.md#8.2,TC-306,CSM-11
+kb:backlog:hash:apply,KB_BACKLOG_ALLOW_WRITE + KB_BACKLOG_BACKUP_VERIFIED,1 and 1,R7 23505 proof requires write and is not re-executed,read-only refusal,documents/SA4E-468/TDD.md#7.4.5,TC-307,CSM-12
+kb:vector:drain,KB_VECTOR_LIMIT,integer >= 0,Boundary matrix: -1/1.5/abc/NaN/Infinity refused; scope=stale+0 refused; scope=all+0 accepted with limit 0; empty falls back to 244 (all) or 1000 (stale),unit/refusal,backend/src/modules/memory/vector/__tests__/drain-scope.test.ts,TC-402,CSM-13
+kb:vector:migrate:apply,KB_VECTOR_LIMIT,explicit reviewed budget,Unset shared fallback is unbounded (B-15),read-only contract inspection,documents/SA4E-467/TEST-REPORT.md#10.3-D7,TC-403,CSM-14
+application boot,C2 boot-migration removal,patched build,Boot must not mutate schema,future Wave 1 real-engine test,documents/SA4E-467/SECURITY-REVIEW.md#C2,TC-603,CSM-15
+EmbeddingService.embed,B-19 masking detector,patched build,PII and credentials are masked before embedding,future Wave 1 real-engine test,documents/SA4E-467/SECURITY-REVIEW.md#B-19,TC-604,CSM-16
+vector search,B-20 project predicate,patched build,Project A cannot read project B vectors,future Wave 2 real-engine test,documents/SA4E-467/SECURITY-REVIEW.md#B-20,TC-605,CSM-17
+GET /api/v1/enrichment/backlog-metrics,B-21 route guard,patched build,Auth-exempt prefix is narrowed or route is explicitly guarded,future Wave 2 HTTP test,documents/SA4E-467/SECURITY-REVIEW.md#B-21,TC-606,CSM-18
+audit writes,B-22 actor,patched build,Every mutation records a non-empty actor,future Wave 1 real-engine test,documents/SA4E-467/SECURITY-REVIEW.md#B-22,TC-607,CSM-19
+GET /api/v1/kb/vector/stats,B-16 redaction,patched build,Upstream error returns redacted message not raw err.message,future Wave 1 HTTP test,documents/SA4E-467/SECURITY-REVIEW.md#B-16,TC-207,CSM-20
