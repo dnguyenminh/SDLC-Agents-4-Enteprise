@@ -2,7 +2,7 @@
   "wave": "1",
   "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T15:05:00Z",
+  "updatedAt": "2026-12-18T15:40:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
   "stories": [
@@ -45,7 +45,7 @@
   "acCount": 21,
   "waveMap": {
     "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
-    "1": "DANG MO - SA4E-460 + SA4E-463 (1 bo ho so D44 chung)",
+    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE (77af51ea) -> TDD DANG CHAY (SA) -> DEV (C2 + B-19 + B-22) -> QA + Security -> SM verify -> DOCX + Jira close-out",
     "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
     "3": "SA4E-469 + SA4E-470 + SA4E-471",
     "4": "SA4E-462 (generation/prompt/answer/citation)",
@@ -113,14 +113,18 @@
     "FSD": {
       "path": "documents/SA4E-460/FSD.md",
       "owner": "ta-agent",
-      "status": "IN_PROGRESS - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ta-brief-wave1-460-463.md (session ses_d7750448fffe9niFSPMTRZSLjp)",
-      "commit": null,
-      "kb": null
+      "status": "DONE - commit 77af51ea, 2.321 dong, 186.770 B, 11 muc day du, 42 interface contract IC-01..IC-42, 10 API contract + 3 CLI kb:chunk:migrate:plan|apply|verify, ma tran §11.1 24 dong (21 AC + 3 gate), 0 CREATE TABLE. FSD-TECH-NOTES.md 60 dong. KB 659807 + 659808",
+      "commit": "77af51ea",
+      "kb": "659807",
+      "lines": 2321,
+      "diagramCommit": "77af51ea (diagrams/system-context + sequence + state .drawio/.png - SM verify: 3/3 XML root mxGraphModel well-formed, 52 edge co mxGeometry, 0 self-closing edge, 0 dangling ref; PNG magic 89 50 4e 47 3/3; BA wave1-business-flow.* giu nguyen)",
+      "smVerification": "AC 21/21 trong ma tran (0 missing, 0 extra, 0 dup) + 3 dong gate G1=C2/G2=B-19/G3=B-22 | cross-check BRD §10.1 vs FSD §11.1: 21/21 test ID giong het, evidence path giong het (AC4.10 chi khac tuong doi evidence/ -> documents/SA4E-460/evidence/) | 224 trich dan file:line, 116 vi tri phan biet, 62 file - 0 file thieu, 0 dong ngoai pham vi (1 file duyet: migration 010 se tao o DEV) | 0 CREATE TABLE | 0 Mermaid | 0 placeholder | ISO-1..ISO-6 + H1..H6 day du | C2 x51, B-19 x39, B-22 x33, B-20/C4 x13 | actor_source x15, KB_CHUNK_ROLLBACK_NOT_SUPPORTED x6, ledger x53, detect->mask->embed->persist x3 | commit chi 8 file, staged rong sau commit, git status documents/SA4E-460 rong",
+      "smDecisions": "Q4 = CONFIRM sentinel system + actor_source=sentinel (ghi dong audit, khong drop) | AC4.6 = ky 2 nhanh (BM25+graph dong & test; vector dong bang NON-EXPOSURE + handoff) -> H6 la rang buoc BAT BUOC cua Wave 1: khong route nao toi vector read path | Q6 = split-only never slice (4000 ky tu/512 token la gioi han MOI CHUNK sau khi tach, khong cat noi dung) | Q7 = DUNG LAI Chunker/BodyExtractor (wiring, co production caller, khong dead code)"
     },
     "TDD": {
       "path": "documents/SA4E-460/TDD.md",
       "owner": "sa-agent",
-      "status": "PENDING - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/wave1-brief-460-463.md (1 TDD gon cho 2 story)",
+      "status": "IN_PROGRESS - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/wave1-brief-460-463.md (1 TDD gon cho 2 story; §0.3 them 4 quyet dinh SM) - session ses_d76ff3b9cffedkLVT0trmoNCCM",
       "commit": null,
       "kb": null
     },
@@ -242,14 +246,20 @@
     },
     "epicImpact": "Epic SA4E-459 nay co 13 story (12 goc + SA4E-478) => BRD epic (documents/SA4E-459/BRD.md) can micro-amend: them Related Tickets row + wave map row + story count. SM da queue brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-amend-epic-13-story.md (BA lot - khong spawn song song voi TA)"
   },
+  "smDecisions2026_12_18": {
+    "Q4_actorSentinel": "CONFIRM - sentinel system + actor_source='sentinel' khi actor khong xac dinh; van ghi dong audit (khong drop). Ly do: fail-closed chan cac duong nen hop le (drain, reindex, CLI) => bien lo hong bao cao thanh su co kha dung. Phuong an fail-closed bi loai. Yeu cau: test ca 2 nhanh (user that + sentinel).",
+    "AC4.6_signing": "Ky theo 2 nhanh trung thuc: (a) BM25 + graph dong & test; (b) vector dong bang NON-EXPOSURE + handoff Wave 2 (C4/B-20). Trang thai ky ghi: 'SIGNED (BM25+graph + non-exposure) - vector branch CARRIED TO WAVE 2 (C4/B-20)' - KHONG ghi full-pass. H6 = rang buoc bat buoc cua Wave 1: khong route nao toi vector read path.",
+    "Q6_chunkBudget": "Rang buoc chong hieu sai AC1.2: tran 4.000 ky tu / 512 token la gioi han KICH THUOC MOI CHUNK SAU KHI TACH, KHONG phai cat noi dung. AC1.2 cam hanh vi cu slice(0, 4000). Yeu cau TDD: 'split-only, never slice' + test chung minh khong mat noi dung.",
+    "Q7_chunkerReuse": "DUNG LAI Chunker/BodyExtractor (dang dead code) trong duong ingest KB - uu tien tai su dung code da co test; gos ca code lan test la rui ro hon. Ket qua phai DUT KHOAT, co production caller + test; khong de lai dead code."
+  },
   "openGates": [
-    "TA FSD Wave 1 - DANG CHAY (session ses_d7750448fffe9niFSPMTRZSLjp)",
-    "SA TDD gon Wave 1 (schema A/B + C2 + B-19 + B-22 + migration 010 qua deploy gate) - cho sau FSD",
-    "DEV batch (bat buoc kem C2 + B-19 + B-22) - cho sau TDD",
+    "SA TDD gon Wave 1 - DANG CHAY (session ses_d76ff3b9cffedkLVT0trmoNCCM): schema A/B + migration 010 qua deploy gate + C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker",
+    "SM duyet schema A/B sau TDD (khuyen nghi A: knowledge_chunk + knowledge_chunk_vector, giu bat bien knowledge_vectors = 1 row/entry cua 467 => artefact ac3b0db8 tai lap duoc)",
+    "DEV batch (bat buoc kem C2 + B-19 + B-22) - cho sau TDD + SM duyet schema",
     "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
     "Security REVIEW + ASSESSMENT - cho sau DEV",
-    "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song",
+    "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song voi SA (1 agent/lot)",
     "SM verify + DOCX export + Jira attach/comment/transition (467/468 da lam mau)"
   ],
-  "nextMove": "1) TA FSD Wave 1 xong -> SM verify (11 muc, interface contract co file:line, 0 CREATE TABLE, C2/B-19/B-22 da dac ta, ma tran 21 dong AC + 3 dieu kien) -> 2) SA TDD gon 1 ban cho 2 story (schema A/B, migration 010 qua deploy gate, B-19 masking, B-22 audit actor) -> SM duyet schema -> 3) DEV (1 lot, kem C2 + B-19 + B-22) -> 4) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 5) SM verify D44 dossier -> 6) DOCX + Jira close-out Wave 1 -> 7) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) se dispatch khi co lot trong."
+  "nextMove": "1) SA TDD gon xong -> SM verify + duyet schema A/B -> 2) DEV (1 lot, kem C2 + B-19 + B-22 + H6 non-exposure) -> 3) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 4) SM verify D44 dossier -> 5) DOCX + Jira close-out Wave 1 -> 6) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) se dispatch khi co lot trong."
 }
