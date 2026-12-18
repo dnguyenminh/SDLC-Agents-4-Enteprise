@@ -6,8 +6,9 @@
  * inspected — the verdict logic stays engine-agnostic.
  */
 
-import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
+import type { DatabaseAdapter, DatabaseEngine } from '../../../../database/adapters/DatabaseAdapter.js';
 import { DialectHelper } from '../../../../database/dialect/DialectHelper.js';
+import type { ChunkMigrationEngine } from '../010-add-knowledge-chunk-ddl.js';
 import type { ChunkSchemaReader } from './ChunkSchemaReconciler.js';
 import type { ChunkSchemaLedgerRow } from './ChunkSchemaLedger.js';
 
@@ -32,6 +33,16 @@ export function createAdapterSchemaReader(db: DatabaseAdapter): ChunkSchemaReade
     tableExists: (table: string) => tableExists(db, dialect, table),
     readLedgerRow: (version: number) => readLedgerRow(db, version),
   };
+}
+
+/**
+ * The chunk migration engine of an adapter.
+ *
+ * The chunk schema supports SQLite and PostgreSQL only — an unknown engine
+ * falls back to the SQLite statement list (the conservative branch).
+ */
+export function toChunkMigrationEngine(engine: DatabaseEngine): ChunkMigrationEngine {
+  return engine === 'postgresql' ? 'postgresql' : 'sqlite';
 }
 
 /** Does the named table exist in the CURRENT schema? */

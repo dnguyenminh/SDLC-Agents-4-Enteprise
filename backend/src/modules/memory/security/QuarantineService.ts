@@ -40,6 +40,23 @@ export interface QuarantineReviewResult {
   reviewedBy: string;
 }
 
+/** A quarantine row as the review needs it (the attribution of the audit row). */
+export interface QuarantineTarget {
+  id: number;
+  entry_id: number;
+  chunk_id: number | null;
+  project_id: string;
+  state: QuarantineState;
+  reason_code: string;
+  trust_tier: string;
+  actor: string;
+  actor_source: string;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  resolution: string | null;
+}
+
 const HOLD_INSERT = `INSERT INTO knowledge_quarantine
   (entry_id, chunk_id, project_id, state, reason_code, reason_detail, trust_tier, actor, actor_source)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
@@ -76,20 +93,62 @@ export class QuarantineService {
    *
    * A promotion re-runs masking / trust / chunking / embedding (the caller);
    * a dismissal closes the hold and leaves the target unindexed.
+   *
+   * The transition + its PROMOTE / DISMISS audit row are ONE transaction
+   * (TDD §7.3): a failing audit rolls the transition back.
    */
   async review(
     quarantineId: number, resolution: QuarantineResolution, actor: Actor,
   ): Promise<QuarantineReviewResult> {
-    await this.db.runAsync(
-      `UPDATE knowledge_quarantine SET resolution = ?, reviewed_by = ?, reviewed_at = ?
-        WHERE id = ? AND resolution IS NULL`,
-      [resolution, actor.actor, new Date().toISOString(), quarantineId],
-    );
+    const target = await this.findById(quarantineId);
+    await this.audit.writeInTransaction({
+      operation: resolution === 'promoted' ? 'PROMOTE' : 'DISMISS',
+      projectId: target?.project_id ?? 'legacy',
+      scope: 'PROJECT',
+      entryId: target?.entry_id ?? null,
+      chunkId: target?.chunk_id ?? null,
+      actor,
+      details: { resolution, state: target?.state ?? 'quarantined' },
+    }, async () => {
+      await this.db.runAsync(
+        `UPDATE knowledge_quarantine SET resolution = ?, reviewed_by = ?, reviewed_at = ?
+          WHERE id = ? AND resolution IS NULL`,
+        [resolution, actor.actor, new Date().toISOString(), quarantineId],
+      );
+    });
     return { quarantineId, resolution, reviewedBy: actor.actor };
   }
 
+  /** One quarantine row — `null` when the identity does not exist. */
+  async findById(quarantineId: number): Promise<QuarantineTarget | null> {
+    const row = await this.db.getAsync<QuarantineTarget>(
+      `SELECT id, entry_id, chunk_id, project_id, state, reason_code, trust_tier,
+              actor, actor_source, created_at, reviewed_by, reviewed_at, resolution
+         FROM knowledge_quarantine WHERE id = ?`,
+      [quarantineId],
+    ).catch(() => null);
+    if (!row) return null;
+    return {
+      id: Number(row.id), entry_id: Number(row.entry_id),
+      chunk_id: row.chunk_id === null || row.chunk_id === undefined ? null : Number(row.chunk_id),
+      project_id: String(row.project_id), state: row.state,
+      reason_code: String(row.reason_code ?? ''), trust_tier: String(row.trust_tier ?? ''),
+      actor: String(row.actor ?? ''), actor_source: String(row.actor_source ?? ''),
+      created_at: String(row.created_at ?? ''),
+      reviewed_by: row.reviewed_by ?? null, reviewed_at: row.reviewed_at ?? null,
+      resolution: row.resolution ?? null,
+    };
+  }
+
   /** The open holds of a project — an open hold is absent from every search path. */
-  async listOpen(projectId: string, limit = 50): Promise<unknown[]> {
+  async listOpen(projectId: string, limit = 50, state?: QuarantineState): Promise<unknown[]> {
+    if (state) {
+      return this.db.allAsync(
+        `SELECT * FROM knowledge_quarantine WHERE project_id = ? AND resolution IS NULL AND state = ?
+          ORDER BY id DESC LIMIT ?`,
+        [projectId, state, limit],
+      );
+    }
     return this.db.allAsync(
       `SELECT * FROM knowledge_quarantine WHERE project_id = ? AND resolution IS NULL
         ORDER BY id DESC LIMIT ?`,

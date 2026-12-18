@@ -21,6 +21,9 @@ import { createSsoDynamicRoutes } from './routes/auth/sso-dynamic.js';
 import { createSsoProviderRoutes } from './routes/auth/sso-provider.js';
 import { createKbApiRoutes, createToolsApiRoutes } from './routes/kb-api.js';
 import { createKbVectorRoutes } from './routes/kb-vector-routes.js';
+import { createKbChunkRoutes } from '../modules/memory/server/routes/kb-chunk-routes.js';
+import { createKbQuarantineRoutes } from '../modules/memory/server/routes/kb-quarantine-routes.js';
+import { createKbAuditRoutes } from '../modules/memory/server/routes/kb-audit-routes.js';
 import { createRateLimitConfigRoutes } from './routes/rate-limit-config-routes.js';
 import { createPegaApiRoutes } from './routes/pega-api.js';
 import { createPegaStreamRoutes } from './routes/pega-stream.js';
@@ -60,6 +63,11 @@ function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
   app.route('/api/v1', createKbApiRoutes(options.registry, options.logger, options.engineDeps));
   // SA4E-467: the operational endpoints of the KB vector store v2 (pgvector/HNSW).
   app.route('/api/v1', createKbVectorRoutes(getDbAdapter(), options.logger));
+  // SA4E-460 (H6): the chunk-store, the quarantine and the audit surfaces.
+  // They expose NO vector read path — the counters never score a vector.
+  app.route('/api/v1', createKbChunkRoutes(getDbAdapter(), options.logger));
+  app.route('/api/v1', createKbQuarantineRoutes(getDbAdapter(), options.logger));
+  app.route('/api/v1', createKbAuditRoutes(getDbAdapter(), options.logger));
   app.route('/api/v1', createPegaApiRoutes(options.registry, options.logger));
 
   // SA4E-92: NDJSON streaming ingest — constant memory regardless of batch size
