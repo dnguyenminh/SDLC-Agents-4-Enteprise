@@ -59,7 +59,7 @@ function listText(items: readonly string[] | undefined, max: number): string {
 
 /** The INPUT half of the digest prompt (the facts of the session). */
 function inputLines(input: DigestSectionInput): string[] {
-  const files = (input.files ?? []).slice(0, 12).join(', ') || '(none)';
+  const files = (input.files ?? []).slice(0, 24).join(', ') || '(none)';
   return [
     'You are compacting the working memory of a code-review agent that is about to run out of context.',
     'Everything below is the agent\'s own reasoning. Extract what must NOT be lost.',
@@ -80,9 +80,25 @@ function outputLines(nCtx?: number): string[] {
   // SA4E-454 dot 8.5 Muc 2: no embedded `(...)` template lines — the rule says
   // WHAT the parser drops instead of showing a template the model echoes back
   // (live `dfbfb54d`: `- (what the user ultimately wants)` shipped as content).
-  const depthRule = nCtx !== undefined && nCtx > 16384
+  // SA4E-454 dot 8.7.15 (user: "compact phải đầy đủ như OpenCode"): the
+  // COMPLETE depth is the DEFAULT — an UNKNOWN window (nCtxDetected not yet
+  // probed) used to collapse the digest to 3 lines/section (live: a 128K UI
+  // worker filed a 0.8K digest). Only a KNOWN small window (≤16384, the leaf
+  // budget) keeps the terse cap.
+  const knownBig = nCtx === undefined || nCtx > 16384;
+  const depthRule = knownBig
     ? '- the Objective / Requirements / Work State (all three subsections) / Next Move / Relevant Files sections stay COMPLETE — list EVERY unfinished check, open question, unread file and next step; the Decisions and Important Context sections follow the rules below'
     : '- the Objective / Requirements / Work State / Next Move / Relevant Files sections carry at most 3 lines each; the Decisions and Important Context sections follow the rules below';
+  const decisionsRules = knownBig
+    ? [DECISIONS_RULE, '- at most 24 lines — keep every conclusion, drop none']
+    : [DECISIONS_RULE];
+  const contextRules = knownBig
+    ? [
+        '- one fact per line: a fact, a constraint or a risk the next turn must not lose',
+        '- at most 24 lines — keep every fact, drop none',
+        'Rules: no preamble, no closing remarks, no code blocks, one line per item.',
+      ]
+    : [...CONTEXT_RULES];
   return [
     'Reply with EXACTLY these 7 sections and nothing else:',
     ...compactionSectionSkeleton(),
@@ -90,8 +106,8 @@ function outputLines(nCtx?: number): string[] {
     '- NEVER echo a placeholder or a parenthesised template line — every line must carry a REAL fact from the reasoning above (the parser drops any bare "(...)" line except a literal "(none)")',
     depthRule,
     `- the flat legacy headers "${SUMMARY_DECISIONS_HEADER}" and "${SUMMARY_CONTEXT_HEADER}" are accepted as aliases of "## Decisions" and "## Important Context" — prefer the markdown headers above`,
-    DECISIONS_RULE,
-    ...CONTEXT_RULES,
+    ...decisionsRules,
+    ...contextRules,
   ];
 }
 

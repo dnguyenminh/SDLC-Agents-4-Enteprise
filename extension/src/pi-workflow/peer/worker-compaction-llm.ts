@@ -37,18 +37,15 @@ export type { CompactionLlm, DigestInput, FoldReporter } from './worker-compacti
 /**
  * The output budget of the digest (the VISIBLE answer — the reasoning is extra).
  *
- * SA4E-445 Vòng 6.2.2 (HM6 — budget fix): REVERTED from 900 back to 600.
- * The live run `preuat-qwen16k-r13` (13 trips) measured 11 digest fallbacks
- * — 10 of them aborted at exactly 45.0xx s, i.e. the 900-token budget pushed
- * the GENERATION past the timeout under the REAL contention (11 workers +
- * coordinator on one local server) ⇒ HM6 had NO measurable evidence at all.
- * The isolated measurement on the SAME server/model with the SAME production
- * prompt (8.886 prompt tokens) showed that 600 answer tokens ALREADY returns
- * ALL TEN headers of the SEVEN sections (2.743 chars) — the extra 300 tokens
- * add NO section, they only make the digest longer (2.874 chars) and slower
- * (22,7–47,8 s vs 25,8–33,6 s). ⇒ 900 was a cost without value ⇒ back to 600.
+ * SA4E-445 Vòng 6.2.2 (HM6 — budget fix): 900 → 600 (the local-server
+ * contention measurement — see git history).
+ * SA4E-454 dot 8.7.15 (user: "compact phải đầy đủ như OpenCode"): 600 → 2000 —
+ * the 600 cap was measured on the LOCAL 16K leaf (2.743 chars filled the
+ * frame); on a 128K window the COMPLETE sections (Work State ×3 + every
+ * fact) need ~6–7K chars ≈ 2.000 tokens, which is what the OpenCode main
+ * compaction produced live (6.9K out). The timeout below still bounds it.
  */
-export const MAX_DIGEST_OUTPUT_TOKENS = 600;
+export const MAX_DIGEST_OUTPUT_TOKENS = 2000;
 /**
  * The timeout of the digest call (the worker waits for its synthesis turn).
  *
