@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8718_done_vendor_min_excluded_from_scope_selection_not_only_prefetch_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T18:00:00.000Z",
+  "currentPhase": "dot8719_done_peer_worker_full_mcp_set_no_longer_leaf_2_tool_pair_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T19:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,19 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8719_worker_full_mcp": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.18)",
+      "scope": "Worker dùng FULL MCP set (user decision sau khi quan sát session ed4290e4 không agent nào ingest MCP tool dù code-intel Connected). Trước: leaf review worker chỉ giữ 2 bridge tool (LEAF_WORKER_BRIDGE_TOOLS code_search+mem_search) => không gọi được find_tools/execute_dynamic_tool/code-intel/jira — commit ff365cf4 (3 file)",
+      "fixes": [
+        "loadout-tool-pools.ts filterBridgeTools: if (flags.isPeerWorker) return true TRƯỚC leaf restriction => MỌI peer worker (kể cả leaf) giữ FULL bridge set; leaf KHÔNG-peer vẫn giữ 2 tool như cũ",
+        "loadout.ts schemaCapFor(budget, leafWorker, isPeerWorker): peer worker dùng PROPORTIONAL cap (như non-leaf) vì giữ full set (cap legacy leaf cắt full set về rỗng trên cửa sổ nhỏ); buildFinalLoadout nhận isPeerWorker + call site truyền shape.isPeerWorker",
+        "Bridge wire sẵn qua session-gateway.ts:87 (req.mcpBridge ?? ctx.mcpBridge) — worker nhận bridge từ gateway context"
+      ],
+      "tests": "moi sa4e-454-dot819-worker-full-mcp 3 PASS (isPeerWorker full set; leaf non-peer 2 tool; non-peer non-leaf big window full); regression session-host + peer 1082 PASS (wave6 flake solo PASS)",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 900 file 6780 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 CCA9863C18030CF655456FF3D32B9D4402C5CA4D3D9D4351A21262C66CC97029, bundle 028DA4EC6AB5EA70021C107B76C227F1B8BADF62E9C38A8434E73708616C6944 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8718_vendor_scope_selection": {
       "status": "done",

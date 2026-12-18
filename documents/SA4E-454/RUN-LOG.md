@@ -1016,3 +1016,19 @@ User session `ed4290e4`: coordinator vẫn giao scope `extension/webview-assets#
 - VSIX 1.56.0: **SHA-256 `70A33DB77CE60EAC521707F2C8DB7890AC840FFD92AB51EB0E112FBF9A6EE1B5` (9.910.789 B)**; bundle `out/extension.js` **`75B003FEF3DD5F8400F1F74E2C2C95D99F840C657641FDC35E76D7259394CD86` (22.221.311 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.19 (repo chính kiro, nối tiếp dot 8.7.18) — Worker dùng FULL MCP set (bỏ giới hạn 2 bridge tool của leaf worker)
+
+User quan sát session `ed4290e4`: **không agent/worker nào ingest MCP tool** vào context dù MCP server (code-intel) đã cấu hình + Connected. Nguyên nhân: leaf review worker chỉ giữ **2** bridge tool (`LEAF_WORKER_BRIDGE_TOOLS = code_search + mem_search`) → worker không gọi được `find_tools`/`execute_dynamic_tool`/code-intel/jira. User quyết định: **worker dùng full MCP set**. Commit `ff365cf4` (3 file).
+
+**Fix:**
+1. `loadout-tool-pools.ts::filterBridgeTools` — `if (flags.isPeerWorker) return true` **TRƯỚC** leaf restriction ⇒ MỌI peer worker (kể cả leaf) giữ **FULL bridge set**; leaf KHÔNG-peer vẫn giữ 2 tool như cũ.
+2. `loadout.ts::schemaCapFor(budget, leafWorker, isPeerWorker)` — peer worker dùng **PROPORTIONAL cap** (như non-leaf) vì giữ full set (cap legacy leaf sẽ cắt full set về rỗng trên cửa sổ nhỏ); `buildFinalLoadout` nhận `isPeerWorker`, call site truyền `shape.isPeerWorker`.
+3. Bridge wire sẵn qua `session-gateway.ts:87` (`req.mcpBridge ?? ctx.mcpBridge`) — worker nhận bridge từ gateway context.
+
+**Kiểm chứng Đợt 8.7.19:**
+- Test mới `sa4e-454-dot819-worker-full-mcp` **3 PASS** (isPeerWorker giữ full set; leaf non-peer giữ 2; non-peer non-leaf big window giữ full).
+- Regression: session-host + peer **1.082 PASS** (`wave6-runtime-wiring` flake — solo PASS); tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL (dot 8.7.19): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.780 pass / 900 file / 0 fail** (899 + 1 file test mới; 6.777 + 3 test mới); PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8719.log`).
+- VSIX 1.56.0: **SHA-256 `CCA9863C18030CF655456FF3D32B9D4402C5CA4D3D9D4351A21262C66CC97029` (9.910.800 B)**; bundle `out/extension.js` **`028DA4EC6AB5EA70021C107B76C227F1B8BADF62E9C38A8434E73708616C6944` (22.221.354 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
