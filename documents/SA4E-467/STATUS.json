@@ -2,7 +2,7 @@
   "wave": "0-prime",
   "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T12:50:00Z",
+  "updatedAt": "2026-12-18T13:15:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
   "stories": [
@@ -104,8 +104,13 @@
     "UG": {
       "path": "documents/SA4E-467/UG.md",
       "owner": "dev-agent",
-      "status": "IN_PROGRESS (UG-1: re-capture evidence tren build hien tai roi cap nhat section 5 - ses_d77ee48dbffeTD4uJCjfFrtcBy)",
-      "openItem": "UG-1 - section 5.1 nhung response cua build TRUOC C-1 (totalRows 2591 / withEmbedding 2010 / staleNeedsReindex 581 / byModel con sin-hash-fallback / legacyTextDrift thieu populationRows + populationFilter / measuredAt 2026-12-16T15:12:10.820Z). Can DEV re-capture (real route stack + real UAT PG + real JWT, read-only) va cap nhat"
+      "status": "DONE (UG-1 closed - commit ee2923c1, UG.md 408 -> 420 dong, evidence re-captured 2026-12-18T07:41:44.267Z)",
+      "commit": "ee2923c1",
+      "kb": "659563",
+      "lines": 420,
+      "smVerification": "capture: 3 request (200/200/401 AUTH_REQUIRED), db sa4e_db_uat, real shipped route stack createKbVectorRoutes + jwtAuth + real signed JWT (sess-d7c379e8/user-admin-001, secret that, khong INSERT session moi), chi SELECT => KHONG ghi DB | shape C-1: population = 2010 (NUMBER), populationRows = 2010, populationFilter = provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false | so moi: totalRows/withEmbedding/withBytea = 2835, staleNeedsReindex = 0, byModel 1 model Xenova/paraphrase-multilingual-MiniLM-L12-v2: 2835, byBackendKind onnx: 2835, byProvenanceSource onnx_reembed 581 / legacy_bytea_converted 2010 / live_onnx 244, legacyPool.reembedded 581, health.probeLatencyMs 8 | SM grep lai UG: 0 con \"staleNeedsReindex: 581\" / \"sin-hash-fallback\" / \"reembedded: 0\" / timestamp 2026-12-16T15:12:10 / 2026-12-16T14:37:33; 7 occurrence \"2591\"/\"legacy_bytea_hash_space\" con lai deu la ngan canh hop le (transcript lich su co ghi ngay + enum provenance_source + legacyPool hien tai)",
+      "deviation": "DEV ghi nhan 1 quyet dinh dung: dung X-Project-Id: default (khong phai 22b039993db3) vi middleware jwtAuth goi autoUpsertProject voi moi project id khac default => se INSERT/UPDATE project_registry  tren PROD sa4e_db => vi pham ZERO-WRITE; voi default middleware di nhanh no-op => thuc su zero-write. JWT van mang claims that (sub=user-admin-001, sid=sess-d7c379e8) ky bang secret that.",
+      "evidenceGapB5": "van con: instance HTTP port 48721 la build cu (404) => 2 endpoint read-only chua co bang chung chay tren build moi; capture UG dung co che da kiem chung (real route stack + real PG + real JWT) => hop le theo ug-evidence.md cho API. Can chay lai tren build moi truoc Wave 6."
     },
     "DPG": {
       "path": "documents/SA4E-459/DPG.md",
@@ -230,11 +235,11 @@
     "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
   },
   "openGates": [
-    "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 => DEV re-capture tren build hien tai roi cap nhat UG section 5 (DANG CHAY: ses_d77ee48dbffeTD4uJCjfFrtcBy)",
-    "BA micro-amend #2 BRD epic: 3 o con sai - L106 + L141 ghi wave 0 CLOSED, L440 ghi being produced (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-amend-epic-status-2.md) - queue sau DEV",
-    "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch",
+    "BA micro-amend #2 BRD epic: 3 o con sai - L106 + L141 ghi wave 0 CLOSED, L440 ghi being produced (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-amend-epic-status-2.md) - DANG CHAY",
+    "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch (khong chan wave 0 dossier)",
     "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6",
-    "Q-D-3 (TDD 467 tro alias npm run kb:vector:check-suite khong ton tai) + D15 (KB_VECTOR_LIMIT semantics) - SA amend TDD o wave sau"
+    "Q-D-3 (TDD 467 tro alias npm run kb:vector:check-suite khong ton tai) + D15 (KB_VECTOR_LIMIT semantics) - SA amend TDD o wave sau",
+    "Wave 0 dossier con 1 buoc SM: export DOCX + attach Jira + comment + transition 467/468 sang Done (sau BA amend #2)"
   ],
   "relatedDocs": {
     "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
@@ -337,6 +342,46 @@
       "D9 - Node 24.23.0 dang chay vs 22.23.4 trong TDD -> ghi de vao mo truong de tai lap",
       "D10 - pending_tasks prod 109.088 (probe moi) vs 109.052 (canonical) -> drift so dem live cua enrichment worker, KHONG phai do wave",
       "D15 - TDD 467 8.3 ghi \"positive integer\" cho KB_VECTOR_LIMIT nhung resolver that chap nhan >= 0 (chi refuse 0 khi scope=stale) -> TC-205/TC-402 theo shipped implementation + unit test; SA can amend TDD"
+    ]
+  },
+  "d44DossierCheck": {
+    "unit": "1 WAVE = 1 document set (D44, User 2026-12-18)",
+    "wave": "0' (SA4E-467 + SA4E-468)",
+    "items": {
+      "BRD (epic)": "DONE - 3aa29727 + amend 5011799a (+ amend #2 pending)",
+      "BRD (wave)": "DONE - 04e20d51, 657 dong, KB 659524",
+      "FSD": "DONE - e9e3056d, 999 dong, KB 659547",
+      "TDD": "DONE - 467 v3.3 940dc61d / 468 v1.4 5e5024a4",
+      "STP": "DONE - 887354ed, 456 dong, KB 659558",
+      "STC": "DONE - 887354ed, 1825 dong, KB 659559",
+      "RTM": "DONE - 887354ed, 145 dong, KB 659560",
+      "TEST-REPORT": "DONE - 747c3222, verdict APPROVED, 24 AC signed",
+      "UG": "DONE - ee2923c1, 420 dong, KB 659563 (UG-1 closed)",
+      "DPG": "DONE - 69711731 (+ amend O-1 78ad4aaf)",
+      "RLN": "DONE - 89dae3c9 (+ amend O-1 78ad4aaf)",
+      "SECURITY-REVIEW": "DONE - c15ef45f, 781 dong, CONDITIONAL PASS",
+      "SECURITY-ASSESSMENT": "DONE - c15ef45f, 312 dong, C1-C6",
+      "STATUS.json": "DONE - SM maintained",
+      "RUN-LOG.md": "DONE - SM maintained",
+      "TEST-DATA CSV": "DONE - 887354ed, 5 files / 72 rows"
+    },
+    "diagrams": "DONE - 0c8dc320 (business-flow + use-case, .drawio + .png)",
+    "status": "COMPLETE pending BA amend #2 + DOCX/Jira close-out",
+    "notSignedByDesign": [
+      "AC-B.9 (Designed)",
+      "HTTP half AC-B.12 (DEFERRED)",
+      "AC-A.1.8 / AC1.8 (Wave 1)"
+    ],
+    "openCarriedToNextWave": [
+      "C2 (MAJOR SEC-467-01 / O-1) -> Wave 1 DEV batch",
+      "B-19 -> AC1.7 Wave 1",
+      "B-22 -> AC4.8 Wave 1",
+      "B-20 / C4 -> AC4.6 Wave 2",
+      "B-21 / C5 -> wave implement AC-B.12 HTTP",
+      "B-16 -> redact raw error",
+      "B-15 -> bounded limit in prod command",
+      "B-5 evidence gap -> re-run on new build before Wave 6",
+      "Q-D-3 + D15 -> SA amend TDD 467"
     ]
   }
 }
