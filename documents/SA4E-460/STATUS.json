@@ -2,7 +2,7 @@
   "wave": "1",
   "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T16:45:00Z",
+  "updatedAt": "2026-12-18T17:55:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
   "stories": [
@@ -45,7 +45,7 @@
   "acCount": 21,
   "waveMap": {
     "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
-    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE v1.1 (b97d5212) -> TDD DONE (c1970267, schema A APPROVED) -> DEV DANG CHAY (C2 + B-19 + B-22 + H6) -> QA + Security -> SM verify -> DOCX + Jira close-out",
+    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE v1.1 (b97d5212) -> TDD DONE (c1970267, schema A APPROVED) -> DEV A1+A2+A3 DONE va SM verify PASS (a74c3a13 / 3ebed146 / 0631aad2) -> DEV luot 4 (F-1..F-4 + B-19 + B-22 + chunking) -> luot 5 (H6 + chunk-vector) -> luot 6 (apply UAT + E2E + UG) -> QA + Security -> SM verify -> DOCX + Jira close-out",
     "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
     "3": "SA4E-469 + SA4E-470 + SA4E-471",
     "4": "SA4E-462 (generation/prompt/answer/citation)",
@@ -55,7 +55,7 @@
   "entryConditions": {
     "C2": {
       "title": "O-1 corrective - migration 009/010 ra khoi boot path + schema ledger + fail health check khi schema != ledger (KHONG rollback schema)",
-      "status": "OPEN - bao buoc trong DEV batch Wave 1",
+      "status": "PARTIAL 2026-12-18 - code cho version 10 DA XONG va SM verify PASS (a74c3a13 + 3ebed146 + 0631aad2): 009 + 010 da ra khoi boot path (registry controlled-only), ledger kb_schema_ledger ghi cung transaction voi DDL, health 503 khi schema != ledger (2 chieu), forward-only. RESIDUAL (B-28): version 9 co schema o prod/UAT nhung CHUA co ledger row => CHUA the ghi ledger row 009 o Wave 1 (la prod write) => dong o Wave 6 bang lenh prod-write da duyet User, hoac ghi 'grandfathered legacy' trong RLN. Apply 010 that tren UAT + verify that + CLI pre-flight 009 con pending.",
       "owner": "dev-agent + devops-agent",
       "source": "documents/SA4E-467/SECURITY-ASSESSMENT.md (c15ef45f), condition C2"
     },
@@ -237,6 +237,45 @@
     "rationale": "Cong thuc 0..1 cua FSD v1.1 (mot chunk co 0 vector) chi co y nghia neu chunk row ton tai; reviewer can promote de chay lai pipeline; FK chunk_id yeu cau chunk ton tai cho chunk-level hold.",
     "minorLogged": "B-26 - FSD §3.1 step 8 / §6.1 wording 'nothing is written' con mo ho => TA sua o lượt TA tiep theo (khong chan Wave 1)"
   },
+  "devProgressWave1": {
+    "session": "ses_d767c6c4dffesl6RCLRmcjO7Di",
+    "strategy": "Chia lot DEV thanh 10 buoc theo thu tu rui ro, COMMIT sau moi hang muc (dung an toan o ranh gioi commit neu het token/limit). Luot 1 + luot 2 bi HTTP 429 (INCIDENT #12) -> retry CUNG session, KHONG tao session moi, KHONG spawn subagent moi.",
+    "commits": [
+      {
+        "id": "A1",
+        "hash": "a74c3a13",
+        "msg": "feat(sa4e-460): scaffold controlled chunk migration CLI",
+        "paths": ["backend/package.json", "backend/scripts/kb-chunk-store/chunk-migrate.mjs", "backend/scripts/kb-chunk-store/lib/kb-chunk-errors.mjs", "backend/scripts/kb-chunk-store/lib/kb-chunk-mode.mjs", "backend/scripts/kb-chunk-store/lib/kb-chunk-runner.mjs"],
+        "status": "VERIFIED PASS"
+      },
+      {
+        "id": "A2",
+        "hash": "3ebed146",
+        "msg": "feat(sa4e-460): add controlled chunk migration 010 and read-only reconciler",
+        "paths": ["backend/src/modules/memory/migrations/010-add-knowledge-chunk.ts", "backend/src/modules/memory/migrations/010-add-knowledge-chunk-ddl.ts", "backend/src/modules/memory/migrations/chunk/ChunkSchemaLedger.ts", "backend/src/modules/memory/migrations/chunk/ChunkSchemaReader.ts", "backend/src/modules/memory/migrations/chunk/ChunkSchemaReconciler.ts", "backend/src/modules/memory/migrations/chunk/cli-error-codes.ts", "backend/src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts", "backend/src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts", "backend/src/modules/memory/MigrationRunner.ts", "backend/src/modules/memory/__tests__/MigrationRunner.controlled.test.ts", "backend/src/modules/memory/memory-db-bootstrap.ts"],
+        "status": "VERIFIED PASS"
+      },
+      {
+        "id": "A3",
+        "hash": "0631aad2",
+        "msg": "feat(sa4e-460): add guarded chunk migration CLI with ledger and verdict",
+        "paths": ["backend/scripts/kb-chunk-store/chunk-migrate.mjs", "backend/scripts/kb-chunk-store/lib/kb-chunk-{errors,mode,db,schema,apply,runner}.mjs", "backend/src/modules/memory/migrations/chunk/cli-contract.ts", "backend/src/modules/memory/migrations/chunk/__tests__/{cli-contract,kb-chunk-runner}.test.ts"],
+        "status": "VERIFIED PASS"
+      }
+    ],
+    "smVerification": "A1: 3 npm alias kb:chunk:migrate:plan|apply|verify -> tsx scripts/kb-chunk-store/chunk-migrate.mjs --plan|--apply|--verify (khop pattern 467) | 4 file .mjs 19/22/30/11 dong, node --check PASS 4/4 | staged rong sau commit. A2: migration 010 dual-engine PG(pgvector vector(384) + HNSW m=16 ef_construction=64) + SQLite(BLOB) - 4 bang moi, UNIQUE(entry_id, chunk_index), FK ON DELETE CASCADE, CHECK scope/actor_source/trust/quarantine/dimensions=384, 12 index PG / 6 index SQLite, khong CREATE EXTENSION, idempotent + forward-only (KB_CHUNK_ROLLBACK_NOT_SUPPORTED) | registry CONTROLLED_MIGRATIONS v9+v10 tach khoi REGISTERED_MIGRATIONS (v1,v2) => run() legacy khong the invoke | boot memory-db-bootstrap.ts: da go migrate009PendingTaskBacklog + them reconcileChunkSchemaReadOnly (read-only, FAIL => throw => module not-ready => /health 503) | reconciler verdict 2 chieu (ledger khong schema + schema khong ledger => FAIL) + checksum drift => FAIL | ledger version PK/name UNIQUE/applied_at/applied_by NOT NULL/backup_ref NOT NULL/statement_count>=0/checksum sha256, ghi CUNG transaction voi DDL (010-add-knowledge-chunk.ts transactionAsync; kb-chunk-apply.mjs BEGIN..DDL..INSERT..COMMIT). A3: guard KB_CHUNK_TARGET_DB (default sa4e_db_uat) + KB_CHUNK_ALLOW_WRITE + KB_CHUNK_BACKUP_VERIFIED + KB_CHUNK_ALLOW_PROD (prod -> KB_CHUNK_PROD_NOT_ALLOWED) + KB_CHUNK_MODE conflict + boot-path static guard | exit code 0/1/2 | SM CHAY THAT: plan => exit 0 (measured_database=sa4e_db_uat, statement_count=24, checksum=1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26, boot_path_is_read_only=true, rollback_supported=false, verdict=ABSENT); verify => exit 1 KB_CHUNK_SCHEMA_MISMATCH; apply khong env => exit 2 KB_CHUNK_WRITE_NOT_ALLOWED (guard chay TRUOC khi connect DB => 0 write). SM chay lai vitest: 5 file / 32 test PASS. SM do doc ma nguon: MigrationRunner.ts 190 dong, cli-contract.ts 172, 010-add-knowledge-chunk.ts 120, 010-add-knowledge-chunk-ddl.ts 139 - TAT CA <= 200 dong. PROD ZERO-WRITE xac nhan bang probe read-only cua SM: sa4e_db KHONG co knowledge_chunk/knowledge_chunk_vector/knowledge_quarantine/kb_schema_ledger (42P01), knowledge_vectors = 0 row, pending_tasks 109.136 row co du 4 cot 009 - KHONG co bat ky write vector/KB nao. UAT pre-flight (SM probe): pgvector 0.8.2 + vector_cosine_ops ton tai, PG 16.13, memory_audit 70.991 row + search_log 0 row + pending_tasks 111.171 row, 4 cot 009 du, knowledge_vectors = 2.835 row (bat bien schema A), khong va cham index idx_memory_audit_project_created / idx_search_log_project_created => APPLY tren UAT khong bi conflict ten index.",
+    "smEnvEvidence": "PROBE read-only cua SM (TEMP script, khong ghi repo): sa4e_db_uat + sa4e_db; chi SELECT information_schema/pg_extension/count(*) - khong co INSERT/UPDATE/ALTER/DDL",
+    "pending": "B-19 (mask detect->mask->embed->persist tai 4 call site that) | B-22 (ActorResolver + GovernedAuditWriter + test 2 nhanh user/sentinel) | H6 routes (stats/health/quarantine/audit) + static test + runtime route inventory | chunking split-only never slice + production caller cho Chunker/BodyExtractor | chunk-vector writer/store + guard model/dimension/backend + tach ONNX khoi LLM health | apply 010 that tren UAT (sau npm run db:uat:backup) | E2E API + H6 non-exposure | UG.md + evidence dev-*"
+  },
+  "devFindingsWave1": {
+    "F-1": "MAJOR - code standards: 7 ham > 20 SLOC (applyChunkMigration 24, readLedgerRow 22, buildChunkReconciliation 27, resolveChunkConnection 25, connectChunkDatabase 28, createPgSchemaReader 32, applyChunkSchema 27) - phai tach <= 20 SLOC. SM do bang script SLOC doc lap, khong dua tin DEV.",
+    "F-2": "MAJOR - CLI thieu pre-flight cho migration 009: boot da go 009 => DB MOI (test stack sa4e-test / dev) se khong co 3 cot pending_tasks.content_hash/next_attempt_at/error_class => duong backlog SA4E-468 co the loi runtime. Prod + UAT DA DU (SM probe xac nhan) => KHONG chan Wave 1. Fix: them guard KB_CHUNK_PREREQUISITE_MISSING (exit 2, zero writes) trong CLI pre-flight. Ghi B-27.",
+    "F-3": "MINOR - buildMigration009LedgerRow() trong ChunkSchemaLedger.ts la dead code (exported, khong noi nao goi). Xoá hoac dung - SM do bang grep toan backend/src.",
+    "F-4": "MINOR - static boot guard checkBootPathReadOnly chi scan 1 file (memory-db-bootstrap.ts) => the bao phu module boot khac co import controlled migration. Can them assertion vao H6 static test.",
+    "F-5": "MINOR + C2 RESIDUAL - version 9 co schema o prod/UAT nhung CHUA co ledger row => dieu kien C2 (Security) 'dua 009 ra khoi boot path + GHI LEDGER + fail health khi schema != ledger' CHUA DONG 100% cho version 9. KHONG the ghi ledger row 009 o Wave 1 (la prod write) => dong o Wave 6 bang lenh prod-write da duyet User, hoac ghi 'grandfathered legacy' trong RLN. Ghi B-28 + mo gate.",
+    "F-6": "MINOR - boot mismatch (schema != ledger) => THROW trong openMemoryDatabase => TOAN BO memory module khong boot (khong phai chi chunk feature) => /health 503 ca backend. Phai noi ro trong DPG/RLN phuong án khoi phuc (apply lau forward-only). Ghi B-29.",
+    "F-7": "INFO - UAT memory_audit = 70.991 row => backfill UPDATE project_id (correlated subquery) chay trong transaction cua apply 010; can timeout du phong khi chay apply that tren UAT. SM se chay apply o luot sau (backup truoc)."
+  },
   "constraints": {
     "version": "1.56.0 giu nguyen - khong bump / tag / merge / push / publish VSIX",
     "prod": "sa4e_db ZERO-WRITE ve du lieu vector/KB toi khi User duyet Deploy cuoi; moi migrate/test/verify chay tren sa4e_db_uat; backup truoc moi thao tac DB",
@@ -275,11 +314,14 @@
     "Q7_chunkerReuse": "DUNG LAI Chunker/BodyExtractor (dang dead code) trong duong ingest KB - uu tien tai su dung code da co test; gos ca code lan test la rui ro hon. Ket qua phai DUT KHOAT, co production caller + test; khong de lai dead code."
   },
   "openGates": [
-    "DEV batch (bat buoc kem C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker/BodyExtractor + 3 npm alias kb:chunk:migrate:* + clarification model-mismatch o smClarification2026_12_18) - DANG CHAY (session ses_d767c6c4dffesl6RCLRmcjO7Di; lượt 1 bị HTTP 429 = INCIDENT #12, đã retry CUNG session với chiến lược chia 10 buoc + commit sau mỗi hạng mục)",
+    "DEV batch luot 4 (DANG CHAY): F-1 tach 7 ham > 20 SLOC + F-2 pre-flight 009 (KB_CHUNK_PREREQUISITE_MISSING) + F-3 dead code + F-4 static guard phu vi + B-19 (detect->mask->embed->persist tai 4 call site that) + B-22 (ActorResolver + GovernedAuditWriter + test 2 nhanh user/sentinel) + chunking split-only never slice + production caller cho Chunker/BodyExtractor",
+    "DEV batch luot 5 (sau luot 4): H6 routes (chi stats/health/quarantine/audit) + static test + runtime route inventory + chunk-vector writer/store + guard model/dimension/backend + tach ONNX khoi LLM health",
+    "DEV batch luot 6 (sau luot 5): apply 010 THAT tren sa4e_db_uat (npm run db:uat:backup truoc) + verify that + E2E API + H6 non-exposure + UG.md + evidence dev-*",
+    "C2 RESIDUAL (B-28): ledger row cho version 9 (009) - dong o Wave 6 bang lenh prod-write da duyet User, hoac ghi grandfathered trong RLN",
     "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
     "Security REVIEW + ASSESSMENT - cho sau DEV",
     "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song (1 agent/lot)",
     "SM verify + DOCX export (FSD v1.1 co san + TDD co san) + Jira attach/comment/transition (467/468 da lam mau)"
   ],
-  "nextMove": "1) DEV xong -> SM verify (C2/B-19/B-22/H6/split-only/Chunker reuse + 3 npm alias + migration 010 tren UAT + ledger + health verdict + UG evidence that) -> 2) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 3) SM verify D44 dossier -> 4) DOCX + Jira close-out Wave 1 -> 5) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) dispatch khi co lot trong."
+  "nextMove": "1) DEV luot 4 (F-1/F-2/F-3/F-4 + B-19 + B-22 + chunking) -> luot 5 (H6 + chunk-vector/guard) -> luot 6 (apply UAT + E2E + UG) -> 2) SM verify tung luot -> 3) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 4) SM verify D44 dossier -> 5) DOCX + Jira close-out Wave 1 -> 6) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) dispatch khi co lot trong."
 }
