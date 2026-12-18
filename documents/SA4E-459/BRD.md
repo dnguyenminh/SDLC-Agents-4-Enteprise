@@ -103,7 +103,7 @@
 
 **Epic flow (one line per wave).**
 
-**Step 1 — Wave 0' (`SA4E-467` + `SA4E-468`, CLOSED):** migrate the 2,591 legacy vectors with full provenance → re-embed the 581 hash-space rows into the ONNX space → build and actually read the HNSW ANN index → measure the text drift and publish it as a reporting-only metric. In parallel: classify the 15,372 failed enrichment tasks, dedupe them on the canonical hash, dead-letter the terminal ones, keep the backlog observable.
+**Step 1 — Wave 0' (`SA4E-467` + `SA4E-468`, test verdict APPROVED, D44 dossier in progress):** migrate the 2,591 legacy vectors with full provenance → re-embed the 581 hash-space rows into the ONNX space → build and actually read the HNSW ANN index → measure the text drift and publish it as a reporting-only metric. In parallel: classify the 15,372 failed enrichment tasks, dedupe them on the canonical hash, dead-letter the terminal ones, keep the backlog observable.
 
 **Step 2 — Wave 1 (`SA4E-460`) and Wave 1' (`SA4E-463`, in parallel):** split documents into chunks carrying the full metadata set, embed every chunk in the same model space — and, in parallel, lock the ingest and search path with anti-hack hardening.
 
@@ -138,7 +138,7 @@
 
 | Wave | Stories | Gate to enter the next wave | Current status |
 |------|---------|---------------------------|----------------|
-| 0' | `SA4E-467` + `SA4E-468` | QA verdict APPROVED + security CONDITIONAL PASS + 24 in-scope AC signed | **CLOSED** 2026-12-18 (QA commit `747c3222`; DPG/RLN commit `78ad4aaf` declares O-1) |
+| 0' | `SA4E-467` + `SA4E-468` | QA verdict APPROVED + security CONDITIONAL PASS + 24 in-scope AC signed | **IN PROGRESS** — test verdict APPROVED 2026-12-18 (QA commit `747c3222`); DPG/RLN commit `78ad4aaf` declares O-1; D44 dossier in place (BRD + FSD + STP/STC/RTM/CSV + TEST-REPORT + SECURITY + DPG/RLN), UG §5 refresh (UG-1) pending ⇒ wave 0 **not Done yet** |
 | 1 | `SA4E-460` (Phase 1) | Chunk + metadata + per-chunk embedding AC1.1–AC1.10 signed; parity SQLite + PostgreSQL green | NOT STARTED |
 | 1' | `SA4E-463` (Phase 4) — parallel with Wave 1 | Anti-hack AC4.1–AC4.11 signed + threat model; **hard gate for Phase 5/6** | NOT STARTED |
 | 2 | `SA4E-461` (Phase 2) | Hybrid retrieval AC2.1–AC2.11 signed; recall measured on the Vietnamese paraphrase set | NOT STARTED |
@@ -146,6 +146,8 @@
 | 4 | `SA4E-462` (Phase 3) | Generation AC3.1–AC3.9 signed; citations are real rows, 0 fabricated | NOT STARTED |
 | 5 | `SA4E-472` + `SA4E-473` + `SA4E-474` — parallel | Self-RAG gate / multimodal ingest / self-learning AC signed | NOT STARTED |
 | 6 | Epic consolidation | Full gate re-run + consolidated evidence + architecture update + Go-Live package | NOT STARTED |
+
+**D44 (User, 2026-12-18):** the dossier unit = **1 WAVE** ⇒ Wave 1 (`SA4E-460`) and Wave 1' (`SA4E-463`, run in parallel) **share ONE dossier set**; likewise Wave 0' = 1 set covering `467` + `468`.
 
 ---
 
@@ -437,7 +439,7 @@
 
 | Story | Wave | AC group | Wave documents | Test | Evidence | Status |
 |-------|------|----------|----------------|------|----------|--------|
-| SA4E-467 | 0' | AC-A.1, A.1b, A.1c, A.2–A.10 (**12**) | BRD wave (`04e20d51`) + FSD (`e9e3056d`) + TDD 467 v3.3 + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG — **in place**; STP/STC/RTM/CSV — **being produced** (qa-agent, `887354ed`); UG §5 — **being refreshed** (UG-1) | G-1 = 28 suites / **254 executed / 254 passed / 0 failed / 0 skipped**; G-2 = 36 files / 314 tests; real-UAT API suite (real PG, real Hono, real signed JWT, read-only) | `documents/SA4E-467/evidence/kb-vector-migrate-apply.report.json`, `kb-vector-benchmark-apply.report.json`, `kb-vector-real-shape-explain.report.json`, `kb-vector-drift.json`, `kb-vector-verify.report.json`, `kb-vector-verify-window-14835.report.json`, `kb-vector-suite-467.report.json` (canonical set, commit `ac3b0db8`) | **SIGNED 12/12** — test verdict APPROVED 2026-12-18 (QA commit `747c3222`); D44 dossier in progress ⇒ wave 0 **not Done yet** |
+| SA4E-467 | 0' | AC-A.1, A.1b, A.1c, A.2–A.10 (**12**) | BRD wave (`04e20d51`) + FSD (`e9e3056d`) + TDD 467 v3.3 + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG — **in place**; STP/STC/RTM/CSV — **in place** (`887354ed`); UG §5 — **refreshed** (dev-agent, `ee2923c1`) | G-1 = 28 suites / **254 executed / 254 passed / 0 failed / 0 skipped**; G-2 = 36 files / 314 tests; real-UAT API suite (real PG, real Hono, real signed JWT, read-only) | `documents/SA4E-467/evidence/kb-vector-migrate-apply.report.json`, `kb-vector-benchmark-apply.report.json`, `kb-vector-real-shape-explain.report.json`, `kb-vector-drift.json`, `kb-vector-verify.report.json`, `kb-vector-verify-window-14835.report.json`, `kb-vector-suite-467.report.json` (canonical set, commit `ac3b0db8`) | **SIGNED 12/12** — test verdict APPROVED 2026-12-18 (QA commit `747c3222`); D44 dossier in progress ⇒ wave 0 **not Done yet** |
 | SA4E-468 | 0' | AC-B.1–B.8, B.10, B.11, B.12 (CLI half), B.13 (**12 of 13**) | BRD + FSD + TDD 468 v1.4 + STP + STC + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG | 17/17 protecting tests (E-6…E-9, IM-3, commit `09b1c7a7`) + 13/13 R7 dedupe batch (`49718655`, `9d9d9725`) + the read-only knob proof | same `evidence/` folder + the RUN-LOG PLAN proof (15.040 scanned / 14.886 overflow skipped / 154 actionable / **0 LLM call**) | **SIGNED 12/13 — mechanism level only**; AC-B.9 not signed (Designed), HTTP half of AC-B.12 DEFERRED |
 | SA4E-460 | 1 (+1') | AC1.1–AC1.10 (**10**) | BRD + FSD + TDD + STP + STC + TEST-REPORT (+ UG if a UI appears) + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG | the AC1.x unit + integration suites (to be written in the wave) | `documents/KB-RAG-PIPELINE/evidence/phase-1/` | NOT STARTED — AC1.8 (web ingest) is a **conditional** AC, stays in the backlog |
 | SA4E-463 | 1' | AC4.1–AC4.11 (**11**) | idem Wave 1 | the AC4.x suites + the exploit tests + the threat model | `evidence/phase-4/` | NOT STARTED — **gate for Phase 5/6** |
