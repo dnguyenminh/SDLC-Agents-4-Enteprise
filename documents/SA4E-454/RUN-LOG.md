@@ -986,3 +986,18 @@ Câu hỏi user (kèm screenshot): "Coordinator yêu cầu nhiều subagent ở 
 - VSIX 1.56.0: **SHA-256 `4AB9DE6263BFDFC9AFBED014E35391DA764835D2115FA02F004D61A4407B0C6C` (9.910.844 B)**; bundle `out/extension.js` **`1C3E9768869C0BA3B029983C7E3ACC3378BDFC9E11F44E7906BA4CB14A6C9FD0` (22.221.218 B)** — KHÔNG đổi từ 8.7.15 (chỉ sửa webview JS); repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.17 (repo chính kiro, nối tiếp dot 8.7.16) — Coordinator FOLLOW worker đến khi terminal (death budget theo loại death)
+
+User: "Coordinator phải follow với worker cho đến khi các worker cung cấp kết quả, sau 14 lần coordinator tự tổng hợp báo cáo luôn, kết quả có chất lượng không?" + "Đồng ý." Gốc rễ: `MAX_CONSECUTIVE_DEATHS_PER_SCOPE = 2` áp cho **mọi** death kể cả transient (429/timeout/network) → scope chết 2 lần rate-limit là **bỏ GAP**, coordinator tự tổng hợp trên khoảng trống → báo cáo không chất lượng. Commit `fa2b3f09` (3 file).
+
+**Fix:**
+1. `constants.ts` — **`MAX_TRANSIENT_DEATHS_PER_SCOPE = 5`** (death transient được follow tới 5 lần recreate, bounded bởi delegation budget 30 phút); **`MAX_DELEGATION_ROUNDS` 3 → 6** (đủ chỗ follow scope transient); `MAX_CONSECUTIVE_DEATHS_PER_SCOPE = 2` giữ cho death **deterministic** (circuit-breaker/overflow/unknown — scope thật sự hỏng).
+2. `delegation-round-policy.ts::recreateSpec` — `transientDeath = isTransientText(res.error)` → `maxDeaths = MAX_TRANSIENT_DEATHS_PER_SCOPE` else `MAX_CONSECUTIVE_DEATHS_PER_SCOPE`; `ctx.maxDeathsPerScope` override giữ nguyên.
+
+**Kiểm chứng Đợt 8.7.17:**
+- Test mới `sa4e-454-dot817-follow-until-terminal` **5 PASS** (transient budget > deterministic; transient follow tới 5 rồi abandon; deterministic abandon ở 2; `nextRoundSpecs` recreate transient-dead (4<5) nhưng không deterministic (2≥2); `MAX_DELEGATION_ROUNDS ≥ 6`).
+- Regression: peer + pi-workflow **2.618 PASS** (3 flake wall-clock — watchdog/loadout/7e010c33-controls — solo **40/40 PASS**); tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL (dot 8.7.17): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.775 pass / 899 file / 0 fail** (898 + 1 file test mới; 6.770 + 5 test mới); PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8717.log`).
+- VSIX 1.56.0: **SHA-256 `7B62B36516BE8C44BAFE949996DC207554E082DE4110480868721DCBDD3E5D25` (9.910.758 B)**; bundle `out/extension.js` **`D5C23B3D9065241CB4850543E42DECE68253296DCA975FBE3E81038FB3F61463` (22.221.261 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

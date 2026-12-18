@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8716_done_rail_shows_settled_archived_workers_full_team_round_labels_fixed_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T16:00:00.000Z",
+  "currentPhase": "dot8717_done_coordinator_follows_workers_until_terminal_transient_death_budget_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T17:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8717_follow_until_terminal": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.16)",
+      "scope": "Coordinator FOLLOW worker đến khi terminal — death budget theo LOẠI death (user: 'coordinator phải follow với worker cho đến khi các worker cung cấp kết quả … sau 14 lần coordinator tự tổng hợp báo cáo luôn, kết quả có chất lượng không?' + 'Đồng ý'). Gốc rễ: MAX_CONSECUTIVE_DEATHS_PER_SCOPE=2 áp cho MỌI death kể cả transient => scope chết 2 lần rate-limit là bỏ GAP => báo cáo trên khoảng trống — commit fa2b3f09 (3 file)",
+      "fixes": [
+        "constants.ts: MAX_TRANSIENT_DEATHS_PER_SCOPE=5 (death transient 429/timeout/network được follow tới 5 lần recreate, bounded bởi delegation budget 30 phút); MAX_DELEGATION_ROUNDS 3=>6 (đủ chỗ follow scope transient); MAX_CONSECUTIVE_DEATHS_PER_SCOPE=2 giữ cho death DETERMINISTIC (circuit-breaker/overflow/unknown)",
+        "delegation-round-policy.ts recreateSpec: transientDeath = isTransientText(res.error) => maxDeaths = MAX_TRANSIENT_DEATHS_PER_SCOPE else MAX_CONSECUTIVE_DEATHS_PER_SCOPE; ctx.maxDeathsPerScope override giữ nguyên"
+      ],
+      "tests": "moi sa4e-454-dot817-follow-until-terminal 5 PASS (transient budget > deterministic; transient follow tới 5 rồi abandon; deterministic abandon ở 2; nextRoundSpecs recreate transient-dead (4<5) nhưng không deterministic (2>=2); MAX_DELEGATION_ROUNDS>=6); regression peer+pi-workflow 2618 PASS (3 flake wall-clock solo 40/40 PASS)",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 899 file 6775 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 7B62B36516BE8C44BAFE949996DC207554E082DE4110480868721DCBDD3E5D25, bundle D5C23B3D9065241CB4850543E42DECE68253296DCA975FBE3E81038FB3F61463 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8716_rail_archived_visible": {
       "status": "done",
