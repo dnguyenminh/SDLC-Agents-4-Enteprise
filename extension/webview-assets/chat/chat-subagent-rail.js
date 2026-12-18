@@ -37,6 +37,13 @@
    * SA4E-454 UI Polish follow-up — ONLY the subagents of the ACTIVE root tab.
    * The old code returned every subagent of every root, so opening an empty
    * `Chat 2` still showed `★ /sm-agent` + all of Tab 1's workers.
+   *
+   * SA4E-454 dot 8.7.16 (user: "coordinator yêu cầu nhiều subagent nhưng
+   * rail chỉ có 2 — tại sao?"): settled workers are ARCHIVED on cleanup
+   * (`closeSpawnedWorker`), and the rail used to hide them — a 14-worker
+   * review showed only the 4 still-open tabs. Archived tabs STAY VISIBLE now
+   * with their settled status (done/failed/cancelled); the filter pills and
+   * the (done/total) header keep the list readable.
    */
   function subagentTabs() {
     var rootId = activeRootTabId();
@@ -44,7 +51,7 @@
     var out = [];
     for (var i = 0; i < S.tabs.length; i++) {
       var t = S.tabs[i];
-      if (t.parentTabId === rootId && !t.archived) out.push(t);
+      if (t.parentTabId === rootId) out.push(t);
     }
     return out;
   }
@@ -60,7 +67,10 @@
   }
 
   function roundKey(tab) {
-    if (tab.isVerifier || tab.round === 2) return 2;
+    // SA4E-454 dot 8.7.16: only REAL verifiers get the Verifiers group — a
+    // RECREATED doer (round 2, not a verifier) must stay in the Doers group
+    // (the old `round === 2` check mislabelled wave-2 doers as Verifiers).
+    if (tab.isVerifier) return 2;
     if (typeof tab.round === "number" && tab.round > 2) return tab.round;
     return 1;
   }
