@@ -920,3 +920,38 @@ Báo cáo user: "khi model main chính chết mà worker trả kết quả về 
 - VSIX 1.56.0: **SHA-256 `32548B3CC62DCF6787D74AD7DA84091F08342F9FA2A1140841A9E881C4E30970` (9.910.242 B)** — chứa CẢ dot 8.7.11 + 8.7.12; bundle `out/extension.js` **`B45859AE660F86E4D4FB6EB903D055E88A437CCDF609B6F32E653D870A2DE3C0` (22.219.750 B)** — **không đổi giữa 2 gate** (8.7.12 chỉ sửa webview JS, không nằm trong bundle) — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.13 (repo chính kiro, nối tiếp dot 8.7.12) — PEER_003 kèm thống kê retry + loại vendor/minified khỏi scope
+
+Yêu cầu ngầm từ review 2 UI agent (session `30227548`): (A) tab `39efac83` — notice retry `[transient provider error — waiting Xs before retry N/10]` xuất hiện **8 khối thinking** (1/10 → 10/10; **429 lác đác SUỐT session**) rồi chết `PEER_003: RATE_LIMITED` — user **không đếm được** retry mấy lần vì notice trộn trong thinking stream và message chết không ghi tổng attempt; (B) tab `99e2bf6a` — 1 compaction (117K/128K + Temp-KB 6 entries) rồi **ngừng với INCOMPLETE SYNTHESIS** vì scope resolve nhầm sang `3d-force-graph.min.js` (1 dòng logic, 1.3 MB — không review được) → hết việc. Commit `fab3ab2a` (3 file).
+
+**Semantics đếm (trả lời user "đếm như thế nào?"):** counter **per-TASK** — đếm các lần **chạy lại toàn bộ turn** thất bại **liên tiếp**; reset khi task hoàn thành; KHÔNG phải tổng 429 của session, KHÔNG phải per-LLM-call. Mỗi attempt = chạy lại từ đầu (mất tiến trình step) — đây là gốc "429 lác đác" + deep-compaction ×8; **OpenCode retry tầng HTTP request giữ progress** → đề xuất dot 8.7.14 chuyển retry xuống tầng LLM call trong session host worker.
+
+**Mục A — `peer-429-retry.ts`:** `totalWaitedMs` theo dõi; khi cạn retries tag mang **`(retried N/M times, waited ~Xs)`** — coordinator và user thấy ngay worker đã chịu bao nhiêu.
+
+**Mục B — `worker-scope-prefetch-list.ts`:** `VENDOR_FILE_RE = /\.(?:min|bundle)\.(?:js|mjs|cjs|css)$/i` (export) — loại khỏi **cả** BATCH scope (`#files=`) lẫn DIRECTORY scope (round-robin), trước khi chia tsFiles/otherFiles. Worker không còn bị giao file không thể review.
+
+**Kiểm chứng Đợt 8.7.13:**
+- Test mới `sa4e-454-dot813-vendor-scope` **3 PASS** (regex; directory scope không còn `*.min.js`; batch scope `#files=` cũng loại).
+- Regression: peer `__tests__` **760 PASS / 102 file**; tsc **0 lỗi**; size-scan test TS **0 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.13): GATE_FAIL=0** (lần 2 chốt) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.761 pass / 895 file / 0 fail** (894 + 1 file test mới; 6.758 + 3 test mới). Lần 1 `GATE_FAIL=1` `SIZE=1`: `runTurnWith429Retry` 25 SLOC sau khi thêm stats → **gate-fix `569338c1`** tách `retryOrFail()` + `exhaustedError()` + `tagOf()` (hàm chính còn ~9 SLOC); lần 2 xanh (log `evidence/tier1-gate-full-dot8713.log`).
+- VSIX 1.56.0: **SHA-256 `92E52227BE9158A241BCDE55C1B48E88528FF5B29094B863B3EAE9B06331CBFE` (9.910.200 B)**; bundle `out/extension.js` **`332C35CAA818F98954F9B5DEC9431592E51DC50B5FD0BB15897428C20E747631` (22.220.072 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
+## 2026-12-18 — Đợt 8.7.14 (repo chính kiro, nối tiếp dot 8.7.13) — Retry chuyển xuống TẦNG LLM CALL: recover = CONTINUE, không chạy lại từ đầu turn
+
+Chỉ dẫn user (khẳng định hướng dot 8.7.14): "OpenCode không tổng retry theo turn và chạy lại từ đầu turn khi connection sẵn sàng mà nó tổng retry tại lần gọi LLM đó, khi connection sẵn sàng thì nó chạy tiếp chứ không chạy lại từ đầu turn." Cũ (dot 8.7.7): `runTurnWith429Retry` bọc `runTurnWithWatchdog` — mỗi retry chạy lại **toàn bộ turn** → mất tiến trình step → "429 lác đác" + deep-compaction ×8 (session `30227548`, tab `39efac83`: notice 1/10→10/10 rồi chết, mỗi lần chạy lại lại phình context). Commit `3663305d` + gate-fix `ce53db9f` (7 file, xóa 1).
+
+**Đổi kiến trúc:**
+1. **MỚI `peer-transient-policy.ts`** — module LÁ (không import peer graph → hết vòng lặp import executor→policy): `TRANSIENT_PATTERN`/`isTransientText`/`isAbortText`, `parseRetryAfterSec`, hằng `PEER_MAX_429_RETRIES=10` / `PEER_429_BASE_DELAY_MS=2000` / `PEER_429_MAX_DELAY_MS=10000` / `RETRY_AFTER_MAX_PEER=60000` (dot 8.7.11), `peer429DelayMs`, `transientTagOf`, `transientExhaustedError`.
+2. **`session-gateway-executor.ts`** — `promptTurn` catch: transient → **`retryTransientPrompt`**: **cùng host.promptTurn được retry TẠI CHỖ** (SDK session giữ history các step đã xong → recover = **TIẾP TỤC**); notice `[transient provider error — waiting Xs before retry N/10]` qua `onThinking` + debugLog; giữa các lần kiểm `isPeerStopped/isPeerCancelled` (stop → `WORKER_TIMEOUT/CANCELLED` ngay); cạn retries → `transientExhaustedError` (stats dot 8.7.13); non-transient vẫn đi `retryAfterSelfHeal` như cũ (overflow self-heal giữ nguyên).
+3. **`dispatch-turn.ts`** — revert về `runTurnWithWatchdog` (outer whole-turn retry **XÓA** — bỏ nhân đôi chờ đợi).
+4. **XÓA `peer-429-retry.ts`** (dispatch không còn dùng; policy chuyển sang leaf; `runTurnWith429Retry` xóa — thay thế bởi `retryTransientPrompt`).
+
+**Kiểm chứng Đợt 8.7.14:**
+- Test mới `sa4e-454-dot814-llm-call-retry` **5 PASS** (retry 429 tại chỗ 3 calls trả kết quả — session giữ nguyên; cạn 10/10 → `RATE_LIMITED (retried 10/10 times, waited ~Xs)` 11 calls; timeout retry 2 calls; STOPPED worker → `WORKER_*` ngay, 1 call; non-transient → self-heal rethrow 1 call). Unhandled-rejection fix: capture settled **ngay trước** advance, ném lại sau.
+- Test chỉnh: `sa4e-454-peer-429-retry.test.ts` (chỉ còn policy math — import từ `peer-transient-policy`), `sa4e-454-dot810` (giữ isTransientText + decider).
+- Regression: peer **758 PASS / 103 file** (`peer-stop-watchdog` flake — solo 10/10 PASS); tsc **0 lỗi**.
+- **Canonical Gate FULL (dot 8.7.14): GATE_FAIL=0** (lần 2 chốt) — lần 1 `SIZE=2` (`runTurn@21` sau comment dài; `retryTransientPrompt@27`) → **gate-fix `ce53db9f`** (comment 4→2 dòng; tách `transientGap()` trả waited-ms); lần 2 xanh: full vitest **6.760 pass / 896 file / 0 fail** (log `evidence/tier1-gate-full-dot8714.log`).
+- VSIX 1.56.0: **SHA-256 `D76199EC8D14DB1CFDE0381785751D6253C4FF0CAA90CF99FB64CF6812A02317` (9.910.492 B)**; bundle `out/extension.js` **`F2412A10FF595B6F238BFBDA187FE1E3E2A8A84E9964B0F4FA36F1BE0B6A485F` (22.220.836 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

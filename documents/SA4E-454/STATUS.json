@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8712_done_auto_resume_coordinator_after_worker_replies_10_retries_aligned_opencode_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T12:00:00.000Z",
+  "currentPhase": "dot8714_done_retry_at_llm_call_level_recover_continues_turn_opencode_semantics_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T14:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,31 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8714_llm_call_level_retry": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.13)",
+      "scope": "Retry chuyển xuống TẦNG LLM CALL (chỉ dẫn user, align OpenCode): recover = CONTINUE turn, KHÔNG chạy lại từ đầu — hết '429 lác đác' + deep-compaction ×8 do mất tiến trình — commit 3663305d + gate-fix ce53db9f (7 file, xóa 1)",
+      "fixes": [
+        "MỚI peer-transient-policy.ts — LEAF (không import peer graph, hết cycle executor→policy): isTransientText/parseRetryAfterSec/peer429DelayMs/hằng PEER_* (dot 8.7.11)/transientTagOf/transientExhaustedError",
+        "session-gateway-executor.ts promptTurn catch: transient => retryTransientPrompt — CÙNG host.promptTurn retry TẠI CHỖ (SDK giữ history step đã xong => recover = TIẾP TỤC); notice qua onThinking + debugLog; stop/cancel giữa các lần => WORKER_*; cạn 10 => transientExhaustedError (stats 8.7.13); non-transient vẫn self-heal như cũ",
+        "dispatch-turn.ts: revert về runTurnWithWatchdog (outer whole-turn retry XÓA); XÓA peer-429-retry.ts (policy chuyển leaf, runTurnWith429Retry thay bởi retryTransientPrompt)"
+      ],
+      "tests": "moi sa4e-454-dot814-llm-call-retry 5 PASS (retry tại chỗ 3 calls; cạn 10/10 => RATE_LIMITED stats 11 calls; timeout 2 calls; STOPPED => WORKER_* ngay 1 call; non-transient self-heal rethrow) — unhandled-rejection fix (capture settled trước advance); peer-429-retry.test còn policy math; dot810 giữ isTransientText + decider; regression peer 758 PASS / 103 file (flake solo-pass)",
+      "verification": "tsc 0 · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 SIZE=2 — runTurn@21 + retryTransientPrompt@27 => gate-fix ce53db9f thu gon comment + tach transientGap): full vitest 896 file 6760 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 D76199EC8D14DB1CFDE0381785751D6253C4FF0CAA90CF99FB64CF6812A02317, bundle F2412A10FF595B6F238BFBDA187FE1E3E2A8A84E9964B0F4FA36F1BE0B6A485F repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8713_retry_stats_vendor_scope": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.12)",
+      "scope": "(A) PEER_003 kèm thống kê retry '(retried N/M times, waited ~Xs)' — notice retry trước đây trộn trong thinking (8 khối 1/10→10/10, 429 lác đác suốt session) không đếm được; (B) loại vendor/minified (*.min.js/*.bundle.*) khỏi scope file list — UI worker vẽ nhầm 3d-force-graph.min.js (1 dòng, 1.3MB) => 1 compaction => INCOMPLETE SYNTHESIS — commit fab3ab2a (3 file)",
+      "fixes": [
+        "peer-429-retry.ts: totalWaitedMs theo dõi + tag mang thống kê khi cạn retries (đếm per-TASK: các lần chạy lại toàn bộ turn thất bại liên tiếp; reset khi task hoàn thành; KHÔNG phải tổng 429 session / per-LLM-call — OpenCode retry tầng HTTP giữ progress => dot 8.7.14 đề xuất chuyển retry xuống tầng LLM call trong session host worker)",
+        "worker-scope-prefetch-list.ts: VENDOR_FILE_RE /\\.(min|bundle)\\.(js|mjs|cjs|css)$/i (export) — loại khỏi cả BATCH (#files=) lẫn DIRECTORY scope, trước khi chia tsFiles/otherFiles"
+      ],
+      "tests": "moi sa4e-454-dot813-vendor-scope 3 PASS (regex; directory scope không còn *.min.js; batch #files= cũng loại); regression peer __tests__ 760 PASS / 102 file",
+      "verification": "tsc 0 · size-scan test TS 0 violation · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 SIZE=1 — runTurnWith429Retry 25 SLOC sau khi them stats => gate-fix 569338c1 tach retryOrFail/exhaustedError/tagOf, ham chinh ~9 SLOC): full vitest 895 file 6761 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 92E52227BE9158A241BCDE55C1B48E88528FF5B29094B863B3EAE9B06331CBFE, bundle 332C35CAA818F98954F9B5DEC9431592E51DC50B5FD0BB15897428C20E747631 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8712_auto_resume_coordinator": {
       "status": "done",
