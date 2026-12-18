@@ -1001,3 +1001,18 @@ User: "Coordinator phải follow với worker cho đến khi các worker cung c�
 - VSIX 1.56.0: **SHA-256 `7B62B36516BE8C44BAFE949996DC207554E082DE4110480868721DCBDD3E5D25` (9.910.758 B)**; bundle `out/extension.js` **`D5C23B3D9065241CB4850543E42DECE68253296DCA975FBE3E81038FB3F61463` (22.221.261 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.18 (repo chính kiro, nối tiếp dot 8.7.17) — loại vendor/minified khỏi SCOPE SELECTION (không chỉ prefetch)
+
+User session `ed4290e4`: coordinator vẫn giao scope `extension/webview-assets#files=…chart.min.js` / `3d-force-graph.min.js` → doer đốt budget cho `FINDINGS: 0`. Nguyên nhân: `CODE_EXT` bắt `.js` ⇒ `isScopeCodeFile` true ⇒ file min vào plan; dot 8.7.13 chỉ lọc **prefetch** (`listScopeFiles`) còn plan/estimate/split đọc `isScopeCodeFile`. Commit `67d2756c` (3 file).
+
+**Fix:**
+1. `delegation-scope-files.ts` — **`VENDOR_FILE_RE` + `isVendorFile` NGUỒN DUY NHẤT** (rule "file nào thuộc scope"); `isScopeCodeFile = CODE_EXT && !declaration && !vendor` ⇒ plan/estimate/split/`listScopeCodeFiles`/`rootScopeCodeFiles`/`countScopeCodeFiles` đều loại min/bundle.
+2. `worker-scope-prefetch-list.ts` — bỏ định nghĩa cục bộ, **import + re-export** `VENDOR_FILE_RE` từ `delegation-scope-files` (một nguồn, giữ import path cũ).
+
+**Kiểm chứng Đợt 8.7.18:**
+- Test dot813 **+2** (`isVendorFile`/`isScopeCodeFile` reject min+bundle, accept source + declaration; `listScopeCodeFiles` không trả min).
+- Regression: peer `__tests__` **771 PASS / 105 file**; tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL (dot 8.7.18): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.777 pass / 899 file / 0 fail**; PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8718.log`).
+- VSIX 1.56.0: **SHA-256 `70A33DB77CE60EAC521707F2C8DB7890AC840FFD92AB51EB0E112FBF9A6EE1B5` (9.910.789 B)**; bundle `out/extension.js` **`75B003FEF3DD5F8400F1F74E2C2C95D99F840C657641FDC35E76D7259394CD86` (22.221.311 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

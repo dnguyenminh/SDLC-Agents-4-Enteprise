@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8717_done_coordinator_follows_workers_until_terminal_transient_death_budget_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T17:00:00.000Z",
+  "currentPhase": "dot8718_done_vendor_min_excluded_from_scope_selection_not_only_prefetch_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T18:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8718_vendor_scope_selection": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.17)",
+      "scope": "loại vendor/minified khỏi SCOPE SELECTION (không chỉ prefetch) — user session ed4290e4: coordinator vẫn giao scope '#files=…chart.min.js'/'3d-force-graph.min.js' => doer đốt budget FINDINGS:0. CODE_EXT bắt .js => isScopeCodeFile true => min vào plan; 8.7.13 chỉ lọc prefetch — commit 67d2756c (3 file)",
+      "fixes": [
+        "delegation-scope-files.ts: VENDOR_FILE_RE + isVendorFile NGUỒN DUY NHẤT; isScopeCodeFile = CODE_EXT && !declaration && !vendor => plan/estimate/split/listScopeCodeFiles/rootScopeCodeFiles/countScopeCodeFiles đều loại min/bundle",
+        "worker-scope-prefetch-list.ts: import + re-export VENDOR_FILE_RE từ delegation-scope-files (một nguồn, giữ import path cũ)"
+      ],
+      "tests": "dot813 +2 (isVendorFile/isScopeCodeFile reject min+bundle accept source+declaration; listScopeCodeFiles không trả min); regression peer __tests__ 771 PASS / 105 file",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 899 file 6777 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 70A33DB77CE60EAC521707F2C8DB7890AC840FFD92AB51EB0E112FBF9A6EE1B5, bundle 75B003FEF3DD5F8400F1F74E2C2C95D99F840C657641FDC35E76D7259394CD86 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8717_follow_until_terminal": {
       "status": "done",
