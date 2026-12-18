@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8719_done_peer_worker_full_mcp_set_no_longer_leaf_2_tool_pair_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T19:00:00.000Z",
+  "currentPhase": "dot8721_done_compact_mcp_tool_descriptions_for_small_windows_16k_protected_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T20:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,29 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8721_compact_mcp_descriptions": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.20)",
+      "scope": "compact MCP tool description để tiết kiệm context cho model nhỏ (user yêu cầu). MOI loadout-compact.ts compactMcpToolDescriptions(tools, smallWindow): truncate description <=140 + slimSchema bỏ nested prose giữ call surface; wire loadout resolveHostTools theo compactProfile — commit 18a6cee7 (3 file)",
+      "fixes": [
+        "loadout-compact.ts (MOI): compactMcpToolDescriptions — smallWindow truncate description <=140 chars (word boundary + …) + slimSchema bỏ MỌI nested 'description' (token sink) giữ type/required/enum/properties/items/minLength/default; !smallWindow trả nguyên",
+        "loadout.ts resolveHostTools: bridgeTools = compactMcpToolDescriptions(filterBridgeTools(...), shape.compactProfile) — cửa sổ <=16K nhận description compact, cửa sổ lớn giữ nguyên"
+      ],
+      "tests": "moi sa4e-454-dot821-compact-mcp-descriptions 3 PASS; regression session-host 315 PASS / 46 file",
+      "verification": "tsc 0 · size-scan 0/3 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 C7440E8519175A879996C5F017D4F80A45043D9FCE24D6306B3DE6FD525765EC, bundle B5D123F945D4CEA65400A94C1E7E669A9F1F19A032399945B7482D96C313B1BF repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8720_protect_16k_full_mcp": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.19)",
+      "scope": "bảo vệ model 16K khi worker mang full MCP set (user hỏi '16k ảnh hưởng thế nào'). Rủi ro 8.7.19: peer worker 16K mang full set => proportional cap cắt nhưng vẫn nhiều schema hơn leaf-2-tool cũ. Fix: full set CHỈ khi isPeerWorker && !compactProfile; compact/16K quay về leaf 2-tool — commit e2ff0dbc (2 file)",
+      "fixes": [
+        "loadout-tool-pools.ts filterBridgeTools: if (flags.isPeerWorker && !flags.compactProfile) return true — full set chỉ cho worker >=32K; compact/16K giữ leaf 2-tool (code_search+mem_search)"
+      ],
+      "tests": "update dot819 (isPeerWorker+compact=false full; +compact=true 2 tool); regression session-host + dot819 316 PASS / 46 file",
+      "verification": "tsc 0 · size 0/2 · Canonical Gate FULL GATE_FAIL=0 (6781 pass / 900 file; log tier1-gate-full-dot8720.log, bundle 6E8DB083…F2E6A); deploy nhập chung VSIX 8.7.21",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8719_worker_full_mcp": {
       "status": "done",

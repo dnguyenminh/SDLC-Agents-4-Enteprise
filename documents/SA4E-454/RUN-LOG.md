@@ -1032,3 +1032,26 @@ User quan sát session `ed4290e4`: **không agent/worker nào ingest MCP tool** 
 - VSIX 1.56.0: **SHA-256 `CCA9863C18030CF655456FF3D32B9D4402C5CA4D3D9D4351A21262C66CC97029` (9.910.800 B)**; bundle `out/extension.js` **`028DA4EC6AB5EA70021C107B76C227F1B8BADF62E9C38A8434E73708616C6944` (22.221.354 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.20 (repo chính kiro, nối tiếp dot 8.7.19) — bảo vệ model 16K khi worker mang full MCP set
+
+User hỏi: "model context nhỏ (16k) ảnh hưởng thế nào khi thêm các tool này vào context?". Rủi ro 8.7.19: peer worker (gồm leaf 16K) mang full set → trên 16K proportional cap cắt theo priority nhưng vẫn mang NHIỀU schema hơn leaf-2-tool cũ → tăng áp lực cửa sổ 16K. Commit `e2ff0dbc` (2 file).
+
+**Fix:** `filterBridgeTools` — full set **CHỈ khi `isPeerWorker && !compactProfile`** (worker ≥32K); trên compact/16K worker **quay về leaf 2-tool** (`code_search`+`mem_search`) để bảo vệ cửa sổ. Update test dot819 (isPeerWorker+compact=false → full; +compact=true → 2 tool; leaf non-peer 2; non-peer non-leaf full).
+
+**Kiểm chứng Đợt 8.7.20:** regression session-host + dot819 **316 PASS / 46 file**; tsc **0**; size **0/2**. **Canonical Gate FULL GATE_FAIL=0** (6.781 pass / 900 file; log `evidence/tier1-gate-full-dot8720.log`, bundle `6E8DB083…F2E6A`); deploy nhập chung VSIX 8.7.21 (file VSIX bị build 8.7.21 ghi đè).
+
+## 2026-12-18 — Đợt 8.7.21 (repo chính kiro, nối tiếp dot 8.7.20) — compact MCP tool description cho model nhỏ
+
+User: "cần LLM phải compact mcp tool description để tránh sử dụng nhiều context cho model nhỏ". Commit `18a6cee7` (3 file).
+
+**Fix:**
+1. **MỚI `loadout-compact.ts`** — `compactMcpToolDescriptions(tools, smallWindow)`: smallWindow → truncate `description` ≤140 chars (word boundary + `…`) + `slimSchema` bỏ MỌI nested `description` prose (token sink) nhưng GIỮ call surface (`type`/`required`/`enum`/`properties`/`items`/`minLength`/`default`); `!smallWindow` trả nguyên.
+2. `loadout.ts::resolveHostTools` — `bridgeTools = compactMcpToolDescriptions(filterBridgeTools(...), shape.compactProfile)` ⇒ cửa sổ compact (≤16K) nhận description đã compact; cửa sổ lớn giữ nguyên.
+
+**Kiểm chứng Đợt 8.7.21:**
+- Test mới `sa4e-454-dot821-compact-mcp-descriptions` **3 PASS** (small: truncate + bỏ nested prose + giữ type/required/enum; non-small unchanged; short desc untouched).
+- Regression: session-host **315 PASS / 46 file**; tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL (dot 8.7.21): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.784 pass / 901 file / 0 fail** (900 + 1 file test mới; 6.781 + 3 test mới); PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8721.log`).
+- VSIX 1.56.0: **SHA-256 `C7440E8519175A879996C5F017D4F80A45043D9FCE24D6306B3DE6FD525765EC` (9.910.945 B)**; bundle `out/extension.js` **`B5D123F945D4CEA65400A94C1E7E669A9F1F19A032399945B7482D96C313B1BF` (22.221.866 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
