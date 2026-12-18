@@ -10,6 +10,7 @@ import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter
 import type { Actor } from './ActorResolver.js';
 import type { TrustTier } from './TrustTierClassifier.js';
 import { getGovernedMasker } from './GovernedMasker.js';
+import { GovernedAuditWriter } from './GovernedAuditWriter.js';
 
 export type QuarantineState = 'quarantined' | 'blocked';
 
@@ -19,6 +20,7 @@ export interface QuarantineHoldInput {
   entryId: number;
   chunkId?: number | null;
   projectId: string;
+  scope?: string;
   state: QuarantineState;
   reasonCode: string;
   reasonDetail: string;
@@ -46,12 +48,26 @@ export class QuarantineService {
   constructor(
     private readonly db: DatabaseAdapter,
     private readonly masker = getGovernedMasker(),
+    private readonly audit = new GovernedAuditWriter(db),
   ) {}
 
-  /** Hold a target — the row is written, the target stays unsearchable. */
+  /**
+   * Hold a target — the row is written, the target stays unsearchable.
+   *
+   * The hold + its QUARANTINE audit row are ONE transaction (B-22): a failing
+   * audit rolls the hold back.
+   */
   async hold(input: QuarantineHoldInput): Promise<QuarantineHoldResult> {
     const reasonDetail = await this.maskDetail(input.reasonDetail);
-    const quarantineId = await insertHold(this.db, { ...input, reasonDetail });
+    const quarantineId = await this.audit.writeInTransaction({
+      operation: 'QUARANTINE',
+      projectId: input.projectId,
+      scope: input.scope ?? 'PROJECT',
+      entryId: input.entryId,
+      chunkId: input.chunkId ?? null,
+      actor: input.actor,
+      details: { reason_code: input.reasonCode, trust_tier: input.trustTier, state: input.state },
+    }, async () => insertHold(this.db, { ...input, reasonDetail }));
     return { quarantineId, state: input.state, searchable: false };
   }
 

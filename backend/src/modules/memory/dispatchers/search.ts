@@ -14,6 +14,7 @@ import { isPegaQuery, executeGraphFallback, type GraphFallbackResult } from './g
 import { parseSearchFilters, validateWorkerFindingsRequest } from '../search-filters.js';
 import { applyScopeFilter, scopeFetchLimit, resolveScope } from './search-scope.js';
 import { formatPendingBlock, queryPendingEntries } from './search-pending.js';
+import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 
 type Args = Record<string, unknown>;
 
@@ -30,10 +31,23 @@ export async function handleSearch(engine: MemoryEngine, scopeCtx: ScopeContext 
   const narrowed = Boolean(parsed.type || parsed.filters.sourcePrefix || parsed.filters.tags || parsed.filters.module);
   const hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, parsed.filters, { includeWorkerFindings: parsed.includeWorkerFindings === true });
   const results = applyScopeFilter(hits, scopeNorm).slice(0, a.limit as number ?? 10);
-  await engine.auditLog('SEARCH');
+  await auditSearch(engine, scopeCtx, a, scopeNorm);
   for (const r of results) await engine.recordAccess(r.entry.id);
   if (results.length === 0 && !narrowed && isPegaQuery(query)) return handleGraphFallback(query, a.limit as number ?? 10);
   return buildOutput(results, Boolean(a.detail), engine, scopeCtx, a.include_pending === true, query);
+}
+
+/** B-22 (TDD §7.3): the actor-attributed audit row of the SEARCH operation. */
+async function auditSearch(
+  engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, scope: string | undefined,
+): Promise<void> {
+  await writeGovernedAudit(engine.getAdapter(), {
+    operation: 'SEARCH',
+    projectId: scopeCtx.projectId ?? 'legacy',
+    scope: scope ?? 'PROJECT',
+    actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx.userId }),
+    sessionId: engine.getSessionId(),
+  });
 }
 
 async function buildOutput(

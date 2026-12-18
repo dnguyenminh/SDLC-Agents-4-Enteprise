@@ -15,8 +15,10 @@ const API_KEY = 'sk-abcdefghijklmnopqrstuvwxyz012345';
 /** An in-memory quarantine table — the DDL of migration 010. */
 function fakeDb() {
   const rows: Array<Record<string, unknown>> = [];
+  const audits: Array<Record<string, unknown>> = [];
   let nextId = 1;
   const db = {
+    getEngine: () => 'sqlite',
     async getAsync<T>(sql: string, params: unknown[] = []): Promise<T | undefined> {
       if (!sql.includes('INSERT INTO knowledge_quarantine')) return undefined;
       const row = {
@@ -29,6 +31,10 @@ function fakeDb() {
       return row as unknown as T;
     },
     async runAsync(sql: string, params: unknown[] = []): Promise<{ changes: number; lastInsertRowid: number }> {
+      if (sql.includes('INSERT INTO memory_audit')) {
+        audits.push({ operation: params[0], entry_id: params[1], details: params[3] });
+        return { changes: 1, lastInsertRowid: 0 };
+      }
       if (!sql.includes('UPDATE knowledge_quarantine')) return { changes: 0, lastInsertRowid: 0 };
       const row = rows.find((item) => item.id === Number(params[3]));
       if (!row) return { changes: 0, lastInsertRowid: 0 };
@@ -38,11 +44,13 @@ function fakeDb() {
       return { changes: 1, lastInsertRowid: 0 };
     },
     async allAsync(sql: string, params: unknown[] = []): Promise<Array<Record<string, unknown>>> {
+      if (sql.includes('pragma_table_info')) return [];
       if (!sql.includes('FROM knowledge_quarantine')) return [];
       return rows.filter((row) => row.project_id === params[0] && row.resolution === null);
     },
+    async transactionAsync<T>(fn: () => Promise<T>): Promise<T> { return fn(); },
   } as unknown as DatabaseAdapter;
-  return { db, rows };
+  return { db, rows, audits };
 }
 
 const resolver = new ActorResolver();
@@ -109,6 +117,18 @@ describe('SA4E-460 B-19 — QuarantineService', () => {
     });
     expect(rows[0].actor).toBe('system');
     expect(rows[0].actor_source).toBe('sentinel');
+  });
+
+  it('UT-QS-07: the hold + its QUARANTINE audit row are ONE transaction', async () => {
+    const { db, audits } = fakeDb();
+    const service = new QuarantineService(db);
+    await service.hold({
+      entryId: 9, chunkId: 4, projectId: 'p1', state: 'blocked', reasonCode: 'KB_MODEL_MISMATCH',
+      reasonDetail: 'detail', trustTier: 'suspicious', actor: resolver.resolve('alice'),
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0].operation).toBe('QUARANTINE');
+    expect(audits[0].entry_id).toBe(9);
   });
 
   it('UT-QS-06: an open hold is listed and is absent from the closed ones', async () => {

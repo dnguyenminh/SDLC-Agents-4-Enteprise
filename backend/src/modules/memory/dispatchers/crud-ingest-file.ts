@@ -14,6 +14,7 @@ import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
 import { deleteStaleGraphNodes } from './graph-node-cleanup.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
+import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 import {
   hasBaseDirArg,
   type MultiWorktreePathResolver,
@@ -125,7 +126,7 @@ export async function handleIngestFile(
   } catch (err) {
     logger.warn({ err }, '[edge-on-ingest] Non-blocking edge extraction failed for file ingest');
   }
-  await engine.auditLog('INGEST_FILE');
+  await auditIngestFile(engine, scopeCtx, a, scope);
 
   if (sections.length > 5) {
     const epochSvc = new EpochService(engine.getAdapter(), logger);
@@ -134,6 +135,19 @@ export async function handleIngestFile(
   }
 
   return JSON.stringify({ status: 'ingested', entries: 1, file: filePath } satisfies IngestFileResponse);
+}
+
+/** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST_FILE operation. */
+async function auditIngestFile(
+  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args, scope: KBScope,
+): Promise<void> {
+  await writeGovernedAudit(engine.getAdapter(), {
+    operation: 'INGEST_FILE',
+    projectId: scopeCtx?.projectId ?? 'legacy',
+    scope,
+    actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),
+    sessionId: engine.getSessionId(),
+  });
 }
 
 /**

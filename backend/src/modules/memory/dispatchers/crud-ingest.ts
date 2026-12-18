@@ -11,6 +11,7 @@ import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
 import { validateRuleCard } from '../rule-card.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
+import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 
 type Args = Record<string, unknown>;
 
@@ -49,7 +50,7 @@ export async function handleIngest(
     id = await insertWithoutTasks(engine, tagAnalyzer, { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName });
   }
 
-  await engine.auditLog('INGEST', id);
+  await auditIngest(engine, scopeCtx, a, id, scope);
   await upsertGraphNode(id, summary, type, scopeCtx?.projectId ?? null);
   await extractIngestEdges(engine, id, content, source, tags, type, scopeCtx?.projectId ?? null);
 
@@ -93,6 +94,20 @@ async function insertWithTasks(
     );
   } catch (err) { logger.debug({ err }, '[ingest] Failed to set enrichment_status (non-fatal)'); }
   return id;
+}
+
+/** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST operation. */
+async function auditIngest(
+  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args, id: number, scope: KBScope,
+): Promise<void> {
+  await writeGovernedAudit(engine.getAdapter(), {
+    operation: 'INGEST',
+    projectId: scopeCtx?.projectId ?? 'legacy',
+    scope,
+    entryId: id,
+    actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),
+    sessionId: engine.getSessionId(),
+  });
 }
 
 /**
