@@ -275,7 +275,7 @@
     "Q7_chunkerReuse": "DUNG LAI Chunker/BodyExtractor (dang dead code) trong duong ingest KB - uu tien tai su dung code da co test; gos ca code lan test la rui ro hon. Ket qua phai DUT KHOAT, co production caller + test; khong de lai dead code."
   },
   "openGates": [
-    "DEV batch (bat buoc kem C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker/BodyExtractor + 3 npm alias kb:chunk:migrate:* + clarification model-mismatch o smClarification2026_12_18) - dang chay",
+    "DEV batch (bat buoc kem C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker/BodyExtractor + 3 npm alias kb:chunk:migrate:* + clarification model-mismatch o smClarification2026_12_18) - DANG CHAY (session ses_d767c6c4dffesl6RCLRmcjO7Di; lượt 1 bị HTTP 429 = INCIDENT #12, đã retry CUNG session với chiến lược chia 10 buoc + commit sau mỗi hạng mục)",
     "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
     "Security REVIEW + ASSESSMENT - cho sau DEV",
     "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song (1 agent/lot)",
