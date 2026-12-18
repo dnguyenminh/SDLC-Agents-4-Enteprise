@@ -1,7 +1,7 @@
 {
-  "capturedAt": "2026-12-17T07:22:24.043Z",
+  "capturedAt": "2026-12-18T07:41:44.267Z",
   "database": "sa4e_db_uat",
-  "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
+  "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) over a real PostgreSQL connection to the live UAT database sa4e_db_uat, with a real signed JWT (the provisioned secret of .code-intel/.jwt-secret, session sess-d7c379e8 / user-admin-001). Read-only: SELECT only, no write to any database.",
   "requests": [
     {
       "request": {
@@ -32,21 +32,20 @@
               }
             },
             "vectors": {
-              "totalRows": 2591,
-              "withEmbedding": 2010,
-              "withBytea": 2591,
-              "staleNeedsReindex": 581,
+              "totalRows": 2835,
+              "withEmbedding": 2835,
+              "withBytea": 2835,
+              "staleNeedsReindex": 0,
               "byModel": {
-                "sin-hash-fallback": 581,
-                "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2010
+                "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2835
               },
               "byBackendKind": {
-                "onnx": 2010,
-                "hash": 581
+                "onnx": 2835
               },
               "byProvenanceSource": {
+                "onnx_reembed": 581,
                 "legacy_bytea_converted": 2010,
-                "legacy_bytea_hash_space": 581
+                "live_onnx": 244
               }
             },
             "legacyPool": {
@@ -56,22 +55,33 @@
               "skippedByReason": {
                 "hash_backend_signature_not_comparable": 581
               },
-              "reembedded": 0
+              "reembedded": 581
             },
             "distinctModels": 1,
             "hashRowsInOnnxColumn": 0,
             "legacyTextDrift": {
               "measured": true,
               "population": 2010,
+              "populationRows": 2010,
+              "populationFilter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
               "populationSource": "legacy_bytea_converted",
               "wholePopulation": true,
               "recipe": "summary_content_4000",
               "threshold": 0.95,
               "drifted": 839,
               "driftedRate": 0.4174,
-              "measuredAt": "2026-12-16T23:51:57.134Z"
+              "nonComparable": 0,
+              "p05": 0.362802,
+              "p50": 0.994678,
+              "min": -0.051994,
+              "max": 1,
+              "mean": 0.867892,
+              "percentileMethod": "PERCENTILE.INC",
+              "reembeddedRows": 2010,
+              "percentilesMeasured": true,
+              "measuredAt": "2026-12-17T18:49:28.268Z"
             },
-            "measuredAt": "2026-12-17T07:22:24.181Z"
+            "measuredAt": "2026-12-18T07:41:44.336Z"
           },
           "error": null
         }
@@ -103,7 +113,7 @@
             },
             "annAvailable": true,
             "mode": "ann",
-            "probeLatencyMs": 3,
+            "probeLatencyMs": 8,
             "notes": []
           },
           "error": null

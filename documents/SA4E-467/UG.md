@@ -2,7 +2,7 @@
 
 > **Dành cho:** Operator / DBA của bộ nhớ tri thức (Knowledge Base) · **Phiên bản:** 1.56.0
 > **UAT:** ✅ PASS trên `sa4e_db_uat` (PostgreSQL 16.13 · pgvector 0.8.2) · **Ticket:** SA4E-467
-> **Bằng chứng:** toàn bộ số liệu trong tài liệu lấy từ các lần chạy thật trên UAT ngày 2026-12-16 (transcript trong `evidence/`)
+> **Bằng chứng:** số liệu trong tài liệu lấy từ các lần chạy thật trên UAT (transcript trong `evidence/`) — §5 (API vận hành) được **chụp lại ngày 2026-12-18 trên build hiện tại**; §3–§4 là transcript của lần chạy ngày 2026-12-16.
 
 Kho tri thức đã chuyển sang tìm kiếm vector gần nhất (ANN) bằng `pgvector` + chỉ mục HNSW thay vì quét toàn bộ bảng. Tài liệu này hướng dẫn bạn **chạy lệnh vận hành**, **kiểm tra kết quả** và **xử lý khi lệnh từ chối chạy**.
 
@@ -69,7 +69,7 @@ npm run kb:vector:migrate:plan
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
 | 1 | Chạy lệnh | Header `mode: PLAN` |
-| 2 | Đọc `scanned` / `migrated` / `skipped` | Lần chạy thật: `scanned: 2591`, `migrated: 2010`, `skipped: 581`, `mismatch: 0` |
+| 2 | Đọc `scanned` / `migrated` / `skipped` | Lần chạy thật 2026-12-16: `scanned: 2591`, `migrated: 2010`, `skipped: 581`, `mismatch: 0` |
 | 3 | Đọc `skippedByReason` | `hash_backend_signature_not_comparable: 581` — 581 vector hash **không thể so sánh** với vector ONNX nên bị cách ly, không phải mất |
 
 ### Bước 3 — Áp dụng (cần đủ 3 điều kiện)
@@ -100,7 +100,7 @@ npm run kb:vector:verify
 | Bước | Thao tác | Kết quả mong đợi |
 |------|----------|------------------|
 | 1 | Chạy `npm run kb:vector:verify` | `failed: []` |
-| 2 | Đọc `vectors` | `total_rows: 2591`, `with_embedding: 2010`, `stale: 581`, `distinct_models: 1`, `hash_in_onnx: 0` |
+| 2 | Đọc `vectors` | Lần chạy thật 2026-12-16 (trước re-embed): `total_rows: 2591`, `with_embedding: 2010`, `stale: 581`, `distinct_models: 1`, `hash_in_onnx: 0` — **sau** re-embed các số này đã đổi, xem §5.1 (`totalRows: 2835`, `withEmbedding: 2835`, `staleNeedsReindex: 0`) |
 | 3 | Đọc mục V-6 | `min >= 0.95` — lần chạy thật với `KB_VECTOR_REEMBED_SAMPLE=20`: `0.995521` |
 | 4 | Đọc mục V-7 | `index scan` — kế hoạch của PostgreSQL dùng chỉ mục HNSW, không quét tuần tự |
 
@@ -235,7 +235,7 @@ npm run kb:vector:rollback:apply
 
 ## 5. API vận hành — request/response thật
 
-Hai endpoint dưới `/api/v1` (yêu cầu JWT + `X-Project-Id`). Dưới đây là **request/response thật** ghi lại từ UAT `sa4e_db_uat` (file đầy đủ: `evidence/kb-vector-api-evidence.json`, lúc 2026-12-16T15:12:10Z).
+Hai endpoint dưới `/api/v1` (yêu cầu JWT + `X-Project-Id`). Dưới đây là **request/response thật** ghi lại từ UAT `sa4e_db_uat` trên **build hiện tại** (file đầy đủ: `evidence/kb-vector-api-evidence.json`, lúc 2026-12-18T07:41:44Z).
 
 ### 5.1 `GET /api/v1/kb/vector/stats` — trạng thái kho vector
 
@@ -259,35 +259,44 @@ X-Project-Id: default
       "opclass": "vector_cosine_ops", "parameters": { "m": 16, "ef_construction": 64 }
     },
     "vectors": {
-      "totalRows": 2591, "withEmbedding": 2010, "withBytea": 2591, "staleNeedsReindex": 581,
-      "byModel": { "sin-hash-fallback": 581, "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2010 },
-      "byBackendKind": { "onnx": 2010, "hash": 581 },
-      "byProvenanceSource": { "legacy_bytea_converted": 2010, "legacy_bytea_hash_space": 581 }
+      "totalRows": 2835, "withEmbedding": 2835, "withBytea": 2835, "staleNeedsReindex": 0,
+      "byModel": { "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2835 },
+      "byBackendKind": { "onnx": 2835 },
+      "byProvenanceSource": { "onnx_reembed": 581, "legacy_bytea_converted": 2010, "live_onnx": 244 }
     },
     "legacyPool": {
       "knowledgeEntriesWithVector": 2591, "migrated": 2010, "skipped": 581,
-      "skippedByReason": { "hash_backend_signature_not_comparable": 581 }, "reembedded": 0
+      "skippedByReason": { "hash_backend_signature_not_comparable": 581 }, "reembedded": 581
     },
     "distinctModels": 1,
     "hashRowsInOnnxColumn": 0,
     "legacyTextDrift": {
-      "measured": true, "population": 2010, "wholePopulation": true,
+      "measured": true, "population": 2010, "populationRows": 2010,
+      "populationFilter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+      "populationSource": "legacy_bytea_converted", "wholePopulation": true,
       "recipe": "summary_content_4000", "threshold": 0.95,
-      "drifted": 839, "driftedRate": 0.4174, "measuredAt": "2026-12-16T14:37:33.966Z",
-      "populationSource": "legacy_bytea_converted"
+      "drifted": 839, "driftedRate": 0.4174, "nonComparable": 0,
+      "p05": 0.362802, "p50": 0.994678, "min": -0.051994, "max": 1, "mean": 0.867892,
+      "percentileMethod": "PERCENTILE.INC", "reembeddedRows": 2010, "percentilesMeasured": true,
+      "measuredAt": "2026-12-17T18:49:28.268Z"
     },
-    "measuredAt": "2026-12-16T15:12:10.820Z"
+    "measuredAt": "2026-12-18T07:41:44.336Z"
   },
   "error": null
 }
 ```
 
-**Ý nghĩa các số quan trọng:** `withEmbedding` = số vector **đã** nằm trong không gian ONNX (được tìm kiếm được) · `staleNeedsReindex` = số vector đang bị cách ly (chưa re-embed) · `distinctModels: 1` = toàn bộ corpus tìm kiếm được chỉ nằm trong **một** không gian vector · `hashRowsInOnnxColumn: 0` = không có vector hash nào lẫn vào cột ONNX.
+**Ý nghĩa các số quan trọng:** `totalRows: 2835` = tổng số dòng vector trong bảng · `withEmbedding` = số vector **đã** nằm trong không gian ONNX (được tìm kiếm được) — hiện bằng `totalRows` ⇒ **toàn bộ** corpus đã ở trong một không gian vector · `staleNeedsReindex: 0` = **không còn** dòng nào bị cách ly (581 dòng hash của lần migrate đã được re-embed bằng ONNX thật ⇒ `byProvenanceSource.onnx_reembed: 581`) · `distinctModels: 1` = toàn bộ corpus tìm kiếm được chỉ nằm trong **một** không gian vector (`byModel` chỉ có `Xenova/paraphrase-multilingual-MiniLM-L12-v2`) · `hashRowsInOnnxColumn: 0` = không có vector hash nào lẫn vào cột ONNX.
+
+> ℹ️ **Vì sao `population` = 2.010 chứ không phải 2.835?** `legacyTextDrift` đo **độ lệch văn bản của lớp legacy** — chỉ những dòng vector do chính ticket này migrate (`provenance_source = legacy_bytea_converted`) và đã được re-embed ⇒ `populationRows: 2010` là số dòng của **tập population** đó (bằng đúng `population: 2010`), còn `populationFilter` là điều kiện lọc dùng để đo:
+> `provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false`.
+> Vì vậy `populationRows` **không** phải tổng số dòng của corpus (2.835) mà là **tập con** được đo drift — nhờ vậy tỉ lệ `driftedRate` so sánh được trước/sau re-embed. `wholePopulation: true` = **toàn bộ** tập population đó đã được đo, không lấy mẫu.
 
 > ℹ️ **Hai từ vựng khác nhau — đừng đọc lẫn:**
 > `legacyPool.skippedByReason` ghi **lý do bị bỏ qua** (mã của hàm phán quyết: `hash_backend_signature_not_comparable`,
 > `byte_length_or_not_finite`, `l2_norm_out_of_range:<giá trị>`), còn `vectors.byProvenanceSource` ghi **vector đến từ đâu**
 > (`legacy_bytea_converted`, `legacy_bytea_hash_space`, `onnx_reembed`, `benchmark_seed`, `live_onnx`).
+> (Sau re-embed, `legacy_bytea_hash_space` không còn xuất hiện trong `byProvenanceSource` — 581 dòng đó nay là `onnx_reembed`.)
 
 ### 5.2 `GET /api/v1/kb/vector/health` — ANN có sẵn sàng không
 
@@ -307,7 +316,7 @@ X-Project-Id: default
     "degraded_total": 0,
     "breaker": { "state": "closed", "consecutiveFailures": 0, "openedAt": null },
     "skipped": { "undecodable": 0, "dimension_mismatch": 0, "model_mismatch": 0 },
-    "annAvailable": true, "mode": "ann", "probeLatencyMs": 3, "notes": []
+    "annAvailable": true, "mode": "ann", "probeLatencyMs": 8, "notes": []
   },
   "error": null
 }
@@ -339,8 +348,11 @@ X-Project-Id: default
 |------------|----------------------|----------|
 | `pgvector.extversion` | `data.pgvector` | Phiên bản pgvector đang chạy (cần ≥ 0.5.0) |
 | `annIndex.present` | `data.annIndex` | Chỉ mục HNSW đã được tạo chưa |
-| `vectors.withEmbedding` | `data.vectors` | Số vector dùng được cho tìm kiếm |
-| `vectors.staleNeedsReindex` | `data.vectors` | Số vector đang bị cách ly — phải về 0 sau re-embed |
+| `vectors.withEmbedding` | `data.vectors` | Số vector dùng được cho tìm kiếm (hiện `2835` = toàn bộ corpus) |
+| `vectors.staleNeedsReindex` | `data.vectors` | Số vector đang bị cách ly — hiện `0` (đã re-embed xong) |
+| `legacyTextDrift.population` | `data.legacyTextDrift` | Số dòng của **tập population** được đo drift (`2010`) — không phải tổng corpus (`2835`) |
+| `legacyTextDrift.populationRows` | `data.legacyTextDrift` | Số dòng thực sự đo được trong tập population (`2010` = `population`) |
+| `legacyTextDrift.populationFilter` | `data.legacyTextDrift` | Điều kiện lọc xác định tập population đó (chỉ dòng `legacy_bytea_converted` đã re-embed) |
 | `legacyTextDrift.driftedRate` | `data.legacyTextDrift` | Tỉ lệ vector không còn mô tả đúng văn bản (chỉ báo) |
 | `error.code` | `error` | Mã lỗi khi request bị từ chối |
 
@@ -361,7 +373,7 @@ X-Project-Id: default
 | `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING` (exit 2) | Bảng `pending_tasks` chưa có cột `content_hash` | Cần migration **009 của SA4E-468** chạy trước; lệnh từ chối trước khi ghi bất kỳ dòng nào |
 | `KB_VECTOR_BENCH_STALE_CORPUS` (exit 2) | Corpus còn dòng cũ (`needs_reindex = true`) ⇒ cổng G-1 fail | Re-embed hết rồi đo lại; chỉ dùng `KB_VECTOR_BENCH_INTERIM=1` cho số liệu kỹ thuật tạm |
 | `KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT` (exit 2) | Còn dòng live (`live_onnx`) mà ticket này không sở hữu | Rollback **từ chối, không ghi gì**; đặt `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1` để chỉ quay lui phần của ticket |
-| `stats` báo `withEmbedding` không tăng sau `migrate:apply` | 581 dòng hash bị cách ly (đúng thiết kế) | Chạy re-embed ở phase sau (`migrate:apply` + `KB_VECTOR_REQUEUE_STALE=1` rồi `drain:apply`) |
+| `stats` báo `staleNeedsReindex` > 0 (hiện đang là `0`) | Dòng hash của lần migrate còn bị cách ly (`needs_reindex = true`) — chuyện này **đã xử lý xong** (581 dòng đã re-embed ⇒ `byProvenanceSource.onnx_reembed: 581`) | Nếu lại thấy dòng bị cách ly: chạy lại re-embed (`migrate:apply` + `KB_VECTOR_REQUEUE_STALE=1` rồi `drain:apply`), kiểm tra `staleNeedsReindex` về `0` |
 | `health` báo `mode: "exact_scan_fallback"` | Chưa có chỉ mục HNSW (SQLite hoặc chưa migrate) | Kiểm tra `annIndex.present` trong `stats`; trên PG hãy chạy `migrate:apply` |
 | `legacyTextDrift.measured: false` | Chưa chạy đo drift | `npm run kb:vector:verify:drift` |
 
@@ -376,7 +388,7 @@ X-Project-Id: default
 **Đáp:** Không. Cột `vector` (bytea) cũ được giữ nguyên; bản mới thêm cột `embedding` song song. Rollback cũng chỉ gỡ phần thêm mới — và chỉ xoá **dòng của chính ticket này**; dòng live (`live_onnx`) của hệ thống đang chạy được giữ nguyên (lệnh **từ chối** nếu gặp dòng live, trừ khi đặt `KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1`).
 
 **Hỏi:** Tại sao 581 mục "bị bỏ qua"?
-**Đáp:** 581 vector đó do backend hash sinh ra (mọi thành phần ≥ 0, chuẩn L2 = 1) — khác không gian vector với ONNX nên **không thể so sánh**. Chúng được đánh dấu `needs_reindex` và sẽ được re-embed bằng ONNX thật ở phase tiếp theo.
+**Đáp:** 581 vector đó do backend hash sinh ra (mọi thành phần ≥ 0, chuẩn L2 = 1) — khác không gian vector với ONNX nên **không thể so sánh**, vì vậy lần migrate đã bỏ qua chúng (`skipped: 581`, lý do `hash_backend_signature_not_comparable`). Sau đó chúng **đã** được re-embed bằng ONNX thật ⇒ `stats` hiện báo `byProvenanceSource.onnx_reembed: 581` và `staleNeedsReindex: 0` (xem §5.1).
 
 **Hỏi:** `legacyTextDrift.driftedRate = 0.4174` có phải lỗi không?
 **Đáp:** Không. Đây là **chỉ báo**: 41,74 % vector cũ không còn mô tả đúng văn bản hiện tại (vì recipe/ngữ cảnh đã đổi). Nó **không** là cổng chặn và không ảnh hưởng tính đúng đắn của ANN.
