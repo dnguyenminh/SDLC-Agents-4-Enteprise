@@ -2,7 +2,7 @@
   "wave": "1",
   "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T16:10:00Z",
+  "updatedAt": "2026-12-18T16:45:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
   "stories": [
@@ -45,7 +45,7 @@
   "acCount": 21,
   "waveMap": {
     "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
-    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE (77af51ea, dang amend v1.1) -> TDD DONE (c1970267, schema A APPROVED) -> DEV (C2 + B-19 + B-22 + H6) -> QA + Security -> SM verify -> DOCX + Jira close-out",
+    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE v1.1 (b97d5212) -> TDD DONE (c1970267, schema A APPROVED) -> DEV DANG CHAY (C2 + B-19 + B-22 + H6) -> QA + Security -> SM verify -> DOCX + Jira close-out",
     "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
     "3": "SA4E-469 + SA4E-470 + SA4E-471",
     "4": "SA4E-462 (generation/prompt/answer/citation)",
@@ -113,13 +113,15 @@
     "FSD": {
       "path": "documents/SA4E-460/FSD.md",
       "owner": "ta-agent",
-      "status": "DONE - commit 77af51ea, 2.321 dong, 186.770 B, 11 muc day du, 42 interface contract IC-01..IC-42, 10 API contract + 3 CLI kb:chunk:migrate:plan|apply|verify, ma tran §11.1 24 dong (21 AC + 3 gate), 0 CREATE TABLE. FSD-TECH-NOTES.md 60 dong. KB 659807 + 659808",
-      "commit": "77af51ea",
-      "kb": "659807",
-      "lines": 2321,
+      "status": "DONE v1.1 - commit 77af51ea (v1.0) -> b97d5212 (v1.1 amend DISC-1 + DISC-2 + N-3 pointer fix), 2.331 dong / 190.726 B, 11 muc day du, 42 interface contract IC-01..IC-42, ma tran §11.1 24 dong (21 AC + 3 gate) - byte-identical voi v1.0, 0 CREATE TABLE. FSD-TECH-NOTES.md 60 dong. KB 659807 + 659808 (v1.0) -> 659847 + 659848 (v1.1)",
+      "commit": "b97d5212",
+      "kb": "659847",
+      "lines": 2331,
       "diagramCommit": "77af51ea (diagrams/system-context + sequence + state .drawio/.png - SM verify: 3/3 XML root mxGraphModel well-formed, 52 edge co mxGeometry, 0 self-closing edge, 0 dangling ref; PNG magic 89 50 4e 47 3/3; BA wave1-business-flow.* giu nguyen)",
-      "smVerification": "AC 21/21 trong ma tran (0 missing, 0 extra, 0 dup) + 3 dong gate G1=C2/G2=B-19/G3=B-22 | cross-check BRD §10.1 vs FSD §11.1: 21/21 test ID giong het, evidence path giong het (AC4.10 chi khac tuong doi evidence/ -> documents/SA4E-460/evidence/) | 224 trich dan file:line, 116 vi tri phan biet, 62 file - 0 file thieu, 0 dong ngoai pham vi (1 file duyet: migration 010 se tao o DEV) | 0 CREATE TABLE | 0 Mermaid | 0 placeholder | ISO-1..ISO-6 + H1..H6 day du | C2 x51, B-19 x39, B-22 x33, B-20/C4 x13 | actor_source x15, KB_CHUNK_ROLLBACK_NOT_SUPPORTED x6, ledger x53, detect->mask->embed->persist x3 | commit chi 8 file, staged rong sau commit, git status documents/SA4E-460 rong",
-      "smDecisions": "Q4 = CONFIRM sentinel system + actor_source=sentinel (ghi dong audit, khong drop) | AC4.6 = ky 2 nhanh (BM25+graph dong & test; vector dong bang NON-EXPOSURE + handoff) -> H6 la rang buoc BAT BUOC cua Wave 1: khong route nao toi vector read path | Q6 = split-only never slice (4000 ky tu/512 token la gioi han MOI CHUNK sau khi tach, khong cat noi dung) | Q7 = DUNG LAI Chunker/BodyExtractor (wiring, co production caller, khong dead code)"
+      "smVerification": "AC 21/21 trong ma tran (0 missing, 0 extra, 0 dup) + 3 dong gate G1=C2/G2=B-19/G3=B-22 | ma tran §11.1 byte-identical v1.0 (24 dong, Compare-Object IDENTICAL) | reserved test ID giong het (21 unique) | reserved evidence path: 0 o cell thay doi (chi +2 reference moi: DISCREPANCY.md, TDD.md) | 258 trich dan file:line, 137 vi tri: 0 dong ngoai pham vi, 0 file thiet that ngoai 3 file DUKIEN cua Wave 1 (TrustTierClassifier.ts do DEV tao - khong kem so dong; migrations/010-add-knowledge-chunk.ts do DEV tao; SECURITY-ASSESSMENT.md do Security Agent tao) | 0 CREATE TABLE | 0 Mermaid | 0 placeholder | ISO-1..ISO-6 + H1..H6 day du | MaskingMiddleware van trong primitive list (11 lan, vai B-19 detect/mask) + TrustTierClassifier moi (10 lan) | 0..1 cardinality (4 cum) + DISC-1/2 x16 lan | Revision History v1.1 co | DOCX FSD-v1.1-SA4E-460.docx 1.399.786 B (PK magic, nhung 3 anh) - gitignored, dung cho Jira attach | commit chi 2 file, staged rong sau commit, git status documents/SA4E-460 rong",
+      "smDecisions": "Q4 = CONFIRM sentinel system + actor_source=sentinel (ghi dong audit, khong drop) | AC4.6 = ky 2 nhanh (BM25+graph dong & test; vector dong bang NON-EXPOSURE + handoff) -> H6 la rang buoc BAT BUOC cua Wave 1: khong route nao toi vector read path | Q6 = split-only never slice (4000 ky tu/512 token la gioi han MOI CHUNK sau khi tach, khong cat noi dung) | Q7 = DUNG LAI Chunker/BodyExtractor (wiring, co production caller, khong dead code)",
+      "amendV11": "DISC-1: 12 vi tri doi primitive anchor cua trust tier sang TrustTierClassifier (TA Note + K15 component + 6 pseudo-code/flow + 3 field + IC-07); giu MaskingMiddleware lam primitive detect/mask P14-P16 | DISC-2: 14 vi tri doi cardinality sang 0..1 row/chunk (1 cho published, 0 cho quarantined/blocked/model-mismatch) | N-3 (ngoai 2 fix, SM duyet): 18 pointer BRD sua tuong doi (BRD rule table 244-259, AC matrix 479-499, AC1.8 line 315, decision block 111-119, AC4.1/4.2 337-338) - SM verify da doi chieu truc tiep tren BRD that: tat ca 8 anchor moi DUNG, 4 anchor cu sai tro sang noi dung khac (263='Business inputs', 364='UAT database', 537='Fail closed', 149='1.4 Out of Scope') - chi sua pointer, khong doi nghhia AC/matrix/test ID/evidence path/DDL",
+      "docx": "documents/SA4E-460/FSD-v1.1-SA4E-460.docx (1.399.786 B, gitignored)"
     },
     "TDD": {
       "path": "documents/SA4E-460/TDD.md",
@@ -227,7 +229,13 @@
     "DISC-1": "XAC NHAN THAT - FSD L195 (P17) + L462 (trust_tier) neo trust tier vao MaskingMiddleware.classifyEntry, nhung method nay PRIVATE va tra PUBLIC|INTERNAL|RESTRICTED (enum khac trust tier trusted|unverified|suspicious). QUYET DINH SM: TDD la thiet ke chuan; TA amend FSD v1.1 doi primitive anchor sang TrustTierClassifier moi (tao o Wave 1), giu MaskingMiddleware lam primitive detect/mask cua B-19; KHONG sua masking semantics.",
     "DISC-2": "XAC NHAN THAT - FSD L1432 'exactly 1 row per E4 row' vs L505 'quarantined entry co no chunk vector' => tuong phan noi tai. QUYET DINH SM: TDD §4.2 la chuan - 0..1 vector/chunk (1 cho chunk da publish, 0 cho quarantined/blocked/model-mismatch); TA amend FSD v1.1 sua hai cho de noi tai.",
     "action": "TA amend FSD v1.1 (dung session TA cu ses_d7750448fffe9niFSPMTRZSLjp) - 1 luot fix BLOCKER/MAJOR duy nhat cua Wave 1 (LEAN-SDLC D41). DISCREPANCY.md giu nguyen lam bien ban ghi nhan phat hien (khong sua file cua agent khac); moi quan he ghi o FSD Revision History v1.1 + STATUS.json nay.",
+    "status": "CLOSED 2026-12-18 - FSD v1.1 commit b97d5212 (KB 659847), SM verify PASS: 24 dong ma tran byte-identical, 0 dong ngoai pham vi, 0 CREATE TABLE, 0 placeholder, 0 Mermaid, ISO/H day du. N-3 (18 pointer BRD sua tuong doi) SM duyet sau khi doi chieu truc tiep tren BRD that: 8 anchor moi DUNG, 4 anchor cu sai tro sang noi dung khac.",
     "blockerForDev": false
+  },
+  "smClarification2026_12_18": {
+    "modelMismatchSemantics": "SM binding clarification (dong 1 trong TDD §7.5 L537-538 + FSD v1.1 cong thuc 0..1 + FK knowledge_quarantine.chunk_id -> knowledge_chunk.id): (a) ENTRY-LEVEL hold (trust tier khong dat o gate truoc khi chunking) => 0 dong knowledge_chunk + 1 dong knowledge_quarantine (entry_id) + audit; (b) CHUNK-LEVEL hold / model-dimension-backend mismatch => 1 dong knowledge_chunk voi quarantine_state='quarantined' + NO vector (0 dong knowledge_chunk_vector) + 1 dong knowledge_quarantine (chunk_id tro toi chunk do) + audit. => 'nothing is written' (FSD §3.1 step 8) chi nghia la KHONG ghi vector row; DEV KHONG duoc xoa chunk row da persist. Cac test bat buoc: model mismatch => vectors_written=0, chunks_quarantined>=1, chunk row ton tai va khong searchable; entry hold => chunks_created=0.",
+    "rationale": "Cong thuc 0..1 cua FSD v1.1 (mot chunk co 0 vector) chi co y nghia neu chunk row ton tai; reviewer can promote de chay lai pipeline; FK chunk_id yeu cau chunk ton tai cho chunk-level hold.",
+    "minorLogged": "B-26 - FSD §3.1 step 8 / §6.1 wording 'nothing is written' con mo ho => TA sua o lượt TA tiep theo (khong chan Wave 1)"
   },
   "constraints": {
     "version": "1.56.0 giu nguyen - khong bump / tag / merge / push / publish VSIX",
@@ -267,12 +275,11 @@
     "Q7_chunkerReuse": "DUNG LAI Chunker/BodyExtractor (dang dead code) trong duong ingest KB - uu tien tai su dung code da co test; gos ca code lan test la rui ro hon. Ket qua phai DUT KHOAT, co production caller + test; khong de lai dead code."
   },
   "openGates": [
-    "TA amend FSD v1.1 (2 surgical fix DISC-1 primitive anchor trust tier + DISC-2 cardinality 0..1/chunk) - 1 luot fix BLOCKER/MAJOR duy nhat cua Wave 1 (LEAN-SDLC D41)",
-    "DEV batch (bat buoc kem C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker/BodyExtractor + 3 npm alias kb:chunk:migrate:*) - cho sau FSD v1.1",
+    "DEV batch (bat buoc kem C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker/BodyExtractor + 3 npm alias kb:chunk:migrate:* + clarification model-mismatch o smClarification2026_12_18) - dang chay",
     "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
     "Security REVIEW + ASSESSMENT - cho sau DEV",
     "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song (1 agent/lot)",
-    "SM verify + DOCX export (FSD v1.1 + TDD co san) + Jira attach/comment/transition (467/468 da lam mau)"
+    "SM verify + DOCX export (FSD v1.1 co san + TDD co san) + Jira attach/comment/transition (467/468 da lam mau)"
   ],
-  "nextMove": "1) TA amend FSD v1.1 xong -> SM verify 2 muc da sua + 0 regression (21 AC / 24 dong matrix / 0 CREATE TABLE / trich dan file:line) -> 2) DEV (1 lot, kem C2 + B-19 + B-22 + H6 + 3 npm alias; schema A da duyet) -> 3) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 4) SM verify D44 dossier -> 5) DOCX + Jira close-out Wave 1 -> 6) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) dispatch khi co lot trong."
+  "nextMove": "1) DEV xong -> SM verify (C2/B-19/B-22/H6/split-only/Chunker reuse + 3 npm alias + migration 010 tren UAT + ledger + health verdict + UG evidence that) -> 2) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 3) SM verify D44 dossier -> 4) DOCX + Jira close-out Wave 1 -> 5) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) dispatch khi co lot trong."
 }
