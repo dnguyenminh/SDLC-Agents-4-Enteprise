@@ -12,6 +12,7 @@
  */
 import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
 import { EMBEDDING_DIMENSIONS } from '../../../../engine/parsers/embedding/EmbeddingBackend.js';
+import { EmbeddingService } from '../../../../engine/parsers/embedding/EmbeddingService.js';
 
 /** The measured state of one write. */
 export interface ChunkGuardInput {
@@ -30,6 +31,17 @@ export interface ChunkGuardResult {
 
 export class ChunkModelSpaceGuard {
   constructor(private readonly db: DatabaseAdapter) {}
+
+  /**
+   * The ACTIVE embedding backend kind — the guard never loads the model.
+   *
+   * AC1.5: the health payload reports this value SEPARATELY from the LLM
+   * health — the embedding backend runs in-process and is never gated by the
+   * LLM server.
+   */
+  backendKind(): string {
+    return EmbeddingService.getInstance().getBackendKind();
+  }
 
   /** The verdict of one write — the corpus is measured before the decision. */
   async check(input: ChunkGuardInput): Promise<ChunkGuardResult> {

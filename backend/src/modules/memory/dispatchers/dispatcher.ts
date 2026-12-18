@@ -130,6 +130,9 @@ export class MemoryToolDispatcher {
   setDbAdapter(adapter: DatabaseAdapter): void { this.dbAdapter = adapter; }
   setEmbeddingAvailable(available: boolean): void { this.embeddingAvailable = available; }
 
+  /** Is the embedding backend available? (AC1.5 — independent of the LLM health) */
+  isEmbeddingAvailable(): boolean { return this.embeddingAvailable; }
+
   /**
    * Dispatch a tool call via the handler registry.
    * OCP: to add a new tool, add to HANDLER_REGISTRY — no changes here.
