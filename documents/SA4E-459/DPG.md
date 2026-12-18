@@ -14,13 +14,16 @@
 | Document Version | 1.0 |
 | Release Version | `1.56.0` |
 | Date | 2026-12-18 |
-| Status | **Ready for User approval — UAT verified; PROD not executed** |
+| Status | **Ready for User approval — UAT verified; PROD not executed**; the prod schema already carries migration 009 (O-1) |
 | Related TDD | `documents/SA4E-467/TDD.md`; `documents/SA4E-468/TDD.md` (amended v1.4) |
 | QA Evidence | `documents/SA4E-467/TEST-REPORT.md` and `documents/SA4E-467/evidence/*.report.json` |
-| QA verdict | **APPROVED-CONDITIONED** — the 3 blocking conditions C-1/C-2/C-3 are closed; the verdict flip to *APPROVED* is recorded by the SM (pre-deployment checklist item 15) |
+| QA verdict | **APPROVED** — Wave 0' is **CLOSED** (C-1 / C-2 / C-3 verified closed); `documents/SA4E-467/TEST-REPORT.md`, commit `747c3222` |
+| Production schema state (O-1) | `sa4e_db.pending_tasks` **already** carries 20 columns + the 3 migration-009 indexes — applied by the **startup-ensure** of SA4E-468 at boot, **not** by an approved deploy command. Additive and idempotent ⇒ **no schema rollback** is required. Measured in `10.2.2`. |
 | Deployment Diagram | `diagrams/deployment.png` |
 
 > **Deployment status:** this guide is a runbook, not a deployment receipt. No command in this document has been executed against production `sa4e_db`. Production writes require the User's explicit final Deploy approval.
+>
+> **Zero-write scope (O-1):** the production database is **zero-write with respect to vector/KB data** — `knowledge_vectors` still holds 0 rows / 6 legacy columns / 0 HNSW index. The `pending_tasks` **schema** of migration 009 was already written on prod by the startup-ensure (additive and idempotent); this runbook does **not** revert it and it needs **no** rollback.
 
 ---
 
@@ -29,6 +32,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-18 | DevOps Agent | Retro-fit Phase 7 runbook for release 1.56.0; establishes the UAT-first, zero-write-until-approval boundary and exact CLI/env contract. |
+| 1.1 | 2026-12-18 | DevOps Agent | Amend for **O-1** (production schema state): declares that `sa4e_db.pending_tasks` was **already** written by the SA4E-468 startup-ensure (20 columns + 3 indexes, additive/idempotent, no schema rollback); qualifies every "zero-write prod" statement to "zero-write **về dữ liệu vector/KB**"; adds the read-only re-verification queries (`7.5`); records the QA verdict flip to **APPROVED** (`747c3222`); marks **B-4 CLOSED** and adds **B-12**. |
 
 ---
 
@@ -57,7 +61,8 @@ The release deliberately separates **safe mechanism** from **unverified outcome*
 |------|------|-------------|
 | Backend runtime | Modified | Release build 1.56.0; conservative estimator `sa4e-468/3.0/0.85`; read-only vector stats/health routes; bounded backlog scripts. |
 | `knowledge_vectors` | Modified | Migration 008 adds `embedding vector(384)`, provenance columns, operational indexes, and the deferred HNSW index. |
-| `pending_tasks` | Modified | Migration 009 adds `content_hash`, `next_attempt_at`, `error_class`, `dead_lettered_at`, and the partial unique dedupe index. |
+| `pending_tasks` | Modified — **already applied on prod (O-1)** | Migration 009 (SA4E-468) adds **3** columns — `content_hash`, `next_attempt_at`, `error_class` (`backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:11`) — plus the 3 indexes `idx_pending_tasks_dedupe` (partial unique), `idx_pending_tasks_error_class`, `idx_pending_tasks_next_attempt` (`009-pending-task-backlog-ddl.ts:56-63`). `dead_lettered_at` is **not** part of migration 009 — it comes from migration 003 (`backend/src/modules/memory/migrations/003-pending-tasks.ts:51`). On prod these objects are **already present** (applied by the startup-ensure — see `10.2.2`). |
+| Production schema state (O-1) | Pre-existing | `sa4e_db.pending_tasks` was **already** migrated before this runbook: 20 columns (17 pre-existing + 3 from migration 009), 3 migration-009 indexes, 69 400 rows with a non-empty `content_hash` (of 109 058). Additive and idempotent ⇒ **no schema rollback**; this runbook only **re-verifies** it (`7.5`). |
 | ANN index | New | `idx_kv_embedding_hnsw` using `vector_cosine_ops` with `m=16` and `ef_construction=64`. |
 | APIs | New | `GET /api/v1/kb/vector/stats` and `GET /api/v1/kb/vector/health`; both require JWT authentication. |
 | Configuration | Modified | Operator-scoped `KB_VECTOR_*` and `KB_BACKLOG_*` guards; no secret is added to source control. |
@@ -159,7 +164,8 @@ Also prohibited:
 | 12 | No prohibited Docker command appears in the run transcript | DevOps/SM | ☐ |
 | 13 | Migration 009 confirmed on the target before the vector re-queue | DevOps | ☐ |
 | 14 | `KB_VECTOR_EXPECTED_TOTAL` set from a measured pre-run count, not a hardcoded assumption | DevOps | ☐ |
-| 15 | QA blocking conditions **C-1 / C-2 / C-3** closed (evidence in `10.2`) **and** the QA verdict flipped to *APPROVED (Wave 0' closed)* by the SM | SM / QA | ☐ **Required** — the QA report on file still reads *APPROVED-CONDITIONED* |
+| 15 | QA verdict **APPROVED** — Wave 0' is closed (C-1 / C-2 / C-3 verified) | SM / QA | ☑ **Verified** — `documents/SA4E-467/TEST-REPORT.md`, commit `747c3222` (evidence in `10.2.1`) |
+| 16 | **Prod schema state (O-1):** `sa4e_db.pending_tasks` already has **20 columns** + the **3 migration-009 indexes** (SA4E-468) — applied by the **startup-ensure** at boot, not by an approved deploy command. It is **additive/idempotent** and does not touch `status` / `retry_count` / `payload` / `completed_at` / `dead_lettered_at` ⇒ **no schema rollback** is required, but the state must be **acknowledged** before the deploy and **re-verified** with `information_schema.columns` + `pg_indexes` on the **exact target database** before the 467 migrate/backfill step runs | DevOps / DBA | ☑ **Measured** 2026-12-18T08:00:00+07:00 (`10.2.2`) — re-check at window open (`7.5` / `PROD-2a`) |
 
 ---
 
@@ -170,7 +176,7 @@ Also prohibited:
 | Order | Artefact | Behaviour | Write? |
 |-------|----------|-----------|--------|
 | 0 | `npm run db:backup` | Validated `pg_dump -Fc` of `sa4e_db` | No DB write; creates backup file |
-| 1 | Application startup migration 009 | Adds backlog columns/indexes and performs the safe content-hash backfill (`backend/src/modules/memory/memory-db-bootstrap.ts:72-96`) | **Yes — W1** |
+| 1 | Application startup migration 009 | Adds the **3** backlog columns (`content_hash`, `next_attempt_at`, `error_class`) + the **3** backlog indexes and performs the safe content-hash backfill (`backend/src/modules/memory/memory-db-bootstrap.ts:16,41,72-96`). The DDL is `ADD COLUMN IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS` (`backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:31-33,56-63`) ⇒ re-running it against prod is a **no-op**. | **Yes — W1** — ⚠️ **already executed on prod by the startup-ensure (O-1)**; this runbook does **not** revert it |
 | 2 | `MIGRATE_008_STATEMENTS` | Adds `embedding vector(384)`, provenance columns, `idx_kv_entry_uidx`, `idx_kv_needs_reindex`, `idx_kv_model` (`backend/src/modules/memory/migrations/008-kb-vector-ann-ddl.ts:20-36`) | **Yes — W2** |
 | 3 | Migration backfill | Model-space guard, then batched UPSERT of legacy vectors | **Yes — W3** |
 | 4 | Re-embed drain | Real ONNX re-embed of stale tasks | **Yes — W4** |
@@ -179,11 +185,13 @@ Also prohibited:
 
 > **Why two index actions?** `migrate:apply` builds the first HNSW graph after the bytea backfill. The drain then re-embeds stale rows and performs the final REINDEX + ANALYZE after those writes. The final authoritative graph is therefore built **after** the re-embed, never against an empty/partially populated table. The operator must not reorder these script internals.
 
+> **O-1 — order 1 has already happened on prod.** Migration 009 is applied by the **startup-ensure** of the running application (`backend/src/modules/memory/memory-db-bootstrap.ts:16,41`), not by a command from this runbook, and it ran **before** the final Deploy approval. On prod the objects are therefore already in place (20 columns + 3 indexes, measured in `10.2.2`). Because the DDL is `IF NOT EXISTS` and the backfill only sets `content_hash` (`009-pending-task-backlog-backfill.ts:70`), the next backend start is a **no-op** and **no schema rollback** is required. The operator must nevertheless **re-verify** the state on the exact target before PROD-3 (`7.5` / `PROD-2a`).
+
 ### 4.2 Write Boundary and Write Markers
 
 | Marker | Command / trigger | Target | Authorization |
 |--------|--------------------|--------|---------------|
-| W1 | New backend starts and invokes migration 009 | `sa4e_db` | Final Deploy approval |
+| W1 | New backend starts and invokes migration 009 | `sa4e_db` | ⚠️ **already executed on prod by the startup-ensure, before the approval (O-1)** — additive / idempotent, **no schema rollback** |
 | W2 | `npm run kb:vector:migrate:apply` — DDL 008 | `sa4e_db` | Final Deploy approval |
 | W3 | Same command — batched vector UPSERT | `sa4e_db` | Final Deploy approval |
 | W4 | `npm run kb:vector:drain:apply` — re-embed | `sa4e_db` | Final Deploy approval |
@@ -191,7 +199,7 @@ Also prohibited:
 | W6 | `npm run kb:backlog:requeue:apply` or `drain:apply` | `sa4e_db` | **Separate approval**; keep context-overflow knob OFF |
 | W7 | `npm run kb:vector:rollback:apply` | `sa4e_db` | Only on a rollback trigger |
 
-Until the User records final Deploy approval, `sa4e_db` remains **ZERO-WRITE**.
+Until the User records final Deploy approval, `sa4e_db` remains **zero-write with respect to vector/KB data** — `knowledge_vectors` stays at 0 rows / 6 legacy columns / 0 HNSW index. The **only** prod write that has already happened is the migration-009 **schema** of SA4E-468 (`pending_tasks`: 20 columns + 3 indexes, additive and idempotent — O-1). That schema is **acknowledged, not reverted**; see `10.2.2` for the measurement and `8.3` for the rollback scope.
 
 ### 4.3 UAT Rehearsal — Required Before Production
 
@@ -223,7 +231,7 @@ Expected: a validated dump is reported. Do not continue without it.
 npm run kb:vector:migrate:plan
 ```
 
-Expected: zero writes; the report identifies scanned, migratable, skipped, and mismatch counts. Any model-space mismatch is a stop condition.
+Expected: **zero writes** — the PLAN mode is read-only; the report identifies scanned, migratable, skipped, and mismatch counts. Any model-space mismatch is a stop condition.
 
 #### UAT-3 — Migration apply (write W2/W3)
 
@@ -303,7 +311,7 @@ Deploy the CI digest as described in `5`. The application startup owns migration
 
 - the running container's image ID equals the released image ID;
 - its start time is after the release image was pulled;
-- migration 009 columns are present before any backlog mutation;
+- migration 009 columns and indexes are present before any backlog mutation — on prod they are **already** present (O-1) and the start-up apply is a **no-op**, because the DDL is `ADD COLUMN IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`;
 - the task worker was started by the same new runtime process (`backend/src/modules/memory/memory-services-wiring.ts:43-52`).
 
 #### PROD-2 — Read-only vector plan
@@ -315,7 +323,27 @@ $env:KB_VECTOR_TARGET_DB = 'sa4e_db'
 npm run kb:vector:migrate:plan
 ```
 
-Expected: measured database `sa4e_db`, zero writes, and a concrete expected population. Record this measured count as `KB_VECTOR_EXPECTED_TOTAL` for verification.
+Expected: measured database `sa4e_db`, **zero writes to vector/KB data** (PLAN mode is read-only), and a concrete expected population. Record this measured count as `KB_VECTOR_EXPECTED_TOTAL` for verification. The `pending_tasks` schema of migration 009 is **already** present on prod (O-1) and is **not** touched by this plan — the plan only reads `knowledge_entries` / `knowledge_vectors`.
+
+#### PROD-2a — Re-verify the production schema state (O-1, read-only)
+
+Run **before** PROD-3, on the **exact target database**. The commands are the same ones listed in `7.5`; they are repeated here so the operator checks them at the window, not only at documentation time.
+
+```powershell
+docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -tAc "SELECT count(*) FROM information_schema.columns WHERE table_name='pending_tasks'"
+docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -tAc "SELECT indexname FROM pg_indexes WHERE tablename='pending_tasks' ORDER BY indexname"
+docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -tAc "SELECT count(*) FILTER (WHERE content_hash <> '') AS hashed, count(*) AS total FROM pending_tasks"
+```
+
+Expected on the current prod database:
+
+| Check | Expected | Stop condition |
+|-------|----------|----------------|
+| column count | **20** (17 pre-existing + `content_hash`, `next_attempt_at`, `error_class`) | < 20 ⇒ the runtime is **not** the released build; hold the window |
+| migration-009 indexes | `idx_pending_tasks_dedupe`, `idx_pending_tasks_error_class`, `idx_pending_tasks_next_attempt` present | any of the 3 missing ⇒ hold; do **not** run PROD-3 (the 467 migrate refuses with `KB_VECTOR_CONTENT_HASH_COLUMN_MISSING`) |
+| `content_hash` fill | `hashed` ≈ 69 400, `total` ≈ 109 058 (measured 2026-12-18T08:00:00+07:00; the row count grows with the queue, so only compare the **shape**, not the exact total) | `hashed = 0` ⇒ the backfill did not run; hold and escalate to the DBA |
+
+> The queries are `SELECT`-only. They are safe to run inside the approved window and also safe to run **before** it (that is how the O-1 baseline in `10.2.2` was measured). They never write.
 
 #### PROD-3 — DDL 008 + backfill (writes W2/W3)
 
@@ -383,7 +411,8 @@ Stop at PLAN. Turning `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` to `1` is a separate, 
 | Measured database | `sa4e_db_uat` for UAT; `sa4e_db` for PROD |
 | PostgreSQL / pgvector | 16.13 / 0.8.2 |
 | Migration 008 columns | `embedding`, `content_hash`, `source`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at` |
-| Migration 009 columns | `content_hash`, `next_attempt_at`, `error_class`, `dead_lettered_at` |
+| Migration 009 columns | `content_hash`, `next_attempt_at`, `error_class` — **3** columns, already present on prod (O-1); `dead_lettered_at` belongs to migration 003, not to 009 |
+| Migration 009 indexes | `idx_pending_tasks_dedupe`, `idx_pending_tasks_error_class`, `idx_pending_tasks_next_attempt` — re-verified with `7.5` (Q2) |
 | Total vector count | Equals the measured `KB_VECTOR_EXPECTED_TOTAL` |
 | Stale vector count | 0 after the drain |
 | Dimension mismatch | 0 |
@@ -437,25 +466,28 @@ The rollback deletes only ticket-owned provenance rows, preserves live rows, and
 | 6 | Start the new backend | `<RECORDED_START_COMMAND>` — it MUST reference the image by digest | `docker inspect <RECORDED_BACKEND_CONTAINER> --format '{{.Image}}'` equals the released image ID |
 | 7 | Container health probe | `docker inspect <RECORDED_BACKEND_CONTAINER> --format '{{.State.Health.Status}}'` | `healthy` — the image healthcheck probes `/health` (`backend/Dockerfile:281-286`) |
 | 8 | Application liveness | `GET /health` | HTTP 200 |
-| 9 | Confirm migration 009 landed (read-only) | the query in `5.2.1` | the four backlog columns are present |
+| 9 | Confirm migration 009 landed (read-only) | the query in `5.2.1` | the **three** backlog columns and the **three** backlog indexes are present — 20 columns in total on prod (O-1) |
 | 10 | Continue with the vector sequence | PROD-2 → PROD-6 in `4.4` | every step exits 0 |
 
 #### 5.2.1 Read-only confirmation of migration 009
 
 ```powershell
-docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -tAc "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'pending_tasks' AND column_name IN ('content_hash','next_attempt_at','error_class','dead_lettered_at') ORDER BY column_name"
+docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -tAc "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'pending_tasks' AND column_name IN ('content_hash','next_attempt_at','error_class') ORDER BY column_name"
 ```
 
-Expected output — exactly four rows:
+Expected output — exactly **three** rows:
 
 ```
 content_hash
-dead_lettered_at
 error_class
 next_attempt_at
 ```
 
-If fewer than four rows are returned, the running backend did not execute migration 009 (the runner logs a **non-fatal** warning, `backend/src/modules/memory/memory-db-bootstrap.ts:94-96`). Stop, restart the runtime with the released image, and only then continue.
+`dead_lettered_at` is deliberately **not** in this list: it is **not** part of migration 009 — it was created by migration 003 (`backend/src/modules/memory/migrations/003-pending-tasks.ts:51`) and already belonged to the 17-column pre-migration table. Migration 009 adds exactly the 3 columns of `BACKLOG_COLUMNS` (`backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:11`).
+
+> **O-1 — on the current prod database this check already returns the three rows**, together with 20 columns in total and the 3 migration-009 indexes (measured 2026-12-18T08:00:00+07:00, see `10.2.2`). The migration was applied by the startup-ensure, so this step is a **confirmation**, not a trigger.
+
+If fewer than three rows are returned, the running backend did not execute migration 009 (the runner logs a **non-fatal** warning, `backend/src/modules/memory/memory-db-bootstrap.ts:94-96`). Stop, restart the runtime with the released image, and only then continue. Do **not** attempt a manual `ALTER TABLE` — migration 009 is idempotent (`ADD COLUMN IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`) and the next start applies it by itself.
 
 ### 5.3 Image Build and Immutability Rules
 
@@ -537,6 +569,8 @@ The backend reads its configuration from the environment at start. Before step 6
 
 None. Release 1.56.0 does not change `application.properties`, the compose schema, or any runtime property file. The only runtime delta is the image digest and the operator-scoped environment variables above.
 
+> **Schema check (O-1) belongs to the verification step, not to the configuration step.** The production schema of `pending_tasks` was already changed by the SA4E-468 startup-ensure before the window (20 columns + 3 indexes, additive/idempotent, **no schema rollback**). The three **read-only** queries that re-verify it are listed in `7.5` and are executed at `PROD-2a`; they are not configuration and they write nothing. The full analysis is in `10.2.2`.
+
 ### 6.4 Feature / Behaviour Knobs
 
 | Knob | Initial rollout state | Reason |
@@ -557,7 +591,7 @@ None. Release 1.56.0 does not change `application.properties`, the compose schem
 
 ## 7. Post-Deployment Verification
 
-Every command in this section is **read-only** (PLAN mode or GET requests). None of them writes to `sa4e_db`.
+Every command in this section is **read-only** (PLAN mode, `SELECT` queries, or GET requests). None of them writes to `sa4e_db` — neither to vector/KB data nor to the `pending_tasks` schema that the startup-ensure already applied (O-1).
 
 ### 7.1 Health Checks
 
@@ -633,6 +667,30 @@ try {
 - [ ] No new alert fired during the window.
 - [ ] The rollback image digest and the fresh backup path are still reachable from the operator workstation.
 
+### 7.5 Re-verification of the production schema state (O-1) — read-only
+
+These three queries re-check the state that the SA4E-468 **startup-ensure** already produced on prod (O-1). They are `SELECT`-only and write nothing.
+
+```powershell
+# Q1 - column count of pending_tasks on the TARGET database
+docker exec sa4e-postgres psql -U sa4e_user -d <TARGET_DB> -tAc "SELECT count(*) FROM information_schema.columns WHERE table_name='pending_tasks'"
+
+# Q2 - the index inventory of pending_tasks
+docker exec sa4e-postgres psql -U sa4e_user -d <TARGET_DB> -tAc "SELECT indexname FROM pg_indexes WHERE tablename='pending_tasks' ORDER BY indexname"
+
+# Q3 - how much of the backlog carries a content hash
+docker exec sa4e-postgres psql -U sa4e_user -d <TARGET_DB> -tAc "SELECT count(*) FILTER (WHERE content_hash <> '') AS hashed, count(*) AS total FROM pending_tasks"
+```
+
+| Target | When it may run | Expected result (measured 2026-12-18T08:00:00+07:00) |
+|--------|------------------|------------------------------------------------------|
+| `sa4e_db_uat` | any time — the rehearsal database | Q1 = **20** · Q2 = the 3 migration-009 indexes + `idx_pending_tasks_priority`, `idx_pending_tasks_project_status`, `pending_tasks_pkey` · Q3 = `hashed = 9267`, `total = 111171` |
+| `sa4e_db` | **read-only is always allowed**; the values are re-confirmed inside the approved window in `PROD-2a` | Q1 = **20** · Q2 = the 3 migration-009 indexes + the 3 pre-existing ones · Q3 = `hashed = 69400`, `total = 109058` |
+
+> The absolute row counts are **not** invariants: the queue grows, so `total` drifts by a few rows between measurements (the SM recorded `109057` rows earlier on the same day; this run measured `109058`). Compare the **shape** — 20 columns, the 3 named indexes, a non-zero `hashed` — not the exact total.
+>
+> These queries are the **only** place in this guide that reads the production schema directly. They are also the evidence required by pre-deployment checklist item 16 and Go-Live item 20.
+
 ---
 
 ## 8. Rollback Plan
@@ -650,7 +708,7 @@ try {
 | `GET /health` fails or the container cannot start | Immediate rollback of the application image |
 | `npm run kb:vector:verify` reports a **failed** check (count mismatch, dimension mismatch, hash rows in the ONNX column, model mismatch) | Immediate rollback of the vector change through the scoped rollback CLI, then DBA review |
 | The HNSW plan regresses to a sequential scan on the real query shape and the corpus is above 10 000 rows | Roll back the ANN change; the legacy bytea path stays available |
-| Migration 009 columns are missing / the migration warning is present | Hold — do not run the backlog CLI; restart the runtime with the correct build |
+| Migration 009 columns / indexes are missing (the re-check in `7.5` returns fewer than 20 columns, or one of the 3 migration-009 indexes is absent) / the migration warning is present | Hold — do not run PROD-3 and do not run the backlog CLI; restart the runtime with the correct build. On prod the objects are **already** present (O-1), so a missing object proves the runtime is **not** the released build |
 | Row count or provenance is corrupted (data integrity) | Stop all writes, keep maintenance mode, escalate to the DBA for a restore from the fresh backup |
 | Search error rate rises by more than 5 % against the baseline | Immediate rollback |
 | Search p95 latency degrades by more than 50 % | Immediate rollback |
@@ -675,6 +733,8 @@ try {
 | 5 | Restore the previous configuration | re-export the previous operator env / service profile | the environment matches the pre-window snapshot |
 | 6 | Verify the rollback | `GET /health`, the two vector endpoints, `npm run kb:vector:verify` (read-only) | health 200; verify `failed = []` |
 | 7 | Exit maintenance mode | `<RECORDED_MAINTENANCE_EXIT_COMMAND>` | traffic flows normally |
+
+> **Scope of the rollback — what is NOT reverted (O-1):** the scoped rollback only removes the ticket-owned rows of `knowledge_vectors`. It does **not** revert the migration-009 **schema** on `pending_tasks` (20 columns + 3 indexes, applied by the startup-ensure before the window). That schema is **additive and idempotent**, carries no data loss (`status`, `retry_count`, `payload`, `completed_at` and `dead_lettered_at` are untouched — the backfill only sets `content_hash`, `backend/src/modules/memory/migrations/009-pending-task-backlog-backfill.ts:70`), and is fully compatible with a pre-009 runtime. **No schema rollback is required and none is performed.** The 69 400 rows that carry a `content_hash` hold a value derived from their unchanged payload; leaving them in place is harmless, and the partial unique index only applies to rows with `status IN ('PENDING','PROCESSING')` and a non-empty hash.
 
 Scoped rollback commands (from `backend/`):
 
@@ -742,6 +802,7 @@ The rollback deletes **only** the ticket-owned provenance rows (`legacy_bytea_co
 - Evidence: the canonical artefacts are in `documents/SA4E-467/evidence/`; the run-scoped artefacts of a new rehearsal go to `documents/SA4E-459/evidence/uat-<runId>`.
 - `KB_VECTOR_ALLOW_PROD` is **not** set in UAT; `KB_VECTOR_TARGET_DB=sa4e_db_uat` is the identity check.
 - The 14 886 `context_overflow` rows stay untouched: the knob is OFF and the PLAN run reports `skippedContextOverflow = 14886` with 0 LLM call.
+- **Schema state:** `sa4e_db_uat.pending_tasks` carries the same 20-column / 3-index shape of migration 009, with 9 267 rows holding a non-empty `content_hash` (of 111 171) — measured 2026-12-18T08:00:00+07:00 (`7.5`).
 
 ### 9.4 PROD
 
@@ -750,7 +811,7 @@ The rollback deletes **only** the ticket-owned provenance rows (`legacy_bytea_co
 - **Production database:** the manually managed container `sa4e-postgres` (database `sa4e_db`, volume `sa4e_postgres_data`). The compose service `postgres-sa4e` is a fallback and must not be used as the production database.
 - **Communication plan:** announce the maintenance start, the backup result, the migration result and the Go/No-Go decision in the release channel; keep maintenance mode ON until `10.3` is signed.
 - **On-call contact:** to be filled by Ops in the release ticket before the window.
-- **Zero-write invariant:** until the final approval is recorded, no command in `4.4` may target `sa4e_db`.
+- **Zero-write invariant:** until the final approval is recorded, no command in `4.4` may target `sa4e_db` **for vector/KB writes**. The `pending_tasks` **schema** of migration 009 is the single exception that already happened (O-1 — startup-ensure at boot); it is additive/idempotent and is **not** reverted. See `10.2.2` for the measurement and `8.3` for the rollback scope.
 
 ---
 
@@ -782,7 +843,13 @@ Every command and every variable used in this guide is listed with its authorita
 | `GET /api/v1/kb/vector/stats` / `/health` | 7.1, 7.2 | route `backend/src/server/routes/kb-vector-routes.ts:29-45`; mount `backend/src/server/HttpRouteRegistrar-routes.ts:61-62`; JWT guard `kb-vector-routes.ts:27` |
 | `POST /api/v1/memory/search` | 7.2 (smoke 1) | `backend/src/server/routes/kb-api.ts:39-51`; body contract `backend/src/modules/memory/tool-definitions.ts:8` (`query` required, `limit` optional) |
 | `docker pull` / `docker image inspect` / `docker inspect` | 5.2 | operator-level Docker CLI against the digest published by `.github/workflows/build-push-backend.yml:158-168` |
-| `docker exec sa4e-postgres psql ...` (read-only) | 5.2.1 | read-only projection over `information_schema.columns`; the same container/user/database are the backup targets `backend/scripts/db/backup-postgres.mjs:24-30` |
+| `docker exec sa4e-postgres psql ...` (read-only) | 5.2.1, 7.5, PROD-2a | read-only projections over `information_schema.columns` and `pg_indexes`; the same container/user/database are the backup targets `backend/scripts/db/backup-postgres.mjs:24-30` |
+| `SELECT count(*) FROM information_schema.columns WHERE table_name='pending_tasks'` | 7.5 (Q1), PROD-2a | read-only catalogue query; the column set of migration 009 is `backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:11` |
+| `SELECT indexname FROM pg_indexes WHERE tablename='pending_tasks' ORDER BY indexname` | 7.5 (Q2), PROD-2a | read-only catalogue query; the 3 migration-009 index names are `009-pending-task-backlog-ddl.ts:14,17,20`, their definitions `:56-63` |
+| `SELECT count(*) FILTER (WHERE content_hash <> '') AS hashed, count(*) AS total FROM pending_tasks` | 7.5 (Q3), PROD-2a | read-only aggregate over the backfilled column; the backfill that populates it is `backend/src/modules/memory/migrations/009-pending-task-backlog-backfill.ts:70` |
+| Migration 009 **startup-ensure** (root cause of O-1) | 4.1, 4.2, 5.2.1, 8.3, 10.2.2 | registration `backend/src/modules/memory/memory-db-bootstrap.ts:16`; invocation `:41`; runner `:73`; non-fatal warning `:94-96` |
+| Migration 009 DDL / backfill | 4.1, 8.3, 10.2.2 | `backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:11,14,17,20,31-33,56-63`; `backend/src/modules/memory/migrations/009-pending-task-backlog-backfill.ts:70` |
+| `dead_lettered_at` (pre-existing column, **not** part of migration 009) | 5.2.1 | `backend/src/modules/memory/migrations/003-pending-tasks.ts:51` |
 
 | Variable | Authoritative source (`file:line`) |
 |----------|----------------------------------|
@@ -834,10 +901,12 @@ Every figure below is copied from the JSON artefacts in `documents/SA4E-467/evid
 | Backlog knob proof (read-only PLAN, project `3e268111b055`) | 2026-12-17 | scanned 15 040 · `skippedContextOverflow = 14 886` · actionable 154 (91 network + 53 provider_5xx + 10 symbol_not_found) · **0 LLM call** — source `documents/KB-RAG-PIPELINE/RUN-LOG.md:2863` |
 
 > These figures are the **UAT** baseline. They are not production measurements: no command in this guide has been executed against production `sa4e_db`.
+>
+> The single exception is the **read-only** catalogue inspection of `10.2.2` — it reads the production schema and writes nothing.
 
 ### 10.2.1 QA Blocking Conditions — Closure Status
 
-The QA sign-off report (`documents/SA4E-467/TEST-REPORT.md`) records the verdict **APPROVED-CONDITIONED** and three blocking conditions. Their status at the current HEAD:
+The QA sign-off report (`documents/SA4E-467/TEST-REPORT.md`) was re-verified in a narrow QA round and now records the verdict **APPROVED** — Wave 0' is **CLOSED** (commit `747c3222`, 2026-12-18). The three blocking conditions and their closure evidence:
 
 | Condition | Finding | Status | Closure evidence |
 |-----------|---------|--------|------------------|
@@ -846,7 +915,39 @@ The QA sign-off report (`documents/SA4E-467/TEST-REPORT.md`) records the verdict
 | **C-3** | F-3 — TDD 468 §19 still marked AC-B.10/B.11 as *NOT IMPLEMENTED* | ✅ **Closed** | SA `5e5024a4` — TDD 468 amended to v1.4; AC-B.10/B.11 now read **Shipped** |
 | **C-4** *(recommended)* | F-4 — the IDE-hosted MCP server ran a stale build | ⬜ **Open** | the local MCP instances must be restarted on the current build before the MCP-level transcript of E-6…E-9 can be captured |
 
-> The report's verdict line still reads **APPROVED-CONDITIONED** because it was written before these closures. The **verdict flip to *APPROVED (Wave 0' closed)* is the SM's action, not this document's** — it is a mandatory item of `3` (item 15) and `10.3` (item 3). Until the flip is recorded, the release is **conditioned, not fully signed**, and the production window must not open.
+> **The verdict is APPROVED** (no longer *APPROVED-CONDITIONED*): C-1, C-2 and C-3 are verified closed by the QA re-verification of commit `747c3222`, which confirms that the three closure commits (`159a1f66`, `ac3b0db8`, `5e5024a4`) are ancestors of HEAD. The remaining row **C-4** is a *recommended* hygiene item, not a blocking condition. Pre-deployment checklist item 15 and Go-Live item 3 are therefore satisfied.
+
+### 10.2.2 Production Schema State (O-1) — measured read-only
+
+**What was measured.** The production database `sa4e_db` was inspected with `SELECT`-only queries on **2026-12-18T08:00:00+07:00**, through the manually managed container `sa4e-postgres` (`docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db -tAc "…"`). No write, no DDL and no DML was executed — the same three queries are listed in `7.5`.
+
+| Object | Measured value | Interpretation |
+|--------|----------------|----------------|
+| `pending_tasks` column count | **20** | 17 pre-existing columns + the 3 columns of migration 009 (`content_hash`, `next_attempt_at`, `error_class` — `backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:11`). `dead_lettered_at` belongs to migration 003 (`backend/src/modules/memory/migrations/003-pending-tasks.ts:51`), not to 009. |
+| migration-009 indexes | `idx_pending_tasks_dedupe` — UNIQUE btree `(entry_id, task_type, content_hash)`, partial `WHERE content_hash <> '' AND status IN ('PENDING','PROCESSING')` · `idx_pending_tasks_error_class` — btree `(error_class, status)` · `idx_pending_tasks_next_attempt` — btree `(next_attempt_at)`, partial `WHERE status = 'PENDING'` | all 3 are present (`009-pending-task-backlog-ddl.ts:56-63`). The other 3 indexes of the table (`idx_pending_tasks_priority`, `idx_pending_tasks_project_status`, `pending_tasks_pkey`) are pre-existing. |
+| `content_hash` backfill | **69 400** rows with a non-empty hash, out of **109 058** rows | the remaining 39 658 rows keep `''` **by design** — the payload cannot be parsed or the row is a live duplicate. The count is not an invariant; the queue grows (the SM measured 109 057 rows earlier the same day). |
+| `knowledge_vectors` (public) | **0** rows · **6** legacy columns (`id, entry_id, vector, model, dimensions, created_at`) · **0** `idx_kv_embedding_hnsw` | **SA4E-467 did not write production.** The vector zero-write claim is confirmed by direct measurement. |
+| `knowledge_entries` | **35 136** rows, of which **2 591** carry a vector | the legacy vectors still live in `knowledge_entries.vector`; the migration to `knowledge_vectors` has not run on prod (as intended — it waits for the approved window). |
+
+**Root cause.** Migration 009 is registered in the memory bootstrap (`backend/src/modules/memory/memory-db-bootstrap.ts:16`, invoked by `runVersionedMigrations()` at `backend/src/modules/memory/memory-db-bootstrap.ts:41,73` and applied at `:94-96`) and it runs at **application start-up**. The code-intel instance configured in `.code-intel/database.json` points at `sa4e_db`, so every boot of that instance applied the migration **and** its backfill — **without** an approved deploy command. The migration is **not** registered in the `_migrations` table: on prod that table holds only the 10 older code-intel migrations `001-add-scope-columns` … `009-drop-unused-tables`, all applied on 2026-07-22 (measured read-only in the same session). It is a **separate migration track**, which is exactly why the startup-ensure left no trace there.
+
+**Risk assessment — additive and idempotent.**
+
+| Property | Finding | Source |
+|----------|---------|--------|
+| DDL idempotency | `ADD COLUMN IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS` ⇒ the next start is a no-op | `backend/src/modules/memory/migrations/009-pending-task-backlog-ddl.ts:31-33,56-63` |
+| Backfill scope | `UPDATE pending_tasks SET content_hash = CASE id … ELSE content_hash END` — it writes **one** column | `backend/src/modules/memory/migrations/009-pending-task-backlog-backfill.ts:70` |
+| Queue semantics | `status`, `retry_count`, `payload`, `completed_at` and `dead_lettered_at` are **not** touched ⇒ no data loss, no queue-behaviour change | same statement — only `content_hash` is assigned |
+| KB data | `knowledge_vectors` is untouched (0 rows / 0 HNSW) ⇒ no KB vector data was written | the measurement above |
+| Rollback | **not required** — the schema is compatible with a pre-009 runtime and the backfilled value is derived from the unchanged payload | `8.3` |
+
+**Control actions.**
+
+1. **Acknowledge** the state before the deploy — pre-deployment checklist item 16 and Go-Live item 20.
+2. **Re-verify** it on the exact target with the read-only queries of `7.5` / `PROD-2a` before PROD-3.
+3. **Do not** roll the schema back, and **do not** re-run the backfill manually — it is idempotent and the next start applies it by itself.
+4. **Do not** treat the O-1 state as a data incident: the affected columns are additive, the values are derived, and no queue row was modified.
+5. Keep the "zero-write" statement scoped to **vector/KB data** from now on (see `4.2`, `9.4`).
 
 ### 10.3 Go-Live Checklist (Release Owner / User)
 
@@ -854,13 +955,13 @@ The QA sign-off report (`documents/SA4E-467/TEST-REPORT.md`) records the verdict
 |---|------|----------|----------|
 | 1 | Release version is 1.56.0 and no bump / tag was created for this documentation retro-fit | `backend/package.json:3` | ☐ |
 | 2 | UAT evidence is complete and matches `10.2` | artefact links | ☐ |
-| 3 | QA blocking conditions **C-1 / C-2 / C-3** closed **and** the verdict flipped to *APPROVED (Wave 0' closed)* by the SM | SM / QA | ☐ **Required** |
+| 3 | QA verdict **APPROVED** — Wave 0' is closed (C-1 / C-2 / C-3 verified) | `documents/SA4E-467/TEST-REPORT.md`, commit `747c3222` | ☑ **Verified** |
 | 4 | CI published the `production`-target image and its immutable digest | workflow summary | ☐ |
 | 5 | Production runtime owner + exact replacement command recorded | release ticket | ☐ |
 | 6 | Fresh `npm run db:backup` completed; dump path + byte size recorded | backup output | ☐ |
 | 7 | `sa4e-postgres` still runs and still mounts `sa4e_postgres_data` | `docker inspect` | ☐ |
 | 8 | Maintenance mode enabled | ops channel | ☐ |
-| 9 | PROD-2 plan measured `sa4e_db` with zero writes | `kb-vector-migrate-plan.report.json` | ☐ |
+| 9 | PROD-2 plan measured `sa4e_db` with zero writes **to vector/KB data** | `kb-vector-migrate-plan.report.json` | ☐ |
 | 10 | PROD-3 DDL 008 + backfill exited 0 | `kb-vector-migrate-apply.report.json` | ☐ |
 | 11 | PROD-4 re-embed + final REINDEX / ANALYZE exited 0 | `kb-vector-drain-apply.report.json` | ☐ |
 | 12 | PROD-5 verify / explain / suite all green | `7.1` | ☐ |
@@ -871,20 +972,22 @@ The QA sign-off report (`documents/SA4E-467/TEST-REPORT.md`) records the verdict
 | 17 | `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` stayed OFF; no backlog write was executed | operator transcript | ☐ |
 | 18 | Rollback target (previous digest + fresh backup path) reachable | `8.3` | ☐ |
 | 19 | Final approval for the production writes recorded | this table | ☐ |
+| 20 | **Prod schema state (O-1) acknowledged and re-verified** — `pending_tasks` has 20 columns + the 3 migration-009 indexes; **no** schema rollback was performed | DPG `10.2.2` + the `7.5` / PROD-2a output | ☐ **Required** |
 
 ### 10.4 Known Limitations Carried Into Production
 
-The following are **approved, non-blocking** items for release 1.56.0. The full register is `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md`; the release-relevant subset with its production impact is below (all 17 open items are enumerated in RLN §4.2).
+The following are **approved, non-blocking** items for release 1.56.0. The full register is `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md`; the release-relevant subset with its production impact is below (all 17 open items are enumerated in RLN §4.2, together with the process-level item **O-1**).
 
 | Item | Impact in production | Handling |
 |------|----------------------|----------|
+| **O-1** (production schema already written by the SA4E-468 startup-ensure) | `sa4e_db.pending_tasks` already carries the migration-009 shape (20 columns + 3 indexes, 69 400 rows with a non-empty `content_hash`) **before** the approved window. It is **additive and idempotent**: no queue row, no KB vector and no search behaviour changed. | **Acknowledge** it (checklist item 16, Go-Live item 20), **re-verify** it with the read-only queries of `7.5` / PROD-2a, and **do not** roll the schema back or re-run the backfill manually. Full analysis in `10.2.2`. |
 | F-1 (UTF-16 vs code-point parity near offset 4 000) | 1 of 581 tasks was re-queued on UAT because the text contains 4 non-BMP emoji; the guard caught it and the row was re-embedded with the current text (no false green). | Do not change the formula in this release; the SA text amendment is tracked in `BACKLOG-MINOR.md`. |
 | F-2 / F-11 (label and comment drift) | The quarantine provenance labels and the ANN-heuristic comment differ from the TDD wording; the taxonomy already carries both labels, so no runtime rule is broken. | Documentation only; post-release ticket. |
 | F-7 / F-12 / F-13 (artefact field-name and spec drift) | The artefact still publishes the legacy names; consumers read `explainVerdict` and `driftPopulation`. | Documented; post-release ticket. |
 | B-1 (no `idx_ke_source_prefix`) | Prefix search still uses a sequential scan. | Out of scope; migration `010` is reserved for SA4E-460. |
 | B-2 (SEARCH audit payload) | The audit trail cannot show that a caller opted in via `include_worker_findings=true`. | Non-blocking; the fail-closed gate is unaffected. |
 | B-3 (schema-pinned admin probe) | The admin embedding probe is schema-pinned to `public` (fail-closed, false negative outside `public`). | Out of scope; admin-only. |
-| B-4 (DOCX export tool unavailable) | This Phase 7 retro-fit therefore ships Markdown + draw.io/PNG only; no DOCX is produced. | User decision required to change the child-server command allow-list. |
+| B-4 (DOCX export tool) — 🟢 **CLOSED 2026-12-18 (D45 — User approved)** | The exporter is available again: the child-server row was corrected from `command='uv'` to `command='uvx'` with `args=["--directory",…,"--from",…,"--with","mcp==1.27.0","markdown-exporter-local"]` ⇒ `orchestration_status` = **connected / 6 tools**, `find_tools("export docx")` resolves `export_docx`, and the smoke export of `documents/SA4E-467/TEST-REPORT.md` produced a **46 006 B** DOCX (magic `PK`, 17 zip entries) ⇒ the DOCX gate Phase 1/2 **PASS**. | No action. The DOCX export of this retro-fit is **not** part of the current amend (only `DPG.md` and `RLN.md` are in scope); it can be produced on request with `export_docx`. ⚠️ Deviation on record: the final args differ from the original User-approved form (`run` removed, `--from` + `--with` added) — the reason is documented in `BACKLOG-MINOR.md` B-4. |
 | B-5 (HTTP passthrough of `include_worker_findings`) | The MCP-only flag is still honoured through `POST /api/v1/memory/search`; the fail-closed gate keeps the scope inside the caller's project. | Fail-closed, no exposure increase; post-release ticket. |
 | B-6 (TDD 468 regex snippet) | The spec snippet has a stray `/` and does not compile; the code's canonical regex is correct. | Spec amendment only. |
 | B-7 (leftover UAT fixture schema) | An integration-test fixture schema (`sa4e_467_it_44520_53494`, 12 000 rows) stays in UAT. It does **not** affect the measurements — `search_path` resolves to `public`, so the measured corpus stays 14 835 and matches the artefacts. | Do **not** clean it up in this window. The cleanup is a separate DEV ticket **after** a fresh UAT backup, and **never** on `sa4e_db` (prod). |
@@ -892,6 +995,7 @@ The following are **approved, non-blocking** items for release 1.56.0. The full 
 | B-9 (2 functions over the 20-SLOC size rule) | None at runtime. | Pre-existing debt; post-release ticket. |
 | B-10 (2 local MCP instances on an older build) | The newest tools are missing from `tools/list` in a local session, so tool discovery can look incomplete. | Restart exactly one instance after a new build — **do not** kill another session's instance. |
 | B-11 (2 flaky tests outside the 467/468 diff) | `repo-map-service` (wall-clock budget) and `per-tool-base-dir` (timeout under parallel load) can flake on a slow machine; both pass when run alone. | Not attributable to this release; post-release ticket. |
+| B-12 (code-index cannot re-index) | The code-intel indexer cannot refresh: `index_file_status` is stuck at 7 850 PENDING / 47 INDEXED / 1 FAILED, and `POST /api/index/full`, `POST /api/index/file-events` and `code_index_status({reindex:true})` all fail to advance `files.last_indexed`. | **Pre-existing**, not caused by 459/467/468, and it does **not** block AC-A/AC-B. The C-1 code is already indexed fresh (4 files, SHA-256 4/4); the 3 `.mjs` files of `159a1f66` are outside the indexer's file-type scope. A separate DEV ticket owns the fix. |
 
 ### 10.5 Contacts
 
@@ -914,5 +1018,6 @@ The following are **approved, non-blocking** items for release 1.56.0. The full 
 | Deployment diagram (render) | `documents/SA4E-459/diagrams/deployment.png` | New — exported from the source |
 
 - No application code, test, TDD, QA artefact, backlog artefact, extension artefact or production configuration file is modified by this retro-fit.
+- **Amend 1.1 (O-1)** touches only `DPG.md` and `RLN.md` — no new file, no diagram change, no CI/CD, Dockerfile or infra-config change.
 - Release version stays **1.56.0**: no bump, no tag, no merge, no VSIX publish.
-- The deployment itself is **not executed** by this document. Production writes happen only after the User's final approval.
+- The deployment itself is **not executed** by this document. Production writes happen only after the User's final approval. The only production access performed while writing this document was the **read-only** catalogue inspection of `10.2.2`.
