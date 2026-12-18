@@ -72,31 +72,59 @@ export function buildChunkReconciliation(
   ledger: ChunkSchemaLedgerRow | null,
   engine: ChunkMigrationEngine,
 ): ChunkSchemaReconciliation {
-  const expectedChecksum = computeChunkSchemaChecksum(buildCanonicalVersion10Statements(engine));
-  const base = {
+  const base = buildReconciliationBase(tables, ledger, engine);
+  if (!ledger && tables.missing.length === CHUNK_SCHEMA_TABLES.length) {
+    return absentReconciliation(base);
+  }
+  if (!ledger) {
+    return failReconciliation(base, 'the chunk schema exists without its ledger row');
+  }
+  if (tables.missing.length > 0) {
+    return failReconciliation(base, 'the ledger row exists without the complete chunk schema');
+  }
+  if (ledger.checksum !== base.expectedChecksum) {
+    return failReconciliation(base, 'the ledger checksum differs from the canonical statement list');
+  }
+  return passReconciliation(base);
+}
+
+/** The measured part of the verdict — the same for every branch. */
+function buildReconciliationBase(
+  tables: ChunkTableState,
+  ledger: ChunkSchemaLedgerRow | null,
+  engine: ChunkMigrationEngine,
+): ReconciliationBase {
+  return {
     ledgerVersion: ledger?.version ?? null,
     liveVersion: tables.missing.length === 0 ? CHUNK_MIGRATION_VERSION : null,
     missingTables: tables.missing,
-    expectedChecksum,
+    expectedChecksum: computeChunkSchemaChecksum(buildCanonicalVersion10Statements(engine)),
     ledgerChecksum: ledger?.checksum ?? null,
   };
-  if (!ledger && tables.missing.length === CHUNK_SCHEMA_TABLES.length) {
-    return { ...base, verdict: 'ABSENT', reconciled: false, status: 'unhealthy', httpStatus: 503, reasonCode: null, reason: 'the chunk schema is not installed' };
-  }
-  if (!ledger) {
-    return fail(base, 'the chunk schema exists without its ledger row');
-  }
-  if (tables.missing.length > 0) {
-    return fail(base, 'the ledger row exists without the complete chunk schema');
-  }
-  if (ledger.checksum !== expectedChecksum) {
-    return fail(base, 'the ledger checksum differs from the canonical statement list');
-  }
-  return { ...base, verdict: 'PASS', reconciled: true, status: 'healthy', httpStatus: 200, reasonCode: null, reason: null };
 }
 
+/** The chunk schema was never installed — NOT a mismatch. */
+function absentReconciliation(base: ReconciliationBase): ChunkSchemaReconciliation {
+  return {
+    ...base, verdict: 'ABSENT', reconciled: false, status: 'unhealthy', httpStatus: 503,
+    reasonCode: null, reason: 'the chunk schema is not installed',
+  };
+}
+
+/** The live schema and the ledger agree. */
+function passReconciliation(base: ReconciliationBase): ChunkSchemaReconciliation {
+  return {
+    ...base, verdict: 'PASS', reconciled: true, status: 'healthy', httpStatus: 200,
+    reasonCode: null, reason: null,
+  };
+}
+
+/** The measured part of the verdict. */
+type ReconciliationBase = Omit<ChunkSchemaReconciliation,
+  'verdict' | 'reconciled' | 'status' | 'httpStatus' | 'reasonCode' | 'reason'>;
+
 /** A failing reconciliation — always HTTP 503 with the schema-mismatch code. */
-function fail(base: Omit<ChunkSchemaReconciliation, 'verdict' | 'reconciled' | 'status' | 'httpStatus' | 'reasonCode' | 'reason'>, reason: string): ChunkSchemaReconciliation {
+function failReconciliation(base: ReconciliationBase, reason: string): ChunkSchemaReconciliation {
   return {
     ...base, verdict: 'FAIL', reconciled: false, status: 'unhealthy', httpStatus: 503,
     reasonCode: CLI_ERROR_CODES.SCHEMA_MISMATCH, reason,

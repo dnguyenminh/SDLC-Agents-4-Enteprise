@@ -24,51 +24,57 @@ import { RefusalError } from './kb-chunk-errors.mjs';
  */
 export function resolveChunkConnection(env = process.env) {
   const database = targetDatabase(env);
+  return resolveEnvConnection(env, database) ?? resolveStoredConnection(database);
+}
+
+/** Channel 1 + channel 2 — `null` when the environment carries no endpoint. */
+function resolveEnvConnection(env, database) {
   if (env.DATABASE_URL) {
     return { connectionString: env.DATABASE_URL, database, source: 'DATABASE_URL' };
   }
-  if (env.PGHOST && env.PGUSER) {
-    return {
-      host: env.PGHOST,
-      port: Number(env.PGPORT || 5432),
-      user: env.PGUSER,
-      password: env.PGPASSWORD ?? '',
-      database: env.PGDATABASE || database,
-      source: 'PG*',
-    };
-  }
-  const stored = readUatConnection();
+  if (!env.PGHOST || !env.PGUSER) return null;
   return {
-    host: stored.host,
-    port: stored.port,
-    user: stored.username,
-    password: stored.password,
-    database,
-    source: 'database.json',
+    host: env.PGHOST, port: Number(env.PGPORT || 5432), user: env.PGUSER,
+    password: env.PGPASSWORD ?? '', database: env.PGDATABASE || database, source: 'PG*',
   };
 }
 
-/** Connect and re-read `current_database()` — the guard never trusts the name. */
-export async function connectChunkDatabase(env = process.env) {
-  const resolved = resolveChunkConnection(env);
-  const client = resolved.connectionString
-    ? new Client({ connectionString: resolved.connectionString })
-    : new Client({
-      host: resolved.host,
-      port: resolved.port,
-      user: resolved.user,
-      password: resolved.password,
-      database: resolved.database,
-    });
+/** Channel 3 — the repo credential store. */
+function resolveStoredConnection(database) {
+  const stored = readUatConnection();
+  return {
+    host: stored.host, port: stored.port, user: stored.username,
+    password: stored.password, database, source: 'database.json',
+  };
+}
+
+/** Build the pg client of the resolved connection. */
+function createChunkClient(resolved) {
+  if (resolved.connectionString) return new Client({ connectionString: resolved.connectionString });
+  return new Client({
+    host: resolved.host, port: resolved.port, user: resolved.user,
+    password: resolved.password, database: resolved.database,
+  });
+}
+
+/** Connect — an unreachable endpoint is a refusal, never a partial run. */
+async function connectChunkClient(client, source) {
   try {
     await client.connect();
   } catch (err) {
     throw new RefusalError(
       'KB_CHUNK_NO_DATABASE',
       `cannot connect to the target database: ${err?.message ?? err}`,
-      { source: resolved.source },
+      { source },
     );
   }
+}
+
+/** Connect and re-read `current_database()` — the guard never trusts the name. */
+export async function connectChunkDatabase(env = process.env) {
+  const resolved = resolveChunkConnection(env);
+  const client = createChunkClient(resolved);
+  await connectChunkClient(client, resolved.source);
   const row = await client.query('SELECT current_database() AS db, version() AS version');
   return {
     client,
@@ -85,20 +91,26 @@ export async function connectChunkDatabase(env = process.env) {
  * APPLY only. A refusal never reaches a DDL statement.
  */
 export async function preflightChunk(conn, env, { requireWrite }) {
-  const dbGuard = checkTargetDatabase(env, conn.measuredDatabase);
-  if (!dbGuard.ok) {
-    throw new RefusalError(dbGuard.code, dbGuard.reason, { measuredDatabase: conn.measuredDatabase });
-  }
-  if (requireWrite) {
-    const writeGuard = checkWriteGuards(env);
-    if (!writeGuard.ok) {
-      throw new RefusalError(writeGuard.code, writeGuard.reason, { target: targetDatabase(env) });
-    }
-  }
+  assertTargetGuard(env, conn.measuredDatabase);
+  if (requireWrite) assertWriteGuard(env);
   return {
     database: conn.measuredDatabase,
     pgVersion: conn.pgVersion,
     target: targetDatabase(env),
     source: conn.source,
   };
+}
+
+/** The target-database guard — refuses before any statement. */
+function assertTargetGuard(env, measuredDatabase) {
+  const guard = checkTargetDatabase(env, measuredDatabase);
+  if (guard.ok) return;
+  throw new RefusalError(guard.code, guard.reason, { measuredDatabase });
+}
+
+/** The write + backup guards — they authorise APPLY only. */
+function assertWriteGuard(env) {
+  const guard = checkWriteGuards(env);
+  if (guard.ok) return;
+  throw new RefusalError(guard.code, guard.reason, { target: targetDatabase(env) });
 }

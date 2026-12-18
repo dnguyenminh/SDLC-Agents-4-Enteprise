@@ -29,34 +29,45 @@ export function readBootPathSource() {
 /** A PostgreSQL reader of the live schema (READ ONLY — two SELECTs). */
 export function createPgSchemaReader(client) {
   return {
-    tableExists: async (table) => {
-      const res = await client.query(
-        'SELECT 1 AS ok FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1',
-        [table],
-      );
-      return res.rows.length > 0;
-    },
-    readLedgerRow: async (version) => {
-      try {
-        const res = await client.query(
-          'SELECT version, name, applied_at, applied_by, backup_ref, statement_count, checksum FROM kb_schema_ledger WHERE version = $1',
-          [version],
-        );
-        const row = res.rows[0];
-        if (!row) return null;
-        return {
-          version: Number(row.version),
-          name: String(row.name),
-          applied_at: String(row.applied_at),
-          applied_by: String(row.applied_by),
-          backup_ref: String(row.backup_ref),
-          statement_count: Number(row.statement_count),
-          checksum: String(row.checksum),
-        };
-      } catch {
-        return null;
-      }
-    },
+    tableExists: (table) => pgTableExists(client, table),
+    readLedgerRow: (version) => pgReadLedgerRow(client, version),
+  };
+}
+
+/** Does the named table exist in the CURRENT schema? */
+async function pgTableExists(client, table) {
+  const res = await client.query(
+    'SELECT 1 AS ok FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1',
+    [table],
+  );
+  return res.rows.length > 0;
+}
+
+/** The ledger row of the version — `null` when the table or the row is absent. */
+async function pgReadLedgerRow(client, version) {
+  let res;
+  try {
+    res = await client.query(
+      'SELECT version, name, applied_at, applied_by, backup_ref, statement_count, checksum FROM kb_schema_ledger WHERE version = $1',
+      [version],
+    );
+  } catch {
+    return null;
+  }
+  const row = res.rows[0];
+  return row ? mapPgLedgerRow(row) : null;
+}
+
+/** Map the driver row onto the ledger row of the contract. */
+function mapPgLedgerRow(row) {
+  return {
+    version: Number(row.version),
+    name: String(row.name),
+    applied_at: String(row.applied_at),
+    applied_by: String(row.applied_by),
+    backup_ref: String(row.backup_ref),
+    statement_count: Number(row.statement_count),
+    checksum: String(row.checksum),
   };
 }
 

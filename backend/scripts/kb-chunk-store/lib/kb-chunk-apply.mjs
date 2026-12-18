@@ -21,6 +21,14 @@ const LEDGER_INSERT = `INSERT INTO kb_schema_ledger
 export async function applyChunkSchema(client, { statements, appliedBy, backupRef, appliedAt }) {
   const ledger = buildChunkLedgerRow({ appliedBy, backupRef, statements, appliedAt });
   await client.query('BEGIN');
+  await runStatementsOrRollback(client, statements);
+  await writeLedgerOrRollback(client, ledger);
+  await client.query('COMMIT');
+  return ledger;
+}
+
+/** Execute the ordered statements — a failure rolls the whole version back. */
+async function runStatementsOrRollback(client, statements) {
   try {
     await runStatements(client, statements);
   } catch (err) {
@@ -30,6 +38,10 @@ export async function applyChunkSchema(client, { statements, appliedBy, backupRe
       `the controlled apply failed and was rolled back: ${err?.message ?? err}`,
     );
   }
+}
+
+/** Write the ledger row — a failure rolls the whole version back. */
+async function writeLedgerOrRollback(client, ledger) {
   try {
     await client.query(LEDGER_INSERT, [
       ledger.version, ledger.name, ledger.applied_at, ledger.applied_by,
@@ -42,8 +54,6 @@ export async function applyChunkSchema(client, { statements, appliedBy, backupRe
       `the ledger row could not be written — the transaction was rolled back: ${err?.message ?? err}`,
     );
   }
-  await client.query('COMMIT');
-  return ledger;
 }
 
 /** Execute the ordered statements of the version. */

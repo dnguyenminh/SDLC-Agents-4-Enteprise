@@ -59,15 +59,28 @@ export async function applyChunkMigration(
     statements: canonical,
     appliedAt: options.appliedAt,
   });
-  await db.transactionAsync(async () => {
-    for (const statement of executable) await db.execAsync(statement);
-    await writeLedgerRow(db, ledger);
-  });
+  await db.transactionAsync(() => executeVersion(db, executable, ledger));
+  return buildMigrationResult(engine, executable, canonical, ledger);
+}
+
+/** Execute the DDL of the version and write its ledger row — ONE transaction. */
+async function executeVersion(
+  db: DatabaseAdapter, statements: readonly string[], ledger: ChunkSchemaLedgerRow,
+): Promise<void> {
+  for (const statement of statements) await db.execAsync(statement);
+  await writeLedgerRow(db, ledger);
+}
+
+/** The measured outcome of the controlled apply. */
+function buildMigrationResult(
+  engine: string, executable: readonly string[], canonical: readonly string[], ledger: ChunkSchemaLedgerRow,
+): ChunkMigrationResult {
+  const executed = new Set(executable);
   return {
     engine,
     version: CHUNK_MIGRATION_VERSION,
     statementsExecuted: executable.length,
-    statementsSkipped: canonical.filter((s) => !executable.includes(s)),
+    statementsSkipped: canonical.filter((statement) => !executed.has(statement)),
     ledger,
   };
 }

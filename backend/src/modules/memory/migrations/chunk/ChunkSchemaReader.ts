@@ -51,17 +51,21 @@ async function readLedgerRow(
       `SELECT ${LEDGER_COLUMNS} FROM kb_schema_ledger WHERE version = ?`,
       [version],
     );
-    if (!row) return null;
-    return {
-      version: Number(row.version),
-      name: String(row.name),
-      applied_at: String(row.applied_at),
-      applied_by: String(row.applied_by),
-      backup_ref: String(row.backup_ref),
-      statement_count: Number(row.statement_count),
-      checksum: String(row.checksum),
-    };
+    return row ? mapLedgerRow(row) : null;
   } catch {
     return null;
   }
+}
+
+/** Map the driver row onto the ledger row of the contract. */
+function mapLedgerRow(row: LedgerRowShape): ChunkSchemaLedgerRow {
+  return {
+    version: Number(row.version),
+    name: String(row.name),
+    applied_at: String(row.applied_at),
+    applied_by: String(row.applied_by),
+    backup_ref: String(row.backup_ref),
+    statement_count: Number(row.statement_count),
+    checksum: String(row.checksum),
+  };
 }
