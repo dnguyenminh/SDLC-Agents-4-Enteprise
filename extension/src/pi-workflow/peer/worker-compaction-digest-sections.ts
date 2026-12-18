@@ -75,6 +75,20 @@ function inputLines(input: DigestSectionInput): string[] {
   ];
 }
 
+/** The per-window rules (dot 8.7.15: UNKNOWN window ⇒ fail-open to COMPLETE). */
+function knownBigRules(knownBig: boolean): { depthRule: string; sectionRules: string[] } {
+  const depthRule = knownBig
+    ? '- the Objective / Requirements / Work State (all three subsections) / Next Move / Relevant Files sections stay COMPLETE — list EVERY unfinished check, open question, unread file and next step; the Decisions and Important Context sections follow the rules below'
+    : '- the Objective / Requirements / Work State / Next Move / Relevant Files sections carry at most 3 lines each; the Decisions and Important Context sections follow the rules below';
+  const sectionRules = knownBig
+    ? [DECISIONS_RULE, '- at most 24 lines — keep every conclusion, drop none',
+       '- one fact per line: a fact, a constraint or a risk the next turn must not lose',
+       '- at most 24 lines — keep every fact, drop none',
+       'Rules: no preamble, no closing remarks, no code blocks, one line per item.']
+    : [DECISIONS_RULE, ...CONTEXT_RULES];
+  return { depthRule, sectionRules };
+}
+
 /** The OUTPUT half of the digest prompt (the shared frame + the rules). */
 function outputLines(nCtx?: number): string[] {
   // SA4E-454 dot 8.5 Muc 2: no embedded `(...)` template lines — the rule says
@@ -85,20 +99,7 @@ function outputLines(nCtx?: number): string[] {
   // probed) used to collapse the digest to 3 lines/section (live: a 128K UI
   // worker filed a 0.8K digest). Only a KNOWN small window (≤16384, the leaf
   // budget) keeps the terse cap.
-  const knownBig = nCtx === undefined || nCtx > 16384;
-  const depthRule = knownBig
-    ? '- the Objective / Requirements / Work State (all three subsections) / Next Move / Relevant Files sections stay COMPLETE — list EVERY unfinished check, open question, unread file and next step; the Decisions and Important Context sections follow the rules below'
-    : '- the Objective / Requirements / Work State / Next Move / Relevant Files sections carry at most 3 lines each; the Decisions and Important Context sections follow the rules below';
-  const decisionsRules = knownBig
-    ? [DECISIONS_RULE, '- at most 24 lines — keep every conclusion, drop none']
-    : [DECISIONS_RULE];
-  const contextRules = knownBig
-    ? [
-        '- one fact per line: a fact, a constraint or a risk the next turn must not lose',
-        '- at most 24 lines — keep every fact, drop none',
-        'Rules: no preamble, no closing remarks, no code blocks, one line per item.',
-      ]
-    : [...CONTEXT_RULES];
+  const { depthRule, sectionRules } = knownBigRules(nCtx === undefined || nCtx > 16384);
   return [
     'Reply with EXACTLY these 7 sections and nothing else:',
     ...compactionSectionSkeleton(),
@@ -106,8 +107,7 @@ function outputLines(nCtx?: number): string[] {
     '- NEVER echo a placeholder or a parenthesised template line — every line must carry a REAL fact from the reasoning above (the parser drops any bare "(...)" line except a literal "(none)")',
     depthRule,
     `- the flat legacy headers "${SUMMARY_DECISIONS_HEADER}" and "${SUMMARY_CONTEXT_HEADER}" are accepted as aliases of "## Decisions" and "## Important Context" — prefer the markdown headers above`,
-    ...decisionsRules,
-    ...contextRules,
+    ...sectionRules,
   ];
 }
 
