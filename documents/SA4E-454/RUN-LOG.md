@@ -970,3 +970,19 @@ Yêu cầu user: "compact context phải đầy đủ như OpenCode" (kèm mẫu
 - VSIX 1.56.0: **SHA-256 `9654DD145EF9953488A23E1406CE238315B214626D8B1409E26C429DA5AFC688` (9.910.517 B)**; bundle `out/extension.js` **`1C3E9768869C0BA3B029983C7E3ACC3378BDFC9E11F44E7906BA4CB14A6C9FD0` (22.221.218 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.16 (repo chính kiro, nối tiếp dot 8.7.15) — Left Subagent Rail hiển thị ĐẦY ĐỦ team (tab đã settle/archived vẫn hiện) + sửa nhãn Round cho recreated doer
+
+Câu hỏi user (kèm screenshot): "Coordinator yêu cầu nhiều subagent ở bước Doer nhưng trong danh sách bên trái chỉ có 2 agent, tại sao?" Chẩn đoán live (session `b590b3de`): coordinator spawn **14 worker, cả 14 đã trả `peer-reply`**, nhưng **10 tab bị archive** → rail chỉ hiện 4 (chụp ảnh lúc đó: 6). Gốc rễ 2 tầng: **(a)** `closeSpawnedWorker` archive tab NGAY khi settle (6 call sites: `dispatch-turn-settle`, `expired-worker-collector`, `spawn-async-report`, `spawn-async-worker`, `spawn-close`) + **`subagentTabs()` filter `!t.archived`** → worker xong/chết biến mất khỏi rail; **(b)** `roundKey()` dán nhãn "Round 2 · Verifiers" cho mọi `round === 2` — recreated **DOER** round 2 bị gọi nhầm Verifiers. Commit `0277683b` (2 file).
+
+**Fix — `chat-subagent-rail.js`:**
+1. `subagentTabs()` — **bỏ filter `!t.archived`**: tab đã settle STAY VISIBLE với status done/failed/cancelled (`subagentStatus` set ở `chat-peer-ui` trước khi archive); header `(done/total)` + filter pills giữ list đọc được.
+2. `roundKey()` — chỉ `tab.isVerifier` → Round 2 (bỏ `round === 2`): recreated doer (round 2, không phải verifier) về nhóm **Round 1 · Doers**.
+
+**Kiểm chứng Đợt 8.7.16:**
+- Test mới `sa4e-454-dot816-rail-archived-visible` **5 PASS** (archived done → status-done + header 1/1; archived failed → status-failed; recreated doer round 2 → Round 1 Doers; real verifier → Round 2 Verifiers; running count 1/2).
+- Regression: rail tests **31 PASS / 6 file** (dot81 + runs + dot88 + dot89 + dot812 + dot816); tsc **0 lỗi**.
+- **Design Gate (bắt buộc — sửa `.js`):** `design_gate_run` → **0.5/32 = baseline dot 8.7.4 chính xác**, 0 finding trong `chat-subagent-rail.js` (justified).
+- **Canonical Gate FULL (dot 8.7.16): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.770 pass / 898 file / 0 fail** (897 + 1 file test mới; 6.765 + 5 test mới); PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8716.log`).
+- VSIX 1.56.0: **SHA-256 `4AB9DE6263BFDFC9AFBED014E35391DA764835D2115FA02F004D61A4407B0C6C` (9.910.844 B)**; bundle `out/extension.js` **`1C3E9768869C0BA3B029983C7E3ACC3378BDFC9E11F44E7906BA4CB14A6C9FD0` (22.221.218 B)** — KHÔNG đổi từ 8.7.15 (chỉ sửa webview JS); repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
