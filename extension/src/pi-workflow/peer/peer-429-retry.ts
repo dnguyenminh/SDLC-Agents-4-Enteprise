@@ -132,30 +132,43 @@ function realSleep(ms: number): Promise<void> {
  * tagged RATE_LIMITED. The retry re-runs the whole turn (a 429 almost always
  * lands on the FIRST model call, so little work is lost).
  */
+/** The exhausted-retry error: the tag + HOW MUCH was spent (dot 8.7.13). */
+function exhaustedError(tag: string, msg: string, attempt: number, maxRetries: number, waitedMs: number): Error {
+  return new Error(`${tag}: ${msg} (retried ${attempt}/${maxRetries} times, waited ~${Math.round(waitedMs / 1000)}s)`);
+}
+
+/** 429 → RATE_LIMITED (the caller pacing keys on it); the rest → TRANSIENT_ERROR. */
+function tagOf(msg: string): string {
+  return is429Text(msg) ? 'RATE_LIMITED' : 'TRANSIENT_ERROR';
+}
+
+/**
+ * One catch: classify, give up (with the retry statistics), or schedule the
+ * wait. `waited` accumulates the backoff for the exhausted error message.
+ */
+async function retryOrFail(
+  ctx: TurnContext, err: unknown, attempt: number, maxRetries: number,
+  waited: { ms: number }, delayOf: (m: string, a: number) => number, sleep: (ms: number) => Promise<void>,
+): Promise<void> {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (!isTransientText(msg)) throw err;
+  if (attempt >= maxRetries) throw exhaustedError(tagOf(msg), msg, attempt, maxRetries, waited.ms);
+  const delayMs = delayOf(msg, attempt);
+  notifyWaiting(ctx, attempt, delayMs);
+  await waitBeforeRetry(delayMs, ctx.peer, sleep);
+  waited.ms += delayMs;
+}
+
 export async function runTurnWith429Retry(ctx: TurnContext, seams: Peer429RetrySeams = {}): Promise<TurnResult> {
   const maxRetries = seams.maxRetries ?? PEER_MAX_429_RETRIES;
   const delayOf = seams.delayMs ?? peer429DelayMs;
   const sleep = seams.sleep ?? realSleep;
-  let totalWaitedMs = 0;
+  const waited = { ms: 0 };
   for (let attempt = 0; ; attempt++) {
     try {
       return await runTurnWithWatchdog(ctx);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (!isTransientText(msg)) throw err;
-      // 429 keeps the RATE_LIMITED tag (the caller pacing keys on it); the
-      // other transient errors (timeout / network / 5xx) get TRANSIENT_ERROR.
-      // SA4E-454 dot 8.7.13: the exhausted tag carries HOW MANY retries were
-      // spent and how long the worker waited — "retry N/10" thinking notices
-      // were invisible inside the stream (live: the user could not count them).
-      const tag = is429Text(msg) ? 'RATE_LIMITED' : 'TRANSIENT_ERROR';
-      if (attempt >= maxRetries) {
-        throw new Error(`${tag}: ${msg} (retried ${attempt}/${maxRetries} times, waited ~${Math.round(totalWaitedMs / 1000)}s)`);
-      }
-      const delayMs = delayOf(msg, attempt);
-      notifyWaiting(ctx, attempt, delayMs);
-      await waitBeforeRetry(delayMs, ctx.peer, sleep);
-      totalWaitedMs += delayMs;
+      await retryOrFail(ctx, err, attempt, maxRetries, waited, delayOf, sleep);
     }
   }
 }
