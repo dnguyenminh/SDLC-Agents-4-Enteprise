@@ -26,60 +26,27 @@ import { vectorRuntimeMetrics } from './ann-circuit-breaker.js';
 import {
   guardLiveWrite,
   KbVectorModelMismatchError,
+  type ModelSpaceGuard,
 } from './model-space-guard.js';
 import { contentHash, DEFAULT_ACTIVE_MODEL, HASH_BACKEND_MODEL } from './provenance.js';
 import type { VectorBackendKind, VectorProvenanceConfidence, VectorProvenanceSource } from './models.js';
+import { maskWriteText } from './masked-write.js';
+import type { LiveEmbeddingWrite } from './masked-write.js';
+import { buildVectorRow } from './vector-row.js';
+
+export type { LiveEmbeddingWrite } from './masked-write.js';
+export { hasPgVectorColumn, resetEmbeddingColumnProbe } from './vector-row.js';
 
 /**
  * The minimal SQL surface the writer needs — the structural subset of
  * `DatabaseAdapter`, so the CLI drain can reuse the SAME write path over a
  * raw `pg` client (one implementation, no drift).
  */
+/** The arguments of one live-embedding write. */
 export interface VectorSqlRunner {
   getEngine(): DatabaseEngine;
   runAsync(sql: string, params?: unknown[]): Promise<unknown>;
   allAsync<T = unknown>(sql: string, params?: unknown[]): Promise<T[]>;
-}
-
-/** The arguments of one live-embedding write. */
-export interface LiveEmbeddingWrite {
-  readonly entryId: number;
-  readonly vector: number[];
-  readonly modelId: string;
-  /** The embedding text (recipe A) — the source of the `content_hash`. */
-  readonly text: string;
-  /** The `knowledge_entries.source` of the entry (provenance column). */
-  readonly source?: string | null;
-  /** Override the provenance source (the re-embed pass → `onnx_reembed`). */
-  readonly provenanceSource?: VectorProvenanceSource;
-  /** Override the provenance confidence (the re-embed → `verified_recompute`). */
-  readonly provenanceConfidence?: 'measured' | 'verified_recompute';
-}
-
-/** The per-runner cache of the `embedding` column probe. */
-const embeddingColumnProbe = new WeakMap<object, Promise<boolean>>();
-
-/** true when the `knowledge_vectors.embedding` (pgvector) column exists. */
-export async function hasPgVectorColumn(db: VectorSqlRunner): Promise<boolean> {
-  if (db.getEngine() !== 'postgresql') return false;
-  const cached = embeddingColumnProbe.get(db);
-  if (cached) return cached;
-  // The probe is SCHEMA-scoped (`current_schema()`) — the search path of the
-  // connection may point at a test / staging schema whose table carries the
-  // column even when `public` does not (and the other way round).
-  const probe = db.allAsync<{ column_name: string }>(
-    `SELECT column_name FROM information_schema.columns
-      WHERE table_schema = current_schema() AND table_name = 'knowledge_vectors'
-        AND column_name = 'embedding'`,
-  ).then((rows) => rows.length > 0).catch(() => false);
-  embeddingColumnProbe.set(db, probe);
-  return probe;
-}
-
-/** Reset the probe cache (the tests change the schema under the same runner). */
-export function resetEmbeddingColumnProbe(db?: object): void {
-  if (!db) return;
-  embeddingColumnProbe.delete(db);
 }
 
 /** The provenance of one live embedding write (TDD §4.6.3). */
@@ -135,66 +102,46 @@ export async function persistLiveEmbedding(
   logger: Logger,
   write: LiveEmbeddingWrite,
 ): Promise<void> {
-  const guard = await guardLiveWrite(db, write.modelId);
-  if (!guard.ok) {
-    vectorRuntimeMetrics.recordSkipped('model_mismatch');
-    logger.warn(
-      { entryId: write.entryId, model: write.modelId, corpusModels: guard.corpusModels,
-        code: guard.code, component: 'KbVectorWriter' },
-      'The embedding model does not match the searchable corpus — the write is refused (KB_VECTOR_MODEL_MISMATCH)',
-    );
-    throw new KbVectorModelMismatchError(guard.reason ?? 'the model does not match the corpus space', {
-      targetModel: write.modelId,
-      corpusModels: guard.corpusModels,
-    });
-  }
-
+  // B-19 (TDD §7.2): the provenance hash is the hash of the MASKED text — a
+  // raw secret never reaches `knowledge_vectors` (the hash surface).
+  const maskedWrite = await maskWriteText(write);
+  const guard = await guardLiveWrite(db, maskedWrite.modelId);
+  if (!guard.ok) throwOnModelMismatch(logger, write, guard);
   // The space this write joins: the guard verified that the model of the write
   // IS the corpus space (or the corpus is empty ⇒ the write establishes it) ⇒
   // the model rule never fires here; the hash + dimension rules still do.
   const spaceModel = guard.corpusModels[0] ?? write.modelId;
-  const provenance = deriveLiveProvenance(write, spaceModel);
-  const buf = Buffer.from(new Float32Array(write.vector).buffer);
-  // P1 — the `embedding` column belongs to the statement whenever the SCHEMA
-  // has it: a quarantined write must CLEAR the stale value of the row.
-  const withPgVector = await hasPgVectorColumn(db);
-  const pgVector = withPgVector && !provenance.needsReindex
-    ? toPgVectorLiteral(new Float32Array(write.vector))
-    : null;
+  const provenance = deriveLiveProvenance(maskedWrite, spaceModel);
+  warnOnQuarantine(logger, write, provenance);
+  const row = await buildVectorRow(db, write, provenance);
+  await db.runAsync(row.sql, row.params);
+}
 
-  if (provenance.needsReindex) {
-    logger.warn(
-      { entryId: write.entryId, backendKind: provenance.backendKind, model: write.modelId,
-        dimensions: provenance.dimensions, component: 'KbVectorWriter' },
-      'Embedding is not comparable with the active ONNX space — stored without the pgvector column and flagged needs_reindex',
-    );
-  }
+/** The model-space guard refused the write — NOTHING is written. */
+function throwOnModelMismatch(
+  logger: Logger, write: LiveEmbeddingWrite, guard: ModelSpaceGuard,
+): never {
+  vectorRuntimeMetrics.recordSkipped('model_mismatch');
+  logger.warn(
+    { entryId: write.entryId, model: write.modelId, corpusModels: guard.corpusModels,
+      code: guard.code, component: 'KbVectorWriter' },
+    'The embedding model does not match the searchable corpus — the write is refused (KB_VECTOR_MODEL_MISMATCH)',
+  );
+  throw new KbVectorModelMismatchError(guard.reason ?? 'the model does not match the corpus space', {
+    targetModel: write.modelId,
+    corpusModels: guard.corpusModels,
+  });
+}
 
-  const columns = ['entry_id', 'vector', 'model', 'dimensions', 'content_hash', 'source',
-    'backend_kind', 'needs_reindex', 'provenance_source', 'provenance_confidence', 'embedded_at'];
-  const params: unknown[] = [write.entryId, buf, provenance.model, provenance.dimensions,
-    provenance.contentHash, write.source ?? null, provenance.backendKind, provenance.needsReindex,
-    provenance.provenanceSource, provenance.provenanceConfidence];
-  if (withPgVector) {
-    columns.splice(2, 0, 'embedding');
-    params.splice(2, 0, pgVector);
-  }
-  const now = db.getEngine() === 'sqlite' ? "datetime('now')" : 'NOW()';
-  // The `embedded_at` value is generated by the DB (one placeholder less); the
-  // `embedding` placeholder is cast explicitly (`?::vector`, the shape of
-  // `vector-store-sql.ts`; a NULL parameter ⇒ `NULL::vector`).
-  const valueExprs = columns.map((col) => {
-    if (col === 'embedded_at') return now;
-    return col === 'embedding' ? '?::vector' : '?';
-  }).join(', ');
-  const updates = columns
-    .filter((col) => col !== 'entry_id')
-    .map((col) => `${col} = excluded.${col}`)
-    .join(', ');
-  await db.runAsync(
-    `INSERT INTO knowledge_vectors (${columns.join(', ')})
-     VALUES (${valueExprs})
-     ON CONFLICT(entry_id) DO UPDATE SET ${updates}`,
-    params,
+/** A quarantined write is stored WITHOUT the pgvector column and flagged. */
+function warnOnQuarantine(
+  logger: Logger, write: LiveEmbeddingWrite, provenance: LiveProvenance,
+): void {
+  if (!provenance.needsReindex) return;
+  logger.warn(
+    { entryId: write.entryId, backendKind: provenance.backendKind, model: write.modelId,
+      dimensions: provenance.dimensions, component: 'KbVectorWriter' },
+    'Embedding is not comparable with the active ONNX space — stored without the pgvector column and flagged needs_reindex',
   );
 }
+

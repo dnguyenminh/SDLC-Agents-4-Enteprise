@@ -5,6 +5,7 @@
 import type { PendingTask } from './models.js';
 import type { CodeSummaryDeps } from './worker-context.js';
 import { persistLiveEmbedding } from '../vector/vector-writer.js';
+import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 
 /** SA4E-99: System prompt for code symbol summary + pseudo code generation. */
 const CODE_ENRICHMENT_SYSTEM_PROMPT = `You are a code documentation generator. Given a code symbol (function, class, method), produce a concise summary and pseudo code.
@@ -107,34 +108,40 @@ export async function processCodeSummaryTask(deps: CodeSummaryDeps, task: Pendin
 
 export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: PendingTask, payload: any): Promise<void> {
   if (!deps.embeddingService) { deps.repo.resetForRetry(task.id); return; }
-  // SA4E-339: persist the embedding into `knowledge_vectors` — the DEDICATED
-  // vector store that kb-embeddings.ts reads (JOIN v.entry_id) and engine CRUD
-  // cleans (DELETE ... WHERE entry_id). The previous
-  // `UPDATE knowledge_entries SET vector = ?` targeted a column that does not
-  // exist (SQLITE_ERROR: no such column: vector), so embeddings were never
-  // persisted and vector search over the KB was silently broken.
-  //
-  // SA4E-467: the write now also carries the PROVENANCE (backend kind, model,
-  // dimensions, content_hash) and — on PostgreSQL — the pgvector `embedding`
-  // literal, so the HNSW ANN index can serve the KB search path.
-  const { vector, modelId } = await deps.embeddingService.generateEmbeddingDetailed(payload.text);
+  // B-19 (TDD §7.2): `detect → mask → embed` — the embedding NEVER sees a raw
+  // body. A failed gate refuses the task (fail closed, ZERO vector).
+  const maskedText = await safeMaskForEmbedding(String(payload?.text ?? ''));
+  if (maskedText === null) {
+    deps.logger.error({ taskId: task.id, component: 'GovernedMasker' },
+      'The masking gate failed — the embedding task is refused (fail closed)');
+    deps.repo.resetForRetry(task.id);
+    return;
+  }
   const adapter = deps.engine.getAdapter();
   // Obsolete-task guard: the entry was deleted after the task was enqueued.
   // FK (entry_id → knowledge_entries) would reject the insert; matching the
   // old semantics, an obsolete embedding job completes instead of retrying.
-  const entry = await adapter.allAsync(
-    'SELECT id FROM knowledge_entries WHERE id = ?',
-    [task.entry_id],
-  );
-  if (!entry || entry.length === 0) {
-    await deps.repo.markCompleted(task.id);
+  if (!(await entryStillExists(adapter, task.entry_id))) {
+    deps.repo.markCompleted(task.id);
     return;
   }
+  const { vector, modelId } = await deps.embeddingService.generateEmbeddingDetailed(maskedText);
   await persistLiveEmbedding(adapter, deps.logger, {
     entryId: task.entry_id,
     vector,
     modelId,
-    text: payload.text ?? '',
+    text: maskedText,
   });
   await deps.repo.markCompleted(task.id);
+}
+
+/** Does the entry of the task still exist? */
+async function entryStillExists(
+  adapter: { allAsync: (sql: string, params?: unknown[]) => Promise<unknown[]> }, entryId: number,
+): Promise<boolean> {
+  const entry = await adapter.allAsync(
+    'SELECT id FROM knowledge_entries WHERE id = ?',
+    [entryId],
+  );
+  return Array.isArray(entry) && entry.length > 0;
 }

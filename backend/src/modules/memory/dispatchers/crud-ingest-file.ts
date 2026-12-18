@@ -13,6 +13,7 @@ import { loadFileMetadata } from '../../../engine/indexer/file-scanner.js';
 import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
 import { deleteStaleGraphNodes } from './graph-node-cleanup.js';
+import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 import {
   hasBaseDirArg,
   type MultiWorktreePathResolver,
@@ -108,7 +109,7 @@ export async function handleIngestFile(
     // `existing_tags` seeds the dedup merge instead of always starting from ''.
     await taskRepo.create({ task_type: TaskType.TAG_ENRICHMENT, entry_id: id, payload: { entry_id: id, content: cleanText, existing_tags: tags, source: filePath, options: { threshold: 0.6, autoApply: true } } });
     if (embeddingAvailable) {
-      await taskRepo.create({ task_type: TaskType.VECTOR_EMBEDDING, entry_id: id, payload: { entry_id: id, text: `${summary} ${cleanText}`.slice(0, 4000) } });
+      await createVectorTask(taskRepo, id, `${summary} ${cleanText}`);
     }
   }
   await upsertGraphNode(id, summary, type, scopeCtx?.projectId ?? null);
@@ -133,6 +134,27 @@ export async function handleIngestFile(
   }
 
   return JSON.stringify({ status: 'ingested', entries: 1, file: filePath } satisfies IngestFileResponse);
+}
+
+/**
+ * B-19 (TDD §7.2): the vector payload is the MASKED text.
+ *
+ * The order is `detect → mask → embed` — the raw file body never reaches the
+ * embedding payload. A failed gate refuses the task (fail closed, ZERO vector).
+ */
+async function createVectorTask(
+  taskRepo: PendingTaskRepository, entryId: number, rawText: string,
+): Promise<void> {
+  const masked = await safeMaskForEmbedding(rawText);
+  if (masked === null) {
+    logger.error({ entryId, component: 'GovernedMasker' },
+      '[ingest-file] The masking gate failed — the vector task is refused (fail closed)');
+    return;
+  }
+  await taskRepo.create({
+    task_type: TaskType.VECTOR_EMBEDDING, entry_id: entryId,
+    payload: { entry_id: entryId, text: masked.slice(0, 4000) },
+  });
 }
 
 /**

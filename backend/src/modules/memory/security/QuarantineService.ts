@@ -1,0 +1,109 @@
+/**
+ * QuarantineService — the B-19 hold / review side table (TDD §7.5).
+ *
+ * An entry held BEFORE chunking has a quarantine row and no published chunk;
+ * a chunk-level hold may have a masked chunk with `quarantine_state != 'none'`
+ * and NO vector. An open hold is never searchable. `reason_detail` is masked
+ * before it is stored, and every transition carries the reviewer actor.
+ */
+import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import type { Actor } from './ActorResolver.js';
+import type { TrustTier } from './TrustTierClassifier.js';
+import { getGovernedMasker } from './GovernedMasker.js';
+
+export type QuarantineState = 'quarantined' | 'blocked';
+
+export type QuarantineResolution = 'promoted' | 'dismissed';
+
+export interface QuarantineHoldInput {
+  entryId: number;
+  chunkId?: number | null;
+  projectId: string;
+  state: QuarantineState;
+  reasonCode: string;
+  reasonDetail: string;
+  trustTier: TrustTier;
+  actor: Actor;
+}
+
+export interface QuarantineHoldResult {
+  quarantineId: number;
+  state: QuarantineState;
+  searchable: boolean;
+}
+
+export interface QuarantineReviewResult {
+  quarantineId: number;
+  resolution: QuarantineResolution;
+  reviewedBy: string;
+}
+
+const HOLD_INSERT = `INSERT INTO knowledge_quarantine
+  (entry_id, chunk_id, project_id, state, reason_code, reason_detail, trust_tier, actor, actor_source)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+export class QuarantineService {
+  constructor(
+    private readonly db: DatabaseAdapter,
+    private readonly masker = getGovernedMasker(),
+  ) {}
+
+  /** Hold a target — the row is written, the target stays unsearchable. */
+  async hold(input: QuarantineHoldInput): Promise<QuarantineHoldResult> {
+    const reasonDetail = await this.maskDetail(input.reasonDetail);
+    const quarantineId = await insertHold(this.db, { ...input, reasonDetail });
+    return { quarantineId, state: input.state, searchable: false };
+  }
+
+  /**
+   * Review a hold.
+   *
+   * A promotion re-runs masking / trust / chunking / embedding (the caller);
+   * a dismissal closes the hold and leaves the target unindexed.
+   */
+  async review(
+    quarantineId: number, resolution: QuarantineResolution, actor: Actor,
+  ): Promise<QuarantineReviewResult> {
+    await this.db.runAsync(
+      `UPDATE knowledge_quarantine SET resolution = ?, reviewed_by = ?, reviewed_at = ?
+        WHERE id = ? AND resolution IS NULL`,
+      [resolution, actor.actor, new Date().toISOString(), quarantineId],
+    );
+    return { quarantineId, resolution, reviewedBy: actor.actor };
+  }
+
+  /** The open holds of a project — an open hold is absent from every search path. */
+  async listOpen(projectId: string, limit = 50): Promise<unknown[]> {
+    return this.db.allAsync(
+      `SELECT * FROM knowledge_quarantine WHERE project_id = ? AND resolution IS NULL
+        ORDER BY id DESC LIMIT ?`,
+      [projectId, limit],
+    );
+  }
+
+  /** The reason detail is MASKED before it is stored (fail closed). */
+  private async maskDetail(detail: string): Promise<string> {
+    try {
+      const result = await this.masker.maskForStorage(detail);
+      return result.maskedText;
+    } catch {
+      return '[REDACTED]';
+    }
+  }
+}
+
+/** Insert the hold row — `RETURNING id` with a driver fallback. */
+async function insertHold(db: DatabaseAdapter, input: QuarantineHoldInput): Promise<number> {
+  const params = [
+    input.entryId, input.chunkId ?? null, input.projectId, input.state,
+    input.reasonCode, input.reasonDetail, input.trustTier,
+    input.actor.actor, input.actor.actorSource,
+  ];
+  try {
+    const row = await db.getAsync<{ id: number }>(`${HOLD_INSERT} RETURNING id`, params);
+    return Number(row?.id ?? 0);
+  } catch {
+    const result = await db.runAsync(HOLD_INSERT, params);
+    return Number(result.lastInsertRowid ?? 0);
+  }
+}

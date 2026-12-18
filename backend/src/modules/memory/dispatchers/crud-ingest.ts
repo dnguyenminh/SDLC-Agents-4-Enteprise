@@ -10,6 +10,7 @@ import { TaskType } from '../task-queue/models.js';
 import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
 import { validateRuleCard } from '../rule-card.js';
+import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 
 type Args = Record<string, unknown>;
 
@@ -83,9 +84,7 @@ async function insertWithTasks(
   // SA4E-337 F1: payload MUST carry `source` — TaskWorker.fallbackTagExtraction
   // derives path tags (sa4e/ticket/doc-type) from payload.source when LLM is down.
   await taskRepo.create({ task_type: TaskType.TAG_ENRICHMENT, entry_id: id, payload: { entry_id: id, content: f.content, existing_tags: f.tags, source: f.source ?? null, options: { threshold: 0.6, autoApply: true } } });
-  if (embeddingAvailable) {
-    await taskRepo.create({ task_type: TaskType.VECTOR_EMBEDDING, entry_id: id, payload: { entry_id: id, text: `${f.summary} ${f.content}`.slice(0, 4000) } });
-  }
+  if (embeddingAvailable) await createVectorTask(taskRepo, id, `${f.summary} ${f.content}`);
   // Set enrichment_status (non-fatal if column missing)
   try {
     await dbAdapter.runAsync(
@@ -94,6 +93,27 @@ async function insertWithTasks(
     );
   } catch (err) { logger.debug({ err }, '[ingest] Failed to set enrichment_status (non-fatal)'); }
   return id;
+}
+
+/**
+ * B-19 (TDD §7.2): the vector payload is the MASKED text.
+ *
+ * The order is `detect → mask → embed` — the raw body never reaches the
+ * embedding payload. A failed gate refuses the task (fail closed, ZERO vector).
+ */
+async function createVectorTask(
+  taskRepo: PendingTaskRepository, entryId: number, rawText: string,
+): Promise<void> {
+  const masked = await safeMaskForEmbedding(rawText);
+  if (masked === null) {
+    logger.error({ entryId, component: 'GovernedMasker' },
+      '[ingest] The masking gate failed — the vector task is refused (fail closed)');
+    return;
+  }
+  await taskRepo.create({
+    task_type: TaskType.VECTOR_EMBEDDING, entry_id: entryId,
+    payload: { entry_id: entryId, text: masked.slice(0, 4000) },
+  });
 }
 
 /** No-adapter path: best-effort enrichment_status + fire-and-forget LLM tag analysis (TA-11). */
