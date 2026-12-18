@@ -1095,3 +1095,20 @@ User live: `submit_finding` bị **X (reject)** lặp lại — worker quote vù
 - VSIX 1.56.0: **SHA-256 `C7168C0F9385B7E559777E378E8A7690425BEB6C8F457E5FFB36F02E84108F63` (9.911.201 B)**; bundle `out/extension.js` **`F082DE88F96B0A97847303738C0BC18B9DE39198913147C11932ED3DEBA3049E` (22.221.847 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.25 (repo chính kiro, nối tiếp dot 8.7.24) — Storm rate-limit 429 giết verifier + báo cáo trung thực (3 fix, shoot-and-forget)
+
+User live session `28c9e0e1`: "checker agent có lỗi nhưng coordinator vẫn làm báo cáo" — verifier (checker) chết vì 429 nhưng coordinator vẫn giao báo cáo headline "29 đã xác thực 100%" trong khi 0 verifier confirm. User chốt **làm cả 3 fix** theo tinh thần **shoot-and-forget** (giảm lỗi + tự retry + không hỏi user+vô). Commit `3ee186e9` (3 file).
+
+**Chẩn đoán (từ `.pi/sessions/28c9e0e1`):** auto-delegation spawn **17 worker runs** → provider **rate-limit (429)** → doer lẫn **verifier** đều chết (`DEAD (rate-limited)`). Verifier recreate chỉ cách **30s CỐ ĐỊNH** (dot 8.7.8) → va lại cửa sổ rate-limit (dài hơn 30s + ~84s LLM-call-retry) → chết tiếp → **cạn budget 5 lần** → UNVERIFIED. `delivered-report.json` headline "29 đã xác thực 100%" nhưng `verified-findings.json` có **0 `confirmedByTabIds`** (0 verifier confirm) — 29 đó chỉ là host-source-check lúc submit.
+
+**Fix 1+2 — `delegation-budgeted-rounds.ts` (bền 429):** delay recreate 429 → **exponential backoff** `rateLimitBackoffMs(n) = 30s · 2^(n-1)` cap **180s** (`RATE_LIMIT_BACKOFF_MAX_MS`); streak vòng 429 liên tiếp tăng, **vòng sạch RESET** (`pace429Recreate`). `n=1` giữ đúng `RECREATE_RATE_LIMIT_DELAY_MS=30s` → **contract dot88 nguyên vẹn**.
+
+**Fix 3 — `coordinator-language.ts` (báo cáo trung thực):** closing directive VI+EN thêm luật — bảng `[HOST-VERIFIED STRUCTURED FINDINGS]` chỉ là **HOST-SOURCE-CHECKED** (quote khớp disk lúc submit); verify **ĐỘC LẬP** là checker vòng sau; scope có checker **CHẾT/UNVERIFIED** thì **KHÔNG** ghi "đã xác thực 100%", ghi "host-checked, verify độc lập THẤT BẠI/chưa xong".
+
+**Kiểm chứng Đợt 8.7.25:**
+- Test mới `sa4e-454-dot8725-rate-limit-honesty` (backoff 30/60/120/180 + reset streak + directive trung thực); dot88 + dot851 giữ nguyên PASS.
+- Regression: dot8725+dot88+dot851 **16 PASS / 3 file**; peer `__tests__` **775 PASS / 106 file**; tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL (dot 8.7.25): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.788 pass / 902 file / 0 fail**; fix-real 60/60 (log `evidence/tier1-gate-full-dot8725.log`).
+- VSIX 1.56.0: **SHA-256 `6E90144206E843985F836522910BF017DCB2EA586A0581043D76C711E1C713D8` (9.911.509 B)**; bundle `out/extension.js` **`77D2808638564AE67DEA010561B57D28A1C5BABB1C05F36116391D110202969D` (22.222.731 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

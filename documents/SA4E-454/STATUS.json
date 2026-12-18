@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8724_done_submit_finding_quoted_code_cap_400_to_2000_no_reject_loop_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T23:00:00.000Z",
+  "currentPhase": "dot8725_done_429_rate_limit_exponential_backoff_plus_honest_verification_report_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T23:30:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8725_429_backoff_honest_report": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.24)",
+      "scope": "Live session 28c9e0e1: checker (verifier) chết vì 429 nhưng coordinator vẫn giao báo cáo headline '29 đã xác thực 100%' dù 0 verifier confirm. User chốt làm CẢ 3 fix theo tinh thần shoot-and-forget (giảm lỗi + tự retry + không hỏi user+vô). Chẩn đoán: 17 worker → provider 429 → doer lẫn verifier chết; verifier recreate chỉ cách 30s CỐ ĐỊNH → va lại cửa sổ rate-limit → cạn budget → UNVERIFIED — commit 3ee186e9 (3 file)",
+      "fixes": [
+        "delegation-budgeted-rounds.ts (Fix 1+2): delay recreate 429 → exponential backoff rateLimitBackoffMs(n)=30s*2^(n-1) cap 180s (RATE_LIMIT_BACKOFF_MAX_MS); streak vòng 429 liên tiếp tăng, vòng sạch RESET (pace429Recreate); n=1 giữ đúng RECREATE_RATE_LIMIT_DELAY_MS=30s → contract dot88 nguyên vẹn",
+        "coordinator-language.ts (Fix 3): closing directive VI+EN — bảng [HOST-VERIFIED STRUCTURED FINDINGS] chỉ là HOST-SOURCE-CHECKED; verify ĐỘC LẬP là checker vòng sau; scope checker CHẾT/UNVERIFIED thì KHÔNG ghi 'đã xác thực 100%', ghi 'host-checked, verify độc lập THẤT BẠI/chưa xong'"
+      ],
+      "tests": "mới sa4e-454-dot8725-rate-limit-honesty (backoff 30/60/120/180 + reset streak + directive trung thực); dot88 + dot851 giữ nguyên PASS",
+      "verification": "tsc 0 · size 0/3 · regression dot8725+dot88+dot851 16 PASS / 3 file · peer __tests__ 775 PASS / 106 file · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 902 file 6788 pass 0 fail, fix-real 60/60 · VSIX 1.56.0 SHA-256 6E90144206E843985F836522910BF017DCB2EA586A0581043D76C711E1C713D8, bundle 77D2808638564AE67DEA010561B57D28A1C5BABB1C05F36116391D110202969D repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8724_submit_finding_quote_cap": {
       "status": "done",
