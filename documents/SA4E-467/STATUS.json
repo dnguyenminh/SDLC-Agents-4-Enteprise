@@ -2,7 +2,7 @@
   "wave": "0-prime",
   "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T11:10:00Z",
+  "updatedAt": "2026-12-18T11:40:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
   "stories": [
@@ -43,7 +43,13 @@
     "FSD": {
       "path": "documents/SA4E-467/FSD.md",
       "owner": "ta-agent",
-      "status": "IN_PROGRESS (ses_d78bc5cdcffeGjYLgm7Z8E60KZ - 1 file FSD cho wave, phai khop code that + phan anh C2/B-19/B-20/B-21/B-22/B-16)"
+      "status": "DONE (commit e9e3056d, 999 dong, KB 659547, 25 interface contract I-01..I-25, 193 file:line)",
+      "commit": "e9e3056d",
+      "kb": "659547",
+      "lines": 999,
+      "interfaceContracts": 25,
+      "smVerification": "0 placeholder/TODO/TBD | 497 dong bang | du 11 muc theo FSD-TEMPLATE | 0 CREATE TABLE (khong DDL cho bang Wave 1) | day du 12 dieu kien: C2=8 B-19=5 B-20=5 B-21=7 B-22=5 B-16=12 B-15=5 O-1=4 UG-1=3 AC-B.9=5 AC-B.12=9 AC-A.1.8=3 | primitive §2.2 duoc nho: IsolationLayer=10 RRF_K=2 BudgetAllocator=2 TokenBudgetManager=2 RRFMerger=2",
+      "deviation": "999 dong vs muc tieu ~700 - phan du la cac bang bat buoc (25 interface contract + 27 dong traceability + 10 dieu kien bao mat + 6 use case theo template)"
     },
     "TDD": [
       {
@@ -62,17 +68,17 @@
     "STP": {
       "path": "documents/SA4E-467/STP.md",
       "owner": "qa-agent",
-      "status": "PENDING"
+      "status": "IN_PROGRESS (QA dispatch - 1 file cho wave, 10 muc theo STP-TEMPLATE)"
     },
     "STC": {
       "path": "documents/SA4E-467/STC.md",
       "owner": "qa-agent",
-      "status": "PENDING"
+      "status": "IN_PROGRESS (QA dispatch - happy TC-001.. / alternative TC-100.. / exception TC-200.. + non-functional)"
     },
     "RTM": {
       "path": "documents/SA4E-467/RTM.md",
       "owner": "qa-agent",
-      "status": "PENDING"
+      "status": "IN_PROGRESS (QA dispatch - 27 dong AC: 24 ky + 3 chua ky; cot AC -> BRD -> FSD -> TC -> gate -> evidence -> ky)"
     },
     "TEST-REPORT": {
       "path": "documents/SA4E-467/TEST-REPORT.md",
@@ -130,6 +136,11 @@
       "path": "documents/SA4E-467/RUN-LOG.md",
       "owner": "sm-agent",
       "status": "DONE"
+    },
+    "TEST-DATA": {
+      "path": "documents/SA4E-467/test-data/",
+      "owner": "qa-agent",
+      "status": "IN_PROGRESS (5 CSV: vector-migration-cases, backlog-error-classes, backlog-task-ownership, cli-safety-matrix, drift-percentile-fixtures)"
     }
   },
   "acStatus": {
@@ -198,9 +209,8 @@
     "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
   },
   "openGates": [
-    "FSD 467+468 (ta-agent, dang chay - ses_d78bc5cdcffeGjYLgm7Z8E60KZ)",
-    "STP + STC + RTM + CSV test data (qa-agent)",
-    "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 => DEV re-capture tren build hien tai + cap nhat UG section 5",
+    "STP + STC + RTM + CSV test data (qa-agent, dang chay - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/qa-brief-wave0-stp-stc-rtm.md)",
+    "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 => DEV re-capture tren build hien tai roi cap nhat UG section 5",
     "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch",
     "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6",
     "Amend wording BRD epic section 7.1 (wave 0 chua Done - ba-agent)"
