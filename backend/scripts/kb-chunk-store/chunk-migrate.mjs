@@ -5,15 +5,20 @@
  *   kb:chunk:migrate:plan   -> --plan
  *   kb:chunk:migrate:apply  -> --apply
  *   kb:chunk:migrate:verify -> --verify
+ *
+ * Exit codes: 0 = success/reconciled, 1 = the gate ran but the reconciliation
+ * failed, 2 = a guard refusal (ZERO writes).
  */
-import { refuse } from './lib/kb-chunk-errors.mjs';
+import { fail, refuse } from './lib/kb-chunk-errors.mjs';
 import { resolveChunkMode } from './lib/kb-chunk-mode.mjs';
 import { runChunkMigration } from './lib/kb-chunk-runner.mjs';
 
 try {
   const argv = process.argv.slice(2);
-  const mode = resolveChunkMode(argv);
-  await runChunkMigration({ argv, env: process.env, mode });
+  const mode = resolveChunkMode(argv, process.env);
+  const result = await runChunkMigration({ argv, env: process.env, mode });
+  process.exitCode = result?.exitCode ?? 0;
 } catch (error) {
-  refuse(error);
+  if (error?.name === 'ChunkMigrationFailure') fail(error);
+  else refuse(error);
 }

@@ -1,0 +1,172 @@
+/**
+ * The CLI contract of the controlled chunk migration — SA4E-460 / C2.
+ *
+ * TDD §3.6. PURE logic — no I/O, no `process.exit`, no database. The CLI and
+ * its unit tests consume the same resolution, so a transcript can never
+ * disagree with the behaviour.
+ *
+ * The modes are FIXED by the three npm aliases:
+ *   kb:chunk:migrate:plan   -> --plan
+ *   kb:chunk:migrate:apply  -> --apply
+ *   kb:chunk:migrate:verify -> --verify
+ */
+
+import { CLI_ERROR_CODES } from './cli-error-codes.js';
+
+/** The resolved mode of a run. */
+export type ChunkMode = 'PLAN' | 'APPLY' | 'VERIFY';
+
+/** The UAT database — the default (and the only writable target by default). */
+export const UAT_DATABASE = 'sa4e_db_uat';
+
+/** The prod database — writable only with `KB_CHUNK_ALLOW_PROD=1`. */
+export const PROD_DATABASE = 'sa4e_db';
+
+/** The environment variables the contract reads. */
+export const CONTRACT_ENV_VARS = [
+  'KB_CHUNK_MODE',
+  'KB_CHUNK_TARGET_DB',
+  'KB_CHUNK_ALLOW_WRITE',
+  'KB_CHUNK_ALLOW_PROD',
+  'KB_CHUNK_BACKUP_VERIFIED',
+  'KB_CHUNK_APPLIED_BY',
+  'KB_CHUNK_BACKUP_REF',
+] as const;
+
+/** The outcome of a guard check. */
+export interface GuardResult {
+  readonly ok: boolean;
+  readonly code: string | null;
+  readonly reason: string | null;
+}
+
+/** The outcome of the mode resolution. */
+export interface ModeResolution {
+  readonly mode: ChunkMode | null;
+  readonly conflict: boolean;
+  readonly reason: string | null;
+}
+
+/** A passing guard. */
+const PASS: GuardResult = { ok: true, code: null, reason: null };
+
+/** Build a failing guard. */
+function fail(code: string, reason: string): GuardResult {
+  return { ok: false, code, reason };
+}
+
+/** The mode flags of the contract. */
+const MODE_FLAGS: Record<string, ChunkMode> = {
+  '--plan': 'PLAN',
+  '--apply': 'APPLY',
+  '--verify': 'VERIFY',
+};
+
+/**
+ * Resolve the mode of a run.
+ *
+ * The flag (K3) and the env var (K2) must AGREE: a conflict is refused, the
+ * script never silently picks one.
+ */
+export function resolveMode(
+  argv: readonly string[],
+  env: Record<string, string | undefined>,
+): ModeResolution {
+  const flags = argv.map((arg) => MODE_FLAGS[arg]).filter(Boolean) as ChunkMode[];
+  const distinct = [...new Set(flags)];
+  if (distinct.length > 1) {
+    return conflict(`conflicting mode flags: ${distinct.join(', ')}`);
+  }
+  const raw = (env.KB_CHUNK_MODE ?? '').trim().toUpperCase();
+  const envMode = raw === 'PLAN' || raw === 'APPLY' || raw === 'VERIFY' ? raw : null;
+  if (raw && !envMode) return conflict(`unknown KB_CHUNK_MODE '${raw}'`);
+  const flag = distinct[0] ?? null;
+  if (flag && envMode && flag !== envMode) {
+    return conflict(`mode conflict: the flag (${flag}) contradicts KB_CHUNK_MODE=${envMode}`);
+  }
+  const mode = flag ?? envMode;
+  if (!mode) return conflict('one mode is required: --plan, --apply or --verify');
+  return { mode, conflict: false, reason: null };
+}
+
+/** A conflicting mode resolution. */
+function conflict(reason: string): ModeResolution {
+  return { mode: null, conflict: true, reason };
+}
+
+/** The target database of a run (the env var, default UAT). */
+export function targetDatabase(env: Record<string, string | undefined>): string {
+  return (env.KB_CHUNK_TARGET_DB ?? '').trim() || UAT_DATABASE;
+}
+
+/**
+ * The target-database guard.
+ *
+ * `sa4e_db` (prod) needs `KB_CHUNK_ALLOW_PROD=1`; every other name than the
+ * expected target is refused with `KB_CHUNK_WRONG_DATABASE`.
+ */
+export function checkTargetDatabase(
+  env: Record<string, string | undefined>,
+  measuredDb: string,
+): GuardResult {
+  if (measuredDb === PROD_DATABASE && (env.KB_CHUNK_ALLOW_PROD ?? '') !== '1') {
+    return fail(CLI_ERROR_CODES.PROD_NOT_ALLOWED,
+      `prod requires KB_CHUNK_ALLOW_PROD=1 (measured ${PROD_DATABASE})`);
+  }
+  const target = targetDatabase(env);
+  if (measuredDb !== target) {
+    return fail(CLI_ERROR_CODES.WRONG_DATABASE,
+      `wrong database: expected ${target}, connected to ${measuredDb}`);
+  }
+  if (measuredDb !== UAT_DATABASE && measuredDb !== PROD_DATABASE) {
+    return fail(CLI_ERROR_CODES.WRONG_DATABASE,
+      `unexpected database '${measuredDb}' — it is not in the allow-list`);
+  }
+  return PASS;
+}
+
+/** The write guard + the backup guard (both are required for APPLY). */
+export function checkWriteGuards(
+  env: Record<string, string | undefined>,
+): GuardResult {
+  if ((env.KB_CHUNK_ALLOW_WRITE ?? '') !== '1') {
+    return fail(CLI_ERROR_CODES.WRITE_NOT_ALLOWED,
+      'writes are not allowed: set KB_CHUNK_ALLOW_WRITE=1');
+  }
+  if ((env.KB_CHUNK_BACKUP_VERIFIED ?? '') !== '1') {
+    return fail(CLI_ERROR_CODES.BACKUP_NOT_VERIFIED,
+      'the backup is not verified: set KB_CHUNK_BACKUP_VERIFIED=1 after a verified dump');
+  }
+  return PASS;
+}
+
+/**
+ * The boot-path guard — the boot path must NEVER apply 009/010.
+ *
+ * TDD §4.6: the controlled apply refuses when the boot path still invokes a
+ * controlled migration (the refusal is a ZERO-WRITE refusal).
+ */
+export function checkBootPathReadOnly(source: string): GuardResult {
+  const forbidden = [
+    /migrate009PendingTaskBacklog/,
+    /applyChunkMigration/,
+    /runControlledMigration/,
+    /migrate010/,
+  ];
+  const found = forbidden.find((pattern) => pattern.test(source));
+  if (found) {
+    return fail(CLI_ERROR_CODES.BOOT_AUTO_APPLY_DETECTED,
+      `the boot path invokes a controlled migration (${found.source})`);
+  }
+  return PASS;
+}
+
+/** The actor that applies the version (the ledger `applied_by`). */
+export function appliedBy(env: Record<string, string | undefined>): string {
+  return (env.KB_CHUNK_APPLIED_BY ?? '').trim() || 'chunk-cli';
+}
+
+/** The reference of the verified backup (the ledger `backup_ref`). */
+export function backupRef(env: Record<string, string | undefined>): string {
+  return (env.KB_CHUNK_BACKUP_REF ?? '').trim() || 'verified-backup';
+}
