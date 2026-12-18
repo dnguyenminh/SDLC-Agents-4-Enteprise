@@ -1,0 +1,74 @@
+SA4E-460 turn 5 — real apply of migration 010 on sa4e_db_uat — raw transcript
+generated: 2026-12-19T02:16:28+07:00
+
+
+===== dev-uat-backup.log =====
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:backup
+> node scripts/db/uat-db-backup.mjs
+
+[db:uat:backup] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:backup] Dumping sa4e_db_uat via sa4e-postgres/pg_dump ...
+[db:uat:backup] Archive: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\backups\sa4e_db_uat_2026-12-19-02-06-49.dump
+[db:uat:backup] Bytes: 3331930888
+[db:uat:backup] pg_restore --list TOC entries: 698
+[db:uat:backup] OK
+
+===== dev-uat-plan.log =====
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:chunk:migrate:plan
+> tsx scripts/kb-chunk-store/chunk-migrate.mjs --plan
+
+[kb-chunk] plan {"mode":"PLAN","target":"sa4e_db_uat","measured_database":"sa4e_db_uat","version":10,"name":"add_knowledge_chunk","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","boot_path_is_read_only":true,"boot_scan_files":381,"rollback_supported":false,"verdict":"ABSENT","reconciled":false}
+
+===== dev-uat-apply.log =====
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:chunk:migrate:apply
+> tsx scripts/kb-chunk-store/chunk-migrate.mjs --apply
+
+[kb-chunk] apply {"mode":"APPLY","target":"sa4e_db_uat","measured_database":"sa4e_db_uat","version":10,"name":"add_knowledge_chunk","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","boot_path_is_read_only":true,"boot_scan_files":381,"rollback_supported":false,"ledger":{"version":10,"name":"add_knowledge_chunk","applied_at":"2026-12-18T19:15:03.967Z","applied_by":"dev-agent","backup_ref":"sa4e_db_uat_2026-12-19-02-06-49.dump","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"},"verdict":"PASS"}
+
+===== dev-uat-verify.log =====
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:chunk:migrate:verify
+> tsx scripts/kb-chunk-store/chunk-migrate.mjs --verify
+
+[kb-chunk] verify {"mode":"VERIFY","target":"sa4e_db_uat","measured_database":"sa4e_db_uat","version":10,"name":"add_knowledge_chunk","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","boot_path_is_read_only":true,"boot_scan_files":381,"rollback_supported":false,"ledgerVersion":10,"liveVersion":10,"missingTables":[],"expectedChecksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","ledgerChecksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","verdict":"PASS","reconciled":true,"status":"healthy","httpStatus":200,"reasonCode":null,"reason":null}
+
+===== dev-uat-before.txt =====
+{
+  "db": "sa4e_db_uat",
+  "chunk_tables": "0",
+  "knowledge_vectors": "2835",
+  "knowledge_entries": "34629",
+  "memory_audit": "70991"
+}
+LEDGER=ERROR: relation "kb_schema_ledger" does not exist
+
+===== dev-uat-after.txt =====
+{
+  "db": "sa4e_db_uat",
+  "chunk_tables": "4",
+  "knowledge_vectors": "2835",
+  "knowledge_entries": "34629",
+  "memory_audit": "70991"
+}
+LEDGER=[{"version":10,"name":"add_knowledge_chunk","applied_at":"2026-12-18T19:15:03.967Z","applied_by":"dev-agent","backup_ref":"sa4e_db_uat_2026-12-19-02-06-49.dump","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"}]
+
+===== dev-prod-before.txt =====
+{
+  "db": "sa4e_db",
+  "chunk_tables": "0",
+  "knowledge_vectors": "0",
+  "knowledge_entries": "35231",
+  "memory_audit": "72773"
+}
+
+===== dev-prod-after.txt =====
+{
+  "db": "sa4e_db",
+  "chunk_tables": "0",
+  "knowledge_vectors": "0",
+  "knowledge_entries": "35231",
+  "memory_audit": "72773"
+}
