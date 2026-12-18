@@ -15,6 +15,7 @@
 | Environment | UAT verified · **PROD not executed** — pending the User's final Deploy approval |
 | Author | DevOps Agent |
 | Status | Draft — awaiting User Go-Live approval |
+| QA verdict | **APPROVED-CONDITIONED** (`documents/SA4E-467/TEST-REPORT.md`) — the 3 blocking conditions C-1/C-2/C-3 are closed; the verdict flip to *APPROVED* is recorded by the SM |
 | Deployment Guide | [DPG.md](DPG.md) |
 
 > These release notes describe a **runbook**, not a deployment receipt. No command in the DPG has been executed against production `sa4e_db`; production writes require the User's explicit final Deploy approval.
@@ -118,15 +119,15 @@ Sources: `backend/src/modules/memory/migrations/008-kb-vector-ann-ddl.ts:18-48`;
 
 ## 3. Bug Fixes
 
-| # | Jira Ticket | Summary | Severity |
-|---|-------------|---------|----------|
-| 1 | SA4E-467 | `legacyTextDrift.population` was published as an object by the drift artefact — the public API contract (V-11) requires a **number**. The reader now normalises both artefact vintages. | Major (contract) |
-| 2 | SA4E-467 | A NaN cosine was counted as "not drifted", understating the drift rate; it now counts in the numerator (fail-closed). | Minor |
-| 3 | SA4E-467 | A "not measured" check was reported as a pass; the checklist is now a tri-state (`pass` / `fail` / `not measured`). | Minor |
-| 4 | SA4E-467 | The V-7 ANN-plan check could pass without a ≥10k proof; it now reports `not measured` instead of a false green. | Major |
-| 5 | SA4E-468 | `invalid_json` errors were not classified and were retried instead of being dead-lettered. | Minor |
+| # | Jira Ticket | Summary | Severity | Closed in |
+|---|-------------|---------|----------|------------|
+| 1 | SA4E-467 | The drift-artefact publisher had changed `population` from a **number** (the row count) to an **object** (`{ filter, count }`) — outside the scope of the batch that introduced it. The public API served the artefact verbatim, so the V-11 contract was broken. The producer publishes a number again and the reader normalises both artefact vintages. | Major (contract) | DEV `159a1f66` |
+| 2 | SA4E-467 | A NaN cosine was counted as "not drifted", understating the drift rate; it now counts in the numerator (fail-closed). | Minor | `verify-embedding.mjs:133` |
+| 3 | SA4E-467 | A "not measured" check was reported as a pass; the checklist is now a tri-state (`pass` / `fail` / `not measured`). | Minor | `verify-vectors.mjs:142-155` |
+| 4 | SA4E-467 | The V-7 ANN-plan check could pass without a ≥10k proof; it now reports `not measured` instead of a false green. | Major | `ann-plan-evidence.ts` (`passed: null` + `notMeasured.push('V-7')`) |
+| 5 | SA4E-468 | `invalid_json` errors were not classified and were retried instead of being dead-lettered. | Minor | `drain-lifecycle.mjs:33,38` (`INVALID_JSON_CLASS`) |
 
-> All five items are closed in the shipped code of release 1.56.0. The remaining open items are listed in `4`.
+> All five items are closed in the shipped code of release 1.56.0. Item 1 was a **regression inside this release**, caught by QA before the release — it is listed here as a bug fix because it is fixed in the shipped build. The remaining open items are listed in `4`.
 
 ---
 
@@ -146,16 +147,23 @@ Sources: `backend/src/modules/memory/migrations/008-kb-vector-ann-ddl.ts:18-48`;
 
 Source: `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` (owner: SM; each item becomes its own ticket after 1.56.0; **MINOR does not block the AC sign-off**).
 
+The register carries **17 open items** — 6 from the SA4E-467 group (`F-1`, `F-2`, `F-7`, `F-11`, `F-12`, `F-13`) and 11 technical-debt items (`B-1` … `B-11`). All 17 are listed below. The items already closed are **not** repeated here: `F-3`, `F-8`, `F-9` and `F-10` appear as the bug fixes in `3`, and `F-4` / `F-5` (the PLAN-mode dead-letter prediction and the below-ceiling warning) plus `F-M1` / `F-M2` (TDD 468 v1.2 and v1.4 amendments) are closed inside their own tickets.
+
 | # | Issue | Impact on users | Workaround | Target |
 |---|-------|-----------------|------------|--------|
 | F-1 | The JS length check counts UTF-16 code units while PostgreSQL counts code points — they differ only for non-BMP emoji near offset 4000. | 1 of 581 tasks was re-queued on UAT (4 emoji); the guard caught it and the row was re-embedded with the current text (no false green). | No action needed in this release; the parity is documented as BMP-only. | SA text amendment (post-release) |
+| F-2 | The quarantine-case provenance labels are `onnx_reembed` / `verified_recompute`, while TDD 467 §11.5.1a ST-3(b) says `live_onnx` + `measured`. | Naming drift only — both labels already exist in the taxonomy (`models.ts:18/:23`), so ST-4 is **not** violated. | No action needed; trust the code and this runbook. | SA text amendment (post-release) |
 | F-7 | Two contract fields are named `population`; the V-10 leg is therefore published as `driftPopulation`. | A consumer written against the spec name may not find the field. | Read `driftPopulation` (or `legacyTextDrift.population` from the API). | SA text amendment (post-release) |
+| F-11 | The `ann-index-names.ts` comment calls the ANN heuristic *"PUBLISHED for transparency"*, but no report actually publishes that heuristic value. | A reader looking for the heuristic in the artefact will not find it. | None — the heuristic never decides the verdict (the exact-index whitelist does). | DEV ticket (post-release) |
 | F-12 | The report publishes `explainVerdict.artifactPath` while the spec expects `v7.artifactPath`. | A spec-driven consumer may not find the path. | Read `explainVerdict` (the `v7` alias is also present in the current artefact). | DEV ticket after the release |
 | F-13 | The spec says "exactly three write paths"; the code now has five, all guarded. | Documentation drift only. | Trust the code and this runbook. | SA text amendment (post-release) |
 | B-1 | No `idx_ke_source_prefix` index — prefix search still uses a sequential scan. | Slower prefix search. | None; migration `010` is reserved for SA4E-460, so the index lands in `011` or later. | DEV ticket after SA4E-460 |
+| B-2 | The `SEARCH` audit payload does not distinguish a call with `include_worker_findings=true`. | The audit trail cannot show that the caller opted in. | None for correctness — the fail-closed gate still applies. | DEV ticket (post-release) |
 | B-3 | The admin embedding probe is schema-pinned to `public`. | False negative (fail-closed) for a non-`public` schema; admin-only. | Use the `public` schema. | DEV ticket (post-release) |
 | B-4 | The DOCX export tool is unavailable (the child-server command is not on the allow-list). | This retro-fit ships Markdown + draw.io/PNG only; no DOCX is attached. | Read `DPG.md` / `RLN.md` in Markdown. | User decision + DevOps ticket (writes to the prod config) |
 | B-5 | The legacy HTTP route forwards the raw body, so the MCP-only `include_worker_findings` flag is still honoured over HTTP. | No exposure increase — the fail-closed gate keeps the scope inside the caller's project. | Keep using the MCP search for the flag. | DEV ticket (post-release) |
+| B-6 | The regex snippet in TDD 468 §9.3 has a stray `/` and does not compile. | Documentation only — the canonical regex in the code is correct (`backend/src/modules/memory/search-filters.ts:108`). | Use the code's canonical regex. | SA text amendment (post-release) |
+| B-7 | An integration-test fixture schema (`sa4e_467_it_44520_53494`, 12 000 rows) is left over in UAT. | None — it does not affect the measurements (`search_path` resolves to `public`, so the measured corpus stays 14 835 and matches the artefacts). | None; do not clean it up inside this window. The cleanup is a separate DEV ticket **after** a fresh UAT backup, and **never** on `sa4e_db` (prod). | DEV ticket (post-release) |
 | B-8 | The TDD names `npm run kb:vector:check-suite`, which does not exist. | A reader may run a non-existent alias. | The real command is `node scripts/kb-vector-store/check-suite-467.mjs` (used in the DPG). | SA text amendment (post-release) |
 | B-9 | Two functions exceed the 20-SLOC size rule (pre-existing). | None at runtime. | None. | DEV ticket (post-release) |
 | B-10 | Two local code-intel instances run an older build, so the newest tools are missing from `tools/list`. | Tool discovery can look incomplete in a local session. | Restart exactly one instance after a new build (do not kill another session's instance). | DevOps + SM (post-release) |
@@ -236,11 +244,27 @@ Source: `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` (owner: SM; each item becom
 
 ### 7.1 Defect Summary
 
+Two registers feed this table, and they are **not** the same list:
+
+- **QA sign-off findings** — `documents/SA4E-467/TEST-REPORT.md` §8 opened **F-1 … F-6** (3 MAJOR, 3 MINOR). The verdict recorded there is **APPROVED-CONDITIONED**: Wave 0' was **not** closed by that round.
+- **MINOR backlog register** — `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` carries the post-release debt (17 open items, listed in `4.2`).
+
 | Severity | Found | Fixed | Open | Deferred |
 |----------|-------|-------|------|----------|
 | Critical | 0 | 0 | 0 | 0 |
-| Major | 2 | 2 | 0 | 0 — AC-B.9 and the HTTP half of AC-B.12 are **by-design deferrals**, not open defects (see 4.1) |
-| Minor | 17 | 5 | 12 | 0 — the 12 open MINOR items are listed in `4.2` and registered in `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` |
+| Major | 3 | 3 | 0 | 0 — AC-B.9 and the HTTP half of AC-B.12 are **by-design deferrals**, not open defects (see `4.1`) |
+| Minor | 3 | 0 | 3 | 0 — the 3 QA findings (F-4 stale MCP instances, F-5 / F-6 out-of-scope test flakes) are tracked as B-10 and B-11 in `4.2` |
+
+**Status of the QA blocking conditions at the current HEAD:**
+
+| Condition | Finding | Status | Evidence |
+|-----------|---------|--------|----------|
+| **C-1** | F-1 — the 467 integration assertion encoded the pre-v3.3 drift shape | ✅ **Closed** | DEV `159a1f66` — the producer publishes `population` as a **NUMBER** again and the reader normalises both artefact vintages; suite 467 → 254 executed / 254 passed / 0 failed / 0 skipped |
+| **C-2** | F-2 — the canonical suite evidence was stale | ✅ **Closed** | commit `ac3b0db8` — the canonical artefacts were re-issued; `kb-vector-suite-467.report.json` now reads `measuredAt = 2026-12-17T18:52:09.008Z`, 254/254/0/0 |
+| **C-3** | F-3 — TDD 468 §19 still marked AC-B.10/B.11 as *NOT IMPLEMENTED* | ✅ **Closed** | SA `5e5024a4` — TDD 468 amended to v1.4; AC-B.10/B.11 now read **Shipped** |
+| **C-4** *(recommended)* | F-4 — the IDE-hosted MCP server ran a stale build | ⬜ **Open** | the local instances must be restarted on the current build before the MCP-level transcript of E-6…E-9 can be captured |
+
+> The QA report's own verdict line still reads **APPROVED-CONDITIONED** because it was written before C-1/C-2/C-3 were closed. The three blocking conditions are closed by the evidence above; the **verdict flip to APPROVED (Wave 0' closed) is recorded by the SM, not by this document**. Until that flip is recorded, treat the release as **conditioned, not fully signed**.
 
 ### 7.2 UAT evidence (measured values)
 
@@ -251,7 +275,7 @@ Source: `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md` (owner: SM; each item becom
 | `kb-vector-benchmark-apply.report.json` | 2026-12-17T18:30:22.730Z | `p95RatioNet` 9.98 (CI lower 8.57) · recall@10 0.988 at `efSearch = 80` |
 | `kb-vector-real-shape-explain.report.json` | 2026-12-17T18:47:47.775Z | the real JOIN-shaped plan uses `idx_kv_embedding_hnsw` |
 | `kb-vector-suite-467.report.json` | 2026-12-17T18:52:09.008Z | 28 suites · 254 executed · 254 passed · 0 skipped |
-| `kb-vector-api-evidence.json` | 2026-12-17T18:51:47.927Z | stats 200 · health 200 · unauthenticated 401 · `population = 2010` (number) |
+| `kb-vector-api-evidence.json` | 2026-12-17T18:51:47.927Z | stats 200 · health 200 · unauthenticated 401 · `population = 2010` (number) — **working-tree capture**; the version committed at HEAD carries the earlier `2026-12-17T07:22:24.043Z` capture (same contract, `totalRows = 2591`) |
 | `kb-vector-rollback-drill-d2a.json` | 2026-12-16T19:12:15.993Z | live row survived · ticket rows deleted · second rollback refused · corpus restored |
 | Backlog knob proof (read-only PLAN, project `3e268111b055`) | 2026-12-17 | scanned 15 040 · `skippedContextOverflow = 14 886` · actionable 154 · 0 LLM call |
 
@@ -333,19 +357,20 @@ The full procedure, the decision criteria and the "do NOT roll back" list are in
 |---|------|----------|----------|
 | 1 | Release version is 1.56.0; no bump, no tag, no VSIX publish | `backend/package.json:3` | ☐ |
 | 2 | UAT evidence is complete and matches `7.2` | artefact links | ☐ |
-| 3 | CI published the `production`-target image and its immutable digest | workflow summary | ☐ |
-| 4 | Production runtime owner + exact replacement command recorded | release ticket | ☐ |
-| 5 | Fresh `npm run db:backup` completed; dump path + byte size recorded | backup output | ☐ |
-| 6 | `sa4e-postgres` still runs and still mounts `sa4e_postgres_data` | `docker inspect` | ☐ |
-| 7 | Maintenance mode enabled | ops channel | ☐ |
-| 8 | The vector PLAN measured `sa4e_db` with zero writes | `kb-vector-migrate-plan.report.json` | ☐ |
-| 9 | DDL 008 + backfill exited 0 | `kb-vector-migrate-apply.report.json` | ☐ |
-| 10 | Re-embed + final REINDEX / ANALYZE exited 0 | `kb-vector-drain-apply.report.json` | ☐ |
-| 11 | Verification / explain / suite all green | DPG `7.1` | ☐ |
-| 12 | Vector stats and health answer 200; the unauthenticated call answers 401 | DPG `7.2` | ☐ |
-| 13 | `legacyTextDrift.population` is a number | DPG `7.2` | ☐ |
-| 14 | Logs show no migration-009 warning and no `[KbVector]` error | DPG `7.3` | ☐ |
-| 15 | Monitoring / dashboard green | DPG `7.4` | ☐ |
-| 16 | `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` stayed OFF; no backlog write was executed | operator transcript | ☐ |
-| 17 | Rollback target (previous digest + fresh backup path) reachable | DPG `8.3` | ☐ |
-| 18 | Final approval for the production writes recorded | this table | ☐ |
+| 3 | QA blocking conditions **C-1 / C-2 / C-3** closed **and** the verdict flipped to *APPROVED (Wave 0' closed)* by the SM | SM / QA | ☐ **Required** |
+| 4 | CI published the `production`-target image and its immutable digest | workflow summary | ☐ |
+| 5 | Production runtime owner + exact replacement command recorded | release ticket | ☐ |
+| 6 | Fresh `npm run db:backup` completed; dump path + byte size recorded | backup output | ☐ |
+| 7 | `sa4e-postgres` still runs and still mounts `sa4e_postgres_data` | `docker inspect` | ☐ |
+| 8 | Maintenance mode enabled | ops channel | ☐ |
+| 9 | The vector PLAN measured `sa4e_db` with zero writes | `kb-vector-migrate-plan.report.json` | ☐ |
+| 10 | DDL 008 + backfill exited 0 | `kb-vector-migrate-apply.report.json` | ☐ |
+| 11 | Re-embed + final REINDEX / ANALYZE exited 0 | `kb-vector-drain-apply.report.json` | ☐ |
+| 12 | Verification / explain / suite all green | DPG `7.1` | ☐ |
+| 13 | Vector stats and health answer 200; the unauthenticated call answers 401 | DPG `7.2` | ☐ |
+| 14 | `legacyTextDrift.population` is a number | DPG `7.2` | ☐ |
+| 15 | Logs show no migration-009 warning and no `[KbVector]` error | DPG `7.3` | ☐ |
+| 16 | Monitoring / dashboard green | DPG `7.4` | ☐ |
+| 17 | `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` stayed OFF; no backlog write was executed | operator transcript | ☐ |
+| 18 | Rollback target (previous digest + fresh backup path) reachable | DPG `8.3` | ☐ |
+| 19 | Final approval for the production writes recorded | this table | ☐ |

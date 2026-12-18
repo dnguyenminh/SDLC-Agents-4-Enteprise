@@ -17,6 +17,7 @@
 | Status | **Ready for User approval — UAT verified; PROD not executed** |
 | Related TDD | `documents/SA4E-467/TDD.md`; `documents/SA4E-468/TDD.md` (amended v1.4) |
 | QA Evidence | `documents/SA4E-467/TEST-REPORT.md` and `documents/SA4E-467/evidence/*.report.json` |
+| QA verdict | **APPROVED-CONDITIONED** — the 3 blocking conditions C-1/C-2/C-3 are closed; the verdict flip to *APPROVED* is recorded by the SM (pre-deployment checklist item 15) |
 | Deployment Diagram | `diagrams/deployment.png` |
 
 > **Deployment status:** this guide is a runbook, not a deployment receipt. No command in this document has been executed against production `sa4e_db`. Production writes require the User's explicit final Deploy approval.
@@ -158,6 +159,7 @@ Also prohibited:
 | 12 | No prohibited Docker command appears in the run transcript | DevOps/SM | ☐ |
 | 13 | Migration 009 confirmed on the target before the vector re-queue | DevOps | ☐ |
 | 14 | `KB_VECTOR_EXPECTED_TOTAL` set from a measured pre-run count, not a hardcoded assumption | DevOps | ☐ |
+| 15 | QA blocking conditions **C-1 / C-2 / C-3** closed (evidence in `10.2`) **and** the QA verdict flipped to *APPROVED (Wave 0' closed)* by the SM | SM / QA | ☐ **Required** — the QA report on file still reads *APPROVED-CONDITIONED* |
 
 ---
 
@@ -826,12 +828,25 @@ Every figure below is copied from the JSON artefacts in `documents/SA4E-467/evid
 | `kb-vector-benchmark-apply.report.json` | `2026-12-17T18:30:22.730Z` | corpus 14 835 · `p95RatioNet` 9.98 (CI lower bound 8.57) · recall@10 = 0.988 at `efSearch = 80` · duration 617 802 ms |
 | `kb-vector-real-shape-explain.report.json` | `2026-12-17T18:47:47.775Z` | the real JOIN-shaped plan uses `idx_kv_embedding_hnsw` (`usesIndex = true`, `usesSeqScan = false`) |
 | `kb-vector-suite-467.report.json` | `2026-12-17T18:52:09.008Z` | 28 suites · 254 executed · 254 passed · 0 failed · 0 skipped |
-| `kb-vector-api-evidence.json` | `2026-12-17T18:51:47.927Z` | stats 200 · health 200 · unauthenticated stats 401 · `legacyTextDrift.population = 2010` (number) |
+| `kb-vector-api-evidence.json` | `2026-12-17T18:51:47.927Z` | stats 200 · health 200 · unauthenticated stats 401 · `legacyTextDrift.population = 2010` (number) — **working-tree capture**; the version committed at HEAD carries the earlier `2026-12-17T07:22:24.043Z` capture (same contract, `totalRows = 2591`) |
 | `kb-vector-rollback-apply.report.json` | `2026-12-16T19:12:10.283Z` | refusal with 1 live row · `preservedLiveRows = 1` · `refusedBecauseLiveRows = true` |
 | `kb-vector-rollback-drill-d2a.json` | `2026-12-16T19:12:15.993Z` | live row survived · ticket rows deleted · second rollback refused with zero writes · corpus restored · `passed = true` |
 | Backlog knob proof (read-only PLAN, project `3e268111b055`) | 2026-12-17 | scanned 15 040 · `skippedContextOverflow = 14 886` · actionable 154 (91 network + 53 provider_5xx + 10 symbol_not_found) · **0 LLM call** — source `documents/KB-RAG-PIPELINE/RUN-LOG.md:2863` |
 
 > These figures are the **UAT** baseline. They are not production measurements: no command in this guide has been executed against production `sa4e_db`.
+
+### 10.2.1 QA Blocking Conditions — Closure Status
+
+The QA sign-off report (`documents/SA4E-467/TEST-REPORT.md`) records the verdict **APPROVED-CONDITIONED** and three blocking conditions. Their status at the current HEAD:
+
+| Condition | Finding | Status | Closure evidence |
+|-----------|---------|--------|------------------|
+| **C-1** | F-1 — the 467 integration assertion encoded the pre-v3.3 drift shape | ✅ **Closed** | DEV `159a1f66` — the producer publishes `population` as a **NUMBER** again; the reader normalises both artefact vintages; suite 467 → 254 executed / 254 passed / 0 failed / 0 skipped |
+| **C-2** | F-2 — the canonical suite evidence was stale | ✅ **Closed** | commit `ac3b0db8` — the canonical artefacts were re-issued; `kb-vector-suite-467.report.json` reads `measuredAt = 2026-12-17T18:52:09.008Z`, 254/254/0/0 |
+| **C-3** | F-3 — TDD 468 §19 still marked AC-B.10/B.11 as *NOT IMPLEMENTED* | ✅ **Closed** | SA `5e5024a4` — TDD 468 amended to v1.4; AC-B.10/B.11 now read **Shipped** |
+| **C-4** *(recommended)* | F-4 — the IDE-hosted MCP server ran a stale build | ⬜ **Open** | the local MCP instances must be restarted on the current build before the MCP-level transcript of E-6…E-9 can be captured |
+
+> The report's verdict line still reads **APPROVED-CONDITIONED** because it was written before these closures. The **verdict flip to *APPROVED (Wave 0' closed)* is the SM's action, not this document's** — it is a mandatory item of `3` (item 15) and `10.3` (item 3). Until the flip is recorded, the release is **conditioned, not fully signed**, and the production window must not open.
 
 ### 10.3 Go-Live Checklist (Release Owner / User)
 
@@ -839,36 +854,43 @@ Every figure below is copied from the JSON artefacts in `documents/SA4E-467/evid
 |---|------|----------|----------|
 | 1 | Release version is 1.56.0 and no bump / tag was created for this documentation retro-fit | `backend/package.json:3` | ☐ |
 | 2 | UAT evidence is complete and matches `10.2` | artefact links | ☐ |
-| 3 | CI published the `production`-target image and its immutable digest | workflow summary | ☐ |
-| 4 | Production runtime owner + exact replacement command recorded | release ticket | ☐ |
-| 5 | Fresh `npm run db:backup` completed; dump path + byte size recorded | backup output | ☐ |
-| 6 | `sa4e-postgres` still runs and still mounts `sa4e_postgres_data` | `docker inspect` | ☐ |
-| 7 | Maintenance mode enabled | ops channel | ☐ |
-| 8 | PROD-2 plan measured `sa4e_db` with zero writes | `kb-vector-migrate-plan.report.json` | ☐ |
-| 9 | PROD-3 DDL 008 + backfill exited 0 | `kb-vector-migrate-apply.report.json` | ☐ |
-| 10 | PROD-4 re-embed + final REINDEX / ANALYZE exited 0 | `kb-vector-drain-apply.report.json` | ☐ |
-| 11 | PROD-5 verify / explain / suite all green | `7.1` | ☐ |
-| 12 | Vector stats and health answer 200; the unauthenticated call answers 401 | `7.2` | ☐ |
-| 13 | `legacyTextDrift.population` is a number | `7.2` | ☐ |
-| 14 | Logs show no migration-009 warning and no `[KbVector]` error | `7.3` | ☐ |
-| 15 | Monitoring / dashboard green | `7.4` | ☐ |
-| 16 | `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` stayed OFF; no backlog write was executed | operator transcript | ☐ |
-| 17 | Rollback target (previous digest + fresh backup path) reachable | `8.3` | ☐ |
-| 18 | Final approval for the production writes recorded | this table | ☐ |
+| 3 | QA blocking conditions **C-1 / C-2 / C-3** closed **and** the verdict flipped to *APPROVED (Wave 0' closed)* by the SM | SM / QA | ☐ **Required** |
+| 4 | CI published the `production`-target image and its immutable digest | workflow summary | ☐ |
+| 5 | Production runtime owner + exact replacement command recorded | release ticket | ☐ |
+| 6 | Fresh `npm run db:backup` completed; dump path + byte size recorded | backup output | ☐ |
+| 7 | `sa4e-postgres` still runs and still mounts `sa4e_postgres_data` | `docker inspect` | ☐ |
+| 8 | Maintenance mode enabled | ops channel | ☐ |
+| 9 | PROD-2 plan measured `sa4e_db` with zero writes | `kb-vector-migrate-plan.report.json` | ☐ |
+| 10 | PROD-3 DDL 008 + backfill exited 0 | `kb-vector-migrate-apply.report.json` | ☐ |
+| 11 | PROD-4 re-embed + final REINDEX / ANALYZE exited 0 | `kb-vector-drain-apply.report.json` | ☐ |
+| 12 | PROD-5 verify / explain / suite all green | `7.1` | ☐ |
+| 13 | Vector stats and health answer 200; the unauthenticated call answers 401 | `7.2` | ☐ |
+| 14 | `legacyTextDrift.population` is a number | `7.2` | ☐ |
+| 15 | Logs show no migration-009 warning and no `[KbVector]` error | `7.3` | ☐ |
+| 16 | Monitoring / dashboard green | `7.4` | ☐ |
+| 17 | `KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW` stayed OFF; no backlog write was executed | operator transcript | ☐ |
+| 18 | Rollback target (previous digest + fresh backup path) reachable | `8.3` | ☐ |
+| 19 | Final approval for the production writes recorded | this table | ☐ |
 
 ### 10.4 Known Limitations Carried Into Production
 
-The following are **approved, non-blocking** items for release 1.56.0 (full list: `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md`).
+The following are **approved, non-blocking** items for release 1.56.0. The full register is `documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md`; the release-relevant subset with its production impact is below (all 17 open items are enumerated in RLN §4.2).
 
 | Item | Impact in production | Handling |
 |------|----------------------|----------|
 | F-1 (UTF-16 vs code-point parity near offset 4 000) | 1 of 581 tasks was re-queued on UAT because the text contains 4 non-BMP emoji; the guard caught it and the row was re-embedded with the current text (no false green). | Do not change the formula in this release; the SA text amendment is tracked in `BACKLOG-MINOR.md`. |
+| F-2 / F-11 (label and comment drift) | The quarantine provenance labels and the ANN-heuristic comment differ from the TDD wording; the taxonomy already carries both labels, so no runtime rule is broken. | Documentation only; post-release ticket. |
 | F-7 / F-12 / F-13 (artefact field-name and spec drift) | The artefact still publishes the legacy names; consumers read `explainVerdict` and `driftPopulation`. | Documented; post-release ticket. |
 | B-1 (no `idx_ke_source_prefix`) | Prefix search still uses a sequential scan. | Out of scope; migration `010` is reserved for SA4E-460. |
+| B-2 (SEARCH audit payload) | The audit trail cannot show that a caller opted in via `include_worker_findings=true`. | Non-blocking; the fail-closed gate is unaffected. |
 | B-3 (schema-pinned admin probe) | The admin embedding probe is schema-pinned to `public` (fail-closed, false negative outside `public`). | Out of scope; admin-only. |
 | B-4 (DOCX export tool unavailable) | This Phase 7 retro-fit therefore ships Markdown + draw.io/PNG only; no DOCX is produced. | User decision required to change the child-server command allow-list. |
 | B-5 (HTTP passthrough of `include_worker_findings`) | The MCP-only flag is still honoured through `POST /api/v1/memory/search`; the fail-closed gate keeps the scope inside the caller's project. | Fail-closed, no exposure increase; post-release ticket. |
+| B-6 (TDD 468 regex snippet) | The spec snippet has a stray `/` and does not compile; the code's canonical regex is correct. | Spec amendment only. |
+| B-7 (leftover UAT fixture schema) | An integration-test fixture schema (`sa4e_467_it_44520_53494`, 12 000 rows) stays in UAT. It does **not** affect the measurements — `search_path` resolves to `public`, so the measured corpus stays 14 835 and matches the artefacts. | Do **not** clean it up in this window. The cleanup is a separate DEV ticket **after** a fresh UAT backup, and **never** on `sa4e_db` (prod). |
 | B-8 (wrong command name in TDD `4.8.3.2`) | The spec mentions `npm run kb:vector:check-suite`; the real command is `node scripts/kb-vector-store/check-suite-467.mjs` (used throughout this guide). | Spec amendment only. |
+| B-9 (2 functions over the 20-SLOC size rule) | None at runtime. | Pre-existing debt; post-release ticket. |
+| B-10 (2 local MCP instances on an older build) | The newest tools are missing from `tools/list` in a local session, so tool discovery can look incomplete. | Restart exactly one instance after a new build — **do not** kill another session's instance. |
 | B-11 (2 flaky tests outside the 467/468 diff) | `repo-map-service` (wall-clock budget) and `per-tool-base-dir` (timeout under parallel load) can flake on a slow machine; both pass when run alone. | Not attributable to this release; post-release ticket. |
 
 ### 10.5 Contacts
