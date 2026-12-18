@@ -2,7 +2,7 @@
   "wave": "0-prime",
   "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T10:45:00Z",
+  "updatedAt": "2026-12-18T11:10:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
   "stories": [
@@ -32,16 +32,18 @@
       "waveBr": "documents/SA4E-467/BRD.md",
       "epicBr": "documents/SA4E-459/BRD.md",
       "owner": "ba-agent",
-      "status": "IN_PROGRESS - BRD epic XONG (commit 3aa29727, 560 dong, KB 659523); BRD Wave 0 dang chay (ses_d7ac35a8effei2oZLpT5FzJ5C4)",
+      "status": "DONE (wave BRD 04e20d51, 657 dong, KB 659524 | epic BRD 3aa29727, 560 dong, KB 659523)",
       "epicCommit": "3aa29727",
+      "waveCommit": "04e20d51",
       "epicKb": "659523",
-      "diagramCommit": "DANG CHAY (BA commit 2 drawio + 2 PNG trong lot hien tai)",
-      "smCorrectionRequested": "BRD epic §7.1 viet \"Wave 0 - closed, 12/12 AC signed\" va \"Wave 0 - closed at mechanism level\" => MO TA SAI (wave 0 CHUA Done: con thieu FSD/STP/STC/RTM/CSV + BRD Wave 0 + UG-1; Security = CONDITIONAL PASS) => SM yeu cau BA amend thanh \"test verdict APPROVED (747c3222) - dossier D44 in progress; Wave 0 chua Done\""
+      "waveKb": "659524",
+      "diagramCommit": "0c8dc320 (business-flow.drawio/.png + use-case.drawio/.png - XML mxGraphModel well-formed, 0 self-closing edge, 0 edge thieu mxGeometry, 0 dangling ref; PNG magic 89 50 4E 47)",
+      "smCorrectionOpen": "BRD epic 3aa29727 section 7.1 van ghi wave 0 la \"closed, 12/12 AC signed\" / \"closed at mechanism level\" => MO TA SAI (wave 0 CHUA Done) => BA phai amend thanh \"test verdict APPROVED (747c3222) - dossier D44 in progress; wave 0 chua Done\" (da yeu cau, chua thuc hien)"
     },
     "FSD": {
       "path": "documents/SA4E-467/FSD.md",
       "owner": "ta-agent",
-      "status": "PENDING"
+      "status": "IN_PROGRESS (ses_d78bc5cdcffeGjYLgm7Z8E60KZ - 1 file FSD cho wave, phai khop code that + phan anh C2/B-19/B-20/B-21/B-22/B-16)"
     },
     "TDD": [
       {
@@ -196,13 +198,12 @@
     "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
   },
   "openGates": [
-    "BRD epic 459 XONG (3aa29727) - SM yeu cau amend wording trang thai wave 0",
-    "BRD Wave 0 (467+468) + commit 4 file diagram (ba-agent, dang chay)",
-    "FSD 467+468 (ta-agent) - brief da chuan bi: C:/Users/ASUS/AppData/Local/Temp/opencode/ta-brief-fsd-wave0.md",
+    "FSD 467+468 (ta-agent, dang chay - ses_d78bc5cdcffeGjYLgm7Z8E60KZ)",
     "STP + STC + RTM + CSV test data (qa-agent)",
     "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 => DEV re-capture tren build hien tai + cap nhat UG section 5",
     "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch",
-    "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6"
+    "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6",
+    "Amend wording BRD epic section 7.1 (wave 0 chua Done - ba-agent)"
   ],
   "relatedDocs": {
     "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
