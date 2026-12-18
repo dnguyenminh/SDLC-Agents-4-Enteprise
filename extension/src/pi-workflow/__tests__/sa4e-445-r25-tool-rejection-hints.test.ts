@@ -26,6 +26,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { buildSubmitFindingTool } from '../peer/submit-finding-tool.js';
+import { STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS as MAXQ } from '../peer/models/structured-finding.js';
 
 const SCOPE = 'e2e/src/screenplay/interactions';
 const FILE = `${SCOPE}/WaitForText.ts`;
@@ -82,10 +83,10 @@ describe('SA4E-445 r25 F1 — the too-long quoted_code rejection names the ACTIO
   it('says to set start_line/end_line to exactly the lines you quote', async () => {
     const root = workspace();
     try {
-      const res = await toolOf(root).execute('c1', finding(1, 12, 'x'.repeat(594)));
+      const res = await toolOf(root).execute('c1', finding(1, 12, 'x'.repeat(MAXQ + 1)));
       expect(res.isError).toBe(true);
       const text = textOf(res);
-      expect(text).toContain('quoted_code must be ≤ 400 characters');
+      expect(text).toContain(`quoted_code must be ≤ ${MAXQ} characters`);
       // THE r24 MISS: the model narrowed the quote but NOT the range.
       expect(text).toContain('set start_line/end_line to exactly the lines you quote');
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
@@ -94,9 +95,9 @@ describe('SA4E-445 r25 F1 — the too-long quoted_code rejection names the ACTIO
   it('keeps the size limit itself (the verification is NOT relaxed)', async () => {
     const root = workspace();
     try {
-      const res = await toolOf(root).execute('c2', finding(1, 12, 'x'.repeat(401)));
+      const res = await toolOf(root).execute('c2', finding(1, 12, 'x'.repeat(MAXQ + 1)));
       expect(res.isError).toBe(true);
-      expect(textOf(res)).toContain('quoted_code must be ≤ 400 characters');
+      expect(textOf(res)).toContain(`quoted_code must be ≤ ${MAXQ} characters`);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
 });

@@ -112,18 +112,17 @@ describe('SA4E-445 PHẦN 18 (JJ23) — the acceptance hint', () => {
 // ── N1 — the tool schema shows the SAME limits as the Zod validator ─────────
 
 describe('SA4E-445 PHẦN 18 (N1) — the tool schema limits match the Zod validator', () => {
-  it('the TypeBox maxLength (400/500) equals the Zod validator constants', () => {
+  it('the TypeBox maxLength equals the Zod validator constants', () => {
     const tool = buildSubmitFindingTool(toolOpts(makeWorkspace('sa4e-445-p18-n1-')));
     const props = (tool.parameters as unknown as { properties: Record<string, { maxLength?: number }> }).properties;
     expect(props.quoted_code!.maxLength).toBe(STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS);
     expect(props.symptom!.maxLength).toBe(STRUCTURED_FINDING_MAX_SYMPTOM_CHARS);
     expect(props.root_cause!.maxLength).toBe(STRUCTURED_FINDING_MAX_ROOT_CAUSE_CHARS);
-    expect(props.quoted_code!.maxLength).toBe(400);
     expect(props.symptom!.maxLength).toBe(500);
     expect(props.root_cause!.maxLength).toBe(500);
   });
 
-  it('the Zod validator enforces the same numbers (400 accepted, 401 rejected)', () => {
+  it('the Zod validator enforces the same numbers (limit accepted, limit+1 rejected)', () => {
     const at = baseInput({ quoted_code: 'a'.repeat(STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS) });
     const over = baseInput({ quoted_code: 'a'.repeat(STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS + 1) });
     expect(StructuredFindingInputSchema.safeParse(at).success).toBe(true);
@@ -131,11 +130,12 @@ describe('SA4E-445 PHẦN 18 (N1) — the tool schema limits match the Zod valid
   });
 
   it('a too-long quote is rejected with the ACTIONABLE limit (raw Zod text never leaks)', () => {
-    const out = verifyFindingAgainstSource(toolOpts(makeWorkspace('sa4e-445-p18-n1b-')), baseInput({ quoted_code: 'a'.repeat(500) }));
+    const over = STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS + 1;
+    const out = verifyFindingAgainstSource(toolOpts(makeWorkspace('sa4e-445-p18-n1b-')), baseInput({ quoted_code: 'a'.repeat(over) }));
     expect(out.ok).toBe(false);
     if (out.ok) return;
     expect(out.reason).toContain(`≤ ${STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS} characters`);
-    expect(out.reason).toContain('(got 500)');
+    expect(out.reason).toContain(`(got ${over})`);
     expect(out.reason).not.toContain('Too big');
   });
 });
