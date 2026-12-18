@@ -108,30 +108,33 @@ export class PeerSessionExecutor implements PeerSessionTurnExecutor {
     const raw = err instanceof Error ? err.message : String(err);
     const tag = transientTagOf(raw);
     let waitedMs = 0;
-    let last = err;
     for (let attempt = 0; ; attempt++) {
       if (attempt >= PEER_MAX_429_RETRIES) {
         throw transientExhaustedError(tag, raw, attempt, PEER_MAX_429_RETRIES, waitedMs);
       }
-      if (isPeerStopped(this.req.tabId) || isPeerCancelled(this.req.tabId)) {
-        throw new Error(isPeerCancelled(this.req.tabId)
-          ? 'WORKER_CANCELLED: worker cancelled by user'
-          : `WORKER_TIMEOUT: worker ${this.req.tabId} stopped`);
-      }
-      const delayMs = peer429DelayMs(raw, attempt);
-      const notice = `[transient provider error — waiting ${Math.round(delayMs / 1000)}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`;
-      try { call.onThinking?.(notice); } catch { /* the notice must never break the retry */ }
-      debugLog(`[SessionGateway] ${this.req.tabId}: transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-      waitedMs += delayMs;
+      waitedMs += await this.transientGap(raw, attempt, call);
       try {
         return await this.host.promptTurn(call.text, undefined, call.onToolEvent, call.onThinking, call.opts);
       } catch (retryErr) {
         const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
         if (!isTransientText(msg)) throw retryErr;
-        last = retryErr;
       }
     }
+  }
+
+  /** One backoff gap: the stop-guard, the visible notice, the sleep. Returns the waited ms. */
+  private async transientGap(raw: string, attempt: number, call: PeerTurnCall): Promise<number> {
+    if (isPeerStopped(this.req.tabId) || isPeerCancelled(this.req.tabId)) {
+      throw new Error(isPeerCancelled(this.req.tabId)
+        ? 'WORKER_CANCELLED: worker cancelled by user'
+        : `WORKER_TIMEOUT: worker ${this.req.tabId} stopped`);
+    }
+    const delayMs = peer429DelayMs(raw, attempt);
+    const notice = `[transient provider error — waiting ${Math.round(delayMs / 1000)}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`;
+    try { call.onThinking?.(notice); } catch { /* the notice must never break the retry */ }
+    debugLog(`[SessionGateway] ${this.req.tabId}: transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return delayMs;
   }
 
   /**
