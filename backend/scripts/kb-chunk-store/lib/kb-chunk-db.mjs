@@ -13,6 +13,8 @@ import { readUatConnection } from '../../db/uat-db-lib.mjs';
 import {
   checkTargetDatabase, checkWriteGuards, targetDatabase,
 } from '../../../src/modules/memory/migrations/chunk/cli-contract.ts';
+import { checkPrerequisites } from '../../../src/modules/memory/migrations/chunk/cli-prerequisites.ts';
+import { hasVectorExtension, readPendingTaskColumns } from './kb-chunk-schema.mjs';
 import { RefusalError } from './kb-chunk-errors.mjs';
 
 /**
@@ -87,11 +89,13 @@ export async function connectChunkDatabase(env = process.env) {
 /**
  * The pre-flight (TDD §3.6).
  *
- * The target guard runs in EVERY mode; the write + backup guards run in
- * APPLY only. A refusal never reaches a DDL statement.
+ * The target guard runs in EVERY mode; the prerequisite guard (migration 009
+ * + pgvector) runs in EVERY mode; the write + backup guards run in APPLY
+ * only. A refusal never reaches a DDL statement.
  */
 export async function preflightChunk(conn, env, { requireWrite }) {
   assertTargetGuard(env, conn.measuredDatabase);
+  await assertPrerequisiteGuard(conn.client);
   if (requireWrite) assertWriteGuard(env);
   return {
     database: conn.measuredDatabase,
@@ -99,6 +103,30 @@ export async function preflightChunk(conn, env, { requireWrite }) {
     target: targetDatabase(env),
     source: conn.source,
   };
+}
+
+/**
+ * The prerequisite guard — the controlled 009 and pgvector must be present.
+ *
+ * The probes are READ ONLY; a failing probe is a refusal too (the CLI never
+ * guesses the state of the database).
+ */
+async function assertPrerequisiteGuard(client) {
+  let guard;
+  try {
+    const [columns, vectorExtension] = await Promise.all([
+      readPendingTaskColumns(client),
+      hasVectorExtension(client),
+    ]);
+    guard = checkPrerequisites(columns, vectorExtension);
+  } catch (err) {
+    throw new RefusalError(
+      'KB_CHUNK_PREREQUISITE_MISSING',
+      `cannot verify the prerequisites of migration 010: ${err?.message ?? err}`,
+    );
+  }
+  if (guard.ok) return;
+  throw new RefusalError(guard.code, guard.reason);
 }
 
 /** The target-database guard — refuses before any statement. */

@@ -71,6 +71,21 @@ function mapPgLedgerRow(row) {
   };
 }
 
+/** The columns of `pending_tasks` in the CURRENT schema (READ ONLY). */
+export async function readPendingTaskColumns(client) {
+  const res = await client.query(
+    'SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1',
+    ['pending_tasks'],
+  );
+  return res.rows.map((row) => String(row.column_name));
+}
+
+/** Is the pgvector extension installed? (READ ONLY) */
+export async function hasVectorExtension(client) {
+  const res = await client.query("SELECT 1 AS ok FROM pg_extension WHERE extname = 'vector'");
+  return res.rows.length > 0;
+}
+
 /** Reconcile the live schema with the ledger — READ ONLY. */
 export async function reconcileChunkSchema(client) {
   const reader = createPgSchemaReader(client);
