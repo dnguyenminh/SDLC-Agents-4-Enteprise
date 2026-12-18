@@ -20,6 +20,8 @@
 
 | 13 | 2026-12-18 08:50 | **UG-1 — SM tự phát hiện (evidence freshness)** — `UG.md` §5.1 nhúng response API của build **trước C-1** (`measuredAt 2026-12-16T15:12:10.820Z`): `totalRows 2591` / `withEmbedding 2010` / `staleNeedsReindex 581` / `byModel` còn `sin-hash-fallback 581` / `reembedded 0`, và **không** có `populationRows` + `populationFilter`. Build hiện tại (C-1 `159a1f66`, producer `kb-vector-drift-artefact.ts:84-85` trả `population` = NUMBER + `populationFilter`) trả **thêm** 2 field này, và UAT sau T+3/C-2 đang ở corpus **2.835** / stale **0** / toàn `onnx` ⇒ `UG` §5 **stale so với feature**. Theo `ug-evidence` (evidence phải từ bản chạy thật có feature) ⇒ **DEV phải re-capture API evidence trên build hiện tại + cập nhật UG §5** (SM **không** tự sửa UG — ngoài phạm vi SM). Ghi chú: `evidence/kb-vector-api-evidence.json` trong working tree là capture **2026-12-18T00:23:25Z** có `populationRows`/`populationFilter` nhưng **chưa commit** (dirty của session khác) ⇒ **không** tự commit, DEV/QA phải xác minh rồi mới phát hành. |
 
+| 14 | 2026-12-18 09:05 | **SM re-verify invariant prod (read-only)** — `knowledge_vectors` **0 dòng / 6 cột legacy** · **0 index HNSW** trên prod ⇒ 467 **chưa** migrate prod ✔ · bảng `knowledge_*` prod vẫn đúng 3 bảng (`knowledge_entries`, `knowledge_graph_edges`, `knowledge_vectors`) ⇒ **chưa** có bảng chunk của 460 ✔ · `knowledge_entries` **35.138** dòng / **2.591** vector legacy (tăng +3 so với mốc 08:20 do **session khác** ingest ⇒ phạm vi "zero-write" phải hiểu là *của wave này*, không phải toàn hệ thống) · `pending_tasks` **109.060** dòng, **69.400** dòng `content_hash` non-empty ⇒ O-1 **ổn định**, không backfill lại |
+
 ## Trạng thái hiện tại
 
 | Hạng mục | Trạng thái |
