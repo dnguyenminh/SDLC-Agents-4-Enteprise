@@ -6,6 +6,11 @@
 import { ensureSessionHost, evictSessionHost } from '../session-host/registry.js';
 import { debugLog } from '../../debug-logger.js';
 import { learnNewNCtx } from './session-gateway-state.js';
+import {
+  isTransientText, peer429DelayMs, transientTagOf, transientExhaustedError, PEER_MAX_429_RETRIES,
+} from './peer-transient-policy.js';
+import { isPeerStopped } from './peer-stop.js';
+import { isPeerCancelled } from './peer-cancel.js';
 import type { PeerSessionRequest, PeerSessionTurnExecutor } from './types.js';
 import type { SessionHost, SessionHostLlm, SessionTurnOptions, SessionTurnResult } from '../session-host/types.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
@@ -78,7 +83,54 @@ export class PeerSessionExecutor implements PeerSessionTurnExecutor {
     try {
       return await this.host.promptTurn(text, undefined, onToolEvent, onThinking, opts);
     } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      // SA4E-454 dot 8.7.14: a TRANSIENT failure (429 / timeout / network /
+      // 5xx) retries THIS prompt call in place — the session host keeps the
+      // steps already done, so a recovered call CONTINUES the turn (OpenCode
+      // semantics) instead of re-running it from the start. Overflow still
+      // goes to the self-heal below.
+      if (isTransientText(raw)) {
+        return await this.retryTransientPrompt(err, { text, opts, onToolEvent, onThinking });
+      }
       return await this.retryAfterSelfHeal(err, { text, opts, onToolEvent, onThinking });
+    }
+  }
+
+  /**
+   * SA4E-454 dot 8.7.14 — the LLM-CALL-level transient retry (aligns OpenCode
+   * `packages/core/src/model-retry.ts`: 10 retries, exponential 2s capped
+   * 10s/gap, Retry-After honored). The SAME host retries the CURRENT prompt —
+   * prior steps' history lives in the SDK session. A stop/cancel during the
+   * wait aborts immediately; after the retries the error surfaces tagged
+   * (RATE_LIMITED / TRANSIENT_ERROR) with the retry statistics.
+   */
+  private async retryTransientPrompt(err: unknown, call: PeerTurnCall): Promise<SessionTurnResult> {
+    const raw = err instanceof Error ? err.message : String(err);
+    const tag = transientTagOf(raw);
+    let waitedMs = 0;
+    let last = err;
+    for (let attempt = 0; ; attempt++) {
+      if (attempt >= PEER_MAX_429_RETRIES) {
+        throw transientExhaustedError(tag, raw, attempt, PEER_MAX_429_RETRIES, waitedMs);
+      }
+      if (isPeerStopped(this.req.tabId) || isPeerCancelled(this.req.tabId)) {
+        throw new Error(isPeerCancelled(this.req.tabId)
+          ? 'WORKER_CANCELLED: worker cancelled by user'
+          : `WORKER_TIMEOUT: worker ${this.req.tabId} stopped`);
+      }
+      const delayMs = peer429DelayMs(raw, attempt);
+      const notice = `[transient provider error — waiting ${Math.round(delayMs / 1000)}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`;
+      try { call.onThinking?.(notice); } catch { /* the notice must never break the retry */ }
+      debugLog(`[SessionGateway] ${this.req.tabId}: transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      waitedMs += delayMs;
+      try {
+        return await this.host.promptTurn(call.text, undefined, call.onToolEvent, call.onThinking, call.opts);
+      } catch (retryErr) {
+        const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        if (!isTransientText(msg)) throw retryErr;
+        last = retryErr;
+      }
     }
   }
 

@@ -1,17 +1,18 @@
 /**
  * SA4E-454 dot 8.7.10 — the transient family worth WAITING on is wider than
  * 429: timeouts, connection hiccups and gateway 5xx all get the wait+retry
- * treatment (worker turn + StrategyDecider); aborts/auth/bad-requests do not.
+ * treatment; aborts/auth/bad-requests do not.
+ *
+ * dot 8.7.14: the whole-turn retry (`runTurnWith429Retry`) was REPLACED by the
+ * LLM-CALL-level retry inside the peer session executor (OpenCode semantics —
+ * a recovered call CONTINUES the turn). The timeout-retry behaviours now live
+ * in `sa4e-454-dot814-llm-call-retry.test.ts`; this file keeps the predicate
+ * + the StrategyDecider coverage.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-
-vi.mock('../dispatch-turn-execute.js', () => ({ runTurnWithWatchdog: vi.fn() }));
-
-import { runTurnWithWatchdog } from '../dispatch-turn-execute.js';
-import { isTransientText, runTurnWith429Retry } from '../peer-429-retry.js';
+import { isTransientText } from '../peer-transient-policy.js';
 import { decideStrategy } from '../strategy-decider.js';
 import type { LlmProvider } from '../../../mcp/llm-provider';
-import type { TurnContext } from '../dispatch-turn-types.js';
 
 describe('isTransientText — what is worth waiting on', () => {
   it('timeouts, connection errors and gateway 5xx are transient', () => {
@@ -30,48 +31,6 @@ describe('isTransientText — what is worth waiting on', () => {
     expect(isTransientText('AbortError: request aborted')).toBe(false);
     expect(isTransientText('OpenAI API error 401: invalid api key')).toBe(false);
     expect(isTransientText('boom — the tool crashed')).toBe(false);
-  });
-});
-
-const ctx = {
-  peer: { tabId: 'tab-w' },
-  thinking: { push: () => {}, flush: () => {} },
-} as unknown as TurnContext;
-const fast = { delayMs: () => 1, sleep: async () => {} };
-
-describe('runTurnWith429Retry — the transient family beyond 429', () => {
-  afterEach(() => vi.mocked(runTurnWithWatchdog).mockReset());
-
-  it('retries a TIMEOUT and succeeds on a later attempt', async () => {
-    let calls = 0;
-    vi.mocked(runTurnWithWatchdog).mockImplementation(async () => {
-      calls += 1;
-      if (calls <= 2) throw new Error('request timeout after 60000ms');
-      return { text: 'done' } as never;
-    });
-    const result = await runTurnWith429Retry(ctx, { ...fast, maxRetries: 3 });
-    expect(result).toEqual({ text: 'done' });
-    expect(calls).toBe(3);
-  });
-
-  it('tags TRANSIENT_ERROR after the retries are exhausted (not RATE_LIMITED)', async () => {
-    let calls = 0;
-    vi.mocked(runTurnWithWatchdog).mockImplementation(async () => {
-      calls += 1;
-      throw new Error('HTTP 503 Service Unavailable');
-    });
-    await expect(runTurnWith429Retry(ctx, { ...fast, maxRetries: 2 })).rejects.toThrow(/TRANSIENT_ERROR/);
-    expect(calls).toBe(3);
-  });
-
-  it('an intentional abort is rethrown immediately (never retried)', async () => {
-    let calls = 0;
-    vi.mocked(runTurnWithWatchdog).mockImplementation(async () => {
-      calls += 1;
-      throw new Error('Aborted');
-    });
-    await expect(runTurnWith429Retry(ctx, fast)).rejects.toThrow('Aborted');
-    expect(calls).toBe(1);
   });
 });
 

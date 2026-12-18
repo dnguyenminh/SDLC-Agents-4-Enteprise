@@ -1,30 +1,22 @@
 /**
- * SA4E-454 dot 8.7.7 — the WORKER-SIDE 429 wait/retry.
+ * SA4E-454 dot 8.7.7 — the worker-side 429 WAIT+RETRY policy (the pure math).
  *
  * Live evidence (session `01a2843d`, nemotron-3-ultra-550b): 8 workers spawned
  * at once on a cloud model → `429 Too Many Requests` → every worker DIED
- * instantly (PEER_003/UNKNOWN). A worker must WAIT and retry with a jittered
- * backoff instead of dying; after the retries it surfaces RATE_LIMITED.
+ * instantly (PEER_003/UNKNOWN). The policy: wait + retry with a jittered
+ * backoff; Retry-After wins; the allowance ≈ OpenCode's (dot 8.7.11).
+ *
+ * dot 8.7.14: the whole-turn retry loop (`runTurnWith429Retry`) was REPLACED
+ * by the LLM-CALL-level retry inside the peer session executor — the turn
+ * CONTINUES after a recovered call instead of re-running from the start.
+ * Those behaviours live in `sa4e-454-dot814-llm-call-retry.test.ts`.
  */
-import { describe, it, expect, vi } from 'vitest';
-
-vi.mock('../dispatch-turn-execute.js', () => ({ runTurnWithWatchdog: vi.fn() }));
-
-import { runTurnWithWatchdog } from '../dispatch-turn-execute.js';
+import { describe, it, expect } from 'vitest';
 import {
-  runTurnWith429Retry, peer429DelayMs, parseRetryAfterSec,
+  peer429DelayMs, parseRetryAfterSec,
   PEER_429_BASE_DELAY_MS, PEER_429_MAX_DELAY_MS, RETRY_AFTER_MAX_PEER,
-} from '../peer-429-retry.js';
-import type { TurnContext } from '../dispatch-turn-types.js';
+} from '../peer-transient-policy.js';
 
-/** The minimal turn context the retry loop touches (peer + thinking). */
-const ctx = {
-  peer: { tabId: 'tab-w' },
-  thinking: { push: () => {}, flush: () => {} },
-} as unknown as TurnContext;
-
-/** Fast seams — no real timers, no real backoff (the delay math is unit-tested). */
-const fast = { delayMs: () => 1, sleep: async () => {} };
 const E429 = 'HTTP 429 {"status":429,"title":"Too Many Requests"}';
 
 describe('peer429DelayMs — Retry-After, exponential backoff + jitter, cap', () => {
@@ -53,42 +45,5 @@ describe('parseRetryAfterSec', () => {
     expect(parseRetryAfterSec('Retry-After: 12')).toBe(12);
     expect(parseRetryAfterSec('{"retry_after": 5}')).toBe(5);
     expect(parseRetryAfterSec('HTTP 429 Too Many Requests')).toBeUndefined();
-  });
-});
-
-describe('runTurnWith429Retry — wait + retry instead of dying', () => {
-  /**
-   * A controllable turn: `throws[i]` is the error of call i (null = succeed);
-   * once the list is exhausted the LAST entry repeats when `repeatLast`.
-   */
-  const turnThrowing = (throws: Array<string | null>, repeatLast = false) => {
-    let calls = 0;
-    vi.mocked(runTurnWithWatchdog).mockImplementation(async () => {
-      const i = calls;
-      calls += 1;
-      const msg = i < throws.length ? throws[i]! : (repeatLast ? throws[throws.length - 1]! : null);
-      if (msg) throw new Error(msg);
-      return { text: 'done' } as never;
-    });
-    return () => calls;
-  };
-
-  it('retries a 429 and returns when a later attempt succeeds', async () => {
-    const count = turnThrowing([E429, E429, null]);
-    const result = await runTurnWith429Retry(ctx, { ...fast, maxRetries: 3 });
-    expect(result).toEqual({ text: 'done' });
-    expect(count()).toBe(3);
-  });
-
-  it('tags RATE_LIMITED after the retries are exhausted', async () => {
-    const count = turnThrowing([E429], true);
-    await expect(runTurnWith429Retry(ctx, { ...fast, maxRetries: 2 })).rejects.toThrow(/RATE_LIMITED/);
-    expect(count()).toBe(3); // attempt 0, 1, 2
-  });
-
-  it('re-throws a non-429 error unchanged after a single attempt', async () => {
-    const count = turnThrowing(['boom — the tool crashed'], true);
-    await expect(runTurnWith429Retry(ctx, fast)).rejects.toThrow('boom — the tool crashed');
-    expect(count()).toBe(1);
   });
 });
