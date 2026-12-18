@@ -2,13 +2,13 @@
   "wave": "1",
   "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T14:45:00Z",
+  "updatedAt": "2026-12-18T15:05:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
   "stories": [
     {
       "key": "SA4E-460",
-      "jiraStatus": "In Progress (Wave 1 open, chua transition)",
+      "jiraStatus": "In Progress (transition 21, 2026-12-18 - comment 12432)",
       "role": "Phase 1 - Chunking tài liệu + vector theo chunk (duy tri bo qua: 1 vector/entry + cat 4000 ky tu)",
       "acGroups": [
         "AC1.1",
@@ -25,7 +25,7 @@
     },
     {
       "key": "SA4E-463",
-      "jiraStatus": "In Progress (Wave 1 open, chua transition)",
+      "jiraStatus": "In Progress (transition 21, 2026-12-18 - comment 12433)",
       "role": "Phase 4 - Anti-Hack Hardening (GATE cho Phase 5/6): prompt injection, poisoning, secret masking, tenant isolation, audit",
       "acGroups": [
         "AC4.1",
@@ -73,8 +73,9 @@
     },
     "AC1.8": {
       "title": "Web ingest - AC da hoan tu Wave 0', Wave 1 phai quyet dinh scope (BRD la noi chot)",
-      "status": "DECISION_PENDING - BA trong BRD Wave 1",
-      "owner": "ba-agent"
+      "status": "RESOLVED 2026-12-18 - BRD Wave 1 §1.2.2 quyet AC1.8 OUT OF SCOPE Wave 1; SM da tao story SA4E-478 (id 14366, parent = Epic SA4E-459, status To Do, priority Medium, labels kb/rag/web-ingest/deferred/ac1.8) de AC co owner, khong treo im lang. AC1.8 chi duoc ky tai story do (test ID reserved T-AC1.8-DEDICATED)",
+      "owner": "ba-agent (scope doc) + sm-agent (ticket)",
+      "destinationStory": "SA4E-478"
     }
   },
   "carriedConditions": {
@@ -101,14 +102,18 @@
     "BRD": {
       "path": "documents/SA4E-460/BRD.md",
       "owner": "ba-agent",
-      "status": "IN_PROGRESS - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-wave1-460-463.md",
-      "commit": null,
-      "kb": null
+      "status": "DONE - commit e614e7cb, 582 dong, 54.808 B, 21 AC nguyen van (AC1.1-AC1.10 + AC4.1-AC4.11), 16 business rule BR-W1-01..16, ma tran traceability 21 dong (6 cot, co reserved test ID T-AC1.x/T-AC4.x + reserved evidence path), 12 risk WR-*, 15 success metric M*, 8 objective O1-O8. KB 659801",
+      "commit": "e614e7cb",
+      "kb": "659801",
+      "lines": 582,
+      "diagramCommit": "e614e7cb (diagrams/wave1-business-flow.drawio + .png - XML root mxGraphModel well-formed, 16/16 edge co mxGeometry, 0 self-closing edge, 0 dangling ref; PNG magic 89 50 4e 47; KB 659575)",
+      "smVerification": "AC unique 21/21 (0 missing, 0 extra) | 0 placeholder (TODO/TBD/XXX/{X}) | 0 CREATE TABLE | 0 Mermaid | §1.3 C2/B-19/B-22 co owner + AC mapping | §1.2.2 AC1.8 out of scope + change control | §1.2.5 artifact bao mat o documents/SA4E-460/ (khong SA4E-454) | §10.2 D44 artefact set | commit chi 3 file, staged rong sau commit | D44 mentions 16",
+      "scopeDecision": "AC1.8 OUT OF SCOPE Wave 1 -> story SA4E-478 da tao"
     },
     "FSD": {
       "path": "documents/SA4E-460/FSD.md",
       "owner": "ta-agent",
-      "status": "PENDING - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ta-brief-wave1-460-463.md",
+      "status": "IN_PROGRESS - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ta-brief-wave1-460-463.md (session ses_d7750448fffe9niFSPMTRZSLjp)",
       "commit": null,
       "kb": null
     },
@@ -220,14 +225,31 @@
     "primitive22": "KHONG viet lai EmbeddingService, KbVectorStore/VectorSearchService, fuseRankedList (RRF_K=60), RRFMerger, BudgetAllocator, TokenBudgetManager, KnowledgeService, LLMService, PiiDetector/CredentialDetector, IsolationLayer, real-path-containment, edge-on-ingest",
     "sizeGate": "file .ts/.mjs moi/sua <= 200 dong, ham <= 20 SLOC"
   },
+  "jiraActions2026_12_18": {
+    "transitions": {
+      "SA4E-460": "21 (In Progress) - comment 12432",
+      "SA4E-463": "21 (In Progress) - comment 12433"
+    },
+    "createdIssue": {
+      "key": "SA4E-478",
+      "id": "14366",
+      "summary": "[P2] KB Web Ingest (AC1.8): allowlist domain crawl -> markdown + provenance URL/fetched_at/content_hash",
+      "parent": "SA4E-459 (Epic)",
+      "status": "To Do",
+      "priority": "Medium",
+      "labels": ["kb", "rag", "web-ingest", "deferred", "ac1.8"],
+      "purpose": "AC1.8 co owner rieng; out of scope Wave 1 theo BRD Wave 1 §1.2.2"
+    },
+    "epicImpact": "Epic SA4E-459 nay co 13 story (12 goc + SA4E-478) => BRD epic (documents/SA4E-459/BRD.md) can micro-amend: them Related Tickets row + wave map row + story count. SM da queue brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-amend-epic-13-story.md (BA lot - khong spawn song song voi TA)"
+  },
   "openGates": [
-    "BA BRD Wave 1 (1 bo cho 460 + 463) - dang chay",
-    "TA FSD Wave 1 - cho sau BRD",
+    "TA FSD Wave 1 - DANG CHAY (session ses_d7750448fffe9niFSPMTRZSLjp)",
     "SA TDD gon Wave 1 (schema A/B + C2 + B-19 + B-22 + migration 010 qua deploy gate) - cho sau FSD",
     "DEV batch (bat buoc kem C2 + B-19 + B-22) - cho sau TDD",
     "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
     "Security REVIEW + ASSESSMENT - cho sau DEV",
+    "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song",
     "SM verify + DOCX export + Jira attach/comment/transition (467/468 da lam mau)"
   ],
-  "nextMove": "1) BA BRD Wave 1 xong -> SM verify (12 muc cua §4 + 21 AC + C2/B-19/B-22 + quyet dinh scope AC1.8) -> 2) TA FSD Wave 1 -> 3) SA TDD gon 1 ban cho 2 story (schema A/B, migration 010 qua deploy gate, B-19 masking, B-22 audit actor) -> SM duyet schema -> 4) DEV (1 lot, kem C2 + B-19 + B-22) -> 5) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 6) SM verify D44 dossier -> 7) DOCX + Jira close-out Wave 1 -> 8) Wave 2 (461, kem C4/B-20)"
+  "nextMove": "1) TA FSD Wave 1 xong -> SM verify (11 muc, interface contract co file:line, 0 CREATE TABLE, C2/B-19/B-22 da dac ta, ma tran 21 dong AC + 3 dieu kien) -> 2) SA TDD gon 1 ban cho 2 story (schema A/B, migration 010 qua deploy gate, B-19 masking, B-22 audit actor) -> SM duyet schema -> 3) DEV (1 lot, kem C2 + B-19 + B-22) -> 4) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 5) SM verify D44 dossier -> 6) DOCX + Jira close-out Wave 1 -> 7) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) se dispatch khi co lot trong."
 }

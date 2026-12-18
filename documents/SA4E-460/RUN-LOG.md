@@ -49,6 +49,7 @@
 | # | Timestamp | Agent | Phase | Action | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-18 14:45 | SM | Wave 1 open | Mở **Wave 1** (`SA4E-460` + `SA4E-463`) theo D44 — **1 bộ hồ sơ dùng chung cho 2 story**; tạo `documents/SA4E-460/STATUS.json` + `RUN-LOG.md`; chuẩn bị **4 brief** cho 4 lô agent (mỗi lô **1 agent**, retry **cùng session** khi 429): (1) **BA BRD** `ba-brief-wave1-460-463.md` — 12 mục bắt buộc + §0.1 điều kiện **C2 + B-19 + B-22** + quyết định scope **AC1.8**; (2) **TA FSD** `ta-brief-wave1-460-463.md` — 11 mục theo mẫu FSD Wave 0', interface contract có `file:line`, **0 `CREATE TABLE`**, §4 data model + deploy gate/ledger + masking contract + audit actor contract + handoff C4/B-20; (3) **SA TDD gọn** `wave1-brief-460-463.md` — §0.1 điều kiện vào Wave 1, §2.1 schema A/B + C2, §5 cổng chặn đã cập nhật (Wave 0' đã đóng), §0.2 số liệu canonical + lệnh thật `node scripts/kb-vector-store/check-suite-467.mjs` (**B-8**) + `KB_VECTOR_LIMIT` semantics `>= 0` (**B-23**); (4) **QA STP/STC/RTM/CSV** `qa-brief-wave1-460-463.md` + **Security REVIEW/ASSESSMENT** `security-brief-wave1-460-463.md` | ✅ Briefs sẵn sàng · **BA BRD đang chạy** (`ses_d77b4a063ffe7jMHze66ruCZIW`) · SM đã ingest 4 file hồ sơ Wave 0' vào KB (`STATUS.json`/`RUN-LOG.md` của `SA4E-467` + `KB-RAG-PIPELINE`) |
+| 2 | 2026-12-18 15:05 | SM | Verify BRD Wave 1 + Jira actions | **BA BRD Wave 1 xong** — commit **`e614e7cb`** (3 file: `BRD.md` 582 dòng + `diagrams/wave1-business-flow.drawio` + `.png`), KB **`659801`** (diagram `659575`). **SM verify độc lập** (script `sm-verify-brd-wave1.cjs`): AC unique **21/21** (0 missing, 0 extra) · **16** business rule `BR-W1-01…16` · ma trận §10.1 **21 dòng × 6 cột** (có reserved test ID `T-AC1.x`/`T-AC4.x` + reserved evidence path) · **0 placeholder** (TODO/TBD/XXX/`{X}`) · **0 `CREATE TABLE`** · **0 Mermaid** · §1.3 điều kiện **C2/B-19/B-22** có owner + hệ quả nghiệp vụ + map AC (`BR-W1-15/07/12`) · §1.2.2 quyết **AC1.8 OUT OF SCOPE** + change control · §1.2.5 artifact bảo mật ở `documents/SA4E-460/` (không `SA4E-454`) · §10.2 D44 artefact set · §10.3 diagram · **16** lần nhắc D44 · commit chỉ 3 file, staged rỗng sau commit · **diagram**: XML root `mxGraphModel` well-formed, **16/16** edge có `mxGeometry`, **0** self-closing edge, **0** dangling ref, PNG magic `89 50 4e 47` (315.485 B). **Jira**: `SA4E-460` + `SA4E-463` transition **21 (In Progress)** + comment **`12432`** / **`12433`** · **tạo story `SA4E-478`** (id `14366`, parent = Epic `SA4E-459`, status To Do, priority Medium, labels `kb/rag/web-ingest/deferred/ac1.8`) để AC1.8 có owner riêng theo đúng §1.2.2 của BRD. **Hệ quả**: Epic `SA4E-459` nay có **13 story** ⇒ **queue BA micro-amend** BRD epic (`ba-brief-amend-epic-13-story.md`, không spawn song song). **Dispatch TA FSD** (session `ses_d7750448fffe9niFSPMTRZSLjp`, brief `ta-brief-wave1-460-463.md` + §0.2 bối cảnh đã chốt) | ✅ BRD Wave 1 **APPROVED** (SM verify) · FSD Wave 1 **đang chạy** · Jira Wave 1 mở chính thức |
 
 ---
 
@@ -56,8 +57,8 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| BRD Wave 1 | 🔄 **đang chạy** (BA) |
-| FSD Wave 1 | ⏭ chờ BRD (TA) |
+| BRD Wave 1 | ✅ **DONE** (`e614e7cb`, 582 dòng, 21 AC, KB `659801`) — SM verify pass |
+| FSD Wave 1 | 🔄 **đang chạy** (TA, session `ses_d7750448fffe9niFSPMTRZSLjp`) |
 | TDD Wave 1 | ⏭ chờ FSD (SA) — 1 TDD gọn cho 2 story |
 | DEV | ⏭ chờ TDD — **bắt buộc kèm C2 + B-19 + B-22** |
 | QA (STP/STC/RTM/CSV/TEST-REPORT) | ⏭ chờ DEV |
