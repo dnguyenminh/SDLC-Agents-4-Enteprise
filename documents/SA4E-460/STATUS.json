@@ -1,0 +1,233 @@
+{
+  "wave": "1",
+  "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
+  "coordinator": "sm-agent",
+  "updatedAt": "2026-12-18T14:45:00Z",
+  "waveStatus": "IN_PROGRESS",
+  "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
+  "stories": [
+    {
+      "key": "SA4E-460",
+      "jiraStatus": "In Progress (Wave 1 open, chua transition)",
+      "role": "Phase 1 - Chunking tài liệu + vector theo chunk (duy tri bo qua: 1 vector/entry + cat 4000 ky tu)",
+      "acGroups": [
+        "AC1.1",
+        "AC1.2",
+        "AC1.3",
+        "AC1.4",
+        "AC1.5",
+        "AC1.6",
+        "AC1.7",
+        "AC1.8",
+        "AC1.9",
+        "AC1.10"
+      ]
+    },
+    {
+      "key": "SA4E-463",
+      "jiraStatus": "In Progress (Wave 1 open, chua transition)",
+      "role": "Phase 4 - Anti-Hack Hardening (GATE cho Phase 5/6): prompt injection, poisoning, secret masking, tenant isolation, audit",
+      "acGroups": [
+        "AC4.1",
+        "AC4.2",
+        "AC4.3",
+        "AC4.4",
+        "AC4.5",
+        "AC4.6",
+        "AC4.7",
+        "AC4.8",
+        "AC4.9",
+        "AC4.10",
+        "AC4.11"
+      ]
+    }
+  ],
+  "acCount": 21,
+  "waveMap": {
+    "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
+    "1": "DANG MO - SA4E-460 + SA4E-463 (1 bo ho so D44 chung)",
+    "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
+    "3": "SA4E-469 + SA4E-470 + SA4E-471",
+    "4": "SA4E-462 (generation/prompt/answer/citation)",
+    "5": "SA4E-472 + SA4E-473 + SA4E-474",
+    "6": "full verification + bang Go-Live de User duyet Deploy Prod 1.56.0"
+  },
+  "entryConditions": {
+    "C2": {
+      "title": "O-1 corrective - migration 009/010 ra khoi boot path + schema ledger + fail health check khi schema != ledger (KHONG rollback schema)",
+      "status": "OPEN - bao buoc trong DEV batch Wave 1",
+      "owner": "dev-agent + devops-agent",
+      "source": "documents/SA4E-467/SECURITY-ASSESSMENT.md (c15ef45f), condition C2"
+    },
+    "B-19": {
+      "title": "Mask PII/credential TRUOC khi embedding (AC1.7 + AC4.3) - PiiDetector/CredentialDetector da co san nhung CHUA wire",
+      "status": "OPEN - bao buoc trong DEV batch Wave 1",
+      "owner": "sa-agent + dev-agent",
+      "source": "documents/SA4E-467/SECURITY-ASSESSMENT.md (c15ef45f), backlog B-19"
+    },
+    "B-22": {
+      "title": "Audit trail co actor (AC4.8) - agent_name NULL 100 %, search_log rong",
+      "status": "OPEN - bao buoc trong DEV batch Wave 1",
+      "owner": "dev-agent + devops-agent",
+      "source": "documents/SA4E-467/SECURITY-ASSESSMENT.md (c15ef45f), backlog B-22"
+    },
+    "AC1.8": {
+      "title": "Web ingest - AC da hoan tu Wave 0', Wave 1 phai quyet dinh scope (BRD la noi chot)",
+      "status": "DECISION_PENDING - BA trong BRD Wave 1",
+      "owner": "ba-agent"
+    }
+  },
+  "carriedConditions": {
+    "wave2": [
+      "C4 / B-20 - predicate project_id/scope tren vector read path (SA4E-461)"
+    ],
+    "waveImplementAcB12Http": [
+      "C5 / B-21 - route guard + thu hep auth-exempt /api/v1/enrich"
+    ],
+    "wave4": [
+      "AC4.1 / AC4.2 phan validate-answer - can generator Phase 3 (SA4E-462)"
+    ],
+    "wave6": [
+      "C1 - prod vector write (User duyet)",
+      "C6 - ky luat probe D33 + bang chung rollback 23505",
+      "B-5 - re-run 2 endpoint read-only tren build moi"
+    ],
+    "notBlocking": [
+      "B-12 - indexer stall (pre-existing, ticket rieng)",
+      "B-11 - 2-3 file test fail ngoai diff (flake/timeouts)"
+    ]
+  },
+  "documentSet": {
+    "BRD": {
+      "path": "documents/SA4E-460/BRD.md",
+      "owner": "ba-agent",
+      "status": "IN_PROGRESS - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-wave1-460-463.md",
+      "commit": null,
+      "kb": null
+    },
+    "FSD": {
+      "path": "documents/SA4E-460/FSD.md",
+      "owner": "ta-agent",
+      "status": "PENDING - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ta-brief-wave1-460-463.md",
+      "commit": null,
+      "kb": null
+    },
+    "TDD": {
+      "path": "documents/SA4E-460/TDD.md",
+      "owner": "sa-agent",
+      "status": "PENDING - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/wave1-brief-460-463.md (1 TDD gon cho 2 story)",
+      "commit": null,
+      "kb": null
+    },
+    "STP": {
+      "path": "documents/SA4E-460/STP.md",
+      "owner": "qa-agent",
+      "status": "PENDING - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/qa-brief-wave1-460-463.md",
+      "commit": null,
+      "kb": null
+    },
+    "STC": {
+      "path": "documents/SA4E-460/STC.md",
+      "owner": "qa-agent",
+      "status": "PENDING",
+      "commit": null,
+      "kb": null
+    },
+    "RTM": {
+      "path": "documents/SA4E-460/RTM.md",
+      "owner": "qa-agent",
+      "status": "PENDING",
+      "commit": null,
+      "kb": null
+    },
+    "TEST-DATA": {
+      "path": "documents/SA4E-460/test-data/*.csv",
+      "owner": "qa-agent",
+      "status": "PENDING - 5 file CSV",
+      "commit": null,
+      "kb": null
+    },
+    "TEST-REPORT": {
+      "path": "documents/SA4E-460/TEST-REPORT.md",
+      "owner": "qa-agent",
+      "status": "PENDING",
+      "commit": null,
+      "kb": null
+    },
+    "SECURITY-REVIEW": {
+      "path": "documents/SA4E-460/SECURITY-REVIEW.md",
+      "owner": "security-agent",
+      "status": "PENDING - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/security-brief-wave1-460-463.md",
+      "commit": null,
+      "kb": null
+    },
+    "SECURITY-ASSESSMENT": {
+      "path": "documents/SA4E-460/SECURITY-ASSESSMENT.md",
+      "owner": "security-agent",
+      "status": "PENDING",
+      "commit": null,
+      "kb": null
+    },
+    "UG": {
+      "path": "documents/SA4E-460/UG.md",
+      "owner": "dev-agent",
+      "status": "PENDING - chi can neu co UI deliverable; Wave 1 la CLI/API => can evidence transcript/request-response that, khong mockup",
+      "commit": null,
+      "kb": null
+    },
+    "DPG": {
+      "path": "documents/SA4E-459/DPG.md",
+      "owner": "devops-agent",
+      "status": "SHARED (Wave 0' da xong 69711731 + 89dae3c9 + amend O-1 78ad4aaf) - amend neu Wave 1 them lenh/migration moi",
+      "commit": "78ad4aaf",
+      "kb": null
+    },
+    "RLN": {
+      "path": "documents/SA4E-459/RLN.md",
+      "owner": "devops-agent",
+      "status": "SHARED (Wave 0' da xong 78ad4aaf) - amend neu Wave 1 co lenh moi",
+      "commit": "78ad4aaf",
+      "kb": null
+    },
+    "STATUS": {
+      "path": "documents/SA4E-460/STATUS.json",
+      "owner": "sm-agent",
+      "status": "DONE - tao khi mo Wave 1 (2026-12-18)"
+    },
+    "RUN-LOG": {
+      "path": "documents/SA4E-460/RUN-LOG.md",
+      "owner": "sm-agent",
+      "status": "DONE - tao khi mo Wave 1 (2026-12-18)"
+    }
+  },
+  "schemaDecision": {
+    "status": "PENDING - SA de xuat trong TDD, SM duyet",
+    "migration": "010-add-knowledge-chunk.ts (D42 - reserved cho SA4E-460); 009 da ton tai; 011+ danh cho backlog (B-1 idx_ke_source_prefix)",
+    "smRecommendation": "A - bang moi knowledge_chunk + knowledge_chunk_vector (giu bat bien knowledge_vectors = 1 row/entry cua 467 => artefact benchmark ac3b0db8 van tai lap duoc)",
+    "optionB": "mo rong knowledge_vectors theo chunk_id => PHA artefact da ky (corpus 14.835 / ratio_net 9,98 / ratio_server 19,14 / recall@10 0,988) => phai re-run OFF chain tren UAT"
+  },
+  "constraints": {
+    "version": "1.56.0 giu nguyen - khong bump / tag / merge / push / publish VSIX",
+    "prod": "sa4e_db ZERO-WRITE ve du lieu vector/KB toi khi User duyet Deploy cuoi; moi migrate/test/verify chay tren sa4e_db_uat; backup truoc moi thao tac DB",
+    "git": "commit pathspec tuong minh (git commit -m '...' -- <paths>); cam add -A / commit -a / reset / stash / restore / checkout -- . / worktree remove (incident #11)",
+    "agentPacing": "1 agent/lot (retry CUNG session khi 429)",
+    "noTouch": [
+      "extension/src/pi-workflow/**",
+      "documents/SA4E-454/**",
+      "documents/SA4E-445/**",
+      "documents/SA4E-466/**"
+    ],
+    "primitive22": "KHONG viet lai EmbeddingService, KbVectorStore/VectorSearchService, fuseRankedList (RRF_K=60), RRFMerger, BudgetAllocator, TokenBudgetManager, KnowledgeService, LLMService, PiiDetector/CredentialDetector, IsolationLayer, real-path-containment, edge-on-ingest",
+    "sizeGate": "file .ts/.mjs moi/sua <= 200 dong, ham <= 20 SLOC"
+  },
+  "openGates": [
+    "BA BRD Wave 1 (1 bo cho 460 + 463) - dang chay",
+    "TA FSD Wave 1 - cho sau BRD",
+    "SA TDD gon Wave 1 (schema A/B + C2 + B-19 + B-22 + migration 010 qua deploy gate) - cho sau FSD",
+    "DEV batch (bat buoc kem C2 + B-19 + B-22) - cho sau TDD",
+    "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
+    "Security REVIEW + ASSESSMENT - cho sau DEV",
+    "SM verify + DOCX export + Jira attach/comment/transition (467/468 da lam mau)"
+  ],
+  "nextMove": "1) BA BRD Wave 1 xong -> SM verify (12 muc cua §4 + 21 AC + C2/B-19/B-22 + quyet dinh scope AC1.8) -> 2) TA FSD Wave 1 -> 3) SA TDD gon 1 ban cho 2 story (schema A/B, migration 010 qua deploy gate, B-19 masking, B-22 audit actor) -> SM duyet schema -> 4) DEV (1 lot, kem C2 + B-19 + B-22) -> 5) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 6) SM verify D44 dossier -> 7) DOCX + Jira close-out Wave 1 -> 8) Wave 2 (461, kem C4/B-20)"
+}
