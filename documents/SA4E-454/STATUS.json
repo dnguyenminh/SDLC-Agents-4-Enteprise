@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8723_done_sidebar_tab_label_and_id_two_wrapping_lines_no_ellipsis_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T22:00:00.000Z",
+  "currentPhase": "dot8724_done_submit_finding_quoted_code_cap_400_to_2000_no_reject_loop_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T23:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8724_submit_finding_quote_cap": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.23)",
+      "scope": "submit_finding het reject vong lap (user live: worker quote vung code 16+ dòng > 400 chars bi chan lap lai). Nang STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS 400 -> 2000. Finding da verify luu KB khong bi cat (trace: verified-findings.json ghi JSON.stringify nguyen van, khong slice/truncat) nen nang limit an toàn — commit 71e55263 (3 file)",
+      "fixes": [
+        "models/structured-finding.ts: STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS 400 => 2000 (~40-60 dòng); Zod + TypeBox tool schema + reject-hint deu interpolate CUNG hang nay => khong drift",
+        "test r25 + part18 N1 dung hang (drift-proof): MAXQ+1 reject + message '≤ MAXQ characters' + '(got MAXQ+1)'"
+      ],
+      "tests": "regression r25 + part18-submit + 12factors-16k 25 PASS / 3 file",
+      "verification": "tsc 0 · size 0/2 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 C7168C0F9385B7E559777E378E8A7690425BEB6C8F457E5FFB36F02E84108F63, bundle F082DE88F96B0A97847303738C0BC18B9DE39198913147C11932ED3DEBA3049E repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8723_sidebar_two_line_title": {
       "status": "done",

@@ -1083,3 +1083,15 @@ User: "cạnh phải sổ chat có nhiều không gian, nên hiện tab label v�
 - VSIX 1.56.0: **SHA-256 `6FA4B0FF7634D929C4EFF108C42145768D97368C4186C682C91B7621F30A24AD` (9.911.202 B)**; bundle `out/extension.js` **`D502D1049925018FF4102F90FF48497F6B741C4FB4AA5582E0F3612CFEF982E1` (22.221.847 B)** — KHÔNG đổi (chỉ webview); repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.24 (repo chính kiro, nối tiếp dot 8.7.23) — `submit_finding` hết reject vòng lặp: nâng `quoted_code` cap 400 → 2000
+
+User live: `submit_finding` bị **X (reject)** lặp lại — worker quote vùng code 16+ dòng (> 400 chars) bị chặn. User: "finding lưu vào KB chứa được text lớn, giới hạn 400 chỉ là contract cũ ~10–15 dòng, không đủ cho vùng code thật". Commit `71e55263` (3 file).
+
+**Fix:** `STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS` **400 → 2000** (`models/structured-finding.ts`). Finding đã verify lưu KB **KHÔNG bị cắt** (đã trace: `verified-findings.json` ghi `JSON.stringify` nguyên văn, không `slice`/`truncat` ở mọi đường ghi) nên nâng limit an toàn. **Zod + TypeBox tool schema + reject-hint đều interpolate CÙNG hằng này** ⇒ không bao giờ drift. Test cập nhật dùng hằng (drift-proof): r25 (`MAXQ+1` + message `≤ MAXQ`), part18 N1 (bỏ hardcode 400; too-long = `MAXQ+1` + `(got MAXQ+1)`).
+
+**Kiểm chứng Đợt 8.7.24:**
+- Regression: r25 + part18-submit + 12factors-16k **25 PASS / 3 file**; tsc **0 lỗi**; size-scan **0/2 violation**.
+- **Canonical Gate FULL (dot 8.7.24): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.784 pass / 901 file / 0 fail**; PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8724.log`).
+- VSIX 1.56.0: **SHA-256 `C7168C0F9385B7E559777E378E8A7690425BEB6C8F457E5FFB36F02E84108F63` (9.911.201 B)**; bundle `out/extension.js` **`F082DE88F96B0A97847303738C0BC18B9DE39198913147C11932ED3DEBA3049E` (22.221.847 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+
