@@ -46,7 +46,7 @@ export function blockingSpawnTimeoutMs(): number {
 }
 
 /** SA4E-445 fix #7: max delegation rounds per auto-delegation call (divide-and-conquer bound). */
-export const MAX_DELEGATION_ROUNDS = 3;
+export const MAX_DELEGATION_ROUNDS = 6;
 
 /** SA4E-445 fix #7: default wall-clock ceiling for one auto-delegation call (30 min). */
 export const DELEGATION_TOTAL_BUDGET_MS = 30 * 60 * 1000;
@@ -54,8 +54,20 @@ export const DELEGATION_TOTAL_BUDGET_MS = 30 * 60 * 1000;
 /**
  * SA4E-445 fix #7: the max consecutive deaths tolerated per scope. 2 = the
  * first death is recreated once, the second death abandons the scope.
+ * SA4E-454 dot 8.7.17: this is the budget for DETERMINISTIC deaths only
+ * (circuit-breaker / overflow / unknown). A TRANSIENT death (rate limit /
+ * timeout / network) gets `MAX_TRANSIENT_DEATHS_PER_SCOPE` — the coordinator
+ * follows the worker until it DELIVERS, it does not abandon a recoverable scope.
  */
 export const MAX_CONSECUTIVE_DEATHS_PER_SCOPE = 2;
+
+/**
+ * SA4E-454 dot 8.7.17 (user: "coordinator phải follow worker đến khi có kết
+ * quả"): a scope whose worker died from a TRANSIENT error (429 / timeout /
+ * network) is followed up to 5 recreates (bounded by the 30-min delegation
+ * budget), so a rate-limit storm no longer abandons scopes as GAPs.
+ */
+export const MAX_TRANSIENT_DEATHS_PER_SCOPE = 5;
 
 /** Hard cap on the per-tab inbound FIFO queue (overflow → PEER_005). */
 export const INBOUND_QUEUE_CAP = 20;

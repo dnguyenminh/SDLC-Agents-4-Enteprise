@@ -29,7 +29,8 @@ import { mayRecreate } from './scope-ownership.js';
 import { buildRetrySpec, buildVerifierSpec } from './delegation-specs.js';
 import { isQuoteMatchedScope } from './delegation-quote-matched.js';
 import { verifiedReadFilesWithRanges } from './worker-read-coverage.js';
-import { MAX_DELEGATION_ROUNDS, MAX_CONSECUTIVE_DEATHS_PER_SCOPE } from './constants.js';
+import { MAX_DELEGATION_ROUNDS, MAX_CONSECUTIVE_DEATHS_PER_SCOPE, MAX_TRANSIENT_DEATHS_PER_SCOPE } from './constants.js';
+import { isTransientText } from './peer-transient-policy.js';
 import type {
   DelegationRound,
   RoundContext,
@@ -63,7 +64,12 @@ function recreateSpec(
 ): WorkerSpec | undefined {
   const scope = spec.scope ?? spec.title;
   const registry = ctx.registry ?? getAgentRuns();
-  const maxDeaths = ctx.maxDeathsPerScope ?? MAX_CONSECUTIVE_DEATHS_PER_SCOPE;
+  // SA4E-454 dot 8.7.17: a TRANSIENT death (rate limit / timeout / network) gets
+  // the larger follow-until-delivered budget; a deterministic death keeps the
+  // tight budget (the scope is genuinely broken, not rate-limited).
+  const transientDeath = isTransientText(res.error ?? '');
+  const maxDeaths = ctx.maxDeathsPerScope
+    ?? (transientDeath ? MAX_TRANSIENT_DEATHS_PER_SCOPE : MAX_CONSECUTIVE_DEATHS_PER_SCOPE);
   if (!mayRecreate(registry, scope, maxDeaths)) return undefined;
 
   const verifiedReadRanges = fetchVerifiedRanges(res, ctx);
