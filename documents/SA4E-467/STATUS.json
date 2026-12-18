@@ -31,8 +31,8 @@
     "RTM": { "path": "documents/SA4E-467/RTM.md", "owner": "qa-agent", "status": "PENDING" },
     "TEST-REPORT": { "path": "documents/SA4E-467/TEST-REPORT.md", "owner": "qa-agent", "status": "DONE", "verdict": "APPROVED", "commit": "747c3222", "signedAC": 24 },
     "UG": { "path": "documents/SA4E-467/UG.md", "owner": "dev-agent", "status": "DONE", "deliverableType": "CLI + API (khong co UI)", "evidencePolicy": "real terminal transcript + real request/response; khong mockup/wireframe/placeholder" },
-    "DPG": { "path": "documents/SA4E-459/DPG.md", "owner": "devops-agent", "status": "DONE", "note": "O-1 amend (khai bao schema prod pending_tasks cua 468) dang chay" },
-    "RLN": { "path": "documents/SA4E-459/RLN.md", "owner": "devops-agent", "status": "DONE", "note": "O-1 amend dang chay" },
+    "DPG": { "path": "documents/SA4E-459/DPG.md", "owner": "devops-agent", "status": "DONE", "commit": "78ad4aaf", "note": "O-1 amend xong: khai bao schema prod pending_tasks (20 cot + 3 index) do startup-ensure, dinh tinh lai 20/20 cum 'zero-write' thanh 'zero-write ve du lieu vector/KB', them §7.5 3 lenh read-only, them §10.2.2 bang do + 5 control action; KB 659514" },
+    "RLN": { "path": "documents/SA4E-459/RLN.md", "owner": "devops-agent", "status": "DONE", "commit": "78ad4aaf", "note": "O-1 amend xong: §4.4 O-1 (6 dong), B-4 -> CLOSED, B-12 them, §6.1 khong can buoc migrate rieng cho 009; KB 659515" },
     "SECURITY-REVIEW": { "path": "documents/SA4E-467/SECURITY-REVIEW.md", "owner": "security-agent", "status": "PENDING" },
     "SECURITY-ASSESSMENT": { "path": "documents/SA4E-467/SECURITY-ASSESSMENT.md", "owner": "security-agent", "status": "PENDING" },
     "STATUS": { "path": "documents/SA4E-467/STATUS.json", "owner": "sm-agent", "status": "DONE" },
@@ -73,8 +73,7 @@
     "BRD Wave 0 + BRD epic 459 (ba-agent, dang chay)",
     "FSD 467+468 (ta-agent)",
     "STP + STC + RTM + CSV test data (qa-agent)",
-    "SECURITY-REVIEW + SECURITY-ASSESSMENT (security-agent)",
-    "DPG/RLN amend O-1 (devops-agent, dang chay)",
+    "SECURITY-REVIEW + SECURITY-ASSESSMENT (security-agent, dang chay - ses_d79356d3affehgEcW2Qs43AGCh)",
     "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 (2026-12-16T15:12:10Z; totalRows 2591 / withEmbedding 2010 / staleNeedsReindex 581 / byModel co sin-hash-fallback) trong khi build hien tai (C-1 159a1f66) tra them populationRows + populationFilter va corpus UAT la 2835 / stale 0 => phai re-capture API evidence tren build hien tai + cap nhat UG section 5 (owner: dev-agent, theo ug-evidence: evidence phai tu build chua feature)"
   ],
   "relatedDocs": {
