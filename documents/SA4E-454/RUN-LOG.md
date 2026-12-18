@@ -955,3 +955,18 @@ Chỉ dẫn user (khẳng định hướng dot 8.7.14): "OpenCode không tổng 
 - VSIX 1.56.0: **SHA-256 `D76199EC8D14DB1CFDE0381785751D6253C4FF0CAA90CF99FB64CF6812A02317` (9.910.492 B)**; bundle `out/extension.js` **`F2412A10FF595B6F238BFBDA187FE1E3E2A8A84E9964B0F4FA36F1BE0B6A485F` (22.220.836 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.15 (repo chính kiro, nối tiếp dot 8.7.14) — Compaction digest ĐẦY ĐỦ như OpenCode
+
+Yêu cầu user: "compact context phải đầy đủ như OpenCode" (kèm mẫu OpenCode thật: **162.1K in · 6.9K out** với Objective / Requirements / Decisions / Work State (Completed/Active/Blocked) / Next Move / Relevant Files / Important Context). Chẩn đoán: khung 9-bucket của SA4E **đã giống OpenCode** (`models/compaction-sections.ts`) nhưng bị **4 cap thu hẹp**: (1) depthRule chỉ `nCtx > 16384` mới COMPLETE — `nCtxDetected` **chưa probe (undefined)** → rơi 3 dòng/section → UI worker 128K bị nhầm thành cửa sổ nhỏ → digest **0.8K** chỉ còn Objective (live tab `99e2bf6a`); (2) `MAX_DIGEST_OUTPUT_TOKENS = 600` (đo trên local 16K leaf) ≈ 2.4K chars trong khi OpenCode out 6.9K; (3) "at most 8 lines per section" + `FILES READ` `slice(0, 12)` mất facts; (4) 2 cơ chế (trip-guard vs SDK deep-compaction) surface khác nhau. Commit `ea028a00` (3 file).
+
+**Fix:**
+1. `worker-compaction-digest-sections.ts` — **`knownBig = nCtx === undefined || nCtx > 16384`** (UNKNOWN window → fail-open sang **COMPLETE**; chỉ window **NHỎ ĐÃ BIẾT** ≤16384 giữ cap 3 dòng — leaf budget không đổi); Decisions + Important Context khi knownBig → **"at most 24 lines — keep every conclusion/fact, drop none"**; `FILES READ` slice 12 → **24**.
+2. `worker-compaction-llm.ts` — `MAX_DIGEST_OUTPUT_TOKENS` 600 → **2000** (~8K chars; timeout 60s vẫn bound).
+
+**Kiểm chứng Đợt 8.7.15:**
+- Test mới `sa4e-454-dot815-digest-full-depth` **5 PASS** (unknown window → COMPLETE, không 3-line; 128000 → COMPLETE + 24-line rule; 16384 giữ cap terse; FILES READ 24 file; MAX = 2000).
+- Regression: peer `__tests__` **763 PASS / 104 file** (`peer-stop-watchdog` flake — solo 10/10 PASS); tsc **0 lỗi**; size-scan **0/3 violation**.
+- **Canonical Gate FULL `-Cutoff 2026-12-14T08:00:00` (dot 8.7.15): GATE_FAIL=0** (lần 2 chốt) — `TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0 (items=60 fully-wired=60)`; PHAND-18 `count: 0`; full vitest **6.765 pass / 897 file / 0 fail** (896 + 1 file test mới; 6.760 + 5 test mới). Lần 1 `GATE_FAIL=1` (2 lỗi): **(a)** 1 test cũ `AC-13` (`sa4e-445-uat-round622-hm6-deep-compact`) assert budget 600 → cập nhật thành 2000 theo dot 8.7.15; **(b)** `SIZE=1` (`outputLines@32` SLOC) → **gate-fix `f068e312`** tách `knownBigRules(knownBig)`; lần 2 xanh (log `evidence/tier1-gate-full-dot8715.log`).
+- VSIX 1.56.0: **SHA-256 `9654DD145EF9953488A23E1406CE238315B214626D8B1409E26C429DA5AFC688` (9.910.517 B)**; bundle `out/extension.js` **`1C3E9768869C0BA3B029983C7E3ACC3378BDFC9E11F44E7906BA4CB14A6C9FD0` (22.221.218 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

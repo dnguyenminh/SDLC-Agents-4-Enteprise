@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8714_done_retry_at_llm_call_level_recover_continues_turn_opencode_semantics_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T14:00:00.000Z",
+  "currentPhase": "dot8715_done_compaction_digest_full_depth_like_opencode_unknown_window_fail_open_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T15:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8715_compaction_full_depth": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.14)",
+      "scope": "Compaction digest ĐẦY ĐỦ như OpenCode (user paste mẫu 162.1K in / 6.9K out). Khung 9-bucket SA4E đã giống OpenCode nhưng bị 4 cap thu hẹp: depthRule chỉ nCtx>16384 mới COMPLETE (nCtxDetected undefined => rơi 3 dòng/section => UI worker 128K digest 0.8K); MAX_DIGEST_OUTPUT_TOKENS=600; 8 dòng/section; FILES READ 12 — commit ea028a00 (3 file)",
+      "fixes": [
+        "worker-compaction-digest-sections.ts: knownBig = nCtx === undefined || nCtx > 16384 (UNKNOWN window => fail-open sang COMPLETE; chỉ window NHỎ ĐÃ BIẾT ≤16384 giữ cap 3 dòng — leaf budget không đổi); Decisions + Important Context khi knownBig => 'at most 24 lines — keep every conclusion/fact, drop none'; FILES READ slice 12 => 24",
+        "worker-compaction-llm.ts: MAX_DIGEST_OUTPUT_TOKENS 600 => 2000 (~8K chars; timeout 60s vẫn bound)"
+      ],
+      "tests": "moi sa4e-454-dot815-digest-full-depth 5 PASS (unknown => COMPLETE; 128000 => COMPLETE + 24-line; 16384 giữ cap; FILES READ 24; MAX=2000); regression peer __tests__ 763 PASS / 104 file (flake solo-pass)",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 GATE_FAIL=1: AC-13 test cu assert budget 600 => cap nhat 2000; SIZE=1 outputLines@32 => gate-fix f068e312 tach knownBigRules): full vitest 897 file 6765 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 9654DD145EF9953488A23E1406CE238315B214626D8B1409E26C429DA5AFC688, bundle 1C3E9768869C0BA3B029983C7E3ACC3378BDFC9E11F44E7906BA4CB14A6C9FD0 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8714_llm_call_level_retry": {
       "status": "done",
