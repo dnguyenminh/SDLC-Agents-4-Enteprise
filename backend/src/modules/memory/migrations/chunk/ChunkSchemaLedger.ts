@@ -52,12 +52,3 @@ export function buildChunkLedgerRow(options: ChunkLedgerOptions): ChunkSchemaLed
     checksum: computeChunkSchemaChecksum(options.statements),
   };
 }
-
-/** The ledger row of version 009 — the controlled reconciliation of the backlog. */
-export function buildMigration009LedgerRow(options: ChunkLedgerOptions): ChunkSchemaLedgerRow {
-  return {
-    ...buildChunkLedgerRow(options),
-    version: 9,
-    name: 'pending_task_backlog',
-  };
-}
