@@ -9,12 +9,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChunkSchemaReconciler } from '../../../src/modules/memory/migrations/chunk/ChunkSchemaReconciler.ts';
+import { checkBootPathReadOnly } from '../../../src/modules/memory/migrations/chunk/cli-contract.ts';
 import { buildCanonicalVersion10Statements } from '../../../src/modules/memory/migrations/010-add-knowledge-chunk-ddl.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /** The boot-path file that must stay read-only. */
 export const BOOT_PATH_FILE = path.resolve(HERE, '../../../src/modules/memory/memory-db-bootstrap.ts');
+
+/** The root of the memory module — the scope of the controlled-migration scan. */
+export const MEMORY_MODULE_DIR = path.resolve(HERE, '../../../src/modules/memory');
+
+/**
+ * The entries that are EXEMPT from the scan.
+ *
+ * `migrations/` holds the controlled migrations themselves (and their tests);
+ * `MigrationRunner.ts` is the controlled-only registry that may import them.
+ */
+const SCAN_EXEMPT_ENTRIES = ['migrations', 'MigrationRunner.ts'];
 
 /** The canonical ordered statement list of version 010 (PostgreSQL). */
 export function canonicalPostgresStatements() {
@@ -24,6 +36,49 @@ export function canonicalPostgresStatements() {
 /** The source of the boot path — the static guard of the controlled apply. */
 export function readBootPathSource() {
   return fs.readFileSync(BOOT_PATH_FILE, 'utf8');
+}
+
+/** Every `.ts` file of the memory module that the scan covers. */
+export function listScannedMemoryFiles(dir = MEMORY_MODULE_DIR) {
+  const files = [];
+  collectMemoryFiles(dir, files);
+  return files;
+}
+
+/** Walk the memory module — the exempt entries are skipped. */
+function collectMemoryFiles(dir, files) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (SCAN_EXEMPT_ENTRIES.includes(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectMemoryFiles(full, files);
+      continue;
+    }
+    if (entry.name.endsWith('.ts')) files.push(full);
+  }
+}
+
+/** The sources of the scanned files — the input of the pure guard. */
+export function readScannedMemorySources(dir = MEMORY_MODULE_DIR) {
+  return listScannedMemoryFiles(dir).map((file) => ({
+    file: path.relative(dir, file),
+    source: fs.readFileSync(file, 'utf8'),
+  }));
+}
+
+/**
+ * The guard of the WHOLE memory module — the first violation wins.
+ *
+ * A violation means that a production file of the memory module imports a
+ * controlled migration (009 / 010) or the controlled registry — the boot path
+ * would then mutate the schema outside the controlled CLI.
+ */
+export function checkMemoryModuleReadOnly(sources = readScannedMemorySources()) {
+  for (const entry of sources) {
+    const guard = checkBootPathReadOnly(entry.source);
+    if (!guard.ok) return { ...guard, file: entry.file, scanned: sources.length };
+  }
+  return { ok: true, code: null, reason: null, file: null, scanned: sources.length };
 }
 
 /** A PostgreSQL reader of the live schema (READ ONLY — two SELECTs). */

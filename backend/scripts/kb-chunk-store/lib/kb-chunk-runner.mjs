@@ -6,14 +6,14 @@
  * but the reconciliation failed, 2 = a guard refusal (ZERO writes).
  */
 import {
-  appliedBy, backupRef, checkBootPathReadOnly, checkWriteGuards, targetDatabase,
+  appliedBy, backupRef, checkWriteGuards, targetDatabase,
 } from '../../../src/modules/memory/migrations/chunk/cli-contract.ts';
 import { computeChunkSchemaChecksum } from '../../../src/modules/memory/migrations/chunk/ChunkSchemaLedger.ts';
 import { applyChunkSchema } from './kb-chunk-apply.mjs';
 import { connectChunkDatabase, preflightChunk } from './kb-chunk-db.mjs';
 import { ChunkMigrationFailure, RefusalError } from './kb-chunk-errors.mjs';
 import {
-  canonicalPostgresStatements, readBootPathSource, reconcileChunkSchema,
+  canonicalPostgresStatements, checkMemoryModuleReadOnly, reconcileChunkSchema,
 } from './kb-chunk-schema.mjs';
 
 /** The entry of the CLI — guard, connect, pre-flight, dispatch. */
@@ -39,10 +39,10 @@ function assertWriteGuards(env, mode) {
 }
 
 /** The mode logic — testable without a live database. */
-export async function runChunkMode({ mode, env, client, measuredDatabase }) {
-  const bootGuard = checkBootPathReadOnly(readBootPathSource());
-  if (mode === 'APPLY' && !bootGuard.ok) {
-    throw new RefusalError(bootGuard.code, bootGuard.reason);
+export async function runChunkMode({ mode, env, client, measuredDatabase, bootSources }) {
+  const bootGuard = checkMemoryModuleReadOnly(bootSources);
+  if (!bootGuard.ok) {
+    throw new RefusalError(bootGuard.code, `${bootGuard.reason} (${bootGuard.file})`);
   }
   const statements = canonicalPostgresStatements();
   const plan = buildPlan({ mode, env, measuredDatabase, statements, bootGuard });
@@ -98,6 +98,7 @@ function buildPlan({ mode, env, measuredDatabase, statements, bootGuard }) {
     statement_count: statements.length,
     checksum: computeChunkSchemaChecksum(statements),
     boot_path_is_read_only: bootGuard.ok,
+    boot_scan_files: bootGuard.scanned,
     rollback_supported: false,
   };
 }

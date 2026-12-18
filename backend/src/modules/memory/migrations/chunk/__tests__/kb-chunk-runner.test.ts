@@ -91,6 +91,30 @@ describe('SA4E-460 UT — the chunk CLI runner (C2)', () => {
     expect(params[5]).toBe(statements.length);
     expect(params[6]).toBe(computeChunkSchemaChecksum(statements));
   });
+
+  it('UT-RUN-06: a controlled import in the memory module ⇒ REFUSAL (exit 2, ZERO writes)', async () => {
+    const client = createStubClient({ tables: [], ledger: null });
+    await expect(runChunkMode({
+      mode: 'APPLY', env: { KB_CHUNK_ALLOW_WRITE: '1', KB_CHUNK_BACKUP_VERIFIED: '1' },
+      client, measuredDatabase: 'sa4e_db_uat',
+      bootSources: [{
+        file: 'dispatchers/crud-ingest.ts',
+        source: "import { applyChunkMigration } from '../migrations/010-add-knowledge-chunk.js';",
+      }],
+    })).rejects.toMatchObject({ name: 'RefusalError', code: 'KB_CHUNK_BOOT_AUTO_APPLY_DETECTED' });
+    expect(client.calls.every((call) => !/^(BEGIN|COMMIT|INSERT|ALTER|CREATE|ROLLBACK)/i.test(call.sql.trim()))).toBe(true);
+  });
+
+  it('UT-RUN-07: the refusal happens in EVERY mode (the plan never lies)', async () => {
+    const client = createStubClient({ tables: [], ledger: null });
+    await expect(runChunkMode({
+      mode: 'PLAN', env: {}, client, measuredDatabase: 'sa4e_db_uat',
+      bootSources: [{
+        file: 'memory-db-bootstrap.ts',
+        source: "import { migrate009PendingTaskBacklog } from './migrations/009-pending-task-backlog.js';",
+      }],
+    })).rejects.toMatchObject({ name: 'RefusalError', code: 'KB_CHUNK_BOOT_AUTO_APPLY_DETECTED' });
+  });
 });
 
 /** A ledger row as the driver returns it. */

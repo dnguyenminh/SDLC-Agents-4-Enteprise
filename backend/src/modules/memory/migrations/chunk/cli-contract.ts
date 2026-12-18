@@ -141,25 +141,31 @@ export function checkWriteGuards(
 }
 
 /**
- * The boot-path guard — the boot path must NEVER apply 009/010.
+ * The controlled-migration guard — the memory module must NEVER import a
+ * controlled migration (009 / 010) outside the controlled registry.
  *
- * TDD §4.6: the controlled apply refuses when the boot path still invokes a
- * controlled migration (the refusal is a ZERO-WRITE refusal).
+ * TDD §4.6: the controlled apply refuses when the memory module still reaches
+ * a controlled migration (the refusal is a ZERO-WRITE refusal).
+ *
+ * The DDL helpers (`009-pending-task-backlog-ddl.js`,
+ * `010-add-knowledge-chunk-ddl.js`) are NOT controlled migrations — the boot
+ * path reconciles them READ-ONLY, so importing them is allowed.
  */
 export function checkBootPathReadOnly(source: string): GuardResult {
-  const forbidden = [
-    /migrate009PendingTaskBacklog/,
-    /applyChunkMigration/,
-    /runControlledMigration/,
-    /migrate010/,
-  ];
-  const found = forbidden.find((pattern) => pattern.test(source));
+  const found = FORBIDDEN_CONTROLLED_IMPORTS.find((pattern) => pattern.test(source));
   if (found) {
     return fail(CLI_ERROR_CODES.BOOT_AUTO_APPLY_DETECTED,
-      `the boot path invokes a controlled migration (${found.source})`);
+      `the memory module imports a controlled migration (${found.source})`);
   }
   return PASS;
 }
+
+/** The imports of the controlled migrations — the forbidden set of the scan. */
+const FORBIDDEN_CONTROLLED_IMPORTS = [
+  /['"][^'"]*009-pending-task-backlog\.js['"]/,
+  /['"][^'"]*010-add-knowledge-chunk\.js['"]/,
+  /\brunControlledMigration\b/,
+];
 
 /** The actor that applies the version (the ledger `applied_by`). */
 export function appliedBy(env: Record<string, string | undefined>): string {

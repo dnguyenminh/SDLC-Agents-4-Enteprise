@@ -65,9 +65,38 @@ describe('SA4E-460 UT — the chunk CLI contract (C2)', () => {
   });
 
   it('UT-CLI-07: the boot path guard detects a controlled auto-apply', () => {
-    const detected = checkBootPathReadOnly('await migrate009PendingTaskBacklog(db);');
+    const detected = checkBootPathReadOnly(
+      "import { migrate009PendingTaskBacklog } from './migrations/009-pending-task-backlog.js';",
+    );
     expect(detected.ok).toBe(false);
     expect(detected.code).toBe('KB_CHUNK_BOOT_AUTO_APPLY_DETECTED');
+  });
+
+  it('UT-CLI-07b: the guard detects the controlled 010 import', () => {
+    const detected = checkBootPathReadOnly(
+      "import { applyChunkMigration } from './migrations/010-add-knowledge-chunk.js';",
+    );
+    expect(detected.ok).toBe(false);
+    expect(detected.code).toBe('KB_CHUNK_BOOT_AUTO_APPLY_DETECTED');
+  });
+
+  it('UT-CLI-07c: the guard detects the controlled registry', () => {
+    const detected = checkBootPathReadOnly(
+      "import { runControlledMigration } from './MigrationRunner.js';",
+    );
+    expect(detected.ok).toBe(false);
+    expect(detected.code).toBe('KB_CHUNK_BOOT_AUTO_APPLY_DETECTED');
+  });
+
+  it('UT-CLI-07d: the DDL helpers are NOT controlled migrations (they are allowed)', () => {
+    const ddl = checkBootPathReadOnly(
+      "import { buildCanonicalVersion10Statements } from './migrations/010-add-knowledge-chunk-ddl.js';",
+    );
+    expect(ddl.ok).toBe(true);
+    const backlogDdl = checkBootPathReadOnly(
+      "import { addColumnStatements } from './migrations/009-pending-task-backlog-ddl.js';",
+    );
+    expect(backlogDdl.ok).toBe(true);
   });
 
   it('UT-CLI-08: the REAL boot path never applies 009/010', () => {
