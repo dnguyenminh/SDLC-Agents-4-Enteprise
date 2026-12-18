@@ -144,4 +144,3 @@ function warnOnQuarantine(
     'Embedding is not comparable with the active ONNX space — stored without the pgvector column and flagged needs_reindex',
   );
 }
-
