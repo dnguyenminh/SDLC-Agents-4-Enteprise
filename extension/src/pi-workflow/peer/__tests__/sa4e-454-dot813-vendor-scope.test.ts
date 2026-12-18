@@ -9,6 +9,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { listScopeFiles, VENDOR_FILE_RE } from '../worker-scope-prefetch-list.js';
+import { isScopeCodeFile, isVendorFile, listScopeCodeFiles } from '../delegation-scope-files.js';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-vendor-scope-'));
 afterAll(() => { try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* temp */ } });
@@ -45,5 +46,26 @@ describe('dot 8.7.13 — vendor/minified files are excluded from scope listings'
     const files = Array.isArray(res) ? res : res.files;
     expect(files.some((f) => f.endsWith('lib.min.js'))).toBe(false);
     expect(files.some((f) => f.endsWith('keep.ts'))).toBe(true);
+  });
+});
+
+describe('dot 8.7.18 — scope SELECTION (plan/estimate/split) also drops minified files', () => {
+  it('isVendorFile / isScopeCodeFile reject min+bundle, accept real source', () => {
+    expect(isVendorFile('chart.min.js')).toBe(true);
+    expect(isVendorFile('3d-force-graph.min.js')).toBe(true);
+    expect(isVendorFile('app.bundle.css')).toBe(true);
+    expect(isVendorFile('panel.js')).toBe(false);
+    expect(isScopeCodeFile('panel.js')).toBe(true);
+    expect(isScopeCodeFile('chart.min.js')).toBe(false);
+    expect(isScopeCodeFile('app.bundle.css')).toBe(false);
+    expect(isScopeCodeFile('types.d.ts')).toBe(false); // declaration, pre-existing rule
+  });
+
+  it('listScopeCodeFiles (the scope walk) never returns a minified file', () => {
+    const files = listScopeCodeFiles(path.join(root, 'extension/webview-assets'));
+    const names = files.map((f) => path.basename(f));
+    expect(names).toContain('panel.js');
+    expect(names).not.toContain('3d-force-graph.min.js');
+    expect(names).not.toContain('vendor.bundle.css');
   });
 });

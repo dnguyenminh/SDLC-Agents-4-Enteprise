@@ -14,6 +14,7 @@ import {
   TEST_FILE_RE,
 } from './worker-scope-prefetch-files.js';
 import { batchScopeFiles } from './delegation-scope-batch.js';
+import { VENDOR_FILE_RE } from './delegation-scope-files.js';
 
 /** Options of one scope listing. */
 export interface ScopePrefetchOptions {
@@ -32,8 +33,13 @@ export const TEST_DIR_NAME = '__tests__';
  * worker that drew `3d-force-graph.min.js` (one logical line, 1.3 MB) read it,
  * compacted once and filed INCOMPLETE SYNTHESIS — there was nothing to review.
  * Minified/`bundle` builds are excluded from every scope listing.
+ *
+ * SA4E-454 dot 8.7.18: the ONE source of the rule moved to `delegation-scope-files`
+ * (the module that decides "which files belong to a scope") so the scope
+ * SELECTION (plan/estimate/split) also drops minified files — re-exported here
+ * so the existing import path keeps working.
  */
-export const VENDOR_FILE_RE = /\.(?:min|bundle)\.(?:js|mjs|cjs|css)$/i;
+export { VENDOR_FILE_RE };
 
 /** Build the skip-dirs set for a given role. */
 export function buildSkipDirs(excludeTests: boolean): Set<string> {

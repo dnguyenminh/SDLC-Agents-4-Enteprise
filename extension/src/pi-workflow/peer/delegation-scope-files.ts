@@ -41,9 +41,23 @@ export function isDeclarationFile(name: string): boolean {
   return /\.d\.(c|m)?ts$/i.test(name);
 }
 
-/** True when the file is a code file of a scope (NOT a declaration file). */
+/**
+ * SA4E-454 dot 8.7.18 — vendored/minified bundles are NEVER scope code files.
+ * A UI doer drew `chart.min.js` / `3d-force-graph.min.js` (one logical line)
+ * and burned its budget for `FINDINGS: 0`. The rule lives HERE (the one place
+ * "which files belong to a scope" is decided) so the plan, the estimate and
+ * the split can never pick a minified file.
+ */
+export const VENDOR_FILE_RE = /\.(?:min|bundle)\.(?:js|mjs|cjs|css)$/i;
+
+/** True when the file is a vendored/minified bundle (never reviewable). */
+export function isVendorFile(name: string): boolean {
+  return VENDOR_FILE_RE.test(name);
+}
+
+/** True when the file is a code file of a scope (NOT a declaration, NOT vendored). */
 export function isScopeCodeFile(name: string): boolean {
-  return CODE_EXT.test(name) && !isDeclarationFile(name);
+  return CODE_EXT.test(name) && !isDeclarationFile(name) && !isVendorFile(name);
 }
 
 /** The entries of a folder (empty when it cannot be listed). */
