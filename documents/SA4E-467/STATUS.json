@@ -74,7 +74,8 @@
     "FSD 467+468 (ta-agent)",
     "STP + STC + RTM + CSV test data (qa-agent)",
     "SECURITY-REVIEW + SECURITY-ASSESSMENT (security-agent)",
-    "DPG/RLN amend O-1 (devops-agent, dang chay)"
+    "DPG/RLN amend O-1 (devops-agent, dang chay)",
+    "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 (2026-12-16T15:12:10Z; totalRows 2591 / withEmbedding 2010 / staleNeedsReindex 581 / byModel co sin-hash-fallback) trong khi build hien tai (C-1 159a1f66) tra them populationRows + populationFilter va corpus UAT la 2835 / stale 0 => phai re-capture API evidence tren build hien tai + cap nhat UG section 5 (owner: dev-agent, theo ug-evidence: evidence phai tu build chua feature)"
   ],
   "relatedDocs": {
     "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
