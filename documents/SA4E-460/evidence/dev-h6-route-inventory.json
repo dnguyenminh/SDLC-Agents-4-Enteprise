@@ -1,10 +1,10 @@
 {
   "ticket": "SA4E-460",
   "proof": "H6 runtime route inventory",
-  "generated_at": "2026-12-18T20:14:50.270Z",
+  "generated_at": "2026-12-18T20:28:32.867Z",
   "instance": {
-    "pid": 47168,
-    "port": 62949,
+    "pid": 31284,
+    "port": 54267,
     "isolated_data_dir": true
   },
   "total_routes": 296,
