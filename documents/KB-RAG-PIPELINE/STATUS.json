@@ -4,9 +4,9 @@
   "workstream": "KB-RAG-PIPELINE",
   "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-459",
   "status": "READY_FOR_EXECUTION",
-  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). WAVE 0' ĐANG CHẠY: SA4E-467 + SA4E-468 In Progress. TDD delta 467+468 đã xong (5ddd6b87) ⇒ SM audit độc lập phát hiện SAI kết luận provenance của SA (mẫu 400 dòng không đại diện) ⇒ thực tế 2.010 ONNX + 581 hash-fallback (22,4%) ⇒ TDD 467 đã sửa (3589cb2a: §4.6.5 re-embed 581, §9.3 gate G-1..G-4, AC-A.1b) ⇒ SM CHỐT Q-6 (AC-A.1 = 2.591 provenance đầy đủ; AC-A.1b = 2.591 searchable sau re-embed) ⇒ DEV gate MỞ. DEV slice T+0 (468 dead-letter.ts + models.ts) đang chạy; DevOps db:uat:* đang chạy (đã bắt bug quoteIdent thiếu export). Wave 0' KHÔNG bị chặn bởi R8/R9.",
+  "workstreamStatus": "EXECUTION_READY — SA4E-475 Done (fix 12b704bc + QA re-verify 49ef3d8e PASS); SA4E-476 Done (fix e524ff79 + QA verify live 4d8bd930..a2b7ccc8 PASS — AC-1 xanh sau Reload Window); SA4E-477 mở cho F-9 (4 consumer còn escape, 1 write path). WAVE 0' **DONE 2026-12-18**: SA4E-467 + SA4E-468 = Jira **Done** (transition 41), 14 DOCX attach mỗi issue (11951-11964 / 11965-11978) + 6 file cấp epic attach SA4E-459 (11979-11984), bộ hồ sơ D44 **đủ bộ** (BRD epic 01ba0538 + BRD wave 04e20d51 + FSD e9e3056d + TDD 940dc61d/5e5024a4 + STP/STC/RTM/CSV 887354ed + TEST-REPORT 747c3222 APPROVED + UG ee2923c1 + SECURITY c15ef45f CONDITIONAL PASS + DPG/RLN 78ad4aaf + diagram 0c8dc320). **WAVE 1 (`SA4E-460` + `SA4E-463`) ĐANG MỞ** theo D44 (1 bộ hồ sơ cho 2 story): BRD → FSD → TDD gọn → **DEV bắt buộc kèm C2 (O-1 corrective) + B-19 (AC1.7 mask PII) + B-22 (AC4.8 audit actor)** → QA + Security. Prod `sa4e_db` = **ZERO-WRITE về dữ liệu vector/KB** tới khi User duyệt Deploy cuối `1.56.0`; version giữ nguyên; không push/tag/merge/publish VSIX.",
   "createdAt": "2026-12-15",
-  "updatedAt": "2026-12-16 ~16:15",
+  "updatedAt": "2026-12-18 ~14:20",
   "coordinator": "SM",
   "implementationPlan": "documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md",
   "runLog": "documents/KB-RAG-PIPELINE/RUN-LOG.md",
@@ -1385,5 +1385,37 @@
       "§11.3 — the 4-parameter markDeadLettered(db, taskId, decision.errorClass, rawError) + decideDeadLetter(rawError) + context_overflow ⇒ requeue_after_fix (never dead-lettered)"
     ],
     "unchanged": "Option A · no new column · no 5th TaskStatus · G-1…G-4 · the 12k-ONNX benchmark · the file-ownership matrix · T+0…T+3"
+  },
+  "wave0prime_closeout_2026_12_18": {
+    "unit": "D44 — 1 WAVE = 1 bộ hồ sơ (Wave 0' dùng chung cho SA4E-467 + SA4E-468)",
+    "dossier": {
+      "BRD_epic": "3aa29727 + amend #1 5011799a + amend #2 bdd4e004 + amend #3 01ba0538 (KB 659566) — wave 0 = Done",
+      "BRD_wave": "04e20d51 (KB 659524)",
+      "FSD": "e9e3056d (KB 659547)",
+      "TDD": "467 v3.3 = 940dc61d / 468 v1.4 = 5e5024a4",
+      "STP_STC_RTM_CSV": "887354ed (KB 659558 / 659559 / 659560) — 60 TC, 27 dòng AC, 5 CSV",
+      "TEST_REPORT": "747c3222 — verdict APPROVED, 24 AC ký",
+      "UG": "ee2923c1 (KB 659563) — UG-1 đóng",
+      "DPG_RLN": "69711731 + 89dae3c9, amend O-1 78ad4aaf",
+      "SECURITY": "c15ef45f (KB 659521 / 659522) — CONDITIONAL PASS, 0 BLOCKER / 1 MAJOR / 6 MINOR / 5 LOW",
+      "diagrams": "0c8dc320 — business-flow + use-case (.drawio + .png)",
+      "STATUS_RUNLOG": "SM duy trì"
+    },
+    "docx": "15/15 hợp lệ (magic PK, word/document.xml, >3 paragraph) — bản export-safe trung gian do pandoc 3.x mở YAML metadata block khi gặp HR '---' trước dòng văn bản (exitcode 64); file nguồn đã ký KHÔNG bị sửa",
+    "jira": {
+      "SA4E-467": "14 attachment (11951-11964) + comment 12429 + transition 41 → Done",
+      "SA4E-468": "14 attachment (11965-11978) + comment 12430 + transition 41 → Done",
+      "SA4E-459": "6 attachment (11979-11984) — DPG, RLN, 3 PNG diagram, BRD epic; epic giữ In Progress"
+    },
+    "backlogAdded": "B-23 (D15 KB_VECTOR_LIMIT semantics) · B-24 (DOCX exporter bẫy YAML pandoc) · B-25 (D14 14 refusal code carried Wave 1/2)",
+    "kb": "658661 (LESSON_LEARNED — DOCX export + Jira close-out)",
+    "carriedToWave1": [
+      "C2 — O-1 corrective (009/010 ra khỏi boot path + ledger + health check fail) — DEV + DevOps",
+      "B-19 — AC1.7 mask PII/credential trước embed",
+      "B-22 — AC4.8 audit trail có actor",
+      "AC-A.1.8 / AC1.8 (web ingest) — scope decision của Wave 1"
+    ],
+    "carriedToWave2": ["C4 / B-20 — predicate project_id/scope trên vector read path (SA4E-461)"],
+    "carriedToWave6": ["B-5 — re-run 2 endpoint read-only trên build mới", "C1 — prod vector write (User duyệt)", "C6 — kỷ luật probe D33 + rollback 23505"]
   }
 }

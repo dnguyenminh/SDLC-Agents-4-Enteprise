@@ -2,13 +2,13 @@
   "wave": "0-prime",
   "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T13:15:00Z",
-  "waveStatus": "IN_PROGRESS",
+  "updatedAt": "2026-12-18T14:20:00Z",
+  "waveStatus": "DONE",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
   "stories": [
     {
       "key": "SA4E-467",
-      "jiraStatus": "In Progress",
+      "jiraStatus": "Done (transition 41, 2026-12-18)",
       "role": "P0 - KB Vector Store v2 (pgvector + HNSW ANN)",
       "acGroups": [
         "AC-A.1",
@@ -19,7 +19,7 @@
     },
     {
       "key": "SA4E-468",
-      "jiraStatus": "In Progress",
+      "jiraStatus": "Done (transition 41, 2026-12-18)",
       "role": "P0 - KB Enrichment Backlog Drain + Corpus Visibility Audit",
       "acGroups": [
         "AC-B.1..B.13"
@@ -32,14 +32,14 @@
       "waveBr": "documents/SA4E-467/BRD.md",
       "epicBr": "documents/SA4E-459/BRD.md",
       "owner": "ba-agent",
-      "status": "DONE (wave BRD 04e20d51, 657 dong, KB 659524 | epic BRD 3aa29727 + amend 5011799a, 560 dong, KB 659562) - CONG 3 o status sai chua amend: L106 + L141 ghi wave 0 CLOSED, L440 ghi STP/STC/RTM/CSV being produced => BA micro-amend #2 da queue (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-amend-epic-status-2.md)",
+      "status": "DONE (wave BRD 04e20d51, 657 dong, KB 659524 | epic BRD 3aa29727 + amend #1 5011799a + amend #2 bdd4e004 + amend #3 01ba0538, 562 dong, KB 659566 - amend #3 chuyen wave 0' sang DONE + bo 2 cau stale L102 'still-untracked' + L512 'except UG')",
       "epicCommit": "3aa29727",
       "waveCommit": "04e20d51",
-      "epicKb": "659562",
+      "epicKb": "659566",
       "waveKb": "659524",
       "diagramCommit": "0c8dc320 (business-flow.drawio/.png + use-case.drawio/.png - XML mxGraphModel well-formed, 0 self-closing edge, 0 edge thieu mxGeometry, 0 dangling ref; PNG magic 89 50 4E 47)",
-      "smCorrectionOpen": "BRD epic 3aa29727 section 7.1 van ghi wave 0 la \"closed, 12/12 AC signed\" / \"closed at mechanism level\" => MO TA SAI (wave 0 CHUA Done) => BA phai amend thanh \"test verdict APPROVED (747c3222) - dossier D44 in progress; wave 0 chua Done\" (da yeu cau, chua thuc hien)",
-      "epicAmendCommit": "5011799a"
+      "smCorrectionOpen": "RESOLVED 2026-12-18 - BA amend #3 (01ba0538, 8 ins/8 del, file 562 dong) sua 8 vi tri: L102 (diagram da commit) + L106 (Epic flow Step 1) + L141 (wave map row 0' -> DONE) + L425/L426 (Related Tickets status In Progress -> Done) + L442/L443 (traceability cấp epic) + L512 (UG da co, wave 0 Done). SM verify: git show 01ba0538 = 1 file / 8 ins / 8 del; grep lai toan file: 0 con 'not Done yet' / 'except UG' / 'still-untracked' / 'dossier in progress' cho wave 0 (chi con 1 match 'In Progress' o row epic SA4E-459 - hop le, epic con Wave 1-6)",
+      "epicAmendCommit": "01ba0538 (amend #3; #1 5011799a, #2 bdd4e004)"
     },
     "FSD": {
       "path": "documents/SA4E-467/FSD.md",
@@ -147,12 +147,12 @@
     "STATUS": {
       "path": "documents/SA4E-467/STATUS.json",
       "owner": "sm-agent",
-      "status": "DONE"
+      "status": "DONE - cap nhat sau close-out 2026-12-18 (waveStatus DONE, d44DossierCheck COMPLETE, jiraCloseOut ghi nhan)"
     },
     "RUN-LOG": {
       "path": "documents/SA4E-467/RUN-LOG.md",
       "owner": "sm-agent",
-      "status": "DONE"
+      "status": "DONE - row 25 ghi nhan close-out (DOCX export + attach + comment + transition 41)"
     },
     "TEST-DATA": {
       "path": "documents/SA4E-467/test-data/",
@@ -235,12 +235,33 @@
     "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
   },
   "openGates": [
-    "BA micro-amend #2 BRD epic: 3 o con sai - L106 + L141 ghi wave 0 CLOSED, L440 ghi being produced (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-amend-epic-status-2.md) - DANG CHAY",
-    "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch (khong chan wave 0 dossier)",
+    "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch (khong chan wave 0 dossier) - DA phan bo owner DEV + DevOps",
     "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6",
-    "Q-D-3 (TDD 467 tro alias npm run kb:vector:check-suite khong ton tai) + D15 (KB_VECTOR_LIMIT semantics) - SA amend TDD o wave sau",
-    "Wave 0 dossier con 1 buoc SM: export DOCX + attach Jira + comment + transition 467/468 sang Done (sau BA amend #2)"
+    "Q-D-3 (TDD 467 tro alias npm run kb:vector:check-suite khong ton tai) + D15 (KB_VECTOR_LIMIT semantics) - SA amend TDD o wave sau - da ghi B-8 + B-23 trong BACKLOG-MINOR.md"
   ],
+  "jiraCloseOut2026_12_18": {
+    "docxExport": {
+      "method": "export-safe trung gian (HR '---' -> '***', bo qua fenced code, anh -> duong dan tuyet doi) vi pandoc 3.x mo YAML metadata block khi gap '---' truoc dong van ban => exitcode 64; file nguon da ky KHONG bi sua",
+      "files": 15,
+      "verify": "15/15 DOCX hop le (magic PK, co word/document.xml, >3 paragraph); 3 file co anh nhung (media=2 BRD epic, media=2 BRD wave, media=1 FSD) - duong dan anh da doi sang tuyet doi de pandoc resolve duoc",
+      "intermediates": "gitignored theo .gitignore 'documents/*/*-embedded.md' - khong lam dirty git"
+    },
+    "attachments": {
+      "SA4E-467": "14 file (id 11951-11964)",
+      "SA4E-468": "14 file (id 11965-11978)",
+      "SA4E-459": "6 file (id 11979 DPG + 11980 RLN + 11981 business-flow.png + 11982 use-case.png + 11983 deployment.png + 11984 BRD epic)"
+    },
+    "comments": {
+      "SA4E-467": "12429",
+      "SA4E-468": "12430"
+    },
+    "transitions": {
+      "SA4E-467": "41 (Done) - verify status=Done + 14 attachments",
+      "SA4E-468": "41 (Done) - verify status=Done + 14 attachments",
+      "SA4E-459": "Giu In Progress (epic con Wave 1-6)"
+    },
+    "kb": "658661 (LESSON_LEARNED - DOCX export pandoc YAML trap + Jira close-out flow)"
+  },
   "relatedDocs": {
     "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
     "pipelineStatus": "documents/KB-RAG-PIPELINE/STATUS.json",
@@ -248,7 +269,7 @@
     "minorBacklog": "documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md",
     "epic": "SA4E-459"
   },
-  "nextMove": "1) Cho BA BRD epic 459 xong (ses_d7ac35a8effei2oZLpT5FzJ5C4) -> lot sau: BRD Wave 0 + 2 drawio + PNG; 2) TA FSD 467+468; 3) QA STP + STC + RTM + CSV; 4) DEV refresh UG 467 section 5 (UG-1); 5) Wave 1 (SA4E-460 + SA4E-463): BRD (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-wave1-460-463.md) -> FSD -> TDD gon 1 ban -> DEV (bat buoc kem C2 + B-19 + B-22) -> QA/Security; 6) Wave 2 (461) -> Wave 3 (469+470+471) -> Wave 4 (462) -> Wave 5 (472+473+474) -> Wave 6 (full verification + bang Go-Live de User duyet Deploy Prod 1.56.0); 7) Attach DOCX vao Jira sau khi co BRD+FSD; 8) Prod sa4e_db: KHONG ghi them du lieu vector/KB; version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX; chi 1 agent/lot (retry CUNG session)",
+  "nextMove": "Wave 0' DONE 2026-12-18 (Jira SA4E-467 + SA4E-468 = Done). Tiep: 1) WAVE 1 (SA4E-460 + SA4E-463) - BRD (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-wave1-460-463.md) -> FSD -> TDD gon 1 ban cho 2 story -> DEV (bat buoc kem C2 + B-19 + B-22) -> QA + Security; 2) Wave 2 (461, kem C4/B-20) -> Wave 3 (469+470+471) -> Wave 4 (462) -> Wave 5 (472+473+474) -> Wave 6 (full verification + bang Go-Live de User duyet Deploy Prod 1.56.0); 3) BA amend TDD 467 (Q-D-3 alias + D15 KB_VECTOR_LIMIT semantics) o wave sau; 4) Prod sa4e_db: KHONG ghi them du lieu vector/KB; version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX; chi 1 agent/lot (retry CUNG session)",
   "securityVerdict": {
     "artifact": "documents/SA4E-467/SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md",
     "commit": "c15ef45f",
@@ -348,7 +369,7 @@
     "unit": "1 WAVE = 1 document set (D44, User 2026-12-18)",
     "wave": "0' (SA4E-467 + SA4E-468)",
     "items": {
-      "BRD (epic)": "DONE - 3aa29727 + amend 5011799a (+ amend #2 pending)",
+      "BRD (epic)": "DONE - 3aa29727 + amend #1 5011799a + amend #2 bdd4e004 + amend #3 01ba0538 (wave 0 Done; KB 659566)",
       "BRD (wave)": "DONE - 04e20d51, 657 dong, KB 659524",
       "FSD": "DONE - e9e3056d, 999 dong, KB 659547",
       "TDD": "DONE - 467 v3.3 940dc61d / 468 v1.4 5e5024a4",
@@ -366,7 +387,8 @@
       "TEST-DATA CSV": "DONE - 887354ed, 5 files / 72 rows"
     },
     "diagrams": "DONE - 0c8dc320 (business-flow + use-case, .drawio + .png)",
-    "status": "COMPLETE pending BA amend #2 + DOCX/Jira close-out",
+    "status": "COMPLETE - wave 0' Done 2026-12-18 (14 DOCX attached to SA4E-467 + SA4E-468, Jira transition 41; 6 file epic-level attached to SA4E-459)",
+    "jiraEvidence": "SA4E-467: 14 attachment (11951-11964) + comment 12429 + status Done | SA4E-468: 14 attachment (11965-11978) + comment 12430 + status Done | SA4E-459: 6 attachment (11979-11984)",
     "notSignedByDesign": [
       "AC-B.9 (Designed)",
       "HTTP half AC-B.12 (DEFERRED)",
