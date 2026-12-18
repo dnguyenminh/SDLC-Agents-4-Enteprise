@@ -15,15 +15,15 @@ const FULL = [
   tool('execute_dynamic_tool'), tool('jira_get_issue'), tool('get_curated_context'),
 ];
 
-describe('dot 8.7.19/8.7.20 — peer worker full MCP set, EXCEPT on the 16K profile', () => {
+describe('dot 8.7.19/8.7.22 — peer worker full MCP set on EVERY window (fair vs large-context)', () => {
   it('isPeerWorker on a NON-compact window keeps EVERY bridge tool', () => {
     const kept = filterBridgeTools(FULL, { hasEnginePin: true, leafWorker: true, compactProfile: false, isPeerWorker: true });
     expect(kept.map((t) => t.name).sort()).toEqual(FULL.map((t) => t.name).sort());
   });
 
-  it('isPeerWorker on the COMPACT (16K) profile stays on the lean 2-tool leaf set', () => {
+  it('isPeerWorker on the COMPACT (16K) profile ALSO keeps the full set (fair — compaction+cap make it fit)', () => {
     const kept = filterBridgeTools(FULL, { hasEnginePin: true, leafWorker: true, compactProfile: true, isPeerWorker: true });
-    expect(kept.map((t) => t.name).sort()).toEqual(['code_search', 'mem_search']);
+    expect(kept.map((t) => t.name).sort()).toEqual(FULL.map((t) => t.name).sort());
   });
 
   it('a non-peer LEAF still keeps only code_search + mem_search', () => {
