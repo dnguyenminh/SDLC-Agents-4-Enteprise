@@ -1,0 +1,93 @@
+<mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="Wave 1 — governed ingest → chunk → mask → embed → persist (+ quarantine) and the C2 deploy gate" style="text;html=1;fontStyle=1;fontSize=14;align=left;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="1200" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf1" value="Knowledge curator" style="shape=umlActor;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="90" width="110" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf2" value="Ingest dispatcher&#xa;(crud-ingest-file)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="230" y="90" width="130" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf3" value="Path / conversion&#xa;safety gate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="430" y="90" width="130" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf4" value="Masking stack&#xa;PiiDetector /&#xa;CredentialDetector" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="630" y="80" width="140" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf5" value="Chunker&#xa;(heading / section)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="840" y="90" width="130" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf6" value="EmbeddingService&#xa;local ONNX 384-dim" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1040" y="90" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf7" value="Store&#xa;knowledge_chunk&#xa;knowledge_chunk_vector&#xa;knowledge_vectors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1250" y="80" width="160" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf8" value="Audit&#xa;memory_audit + search_log&#xa;(entry + project + actor)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1250" y="330" width="160" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf9" value="Quarantine / block&#xa;never searchable" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="630" y="330" width="140" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf10" value="Deploy gate&#xa;(operator / DBA)" style="shape=umlActor;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="560" width="110" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf11" value="Backup-verified&#xa;apply of migration 010" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="250" y="555" width="140" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf12" value="Schema ledger&#xa;(schema_migrations)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="460" y="555" width="140" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf13" value="Health verdict&#xa;schema ≠ ledger → FAIL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="670" y="555" width="150" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="lf14" value="Application boot path&#xa;memory-db-bootstrap&#xa;NO schema mutation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="890" y="555" width="160" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="m1" value="1 · ingest_file(file_path, project, scope, actor)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf1" target="lf2">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m2" value="2 · resolve + read (real path, allowlist roots)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf2" target="lf3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m3" value="3 · text OK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf3" target="lf4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m4" value="4 · detect → mask (no raw secret leaves here)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf4" target="lf5">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m5" value="5 · chunks + 11 metadata fields" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf5" target="lf6">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m6" value="6 · vector (384) + provenance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf6" target="lf7">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m7" value="7 · governed event" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf7" target="lf8">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m8" value="alt · unsafe / unverified → quarantine (never indexed)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;dashed=1;verticalAlign=bottom;" edge="1" parent="1" source="lf4" target="lf9">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m9" value="audit of the decision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;dashed=1;verticalAlign=bottom;" edge="1" parent="1" source="lf9" target="lf8">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m10" value="8 · run the controlled apply" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf10" target="lf11">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m11" value="9 · write the ledger row" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf11" target="lf12">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m12" value="10 · reconcile schema vs ledger" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;verticalAlign=bottom;" edge="1" parent="1" source="lf12" target="lf13">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m13" value="boot must NOT apply — boot is read-only w.r.t. schema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;dashed=1;verticalAlign=bottom;" edge="1" parent="1" source="lf14" target="lf13">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="n1" value="guard refused → no write, error is attributable" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=10;dashed=1;verticalAlign=bottom;" edge="1" parent="1" source="lf11" target="lf12">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
