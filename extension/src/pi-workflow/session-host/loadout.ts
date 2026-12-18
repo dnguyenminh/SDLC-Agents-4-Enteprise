@@ -19,6 +19,7 @@ import type { EngineSessionPin, SessionHostOptions } from './types.js';
 import { resolveBridgeTools, resolveExtensionToolNames } from './loadout-bridge-tools.js';
 import { getSessionToolLoadout, isLeafReviewWorker } from './loadout-base-tools.js';
 import { buildMcpPool, filterBridgeTools, pruneByEvidence } from './loadout-tool-pools.js';
+import { compactMcpToolDescriptions } from './loadout-compact.js';
 import { toolLoadoutProfileForWindow, type ToolLoadoutProfile } from './window-scaling-policy.js';
 import { getLeanMediumMode } from '../../config/harness-settings.js';
 
@@ -105,12 +106,17 @@ async function resolveHostTools(
   const skipExt = shape.hasEnginePin || shape.leafWorker;
   const extNames = await resolveExtensionToolNames(opts.workspaceRoot, shape.hasEngineRun, skipExt);
   const allBridgeTools = await resolveBridgeTools(opts, getEnginePin, budget.nCtx);
-  const bridgeTools = filterBridgeTools(allBridgeTools, {
-    hasEnginePin: shape.hasEnginePin,
-    leafWorker: shape.leafWorker,
-    compactProfile: shape.compactProfile,
-    isPeerWorker: shape.isPeerWorker,
-  });
+  const bridgeTools = compactMcpToolDescriptions(
+    filterBridgeTools(allBridgeTools, {
+      hasEnginePin: shape.hasEnginePin,
+      leafWorker: shape.leafWorker,
+      compactProfile: shape.compactProfile,
+      isPeerWorker: shape.isPeerWorker,
+    }),
+    // SA4E-454 dot 8.7.21: on a compact (≤16K) window the tool descriptions +
+    // nested schema prose are COMPACTED so the static context stays small.
+    shape.compactProfile,
+  );
   return { extNames, bridgeTools };
 }
 
