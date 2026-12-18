@@ -6,13 +6,17 @@
  * pending vector task of an ingest.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { readFileSync } from 'fs';
+import { readFileSync, rmSync, writeFileSync } from 'fs';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 import pino from 'pino';
 import { SqliteAdapter } from '../../../../database/adapters/SqliteAdapter.js';
 import { SqliteDbAdapter } from '../../task-queue/SqliteDbAdapter.js';
 import { MemoryEngine } from '../../engine/index.js';
 import { MEMORY_SCHEMA } from '../../schema/index.js';
 import { handleIngest } from '../../dispatchers/crud-ingest.js';
+import { handleIngestFile } from '../../dispatchers/crud-ingest-file.js';
 import { processVectorEmbeddingTask } from '../../task-queue/code-summary.js';
 import { persistLiveEmbedding } from '../../vector/vector-writer.js';
 import { contentHash } from '../../vector/provenance.js';
@@ -45,6 +49,19 @@ const PENDING_TASKS_SCHEMA = `
 /** A 384-dim vector. */
 function onnxVector(): number[] {
   return new Array(384).fill(0.1);
+}
+
+/** A temp markdown file that carries a raw secret. */
+function secretFile(): { dir: string; file: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-460-mask-'));
+  const file = path.join(dir, 'secret.md');
+  fs.writeFileSync(file, `# The key\n\nthe key is ${API_KEY}\n`);
+  return { dir, file };
+}
+
+/** The source of a dispatcher module (the static wiring proof). */
+function readDispatcherSource(file: string): string {
+  return readFileSync(new URL(`../../dispatchers/${file}`, import.meta.url), 'utf-8');
 }
 
 describe('SA4E-460 B-19 — the masking gate at the real call sites', () => {
@@ -127,14 +144,28 @@ describe('SA4E-460 B-19 — the masking gate at the real call sites', () => {
     expect(hashes).not.toContain(contentHash(`token=${API_KEY}`));
   });
 
-  it('UT-CALLSITE-04: the ingest-file path masks before the vector task (static wiring proof)', () => {
-    const source = readFileSync(
-      new URL('../../dispatchers/crud-ingest-file.ts', import.meta.url), 'utf-8',
-    );
-    const maskAt = source.indexOf('safeMaskForEmbedding');
-    const taskAt = source.indexOf('TaskType.VECTOR_EMBEDDING');
-    expect(maskAt).toBeGreaterThan(-1);
-    expect(taskAt).toBeGreaterThan(-1);
-    expect(maskAt).toBeLessThan(taskAt);
+  it('UT-CALLSITE-04: the ingest-file path masks before the vector task (runtime proof)', async () => {
+    const { dir, file } = secretFile();
+    try {
+      await handleIngestFile(engine, undefined, dir, { file_path: file }, undefined, adapter as unknown as DatabaseAdapter, true);
+      const row = await db.getAsync<{ payload: string }>(
+        `SELECT payload FROM pending_tasks WHERE task_type = 'VECTOR_EMBEDDING'`,
+      );
+      expect(row).toBeDefined();
+      const payload = JSON.parse(row!.payload);
+      expect(String(payload.text)).not.toContain(API_KEY);
+      expect(String(payload.text)).toContain('[REDACTED');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('UT-CALLSITE-05: the masking call precedes the vector task in the real chain (static proof)', () => {
+    const handler = readDispatcherSource('crud-ingest-file.ts');
+    const pipeline = readDispatcherSource('ingest-file-pipeline.ts');
+    const support = readDispatcherSource('ingest-entry-support.ts');
+    expect(handler).toContain('runIngestFile');
+    expect(pipeline).toContain('createMaskedVectorTask');
+    expect(support.indexOf('safeMaskForEmbedding')).toBeLessThan(support.indexOf('TaskType.VECTOR_EMBEDDING'));
   });
 });

@@ -3,7 +3,7 @@
  * SA4E-99: LLM summary + pseudo code for code symbols (graph_nodes.label update).
  */
 import type { PendingTask } from './models.js';
-import type { CodeSummaryDeps } from './worker-context.js';
+import type { CodeSummaryDeps, LlmServiceLike } from './worker-context.js';
 import { persistLiveEmbedding } from '../vector/vector-writer.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 
@@ -64,46 +64,55 @@ export function parseCodeSummaryResponse(
  * Runs async in background queue — does not block code indexing.
  */
 export async function processCodeSummaryTask(deps: CodeSummaryDeps, task: PendingTask, payload: any): Promise<void> {
-  const { repo, engine, config, logger } = deps;
-  if (!deps.llmService) { repo.resetForRetry(task.id); return; }
+  const llmService = deps.llmService;
+  if (!llmService) { deps.repo.resetForRetry(task.id); return; }
+  if (!hasSummarizableBody(payload)) { await deps.repo.markCompleted(task.id); return; }
+  await summarizeSymbol(deps, llmService, payload);
+  await deps.repo.markCompleted(task.id);
+}
 
+/** Is the body worth a summary? (no body or a body shorter than 20 chars). */
+function hasSummarizableBody(payload: any): boolean {
+  const body = payload?.body as string | undefined;
+  if (!body) return false;
+  return body.length >= 20;
+}
+
+/** The LLM summary + pseudo code of one symbol (the failure is non-fatal). */
+async function summarizeSymbol(deps: CodeSummaryDeps, llmService: LlmServiceLike, payload: any): Promise<void> {
   const { symbol_id, name, kind, signature, body, file_path } = payload;
-  if (!body || body.length < 20) {
-    await repo.markCompleted(task.id);
-    return;
-  }
-
   const prompt = buildCodeSummaryPrompt(name, kind, signature, body, file_path);
   try {
-    const timeoutMs = config.llmTimeout ?? 30000;
-    const response = await Promise.race([
-      deps.llmService.complete([
-        { role: 'system', content: CODE_ENRICHMENT_SYSTEM_PROMPT },
-        { role: 'user', content: prompt },
-      ]),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
-    ]);
-
+    const response = await completeWithTimeout(llmService, deps.config.llmTimeout ?? 30000, prompt);
     const parsed = parseCodeSummaryResponse(response.content, name, kind);
-
-    // Update graph_nodes.label with the short summary
-    const entryId = `code:${symbol_id}`;
-    const label = parsed.summary.slice(0, 60);
-    await engine.getAdapter().runAsync(
-      `UPDATE graph_nodes SET label = ? WHERE entry_id = ?`,
-      [label, entryId],
-    );
-
-    // Store full summary + pseudo code in graph node metadata (JSON in cluster_id or separate)
-    // For now, store in body_embeddings metadata or a simple update to level field
-    // TODO: Consider a dedicated column for code_enrichment in graph_nodes
-    logger.debug({ symbol_id, name, component: 'TaskWorker' },
+    await updateGraphLabel(deps, `code:${symbol_id}`, parsed.summary);
+    deps.logger.debug({ symbol_id, name, component: 'TaskWorker' },
       'Code summary generated and propagated');
   } catch (err) {
-    logger.warn({ symbol_id, name, err, component: 'TaskWorker' },
+    deps.logger.warn({ symbol_id, name, err, component: 'TaskWorker' },
       'Code summary LLM failed (non-fatal)');
   }
-  await repo.markCompleted(task.id);
+}
+
+/** The LLM call, bounded by the configured timeout. */
+async function completeWithTimeout(
+  llmService: LlmServiceLike, timeoutMs: number, prompt: string,
+): Promise<{ content: string }> {
+  return Promise.race([
+    llmService.complete([
+      { role: 'system', content: CODE_ENRICHMENT_SYSTEM_PROMPT },
+      { role: 'user', content: prompt },
+    ]),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+  ]);
+}
+
+/** Store the short summary as the label of the graph node. */
+async function updateGraphLabel(deps: CodeSummaryDeps, entryId: string, summary: string): Promise<void> {
+  await deps.engine.getAdapter().runAsync(
+    `UPDATE graph_nodes SET label = ? WHERE entry_id = ?`,
+    [summary.slice(0, 60), entryId],
+  );
 }
 
 export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: PendingTask, payload: any): Promise<void> {

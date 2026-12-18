@@ -1,0 +1,106 @@
+/**
+ * The shared steps of the KB ingest dispatchers (SA4E-460).
+ *
+ * The dispatchers stay thin: the field building, the entry insert, the
+ * enrichment-status update, the masked vector task, the tag analysis and the
+ * edge extraction live here so every handler stays inside the function-size
+ * gate (≤ 20 logical SLOC per function).
+ */
+import type { MemoryEngine } from '../engine/core.js';
+import type { KBScope, ScopeContext } from '../models.js';
+import type { TagAnalyzerService } from '../llm/analyzer.js';
+import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import { PendingTaskRepository } from '../task-queue/PendingTaskRepository.js';
+import { TaskType } from '../task-queue/models.js';
+import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
+import { logger } from './crud-shared.js';
+import { tierForType, inferOwner } from './helpers.js';
+import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
+
+/** The raw arguments of a `mem_ingest` call. */
+export type IngestArgs = Record<string, unknown>;
+
+/** The fields of one KB entry insert. */
+export interface IngestFields {
+  content: string; summary: string; type: string; scope: KBScope;
+  userId: string | null; projectId: string | null; source: string | undefined; tags: string; agentName: string | undefined;
+}
+
+/** Build the insert fields of the entry (the null bytes are stripped). */
+export function buildIngestFields(a: IngestArgs, scopeCtx: ScopeContext | undefined): IngestFields {
+  const content = ((a.content as string) ?? '').split('\x00').join('');
+  const type = (a.type as string) ?? 'CONTEXT';
+  const source = a.source as string | undefined;
+  const tags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
+  const summary = (a.summary as string) ?? (a.title as string) ?? content.slice(0, 120);
+  const agentName = a.agent_name as string | undefined;
+  const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
+  const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
+  return { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName };
+}
+
+/** Insert the entry row (the owner is inferred from the source). */
+export async function insertEntryRow(engine: MemoryEngine, f: IngestFields): Promise<number> {
+  return engine.insert({
+    content: f.content, summary: f.summary, type: f.type,
+    tier: tierForType(f.type), scope: f.scope, user_id: f.userId,
+    project_id: f.projectId, source: f.source, tags: f.tags, agent_name: f.agentName,
+    owner: inferOwner(f.source),
+  });
+}
+
+/** Mark the entry as pending (non-fatal when the column does not exist yet). */
+export async function markEnrichmentPending(adapter: DatabaseAdapter, entryId: number, message: string): Promise<void> {
+  try {
+    await adapter.runAsync(
+      `UPDATE knowledge_entries SET enrichment_status = 'pending' WHERE id = ?`,
+      [entryId],
+    );
+  } catch (err) { logger.debug({ err }, message); }
+}
+
+/**
+ * B-19 (TDD §7.2): the vector payload is the MASKED text.
+ *
+ * The order is `detect → mask → embed` — the raw body never reaches the
+ * embedding payload. A failed gate refuses the task (fail closed, ZERO vector).
+ */
+export async function createMaskedVectorTask(
+  taskRepo: PendingTaskRepository, entryId: number, rawText: string, logMessage: string,
+): Promise<void> {
+  const masked = await safeMaskForEmbedding(rawText);
+  if (masked === null) {
+    logger.error({ entryId, component: 'GovernedMasker' }, logMessage);
+    return;
+  }
+  await taskRepo.create({
+    task_type: TaskType.VECTOR_EMBEDDING, entry_id: entryId,
+    payload: { entry_id: entryId, text: masked.slice(0, 4000) },
+  });
+}
+
+/** The fire-and-forget LLM tag analysis (the applied tags are merged). */
+export function scheduleTagAnalysis(
+  engine: MemoryEngine, tagAnalyzer: TagAnalyzerService, f: IngestFields, id: number,
+): void {
+  tagAnalyzer.analyzeTags(f.content).then(async result => {
+    if (result.appliedTags.length === 0) return;
+    const existing = f.tags ? f.tags.split(',').map((t: string) => t.trim()).filter(Boolean) : [];
+    const merged = [...new Set([...existing, ...result.appliedTags])];
+    await engine.updateTags(id, merged.join(','));
+  }).catch((err) => { logger.error({ err }, '[TagAnalyzer] LLM analysis failed:'); });
+}
+
+/** SA4E-250: Edge extraction runs after the node upsert (non-blocking). */
+export async function extractIngestEdges(
+  engine: MemoryEngine, id: number, content: string, source: string | undefined,
+  tags: string, type: string, projectId: string | null,
+): Promise<void> {
+  try {
+    await extractAndInsertIngestEdges(engine.getAdapter(), {
+      entryId: id, content, source: source ?? null, tags, type, projectId,
+    });
+  } catch (err) {
+    logger.warn({ err }, '[edge-on-ingest] Non-blocking edge extraction failed');
+  }
+}

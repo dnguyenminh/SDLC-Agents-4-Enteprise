@@ -12,45 +12,59 @@ import { ActorResolver } from '../ActorResolver.js';
 
 const API_KEY = 'sk-abcdefghijklmnopqrstuvwxyz012345';
 
+/** The in-memory state of the fake quarantine tables. */
+interface FakeDbState {
+  rows: Array<Record<string, unknown>>;
+  audits: Array<Record<string, unknown>>;
+  nextId: number;
+}
+
 /** An in-memory quarantine table — the DDL of migration 010. */
 function fakeDb() {
-  const rows: Array<Record<string, unknown>> = [];
-  const audits: Array<Record<string, unknown>> = [];
-  let nextId = 1;
+  const state: FakeDbState = { rows: [], audits: [], nextId: 1 };
   const db = {
     getEngine: () => 'sqlite',
-    async getAsync<T>(sql: string, params: unknown[] = []): Promise<T | undefined> {
-      if (!sql.includes('INSERT INTO knowledge_quarantine')) return undefined;
-      const row = {
-        id: nextId++, entry_id: Number(params[0]), chunk_id: params[1],
-        project_id: params[2], state: params[3], reason_code: params[4],
-        reason_detail: params[5], trust_tier: params[6], actor: params[7],
-        actor_source: params[8], resolution: null, reviewed_by: null, reviewed_at: null,
-      };
-      rows.push(row);
-      return row as unknown as T;
-    },
-    async runAsync(sql: string, params: unknown[] = []): Promise<{ changes: number; lastInsertRowid: number }> {
-      if (sql.includes('INSERT INTO memory_audit')) {
-        audits.push({ operation: params[0], entry_id: params[1], details: params[3] });
-        return { changes: 1, lastInsertRowid: 0 };
-      }
-      if (!sql.includes('UPDATE knowledge_quarantine')) return { changes: 0, lastInsertRowid: 0 };
-      const row = rows.find((item) => item.id === Number(params[3]));
-      if (!row) return { changes: 0, lastInsertRowid: 0 };
-      row.resolution = params[0];
-      row.reviewed_by = params[1];
-      row.reviewed_at = params[2];
-      return { changes: 1, lastInsertRowid: 0 };
-    },
-    async allAsync(sql: string, params: unknown[] = []): Promise<Array<Record<string, unknown>>> {
-      if (sql.includes('pragma_table_info')) return [];
-      if (!sql.includes('FROM knowledge_quarantine')) return [];
-      return rows.filter((row) => row.project_id === params[0] && row.resolution === null);
-    },
-    async transactionAsync<T>(fn: () => Promise<T>): Promise<T> { return fn(); },
+    getAsync: (sql: string, params: unknown[]) => insertQuarantineRow(state, sql, params),
+    runAsync: (sql: string, params: unknown[]) => runQuarantineSql(state, sql, params),
+    allAsync: (sql: string, params: unknown[]) => listQuarantineRows(state, sql, params),
+    transactionAsync: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
   } as unknown as DatabaseAdapter;
-  return { db, rows, audits };
+  return { db, rows: state.rows, audits: state.audits };
+}
+
+/** The INSERT of a quarantine row. */
+async function insertQuarantineRow(state: FakeDbState, sql: string, params: unknown[]): Promise<unknown> {
+  if (!sql.includes('INSERT INTO knowledge_quarantine')) return undefined;
+  const row = {
+    id: state.nextId++, entry_id: Number(params[0]), chunk_id: params[1],
+    project_id: params[2], state: params[3], reason_code: params[4],
+    reason_detail: params[5], trust_tier: params[6], actor: params[7],
+    actor_source: params[8], resolution: null, reviewed_by: null, reviewed_at: null,
+  };
+  state.rows.push(row);
+  return row;
+}
+
+/** The INSERT of an audit row + the UPDATE of a quarantine row. */
+async function runQuarantineSql(state: FakeDbState, sql: string, params: unknown[]) {
+  if (sql.includes('INSERT INTO memory_audit')) {
+    state.audits.push({ operation: params[0], entry_id: params[1], details: params[3] });
+    return { changes: 1, lastInsertRowid: 0 };
+  }
+  if (!sql.includes('UPDATE knowledge_quarantine')) return { changes: 0, lastInsertRowid: 0 };
+  const row = state.rows.find((item) => item.id === Number(params[3]));
+  if (!row) return { changes: 0, lastInsertRowid: 0 };
+  row.resolution = params[0];
+  row.reviewed_by = params[1];
+  row.reviewed_at = params[2];
+  return { changes: 1, lastInsertRowid: 0 };
+}
+
+/** The read of the open quarantine rows of a project. */
+async function listQuarantineRows(state: FakeDbState, sql: string, params: unknown[]) {
+  if (sql.includes('pragma_table_info')) return [];
+  if (!sql.includes('FROM knowledge_quarantine')) return [];
+  return state.rows.filter((row) => row.project_id === params[0] && row.resolution === null);
 }
 
 const resolver = new ActorResolver();
