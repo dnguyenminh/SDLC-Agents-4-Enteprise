@@ -2553,9 +2553,22 @@ body {
   color: var(--vscode-foreground);
   padding-bottom: 8px;
   border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.2));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* SA4E-454 dot 8.7.23: WRAP instead of ellipsis — the right sidebar has room,
+     so the tab label + id stay fully readable on wrapped lines. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* SA4E-454 dot 8.7.23: label on line 1, tab id on line 2 (each wraps). */
+#oc-sb-session .sb-tab-name { display: block; }
+#oc-sb-session .sb-tab-id {
+  display: block;
+  margin-top: 2px;
+  width: -moz-fit-content;
+  width: fit-content;
 }
 
 .oc-sb-section {
