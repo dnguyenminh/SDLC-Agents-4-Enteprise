@@ -2,7 +2,7 @@
   "wave": "0-prime",
   "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T11:40:00Z",
+  "updatedAt": "2026-12-18T12:25:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
   "stories": [
@@ -68,17 +68,29 @@
     "STP": {
       "path": "documents/SA4E-467/STP.md",
       "owner": "qa-agent",
-      "status": "IN_PROGRESS (QA dispatch - 1 file cho wave, 10 muc theo STP-TEMPLATE)"
+      "status": "DONE (commit 887354ed, 456 dong, KB 659558)",
+      "commit": "887354ed",
+      "kb": "659558",
+      "lines": 456,
+      "smVerification": "10 muc theo STP-TEMPLATE; 6 test level (Unit 11 / Integration-real-engine 26 / E2E-API 4 / CLI 11 / Performance-benchmark 4 / Security-regression 4) = 60 TC; 6 loai; priority High 54 / Medium 6; status trung thuc: PASS 48 / NOT EXECUTED (write-gated) 3 / DEFERRED 2 / BLOCKED (stale instance B-5) 1 / CARRIED TO WAVE 1-2 6; appendix D1-D15"
     },
     "STC": {
       "path": "documents/SA4E-467/STC.md",
       "owner": "qa-agent",
-      "status": "IN_PROGRESS (QA dispatch - happy TC-001.. / alternative TC-100.. / exception TC-200.. + non-functional)"
+      "status": "DONE (commit 887354ed, 1825 dong, KB 659559)",
+      "commit": "887354ed",
+      "kb": "659559",
+      "lines": 1825,
+      "smVerification": "60 TC unique (TC-001.. / TC-100.. / TC-200.. / non-functional); 60/60 TC co >=1 dong CSV; 60/60 TC gac >=1 dong AC (0 orphan); STC 11.4 = bang 23 refusal code FSD 9.1 (9 co TC ky, 14 carried Wave 1/2 unsigned); 0 placeholder; SM doc lap bang 20 path backend/ + 20 ten file rut gon + 9 evidence canonical -> 100% resolve that"
     },
     "RTM": {
       "path": "documents/SA4E-467/RTM.md",
       "owner": "qa-agent",
-      "status": "IN_PROGRESS (QA dispatch - 27 dong AC: 24 ky + 3 chua ky; cot AC -> BRD -> FSD -> TC -> gate -> evidence -> ky)"
+      "status": "DONE (commit 887354ed, 145 dong, KB 659560)",
+      "commit": "887354ed",
+      "kb": "659560",
+      "lines": 145,
+      "smVerification": "27 dong AC xac minh (24 SIGNED + AC-B.9 Designed + HTTP half AC-B.12 DEFERRED + AC-A.1.8/AC1.8 Wave 1); 9 cot; coverage summary: AC ky co TC+evidence 24/24 (100%), UC-01..06 6/6, BR-01..35 35/35, TC 60/60, CSV 5 files/72 dong/0 thieu/0 orphan, guard code 23 = 9 signed + 14 carried, evidence freshness ac3b0db8 measuredAt 2026-12-17T18:52:09.008Z"
     },
     "TEST-REPORT": {
       "path": "documents/SA4E-467/TEST-REPORT.md",
@@ -140,7 +152,16 @@
     "TEST-DATA": {
       "path": "documents/SA4E-467/test-data/",
       "owner": "qa-agent",
-      "status": "IN_PROGRESS (5 CSV: vector-migration-cases, backlog-error-classes, backlog-task-ownership, cli-safety-matrix, drift-percentile-fixtures)"
+      "status": "DONE (commit 887354ed, 5 CSV, 72 dong du lieu)",
+      "commit": "887354ed",
+      "files": {
+        "vector-migration-cases.csv": "22 dong",
+        "backlog-error-classes.csv": "14 dong",
+        "backlog-task-ownership.csv": "10 dong",
+        "cli-safety-matrix.csv": "20 dong",
+        "drift-percentile-fixtures.csv": "6 dong"
+      },
+      "smVerification": "5/5 header hop le, 0 placeholder/TODO/TBD, 60/60 TC id xuat hien, 0 dong thieu, 0 orphan"
     }
   },
   "acStatus": {
@@ -209,11 +230,11 @@
     "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
   },
   "openGates": [
-    "STP + STC + RTM + CSV test data (qa-agent, dang chay - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/qa-brief-wave0-stp-stc-rtm.md)",
-    "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 => DEV re-capture tren build hien tai roi cap nhat UG section 5",
+    "UG-1: UG 467 section 5.1 nhung API evidence tu build TRUOC C-1 => DEV re-capture tren build hien tai roi cap nhat UG section 5 (brief da chuan bi: C:/Users/ASUS/AppData/Local/Temp/opencode/dev-brief-ug1-refresh.md)",
+    "Amend wording BRD epic section 7.1 + traceability row (wave 0 chua Done - ba-agent, dang chay)",
     "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch",
     "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6",
-    "Amend wording BRD epic section 7.1 (wave 0 chua Done - ba-agent)"
+    "Q-D-3 (TDD 467 8.2/15.2 tro alias npm run kb:vector:check-suite khong ton tai) + D15 (KB_VECTOR_LIMIT semantics) - SA amend TDD o wave sau"
   ],
   "relatedDocs": {
     "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
@@ -294,6 +315,28 @@
     ],
     "Wave implement AC-B.12 HTTP": [
       "C5 / B-21 - route guard + thu hep exemption /api/v1/enrich; KHONG giu exemption rong o production (DEV + SA)"
+    ]
+  },
+  "qaGateResults2026_12_18": {
+    "artefact": "documents/SA4E-467/TEST-REPORT.md (verdict APPROVED, 747c3222) + STP/STC/RTM/CSV (887354ed)",
+    "baReviewGate": "APPROVED (vong 2/2, 6 defect vong 1 da verified fixed, khong defect moi)",
+    "gates": {
+      "G-1": "exit 0 - 28 suites / 254 executed / 254 passed / 0 failed / 0 skipped (re-run, KB_VECTOR_EVIDENCE_DIR -> TEMP; lenh khong chua apply => khong phai write batch)",
+      "G-2": "exit 0 - 36 files / 314 tests",
+      "G-3": "exit 0 - 1 file / 14 tests",
+      "G-4": "exit 0 (npm run build)",
+      "G-5": "exit 0 (npm run lint:lines)",
+      "G-6": "exit 0 - 0 error / 45 warning max-lines pre-existing (ngoai diff)",
+      "G-7": "exit 0 (node --check x 3 script .mjs)",
+      "G-8": "exit 0 (git merge-base --is-ancestor x 3)",
+      "G-0": "exit 0 - prod read-only: knowledge_vectors 0 rows / 6 cols / 0 HNSW; pending_tasks 109.088 rows / 20 cols",
+      "supplementary": "backlog-cli-contract.test.ts - exit 0 - 1 file / 21 tests (khong DB, khong thuoc G-1..G-8)"
+    },
+    "dbWrites": "KHONG - prod sa4e_db chi BEGIN READ ONLY; UAT chi doc; KHONG migrate/drain/requeue/hash/benchmark/rollback apply",
+    "observations": [
+      "D9 - Node 24.23.0 dang chay vs 22.23.4 trong TDD -> ghi de vao mo truong de tai lap",
+      "D10 - pending_tasks prod 109.088 (probe moi) vs 109.052 (canonical) -> drift so dem live cua enrichment worker, KHONG phai do wave",
+      "D15 - TDD 467 8.3 ghi \"positive integer\" cho KB_VECTOR_LIMIT nhung resolver that chap nhan >= 0 (chi refuse 0 khi scope=stale) -> TC-205/TC-402 theo shipped implementation + unit test; SA can amend TDD"
     ]
   }
 }
