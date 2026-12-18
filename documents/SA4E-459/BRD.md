@@ -99,11 +99,11 @@
 ![Use Case Diagram](diagrams/use-case.png)
 *[Edit in draw.io](diagrams/use-case.drawio)*
 
-> **Note:** the two diagrams above describe **Wave 0'** — the only wave with measured evidence today. The diagram sources are delivered as a separate, still-untracked artefact of this session (see §8.6).
+> **Note:** the two diagrams above describe **Wave 0'** — the only wave with measured evidence today. The diagram sources are **committed** in `0c8dc320` — `documents/SA4E-459/diagrams/` (`business-flow.drawio/.png`, `use-case.drawio/.png`) — and the PNGs are embedded in the exported DOCX (see §8.6).
 
 **Epic flow (one line per wave).**
 
-**Step 1 — Wave 0' (`SA4E-467` + `SA4E-468`, test verdict APPROVED, D44 dossier in progress):** migrate the 2,591 legacy vectors with full provenance → re-embed the 581 hash-space rows into the ONNX space → build and actually read the HNSW ANN index → measure the text drift and publish it as a reporting-only metric. In parallel: classify the 15,372 failed enrichment tasks, dedupe them on the canonical hash, dead-letter the terminal ones, keep the backlog observable.
+**Step 1 — Wave 0' (`SA4E-467` + `SA4E-468`, D44 dossier complete, Done 2026-12-18):** migrate the 2,591 legacy vectors with full provenance → re-embed the 581 hash-space rows into the ONNX space → build and actually read the HNSW ANN index → measure the text drift and publish it as a reporting-only metric. In parallel: classify the 15,372 failed enrichment tasks, dedupe them on the canonical hash, dead-letter the terminal ones, keep the backlog observable.
 
 **Step 2 — Wave 1 (`SA4E-460`) and Wave 1' (`SA4E-463`, in parallel):** split documents into chunks carrying the full metadata set, embed every chunk in the same model space — and, in parallel, lock the ingest and search path with anti-hack hardening.
 
@@ -138,7 +138,7 @@
 
 | Wave | Stories | Gate to enter the next wave | Current status |
 |------|---------|---------------------------|----------------|
-| 0' | `SA4E-467` + `SA4E-468` | QA verdict APPROVED + security CONDITIONAL PASS + 24 in-scope AC signed | **IN PROGRESS** — test verdict APPROVED 2026-12-18 (QA commit `747c3222`); DPG/RLN commit `78ad4aaf` declares O-1; D44 dossier in place (BRD + FSD + STP/STC/RTM/CSV + TEST-REPORT + SECURITY + DPG/RLN), UG §5 refresh (UG-1) pending ⇒ wave 0 **not Done yet** |
+| 0' | `SA4E-467` + `SA4E-468` | QA verdict APPROVED + security CONDITIONAL PASS + 24 in-scope AC signed | **DONE** 2026-12-18 — D44 dossier complete (14 DOCX attached to `SA4E-467` + `SA4E-468`, Jira transition 41); QA verdict APPROVED (`747c3222`); security CONDITIONAL PASS (`c15ef45f`; **C2 = entry condition of Wave 1**); DPG/RLN `78ad4aaf` declares O-1 |
 | 1 | `SA4E-460` (Phase 1) | Chunk + metadata + per-chunk embedding AC1.1–AC1.10 signed; parity SQLite + PostgreSQL green | NOT STARTED |
 | 1' | `SA4E-463` (Phase 4) — parallel with Wave 1 | Anti-hack AC4.1–AC4.11 signed + threat model; **hard gate for Phase 5/6** | NOT STARTED |
 | 2 | `SA4E-461` (Phase 2) | Hybrid retrieval AC2.1–AC2.11 signed; recall measured on the Vietnamese paraphrase set | NOT STARTED |
@@ -422,8 +422,8 @@
 | SA4E-461 | Hybrid Retrieval for KB: Embed Query + Vector Search + RRF Fusion | To Do | Story | Wave 2 — depends on 460 + 467 |
 | SA4E-462 | Generation Service: Prompt + Enough-Context Loop + Citations | To Do | Story | Wave 4 — depends on 461 |
 | SA4E-463 | Anti-Hack Hardening: Prompt Injection, Poisoning, Secret Masking, Tenant Isolation, Audit | To Do | Story | Wave 1' — parallel with Wave 1; **gate for Phase 5/6** |
-| SA4E-467 | KB Vector Store v2: Migrate 2.591 Vector Cũ + pgvector/HNSW ANN Index + Drain VECTOR_EMBEDDING | In Progress | Story | Wave 0' — test verdict APPROVED (QA commit 747c3222); D44 dossier in progress (BRD/FSD/STP/STC/RTM/CSV + UG-1); wave 0 **not Done yet** |
-| SA4E-468 | KB Enrichment Backlog Drain + Corpus Visibility Audit (WORKER_FINDING 83 %) | In Progress | Story | Wave 0' — test verdict APPROVED at mechanism level (QA commit 747c3222), 12/13 AC signed; D44 dossier in progress; wave 0 **not Done yet** |
+| SA4E-467 | KB Vector Store v2: Migrate 2.591 Vector Cũ + pgvector/HNSW ANN Index + Drain VECTOR_EMBEDDING | Done | Story | Wave 0' — **Done** 2026-12-18 (D44 dossier complete: 14 DOCX attached, Jira transition 41; QA 747c3222; security CONDITIONAL PASS) |
+| SA4E-468 | KB Enrichment Backlog Drain + Corpus Visibility Audit (WORKER_FINDING 83 %) | Done | Story | Wave 0' — **Done** 2026-12-18 (D44 dossier complete: 14 DOCX attached, Jira transition 41; 12/13 AC signed at mechanism level — AC-B.9 Designed, HTTP half AC-B.12 DEFERRED) |
 | SA4E-469 | KB Reranker: Cross-Encoder MiniLM (RRF top-50 → top-10) + Offline Eval Harness | To Do | Story | Wave 3 — depends on 461 |
 | SA4E-470 | CRAG tổng quát cho KB: Retrieval Evaluator + Query Rewrite + Fallback mở rộng | To Do | Story | Wave 3 — depends on 461 (+ 462 policy) |
 | SA4E-471 | KB Doc-Graph: Backfill knowledge_graph_edges + Edge Lifecycle Sync + Multi-hop Expansion | To Do | Story | Wave 3 — depends on 460 |
@@ -439,8 +439,8 @@
 
 | Story | Wave | AC group | Wave documents | Test | Evidence | Status |
 |-------|------|----------|----------------|------|----------|--------|
-| SA4E-467 | 0' | AC-A.1, A.1b, A.1c, A.2–A.10 (**12**) | BRD wave (`04e20d51`) + FSD (`e9e3056d`) + TDD 467 v3.3 + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG — **in place**; STP/STC/RTM/CSV — **in place** (`887354ed`); UG §5 — **refreshed** (dev-agent, `ee2923c1`) | G-1 = 28 suites / **254 executed / 254 passed / 0 failed / 0 skipped**; G-2 = 36 files / 314 tests; real-UAT API suite (real PG, real Hono, real signed JWT, read-only) | `documents/SA4E-467/evidence/kb-vector-migrate-apply.report.json`, `kb-vector-benchmark-apply.report.json`, `kb-vector-real-shape-explain.report.json`, `kb-vector-drift.json`, `kb-vector-verify.report.json`, `kb-vector-verify-window-14835.report.json`, `kb-vector-suite-467.report.json` (canonical set, commit `ac3b0db8`) | **SIGNED 12/12** — test verdict APPROVED 2026-12-18 (QA commit `747c3222`); D44 dossier in progress ⇒ wave 0 **not Done yet** |
-| SA4E-468 | 0' | AC-B.1–B.8, B.10, B.11, B.12 (CLI half), B.13 (**12 of 13**) | BRD + FSD + TDD 468 v1.4 + STP + STC + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG | 17/17 protecting tests (E-6…E-9, IM-3, commit `09b1c7a7`) + 13/13 R7 dedupe batch (`49718655`, `9d9d9725`) + the read-only knob proof | same `evidence/` folder + the RUN-LOG PLAN proof (15.040 scanned / 14.886 overflow skipped / 154 actionable / **0 LLM call**) | **SIGNED 12/13 — mechanism level only**; AC-B.9 not signed (Designed), HTTP half of AC-B.12 DEFERRED |
+| SA4E-467 | 0' | AC-A.1, A.1b, A.1c, A.2–A.10 (**12**) | BRD wave (`04e20d51`) + FSD (`e9e3056d`) + TDD 467 v3.3 + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG — **in place**; STP/STC/RTM/CSV — **in place** (`887354ed`); UG §5 — **refreshed** (dev-agent, `ee2923c1`); D44 dossier exported: 14 DOCX attached (Jira `11951–11964` on 467 / `11965–11978` on 468) | G-1 = 28 suites / **254 executed / 254 passed / 0 failed / 0 skipped**; G-2 = 36 files / 314 tests; real-UAT API suite (real PG, real Hono, real signed JWT, read-only) | `documents/SA4E-467/evidence/kb-vector-migrate-apply.report.json`, `kb-vector-benchmark-apply.report.json`, `kb-vector-real-shape-explain.report.json`, `kb-vector-drift.json`, `kb-vector-verify.report.json`, `kb-vector-verify-window-14835.report.json`, `kb-vector-suite-467.report.json` (canonical set, commit `ac3b0db8`) | **SIGNED 12/12** — test verdict APPROVED 2026-12-18 (QA commit `747c3222`); D44 dossier complete ⇒ wave 0 **Done** 2026-12-18 (14 DOCX attached, Jira transition 41) |
+| SA4E-468 | 0' | AC-B.1–B.8, B.10, B.11, B.12 (CLI half), B.13 (**12 of 13**) | BRD + FSD + TDD 468 v1.4 + STP + STC + TEST-REPORT + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG | 17/17 protecting tests (E-6…E-9, IM-3, commit `09b1c7a7`) + 13/13 R7 dedupe batch (`49718655`, `9d9d9725`) + the read-only knob proof | same `evidence/` folder + the RUN-LOG PLAN proof (15.040 scanned / 14.886 overflow skipped / 154 actionable / **0 LLM call**) | **SIGNED 12/13 — mechanism level only**; AC-B.9 not signed (Designed), HTTP half of AC-B.12 DEFERRED ⇒ wave 0 **Done** 2026-12-18 (D44 dossier shared with 467) |
 | SA4E-460 | 1 (+1') | AC1.1–AC1.10 (**10**) | BRD + FSD + TDD + STP + STC + TEST-REPORT (+ UG if a UI appears) + SECURITY-REVIEW + DPG + RLN + STATUS + RUN-LOG | the AC1.x unit + integration suites (to be written in the wave) | `documents/KB-RAG-PIPELINE/evidence/phase-1/` | NOT STARTED — AC1.8 (web ingest) is a **conditional** AC, stays in the backlog |
 | SA4E-463 | 1' | AC4.1–AC4.11 (**11**) | idem Wave 1 | the AC4.x suites + the exploit tests + the threat model | `evidence/phase-4/` | NOT STARTED — **gate for Phase 5/6** |
 | SA4E-461 | 2 | AC2.1–AC2.11 (**11**) | idem | the AC2.x suites + the Vietnamese paraphrase recall measurement | `evidence/phase-2/` | NOT STARTED |
@@ -509,7 +509,7 @@
 
 `BRD` · `FSD` · `TDD` · `STP` · `STC` · `TEST-REPORT` · `UG` (only if the wave has a UI) · `DPG` · `RLN` · `SECURITY-REVIEW` · `STATUS.json` · `RUN-LOG.md`
 
-Wave 0' is complete on this list (except `UG`, which does not apply — no user-facing UI in the vector/backlog work). The waves 1 → 6 reuse the same list; **no wave opens a per-story document set.**
+Wave 0' is complete on this list — `UG` **is** included (`documents/SA4E-467/UG.md`, refreshed in `ee2923c1`; it is an API/CLI guide, not a UI guide) ⇒ wave 0 **Done** 2026-12-18. The waves 1 → 6 reuse the same list; **no wave opens a per-story document set.**
 
 ### 8.6 Diagram index and deviations
 
