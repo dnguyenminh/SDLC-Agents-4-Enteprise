@@ -123,8 +123,11 @@ async function resolveHostTools(
  * tool groups (peer_*, worker_findings_recall, mem_search, code_search,
  * read_code_block, grep, ls) are protected by buildSessionToolLoadout (BR-06).
  */
-function schemaCapFor(budget: ContextBudget, leafWorker: boolean): number {
-  return leafWorker
+function schemaCapFor(budget: ContextBudget, leafWorker: boolean, isPeerWorker: boolean): number {
+  // SA4E-454 dot 8.7.19: a peer worker now holds the FULL MCP set, so it uses
+  // the PROPORTIONAL cap (like a non-leaf) — the legacy leaf cap would trim the
+  // full set down to nothing on a small window.
+  return (leafWorker && !isPeerWorker)
     ? toolSchemaTokenCap(budget)
     : proportionalToolSchemaCap(usableTokensOf(budget), budget.staticBudget);
 }
@@ -138,11 +141,12 @@ function buildFinalLoadout(
   keptPool: string[],
   compactProfile: boolean,
   leafWorker: boolean,
+  isPeerWorker: boolean,
 ): ReturnType<typeof buildSessionToolLoadout> {
   return buildSessionToolLoadout({
     role: opts.role,
     phase: opts.phase,
-    schemaTokenCap: schemaCapFor(budget, leafWorker),
+    schemaTokenCap: schemaCapFor(budget, leafWorker, isPeerWorker),
     coreTools: nameTools(baseTools),
     discoveryTools: nameTools(bridgeDynamicNames),
     mcpTools: nameTools(keptPool),
@@ -166,6 +170,6 @@ export async function buildSessionLoadout(
   const { extNames, bridgeTools } = await resolveHostTools(opts, getEnginePin, budget, shape);
   const { bridgeDynamicNames, mcpPool } = buildMcpPool(baseTools, extNames, bridgeTools);
   const keptPool = pruneByEvidence(mcpPool, opts.workspaceRoot, opts.role);
-  const loadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile, shape.leafWorker);
+  const loadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile, shape.leafWorker, shape.isPeerWorker);
   return { baseTools, extNames, bridgeTools, loadout, loadoutProfile: shape.loadoutProfile };
 }
