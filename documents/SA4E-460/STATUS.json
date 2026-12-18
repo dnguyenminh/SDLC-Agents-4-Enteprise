@@ -2,7 +2,7 @@
   "wave": "1",
   "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-18T15:40:00Z",
+  "updatedAt": "2026-12-18T16:10:00Z",
   "waveStatus": "IN_PROGRESS",
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
   "stories": [
@@ -45,7 +45,7 @@
   "acCount": 21,
   "waveMap": {
     "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
-    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE (77af51ea) -> TDD DANG CHAY (SA) -> DEV (C2 + B-19 + B-22) -> QA + Security -> SM verify -> DOCX + Jira close-out",
+    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE (77af51ea, dang amend v1.1) -> TDD DONE (c1970267, schema A APPROVED) -> DEV (C2 + B-19 + B-22 + H6) -> QA + Security -> SM verify -> DOCX + Jira close-out",
     "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
     "3": "SA4E-469 + SA4E-470 + SA4E-471",
     "4": "SA4E-462 (generation/prompt/answer/citation)",
@@ -124,9 +124,13 @@
     "TDD": {
       "path": "documents/SA4E-460/TDD.md",
       "owner": "sa-agent",
-      "status": "IN_PROGRESS - brief: C:/Users/ASUS/AppData/Local/Temp/opencode/wave1-brief-460-463.md (1 TDD gon cho 2 story; §0.3 them 4 quyet dinh SM) - session ses_d76ff3b9cffedkLVT0trmoNCCM",
-      "commit": null,
-      "kb": null
+      "status": "DONE - commit c1970267, 899 dong / 86.714 B, 13 muc, DDL PostgreSQL + SQLite (4 bang: knowledge_chunk, knowledge_chunk_vector, knowledge_quarantine, kb_schema_ledger; 16 CREATE INDEX; HNSW m=16 ef_construction=64), ma tran §12.1 24 dong (21 AC + 3 gate) + §12.2 DEV file ownership matrix + §12.3 checklist. KB 659839 (diagram 659815, DISCREPANCY 659822)",
+      "commit": "c1970267",
+      "kb": "659839",
+      "lines": 899,
+      "discrepancy": "documents/SA4E-460/DISCREPANCY.md (39 dong) - 2 High, ca 2 da duoc SM verify la THAT tren code tai/FSD: DISC-1 trust tier bi neo nham vao MaskingMiddleware.classifyEntry (private, tra PUBLIC|INTERNAL|RESTRICTED - enum khac trust tier trusted|unverified|suspicious) | DISC-2 FSD tuong phan 'exactly 1 row per chunk' voi 'quarantined chunk co 0 vector'",
+      "smVerification": "AC 21/21 trong ma tran (0 missing, 0 extra, 0 dup) + 3 dong gate G1=C2/G2=B-19/G3=B-22 | cross-check BRD §10.1 vs TDD §12.1: 21/21 test ID giong het, evidence path giong het | 23 trich dan file:line resolve 0 loi (1 duong dan tuong doi scripts/kb-vector-store/check-suite-467.mjs resolve o backend/) | 8 CREATE TABLE + 16 CREATE INDEX + HNSW 10 + KB_CHUNK_ROLLBACK_NOT_SUPPORTED 2 + idempotent 11 | C2 x17, B-19 x9, B-22 x9, B-20/C4 x10, H6 x16, ledger x32, health 503 x9, actor_source x33, sentinel x27, mask order x3, split-only x2, Chunker x10, BodyExtractor x7, non-exposure x9 | 0 placeholder, 0 Mermaid, 5/5 JSON block parse OK, fence 24 (chan) | lenh THAT: build/lint:lines/db:backup/db:uat:backup/db:uat:info/db:test:up/dev/test:e2e-api ton tai; 3 alias kb:chunk:migrate:plan|apply|verify CHUA TON TAI - DEV phai them vao backend/package.json (SM ghi ro trong brief DEV) | prod guard: KB_CHUNK_ALLOW_PROD unset o Wave 1, cam docker down -v/volume rm/prune/docker rm -f | diagram: root mxGraphModel well-formed, 38 cell / 38 id unique, 15 edge co mxGeometry, 0 self-closing, 0 dangling, PNG magic 89 50 4e 47 (442.932 B) | DOCX TDD-v1-SA4E-460.docx 940.549 B (PK magic, 18 entry, 2 media) - gitignored, dung cho Jira attach | commit chi 4 file, staged rong sau commit, git status documents/SA4E-460 rong",
+      "docx": "documents/SA4E-460/TDD-v1-SA4E-460.docx (gitignored theo .gitignore documents/**/*.docx)"
     },
     "STP": {
       "path": "documents/SA4E-460/STP.md",
@@ -210,10 +214,20 @@
     }
   },
   "schemaDecision": {
-    "status": "PENDING - SA de xuat trong TDD, SM duyet",
-    "migration": "010-add-knowledge-chunk.ts (D42 - reserved cho SA4E-460); 009 da ton tai; 011+ danh cho backlog (B-1 idx_ke_source_prefix)",
-    "smRecommendation": "A - bang moi knowledge_chunk + knowledge_chunk_vector (giu bat bien knowledge_vectors = 1 row/entry cua 467 => artefact benchmark ac3b0db8 van tai lap duoc)",
-    "optionB": "mo rong knowledge_vectors theo chunk_id => PHA artefact da ky (corpus 14.835 / ratio_net 9,98 / ratio_server 19,14 / recall@10 0,988) => phai re-run OFF chain tren UAT"
+    "status": "APPROVED 2026-12-18 - SM duyet PHUONG AN A theo de xuat cua SA (TDD §4.1, commit c1970267). Dieu kien: apply migration 010 chi qua controlled CLI tren sa4e_db_uat sau backup; KB_CHUNK_ALLOW_PROD unset o Wave 1; prod chi khi User duyet.",
+    "chosen": "A - bang moi knowledge_chunk + knowledge_chunk_vector (+ knowledge_quarantine + kb_schema_ledger); knowledge_vectors GIU BAT BIEN 1 row/entry cua 467 => artefact benchmark ac3b0db8 van tai lap duoc (corpus 14.835 / ratio_net 9,98 / ratio_server 19,14 / recall@10 0,988)",
+    "optionA": "APPROVED - chi phi: chunk writer/store moi, migration CLI path moi (scripts/kb-chunk-store/), provenance/reindex path, HNSW index thu 2 (m=16, ef_construction=64)",
+    "optionB": "TU CHOI - mo rong knowledge_vectors theo chunk_id => PHA artefact da ky + doi cardinality => phai re-run OFF-0..OFF-6 tren UAT (backup tuoi bat buoc)",
+    "migration": "010-add-knowledge-chunk.ts (D42 - SA4E-460 so huu); 009 da ton tai; khong auto-apply luc boot; forward-only, KB_CHUNK_ROLLBACK_NOT_SUPPORTED; SQLite + PostgreSQL cung logical schema (BLOB vs pgvector)",
+    "cardinality": "0..1 vector/chunk: dung 1 vector cho MOI CHUNK DA PUBLISH; quarantined/blocked/model-mismatch chunk co 0 vector (theo DISC-2, da xac nhan la that tren FSD L1432 vs L505)",
+    "smApproval": "sm-agent, 2026-12-18 ~16:10 - dieu kien them: (1) 3 npm alias kb:chunk:migrate:plan|apply|verify phai duoc them vao backend/package.json boi DEV; (2) PLAN phai capture live catalogue (information_schema / PRAGMA table_info) truoc APPLY; (3) khong expose route nao toi vector read path (H6)"
+  },
+  "discrepancyDisposition": {
+    "source": "documents/SA4E-460/DISCREPANCY.md (SA, commit c1970267) - 2 High, 0 Critical",
+    "DISC-1": "XAC NHAN THAT - FSD L195 (P17) + L462 (trust_tier) neo trust tier vao MaskingMiddleware.classifyEntry, nhung method nay PRIVATE va tra PUBLIC|INTERNAL|RESTRICTED (enum khac trust tier trusted|unverified|suspicious). QUYET DINH SM: TDD la thiet ke chuan; TA amend FSD v1.1 doi primitive anchor sang TrustTierClassifier moi (tao o Wave 1), giu MaskingMiddleware lam primitive detect/mask cua B-19; KHONG sua masking semantics.",
+    "DISC-2": "XAC NHAN THAT - FSD L1432 'exactly 1 row per E4 row' vs L505 'quarantined entry co no chunk vector' => tuong phan noi tai. QUYET DINH SM: TDD §4.2 la chuan - 0..1 vector/chunk (1 cho chunk da publish, 0 cho quarantined/blocked/model-mismatch); TA amend FSD v1.1 sua hai cho de noi tai.",
+    "action": "TA amend FSD v1.1 (dung session TA cu ses_d7750448fffe9niFSPMTRZSLjp) - 1 luot fix BLOCKER/MAJOR duy nhat cua Wave 1 (LEAN-SDLC D41). DISCREPANCY.md giu nguyen lam bien ban ghi nhan phat hien (khong sua file cua agent khac); moi quan he ghi o FSD Revision History v1.1 + STATUS.json nay.",
+    "blockerForDev": false
   },
   "constraints": {
     "version": "1.56.0 giu nguyen - khong bump / tag / merge / push / publish VSIX",
@@ -253,13 +267,12 @@
     "Q7_chunkerReuse": "DUNG LAI Chunker/BodyExtractor (dang dead code) trong duong ingest KB - uu tien tai su dung code da co test; gos ca code lan test la rui ro hon. Ket qua phai DUT KHOAT, co production caller + test; khong de lai dead code."
   },
   "openGates": [
-    "SA TDD gon Wave 1 - DANG CHAY (session ses_d76ff3b9cffedkLVT0trmoNCCM): schema A/B + migration 010 qua deploy gate + C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker",
-    "SM duyet schema A/B sau TDD (khuyen nghi A: knowledge_chunk + knowledge_chunk_vector, giu bat bien knowledge_vectors = 1 row/entry cua 467 => artefact ac3b0db8 tai lap duoc)",
-    "DEV batch (bat buoc kem C2 + B-19 + B-22) - cho sau TDD + SM duyet schema",
+    "TA amend FSD v1.1 (2 surgical fix DISC-1 primitive anchor trust tier + DISC-2 cardinality 0..1/chunk) - 1 luot fix BLOCKER/MAJOR duy nhat cua Wave 1 (LEAN-SDLC D41)",
+    "DEV batch (bat buoc kem C2 + B-19 + B-22 + H6 non-exposure + split-only + reuse Chunker/BodyExtractor + 3 npm alias kb:chunk:migrate:*) - cho sau FSD v1.1",
     "QA STP + STC + RTM + CSV + TEST-REPORT - cho sau DEV",
     "Security REVIEW + ASSESSMENT - cho sau DEV",
-    "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song voi SA (1 agent/lot)",
-    "SM verify + DOCX export + Jira attach/comment/transition (467/468 da lam mau)"
+    "BA micro-amend BRD epic (them story SA4E-478 vao Related Tickets + wave map + story count 12 -> 13) - queue, khong spawn song song (1 agent/lot)",
+    "SM verify + DOCX export (FSD v1.1 + TDD co san) + Jira attach/comment/transition (467/468 da lam mau)"
   ],
-  "nextMove": "1) SA TDD gon xong -> SM verify + duyet schema A/B -> 2) DEV (1 lot, kem C2 + B-19 + B-22 + H6 non-exposure) -> 3) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 4) SM verify D44 dossier -> 5) DOCX + Jira close-out Wave 1 -> 6) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) se dispatch khi co lot trong."
+  "nextMove": "1) TA amend FSD v1.1 xong -> SM verify 2 muc da sua + 0 regression (21 AC / 24 dong matrix / 0 CREATE TABLE / trich dan file:line) -> 2) DEV (1 lot, kem C2 + B-19 + B-22 + H6 + 3 npm alias; schema A da duyet) -> 3) QA (STP/STC/RTM/CSV + TEST-REPORT) + Security (REVIEW/ASSESSMENT) -> 4) SM verify D44 dossier -> 5) DOCX + Jira close-out Wave 1 -> 6) Wave 2 (461, kem C4/B-20). BA micro-amend BRD epic (13 story) dispatch khi co lot trong."
 }
