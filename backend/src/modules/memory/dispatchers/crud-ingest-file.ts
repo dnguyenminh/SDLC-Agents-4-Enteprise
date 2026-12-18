@@ -1,10 +1,8 @@
 /** mem_ingest_file handler — file ingestion + stale cleanup + task creation (BR-18). */
 import type { MemoryEngine } from '../engine/core.js';
 import type { KBScope, ScopeContext } from '../models.js';
-import type { ProjectContext } from '../ProjectContext.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
-import { buildIngestFileDeleteClause, buildIngestFileStaleTaskDeleteClause } from '../IsolationLayer.js';
 import { tierForType, readFileContent, unconvertibleMessage, type IngestFileResponse } from './helpers.js';
 import { PendingTaskRepository } from '../task-queue/PendingTaskRepository.js';
 import { TaskType } from '../task-queue/models.js';
@@ -12,9 +10,10 @@ import { EpochService } from '../evolution/EpochService.js';
 import { loadFileMetadata } from '../../../engine/indexer/file-scanner.js';
 import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
-import { deleteStaleGraphNodes } from './graph-node-cleanup.js';
+import { deleteStaleIngestFileData } from './ingest-file-cleanup.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
+import { ingestChunksIfAvailable } from '../chunking/GovernedChunkIngest.js';
 import {
   hasBaseDirArg,
   type MultiWorktreePathResolver,
@@ -128,6 +127,17 @@ export async function handleIngestFile(
   }
   await auditIngestFile(engine, scopeCtx, a, scope);
 
+  // SA4E-460 — the governed chunk path (the production caller of the shipped
+  // `Chunker` + `BodyExtractor`). The file passed the containment gate above
+  // ⇒ the source is a TRUSTED project file.
+  await ingestChunksIfAvailable(engine.getAdapter(), {
+    entryId: id, text: cleanText, sourceFilePath: filePath,
+    sourceKind: 'project_file', insideAllowedRoot: true,
+    projectId: scopeCtx?.projectId ?? 'legacy', scope,
+    type, tier: tierForType(type),
+    actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),
+  });
+
   if (sections.length > 5) {
     const epochSvc = new EpochService(engine.getAdapter(), logger);
     const epochId = `epoch-ingest-${Date.now()}`;
@@ -169,30 +179,4 @@ async function createVectorTask(
     task_type: TaskType.VECTOR_EMBEDDING, entry_id: entryId,
     payload: { entry_id: entryId, text: masked.slice(0, 4000) },
   });
-}
-
-/**
- * Delete stale KB entries + graph nodes + pending tasks for a re-ingested file.
- * Graph nodes are removed BEFORE entries (while IDs still exist); pending_tasks
- * rows are removed BEFORE entries because pending_tasks.entry_id FK (migration 003)
- * has no ON DELETE CASCADE (D3 follow-up — re-ingest would otherwise fail with
- * SQLITE_CONSTRAINT_FOREIGNKEY).
- */
-async function deleteStaleIngestFileData(engine: MemoryEngine, scopeCtx: ScopeContext | undefined, filePath: string): Promise<void> {
-  if (scopeCtx) {
-    const { clause, params } = buildIngestFileDeleteClause(scopeCtx as ProjectContext, filePath);
-    await deleteStaleGraphNodes(engine, filePath, (scopeCtx as any).projectId ?? '');
-    try {
-      const staleTasks = buildIngestFileStaleTaskDeleteClause(scopeCtx as ProjectContext, filePath);
-      await engine.getAdapter().runAsync(staleTasks.clause, staleTasks.params);
-    } catch (err) { logger.debug({ err }, '[ingest-file] Failed to delete stale pending tasks (non-fatal)'); }
-    await engine.getAdapter().runAsync(clause, params);
-  } else {
-    await deleteStaleGraphNodes(engine, filePath, null);
-    try {
-      const staleTasks = buildIngestFileStaleTaskDeleteClause(undefined, filePath);
-      await engine.getAdapter().runAsync(staleTasks.clause, staleTasks.params);
-    } catch (err) { logger.debug({ err }, '[ingest-file] Failed to delete stale pending tasks (non-fatal)'); }
-    await engine.getAdapter().runAsync('DELETE FROM knowledge_entries WHERE source = ?', [filePath]);
-  }
 }

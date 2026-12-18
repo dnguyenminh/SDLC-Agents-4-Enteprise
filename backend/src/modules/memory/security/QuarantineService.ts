@@ -67,7 +67,7 @@ export class QuarantineService {
       chunkId: input.chunkId ?? null,
       actor: input.actor,
       details: { reason_code: input.reasonCode, trust_tier: input.trustTier, state: input.state },
-    }, async () => insertHold(this.db, { ...input, reasonDetail }));
+    }, async () => insertHoldRow(this.db, { ...input, reasonDetail }));
     return { quarantineId, state: input.state, searchable: false };
   }
 
@@ -109,7 +109,9 @@ export class QuarantineService {
 }
 
 /** Insert the hold row — `RETURNING id` with a driver fallback. */
-async function insertHold(db: DatabaseAdapter, input: QuarantineHoldInput): Promise<number> {
+export async function insertHoldRow(
+  db: DatabaseAdapter, input: QuarantineHoldInput,
+): Promise<number> {
   const params = [
     input.entryId, input.chunkId ?? null, input.projectId, input.state,
     input.reasonCode, input.reasonDetail, input.trustTier,

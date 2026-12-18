@@ -1,0 +1,52 @@
+/**
+ * The contracts of the governed chunk ingest (TDD §5.2).
+ */
+import type { GovernedMasker } from '../security/GovernedMasker.js';
+import type { TrustSourceKind, TrustTierClassifier } from '../security/TrustTierClassifier.js';
+import type { Actor } from '../security/ActorResolver.js';
+import type { QuarantineService } from '../security/QuarantineService.js';
+import type { GovernedAuditWriter } from '../security/GovernedAuditWriter.js';
+import type { KbChunkingService } from './KbChunkingService.js';
+import type { AstBodyChunkSource } from './AstBodyChunkSource.js';
+import type { ChunkModelSpaceGuard } from '../vector/chunk/ChunkModelSpaceGuard.js';
+import type { ChunkEmbedder, ChunkVectorWriter } from '../vector/chunk/ChunkVectorWriter.js';
+
+/** The input of one governed chunk ingest. */
+export interface GovernedChunkIngestInput {
+  entryId: number;
+  text: string;
+  sourceFilePath: string;
+  sourceKind: TrustSourceKind;
+  insideAllowedRoot?: boolean;
+  signals?: readonly string[];
+  projectId: string;
+  scope: string;
+  type: string;
+  tier: string;
+  actor: Actor;
+  page?: number | null;
+  headingPath?: string;
+}
+
+/** The result of one governed chunk ingest. */
+export interface GovernedIngestResult {
+  entryId: number;
+  chunksCreated: number;
+  vectorsWritten: number;
+  chunksQuarantined: number;
+  held: boolean;
+  skipped: string | null;
+}
+
+/** The collaborators of the ingest — every one of them is injectable. */
+export interface GovernedChunkDeps {
+  masker?: GovernedMasker;
+  trust?: TrustTierClassifier;
+  chunking?: KbChunkingService;
+  source?: AstBodyChunkSource;
+  quarantine?: QuarantineService;
+  audit?: GovernedAuditWriter;
+  embedder?: ChunkEmbedder;
+  guard?: ChunkModelSpaceGuard;
+  vectors?: ChunkVectorWriter;
+}

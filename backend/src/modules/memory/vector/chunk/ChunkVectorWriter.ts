@@ -1,0 +1,113 @@
+/**
+ * ChunkVectorWriter — the write path of the chunk vectors (TDD §5.3).
+ *
+ * The writer embeds ALL the chunks first, validates ALL the vectors, and only
+ * then writes — a partial set is impossible. The UPSERT is keyed by `chunk_id`
+ * and the `content_hash` is the hash of the MASKED chunk body (B-19).
+ */
+import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
+import { EmbeddingService } from '../../../../engine/parsers/embedding/EmbeddingService.js';
+import { EMBEDDING_DIMENSIONS } from '../../../../engine/parsers/embedding/EmbeddingBackend.js';
+import { toPgVectorLiteral } from '../bytea-to-vector.js';
+import type { Actor } from '../../security/ActorResolver.js';
+
+/** One embedding of a chunk. */
+export interface ChunkEmbedding {
+  vector: number[];
+  modelId: string;
+}
+
+/** The embedder of the chunk path — the shipped `EmbeddingService` in production. */
+export interface ChunkEmbedder {
+  /** The backend kind of the runtime ('onnx' | 'hash'). */
+  backendKind(): string;
+  /** Embed the texts — one result per text, in the same order. */
+  embed(texts: string[]): Promise<ChunkEmbedding[]>;
+}
+
+/** One chunk vector row. */
+export interface ChunkVectorRow {
+  chunkId: number;
+  embedding: ChunkEmbedding;
+  contentHash: string;
+}
+
+/** The fail-closed error of the vector write (TDD §5.4). */
+export class KbChunkVectorError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+    this.name = 'KbChunkVectorError';
+  }
+}
+
+export class ChunkVectorWriter {
+  constructor(private readonly db: DatabaseAdapter) {}
+
+  /** Write the vectors — every vector is validated BEFORE the first INSERT. */
+  async writeBatch(rows: ChunkVectorRow[], actor: Actor): Promise<number> {
+    this.validate(rows);
+    for (const row of rows) await this.upsert(row, actor);
+    return rows.length;
+  }
+
+  /** Validate the whole set — an invalid vector aborts the set. */
+  private validate(rows: ChunkVectorRow[]): void {
+    for (const row of rows) {
+      if (row.embedding.vector.length !== EMBEDDING_DIMENSIONS) {
+        throw new KbChunkVectorError('KB_CHUNK_DIMENSION_MISMATCH',
+          `the vector of the chunk ${row.chunkId} has ${row.embedding.vector.length} dimensions`);
+      }
+      if (!row.embedding.vector.every((value) => Number.isFinite(value))) {
+        throw new KbChunkVectorError('KB_CHUNK_VECTOR_INVALID',
+          `the vector of the chunk ${row.chunkId} holds a non-finite value`);
+      }
+    }
+  }
+
+  /** The UPSERT of one chunk vector. */
+  private async upsert(row: ChunkVectorRow, actor: Actor): Promise<void> {
+    const pg = this.db.getEngine() === 'postgresql';
+    const values = new Float32Array(row.embedding.vector);
+    const embedding = pg ? toPgVectorLiteral(values) : Buffer.from(values.buffer);
+    const now = pg ? 'NOW()' : "datetime('now')";
+    const reindex = pg ? 'FALSE' : '0';
+    const sql = `INSERT INTO knowledge_chunk_vector
+      (chunk_id, embedding, model, dimensions, content_hash, backend_kind, needs_reindex,
+       provenance_source, provenance_confidence, embedded_at, actor, actor_source)
+      VALUES (?, ${pg ? '?::vector' : '?'}, ?, ?, ?, 'onnx', ${reindex},
+       'chunk_ingest', 'verified_recompute', ${now}, ?, ?)
+      ON CONFLICT(chunk_id) DO UPDATE SET
+        embedding = excluded.embedding, model = excluded.model,
+        dimensions = excluded.dimensions, content_hash = excluded.content_hash,
+        backend_kind = excluded.backend_kind, needs_reindex = excluded.needs_reindex,
+        provenance_source = excluded.provenance_source,
+        provenance_confidence = excluded.provenance_confidence,
+        embedded_at = excluded.embedded_at, actor = excluded.actor,
+        actor_source = excluded.actor_source`;
+    await this.db.runAsync(sql, [
+      row.chunkId, embedding, row.embedding.modelId, row.embedding.vector.length,
+      row.contentHash, actor.actor, actor.actorSource,
+    ]);
+  }
+}
+
+/** The production embedder — the shipped `EmbeddingService` (not rewritten). */
+export class EmbeddingServiceChunkEmbedder implements ChunkEmbedder {
+  constructor(private readonly service = EmbeddingService.getInstance()) {}
+
+  backendKind(): string {
+    return this.service.getBackendKind();
+  }
+
+  async embed(texts: string[]): Promise<ChunkEmbedding[]> {
+    const results: ChunkEmbedding[] = [];
+    for (const text of texts) {
+      const result = await this.service.generateEmbeddingDetailed(text);
+      results.push({ vector: result.vector, modelId: result.modelId });
+    }
+    return results;
+  }
+}

@@ -12,6 +12,8 @@ import { upsertGraphNode, logger } from './crud-shared.js';
 import { validateRuleCard } from '../rule-card.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
+import type { Actor } from '../security/ActorResolver.js';
+import { ingestChunksIfAvailable } from '../chunking/GovernedChunkIngest.js';
 
 type Args = Record<string, unknown>;
 
@@ -50,9 +52,19 @@ export async function handleIngest(
     id = await insertWithoutTasks(engine, tagAnalyzer, { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName });
   }
 
-  await auditIngest(engine, scopeCtx, a, id, scope);
+  const actor = resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId });
+  await auditIngest(engine, scopeCtx, actor, id, scope);
   await upsertGraphNode(id, summary, type, scopeCtx?.projectId ?? null);
   await extractIngestEdges(engine, id, content, source, tags, type, scopeCtx?.projectId ?? null);
+
+  // SA4E-460 — the governed chunk path (the production caller of the shipped
+  // `Chunker` + `BodyExtractor`). An INLINE source has no verifiable
+  // provenance ⇒ the trust tier holds the entry before the chunking.
+  await ingestChunksIfAvailable(engine.getAdapter(), {
+    entryId: id, text: content, sourceFilePath: source ?? 'inline',
+    sourceKind: 'inline', projectId: scopeCtx?.projectId ?? 'legacy', scope,
+    type, tier: tierForType(type), actor,
+  });
 
   const supersedesId = a.supersedes_id as number | undefined;
   if (supersedesId) {
@@ -98,14 +110,14 @@ async function insertWithTasks(
 
 /** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST operation. */
 async function auditIngest(
-  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args, id: number, scope: KBScope,
+  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, actor: Actor, id: number, scope: KBScope,
 ): Promise<void> {
   await writeGovernedAudit(engine.getAdapter(), {
     operation: 'INGEST',
     projectId: scopeCtx?.projectId ?? 'legacy',
     scope,
     entryId: id,
-    actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),
+    actor,
     sessionId: engine.getSessionId(),
   });
 }
