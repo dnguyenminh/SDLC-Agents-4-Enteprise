@@ -1055,3 +1055,16 @@ User: "cần LLM phải compact mcp tool description để tránh sử dụng nh
 - VSIX 1.56.0: **SHA-256 `C7440E8519175A879996C5F017D4F80A45043D9FCE24D6306B3DE6FD525765EC` (9.910.945 B)**; bundle `out/extension.js` **`B5D123F945D4CEA65400A94C1E7E669A9F1F19A032399945B7482D96C313B1BF` (22.221.866 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.22 (repo chính kiro, nối tiếp dot 8.7.21) — model 16K CÔNG BẰNG với model context lớn (full MCP set + compact description)
+
+User: "muốn compact tool để model nhỏ 16k context được công bằng với các model có context lớn". Gate 8.7.20 làm 16K worker chỉ còn 2 tool → **bất công**. Commit `38b07b54` (2 file).
+
+**Fix:** `filterBridgeTools` — `if (flags.isPeerWorker) return true` **TRƯỚC** leaf restriction ⇒ **MỌI peer worker (kể cả leaf 16K) nhận FULL MCP set**. Sự "vừa cửa sổ" đến từ **compact description (8.7.21: ≤140 chars + bỏ nested prose)** + **schema-token proportional cap** (cắt theo priority; core/code-intel bảo vệ BR-06) ⇒ 16K có **cùng khả năng tool** như model lớn. leaf KHÔNG-peer vẫn 2 tool.
+
+**Kiểm chứng Đợt 8.7.22:**
+- Update test dot819 (isPeerWorker+compact=true → **FULL**, không còn 2 tool).
+- Regression: session-host + dot819 **319 PASS / 47 file**; tsc **0 lỗi**; size-scan **0/2 violation**.
+- **Canonical Gate FULL (dot 8.7.22): GATE_FAIL=0** (lần 1 đã xanh) — full vitest **6.784 pass / 901 file / 0 fail**; PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8722.log`).
+- VSIX 1.56.0: **SHA-256 `0767DEEEF5C562F6E2E304DBD80584A67111263753E5F378EB1A2CED91926A84` (9.910.944 B)**; bundle `out/extension.js` **`D502D1049925018FF4102F90FF48497F6B741C4FB4AA5582E0F3612CFEF982E1` (22.221.847 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

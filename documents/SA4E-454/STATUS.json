@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8721_done_compact_mcp_tool_descriptions_for_small_windows_16k_protected_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T20:00:00.000Z",
+  "currentPhase": "dot8722_done_16k_workers_full_mcp_set_fair_with_large_context_via_compact_descriptions_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T21:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,17 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8722_16k_fair_full_mcp": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.21)",
+      "scope": "model 16K CÔNG BẰNG với model context lớn (user yêu cầu). Gate 8.7.20 làm 16K worker chỉ 2 tool => bất công. Bỏ gate !compactProfile => MỌI peer worker (kể cả leaf 16K) nhận FULL MCP set; vừa cửa sổ nhờ compact description (8.7.21) + schema-token proportional cap — commit 38b07b54 (2 file)",
+      "fixes": [
+        "loadout-tool-pools.ts filterBridgeTools: if (flags.isPeerWorker) return true TRƯỚC leaf restriction => full MCP set cho mọi peer worker kể cả 16K; leaf KHÔNG-peer vẫn 2 tool"
+      ],
+      "tests": "update dot819 (isPeerWorker+compact=true => FULL); regression session-host + dot819 319 PASS / 47 file",
+      "verification": "tsc 0 · size 0/2 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 0767DEEEF5C562F6E2E304DBD80584A67111263753E5F378EB1A2CED91926A84, bundle D502D1049925018FF4102F90FF48497F6B741C4FB4AA5582E0F3612CFEF982E1 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8721_compact_mcp_descriptions": {
       "status": "done",
