@@ -1,0 +1,87 @@
+{
+  "wave": "0-prime",
+  "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
+  "coordinator": "sm-agent",
+  "updatedAt": "2026-12-18T08:35:00Z",
+  "waveStatus": "IN_PROGRESS",
+  "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
+  "stories": [
+    {
+      "key": "SA4E-467",
+      "jiraStatus": "In Progress",
+      "role": "P0 - KB Vector Store v2 (pgvector + HNSW ANN)",
+      "acGroups": ["AC-A.1", "AC-A.1b", "AC-A.1c", "AC-A.2..A.10"]
+    },
+    {
+      "key": "SA4E-468",
+      "jiraStatus": "In Progress",
+      "role": "P0 - KB Enrichment Backlog Drain + Corpus Visibility Audit",
+      "acGroups": ["AC-B.1..B.13"]
+    }
+  ],
+  "documentSet": {
+    "BRD": { "path": "documents/SA4E-467/BRD.md", "owner": "ba-agent", "status": "IN_PROGRESS", "note": "BRD Wave 0 (467+468); BRD epic 459 tai documents/SA4E-459/BRD.md" },
+    "FSD": { "path": "documents/SA4E-467/FSD.md", "owner": "ta-agent", "status": "PENDING" },
+    "TDD": [
+      { "path": "documents/SA4E-467/TDD.md", "version": "3.3", "status": "DONE", "commit": "940dc61d" },
+      { "path": "documents/SA4E-468/TDD.md", "version": "1.4", "status": "DONE", "commit": "5e5024a4" }
+    ],
+    "STP": { "path": "documents/SA4E-467/STP.md", "owner": "qa-agent", "status": "PENDING" },
+    "STC": { "path": "documents/SA4E-467/STC.md", "owner": "qa-agent", "status": "PENDING" },
+    "RTM": { "path": "documents/SA4E-467/RTM.md", "owner": "qa-agent", "status": "PENDING" },
+    "TEST-REPORT": { "path": "documents/SA4E-467/TEST-REPORT.md", "owner": "qa-agent", "status": "DONE", "verdict": "APPROVED", "commit": "747c3222", "signedAC": 24 },
+    "UG": { "path": "documents/SA4E-467/UG.md", "owner": "dev-agent", "status": "DONE", "deliverableType": "CLI + API (khong co UI)", "evidencePolicy": "real terminal transcript + real request/response; khong mockup/wireframe/placeholder" },
+    "DPG": { "path": "documents/SA4E-459/DPG.md", "owner": "devops-agent", "status": "DONE", "note": "O-1 amend (khai bao schema prod pending_tasks cua 468) dang chay" },
+    "RLN": { "path": "documents/SA4E-459/RLN.md", "owner": "devops-agent", "status": "DONE", "note": "O-1 amend dang chay" },
+    "SECURITY-REVIEW": { "path": "documents/SA4E-467/SECURITY-REVIEW.md", "owner": "security-agent", "status": "PENDING" },
+    "SECURITY-ASSESSMENT": { "path": "documents/SA4E-467/SECURITY-ASSESSMENT.md", "owner": "security-agent", "status": "PENDING" },
+    "STATUS": { "path": "documents/SA4E-467/STATUS.json", "owner": "sm-agent", "status": "DONE" },
+    "RUN-LOG": { "path": "documents/SA4E-467/RUN-LOG.md", "owner": "sm-agent", "status": "DONE" }
+  },
+  "acStatus": {
+    "signed": 24,
+    "signedList": ["AC-A.1", "AC-A.1b", "AC-A.1c", "AC-A.2", "AC-A.3", "AC-A.4", "AC-A.5", "AC-A.6", "AC-A.7", "AC-A.8", "AC-A.9", "AC-A.10", "AC-B.1", "AC-B.2", "AC-B.3", "AC-B.4", "AC-B.5", "AC-B.6", "AC-B.7", "AC-B.8", "AC-B.10", "AC-B.11", "AC-B.12 (nua CLI)", "AC-B.13"],
+    "notSigned": [
+      { "ac": "AC-B.9", "reason": "Designed - de xuat nguong cho SM; chua implement" },
+      { "ac": "AC-B.12 (nua HTTP)", "reason": "DEFERRED theo chinh TDD 468" },
+      { "ac": "AC-A.1.8 / AC1.8 (web ingest)", "reason": "khong nam trong TDD 467 section 15; la AC dieu kien cua SA4E-460 (IMPLEMENTATION_PLAN.md:197) => Wave 1" }
+    ],
+    "scopeNote": "AC-B chi ky o MUC CO ME: knob context_overflow OFF => 0 LLM call; 14886 task context_overflow CHUA re-queue (User chot 'chua chay worker UAT')"
+  },
+  "canonicalEvidence": {
+    "corpus": 14835,
+    "ratioNet": 9.98,
+    "ratioNetCiLower": 8.57,
+    "ratioServer": 19.14,
+    "recallAt10": 0.988,
+    "failed": [],
+    "notMeasured": [],
+    "v6prime": "PASS",
+    "corpusAfterCleanup": 2835,
+    "off6": "14/14",
+    "suiteMeasuredAt": "2026-12-17T18:52:09.008Z",
+    "suite": "254 executed / 254 passed / 0 failed / 0 skipped",
+    "commit": "ac3b0db8",
+    "uatBackup": "backend/backups/sa4e_db_uat_2026-12-18-01-23-35.dump (3331930865 B / 698 TOC)"
+  },
+  "prodInvariant": {
+    "sa4e_db": "467 zero-write: knowledge_vectors 0 dong / 6 cot legacy / 0 HNSW; knowledge_entries 35135 dong, entries_with_vector 2591 (vector legacy van nam o knowledge_entries.vector)",
+    "sa4e_db_o1": "SA4E-468 DA ghi schema prod: pending_tasks 20 cot (content_hash, next_attempt_at, error_class) + 3 index migration 009 + 69400 dong content_hash non-empty - do startup-ensure (memory-db-bootstrap.ts:16 -> runVersionedMigrations()) tu apply luc boot; additive + idempotent, khong doi status/retry_count/payload/completed_at",
+    "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
+  },
+  "openGates": [
+    "BRD Wave 0 + BRD epic 459 (ba-agent, dang chay)",
+    "FSD 467+468 (ta-agent)",
+    "STP + STC + RTM + CSV test data (qa-agent)",
+    "SECURITY-REVIEW + SECURITY-ASSESSMENT (security-agent)",
+    "DPG/RLN amend O-1 (devops-agent, dang chay)"
+  ],
+  "relatedDocs": {
+    "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
+    "pipelineStatus": "documents/KB-RAG-PIPELINE/STATUS.json",
+    "pipelineRunLog": "documents/KB-RAG-PIPELINE/RUN-LOG.md",
+    "minorBacklog": "documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md",
+    "epic": "SA4E-459"
+  },
+  "nextMove": "Cho BA + DevOps xong -> TA FSD -> QA STP/STC/RTM/CSV -> Security -> du bo ho so D44 => chuyen 467/468 sang Done (Jira) va mo Wave 1 (SA4E-460 + SA4E-463)"
+}
