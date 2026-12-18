@@ -1,0 +1,67 @@
+/**
+ * The DatabaseAdapter-backed reader of the chunk schema.
+ *
+ * SA4E-460 / C2 (TDD §4.6). READ ONLY: two SELECTs, no mutation, no
+ * transaction. The reader is the only place that knows how the live schema is
+ * inspected — the verdict logic stays engine-agnostic.
+ */
+
+import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
+import { DialectHelper } from '../../../../database/dialect/DialectHelper.js';
+import type { ChunkSchemaReader } from './ChunkSchemaReconciler.js';
+import type { ChunkSchemaLedgerRow } from './ChunkSchemaLedger.js';
+
+/** The ledger columns the reconciler reads. */
+const LEDGER_COLUMNS = 'version, name, applied_at, applied_by, backup_ref, statement_count, checksum';
+
+/** A ledger row as returned by the driver. */
+interface LedgerRowShape {
+  version: number;
+  name: string;
+  applied_at: string;
+  applied_by: string;
+  backup_ref: string;
+  statement_count: number;
+  checksum: string;
+}
+
+/** Build a reader over a live database adapter. */
+export function createAdapterSchemaReader(db: DatabaseAdapter): ChunkSchemaReader {
+  const dialect = new DialectHelper(db.getEngine());
+  return {
+    tableExists: (table: string) => tableExists(db, dialect, table),
+    readLedgerRow: (version: number) => readLedgerRow(db, version),
+  };
+}
+
+/** Does the named table exist in the CURRENT schema? */
+async function tableExists(
+  db: DatabaseAdapter, dialect: DialectHelper, table: string,
+): Promise<boolean> {
+  const rows = await db.allAsync<{ name?: string; table_name?: string }>(dialect.tableExistsQuery(table));
+  return rows.length > 0;
+}
+
+/** The ledger row of the version — `null` when the table or the row is absent. */
+async function readLedgerRow(
+  db: DatabaseAdapter, version: number,
+): Promise<ChunkSchemaLedgerRow | null> {
+  try {
+    const row = await db.getAsync<LedgerRowShape>(
+      `SELECT ${LEDGER_COLUMNS} FROM kb_schema_ledger WHERE version = ?`,
+      [version],
+    );
+    if (!row) return null;
+    return {
+      version: Number(row.version),
+      name: String(row.name),
+      applied_at: String(row.applied_at),
+      applied_by: String(row.applied_by),
+      backup_ref: String(row.backup_ref),
+      statement_count: Number(row.statement_count),
+      checksum: String(row.checksum),
+    };
+  } catch {
+    return null;
+  }
+}

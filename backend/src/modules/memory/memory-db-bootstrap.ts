@@ -13,7 +13,8 @@ import { migrate003PendingTasks } from './migrations/003-pending-tasks.js';
 import { migrate004ResetSequences } from './migrations/004-reset-sequences.js';
 import { migrate005UniqueSourceProject } from './migrations/005-unique-source-project.js';
 import { migrate006PendingTasksProjectId } from './migrations/006-pending-tasks-project-id.js';
-import { migrate009PendingTaskBacklog } from './migrations/009-pending-task-backlog.js';
+import { ChunkSchemaReconciler } from './migrations/chunk/ChunkSchemaReconciler.js';
+import { createAdapterSchemaReader } from './migrations/chunk/ChunkSchemaReader.js';
 import { resolveEngineAdapter } from '../../database/factory/resolveEngineAdapter.js';
 import type { BuilderConfig } from './MemoryModuleBuilder.js';
 import type { MemoryModule } from './MemoryModule.js';
@@ -39,6 +40,7 @@ export async function openMemoryDatabase(
 
   await initSqliteSchema(mod, dbPath, memAdapter);
   await runVersionedMigrations(memAdapter, logger);
+  await reconcileChunkSchemaReadOnly(memAdapter, logger);
   await ensurePostgresFts(memAdapter, logger);
   return memAdapter;
 }
@@ -69,7 +71,7 @@ async function initSqliteSchema(
   await memAdapter.execAsync(MEMORY_SCHEMA);
 }
 
-/** Run versioned migrations via DatabaseAdapter (001–006 + SA4E-79 007 + SA4E-468 009). */
+/** Run versioned migrations via DatabaseAdapter (001–006 + SA4E-79 007). */
 async function runVersionedMigrations(memAdapter: DatabaseAdapter, logger: Logger): Promise<void> {
   await migrate001AddScopeColumns(memAdapter);
   await migrate002AddEvolutionColumns(memAdapter);
@@ -87,13 +89,33 @@ async function runVersionedMigrations(memAdapter: DatabaseAdapter, logger: Logge
     }
   });
 
-  // SA4E-468: the backlog columns (content_hash / next_attempt_at / error_class),
-  // the partial unique dedupe index and the safe content-hash backfill.
-  // TDD §10.7.4 H-2 — the 009 migration is invoked from THIS runner (the memory
-  // module owns it; the PG schema-ensure file belongs to SA4E-467).
-  await migrate009PendingTaskBacklog(memAdapter).catch(err => {
-    logger.warn({ err }, '[MemoryModuleBuilder] Migration 009 issue (non-fatal)');
-  });
+  // SA4E-460 / C2 (TDD §4.6): migration 009 is CONTROLLED-ONLY — the boot
+  // path never applies it (and never applies 010). The boot path reconciles
+  // the live schema with the ledger, read-only.
+}
+
+/**
+ * Reconcile the chunk schema with the ledger — READ ONLY.
+ *
+ * SA4E-460 / C2 (TDD §4.6). A mismatch (a ledger row without its schema OR a
+ * schema without its ledger row) fails closed: the memory module stays
+ * not-ready and `/health` reports 503 while the process keeps serving the
+ * diagnostics. `ABSENT` (the chunk schema was never installed) is not a
+ * mismatch — the chunk feature simply stays disabled.
+ */
+async function reconcileChunkSchemaReadOnly(
+  memAdapter: DatabaseAdapter, logger: Logger,
+): Promise<void> {
+  const engine = memAdapter.getEngine() === 'postgresql' ? 'postgresql' : 'sqlite';
+  const reader = createAdapterSchemaReader(memAdapter);
+  const result = await new ChunkSchemaReconciler(reader, engine).reconcile();
+  logger.info(
+    { verdict: result.verdict, missingTables: result.missingTables, reason: result.reason },
+    '[MemoryModuleBuilder] Chunk schema reconciliation (read-only)',
+  );
+  if (result.verdict === 'FAIL') {
+    throw new Error(`KB_CHUNK_SCHEMA_MISMATCH: ${result.reason}`);
+  }
 }
 
 /** SA4E-45: Ensure PostgreSQL FTS infrastructure exists (tsvector_content + GIN index). */
