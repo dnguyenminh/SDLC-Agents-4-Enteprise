@@ -11,14 +11,14 @@
 | Jira Ticket | `SA4E-460` (primary) + `SA4E-463` (hardening — same D44 dossier) |
 | Title | Wave 1 — Grounded Chunking, Per-Chunk Embedding & Anti-Hack Hardening |
 | Author | TA Agent (technical enrichment of the BA-approved BRD) |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-18 |
-| Status | Draft — ready for SM review and SA design |
+| Status | Amended v1.1 — aligned with the signed TDD (`documents/SA4E-460/TDD.md`, commit `c1970267`); pending SM approval of this amendment |
 | Related BRD | `documents/SA4E-460/BRD.md` (582 lines, commit `e614e7cb`) |
 | Delivery unit | D44 — one shared Wave 1 dossier; **no separate `documents/SA4E-463/FSD.md` is created** |
 | Code baseline | branch `SA4E-445`, HEAD `6b725068`, package version `1.56.0` (`backend/package.json:3`) |
 | Write target | `sa4e_db_uat` only — `sa4e_db` (prod) is ZERO-WRITE on vector/KB data in Wave 1 |
-| Governing rules | BR-W1-01 … BR-W1-16 (`documents/SA4E-460/BRD.md:263-279`); C2; B-19; B-22 |
+| Governing rules | BR-W1-01 … BR-W1-16 (`documents/SA4E-460/BRD.md:244-259`); C2; B-19; B-22 |
 
 ---
 
@@ -27,6 +27,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-18 | TA Agent | Initial technical FSD for the Wave 1 D44 unit (`SA4E-460` + `SA4E-463`). Adds the API contracts, the interface contract table, the logical data model (no DDL), the processing logic with pseudocode, the quantified NFRs, the complete error matrix and the 21-row acceptance traceability matrix. |
+| 1.1 | 2026-12-18 | TA Agent | Amend per SM disposition of documents/SA4E-460/DISCREPANCY.md — DISC-1 (trust-tier primitive anchor) + DISC-2 (knowledge_chunk_vector cardinality 0..1/chunk); no acceptance criterion, traceability row, reserved test ID or evidence path changed |
 
 ---
 
@@ -36,7 +37,7 @@
 
 This FSD specifies, at the functional and interface level, the two features the Wave 1 D44 unit delivers to the `SDLC-Agents-4-Enterprise` knowledge-base (KB) subsystem:
 
-- **UC-01 — Grounded chunking and per-chunk embedding** (`SA4E-460`). A document ingested into the KB becomes many *grounded chunks*; each chunk carries the 11 mandated provenance metadata fields and exactly one 384-dimensional vector that is produced by the local ONNX embedding backend, independently of LLM-server health.
+- **UC-01 — Grounded chunking and per-chunk embedding** (`SA4E-460`). A document ingested into the KB becomes many *grounded chunks*; each chunk carries the 11 mandated provenance metadata fields, and every **published** chunk has exactly one 384-dimensional vector that is produced by the local ONNX embedding backend, independently of LLM-server health. A chunk that is quarantined, blocked or model-mismatched carries **zero** vector rows (see `documents/SA4E-460/DISCREPANCY.md` DISC-2).
 - **UC-02 — Anti-Hack Hardening** (`SA4E-463`). Untrusted source content is treated as data, never as instruction; secrets are masked **before** any embed or persist operation (B-19); every governed operation carries a non-null actor attribution (B-22); schema changes only pass a controlled deploy gate with a schema ledger (C2).
 
 The document is written so that a developer can implement the feature from this specification alone, without asking clarifying questions about method, path, header, payload, status code, error code, ordering constraint or evidence path.
@@ -51,31 +52,31 @@ The document is written so that a developer can implement the feature from this 
 | # | Scope item | Story | BRD anchor |
 |---|------------|-------|------------|
 | S1 | One logical source document → many grounded chunks, with a traceable document↔chunk relationship | `SA4E-460` | `documents/SA4E-460/BRD.md:195-210`, BR-W1-01 |
-| S2 | The 11 mandated chunk metadata fields | `SA4E-460` | `documents/SA4E-460/BRD.md:265`, BR-W1-02 |
-| S3 | Exactly one 384-dim vector per published chunk, with `model` + `dimensions` recorded; the legacy 4 000-character truncation is removed from the chunk path | `SA4E-460` | `documents/SA4E-460/BRD.md:266`, BR-W1-03 |
-| S4 | Idempotent re-ingest with referential-integrity-ordered cleanup of obsolete chunks and vectors | `SA4E-460` | `documents/SA4E-460/BRD.md:269`, BR-W1-06 |
-| S5 | Chunk embedding independent of LLM-server health | `SA4E-460` | `documents/SA4E-460/BRD.md:268`, BR-W1-05 |
-| S6 | Pre-embed masking gate — **B-19** | `SA4E-460` + `SA4E-463` | `documents/SA4E-460/BRD.md:270`, BR-W1-07 |
-| S7 | Quarantine-before-index and trust-tier/provenance enforcement | `SA4E-463` | `documents/SA4E-460/BRD.md:272-273`, BR-W1-09/10 |
-| S8 | Isolation contract across BM25, vector and graph paths, with the vector read-path predicate explicitly **handed off** to Wave 2 | `SA4E-463` | `documents/SA4E-460/BRD.md:274`, BR-W1-11 |
-| S9 | Actor attribution for INGEST / SEARCH / CONTEXT_BUILD / ANSWER / CITATION — **B-22** | `SA4E-463` | `documents/SA4E-460/BRD.md:275`, BR-W1-12 |
-| S10 | Resource controls — rate limit, query-length cap, context budget, file-size limit, conversion timeout, allowlisted roots | `SA4E-463` | `documents/SA4E-460/BRD.md:277`, BR-W1-14 |
-| S11 | Controlled deploy gate with a schema ledger and health reconciliation — **C2**; the boot path never auto-applies the chunk/vector migrations | `SA4E-460` | `documents/SA4E-460/BRD.md:278`, BR-W1-15 |
-| S12 | Dual-engine (SQLite + PostgreSQL) parity for the canonical chunk/vector scenarios | `SA4E-460` | `documents/SA4E-460/BRD.md:279`, BR-W1-16 |
+| S2 | The 11 mandated chunk metadata fields | `SA4E-460` | `documents/SA4E-460/BRD.md:245`, BR-W1-02 |
+| S3 | Exactly one 384-dim vector per published chunk, with `model` + `dimensions` recorded; the legacy 4 000-character truncation is removed from the chunk path | `SA4E-460` | `documents/SA4E-460/BRD.md:246`, BR-W1-03 |
+| S4 | Idempotent re-ingest with referential-integrity-ordered cleanup of obsolete chunks and vectors | `SA4E-460` | `documents/SA4E-460/BRD.md:249`, BR-W1-06 |
+| S5 | Chunk embedding independent of LLM-server health | `SA4E-460` | `documents/SA4E-460/BRD.md:248`, BR-W1-05 |
+| S6 | Pre-embed masking gate — **B-19** | `SA4E-460` + `SA4E-463` | `documents/SA4E-460/BRD.md:250`, BR-W1-07 |
+| S7 | Quarantine-before-index and trust-tier/provenance enforcement | `SA4E-463` | `documents/SA4E-460/BRD.md:252-253`, BR-W1-09/10 |
+| S8 | Isolation contract across BM25, vector and graph paths, with the vector read-path predicate explicitly **handed off** to Wave 2 | `SA4E-463` | `documents/SA4E-460/BRD.md:254`, BR-W1-11 |
+| S9 | Actor attribution for INGEST / SEARCH / CONTEXT_BUILD / ANSWER / CITATION — **B-22** | `SA4E-463` | `documents/SA4E-460/BRD.md:255`, BR-W1-12 |
+| S10 | Resource controls — rate limit, query-length cap, context budget, file-size limit, conversion timeout, allowlisted roots | `SA4E-463` | `documents/SA4E-460/BRD.md:257`, BR-W1-14 |
+| S11 | Controlled deploy gate with a schema ledger and health reconciliation — **C2**; the boot path never auto-applies the chunk/vector migrations | `SA4E-460` | `documents/SA4E-460/BRD.md:258`, BR-W1-15 |
+| S12 | Dual-engine (SQLite + PostgreSQL) parity for the canonical chunk/vector scenarios | `SA4E-460` | `documents/SA4E-460/BRD.md:259`, BR-W1-16 |
 
 **Explicitly out of scope in Wave 1**
 
 | # | Out-of-scope item | Disposition | Authority |
 |---|-------------------|-------------|-----------|
-| O1 | Web ingest / crawler / URL allowlist / `fetched_at` / `content_hash` of a fetched URL | **Out of Wave 1** — handed off to the dedicated SM-approved Story `SA4E-478` (Jira id 14366) | AC1.8 (`documents/SA4E-460/BRD.md:364`, `documents/SA4E-460/BRD.md:149-157`); no crawler, no SSRF design and no URL-fetch contract appears in this FSD |
+| O1 | Web ingest / crawler / URL allowlist / `fetched_at` / `content_hash` of a fetched URL | **Out of Wave 1** — handed off to the dedicated SM-approved Story `SA4E-478` (Jira id 14366) | AC1.8 (`documents/SA4E-460/BRD.md:315`, `documents/SA4E-460/BRD.md:111-119`); no crawler, no SSRF design and no URL-fetch contract appears in this FSD |
 | O2 | The vector **read-path** `project_id` predicate (C4 / B-20) | **Wave 2 — `SA4E-461`**. This FSD specifies the *isolation contract* and the *handoff preconditions* only; it does **not** specify or implement the predicate | AC4.6 handoff (`§7.4`); B-20 (`documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md:65`) |
-| O3 | Output validation of the LLM answer (AC4.2 implementation) and the prompt-injection defence implementation (AC4.1) | **Wave 4 — `SA4E-462`**. Wave 1 specifies the **guardrail contract** the later wave must satisfy; the contract is testable in Wave 1 | `§7.5`; AC4.1/AC4.2 (`documents/SA4E-460/BRD.md:391-392`) |
+| O3 | Output validation of the LLM answer (AC4.2 implementation) and the prompt-injection defence implementation (AC4.1) | **Wave 4 — `SA4E-462`**. Wave 1 specifies the **guardrail contract** the later wave must satisfy; the contract is testable in Wave 1 | `§7.5`; AC4.1/AC4.2 (`documents/SA4E-460/BRD.md:337-338`) |
 | O4 | Physical DDL for the new entities | The SA owns the DDL in the TDD. This FSD is **logical only** and contains **zero DDL statements** | `§4`; brief §3.1 |
 | O5 | Any write to the production database `sa4e_db` | Zero-write on vector and KB data for the whole of Wave 1 | brief §2 |
 | O6 | Schema rollback | C2 is **forward-only**: no schema rollback path is specified, implemented or tested | `§4.6`, `§6.6` |
 
 <!-- TA enrichment -->
-> **TA Note — AC1.8 disposition.** AC1.8 is **conditional** ("Web ingest *(nếu triển khai)*"). The BRD already recorded it as `OUT OF WAVE 1 — dedicated Story` (`documents/SA4E-460/BRD.md:364`) and the SM created `SA4E-478` for it. This FSD therefore specifies **no** URL-fetch behaviour: there is no URL allowlist table, no `fetched_at` field, no redirect policy and no SSRF defence, because designing them here would re-open a decision the SM already closed. The only trace of AC1.8 in this document is its row in the `§11.1` traceability matrix, which points at the dedicated Story.
+> **TA Note — AC1.8 disposition.** AC1.8 is **conditional** ("Web ingest *(nếu triển khai)*"). The BRD already recorded it as `OUT OF WAVE 1 — dedicated Story` (`documents/SA4E-460/BRD.md:315`) and the SM created `SA4E-478` for it. This FSD therefore specifies **no** URL-fetch behaviour: there is no URL allowlist table, no `fetched_at` field, no redirect policy and no SSRF defence, because designing them here would re-open a decision the SM already closed. The only trace of AC1.8 in this document is its row in the `§11.1` traceability matrix, which points at the dedicated Story.
 
 ### 1.3 Definitions & Acronyms
 
@@ -84,7 +85,7 @@ The document is written so that a developer can implement the feature from this 
 | BRD | Business Requirements Document — `documents/SA4E-460/BRD.md` |
 | FSD | Functional Specification Document — this document |
 | TDD | Technical Design Document — produced by the SA agent from this FSD; **the TDD owns the DDL** |
-| Chunk | A grounded, bounded segment of one ingested source document, carrying the 11 mandated metadata fields and exactly one vector |
+| Chunk | A grounded, bounded segment of one ingested source document, carrying the 11 mandated metadata fields and **0..1** vector (exactly one for a published chunk, zero for a quarantined, blocked or model-mismatched chunk) |
 | Grounded | A chunk whose source file path, page, heading path, chunk index and content hash make it traceable back to its originating document |
 | B-19 | The mandatory pre-embed masking gate: `detect → mask → embed → persist`. No raw secret may exist in `knowledge_chunk_vector`, `knowledge_vectors`, `search_log`, the semantic cache or the audit log |
 | B-22 | The mandatory actor-attribution gate: every INGEST / SEARCH / ANSWER / CITATION (and CONTEXT_BUILD) audit row carries `entry_id`, `project_id` and a non-null `actor` |
@@ -192,7 +193,7 @@ The brief forbids redesigning the following primitives. This FSD binds to them a
 | P14 | `ContentMasker.applyMasking` | `backend/src/modules/memory/masking/maskers/ContentMasker.ts:11-32` | the mask step of B-19 |
 | P15 | The 10 mask formats (email, phone, ip, credit_card, ssn, api_key, jwt, password, connection_string, private_key) | `backend/src/modules/memory/masking/maskers/ContentMasker.ts:58-72` | the exact token shapes AC1.7 and AC4.3 scan for |
 | P16 | `MaskingMiddleware` — detect PII + credentials, then apply masking | `backend/src/modules/memory/masking/MaskingMiddleware.ts:74-87` | the composition point of the B-19 gate |
-| P17 | `MaskingMiddleware.classifyEntry` | `backend/src/modules/memory/masking/MaskingMiddleware.ts:108-114` | the trust-tier classification reused by the quarantine decision |
+| P17 | `TrustTierClassifier` — the Wave 1 trust-tier classifier (pure; it consumes the already masked source/provenance) | `backend/src/modules/memory/security/TrustTierClassifier.ts` *(new in Wave 1 — created by DEV, see TDD §12.2)* | the trust-tier classification that produces `trusted` / `unverified` / `suspicious` and drives the quarantine decision. **Note:** `MaskingMiddleware.classifyEntry` is a private **sensitivity** classifier (`PUBLIC\|INTERNAL\|RESTRICTED`) and is **not** reused for trust tiers — see `documents/SA4E-460/DISCREPANCY.md` DISC-1. |
 | P18 | `AuditService` — non-blocking, buffered, flush every 5 s or 50 entries | `backend/src/modules/memory/masking/services/AuditService.ts:7-28` | the masking-event audit sink (a different sink from `memory_audit`) |
 | P19 | `PendingTaskRepository.create` — the task INSERT | `backend/src/modules/memory/task-queue/PendingTaskRepositoryClaims.ts:27-51` | the enqueue of the chunk-embedding task, reusing the 468 dedupe |
 | P20 | `CreateTaskInput` / `TaskType.VECTOR_EMBEDDING` | `backend/src/modules/memory/task-queue/models.ts:6-11`, `:53-61` | the task payload shape |
@@ -209,6 +210,9 @@ The brief forbids redesigning the following primitives. This FSD binds to them a
 | P31 | `CLI_ERROR_CODES` — 8 machine-readable refusal codes | `backend/src/modules/memory/vector/cli-error-codes.ts:9-22` | the naming convention the new C2 codes follow |
 | P32 | `argvModeSignal` / `envModeSignal` / `targetDatabase` / `checkTargetDatabase` / `checkWriteGuards` | `backend/src/modules/memory/vector/cli-contract.ts:46-58`, `:102-129`, `:132-144` | the guard pattern the C2 apply command reuses |
 
+<!-- TA enrichment -->
+> **TA Note — the trust tier is not the sensitivity level (DISC-1).** The trust-tier classification is anchored on `TrustTierClassifier` (`backend/src/modules/memory/security/TrustTierClassifier.ts` — *new in Wave 1, created by DEV, see TDD §12.2*), a pure classifier that consumes the **already masked** source/provenance and returns `trusted` / `unverified` / `suspicious`. `MaskingMiddleware.classifyEntry` is a private **sensitivity** classifier (`PUBLIC`/`INTERNAL`/`RESTRICTED`) and is **not** reused for trust tiers — reusing it would silently reinterpret an existing security enum. The shipped masker keeps its own role: it stays the **B-19 detect/mask primitive** (P14–P16) and its semantics are unchanged. See `documents/SA4E-460/DISCREPANCY.md` DISC-1.
+
 ### 2.3 Component architecture (Wave 1)
 
 <!-- TA enrichment -->
@@ -216,11 +220,11 @@ The brief forbids redesigning the following primitives. This FSD binds to them a
 
 | # | Component | New / modified | Responsibility | Anchor |
 |---|-----------|----------------|----------------|--------|
-| K1 | Governed ingest gate | modified | Real-path containment, allowlisted roots, size limit, conversion timeout, trust classification | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:39-63`, `backend/src/modules/memory/ingest/ConvertToolResolver.ts:19` |
-| K2 | Masking gate (B-19) | modified (wiring only) | `detect → mask` before the text leaves the gate | `backend/src/modules/memory/masking/MaskingMiddleware.ts:74-87` |
+| K1 | Governed ingest gate | modified | Real-path containment, allowlisted roots, size limit, conversion timeout, trust classification (delegated to K15) | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:39-63`, `backend/src/modules/memory/ingest/ConvertToolResolver.ts:19` |
+| K2 | Masking gate (B-19) | modified (wiring only) | `detect → mask` before the text leaves the gate — the **B-19 detect/mask primitive**; it is **not** the trust-tier source (DISC-1) | `backend/src/modules/memory/masking/MaskingMiddleware.ts:74-87` |
 | K3 | `Chunker` | new or reused (AC1.6) | Split one document into grounded chunks with the 11 metadata fields | `backend/src/engine/parsers/embedding/chunker.ts:14-71` |
 | K4 | `BodyExtractor` | new or removed (AC1.6) | Extract the body text of a document before chunking | `backend/src/engine/parsers/embedding/body-extractor.ts:19-122` |
-| K5 | Chunk embedder | new | One 384-dim vector per chunk, local ONNX, LLM-independent | `backend/src/engine/parsers/embedding/EmbeddingService.ts:75-92` |
+| K5 | Chunk embedder | new | One 384-dim vector per chunk that reaches the embedder (a quarantined, blocked or model-mismatched chunk is never embedded and never stored as a vector row), local ONNX, LLM-independent | `backend/src/engine/parsers/embedding/EmbeddingService.ts:75-92` |
 | K6 | Chunk vector writer | new | UPSERT the chunk vector with full provenance, guarded by the model-space guard | `backend/src/modules/memory/vector/vector-writer.ts:133-199` |
 | K7 | Chunk store | new (logical entity) | `knowledge_chunk` — the grounded chunk row | `§4.2` |
 | K8 | Chunk vector store | new (logical entity) | `knowledge_chunk_vector` — the per-chunk vector row | `§4.3` |
@@ -230,6 +234,7 @@ The brief forbids redesigning the following primitives. This FSD binds to them a
 | K12 | Migration 010 | new (SA-owned) | Creates the chunk entities, their indexes and the ledger entry | `backend/src/modules/memory/MigrationRunner.ts:16-31` |
 | K13 | Deploy gate (C2) | new | The controlled apply command, the schema ledger reader/writer and the health reconciliation | `backend/src/modules/memory/vector/cli-contract.ts:102-144` |
 | K14 | Boot path | modified | Becomes read-only with respect to the chunk/vector schema | `backend/src/modules/memory/memory-db-bootstrap.ts:73-97` |
+| K15 | Trust tier classifier | new | Classifies the **already masked** source/provenance into `trusted` / `unverified` / `suspicious` and drives the accept / quarantine / block decision (DISC-1) | `backend/src/modules/memory/security/TrustTierClassifier.ts` *(new in Wave 1 — created by DEV, see TDD §12.2)* |
 
 ### 2.4 The architecture context diagram — Figure 2-1
 
@@ -259,7 +264,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 | 1 | The curator submits the file | K1 | The resolved, contained path |
 | 2 | The gate reads and converts the source | K1 | The raw text |
 | 3 | The B-19 gate detects and masks | K2 | The masked text |
-| 4 | The trust tier is classified | K2 | accept / quarantine / block |
+| 4 | The trust tier is classified | K15 | accept / quarantine / block |
 | 5 | The chunker splits the masked text | K3 | The chunk list with the 11 metadata fields |
 | 6 | The embedder embeds every chunk | K5 | The vector list (384-dim, local ONNX) |
 | 7 | The guard verifies the model space | K5/K6 | The guard verdict (G-2) |
@@ -270,7 +275,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 
 | # | Step | Component | Output |
 |---|------|-----------|--------|
-| 1 | Steps 1–4 of E2E-1 run | K1/K2 | The masked text and the tier verdict |
+| 1 | Steps 1–4 of E2E-1 run | K1/K2/K15 | The masked text and the tier verdict |
 | 2 | The verdict is *unverified* or *suspicious* | K2 | The hold decision |
 | 3 | The quarantine record is written with the **masked** reason and the actor | K9 | The quarantine row |
 | 4 | The audit row records the hold | K10 | The audit row |
@@ -318,7 +323,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 | **Supporting actors** | Local ONNX embedding runtime; PostgreSQL 16.13 + pgvector 0.8.2; SQLite (logical engine); the platform operator / DBA (for the C2 deploy gate) |
 | **Trigger** | The curator submits a file for ingestion (`mem_ingest_file`) **or** an operator runs the controlled chunk-embedding drain after migration 010 has been applied |
 | **Preconditions** | (1) The C2 deploy gate has applied migration 010 and the schema ledger matches the live schema; (2) the target database is `sa4e_db_uat` (prod is zero-write); (3) the source path resolves inside an allowlisted root; (4) the embedding backend resolves to the ONNX model space (not the hash fallback) |
-| **Postconditions** | The document has exactly one `knowledge_entries` row (unchanged behaviour); it has 1..N `knowledge_chunk` rows, each carrying the 11 metadata fields; each chunk has exactly one `knowledge_chunk_vector` row with 384 dimensions, the active model id and the full provenance; the ingest audit row carries `entry_id`, `project_id` and a non-null actor |
+| **Postconditions** | The document has exactly one `knowledge_entries` row (unchanged behaviour); it has 1..N `knowledge_chunk` rows, each carrying the 11 metadata fields; `knowledge_chunk_vector` holds **0..1 row per chunk** — **exactly 1 row** for every published chunk (384 dimensions, the active model id and the full provenance) and **0 rows** for a chunk that is quarantined, blocked or model-mismatched (see `documents/SA4E-460/DISCREPANCY.md` DISC-2); the ingest audit row carries `entry_id`, `project_id` and a non-null actor |
 
 **Main flow**
 
@@ -328,8 +333,8 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 4. **B-19 — the masking gate runs first.** `PiiDetector` and `CredentialDetector` scan the text; `ContentMasker` replaces every hit with its canonical mask token. Only the masked text leaves this step.
 5. The gate classifies the entry (trust tier) and decides whether the content is accepted, quarantined or blocked.
 6. The chunker splits the masked text into grounded chunks; each chunk records the source file path, page, heading path, chunk index, token count, content hash, ingested-at, type, tier, scope and project.
-7. The embedder produces **one 384-dimensional vector per chunk** from the masked text. The embedding is produced by the local ONNX backend and does **not** depend on LLM-server health.
-8. The guard compares the vector's dimensions and model id with the searchable corpus (G-2). A mismatch ⇒ the chunk is quarantined and **nothing is written**.
+7. The embedder produces **one 384-dimensional vector per chunk that reaches the embedder** from the masked text. The embedding is produced by the local ONNX backend and does **not** depend on LLM-server health. A chunk that is quarantined, blocked or model-mismatched is never embedded and never stored as a vector row.
+8. The guard compares the vector's dimensions and model id with the searchable corpus (G-2). A mismatch ⇒ the chunk is quarantined and **nothing is written** — in particular **0 `knowledge_chunk_vector` rows** exist for it (DISC-2).
 9. The chunk rows and the chunk-vector rows are written in one transaction; the vector is an UPSERT on the chunk identity, so a retry never duplicates a vector.
 10. The audit trail records the operation with `entry_id`, `project_id` and the non-null actor.
 11. The response reports the entry id, the chunk count, the vector count and the skipped/quarantined counters.
@@ -417,7 +422,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 |------|---------|-------------|----------|
 | BR-W1-01 | Grounded chunk identity | §3.4.1 | UC-01 |
 | BR-W1-02 | 11 metadata fields | §3.4.1 | UC-01 |
-| BR-W1-03 | One 384-dim vector per chunk | §3.4.2 | UC-01 |
+| BR-W1-03 | Exactly one 384-dim vector per **published** chunk | §3.4.2 | UC-01 |
 | BR-W1-04 | Same model for index and query; mismatch skipped | §6.4 | UC-01, UC-02 |
 | BR-W1-05 | Embedding independent of LLM health | §3.6.1 (A3), §6.4 | UC-01 |
 | BR-W1-06 | Idempotent re-ingest + FK order | §6.5 | UC-01 |
@@ -449,7 +454,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 | 6 | `content_hash` | TEXT | NOT NULL | The sha256 of the canonical chunk text (the masked text) | `backend/src/modules/memory/vector/provenance.ts:66-68` |
 | 7 | `ingested_at` | TIMESTAMP | NOT NULL | The instant the chunk was persisted | `backend/src/modules/memory/schema/tables.ts:2-27` (the `knowledge_entries` convention) |
 | 8 | `type` | TEXT | NOT NULL | The entry type of the parent document (e.g. `CONTEXT`) | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:64` |
-| 9 | `tier` | TEXT | NOT NULL | The trust tier of the parent document | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:64` (`tierForType`) and `backend/src/modules/memory/masking/MaskingMiddleware.ts:108-114` |
+| 9 | `tier` | TEXT | NOT NULL | The trust tier of the parent document, as decided by the `TrustTierClassifier` (K15) | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:64` (`tierForType`) and `backend/src/modules/memory/security/TrustTierClassifier.ts` *(new in Wave 1 — created by DEV, see TDD §12.2)* |
 | 10 | `scope` | TEXT | NOT NULL | `USER`, `WORKSPACE`, `PROJECT` or `SHARED` | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:65` |
 | 11 | `project_id` | TEXT | NOT NULL | The owning project; it is the isolation key on every read | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:94` |
 
@@ -459,7 +464,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 |-------|------|------|---------|--------|
 | `entry_id` | INTEGER | NOT NULL | The parent `knowledge_entries` row — the document↔chunk traceability link (BR-W1-01) | `backend/src/modules/memory/schema/tables.ts:2-27` |
 | `actor` | TEXT | NOT NULL | The non-null actor that produced the chunk (B-22) | `§3.4.4` |
-| `trust_tier` | TEXT | NOT NULL | The trust tier verdict (`trusted`, `unverified`, `suspicious`) that drives the quarantine decision | `backend/src/modules/memory/masking/MaskingMiddleware.ts:108-114` |
+| `trust_tier` | TEXT | NOT NULL | The trust tier verdict (`trusted`, `unverified`, `suspicious`) that drives the quarantine decision | `backend/src/modules/memory/security/TrustTierClassifier.ts` *(new in Wave 1 — created by DEV, see TDD §12.2).* `MaskingMiddleware.classifyEntry` is a private **sensitivity** classifier (`PUBLIC\|INTERNAL\|RESTRICTED`) and is **not** reused for trust tiers — see `documents/SA4E-460/DISCREPANCY.md` DISC-1 |
 | `quarantine_state` | TEXT | NOT NULL | `none`, `quarantined` or `blocked`; only `none` is searchable | `§5.7` |
 | `masked` | INTEGER (boolean) | NOT NULL | Whether the B-19 gate ran on this chunk — always `true` for a published chunk | `§6.2` |
 
@@ -502,7 +507,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 **Invariants**
 
 1. A row in the `quarantined` or `blocked` state is **never** returned by any read path — BM25, vector or graph.
-2. A quarantined entry has **no** chunk vector. The vector is created only after the quarantine is resolved as `promoted` and the pipeline re-runs.
+2. A quarantined entry has **no** chunk vector — **0 `knowledge_chunk_vector` rows**. The vector is created only after the quarantine is resolved as `promoted` and the pipeline re-runs (DISC-2).
 3. The `reason_detail` field is redacted with the same masker as the content, so a secret that triggered the quarantine does not land in the quarantine record.
 4. Every state change writes an audit row with the reviewer's actor.
 
@@ -1051,7 +1056,7 @@ The diagram shows the three governed lanes: the **actors and external systems**,
 | IC-04 | The masking gate detects PII and credentials, then masks | The raw text | The masked text + the finding count | `KB_MASKING_FAILED` | A masking failure aborts the ingest; the raw text is neither embedded nor persisted | `backend/src/modules/memory/masking/MaskingMiddleware.ts:74-87` |
 | IC-05 | The detectors are the shipped ones, unmodified | The text | The PII findings and the credential findings | none (pure detection) | n/a — the detectors never throw on a non-match | `backend/src/modules/memory/masking/detectors/PiiDetector.ts:16-40`, `backend/src/modules/memory/masking/detectors/CredentialDetector.ts:16-40` |
 | IC-06 | The masker emits the 10 canonical mask tokens | The findings | The masked text | none | n/a | `backend/src/modules/memory/masking/maskers/ContentMasker.ts:58-72` |
-| IC-07 | The trust classification decides accept / quarantine / block | The masked text, the entry metadata | The tier verdict | `KB_QUARANTINE_UNVERIFIED`, `KB_QUARANTINE_SUSPICIOUS` | An unverified entry is held, not indexed | `backend/src/modules/memory/masking/MaskingMiddleware.ts:108-114` |
+| IC-07 | The trust classification decides accept / quarantine / block | The masked text, the entry metadata | The tier verdict | `KB_QUARANTINE_UNVERIFIED`, `KB_QUARANTINE_SUSPICIOUS` | An unverified entry is held, not indexed | `backend/src/modules/memory/security/TrustTierClassifier.ts` *(new in Wave 1 — created by DEV, see TDD §12.2)* |
 | IC-08 | The heading split produces the heading path of a chunk | The masked text | The section list | none | n/a | `backend/src/modules/memory/dispatchers/crud-ingest-file.ts:77` |
 | IC-09 | The chunk insert is atomic — all chunks or none | The chunk list | The inserted chunk ids | `KB_CHUNK_VECTOR_WRITE_FAILED` | A failed insert leaves no partial chunk set | `backend/src/engine/chunking/embedding-pipeline.ts:84-107` |
 | IC-10 | All chunks are embedded before any of them is written | The chunk list | The vector list | `KB_CHUNK_MODEL_MISMATCH` | An embed failure on any chunk aborts the whole set — no chunk is half-written | `backend/src/engine/chunking/embedding-pipeline.ts:128-129` |
@@ -1117,7 +1122,11 @@ export async function ingestGovernedDocument(
   if (!masked.ok) return refuse('KB_MASKING_FAILED');
 
   // 4 — CLASSIFY. Accepted | quarantined | blocked.
-  const verdict = deps.masking.middleware.classifyEntry(masked.text, args);
+  //     The trust tier comes from the Wave 1 TrustTierClassifier (K15 / P17),
+  //     which consumes the ALREADY MASKED source/provenance. The shipped
+  //     MaskingMiddleware.classifyEntry is a private SENSITIVITY classifier and
+  //     is never used for trust tiers (see DISCREPANCY.md DISC-1).
+  const verdict = deps.trustTier.classify({ source: args.source, maskedText: masked.text, scopeCtx });
   if (verdict.state !== 'accepted') {
     await deps.quarantine.hold({
       entryId: null,
@@ -1429,7 +1438,7 @@ export async function reconcile(deps: DeployGateDeps): Promise<ReconcileVerdict>
 | E2 | `knowledge_vectors` | **unchanged** | 1 row per entry (the `entry_id` uniqueness is an invariant) | `backend/src/modules/memory/schema/tables.ts:50-68` (the uniqueness at line 52) |
 | E3 | `knowledge_fts` + its triggers | **unchanged** | the lexical index over E1 | `backend/src/modules/memory/schema/tables.ts:29-48` |
 | E4 | `knowledge_chunk` | **new** | 1..N rows per E1 row | §4.2 |
-| E5 | `knowledge_chunk_vector` | **new** | exactly 1 row per E4 row | §4.3 |
+| E5 | `knowledge_chunk_vector` | **new** | **0..1 row per E4 row** — exactly 1 row for every published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk (DISC-2) | §4.3 |
 | E6 | `memory_audit` | **modified** — adds the mandatory `actor` and `project_id` | 1 row per governed operation | `backend/src/modules/memory/schema/tables.ts:102-110` |
 | E7 | `search_log` | **modified** — adds the mandatory `actor`, `project_id`, `scope` and `entry_id` | 1 row per search | `backend/src/modules/memory/schema/tables.ts:142-147` |
 | E8 | The quarantine record | **new** | 1 row per held entry or chunk | §3.4.3 |
@@ -1453,7 +1462,7 @@ export async function reconcile(deps: DeployGateDeps): Promise<ReconcileVerdict>
 
 ### 4.3 `knowledge_chunk_vector` — the per-chunk vector
 
-**Purpose.** Exactly one vector per published chunk, with the full provenance (§3.4.2).
+**Purpose.** **0..1 vector row per chunk** — exactly one vector row for every published chunk, with the full provenance (§3.4.2); zero rows for a quarantined, blocked or model-mismatched chunk (see `documents/SA4E-460/DISCREPANCY.md` DISC-2).
 
 | Aspect | Specification |
 |--------|---------------|
@@ -1461,7 +1470,7 @@ export async function reconcile(deps: DeployGateDeps): Promise<ReconcileVerdict>
 | Parent | `knowledge_chunk` |
 | Vector payload | The 384-dim vector of the **masked** chunk text, in the engine's native representation (a pgvector column on PostgreSQL, a BLOB on SQLite) |
 | Provenance | `model`, `dimensions`, `content_hash`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at`, `actor` |
-| Invariants | (1) `dimensions = 384`; (2) `backend_kind = 'onnx'`; (3) `model = ACTIVE_MODEL`; (4) at most one row per chunk |
+| Invariants | (1) `dimensions = 384`; (2) `backend_kind = 'onnx'`; (3) `model = ACTIVE_MODEL`; (4) **0..1 row per chunk** — exactly 1 row for a published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk (DISC-2) |
 | Engine parity | The logical attribute set is identical on PostgreSQL and on SQLite; only the physical vector representation differs |
 
 ### 4.4 The storage option analysis — recommendation A
@@ -1538,7 +1547,7 @@ The gate offers no rollback branch. A rollback request is refused with `KB_CHUNK
 ### 4.7 The logical relationship map
 
 ```
-knowledge_entries (1) ──────< (N) knowledge_chunk (1) ──────< (1) knowledge_chunk_vector
+knowledge_entries (1) ──────< (N) knowledge_chunk (1) ──────< (0..1) knowledge_chunk_vector
         │                            │                                  │
         │                            └── quarantine_state = none        └── model = ACTIVE_MODEL
         │                                (searchable)                       dimensions = 384
@@ -1645,7 +1654,7 @@ schema_ledger     (N) ── version ──> migration version
 | 3 | Convert (if needed) | K1 | The raw file | The converted text | — | `KB_INGEST_FILE_UNCONVERTIBLE`, `KB_INGEST_CONVERSION_TIMEOUT` |
 | 4 | **Detect** | K2 | The text | The PII and credential findings | — | `KB_MASKING_FAILED` |
 | 5 | **Mask** | K2 | The text + the findings | The masked text | **B-19 gate 1** | `KB_MASKING_FAILED` — fail-closed |
-| 6 | Classify the trust tier | K2 | The masked text | accept / quarantine / block | **TB1 gate** | The entry is held, not indexed |
+| 6 | Classify the trust tier | K15 | The masked text | accept / quarantine / block | **TB1 gate** | The entry is held, not indexed |
 | 7 | Split into chunks | K3 | The masked text | The chunk list with the 11 fields | — | `KB_CHUNKING_FAILED` — the whole set is aborted |
 | 8 | **Embed** each chunk | K5 | The masked chunk text | The vector list | **B-19 gate 2** | `KB_CHUNK_EMBEDDING_UNAVAILABLE` — the whole set is aborted |
 | 9 | **Guard** the model space | K5/K6 | The vector list, the corpus models | The guard verdict | **B-19 gate 3 / G-2** | `KB_CHUNK_MODEL_MISMATCH` — **zero writes** |
@@ -2135,7 +2144,7 @@ The draw.io source is `documents/SA4E-460/diagrams/state.drawio`; it is a draw.i
 
 | # | Scenario | Assertion |
 |---|----------|-----------|
-| IT-01 | A long document is ingested | ≥ 2 chunks, each with the 11 fields and exactly one vector (AC1.1, AC1.2) |
+| IT-01 | A long document is ingested | ≥ 2 chunks, each with the 11 fields, and exactly one vector row per published chunk (AC1.1, AC1.2) |
 | IT-02 | The same file is ingested twice | 0 duplicate chunks; the count equals the new content's count (AC1.4) |
 | IT-03 | The LLM server is stopped | The chunks are still embedded and the vectors are still written (AC1.5) |
 | IT-04 | A document containing every mask format is ingested | 0 raw secrets in the 5 surfaces; the ordering proof holds (AC1.7, AC4.3) |
@@ -2182,7 +2191,7 @@ The draw.io source is `documents/SA4E-460/diagrams/state.drawio`; it is a draw.i
 | # | Canonical scenario | PostgreSQL | SQLite | Tolerance |
 |---|--------------------|-------------|---------|-----------|
 | DP-01 | A long document is chunked | the chunk count and the metadata | the same | exact equality |
-| DP-02 | The chunk vectors are written | one vector per chunk, 384 dimensions | the same | exact equality |
+| DP-02 | The chunk vectors are written | one vector row per published chunk, 384 dimensions | the same | exact equality |
 | DP-03 | A re-ingest replaces the chunks | 0 duplicates | the same | exact equality |
 | DP-04 | A search returns the ranked chunks | the top-k ids | the same | the same set; the order may differ within the tied scores |
 | DP-05 | A model mismatch is injected | 0 writes | the same | exact equality |
@@ -2212,7 +2221,7 @@ The draw.io source is `documents/SA4E-460/diagrams/state.drawio`; it is a draw.i
 ### 11.1 Acceptance traceability matrix
 
 <!-- TA enrichment -->
-> **TA Note — the matrix is the deliverable's spine.** Every one of the 21 acceptance criteria of the BRD appears below with its business rule, the FSD section that makes it implementable, the **reserved** test ID, the **reserved** evidence path and its status. The three gate rows (C2, B-19, B-22) are appended because they are cross-cutting requirements that no single AC owns. The test IDs and the evidence paths are reproduced **verbatim** from `documents/SA4E-460/BRD.md:537-559`; a mismatch between this matrix and the BRD is a defect in this document.
+> **TA Note — the matrix is the deliverable's spine.** Every one of the 21 acceptance criteria of the BRD appears below with its business rule, the FSD section that makes it implementable, the **reserved** test ID, the **reserved** evidence path and its status. The three gate rows (C2, B-19, B-22) are appended because they are cross-cutting requirements that no single AC owns. The test IDs and the evidence paths are reproduced **verbatim** from `documents/SA4E-460/BRD.md:479-499`; a mismatch between this matrix and the BRD is a defect in this document.
 
 | # | AC | Business rule | Feature / FSD section | Test ID | Evidence path | Status |
 |---|----|---------------|-----------------------|---------|---------------|--------|
@@ -2250,7 +2259,7 @@ The draw.io source is `documents/SA4E-460/diagrams/state.drawio`; it is a draw.i
 
 | # | Question | Recommended default | Alternatives considered | Owner | Needed by |
 |---|----------|--------------------|------------------------|-------|-----------|
-| Q1 | **AC1.8 disposition** — is web ingest in Wave 1? | **Out of Wave 1**, handed off to `SA4E-478` (Jira id 14366). No URL-fetch contract appears in this FSD | (a) Include it — rejected, it would re-open a closed SM decision and would add an SSRF surface to a security-heavy wave | SM | closed — confirmed by the BRD (`documents/SA4E-460/BRD.md:149-157`) |
+| Q1 | **AC1.8 disposition** — is web ingest in Wave 1? | **Out of Wave 1**, handed off to `SA4E-478` (Jira id 14366). No URL-fetch contract appears in this FSD | (a) Include it — rejected, it would re-open a closed SM decision and would add an SSRF surface to a security-heavy wave | SM | closed — confirmed by the BRD (`documents/SA4E-460/BRD.md:111-119`) |
 | Q2 | **AC4.6 scope in Wave 1** — is the vector-path predicate in scope? | **No.** Wave 1 specifies the isolation contract and the handoff; the predicate is Wave 2 (`SA4E-461`, C4/B-20). Binding constraint: the vector read path is not exposed by any route in Wave 1 | (a) Implement the predicate in Wave 1 — rejected, it duplicates the Wave 2 design and expands the blast radius into the signed 467 read path | SM + SA | before the Wave 2 TDD |
 | Q3 | **The trust-tier storage mechanism** — a column, a dedicated entity, or a side table? | The **FSD specifies the logical attributes** (§3.4.3) and leaves the mechanism to the SA. The recommended default is a dedicated quarantine entity plus a `quarantine_state` discriminator on the chunk | (a) A status column only — rejected, it cannot carry the reviewer, the resolution and the timestamps | SA | in the TDD |
 | Q4 | **The actor when unknown** — the sentinel or fail-closed? | The **`system` sentinel** with `actor_source = "sentinel"`; the row is written, never dropped (§3.8.6). The rationale and the rejected alternative are recorded in full | (a) Fail-closed — rejected because it blocks the legitimate background paths (the drain, the reindex, the CLI) and would convert a reporting gap into an availability outage | SM | before the implementation starts |

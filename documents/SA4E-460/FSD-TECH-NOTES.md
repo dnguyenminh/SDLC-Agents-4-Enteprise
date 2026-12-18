@@ -1,7 +1,7 @@
 # FSD-TECH-NOTES — Wave 1 (`SA4E-460` + `SA4E-463`)
 
 > Companion of `documents/SA4E-460/FSD.md` (the same D44 dossier). **This is the input for the SA's TDD.**
-> Every entry is a contract the SA must formalise, a deviation the SA must acknowledge, or a question the SA must answer.
+> Every entry is a contract the SA must formalise, a deviation the SA must acknowledge, or a question the SA must answer. **FSD v1.1 (2026-12-18)** amends two points per `documents/SA4E-460/DISCREPANCY.md`: the trust-tier primitive is the **new** `TrustTierClassifier` (DISC-1) and `knowledge_chunk_vector` is **0..1 row per chunk** — exactly 1 row for a published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk (DISC-2).
 
 ## 1. The API contracts that still need formalising
 
@@ -54,7 +54,7 @@
 
 1. Do not write a chunk vector into a second model space (the G-2 gate, `documents/SA4E-467/TDD.md:2167`).
 2. Do not let the boot path apply migration 010 — the C2 gate is the only apply path.
-3. Do not redesign `PiiDetector` / `CredentialDetector` / `ContentMasker` — wire them (B-19).
+3. Do not redesign `PiiDetector` / `CredentialDetector` / `ContentMasker` — wire them (B-19); `MaskingMiddleware.classifyEntry` stays a private **sensitivity** classifier (`PUBLIC`/`INTERNAL`/`RESTRICTED`) and is **not** the trust-tier source (DISC-1).
 4. Do not expose the vector read path — that is Wave 2 (`SA4E-461`) with the `project_id` predicate (C4 / B-20).
 5. Do not write to the production `sa4e_db` — Wave 1 is UAT-only (`sa4e_db_uat`).
 6. Do not change `knowledge_vectors` — the 1-row-per-entry invariant belongs to 467 and the artefact `ac3b0db8` depends on it.
