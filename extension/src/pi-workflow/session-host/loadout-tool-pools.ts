@@ -36,7 +36,10 @@ export function filterBridgeTools(all: AgentTool[], flags: BridgeToolFilterFlags
     // SA4E-454 dot 8.7.19 (user decision): a PEER WORKER keeps the FULL MCP set
     // (find_tools / execute_dynamic_tool / code-intel / jira / …), not just the
     // 2-tool leaf pair — workers coordinate + recall findings like the root.
-    if (flags.isPeerWorker) return true;
+    // SA4E-454 dot 8.7.20: EXCEPT on the compact (≤16K) profile — a 16K window
+    // cannot afford the full schema set, so small-tier workers stay on the lean
+    // 2-tool leaf set (the schema-token cap alone is not enough protection).
+    if (flags.isPeerWorker && !flags.compactProfile) return true;
     // SA4E-445 Z1: the leaf review worker keeps ONLY code_search + mem_search.
     if (flags.leafWorker) return LEAF_WORKER_BRIDGE_TOOLS.includes(t.name);
     if (!flags.compactProfile) return true;
