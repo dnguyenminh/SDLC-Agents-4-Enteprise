@@ -1068,3 +1068,18 @@ User: "muốn compact tool để model nhỏ 16k context được công bằng v
 - VSIX 1.56.0: **SHA-256 `0767DEEEF5C562F6E2E304DBD80584A67111263753E5F378EB1A2CED91926A84` (9.910.944 B)**; bundle `out/extension.js` **`D502D1049925018FF4102F90FF48497F6B741C4FB4AA5582E0F3612CFEF982E1` (22.221.847 B)** — repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40 file `webview-assets/chat/*` diff=0**, `ANTIGRAVITY_BYTE_EXACT=OK`).
 - Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
 
+## 2026-12-18 — Đợt 8.7.23 (repo chính kiro, nối tiếp dot 8.7.22) — Sidebar phải: tab LABEL + tab ID thành 2 dòng WRAP (hết cắt `…`)
+
+User: "cạnh phải sổ chat có nhiều không gian, nên hiện tab label và tab id thành 2 dòng và cho chảy xuống dòng dưới khi nội dung dài hơn chiều rộng — dễ cho user đọc". Trước: `#oc-sb-session` (`.oc-sb-title`) `white-space:nowrap + text-overflow:ellipsis` → `/sm-agent phối hợp team…` bị cắt, tab id ẩn. Commit `67dff0fa` (2 file).
+
+**Fix:**
+1. `chat-sidebar.js::updateSidebarTitle` — render `<span class="sb-tab-name">label</span>` + `<span class="sb-tab-id">#id</span>` (**2 dòng**; id vẫn click-to-copy).
+2. `chat.css` — `.oc-sb-title`: `white-space:normal + overflow-wrap:anywhere + word-break:break-word + overflow:visible + text-overflow:clip` (**wrap thay ellipsis**); `.sb-tab-name` `display:block`; `.sb-tab-id` `display:block + margin-top + width:fit-content`.
+
+**Kiểm chứng Đợt 8.7.23:**
+- **Design Gate** (bắt buộc — webview js+css): `design_gate_run` → **0.5/32 = baseline**, 0 finding trong `chat-sidebar.js`.
+- Regression: chat-panel **318 PASS / 50 file**; tsc **0 lỗi**.
+- **Canonical Gate FULL (dot 8.7.23): GATE_FAIL=0** (lần 1 đã xanh, SIZE=0 — webview IIFE không bị size-scan) — full vitest **6.784 pass / 901 file / 0 fail**; PHAND-18 `count: 0`; fix-real 60/60 (log `evidence/tier1-gate-full-dot8723.log`).
+- VSIX 1.56.0: **SHA-256 `6FA4B0FF7634D929C4EFF108C42145768D97368C4186C682C91B7621F30A24AD` (9.911.202 B)**; bundle `out/extension.js` **`D502D1049925018FF4102F90FF48497F6B741C4FB4AA5582E0F3612CFEF982E1` (22.221.847 B)** — KHÔNG đổi (chỉ webview); repo ≡ installed kiro ≡ installed **Antigravity** byte-exact (**40/40**, `ANTIGRAVITY_BYTE_EXACT=OK`).
+- Version giữ nguyên **1.56.0**; KHÔNG sửa file đóng băng; không bump/push/tag/merge/publish; không `git add -A`.
+

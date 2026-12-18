@@ -2,8 +2,8 @@
   "ticket": "SA4E-454",
   "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
   "jiraStatus": "In Progress",
-  "currentPhase": "dot8722_done_16k_workers_full_mcp_set_fair_with_large_context_via_compact_descriptions_version_1.56.0_milestone3_blocked_by_user",
-  "lastUpdated": "2026-12-18T21:00:00.000Z",
+  "currentPhase": "dot8723_done_sidebar_tab_label_and_id_two_wrapping_lines_no_ellipsis_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T22:00:00.000Z",
   "branch": "SA4E-454-m3",
   "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
   "version": {
@@ -201,6 +201,18 @@
       "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
       "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
       "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8723_sidebar_two_line_title": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.22)",
+      "scope": "Sidebar phải hiện tab LABEL + tab ID thành 2 dòng WRAP (user: 'hiện tab label và tab id thành 2 dòng và cho chảy xuống dòng dưới khi dài hơn chiều rộng, dễ đọc'). Trước .oc-sb-title nowrap+ellipsis => '/sm-agent phối hợp team…' cắt, id ẩn — commit 67dff0fa (2 file)",
+      "fixes": [
+        "chat-sidebar.js updateSidebarTitle: render <span class=sb-tab-name>label</span> + <span class=sb-tab-id>#id</span> (2 dòng; id click-to-copy giữ nguyên)",
+        "chat.css .oc-sb-title: white-space:normal + overflow-wrap:anywhere + word-break:break-word + overflow:visible + text-overflow:clip (wrap thay ellipsis); .sb-tab-name display:block; .sb-tab-id display:block + margin-top + width:fit-content"
+      ],
+      "tests": "Design Gate 0.5/32 = baseline, 0 finding chat-sidebar.js; regression chat-panel 318 PASS / 50 file",
+      "verification": "tsc 0 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh, SIZE=0 webview IIFE không size-scan): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 6FA4B0FF7634D929C4EFF108C42145768D97368C4186C682C91B7621F30A24AD, bundle D502D104…82E1 không đổi (chỉ webview) — repo==kiro==Antigravity byte-exact 40/40",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
     },
     "dot8722_16k_fair_full_mcp": {
       "status": "done",
