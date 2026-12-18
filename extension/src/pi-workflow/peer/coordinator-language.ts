@@ -87,6 +87,8 @@ export const VI_CLOSING_DIRECTIVE =
   + '(chỉ đưa scope STATUS: GAP / UNVERIFIED / DEAD vào GAPS). '
   + 'GIỮ NGUYÊN mức severity của bảng [HOST-VERIFIED STRUCTURED FINDINGS] — KHÔNG tự nâng LOW/MEDIUM lên HIGH/CRITICAL. '
   + 'TUYỆT ĐỐI KHÔNG đưa finding/scope có trạng thái REFUTED vào mục lỗi đã xác thực. '
+  + 'Bảng [HOST-VERIFIED STRUCTURED FINDINGS] chỉ là HOST-SOURCE-CHECKED (quote khớp disk lúc submit) — '
+  + 'verify ĐỘC LẬP là checker vòng sau; scope có checker CHẾT/UNVERIFIED thì KHÔNG ghi "đã xác thực 100%", hãy ghi "host-checked, verify độc lập THẤT BẠI/chưa xong". '
   + 'Bắt đầu thẳng vào tiêu đề báo cáo — KHÔNG mở đầu bằng câu thinking/meta tiếng Anh.';
 
 export const EN_CLOSING_DIRECTIVE =
@@ -95,6 +97,8 @@ export const EN_CLOSING_DIRECTIVE =
   + '(only scopes with STATUS: GAP / UNVERIFIED / DEAD belong in GAPS). '
   + 'KEEP the EXACT severity of the [HOST-VERIFIED STRUCTURED FINDINGS] table — NEVER inflate LOW/MEDIUM to HIGH/CRITICAL. '
   + 'NEVER put a REFUTED finding/scope into the confirmed-defects section. '
+  + 'The [HOST-VERIFIED STRUCTURED FINDINGS] table is only HOST-SOURCE-CHECKED (quote matched disk at submit) — '
+  + 'INDEPENDENT verification is the later-round checker; a scope whose checker DIED/UNVERIFIED must NEVER be claimed "100% verified" — state "host-checked, independent verification FAILED/pending". '
   + 'Start directly at the report title — NEVER open with an English thinking/meta sentence.';
 
 /** The closing directive of the coordinator of this tab (never empty). */

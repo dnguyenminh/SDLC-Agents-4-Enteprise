@@ -34,6 +34,26 @@ export function roundHadRateLimitDeath(round: DelegationRound): boolean {
 }
 
 /**
+ * SA4E-454 dot 8.7.25 — cap of the exponential 429 backoff (3 min). A rate-limit
+ * window LONGER than the fixed 30s gap needs a longer wait before the recreate
+ * re-collides with it.
+ */
+export const RATE_LIMIT_BACKOFF_MAX_MS = 180_000;
+
+/**
+ * SA4E-454 dot 8.7.25 — the wait before recreating 429-dead workers grows
+ * EXPONENTIALLY with the consecutive 429 rounds (30s, 60s, 120s, 180s cap).
+ * dot 8.7.8's FIXED 30s gap re-collided with a rate-limit window longer than
+ * 30s + the ~84s LLM-call retry, so the verifier died again and again and the
+ * budget abandoned it UNVERIFIED (live session `28c9e0e1`). n=1 stays at
+ * RECREATE_RATE_LIMIT_DELAY_MS (the dot 8.7.8 contract is preserved).
+ */
+export function rateLimitBackoffMs(consecutive429Rounds: number): number {
+  const exp = RECREATE_RATE_LIMIT_DELAY_MS * Math.pow(2, Math.max(0, consecutive429Rounds - 1));
+  return Math.min(exp, RATE_LIMIT_BACKOFF_MAX_MS);
+}
+
+/**
  * Pre-compute realFilesInScope map for scope exhaustion detection.
  *
  * SA4E-445 MỤC 2b: a scope that IS ONE FILE (or a `#L1-500` line-range of
@@ -92,6 +112,24 @@ async function runDelegationRound(
   return { rounds, current: next, stopped: false };
 }
 
+/**
+ * SA4E-454 dot 8.7.25 — wait out the rate-limit window before recreating 429-dead
+ * workers. The backoff GROWS with the consecutive 429 rounds (dot 8.7.8's fixed
+ * 30s re-collided with a longer window and the verifier died repeatedly); a clean
+ * round (or no remaining scope) RESETS the streak. Returns the new streak count.
+ */
+async function pace429Recreate(
+  hadRateLimitDeath: boolean, hasRemainingScope: boolean, consecutive: number,
+  onProgress?: (label: string) => void,
+): Promise<number> {
+  if (!hadRateLimitDeath || !hasRemainingScope) return 0;
+  const streak = consecutive + 1;
+  const waitMs = rateLimitBackoffMs(streak);
+  onProgress?.(`⏳ Rate limit (429) — chờ ${Math.round(waitMs / 1000)}s (lần liên tiếp ${streak}) cho cửa sổ rate-limit reset trước khi spawn lại worker…`);
+  await sleep(waitMs);
+  return streak;
+}
+
 /** Run the divide-and-conquer rounds (bounded by the wall-clock budget). */
 export async function runBudgetedRounds(
   ctx: DelegateContext,
@@ -102,6 +140,7 @@ export async function runBudgetedRounds(
 ): Promise<DelegationRound[]> {
   const rounds: DelegationRound[] = [];
   let current = specs;
+  let consecutive429 = 0;
   const realFilesInScope = computeRealFilesInScope(ctx, specs);
 
   for (let round = 1; round <= MAX_DELEGATION_ROUNDS && current.length > 0; round++) {
@@ -109,15 +148,9 @@ export async function runBudgetedRounds(
     rounds.push(...result.rounds);
     current = result.current;
     if (result.stopped) break;
-    // SA4E-454 dot 8.7.8 — coordinator RE-ACTIVATES the 429-dead subagent
-    // tabs, but only AFTER the rate-limit window resets: an immediate
-    // recreate re-collided with the same window and died again (the death
-    // budget then abandoned the scope as a GAP).
-    if (current.length > 0 && result.rounds.some(roundHadRateLimitDeath)) {
-      const secs = Math.round(RECREATE_RATE_LIMIT_DELAY_MS / 1000);
-      onProgress?.(`⏳ Rate limit (429) — chờ ${secs}s cho cửa sổ rate-limit reset trước khi spawn lại worker…`);
-      await sleep(RECREATE_RATE_LIMIT_DELAY_MS);
-    }
+    consecutive429 = await pace429Recreate(
+      result.rounds.some(roundHadRateLimitDeath), current.length > 0, consecutive429, onProgress,
+    );
   }
   return rounds;
 }
