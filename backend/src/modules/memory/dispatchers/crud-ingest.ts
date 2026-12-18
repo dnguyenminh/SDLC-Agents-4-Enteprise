@@ -13,7 +13,7 @@ import { validateRuleCard } from '../rule-card.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 import type { Actor } from '../security/ActorResolver.js';
-import { ingestChunksIfAvailable } from '../chunking/GovernedChunkIngest.js';
+import { ingestInlineChunks } from './chunk-ingest-wiring.js';
 
 type Args = Record<string, unknown>;
 
@@ -44,13 +44,8 @@ export async function handleIngest(
   // SA4E-445 v2.11: rule-card metadata validation (fail-open — warn, never block).
   const ruleCardWarning = validateRuleCard(type, tags);
 
-  let id!: number;
-
-  if (dbAdapter) {
-    id = await insertWithTasks(engine, dbAdapter, { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName }, embeddingAvailable);
-  } else {
-    id = await insertWithoutTasks(engine, tagAnalyzer, { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName });
-  }
+  const fields: IngestFields = { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName };
+  const id = await insertEntry(engine, dbAdapter, tagAnalyzer, fields, embeddingAvailable);
 
   const actor = resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId });
   await auditIngest(engine, scopeCtx, actor, id, scope);
@@ -60,11 +55,7 @@ export async function handleIngest(
   // SA4E-460 — the governed chunk path (the production caller of the shipped
   // `Chunker` + `BodyExtractor`). An INLINE source has no verifiable
   // provenance ⇒ the trust tier holds the entry before the chunking.
-  await ingestChunksIfAvailable(engine.getAdapter(), {
-    entryId: id, text: content, sourceFilePath: source ?? 'inline',
-    sourceKind: 'inline', projectId: scopeCtx?.projectId ?? 'legacy', scope,
-    type, tier: tierForType(type), actor,
-  });
+  await ingestInlineChunks(engine, scopeCtx, { id, text: content, sourceFilePath: source ?? 'inline', scope, type, args: a });
 
   const supersedesId = a.supersedes_id as number | undefined;
   if (supersedesId) {
@@ -81,6 +72,16 @@ export async function handleIngest(
 interface IngestFields {
   content: string; summary: string; type: string; scope: KBScope;
   userId: string | null; projectId: string | null; source: string | undefined; tags: string; agentName: string | undefined;
+}
+
+/** The insert of the entry — inside the task transaction, or without it. */
+async function insertEntry(
+  engine: MemoryEngine, dbAdapter: DatabaseAdapter | undefined,
+  tagAnalyzer: TagAnalyzerService | undefined, fields: IngestFields,
+  embeddingAvailable?: boolean,
+): Promise<number> {
+  if (dbAdapter) return insertWithTasks(engine, dbAdapter, fields, embeddingAvailable);
+  return insertWithoutTasks(engine, tagAnalyzer, fields);
 }
 
 /** SA4E-107: insert + task creation WITHOUT transaction wrapper (pool-poisoning root cause). */

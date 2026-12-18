@@ -13,7 +13,7 @@ import { upsertGraphNode, logger } from './crud-shared.js';
 import { deleteStaleIngestFileData } from './ingest-file-cleanup.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
-import { ingestChunksIfAvailable } from '../chunking/GovernedChunkIngest.js';
+import { ingestProjectFileChunks } from './chunk-ingest-wiring.js';
 import {
   hasBaseDirArg,
   type MultiWorktreePathResolver,
@@ -130,21 +130,18 @@ export async function handleIngestFile(
   // SA4E-460 — the governed chunk path (the production caller of the shipped
   // `Chunker` + `BodyExtractor`). The file passed the containment gate above
   // ⇒ the source is a TRUSTED project file.
-  await ingestChunksIfAvailable(engine.getAdapter(), {
-    entryId: id, text: cleanText, sourceFilePath: filePath,
-    sourceKind: 'project_file', insideAllowedRoot: true,
-    projectId: scopeCtx?.projectId ?? 'legacy', scope,
-    type, tier: tierForType(type),
-    actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),
-  });
+  await ingestProjectFileChunks(engine, scopeCtx, { id, text: cleanText, sourceFilePath: filePath, scope, type, args: a });
 
-  if (sections.length > 5) {
-    const epochSvc = new EpochService(engine.getAdapter(), logger);
-    const epochId = `epoch-ingest-${Date.now()}`;
-    epochSvc.trigger('BULK_INGEST', epochId).catch(() => {});
-  }
+  if (sections.length > 5) triggerBulkIngest(engine);
 
   return JSON.stringify({ status: 'ingested', entries: 1, file: filePath } satisfies IngestFileResponse);
+}
+
+/** The bulk-ingest epoch of a large file (fire and forget). */
+function triggerBulkIngest(engine: MemoryEngine): void {
+  const epochSvc = new EpochService(engine.getAdapter(), logger);
+  const epochId = `epoch-ingest-${Date.now()}`;
+  epochSvc.trigger('BULK_INGEST', epochId).catch(() => {});
 }
 
 /** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST_FILE operation. */

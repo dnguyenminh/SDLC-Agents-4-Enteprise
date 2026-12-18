@@ -108,15 +108,8 @@ export async function processCodeSummaryTask(deps: CodeSummaryDeps, task: Pendin
 
 export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: PendingTask, payload: any): Promise<void> {
   if (!deps.embeddingService) { deps.repo.resetForRetry(task.id); return; }
-  // B-19 (TDD §7.2): `detect → mask → embed` — the embedding NEVER sees a raw
-  // body. A failed gate refuses the task (fail closed, ZERO vector).
-  const maskedText = await safeMaskForEmbedding(String(payload?.text ?? ''));
-  if (maskedText === null) {
-    deps.logger.error({ taskId: task.id, component: 'GovernedMasker' },
-      'The masking gate failed — the embedding task is refused (fail closed)');
-    deps.repo.resetForRetry(task.id);
-    return;
-  }
+  const maskedText = await maskedTaskText(deps, task, payload);
+  if (maskedText === null) { deps.repo.resetForRetry(task.id); return; }
   const adapter = deps.engine.getAdapter();
   // Obsolete-task guard: the entry was deleted after the task was enqueued.
   // FK (entry_id → knowledge_entries) would reject the insert; matching the
@@ -133,6 +126,22 @@ export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: Pe
     text: maskedText,
   });
   await deps.repo.markCompleted(task.id);
+}
+
+/**
+ * B-19 (TDD §7.2): the MASKED payload of the task.
+ *
+ * `null` means that the gate failed — the caller refuses the task (fail
+ * closed, ZERO vector). The raw body never reaches the embedding service.
+ */
+async function maskedTaskText(
+  deps: CodeSummaryDeps, task: PendingTask, payload: unknown,
+): Promise<string | null> {
+  const masked = await safeMaskForEmbedding(String((payload as { text?: unknown })?.text ?? ''));
+  if (masked !== null) return masked;
+  deps.logger.error({ taskId: task.id, component: 'GovernedMasker' },
+    'The masking gate failed — the embedding task is refused (fail closed)');
+  return null;
 }
 
 /** Does the entry of the task still exist? */
