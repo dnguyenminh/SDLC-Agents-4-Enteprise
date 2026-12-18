@@ -47,6 +47,27 @@
 
 ---
 
+## B2. Findings từ **Security Review Wave 0'** (commit `c15ef45f` — verdict **CONDITIONAL PASS**, 0 BLOCKER / 1 MAJOR / 6 MINOR / 5 LOW)
+
+> **Nguồn:** `documents/SA4E-467/SECURITY-REVIEW.md` (3.7, 781 dòng) + `documents/SA4E-467/SECURITY-ASSESSMENT.md` (5.7, 312 dòng) · KB `659521` + `659522`.
+> **MAJOR duy nhất (SEC-467-01 / O-1)** **KHÔNG** nằm ở bảng này (MAJOR ⇒ có chặn) — nó là **điều kiện C2** của Security, do SM gán vào **Wave 1 DEV batch**: xem `documents/SA4E-467/RUN-LOG.md` mục 2026-12-18 10:15.
+> Các mục dưới đây **không** chặn AC-A/AC-B của Wave 0' (0 BLOCKER), nhưng **4 mục là ĐIỀU KIỆN AC của Wave 1/2** ⇒ phải đóng khi implement story tương ứng, **không được để quên**.
+
+| # | Mức | Vị trí | Vấn đề | Owner | Ghi chú / Điều kiện |
+|---|---|---|---|---|---|
+| **B-13** | MINOR | `backend/.code-intel/orchestration.json:6-15` (row `markdown-exporter-local`) | MCP stdio resolve từ **local path chưa pin** (D45). Allowlist **KHÔNG** bị nới (`uvx` đã có sẵn trong `DEFAULT_ALLOWED_COMMANDS`); `mcp==1.27.0` **đã** ghim version ⇒ rủi ro supply-chain thấp, nhưng `--from` là **đường dẫn local** chưa có checksum | **DevOps + User** | Pin bằng **SHA/checksum** của source local + ghi checksum vào RLN; deploy-time **diff args approved-vs-executed** (args thực thi ≠ nguyên bản User duyệt — deviation đã ghi ở B-4) |
+| **B-14** | MINOR | `index_operations.idx-3012ed9f` (prod) + `backend/src/engine/indexer/**` | Index op `interrupted` ở phase `scanning` ⇒ **7.850/7.898 PENDING (99,4%)** và **không có watchdog** ⇒ op treo không tự phát hiện | **DEV** | Bổ sung watchdog TTL + instrumentation **lock contention** + cảnh báo theo tỉ lệ PENDING. Mở rộng của **B-12** (cùng file, gộp 1 ticket) |
+| **B-15** | MINOR | `backend/scripts/kb-vector-store/migrate-vectors.mjs:42` | `KB_VECTOR_LIMIT` mang **3 ngữ nghĩa** (migrate `0` = hết, drain dùng chung) ⇒ **migrate mặc định unbounded**; dễ vượt scope nếu set sau `migrate:apply` | **DEV + DevOps** | Tách knob drain; sentinel *"unlimited"* tường minh; **mặc định bounded**. ⚠️ **bắt buộc** set `--limit` tường minh trong lệnh prod (mục Go-Live) |
+| **B-16** | MINOR | `backend/src/modules/memory/vector/vector-drain.ts:156-191` + `backend/src/server/routes/kb-vector-routes.ts:32-35,40-45` | Raw error upstream lưu **nguyên văn** (`error` 15.372 dòng, max 411 ký tự) + HTTP 500 trả **raw `err.message`** ⇒ lộ chi tiết nội bộ | **DEV** | Redact + truncate trước khi persist; trả message ổn định, chi tiết chỉ trong log |
+| **B-17** | MINOR | `backend/src/server/middleware/security-headers.ts:11-34` | Mất **cả 2 lớp chống clickjacking**: XFO bị bỏ + CSP **không** có `frame-ancestors`; thêm `unsafe-eval` + 2 CDN | **DEV** | Bổ sung `frame-ancestors 'none'`; lập kế hoạch bỏ `unsafe-eval` + CDN (CSP hardening) |
+| **B-18** | MINOR | `backend/package-lock.json` | `tar` 7.5.23 (audit **HIGH**), `minimatch` 11.0.9, `glob` 14.0.8 (**không dùng**) | **DEV** | `npm audit fix` + bỏ `glob` + **CI audit gate** (chặn HIGH mới) |
+| **B-19** | MINOR | `backend/src/modules/memory/dispatchers/crud-ingest.ts:85,87` | **Masking stack có sẵn** (`PiiDetector`/`CredentialDetector`) nhưng **KHÔNG được wire** vào payload embed/enrich ⇒ secret/PII có thể lọt vào vector | **SA + DEV** | 🔴 **ĐIỀU KIỆN AC CỦA WAVE 1**: `SA4E-460` **AC1.7** yêu cầu mask **trước** khi embedding ⇒ **phải** wire mask trước persist + trước provider call, có test quét `knowledge_chunk_vector`. SM: **không** wire ⇒ **AC1.7 FAIL** |
+| **B-20** | MINOR | `backend/src/modules/memory/vector/vector-store.ts:126-150,186-195` | Vector read path **chưa có predicate `project_id`/scope** ⇒ **BOLA tiềm ẩn** (chưa có route search nên chưa reachable) | **DEV + SA** | 🔴 **ĐIỀU KIỆN AC CỦA WAVE 2**: scope phải là tham số **bắt buộc** + test 2 project trước khi expose search path (điều kiện **C4** của Security) |
+| **B-21** | MINOR | `backend/src/server/middleware/HttpRouteRegistrar-middleware.ts:28-30` | Prefix **`/api/v1/enrich` là auth-exempt** ⇒ endpoint AC-B.12 (thiết kế) sẽ nằm trong vùng không xác thực | **DEV + SA** | 🔴 **ĐIỀU KIỂN CỦA WAVE implement AC-B.12 HTTP** (điều kiện **C5**): guard tường minh ở route + **thu hẹp** exemption, **KHÔNG** giữ exemption rộng ở production |
+| **B-22** | LOW | `backend/src/modules/memory/audit/MemoryEngineSessionsAudit.ts:46-52` + `search_log` | Audit **không có actor** (`agent_name` NULL 100%), `search_log` **rỗng**, **không audit** operation của chính wave | **DEV + DevOps** | 🔴 **ĐIỀU KIỆN AC CỦA WAVE 1**: `SA4E-463` **AC4.8** yêu cầu audit trail INGEST/SEARCH/ANSWER/CITATION có `entry_id` + project + **actor** ⇒ phải ghi `agent_name` + `details`, đóng session, audit cả op của wave |
+
+---
+
 ## C. MINOR đã ĐÓNG trong DEV 467 batch 5 (giữ để truy vết)
 
 | # | Vấn đề | Đóng tại |
