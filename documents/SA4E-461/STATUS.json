@@ -1,0 +1,71 @@
+{
+  "ticket": "SA4E-461",
+  "epic": "SA4E-459",
+  "wave": 2,
+  "waveMap": {
+    "originalEntry": "Vector read path + scope predicate (C4 / B-20)",
+    "correctedEntry": "KB Semantic Search: Hybrid Retrieval (BM25 + vector + graph qua RRF) + Context Packaging + Tenant Isolation 3 legs + Tool-Description Sync (Jira SA4E-461 thật, issue id 14349)",
+    "note": "SM cập nhật 2026-12-19 sau incident MISATTRIBUTION-W2-01 (xem incidentLog). Wave 2 dossier = documents/SA4E-461/ (D44: 1 wave = 1 bộ hồ sơ)."
+  },
+  "releaseConstraints": {
+    "version": "1.56.0 (GIỮ NGUYÊN — không bump/tag/merge/push/VSIX)",
+    "prodDb": "sa4e_db ZERO-WRITE về dữ liệu vector/KB tới khi User duyệt Deploy Prod cuối",
+    "uatDb": "sa4e_db_uat là môi trường duy nhất được ghi (migrate/test/verify)",
+    "forbiddenCommands": ["docker compose down -v", "docker compose down --volumes", "docker volume rm", "docker volume prune", "docker system prune", "docker rm -f sa4e-postgres"],
+    "gitRules": "commit pathspec tường minh (-- <paths>); cấm add -A / commit -a / reset / stash / restore / checkout -- . / worktree remove"
+  },
+  "incidentLog": [
+    {
+      "id": "MISATTRIBUTION-W2-01",
+      "severity": "CRITICAL (requirements integrity)",
+      "date": "2026-12-19",
+      "summary": "BRD v1.0–v1.2 dùng 15 AC (AC1.1–AC1.15) về 'predicate project_id/scope' và gán nguồn giả 'Jira SA4E-461 §Acceptance Criteria'. SM audit khi đối chiếu footnote AC1.8 với Jira gốc (MCP jira_get_issue, issue id 14349, 0 comments): Jira THẬT có scope khác hoàn toàn — semantic search + hybrid RRF + context packaging, với AC2.1–AC2.11. AC1.x KHÔNG tồn tại trong Jira.",
+      "rootCause": "(1) SM map C4/B-20 vào SA4E-461 trong wave map mà không đọc nội dung ticket thật; (2) SM brief cho BA định sẵn cấu trúc 15 AC predicate; (3) BA viết BRD và gán nguồn sai; (4) FSD/TDD/SECURITY kế thừa nền sai.",
+      "userDecision": "Phương án A (User chốt 2026-12-19): rebuild BRD từ Jira thật; predicate design KHÔNG bỏ — fold thành sub-design cho AC2.6/AC2.3/AC2.8/AC2.9.",
+      "remediation": [
+        "BRD v2.0 rebuild (d37a791b) — SM machine-audit PASS: 11/11 AC verbatim exact-match, 0 AC1.x requirement sống, audit register §11.3 đầy đủ",
+        "FSD v1.1 restructure template (53fe863c) → v2.0 scope expansion đang chạy (TA agent)",
+        "TDD (scope cũ) cần SA rewrite sau khi FSD v2.0 xong",
+        "SECURITY-REVIEW/ASSESSMENT (scope cũ, UNTRACKED chưa commit) cần Security redo sau khi scope chốt",
+        "Wave map epic cập nhật entry Wave 2 (file này)"
+      ],
+      "status": "IN_PROGRESS"
+    }
+  ],
+  "deliverables": {
+    "BRD.md": { "status": "APPROVED v2.0", "commit": "d37a791b", "audit": "SM machine-check PASS 2026-12-19: 11/11 AC2.x verbatim exact-match vs jira-SA4E-461-verbatim.md; 30 AC1.x occurrences đều trong audit/mapping context; template structure đủ; KB 659880 (v1.2) → v2.0 ingest pending id (async index)" },
+    "FSD.md": { "status": "IN_PROGRESS v2.0 expansion", "base": "v1.1 restructure 53fe863c (1143 dòng, template-conform)", "gap": "scope cũ: 92 refs AC1.x, 0 refs AC2.x — TA agent đang expand sang hybrid RRF/packaging/tool-fix/3-leg isolation theo BRD v2.0" },
+    "TDD.md": { "status": "STALE SCOPE", "note": "84KB predicate-only; SA rewrite sau khi FSD v2.0 xong" },
+    "STP.md": { "status": "NOT_STARTED" },
+    "STC.md": { "status": "NOT_STARTED" },
+    "RTM.md": { "status": "NOT_STARTED" },
+    "TEST-REPORT.md": { "status": "NOT_STARTED" },
+    "DPG.md": { "status": "NOT_STARTED" },
+    "RLN.md": { "status": "NOT_STARTED" },
+    "SECURITY-REVIEW.md": { "status": "UNTRACKED + STALE SCOPE", "note": "created bởi security agent nhưng CHƯA commit (git status ??); nội dung theo scope cũ (C4/C5 predicate framing) — cần redo sau scope chốt" },
+    "SECURITY-ASSESSMENT.md": { "status": "UNTRACKED + STALE SCOPE", "note": "như trên" },
+    "STATUS.json": { "status": "THIS FILE" },
+    "RUN-LOG.md": { "status": "CREATED 2026-12-19" },
+    "diagrams": {
+      "committed": ["predicate-iscovery.drawio/.png (AC2.6 isolation sub-flow)", "jwt-auth-flow.drawio/.png (route auth constraint)", "two-project-isolation-test.drawio/.png (AC2.6/AC2.9 test methodology)", "wave2-data-model-erd.drawio/.png (401206 B, §4.1 ERD)"],
+      "pending": ["hybrid-rrf-fusion-flow.drawio/.png (TA v2.0 expansion)", "context-packaging-flow.drawio/.png (TA v2.0 expansion)"],
+      "inventory": "BRD v2.0 §10.3 = wave-level inventory 4 diagram + [NEW DIAGRAMS PENDING FSD PHASE]"
+    },
+    "traceabilityMatrix": { "status": "PARTIAL", "note": "BRD v2.0 §10.1 (11 row AC2.x + reserved test IDs + evidence paths OPEN); FSD §A remap đang chạy; ma trận AC→doc→test→evidence đầy đủ khi QA xong STP/STC/RTM" }
+  },
+  "conditions": {
+    "C4": { "desc": "SEC-467-04 project/scope predicate trên vector read path", "disposition": "Đóng qua AC2.6 (3 legs) — predicate sub-design đã có từ Wave 1/2 trước (ICT IC-01..40, migration 020/021)", "status": "IN_PROGRESS" },
+    "C5": { "desc": "SEC-467-07 auth-exempt /api/v1/enrich", "disposition": "CARRY — không phải gate Wave 2 (thuộc ticket enrich backlog; wave implement AC-B.12 HTTP)", "status": "CARRIED" },
+    "B-20": { "desc": "vector read path chưa có predicate", "disposition": "= C4, đóng qua AC2.6", "status": "IN_PROGRESS" },
+    "B-21": { "desc": "/api/v1/enrich auth-exempt", "disposition": "= C5 carry", "status": "CARRIED" }
+  },
+  "devProgress": { "status": "NOT_STARTED", "note": "DEV implementation sẽ bắt đầu sau khi FSD v2.0 + TDD mới xong" },
+  "openGates": [
+    "FSD v2.0 expansion (TA agent đang chạy)",
+    "TDD rewrite (SA) — sau FSD v2.0",
+    "Security redo (SECURITY-REVIEW/ASSESSMENT theo scope mới + commit 2 file hiện untracked)",
+    "QA STP/STC/RTM/TEST-REPORT + DevOps DPG/RLN — sau TDD",
+    "Wave 1 diagram system-context routing fix (SA4E-460, agent đang chạy — không thuộc Wave 2 nhưng đang parallel)",
+    "BRD v2.0 DOCX export + Jira attachments — khi dossier đủ"
+  ]
+}

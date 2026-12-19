@@ -1,0 +1,64 @@
+# RUN-LOG — Wave 2 (`SA4E-461`)
+
+> Biên bản điều phối (SM) của Wave 2 trong Epic `SA4E-459` (KB RAG Pipeline).
+> **D44 (User, 2026-12-18): đơn vị hồ sơ = 1 WAVE** ⇒ Wave 2 dùng bộ hồ sơ tại `documents/SA4E-461/`.
+> Ràng buộc: version `1.56.0` giữ nguyên · prod `sa4e_db` ZERO-WRITE vector/KB · migrate/test/verify trên `sa4e_db_uat` · commit pathspec tường minh · 1 agent/lô (retry cùng session khi 429).
+
+---
+
+## 1. Wave map (đã hiệu chỉnh 2026-12-19)
+
+| Wave | Story | Nội dung | Trạng thái |
+|---|---|---|---|
+| 0' | `SA4E-467` + `SA4E-468` | KB Vector Store v2 + Enrichment Drain | ✅ DONE |
+| 1 | `SA4E-460` + `SA4E-463` | Chunking + vector theo chunk · Anti-Hack Hardening | ✅ DEV verified; DOCX + Jira close-out còn lại |
+| **2** | **`SA4E-461`** | **KB Semantic Search: Hybrid Retrieval (BM25+vector+graph RRF) + Context Packaging + Tenant Isolation 3 legs + Tool-Description Sync** *(entry hiệu chỉnh sau incident MISATTRIBUTION-W2-01 — entry cũ "Vector read path + scope predicate" là một phần của AC2.6)* | 🔄 ĐANG CHẠY |
+| 3 | `SA4E-469/470/471` | Query understanding + Doc-Graph | ⏭ chưa mở |
+| 4 | `SA4E-462` | Generation + Citations | ⏭ chưa mở |
+| 5 | `SA4E-472/473/474` | Multimodal + ops | ⏭ chưa mở |
+| 6 | — | Full verification + Go-Live User duyệt | ⏭ |
+
+---
+
+## 2. Sự cố CRITICAL — MISATTRIBUTION-W2-01 (2026-12-19)
+
+- **Phát hiện**: SM giải footnote AC1.8 (BA hỏi xác nhận verbatim Jira) bằng MCP `jira_get_issue` SA4E-461 (id 14349, 0 comments) → Jira THẬT có scope **semantic search + hybrid RRF + context packaging**, AC **AC2.1–AC2.11**. BRD v1.0–v1.2 dùng 15 AC (AC1.1–AC1.15) "predicate project_id/scope" **gán nguồn giả** "Jira §Acceptance Criteria" — AC1.x KHÔNG tồn tại trong Jira.
+- **Nguyên nhân gốc**: (1) SM map C4/B-20 → SA4E-461 trong wave map mà không đọc ticket thật; (2) SM brief BA định sẵn cấu trúc 15 AC; (3) BA gán nguồn sai; (4) FSD/TDD/SECURITY kế thừa nền sai. **Trách nhiệm SM là nguyên nhân gốc chính.**
+- **Quyết định User (phương án A)**: rebuild BRD từ Jira thật; predicate design fold thành sub-design AC2.6/AC2.3/AC2.8/AC2.9; C5/B-21 carry; AC1.8/web-ingest loại khỏi scope (theo dõi tại SA4E-478).
+- **Hậu quả xử lý**: xem `STATUS.json.incidentLog[0].remediation`.
+
+---
+
+## 3. Biên bản sự kiện
+
+| # | Thời điểm | Agent | Sự kiện |
+|---|---|---|---|
+| 1 | 2026-12-19 | SM | Mở Wave 2: dispatch BA/FSD/TDD/Security trên nền hiểu sai scope (AC1.x) — các artefact này nay đã stale/remediated |
+| 2 | 2026-12-19 | SM | Audit template: BRD 70% conform (thiếu Process Map diagram, §1 lệch), FSD 55% (Data Model/Security sai vị trí, thiếu Integration/Error/Testing) → dispatch BA amend v1.1 + TA restructure v1.1 |
+| 3 | 2026-12-19 | SM | Diagram: phát hiện FSD §4 nhúng XML drawio inline + BRD §10.3 inventory stale (1 embed vs 2 khai báo vs 4 thực tế) → export 3 PNG thật qua MCP `drawio_export_png`, sửa BRD §10.3 (v1.2: `3fbc29f1` + anchor sync `c5cbd478`) |
+| 4 | 2026-12-19 | User | Báo `system-context.drawio` (Wave 1) đường đè nhau → lot fix #1 surgical 14 edge (`4d7fe42f`) → User báo VẪN重叠 → lot fix #2 re-layout (corridor 120px, row2 reorder, 21 waypoints) → **SM verify geometry script: 19 va chạm box + 10 chồng edge** → lot fix #3 đang chạy (9 edge rerouted theo toạ độ tuyệt đối, verify loop = 0) |
+| 5 | 2026-12-19 | SM + User | **MISATTRIBUTION-W2-01** (mục 2) → User chốt phương án A |
+| 6 | 2026-12-19 | BA | **BRD v2.0 rebuild** (`d37a791b`, 686 dòng) — 11 AC verbatim + mapping register §11.3 + honesty notes. **SM machine-audit PASS**: script so khớp 11/11 AC exact-match vs jira verbatim; 30 AC1.x occurrences đều trong audit context; 0 false claim sống; template đủ section |
+| 7 | 2026-12-19 | TA | **FSD v1.1 restructure** (`53fe863c`, 913→1143 dòng) — Data Model→§4 (+ERD 401KB PNG), Security→§7, thêm §5/§9/§10, dedupe traceability, §11.5 Change Log. SM verify: commit sạch 3 file, structure đúng mapping. **Gap phát hiện**: 92 refs AC1.x / 0 refs AC2.x — scope cũ |
+| 8 | 2026-12-19 | TA | **FSD v2.0 scope expansion ĐANG CHẠY** — hybrid RRF ICT (IC-41+), 3-leg isolation (S-11..S-13), packaging/degrade pseudocode, §A remap AC2.x, 2 diagram mới (hybrid-rrf-fusion-flow, context-packaging-flow), BRD anchor resync |
+| 9 | 2026-12-19 | Security | **PHÁT HIỆN**: `SECURITY-REVIEW.md` + `SECURITY-ASSESSMENT.md` (SA4E-461) **UNTRACKED — chưa commit** (agent claim đã commit nhưng `git status` = ??). Nội dung theo scope cũ → cần redo sau khi FSD v2.0/TDD mới chốt. Chưa commit để tránh commit tài liệu scope sai |
+| 10 | 2026-12-19 | SM | Tạo STATUS.json + RUN-LOG.md Wave 2 (file này) — ghi incident, quyết định User, trạng thái deliverables, conditions C4/C5/B-20/B-21 |
+
+---
+
+## 4. Hàng đợi việc SM (theo thứ tự phụ thuộc)
+
+1. Verify diagram fix #3 (chạy lại `verify-geometry.py` độc lập — không tin self-report) → commit kết quả
+2. Verify FSD v2.0 expansion (script so khớp 11 AC AC2.x verbatim + đếm ICT rows + 2 diagram PNG magic + BRD anchor scan)
+3. Dispatch **SA rewrite TDD** theo FSD v2.0 (scope hybrid: query-embed guard, 3 legs, RRF, filters, packaging, degrade, tool-fix; giữ migration 020/021 + predicate DDL làm AC2.6 sub-design)
+4. Dispatch **Security redo** SECURITY-REVIEW/ASSESSMENT theo scope mới (kèm commit 2 file — xử lý luôn trạng thái untracked)
+5. Dispatch **QA** (STP/STC/RTM/TEST-REPORT + 5 CSV theo 11 AC2.x) + **DevOps** (DPG/RLN Wave 2) sau TDD
+6. DOCX export + Jira close-out khi dossier đủ D44
+7. Bridge: Wave 1 close-out (DOCX + Jira transition) — chờ User duyệt
+
+## 5. By chứng SM đã dùng (tái lập được)
+
+- `C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461-verbatim.md` — Jira SA4E-461 nguyên văn (fetch MCP 2026-12-19)
+- `C:/Users/ASUS/AppData/Local/Temp/opencode/audit-brd-v2.py` — script audit BRD v2.0 (verbatim match + AC1.x scan + structure check)
+- `C:/Users/ASUS/AppData/Local/Temp/opencode/verify-geometry.py` — script verify geometry diagram (edge-vs-box + corridor overlap)
+- `C:/Users/ASUS/AppData/Local/Temp/opencode/inspect-diagram.py` — script inspect cấu trúc drawio
