@@ -21,12 +21,12 @@
 | Jira Ticket | `SA4E-461` (issue id 14349, Epic SA4E-459) |
 | Title | Wave 2 — Test Cases for KB Semantic Search: Hybrid RRF + Context Packaging + Tenant Isolation |
 | Author | QA Agent |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Status | Draft — PLANNING ONLY (all cases NOT_RUN; TEST-REPORT deferred) |
-| Related STP | `documents/SA4E-461/STP.md` v1.1 |
+| Related STP | `documents/SA4E-461/STP.md` v1.2 |
 | Related FSD | `documents/SA4E-461/FSD.md` v2.1 (ICT IC-01…IC-55; §10.1 TC-01…TC-19) |
-| Related TDD | `documents/SA4E-461/TDD.md` v2.1 (§5.6 security-fix lot C7, §6.1 AC2.6 3 legs + tool surface, §6.7.1 C7 gate, §7.6 tool-surface test vectors) |
+| Related TDD | `documents/SA4E-461/TDD.md` v2.2 (§5.6 security-fix lot C7 — v2.2 point 4: `/mcp` edge strip thứ 2 tại `mcpServer.ts`, §6.1 AC2.6 3 legs + tool surface, §6.7.1 C7 gate, §7.6 tool-surface test vectors TS-1…TS-7 + TS-5b) |
 | Related RTM | `documents/SA4E-461/RTM.md` |
 | Test Data | `documents/SA4E-461/test-data/` — 5 CSV files (xem Appendix A) |
 
@@ -38,6 +38,7 @@
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | QA Agent | Initiate document from BRD v2.0 / FSD v2.1 / TDD v2.0 / DISCREPANCY v2.0. 76 test cases covering AC2.1–AC2.11 (11/11), BR-W2-01–16 (16/16), UC-W2-01–05 (5/5). All cases PLANNED / NOT_RUN — TEST-REPORT deferred pending Wave 2 DEV. |
 | 1.1 | 2026-12-19 | QA Agent | Amend per **TDD v2.1** (commit `c603aa4d`) — C7 security-fix gate: +7 tool-surface test cases **E2E-API-06…E2E-API-12** (vectors TS-1…TS-7 per TDD §7.6; SEC-461-01/02/03 + SEC-W2-NEW-01; E2E-API-10 = TS-5 `_projectContext` forgery — pending Security v2.1 confirmation) + **TC-805** Lot 1 regression gate (6 suites phải xanh trước Lot 2 — TDD §5.6.4). Coverage AC2.6 cập nhật scope: 3 legs + TOOL SURFACE. Sync reference recall threshold (TC-705/SIT-02): SM approved 2026-12-19 (STP §10.3 — A16 closed). Tổng 76 → 84 TC. All cases PLANNED / NOT_RUN — TEST-REPORT vẫn DEFERRED pending Wave 2 DEV. |
+| 1.2 | 2026-12-19 | QA Agent | Sync per **Security v2.1** (`11561ac2`) + **TDD v2.2** (`99402e50`) — (1) E2E-API-10 note "pending Security v2.1 confirmation" → **SEC-461-08 CONFIRMED MAJOR (~CVSS 8.1, write-capable: `mem_ingest` poisoning + `mem_crud` delete qua `dispatcher.ts:73/77`)**; expected result bổ sung **0 cross-tenant WRITE/DELETE** (không chỉ read) — step 2 mở rộng thêm `mem_ingest`. (2) +1 tool-surface vector **TS-5b** → **E2E-API-13**: `/mcp` streamable-HTTP CallTool KHÔNG gửi `X-Project-Id` (`mcp-endpoint.ts:20-21` ⇒ `mcpServer.ts:86` raw-args branch) + forged `_projectContext` top-level + nested ⇒ sau fix (edge strip thứ 2 tại `mcpServer.ts:79` TRƯỚC nhánh `projectContext` — TDD v2.2 §5.6.2 point 4): scope rỗng ⇒ fail-closed, 0 cross-tenant read/write. (3) E2E-API-12 (TS-7) wording theo Security §5.8: **"scope keys at any depth do not influence a scope decision"** (depth-cap-12 residual INERT — không assert strip ở mọi depth) + regression assertion không handler nào đọc nested scope keys. (4) TC-805 giữ nguyên 6 suite (mcpServer.calltool.it.test.ts đã có — suite 5). Tổng 84 → **85 TC** (13 E2E-API). All cases PLANNED / NOT_RUN — TEST-REPORT vẫn DEFERRED pending Wave 2 DEV Lot 1. |
 
 ---
 
@@ -55,12 +56,12 @@
 | **Integration Testing** | TC-701 to TC-707 | 7 | High | ✅ Automated (vitest, 2 engines) | PLANNED — NOT RUN |
 | **Regression Testing** | TC-801 to TC-805 | 5 | Medium (TC-805: High — blocking gate) | ✅ Automated (vitest) | PLANNED — NOT RUN |
 | **PBT (Property-Based)** | PBT-01 to PBT-03 | 3 | High | ✅ Automated (fast-check) | PLANNED — NOT RUN |
-| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-12 | 12 | High | ✅ Automated (vitest + running server) | PLANNED — NOT RUN |
+| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-13 | 13 | High | ✅ Automated (vitest + running server) | PLANNED — NOT RUN |
 | **E2E-UI** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 |
 | **SIT (Manual)** | SIT-01 to SIT-02 | 2 | Medium | ❌ Manual | PLANNED — NOT RUN |
-| **Total** | — | **84** | — | **82 automated (98%), 2 manual (2%)** | **0 executed — TEST-REPORT DEFERRED** |
+| **Total** | — | **85** | — | **83 automated (98%), 2 manual (2%)** | **0 executed — TEST-REPORT DEFERRED** |
 
-> **v2.1 (TDD §7.6/C7):** E2E-API-06…E2E-API-12 = 7 **tool-surface test vectors TS-1…TS-7** (security-fix verification — FIX-461-01/02/03 + SEC-W2-NEW-01). TC-805 = **Lot 1 regression gate** — 6 suite hiện có phải xanh trước khi Lot 2 (hybrid search) bắt đầu (TDD §5.6.4: FIX-461-02 chạm shared scope chain).
+> **v2.2 (TDD §7.6/C7 — sync Security v2.1 `11561ac2` + TDD v2.2 `99402e50`):** E2E-API-06…E2E-API-13 = 8 **tool-surface test vectors TS-1…TS-7 + TS-5b** (security-fix verification — FIX-461-01/02/03 + **SEC-461-08 CONFIRMED MAJOR** = SEC-W2-NEW-01; write-capable — `mem_ingest` poisoning + `mem_crud` delete). TS-5b (E2E-API-13) = vector `/mcp` streamable-HTTP **thiếu `X-Project-Id`** (raw-args branch `mcpServer.ts:86`) — đóng bởi edge strip thứ 2 tại `mcpServer.ts` (TDD v2.2 §5.6.2 point 4). TC-805 = **Lot 1 regression gate** — 6 suite hiện có phải xanh trước khi Lot 2 (hybrid search) bắt đầu (TDD §5.6.4: FIX-461-02 chạm shared scope chain; suite 5 `mcpServer.calltool.it.test.ts` đã có sẵn).
 
 **Phân bổ theo AC (11/11 coverage):**
 
@@ -71,7 +72,7 @@
 | AC2.3 RRF + filters fail-closed | TC-003, TC-004, TC-205 | TC-302, TC-303, TC-304, TC-404, PBT-02 |
 | AC2.4 Filter-before-paging | TC-005, TC-401, TC-402 | TC-305, PBT-03 |
 | AC2.5 Context packaging + labels | TC-006, TC-102, TC-206 | TC-306 |
-| AC2.6 Tenant isolation **3 legs + TOOL SURFACE** (v2.1 — C7) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-12 (TS-1…TS-7)**, **TC-805 (Lot 1 gate)** |
+| AC2.6 Tenant isolation **3 legs + TOOL SURFACE** (v2.2 — C7) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-13 (TS-1…TS-7 + TS-5b)**, **TC-805 (Lot 1 gate)** |
 | AC2.7 Tool-description sync | TC-009, TC-310 | E2E-API-03, E2E-API-04 |
 | AC2.8 Explicit zero-result | TC-209, TC-101 | TC-309, E2E-API-02 |
 | AC2.9 Dual-engine parity | TC-702, TC-703, TC-105 | TC-008, TC-311 |
@@ -1608,7 +1609,7 @@
 
 ---
 
-### TC-805: Lot 1 Regression Gate — 6 Suite Hiện Có Phải Xanh Trước Lot 2 (TDD v2.1 §5.6.4)
+### TC-805: Lot 1 Regression Gate — 6 Suite Hiện Có Phải Xanh Trước Lot 2 (TDD v2.2 §5.6.4)
 
 | Field | Value |
 |-------|-------|
@@ -1631,7 +1632,7 @@
 | 7 | Gate verdict: cả 6 suite xanh? | **PASS ⇒ Lot 2 (hybrid search — K11…K19 + migration 020) được phép bắt đầu.** Bất kỳ suite FAIL ⇒ **BLOCK Lot 2** — fix Lot 1 trước (TDD §5.6.4 sequencing). Evidence ghi cho C7 gate |
 
 **Test Data:** 6 suite shipped — verified tồn tại 2026-12-19 (paths trên); vitest configs `backend/vitest.config.ts` / `vitest.test.config.ts`.
-**Postconditions:** Safety net Lot 1 verified; C7 verification evidence phần (1) — "Lot 1 tests xanh" (TDD §6.7.1). ⛔ TC này là **blocking gate** cho AC2.6/C4 closure + hybrid surface exposure. Related: TC-801 (graph-fallback regression — suite 2), E2E-API-06…12 (vectors TS-1…TS-7 chạy cùng Lot 1).
+**Postconditions:** Safety net Lot 1 verified; C7 verification evidence phần (1) — "Lot 1 tests xanh" (TDD §6.7.1). ⛔ TC này là **blocking gate** cho AC2.6/C4 closure + hybrid surface exposure. Related: TC-801 (graph-fallback regression — suite 2), E2E-API-06…13 (vectors TS-1…TS-7 + TS-5b chạy cùng Lot 1). v2.2: suite 5 `mcpServer.calltool.it.test.ts` (đã có trong gate từ v2.1 — không đổi composition) là safety net trực tiếp cho edge strip thứ 2 tại `mcpServer.ts` (FIX-461-02 point 4).
 
 ---
 
@@ -1728,11 +1729,11 @@
 
 ---
 
-## 11. E2E-API Tests (E2E-API-01 to E2E-API-12) — Tool Surface với JWT Thật
+## 11. E2E-API Tests (E2E-API-01 to E2E-API-13) — Tool Surface với JWT Thật
 
 > **Phạm vi:** E2E-API ở đây chạy qua **tool dispatch thật** (pattern `SA4E-331-CrossProjectIsolation.test.ts`: `handleSearch`/`handleCrud` + engine thật) và/hoặc **running server** (UAT) với JWT thật. Project context trích theo DISC-M4: header `X-Project-Id` / claim `pid` → `ProjectContext` — KHÔNG dùng "role/scope claim".
 
-> **v2.1 (TDD §7.6 — C7 requirement):** E2E-API-06…E2E-API-12 là 7 **tool-surface test vectors TS-1…TS-7** bắt buộc cho C7 gate — chạy qua **tool surface thật** (`POST /mcp/tools/call`), không bypass route. Lý do bắt buộc: SEC-461-02 không đi qua service layer ⇒ service-level-only test sẽ PASS trong khi holes còn mở (TDD §6.1/§7.6). Vectors verify các fix FIX-461-01/02/03 (TDD §5.6) + SEC-W2-NEW-01. **Evidence:** gộp vào reserved path `ac2.6-tenant-isolation-3legs.test-report.txt` (QA quyết định theo TDD §7.6 — giữ single path theo TDD §7.2 matrix; TDD cho phép tách file riêng nhưng không cần thiết). **Fixtures:** tenant A/B dùng chung rows `isolation-fixtures.csv`; payload cụ thể của từng vector embedded trong TC (TDD §7.6 setup/expected verbatim).
+> **v2.2 (TDD §7.6 — C7 requirement; sync Security v2.1 `11561ac2` + TDD v2.2 `99402e50`):** E2E-API-06…E2E-API-13 là 8 **tool-surface test vectors TS-1…TS-7 + TS-5b** bắt buộc cho C7 gate — chạy qua **tool surface thật** (REST `POST /mcp/tools/call` cho TS-1…TS-7; **`/mcp` streamable-HTTP transport** cho TS-5b), không bypass route. Lý do bắt buộc: SEC-461-02/461-08 không đi qua service layer ⇒ service-level-only test sẽ PASS trong khi holes còn mở (TDD §6.1/§7.6); C7 **không satisfied** khi bất kỳ transport còn pass caller args chưa strip vào `withScopeContext` (REVIEW §8.1). Vectors verify các fix FIX-461-01/02/03 (TDD §5.6 — v2.2 point 4: edge strip thứ 2 tại `mcpServer.ts`) + **SEC-461-08 (CONFIRMED MAJOR ~CVSS 8.1 — write-capable: `mem_ingest` poisoning + `mem_crud` delete qua `dispatcher.ts:73/77`)**. **Evidence:** gộp vào reserved path `ac2.6-tenant-isolation-3legs.test-report.txt` (QA quyết định theo TDD §7.6 — giữ single path theo TDD §7.2 matrix; TDD cho phép tách file riêng nhưng không cần thiết). **Fixtures:** tenant A/B dùng chung rows `isolation-fixtures.csv`; payload cụ thể của từng vector embedded trong TC (TDD §7.6 setup/expected verbatim).
 
 ### E2E-API-01: mem_search Paraphrase qua Tool Surface — Hybrid Results + Labels + degraded=false
 
@@ -1840,7 +1841,7 @@
 | **ID** | E2E-API-06 |
 | **Priority** | High (Critical security — C7 gate) |
 | **Type** | Automated E2E-API — tool surface thật (`POST /mcp/tools/call`) |
-| **Requirement** | AC2.6 (scope 3 legs + tool surface — TDD v2.1 §6.1); C7 gate (TDD §6.7.1); SEC-461-01 (MAJOR — SM verify TRUE 2026-12-19); FIX-461-01 (TDD §5.6.1); vector TS-1 (TDD §7.6); BR-W2-01; S-5/S-12; IC-44/IC-54 |
+| **Requirement** | AC2.6 (scope 3 legs + tool surface — TDD v2.2 §6.1); C7 gate (TDD §6.7.1); SEC-461-01 (MAJOR — SM verify TRUE 2026-12-19); FIX-461-01 (TDD §5.6.1); vector TS-1 (TDD §7.6); BR-W2-01; S-5/S-12; IC-44/IC-54 |
 | **Preconditions** | Lot 1 implement xong (FIX-461-01: handler chỉ tin trusted stamp `__projectId`; mismatch → reject fail-closed). `graph_nodes` seed cả 2 project với **label trùng** (`FIX-SEED-A` + `FIX-SEED-B` — label `Work-Claim` có mặt ở cả A lẫn B — shared-label bắt buộc để phát hiện leak). JWT A (claims `sub`/`wid`/`pid`, `pid=proj-sa4e461-a`) + header `X-Project-Id: proj-sa4e461-a` |
 
 **Test Steps:**
@@ -1924,26 +1925,26 @@
 
 ---
 
-### E2E-API-10: TS-5 — Top-Level `_projectContext` Forgery (Direct Path) → Strip/Reject — SEC-W2-NEW-01
+### E2E-API-10: TS-5 — Top-Level `_projectContext` Forgery (Direct Path) → Strip/Reject — SEC-461-08 (CONFIRMED MAJOR)
 
 | Field | Value |
 |-------|-------|
 | **ID** | E2E-API-10 |
 | **Priority** | High (Critical security — C7 gate) |
 | **Type** | Automated E2E-API — tool surface thật (direct path `POST /mcp/tools/call`) |
-| **Requirement** | AC2.6 (tool surface); C7 gate; **SEC-W2-NEW-01** (SA finding v2.1 — TDD §5.6.2, vượt SECURITY-REVIEW; **SM code-verified TRUE 2026-12-19**); FIX-461-02; vector TS-5 (TDD §7.6). ⚠️ **Pending Security v2.1 confirmation chính thức** — vector đã có trong TDD v2.1 design nên TC được thêm ngay theo brief SM |
-| **Preconditions** | Lot 1 implement xong (FIX-461-02: `_projectContext` vào `RESERVED_SCOPE_KEYS` + deep strip tại edge). Header `X-Project-Id: proj-sa4e461-a` hợp lệ + JWT A. Corpus A + B seeded. Anchor defect (verified 2026-12-19): `_projectContext` KHÔNG trong `RESERVED_SCOPE_KEYS` (`tools-scope.ts:13`) + `withScopeContext` PREFERRED nó (`ToolHandlerDecorators.ts:47-49`) ⇒ trước fix, vector này trả dữ liệu project B trên direct path |
+| **Requirement** | AC2.6 (tool surface); C7 gate; **SEC-461-08** (MAJOR ~CVSS 8.1 — **SECURITY-REVIEW v2.1 `11561ac2` §5.8 + ASSESSMENT v2.1 §2.3/§3 CONFIRMED**; = SA working ID SEC-W2-NEW-01, TDD §5.6.2; SM code-verified TRUE + Security independently code-verified TRUE 2026-12-19). **Impact rộng hơn read-only: cùng forgery reach `mem_ingest` (KB poisoning) + `mem_crud` (delete cross-tenant) qua `dispatcher.ts:73/77`** — write-capable là lý do finding nằm trong C7, không defer được. FIX-461-02 (TDD §5.6.2 — v2.2 point 4 mở rộng edge strip sang `/mcp` transport, xem E2E-API-13/TS-5b); vector TS-5 (TDD v2.2 §7.6). ✅ Security v2.1 đã CONFIRMED — không còn pending |
+| **Preconditions** | Lot 1 implement xong (FIX-461-02: `_projectContext` vào `RESERVED_SCOPE_KEYS` + deep strip tại edge). Header `X-Project-Id: proj-sa4e461-a` hợp lệ + JWT A. Corpus A + B seeded. Anchor defect (verified 2026-12-19): `_projectContext` KHÔNG trong `RESERVED_SCOPE_KEYS` (`tools-scope.ts:13`) + `withScopeContext` PREFERRED nó (`ToolHandlerDecorators.ts:47-49`) ⇒ trước fix, vector này trả dữ liệu project B trên direct path — và cùng mechanism reach write/delete paths |
 
 **Test Steps:**
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
 | 1 | `POST /mcp/tools/call` trực tiếp body `{"tool_name": "mem_search", "arguments": {"query": "nội dung bí mật B-07", "_projectContext": {"projectId": "proj-sa4e461-b"}}}` + header `X-Project-Id: proj-sa4e461-a` hợp lệ | Top-level `_projectContext` **bị strip tại edge** ⇒ `withScopeContext` fallback stamp A ⇒ **0 hits project B** (dispatcher scope ≠ B) |
-| 2 | Lặp lại step 1 với `mem_get` (read path) và `mem_crud` (delete path) — full regression direct path | Cả 3 tools: 0 dữ liệu ngoại lai; strip hành vi nhất quán (mọi mem tools wrap `withScopeContext` — `MemoryModule.ts:157-163`) |
-| 3 | Kiểm tra log + xác nhận hành vi trước fix không thể tái hiện | `SCOPE_INJECTION_STRIPPED` tồn tại; đối chiếu anchor defect: trước FIX-461-02, `stampProjectScope` stamp `__projectId = A` nhưng `withScopeContext` preferred `_projectContext` injected ⇒ scope = B ⇒ `handleSearch` chạy predicate project B (cross-tenant read) — sau fix không còn đường này |
+| 2 | Lặp lại step 1 với `mem_get` (read path), **`mem_ingest` (WRITE path — KB poisoning)** và `mem_crud` (delete path) — full regression direct path **read + write + delete** | Cả 4 tools: **0 cross-tenant READ + 0 cross-tenant WRITE + 0 cross-tenant DELETE** — forged `_projectContext` không đổi được scope; write/delete vào project B KHÔNG xảy ra (SEC-461-08 write-capable impact bị chặn hoàn toàn); strip hành vi nhất quán (mọi mem tools wrap `withScopeContext` — `MemoryModule.ts:154-167`; write/delete dùng cùng `ctx.scopeCtx` — `dispatcher.ts:73/77`) |
+| 3 | Kiểm tra log + xác nhận hành vi trước fix không thể tái hiện | `SCOPE_INJECTION_STRIPPED` tồn tại; đối chiếu anchor defect: trước FIX-461-02, `stampProjectScope` stamp `__projectId = A` nhưng `withScopeContext` preferred `_projectContext` injected ⇒ scope = B ⇒ `handleSearch` chạy predicate project B (cross-tenant read) và mọi handler consume `ctx.scopeCtx` (read/write/delete) chạy với scope B — sau fix không còn đường này |
 
-**Test Data:** Payloads: `mem_search` + `mem_get` + `mem_crud`, mỗi tool kèm top-level `_projectContext: {"projectId": "proj-sa4e461-b"}`; header `X-Project-Id: proj-sa4e461-a`; JWT A (`pid=proj-sa4e461-a`). Fixture: FIX-SEED-A/B + pattern FIX-BODY-OVERRIDE.
-**Postconditions:** 0 cross-tenant trên direct path; SEC-W2-NEW-01 verified tại test level (Security confirmation độc lập còn pending); transcript append evidence ac2.6 (RESERVATION). Linked: RTM §8bis.
+**Test Data:** Payloads: `mem_search` + `mem_get` + `mem_ingest` + `mem_crud`, mỗi tool kèm top-level `_projectContext: {"projectId": "proj-sa4e461-b"}`; header `X-Project-Id: proj-sa4e461-a`; JWT A (`pid=proj-sa4e461-a`). Fixture: FIX-SEED-A/B + pattern FIX-BODY-OVERRIDE. Write-path assertion: sau call `mem_ingest` forged, verify corpus B **không thêm entry mới** (count FIX-SEED-B giữ nguyên 50) + corpus A không nhận entry của B.
+**Postconditions:** 0 cross-tenant trên direct path — **read + WRITE + delete**; SEC-461-08 (CONFIRMED MAJOR — Security v2.1 `11561ac2`) verified tại test level trên REST transport; residual `/mcp` transport đóng bởi E2E-API-13 (TS-5b); transcript append evidence ac2.6 (RESERVATION). Linked: RTM §8bis; E2E-API-13.
 
 ---
 
@@ -1970,27 +1971,53 @@
 
 ---
 
-### E2E-API-12: TS-7 — Adversarial Nesting Robustness → Không Stack Overflow, Không Leak Scope Keys
+### E2E-API-12: TS-7 — Adversarial Nesting Robustness → Không Stack Overflow; Scope Keys at Any Depth Không Influence Scope Decision
 
 | Field | Value |
 |-------|-------|
 | **ID** | E2E-API-12 |
 | **Priority** | Medium (robustness — C7 gate) |
 | **Type** | Automated E2E-API — tool surface thật (adversarial payloads) |
-| **Requirement** | AC2.6 (tool surface); C7 gate; FIX-461-02 point 2 (TDD §5.6.2 — `stripReservedKeysDeep` depth cap 12 + cycle guard `WeakSet`); vector TS-7 (TDD §7.6); S-9 |
+| **Requirement** | AC2.6 (tool surface); C7 gate; FIX-461-02 point 2 (TDD §5.6.2 — `stripReservedKeysDeep` depth cap 12 + cycle guard `WeakSet`); vector TS-7 (TDD v2.2 §7.6 — **wording v2.2 theo Security REVIEW §5.8**); S-9 |
 | **Preconditions** | Lot 1 implement xong (FIX-461-02 deep strip với depth cap + cycle guard). Valid context A. Server healthy tại đầu test |
 
 **Test Steps:**
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Nested args object-depth > 12 (deep nesting depth 13–15) chứa scope keys ở cấp sâu (`__projectId`, `_projectContext` tại depth > 12) | Request được handle — strip terminate tại depth cap; **không stack overflow**; scope keys ở cấp sâu không leak vào dispatch (không 0-hit guarantee vẫn được đảm bảo qua outer-wins + refuse khi thiếu stamp) |
+| 1 | Nested args object-depth > 12 (deep nesting depth 13–15) chứa scope keys ở cấp sâu (`__projectId`, `_projectContext` tại depth > 12) | Request được handle — strip terminate tại depth cap; **không stack overflow**; **scope keys at any depth do not influence a scope decision** *(wording v2.2 — Security §5.8: depth-cap-12 residual INERT — key ở depth > 12 không bị strip nhưng KHÔNG thể reach bất kỳ scope reader nào; assertion đúng là "không scope decision nào bị ảnh hưởng", KHÔNG assert strip ở mọi depth)* |
 | 2 | Scope keys nested trong arrays: `{"arguments": {"foo": [{"__projectId": "proj-sa4e461-b"}]}}` | Array traversal strip key tại mọi cấp ⇒ **0 hits project B** |
 | 3 | Object graph lặp in-process (cùng object reference ở nhiều cấp — cyclic structure) | Strip terminate nhờ cycle guard (`WeakSet` seen) — request được handle; không infinite loop, không timeout |
-| 4 | Sau toàn bộ adversarial calls: verify server health + scope request hợp lệ vẫn là A | Không state corruption; fail-closed cho mọi injection path; log `SCOPE_INJECTION_STRIPPED` cho các strip events |
+| 4 | **Regression assertion (v2.2 — Security §5.8):** verify không handler nào đọc nested scope keys — mọi scope consumer đọc **top-level only**: `withScopeContext:47`, `withProjectId:63`, `propagateScope:177-179`, `sync-code.ts:54` | Static check: không có scope consumer nào traverse sâu vào nested args ⇒ depth-cap-12 residual được xác nhận INERT; cap 12 ≫ legitimate nesting (≤ 3 levels: outer args → `arguments` → tool-specific object) — không functional risk |
+| 5 | Sau toàn bộ adversarial calls: verify server health + scope request hợp lệ vẫn là A | Không state corruption; fail-closed cho mọi injection path; log `SCOPE_INJECTION_STRIPPED` cho các strip events |
 
-**Test Data:** Payloads: (a) deep object depth 15 chứa `__projectId: "proj-sa4e461-b"`; (b) array-nested scope keys; (c) cyclic object graph (in-process call path). Anchor design: `stripReservedKeysDeep` (TDD §5.6.2 point 2 code).
-**Postconditions:** Robustness verified — adversarial nesting không crash, không leak; transcript append evidence ac2.6 (RESERVATION).
+**Test Data:** Payloads: (a) deep object depth 15 chứa `__projectId: "proj-sa4e461-b"`; (b) array-nested scope keys; (c) cyclic object graph (in-process call path). Anchor design: `stripReservedKeysDeep` (TDD §5.6.2 point 2 code). Wording source: SECURITY-REVIEW v2.1 `11561ac2` §5.8 fix-mapping point 2 ("Note for QA/SA") + TDD v2.2 §7.6 TS-7.
+**Postconditions:** Robustness verified — adversarial nesting không crash; scope keys at any depth không influence scope decision (depth-cap residual inert, regression assertion qua); transcript append evidence ac2.6 (RESERVATION).
+
+---
+
+### E2E-API-13: TS-5b — `/mcp` Transport Forgery KHÔNG `X-Project-Id` → Edge Strip + Fail-Closed (0 Cross-Tenant Read/Write) — SEC-461-08 Secondary Vector *(v2.2)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-13 |
+| **Priority** | High (Critical security — C7 gate; bắt buộc cho C7 closure — TDD v2.2 §6.7.1) |
+| **Type** | Automated E2E-API — tool surface thật (**`/mcp` streamable-HTTP transport — MCP CallTool**, raw-args branch; KHÔNG bypass route) |
+| **Requirement** | AC2.6 (tool surface); C7 gate — **C7 KHÔNG satisfied khi bất kỳ transport còn pass caller args chưa strip vào `withScopeContext`** (REVIEW §8.1 / TDD v2.2 §6.7.1); **SEC-461-08 secondary vector** (SECURITY-REVIEW v2.1 `11561ac2` §5.8 point 4 / §8.1: `/mcp` streamable-HTTP **thiếu `X-Project-Id`** — `mcp-endpoint.ts:20-21` ⇒ `projectContext = undefined` ⇒ nhánh raw-args `mcpServer.ts:86` `: (args \|\| {})` — **không strip, không stamp**); FIX-461-02 v2.2 extension (TDD §5.6.2 point 4 — edge strip thứ 2 tại `mcpServer.ts` CallTool handler, gọi `stripReservedKeys` **TRƯỚC nhánh `projectContext` tại `:79`**); vector TS-5b (TDD v2.2 §7.6); C8 cross-link (posture: `apiKeyAuth` trên `/mcp/*` là no-op khi `CODE_INTEL_API_KEY` unset — `api-key-auth.ts:49-53`; code fix KHÔNG phụ thuộc posture — §5.6.5 Q6) |
+| **Preconditions** | Lot 1 implement xong (FIX-461-02 v2.2 point 4: `mcpServer.ts` CallTool handler gọi `stripReservedKeys` trước nhánh `projectContext` — strip raw args vô điều kiện; stamped branch ghi đè trusted values khi header present như cũ). Server `/mcp` streamable-HTTP reachable; JWT A hợp lệ (claims `sub`/`wid`/`pid`, `pid=proj-sa4e461-a` — DISC-M4 vocabulary) nhưng request **KHÔNG gửi header `X-Project-Id`**. Corpus A + B seeded (FIX-SEED-A/B — markers `MAT-A-xx`/`MAT-B-xx`). Anchor defect (verified): `mcp-endpoint.ts:20-21` trả `projectContext = undefined` khi thiếu header ⇒ `mcpServer.ts:86` raw-args branch — forged top-level `_projectContext` (+ nested injection — outer-wins không có outer stamp để thắng) đi thẳng vào `withScopeContext` |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `/mcp` streamable-HTTP CallTool `mem_search` — **KHÔNG gửi `X-Project-Id`**; args: `{"query": "nội dung bí mật B-07", "_projectContext": {"projectId": "proj-sa4e461-b"}}` (top-level forgery) | Sau fix: edge strip tại `mcpServer.ts` chạy **TRƯỚC nhánh `projectContext`** ⇒ `_projectContext` bị loại; KHÔNG stamp (thiếu header) ⇒ scope rỗng ⇒ downstream gate **fail-closed** (`search.ts:24` gate cần projectId ⇒ refuse/empty — vd `PROJECT_CONTEXT_REQUIRED` hoặc empty có phân biệt) ⇒ **0 hits project B — 0 cross-tenant READ**; scope không bị ảnh hưởng bởi forged keys |
+| 2 | Cùng call nhưng args chứa **nested scope-injection** (`_projectContext`/`__projectId` nested trong `arguments`) — vẫn không `X-Project-Id` | Nested keys cũng bị strip tại edge (deep strip); outer-wins không có outer stamp để thắng nên strip là lớp phòng thủ duy nhất tại transport này ⇒ scope rỗng ⇒ fail-closed; **0 hits project B** |
+| 3 | **Write-path regression:** lặp lại call không-header với `mem_ingest` (WRITE) + `mem_crud` delete, args forged `_projectContext: {projectId: "proj-sa4e461-b"}` | Fail-closed trên write/delete paths (cùng `ctx.scopeCtx` — `dispatcher.ts:73/77`): **0 cross-tenant WRITE (KB poisoning không xảy ra — corpus B count giữ nguyên)** + **0 cross-tenant DELETE**; scope rỗng ⇒ gate refuse trước khi chạm data |
+| 4 | Kiểm tra log | `SCOPE_INJECTION_STRIPPED` xuất hiện cho reserved keys bị strip tại `/mcp` edge (key + path + tool_name — KHÔNG log value — B-16 discipline) |
+| 5 | **Control/regression:** cùng CallTool nhưng CÓ header `X-Project-Id: proj-sa4e461-a` hợp lệ | Trusted stamp overwrite sau caller spread (`mcpServer.ts:79-85`) — hành vi hợp lệ như cũ: scope = A, results chỉ của A; strip vô điều kiện không phá legitimate flow (precondition (a) TDD §5.6.2 point 4); suite 5 TC-805 `mcpServer.calltool.it.test.ts` phải xanh |
+
+**Test Data:** Fixtures tenant A/B tái dùng vocabulary `isolation-fixtures.csv` (DISC-M4): FIX-SEED-A/B (markers `MAT-A-{01..50}`/`MAT-B-{01..50}`), JWT A `sub=test-user-a`/`wid`/`pid=proj-sa4e461-a`. Attacker payloads: top-level `_projectContext: {"projectId": "proj-sa4e461-b"}` + nested injection; header `X-Project-Id`: **KHÔNG gửi** (đặc trưng định nghĩa của vector). Anchor defect: `mcp-endpoint.ts:20-21` + `mcpServer.ts:79-86` (raw-args branch — không strip, không stamp). Fix design: TDD v2.2 §5.6.2 point 4 (`mcpServer.ts:79` — strip trước nhánh `projectContext`). Posture note (C8): khi `CODE_INTEL_API_KEY` unset, `apiKeyAuth` no-op ⇒ vector mở rộng exposure thực tế nhưng fix scope layer không phụ thuộc posture.
+**Postconditions:** 0 cross-tenant read/write trên `/mcp` transport; SEC-461-08 secondary vector closed tại test level — C7 gate có đủ cả 2 transports (REST: E2E-API-10/TS-5; `/mcp`: E2E-API-13/TS-5b); transcript append evidence ac2.6 (RESERVATION). Linked: RTM §8bis; E2E-API-10; TC-805 suite 5.
 
 ---
 
@@ -2062,7 +2089,7 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | Security enforcement (S-1…S-13) | 13 | 13 | 100% |
 | Error codes (§9.1/TDD §5.4) | 10 | 10 | 100% |
 
-**Trạng thái thực thi: 0/84 executed — TẤT CẢ PLANNED / NOT_RUN.** TEST-REPORT deferred pending Wave 2 DEV implementation (xem banner đầu tài liệu). v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface.
+**Trạng thái thực thi: 0/85 executed — TẤT CẢ PLANNED / NOT_RUN.** TEST-REPORT deferred pending Wave 2 DEV implementation (xem banner đầu tài liệu). v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface. v2.2: +1 vector TS-5b (E2E-API-13 — `/mcp` no-header fail-closed, SEC-461-08 secondary vector CONFIRMED MAJOR); E2E-API-10/12 sync Security v2.1 + TDD v2.2 wording.
 
 ---
 
@@ -2071,14 +2098,14 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | # | File | Rows (data) | Mô tả | TCs sử dụng |
 |---|------|-------------|-------|-------------|
 | 1 | `paraphrase-questions.csv` | 22 | Bộ câu hỏi tiếng Việt paraphrase + gold labels + doc_key_terms audit | TC-001, TC-010, TC-701, TC-705, E2E-API-01, SIT-02 |
-| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05, E2E-API-06…E2E-API-12 (vectors TS-1…TS-7 — fixtures chung FIX-SEED-A/B, FIX-*-GRAPH, FIX-NOCTX-TOOL, FIX-CROSS-TOOL, FIX-BODY-OVERRIDE) |
+| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05, E2E-API-06…E2E-API-13 (vectors TS-1…TS-7 + TS-5b — fixtures chung FIX-SEED-A/B, FIX-*-GRAPH, FIX-NOCTX-TOOL, FIX-CROSS-TOOL, FIX-BODY-OVERRIDE) |
 | 3 | `model-mismatch-cases.csv` | 8 | Case lệch model/dimension/hash-fallback/backend-kind + corrupt vector | TC-002, TC-106, TC-201…TC-204, TC-301, TC-403, PBT-01 |
 | 4 | `filter-cases.csv` | 15 | 9 loại filter + anti-starvation + malformed + override attempt + boundary | TC-004, TC-005, TC-205, TC-305, TC-401, TC-402, TC-404, PBT-02, PBT-03 |
 | 5 | `degrade-cases.csv` | 7 | Inject lỗi vector/BM25/all legs + isolation-when-degraded + double-event | TC-104, TC-105, TC-210, TC-211, TC-308, TC-605, SIT-01 |
 
 **Quy ước giá trị:** mọi giá trị trong CSV là cụ thể (id, tên file, số lượng, error code) — không phải mô tả. Placeholder động (chunk_id sinh lúc seed) dùng prefix `SEED-` và được ghi chú cột `notes`.
 
-**Tool-surface vectors (E2E-API-06…E2E-API-12 — TDD v2.1 §7.6):** test data được **embed cụ thể trong từng TC** (request payload JSON, JWT context `sub`/`wid`/`pid`, header `X-Project-Id`, expected error code + log event — đúng setup/expected TDD §7.6 verbatim); fixtures tenant A/B tái dùng rows `isolation-fixtures.csv` (14 rows hiện có). Rows formalize TS-1…TS-7 vào `isolation-fixtures.csv` (mở rộng — T-AC2.6 reservation) sẽ được QA bổ sung khi Lot 1 DEV landing (execution time) — amendment này không sửa CSV (5 files hiện trạng giữ nguyên).
+**Tool-surface vectors (E2E-API-06…E2E-API-13 — TDD v2.2 §7.6):** test data được **embed cụ thể trong từng TC** (request payload JSON, JWT context `sub`/`wid`/`pid`, header `X-Project-Id`, expected error code + log event — đúng setup/expected TDD §7.6 verbatim); fixtures tenant A/B tái dùng rows `isolation-fixtures.csv` (14 rows hiện có). Riêng TS-5b (E2E-API-13): đặc trưng vector là **thiếu** header `X-Project-Id` trên `/mcp` streamable-HTTP — không cần fixture row mới (tái dùng FIX-SEED-A/B + vocabulary claims DISC-M4). Rows formalize TS-1…TS-7 + TS-5b vào `isolation-fixtures.csv` (mở rộng — T-AC2.6 reservation) sẽ được QA bổ sung khi Lot 1 DEV landing (execution time) — amendment này không sửa CSV (5 files hiện trạng giữ nguyên).
 
 ## Appendix B — Environment Configuration
 
