@@ -31,7 +31,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | BA Agent | Initiate the Wave 2 BRD from SA4E-461, the Security Assessment conditions C4/C5, the BACKLOG-MINOR items B-20/B-21, and the Wave 1 disposition of AC1.8; include all 15 AC verbatim and the D44 traceability contract |
-| 1.1 | 2026-12-19 | BA Agent | Template conformity micro-amend (SM D41 lot): restructure §1 (Out of Scope → 1.2, Preliminary Requirement → 1.3), add §2.1 Process Map diagram, template-extension note. No AC/BR/UC content change. |
+| 1.1 | 2026-12-19 | BA Agent | Template conformity micro-amend (SM D41 lot): restructure §1 (Out of Scope → 1.2, Preliminary Requirement → 1.3), add §2.1 Process Map diagram, template-extension note. No AC/BR/UC content change. Sync §10.1 anchors (1.2.2→1.5.2, 1.2.3→1.5.3) after §1 renumber. |
 
 > **Template note (D44):** Sections "Acceptance Criteria", "Success Metrics", "Business Rules", "Traceability Matrix" và "Entry Conditions" là extension bắt buộc của D44 wave dossier, bổ sung ngoài BRD-TEMPLATE.md. Đánh số section từ §3 trở đi lệch so với template do các extension này — nội dung các mục chuẩn template (Dependencies, Stakeholders, Risks and Assumptions, Non-Functional Requirements, Related Tickets, Appendix) giữ nguyên đầy đủ.
 
@@ -480,8 +480,8 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 | AC1.5 | Jira SA4E-461 §Acceptance Criteria; enrich exemption narrow. | BRD §3.1 | T-AC1.5 | documents/SA4E-461/evidence/ac1.5-enrich-exemption.txt | OPEN |
 | AC1.6 | Jira SA4E-461 §Acceptance Criteria; isolation test SQLite. | BRD §3.1 | T-AC1.6 | documents/SA4E-461/evidence/ac1.6-isolation-sqlite.test-report.txt | OPEN |
 | AC1.7 | Jira SA4E-461 §Acceptance Criteria; isolation test PostgreSQL. | BRD §3.1 | T-AC1.7 | documents/SA4E-461/evidence/ac1.7-isolation-postgres.test-report.txt | OPEN |
-| AC1.8 | Jira SA4E-461 §Acceptance Criteria; AC1.8 reference Wave 1. | BRD §1.2.2, §3.1, §8 | T-AC1.8-REF | BRD Wave 2 note: AC1.8 phụ thuộc vào wave 1 deliverable completion | OPEN |
-| AC1.9 | Jira SA4E-461 §Acceptance Criteria; AC1.8 không duplicate work. | BRD §1.2.2, §3.1 | T-AC1.9 | documents/SA4E-461/evidence/ac1.9-no-duplicate.txt | OPEN |
+| AC1.8 | Jira SA4E-461 §Acceptance Criteria; AC1.8 reference Wave 1. | BRD §1.5.2, §3.1, §8 | T-AC1.8-REF | BRD Wave 2 note: AC1.8 phụ thuộc vào wave 1 deliverable completion | OPEN |
+| AC1.9 | Jira SA4E-461 §Acceptance Criteria; AC1.8 không duplicate work. | BRD §1.5.2, §3.1 | T-AC1.9 | documents/SA4E-461/evidence/ac1.9-no-duplicate.txt | OPEN |
 | AC1.10 | Jira SA4E-461 §Acceptance Criteria; error message format. | BRD §3.1 | T-AC1.10 | documents/SA4E-461/evidence/ac1.10-error-message.txt | OPEN |
 | AC1.11 | Jira SA4E-461 §Acceptance Criteria; admin cross-project access. | BRD §3.1 | T-AC1.11 | documents/SA4E-461/evidence/ac1.11-admin-access.txt | OPEN |
 | AC1.12 | Jira SA4E-461 §Acceptance Criteria; two-project test setup. | BRD §3.1 | T-AC1.12 | documents/SA4E-461/evidence/ac1.12-test-setup.txt | OPEN |
