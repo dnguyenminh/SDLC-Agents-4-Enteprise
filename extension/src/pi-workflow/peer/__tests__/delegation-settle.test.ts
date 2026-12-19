@@ -75,6 +75,10 @@ describe('fix #7 — settle a worker that outlived the blocking wait', () => {
   });
 
   it('keeps the worker RUNNING when the delegation budget is spent', async () => {
+    // SA4E-454: the DEFAULT budget is unlimited (0) — an explicit finite
+    // ceiling via the env override is what makes "the budget expired" a testable
+    // state again (the unlimited default simply waits for the worker).
+    process.env.SDLC_DELEGATION_BUDGET_MS = '60000';
     const h = makeHarness();
     h.registry.register(TAB_A, metaFor(TAB_A));
     h.registry.register(TAB_B, metaFor(TAB_B));
@@ -85,9 +89,10 @@ describe('fix #7 — settle a worker that outlived the blocking wait', () => {
 
     const out = await settleRunningWorker(runningResult(), {
       bus: h.bus, callerTabId: TAB_A, workspaceRoot: '', round: 1,
-      startedAt: Date.now() - 60 * 60 * 1000, // the budget expired an hour ago
+      startedAt: Date.now() - 60 * 60 * 1000, // the 1-min ceiling expired an hour ago
     });
     expect(out.status).toBe('running');
+    delete process.env.SDLC_DELEGATION_BUDGET_MS;
   });
 
   it('leaves the already-terminal results untouched', async () => {

@@ -21,9 +21,11 @@ afterEach(() => {
 });
 
 describe('delegation budget — the wall-clock ceiling', () => {
-  it('has a finite default (30 min)', () => {
-    expect(DELEGATION_TOTAL_BUDGET_MS).toBe(30 * 60 * 1000);
-    expect(delegationBudgetMs()).toBe(DELEGATION_TOTAL_BUDGET_MS);
+  it('has NO_TIMEOUT (0) as the unlimited default (SA4E-454)', () => {
+    expect(DELEGATION_TOTAL_BUDGET_MS).toBe(0);
+    expect(delegationBudgetMs()).toBe(0);
+    expect(budgetExpired(Date.now() - 10_000_000)).toBe(false);
+    expect(remainingBudgetMs(Date.now() - 10_000_000)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('reads the env override', () => {

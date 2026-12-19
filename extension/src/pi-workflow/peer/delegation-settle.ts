@@ -15,6 +15,7 @@
  *      a background collector keeps the late result — NEVER a second worker.
  */
 import { logger } from '../../logger.js';
+import { NO_TIMEOUT } from './constants.js';
 import { getAgentRuns } from './agent-runs.js';
 import { emitReplyEnvelope } from './reply-envelope-emitter.js';
 import { verifiedFindingsCount } from './verified-findings-store.js';
@@ -129,9 +130,13 @@ export async function settleRunningWorker(
     handToCollector(res, ctx);
     return res;
   }
+  // SA4E-454: an unlimited budget (0) answers POSITIVE_INFINITY — normalize to
+  // NO_TIMEOUT (0) so awaitTerminal NEVER receives a non-finite ms (setTimeout
+  // 32-bit overflow would turn Infinity into a 1ms timeout).
+  const waitMs = Number.isFinite(left) ? left : NO_TIMEOUT;
   let mapped: ParallelWorkerResult = res;
   try {
-    const settled = await ctx.bus.deps.tasks.awaitTerminal(res.taskId, left);
+    const settled = await ctx.bus.deps.tasks.awaitTerminal(res.taskId, waitMs);
     mapped = toResult(res, settled);
     if (mapped.status === 'fulfilled') await storeLateFindings(mapped, ctx);
     else if (mapped.status === 'running') handToCollector(res, ctx);
