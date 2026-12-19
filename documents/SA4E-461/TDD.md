@@ -9,9 +9,9 @@
 |-------|-------|
 | Jira Ticket | `SA4E-461` (issue id 14349; Epic `SA4E-459`) |
 | Title | KB semantic search thật — hybrid RRF (BM25 + vector + graph) + context packaging + tenant isolation |
-| Author / version / date | SA Agent / **2.2** / 2026-12-19 |
-| Status | Draft for SM, QA, DevOps and Security review — **v2.2 security amendment (C7 extension: `/mcp` edge strip per Security v2.1 review `11561ac2`)** |
-| Security amendment | **v2.1 per `SECURITY-REVIEW.md` v2.0 (`b31406f6`) + `SECURITY-ASSESSMENT.md` v2.0 — CONDITIONAL PASS, conditions C1–C8.** Fixes SEC-461-01 (MAJOR) / SEC-461-02 (MAJOR) / SEC-461-03 (MINOR) — verified LIVE cross-tenant defects on the shipped tool surface (SM code-verified 2026-12-19). **AC2.6 scope extended: 3 legs + TOOL SURFACE; AC2.6/C4 closure REQUIRES condition C7 (§5.6, §6.7).** Direction A: Wave 2 DEV absorbs the security-fix lot BEFORE hybrid-surface exposure |
+| Author / version / date | SA Agent / **2.3** / 2026-12-20 |
+| Status | Draft for SM, QA, DevOps and Security review — **v2.3 security amendment (Lot 1.5: kb-graph WRITE/ADMIN family fixes per Security v2.2 review `d2843e3b`)** |
+| Security amendment | **v2.1 per `SECURITY-REVIEW.md` v2.0 (`b31406f6`) + `SECURITY-ASSESSMENT.md` v2.0 — CONDITIONAL PASS, conditions C1–C8.** Fixes SEC-461-01 (MAJOR) / SEC-461-02 (MAJOR) / SEC-461-03 (MINOR) — verified LIVE cross-tenant defects on the shipped tool surface (SM code-verified 2026-12-19). **AC2.6 scope extended: 3 legs + TOOL SURFACE; AC2.6/C4 closure REQUIRES condition C7 (§5.6, §6.7).** Direction A: Wave 2 DEV absorbs the security-fix lot BEFORE hybrid-surface exposure. **v2.3 per Security v2.2 (`d2843e3b`): Lot 1 (C7 stage 1) re-verify PASS — SEC-461-01/02/03/08 FIXED-VERIFIED (commits `467fff2f`/`0988cd47`/`201635ca`; REVIEW §8.2); C7 TWO-STAGED → Lot 1.5 MANDATORY before Lot 2 / hybrid exposure — SEC-461-09 (MAJOR) / SEC-461-10 (MINOR) / SEC-461-11 (MINOR) / SEC-461-12 (MAJOR) / SEC-461-13 (MINOR) kb-graph WRITE/ADMIN family fix design §5.7; SEC-461-04 D2 TRIGGERED (deferral partially unfrozen, conditional on Lot 1.5)** |
 | Requirements | `documents/SA4E-461/BRD.md` (v2.0, commit `d37a791b`, verbatim) + `documents/SA4E-461/FSD.md` (v2.1, commit `f3072bbd` — ICT 55 rows, §5.2/§6.1 isolation, S-1…S-13; v2.0 baseline `779d9fde` superseded) |
 | Jira source of truth | `C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461-verbatim.md` (fetch 2026-12-19 qua MCP, issue id 14349, 0 comments) — AC2.1–AC2.11 verbatim |
 | Code baseline | branch `SA4E-445`; package version `1.56.0` (`backend/package.json` — verified) |
@@ -43,6 +43,7 @@
 | 2.0 | 2026-12-19 | SA Agent | SCOPE REWRITE per BRD v2.0/FSD v2.0 — hybrid RRF retrieval (query-embed, 3-leg, RRF fusion, filters, context packaging, tool-fix, degrade), migration 020 (project_id isolation), predicate isolation folded as AC2.6 sub-design. Replaces v1.1 predicate-only scope (misattribution remediation). |
 | 2.1 | 2026-12-19 | SA Agent | Amend per Security C7 (SEC-461-01/02/03 verified MAJOR cross-tenant): bind kb_graph_query project_id to authenticated context; fix propagateScope outer-wins / deep stripReservedKeys; graph-fallback project filter; AC2.6 scope extended to 3 legs + tool surface; C7 gate; tool-surface test requirements. Direction A (Wave 2 absorbs fixes). |
 | 2.2 | 2026-12-19 | SA Agent | Per Security v2.1 review (`11561ac2` — SECURITY-REVIEW §5.8/§8.1 + ASSESSMENT §2.3/§5.2 Q6): FIX-461-02 mở rộng — edge strip thứ 2 tại `mcpServer.ts` CallTool handler (§5.6.2 point 4, đóng residual loophole SEC-461-08 trên `/mcp` transport); test vector TS-5b; TS-7 wording correction (depth-cap residual inert); Q6 answer (§5.6.5); SEC-461-04 disposition D1–D3 sync (§9); §6.1 point 2 claim corrected (2 edges). Không đổi scope ngoài các mục trên — v2.1 giữ nguyên là baseline đã APPROVED. |
+| 2.3 | 2026-12-20 | SA Agent | Per Security v2.2 review (`d2843e3b` — SECURITY-REVIEW §5.9–§5.13/§8.2/§8.3 + ASSESSMENT §2.1–§2.3/§5.2 Q7/Q8) — SM dispatch feedback-loop chính thức: **LOT 1.5** (security-only, C7 stage 2) formalized tại §5.7 — fix design SEC-461-09/10/11/12/13 (FIX-461-04…FIX-461-08): `kb_graph_add_node` trusted-stamp binding + collision-oracle neutralization; `kb_graph_add_edge` endpoint validation; community/pagerank/stats project-scoped; admin family (merge/cross_sync/remove_cross) REMOVED từ tool surface (Q7 decision — remove, không permission-gate); `/api/tools/execute` deep-strip (third transport); governed-audit wiring (đóng deviation-3 condition). §5.6.4 sequencing → 3 lot (Lot 1 ✅ DONE+VERIFIED → **Lot 1.5** → Security re-verify → Lot 2); §1.2 S9; §7.7 test vectors TS-8…TS-13 + regression mở rộng; §9 traceability (AC2.6 layer 2 OPEN → Lot 1.5; SEC-461-04 D2 TRIGGERED; C4 OPEN); Lot 2 carry-over conditions (§5.7.9). v2.2 giữ nguyên là baseline đã APPROVED — minimal diff. |
 
 ---
 
@@ -82,6 +83,8 @@ Wave 2 delivers, for the KB/memory subsystem (`backend/src/modules/memory`):
 
 TDD v2.0 §6.2 khẳng định "handler không tin body override" — **claim đó SAI với code shipped** (SEC-461-01/02). v2.1 amend: (1) **AC2.6 scope đúng lại** — tenant isolation phải phủ **CẢ 3 legs (vector/BM25/graph) + TOOL SURFACE**, closure REQUIRES C7; (2) fix design cho cả 3 findings (§5.6 — SA thiết kế, DEV implement); (3) C7 gate + C8 verification note (§6.7); (4) tool-surface test vectors cho QA/STC (§7.6). **Direction A (quyết định SM): Wave 2 DEV ABSORB security-fix lot — C7 = prerequisite lot TRƯỚC hybrid-surface lot (§5.6.4), không scope hẹp AC2.6.**
 
+**v2.3 security amendment (per SECURITY-ASSESSMENT v2.2 condition C7 — stage 2).** Security re-verify Lot 1 verdict **PASS** (SEC-461-01/02/03/08 FIXED-VERIFIED — commits `467fff2f`/`0988cd47`/`201635ca`; REVIEW §8.2; SM oracle re-run 122 + 29 tests PASS được cite). Tuy nhiên re-verification phát hiện **cùng tool map kb-graph mang một WRITE/ADMIN family chưa scoped** (all pre-existing — SM tìm trong lúc verify Lot 1 + Security tìm thêm SEC-461-13): `kb_graph_add_node` cross-tenant WRITE (SEC-461-09 MAJOR), `kb_graph_add_edge` không validate endpoint (SEC-461-10 MINOR), community/pagerank/stats đọc toàn cục (SEC-461-11 MINOR), admin handlers merge/cross_sync/remove_cross **no-gate** (SEC-461-12 MAJOR), `/api/tools/execute` shallow strip (SEC-461-13 MINOR). ⇒ **C7 re-scoped thành 2 stage: Lot 1 ✅ CLOSED-VERIFIED; Lot 1.5 (MỚI — §5.7) BẮT BUỘC trước Lot 2 và trước hybrid exposure** (write-capability precedent SEC-461-08; GraphLeg Lot 2 ride đúng family này). **SEC-461-04 D2 TRIGGERED** — deferral call-path RBAC chỉ đứng có điều kiện (Lot 1.5 lands + D1 open), nếu không → full unfreeze. AC2.6 verdict **PARTIAL (two-layer)**: layer 1 read-scope FIXED; layer 2 write/admin OPEN → closure plan qua Lot 1.5; **C4 vẫn OPEN**. v2.3 formalize: fix design từng finding (§5.7.1–§5.7.5) + governed-audit wiring (§5.7.6) + **Q7 decision (admin family: REMOVE khỏi tool surface — §5.7.7)** + Q8 answer (§5.7.8) + Lot 2 carry-over conditions (§5.7.9) + test vectors TS-8…TS-13 (§7.7).
+
 ### 1.2 Scope
 
 **In scope — 6 Jira scope items → design deliverables (this TDD):**
@@ -95,7 +98,8 @@ TDD v2.0 §6.2 khẳng định "handler không tin body override" — **claim đ
 | S5 | Đóng gói ngữ cảnh — `BudgetAllocator` + `TokenBudgetManager` + nhãn nguồn từng segment | §5.1.7 (IC-48) |
 | S6 | Sửa lệch: mem_search description / kb_graph_query ranking / find_tools threshold / explicit zero-result / PG parity / graph fallback | §5.1.8–§5.1.12 (IC-49…IC-55) |
 | S7 | Tenant isolation **cả 3 legs (BM25/vector/graph) + TOOL SURFACE** (`kb_graph_query` scope binding, `execute_dynamic_tool` scope handling) + two-project test 2 engines + tool-surface vectors — **AC2.6 sub-design; v2.1: closure REQUIRES C7** | §5.2, §5.6, §6.1, §7.6, §4 (migration 020) |
-| S8 *(v2.1 — C7; v2.2 mở rộng)* | **Security-fix lot**: FIX-461-01 (`kb_graph_query` bind trusted context), FIX-461-02 (deep strip + `_projectContext` reserved + propagateScope outer-wins + **edge strip thứ 2 tại `mcpServer.ts` CallTool — v2.2, §5.6.2 point 4**), FIX-461-03 (graph fallback project filter + id-batched neighbour) — **prerequisite lot TRƯỚC hybrid-surface exposure** (Direction A). Test vectors TS-1…TS-7 + **TS-5b** (§7.6) | §5.6, §6.7 (C7 gate) |
+| S8 *(v2.1 — C7; v2.2 mở rộng)* | **Security-fix lot (Lot 1 — ✅ DONE+VERIFIED v2.2/Security §8.2)**: FIX-461-01 (`kb_graph_query` bind trusted context), FIX-461-02 (deep strip + `_projectContext` reserved + propagateScope outer-wins + **edge strip thứ 2 tại `mcpServer.ts` CallTool — v2.2, §5.6.2 point 4**), FIX-461-03 (graph fallback project filter + id-batched neighbour) — **prerequisite lot TRƯỚC hybrid-surface exposure** (Direction A). Test vectors TS-1…TS-7 + **TS-5b** (§7.6) | §5.6, §6.7 (C7 gate) |
+| S9 *(v2.3 — C7 stage 2)* | **Security-fix lot thứ 2 (Lot 1.5 — kb-graph WRITE/ADMIN family)**: FIX-461-04 (SEC-461-09 `kb_graph_add_node` trusted-stamp binding + schema removal + collision-oracle neutralization), FIX-461-05 (SEC-461-10 `kb_graph_add_edge` endpoint validation), FIX-461-06 (SEC-461-11 community/pagerank/stats project-scoped), FIX-461-07 (SEC-461-12 admin family — **Q7 decision: REMOVE merge/cross_sync/remove_cross khỏi tool surface** + stats chuyển scoped), FIX-461-08 (SEC-461-13 `/api/tools/execute` deep-strip) + governed-audit wiring (đóng deviation-3 condition) — **BẮT BUỘC trước Lot 2 + trước hybrid exposure** (C7 two-stage). Test vectors **TS-8…TS-13** (§7.7) | **§5.7**, §7.7, §6.7.1 (C7 stage 2) |
 
 **Out of scope (Jira §Out of scope + BRD v2.0 §1.2):**
 
@@ -143,7 +147,7 @@ TDD v2.0 §6.2 khẳng định "handler không tin body override" — **claim đ
 - Không sửa application code trong phase này (SA viết TDD; DEV implement ở Phase 5).
 - BR-W2-04: RRF_K=60 là governed constant — không chỉnh per-request.
 - BR-W2-05: composite score KB là thành phần ranking governed — không bị RRF thay thế.
-- **C7 gate (v2.1)**: SEC-461-01/02/03 phải được fix + verify **TRƯỚC khi expose hybrid surface**; blocks AC2.6/C4 closure (SECURITY-ASSESSMENT v2.0 §2.3 — §6.7, §5.6.4).
+- **C7 gate (v2.1; v2.3 — TWO-STAGED per Security v2.2 §2.3)**: **Stage 1 (Lot 1)** — SEC-461-01/02/03/08 đã fix + verify ✅ (Security §8.2 PASS). **Stage 2 (Lot 1.5 — §5.7)** — SEC-461-09/10/11/12/13 (kb-graph WRITE/ADMIN family) phải được fix + test + Security re-verify **TRƯỚC Lot 2 và TRƯỚC khi expose hybrid surface**; blocks AC2.6/C4 closure. SEC-461-04 D2 TRIGGERED: deferral call-path RBAC chỉ đứng khi Lot 1.5 lands + D1 open.
 - **C8 verification (v2.1)**: production auth posture (`CODE_INTEL_REQUIRE_AUTH`/`KB_TOKEN_SECRET`/`CODE_INTEL_API_KEY`) phải được verify + document trước hybrid exposure; blocks exposure (SEC-461-07 — §6.7).
 
 ### 1.6 References
@@ -654,7 +658,9 @@ Size budget: mỗi file ≤ 200 dòng; nếu `HybridSearchService.ts` vượt �
 | `KB_AUDIT_WRITE_FAILED` | Audit sink fail | abort operation | IC-11, B-22 |
 | `KB_CHUNK_ROLLBACK_NOT_SUPPORTED` | Rollback request trên C2 | refuse; recovery = corrective migration | §4.1 |
 | `ISOLATION_VIOLATION` *(tool path — v2.1)* | `kb_graph_query`: caller `project_id` arg mismatch authenticated context (§5.6.1); nested scope-injection đã strip tại edge + outer-wins (`SCOPE_INJECTION_STRIPPED` log — visibility, không phải error) | isError reject + structured log + audit attempt (B-22); 0 nodes/rows | SEC-461-01/02, C7 |
-| `PROJECT_CONTEXT_REQUIRED` *(tool path — v2.1)* | `kb_graph_query` thiếu trusted `__projectId` stamp (§5.6.1 point 4) | isError refuse — fail-closed, không trả nodes của mọi project | SEC-461-01, IC-52 |
+| `PROJECT_CONTEXT_REQUIRED` *(tool path — v2.1)* | `kb_graph_query` thiếu trusted `__projectId` stamp (§5.6.1 point 4); **v2.3 — mọi write/analytics tool kb-graph khác cũng refuse cùng code khi thiếu stamp (§5.7)** | isError refuse — fail-closed, không trả nodes của mọi project, không plant node | SEC-461-01/09/10/11, IC-52 |
+| `ENTRY_ID_CONFLICT` *(tool path — v2.3 Lot 1.5)* | `kb_graph_add_node`: `entry_id` đã tồn tại (trong project caller HOẶC project khác — cùng code + message generic, không phân biệt ⇒ không oracle) (§5.7.1) | isError refuse + governed audit `GRAPH_SCOPE_VIOLATION`; KHÔNG trả node sẵn có | SEC-461-09 |
+| `ENDPOINT_NOT_FOUND` *(tool path — v2.3 Lot 1.5)* | `kb_graph_add_edge`: một/ cả hai endpoint không resolve được trong project của caller (tồn tại thật HOẶC thuộc project khác — cùng code + message generic ⇒ không existence oracle) (§5.7.2) | isError refuse + governed audit `GRAPH_SCOPE_VIOLATION`; 0 edges inserted | SEC-461-10 |
 | (degrade, không phải error) | Vector leg lỗi | lexical-only + `degraded: true` + log | AC2.10, IC-55 |
 
 ### 5.5 Route surface (sub-design AC2.6 — R-01…R-16)
@@ -868,16 +874,17 @@ Repo standard ≤ 20 SLOC/hàm: deep strip helper (1 wrapper + 1 recursive funct
 
 **IC-54 linkage (§5.1.11):** khi GraphLeg trở thành leg thường trực của hybrid, GraphLeg PHẢI dùng cùng cơ chế scope (§5.6.1) — fallback mở rộng KHÔNG được đi đường riêng không filter (S-12: "graph fallback mở rộng KHÔNG được bỏ project filter").
 
-#### 5.6.4 DEV sequencing — C7 prerequisite lot (Direction A)
+#### 5.6.4 DEV sequencing — C7 prerequisite lots (Direction A; v2.3 — TWO-STAGED, 3 lot)
 
-**Quyết định SM: Wave 2 DEV ABSORB security-fix lot (không tách ticket riêng).** Thứ tự bắt buộc trong Phase 5:
+**Quyết định SM: Wave 2 DEV ABSORB security-fix lot (không tách ticket riêng).** Thứ tự bắt buộc trong Phase 5 — **v2.3 cập nhật theo Security v2.2 (§8.2 Lot 1 PASS; §8.3 C7 widening → Lot 1.5)**:
 
-| Lot | Nội dung | Gate |
-|-----|----------|------|
-| **Lot 1 — Security fixes (C7) — TRƯỚC TIÊN** | FIX-461-01 (§5.6.1) + FIX-461-02 (§5.6.2 — **file sửa gồm `mcpServer.ts` edge strip, v2.2 point 4**) + FIX-461-03 (§5.6.3) + tool-surface test vectors TS-1…TS-7 + **TS-5b** (§7.6) | Lot 1 tests PASS + Security re-verify anchors trước khi Lot 2 expose hybrid surface. **Blocks AC2.6/C4 closure + hybrid exposure** (§6.7 C7). v2.2: C7 **không satisfied** khi bất kỳ transport còn pass caller args chưa strip vào `withScopeContext` (REVIEW §8.1) |
-| **Lot 2 — Hybrid search** | K11–K19 (§2.3) + migration 020 (§4) + AC2.1–AC2.5/AC2.7–AC2.11 tests | Chạy sau Lot 1; AC2.6 evidence gộp cả 2 lot (3 legs + tool surface) |
+| Lot | Nội dung | Gate / trạng thái |
+|-----|----------|-------------------|
+| **Lot 1 — Security fixes (C7 stage 1) — ✅ DONE + VERIFIED** | FIX-461-01 (§5.6.1) + FIX-461-02 (§5.6.2 — gồm `mcpServer.ts` edge strip, v2.2 point 4) + FIX-461-03 (§5.6.3) + test vectors TS-1…TS-7 + TS-5b (§7.6). Commits `467fff2f` (FIX-461-02) / `0988cd47` (FIX-461-01+03) / `201635ca` (TS-5) | ✅ **CLOSED-VERIFIED** — Security re-verify anchors từ committed code, verdict **PASS** (REVIEW §8.2; SM oracle re-run 122 + 29 tests PASS — cited). SEC-461-01/02/03/08 → FIXED-VERIFIED. 4 DEV deviations dispositioned (§8.2 — 2 accepted w/ conditions → Lot 2 carry-over §5.7.9; 2 accepted outright) |
+| **Lot 1.5 — kb-graph WRITE/ADMIN family (C7 stage 2 — v2.3 MỚI) — BẮT BUỘC TRƯỚC LOT 2** | FIX-461-04…FIX-461-08 (§5.7.1–§5.7.5: SEC-461-09/10/11/12/13) + governed-audit wiring (§5.7.6) + test vectors **TS-8…TS-13** (§7.7) + Q7 decision đã chốt (§5.7.7 — REMOVE admin family khỏi tool surface) | Lot 1.5 tests PASS + **Security re-verify** TRƯỚC khi Lot 2 bắt đầu. **Blocks AC2.6/C4 closure + hybrid exposure** (§6.7.1 C7 stage 2). Lý do widening: write-capability precedent SEC-461-08 + GraphLeg Lot 2 ride đúng family này + SEC-461-04 D2 envelope restoration (§8.3) |
+| **Lot 2 — Hybrid search** | K11–K19 (§2.3) + migration 020 (§4) + AC2.1–AC2.5/AC2.7–AC2.11 tests | Chạy sau **Lot 1.5 + Security re-verify**; AC2.6 evidence gộp cả 3 lot (3 legs + tool surface read **và write**). Lot 2 carry-over conditions: §5.7.9 |
 
-Lý do thứ tự: hybrid search **ride trên đúng tool surface có defect** (`mem_search`, `kb_graph_query`, `execute_dynamic_tool` nested path — TDD §5.5/§6.2). Fix trước = isolation design của Lot 2 được xây trên nền đã verify; expose surface trước = khuếch đại 2 MAJOR LIVE defects với corpus lớn hơn + trigger rộng hơn (IC-54 mở rộng graph fallback). Regression suite hiện có (kb-graph tests, graph-fallback.test.ts, Orchestration.dynamic.it.test.ts, tools-execute-scope.test.ts, mcpServer.calltool.it.test.ts) là safety net của Lot 1 — PHẢI xanh trước Lot 2.
+Lý do thứ tự: hybrid search **ride trên đúng tool surface có defect** (`mem_search`, `kb_graph_query`, `execute_dynamic_tool` nested path — TDD §5.5/§6.2) **và trên chính kb-graph WRITE/ADMIN family** (GraphLeg đọc graph đã được plant/fabricate bởi SEC-461-09/10/11). Fix trước = isolation design của Lot 2 được xây trên nền đã verify; expose surface trước = khuếch đại defects với corpus lớn hơn + trigger rộng hơn (IC-54 mở rộng graph fallback) + ship graph leg trên substrate có khả năng poisoning (Security §8.3 reason 3). Regression suite hiện có (kb-graph tests, graph-fallback.test.ts, Orchestration.dynamic.it.test.ts, tools-execute-scope.test.ts, mcpServer.calltool.it.test.ts) là safety net của Lot 1 + Lot 1.5 — PHẢI xanh trước Lot 2. **C7 as a whole chỉ closed khi Lot 1.5 tests pass AND Security re-verifies** (ASSESSMENT §2.3 C7).
 
 #### 5.6.5 Q6 — `/mcp` header-trust posture (SA answer v2.2 — per SECURITY-ASSESSMENT v2.1 §5.2 Q6)
 
@@ -891,6 +898,274 @@ Lý do thứ tự: hybrid search **ride trên đúng tool surface có defect** (
 4. **Q6 KHÔNG blocker Lot 1:** fix code (§5.6.2 point 4) độc lập với câu trả lời posture; C8 gate exposure, không gate security-fix lot (§6.7.2 — "Không blocks Lot 1 security fixes").
 
 Cross-ref: §6.7.2 (C8) · SECURITY-REVIEW §5.7/§5.8 · SECURITY-ASSESSMENT §5.2 Q6 + §2.3 C8 cross-link.
+
+### 5.7 Lot 1.5 — kb-graph WRITE/ADMIN family security fixes (C7 stage 2 — v2.3 — SA thiết kế, DEV implement)
+
+> **Nguồn:** SECURITY-REVIEW v2.2 (`d2843e3b`) §5.9–§5.13 (5 findings mới) + §8.2 (Lot 1 C7 PASS + 4 deviations) + §8.3 (C7 widening rationale + sequencing); SECURITY-ASSESSMENT v2.2 §2.1–§2.3 (C7 two-stage) + §5.2 Q7/Q8. SM dispatch feedback-loop chính thức. **Lot 1.5 BẮT BUỘC trước Lot 2 (hybrid search) và trước hybrid exposure** — write-capability precedent SEC-461-08 (§8.3 reason 1) + GraphLeg Lot 2 ride đúng family này (reason 3).
+>
+> **Mọi anchor dưới đây đã verify trực tiếp từ `backend/src` trong session amend này (2026-12-20)** — không bê nguyên văn recommendation.
+>
+> **Nguyên tắc kế thừa Lot 1 (áp cả 5 fix):** (1) project scope CHỈ từ trusted stamp `__projectId` (helper `checkGraphScope` — `kb-graph-handlers.ts:21-37`, đã land); (2) caller-controlled args KHÔNG BAO GIỜ là nguồn scope; (3) fail-closed + governed audit + log có attribution (B-16/B-22); (4) không oracle — response không tiết lộ sự tồn tại/metadata cross-project; (5) tái dùng helper Lot 1 đã có (`getNodesByEntryIds`/`edgesWithinProject` — `graph-scope-queries.ts:24-54`) thay vì viết mới.
+
+#### 5.7.1 FIX-461-04 — SEC-461-09 (MAJOR ≈7.8): `kb_graph_add_node` cross-tenant WRITE
+
+**Hiện trạng (verified):**
+
+| Anchor | Nội dung đã verify |
+|--------|--------------------|
+| `kb-graph-handlers.ts:67-80` | Handler add_node — **KHÔNG gọi `checkGraphScope`**; L72 `const projectId = (args.project_id as string) \|\| ''` — caller-controlled, fallback `''`; L75 `svc.addNode(entryId, label, type, tier, projectId)` → INSERT vào project do caller chọn |
+| `kb-graph-tool-definitions.ts:33` | `project_id: { type: 'string' }` vẫn expose trong input schema add_node |
+| `service/nodes.ts:118-121` | **Collision oracle:** `SELECT entry_id FROM graph_nodes WHERE entry_id = ?` — pre-check TOÀN CỤC (không project filter) → `if (existing) return getNode(...)` — trả NGUYÊN node sẵn có (label/type/tier) ⇒ attacker probe existence + metadata của entry_id ở BẤT KỲ project nào |
+| `admin/db/schema-ddl.ts:152,156,165-172` | `graph_nodes.entry_id` = **PRIMARY KEY** (unique toàn cục) — INSERT `ON CONFLICT (entry_id) DO NOTHING` (`nodes.ts:125`) ⇒ collision cross-project bị swallow im lặng (silent no-op) nếu không verify; `project_id TEXT NOT NULL DEFAULT ''`; `graph_edges` KHÔNG có project_id |
+| `service/nodes.ts:128` | `autoCreateEdges(entryId, type, tier, db, projectId)` — edge TYPE_MATCH/TIER_MATCH auto-plant theo projectId attacker chọn |
+| `config/CoreTools.ts:14-30` | `kb_graph_add_node` KHÔNG trong CORE_TOOLS — unlisted-nhưng-callable-by-name (SEC-461-04 pattern) |
+| Reachability | 3 call paths: `POST /mcp/tools/call` (tools.ts) · `/mcp` CallTool (mcpServer.ts) · `POST /api/tools/execute` (kb-api.ts:149-164) — Security verify cả 3 (§5.9) |
+
+**Thiết kế fix (5 điểm — DEV implement):**
+
+1. **Wire `checkGraphScope` (pattern FIX-461-01):** handler gọi `checkGraphScope(args, logger, 'kb_graph_add_node')` TRƯỚC MỌI THỨ — trusted `__projectId` là nguồn DUY NHẤT; `project_id` arg mismatch ⇒ `ISOLATION_VIOLATION` (warn `GRAPH_SCOPE_MISMATCH` + audit `GRAPH_SCOPE_VIOLATION`); thiếu stamp ⇒ `PROJECT_CONTEXT_REQUIRED` (fail-closed — write không bao giờ chạy khi không có scope). **Lưu ý refactor nhỏ:** `checkGraphScope` hiện hardcode `tool: 'kb_graph_query'` trong warn log (`kb-graph-handlers.ts:28`) ⇒ tham số hóa `toolName` (call site `kb_graph_query` cập nhật theo — §5.7.6 point 5).
+2. **REMOVE `project_id` khỏi schema** (`kb-graph-tool-definitions.ts:33`) — eliminates discoverability (đúng precedent §5.6.1 point 4). Description cập nhật: "...within the authenticated project scope" (BR-W2-10 — description đi cùng code change).
+3. **Collision-oracle neutralization — 2 lớp (code `ENTRY_ID_CONFLICT` mới):**
+   - **Lớp 1 (handler):** khi caller cung cấp `entry_id` (bỏ qua nếu auto-generate `custom-*`), pre-resolve trong project caller: `getNodesByEntryIds(db, [entryId], scope.projectId, 1)` (helper Lot 1 — project-scoped + parameterised). Found trong project mình ⇒ refuse `ENTRY_ID_CONFLICT` (KHÔNG trả node sẵn có — đúng recommendation Security §5.9 point 4) + audit.
+   - **Lớp 2 (service — `nodes.ts:114-130`):** pre-check đổi thành project-scoped (`WHERE entry_id = ? AND project_id = ?`); **SAU INSERT verify ownership:** `SELECT project_id FROM graph_nodes WHERE entry_id = ?` — row tồn tại với `project_id ≠ projectId` ⇒ PK toàn cục đã swallow INSERT (ON CONFLICT DO NOTHING) ⇒ throw lỗi mang code `ENTRY_ID_CONFLICT` (handler map thành structured refuse + audit). Không verify = silent no-op giả vờ thành công (vi phạm "never silent").
+   - **Không oracle:** cùng code `ENTRY_ID_CONFLICT` + cùng message generic cho cả (a) tồn tại trong project caller, (b) tồn tại ở project khác — response KHÔNG chứa project nào, KHÔNG node field nào ⇒ attacker không phân biệt được (và không biết id tồn tại ở đâu). **Residual disclosed (minh bạch):** tín hiệu conflict-vs-success vẫn còn về bản chất (entry_id là PK toàn cục — write tool không thể vừa honest vừa ẩn hoàn toàn sự tồn tại mà không "fake success"); fix thu hồi phần khai thác được: metadata + project attribution + planting vào project tùy ý. Đây đúng là recommendation của Security (§5.9 point 4 — "refuse instead of returning the existing node — removes the oracle"); residual signal là accepted design consequence, ghi nhận thay vì che giấu.
+4. **Empty-`project_id` write class đóng luôn:** stamp chỉ đến từ trusted context (fail-closed nếu thiếu) ⇒ không còn đường plant node với `project_id = ''` (8-NULL-row edge case class — §5.6.1 anchor — không writable thêm).
+5. **Consumer disclosure (đọc code thật — bắt buộc ghi nhận):** `servers/atlassian/clients/kb-cache-client.ts:80-92` (`buildTicketGraphNodePayload`) đang gửi `project_id: projectKey` qua `/mcp` JSON-RPC gọi `kb_graph_add_node` (L116-144, fire-and-forget, errors swallowed ở caller, log mức debug). Sau fix: arg `project_id` trở nên inert — nếu `projectKey ≠ trusted stamp` ⇒ `ISOLATION_VIOLATION` (node KHÔNG plant — đúng hành vi bảo vệ); nếu thiếu trusted context ⇒ `PROJECT_CONTEXT_REQUIRED`. **Hành vi degrade là fire-and-forget an toàn (không crash), nhưng tính năng "Jira ticket graph cache" sẽ không plant được node trừ khi authenticated context của caller khớp** — đây là hệ quả tất yếu của fix (Security §5.9 recommendation yêu cầu bỏ `project_id` arg). **Carry-over cho SM:** nếu cần tính năng này, ticket riêng cập nhật atlassian client sang authenticated-context pattern (gửi `X-Project-Id`/token đúng project đích) — NGOÀI scope Lot 1.5 (khác module, khác lot).
+
+**File sửa + SLOC estimate (FIX-461-04):**
+
+| File | Thay đổi | SLOC ước tính |
+|------|----------|---------------|
+| `backend/src/modules/kb-graph/kb-graph-handlers.ts` | add_node: checkGraphScope + collision pre-check + error mapping + audit | ~12–15 |
+| `backend/src/modules/kb-graph/kb-graph-tool-definitions.ts` | REMOVE `project_id` (L33) + description scope-sync | ~2 |
+| `backend/src/modules/kb-graph/service/nodes.ts` | pre-check project-scoped + post-INSERT ownership verify + code-carrying error | ~10–12 (171 → ~183 ≤ 200 ✓) |
+| `backend/src/shared/scope-security-codes.ts` | + `ENTRY_ID_CONFLICT` | ~2 |
+| **Tổng FIX-461-04** | | **~26–31 SLOC** |
+
+**Verify (§7.7):** TS-8 (cross-project reject + trusted-only plant + missing-context fail-closed), TS-9 (collision oracle neutralized — indistinguishable refusal). Regression: `KBGraphModule.handlers.test.ts` (test add_node hiện gọi không có trusted context ⇒ phải cập nhật truyền `__projectId` — expected regression surface).
+
+#### 5.7.2 FIX-461-05 — SEC-461-10 (MINOR ≈5.4): `kb_graph_add_edge` endpoint validation
+
+**Hiện trạng (verified):**
+
+| Anchor | Nội dung đã verify |
+|--------|--------------------|
+| `kb-graph-handlers.ts:82-97` | Handler — nhận raw `args.source`/`args.target`, KHÔNG `checkGraphScope`, KHÔNG kiểm tra endpoint tồn tại/chủ sở hữu |
+| `service/index.ts:111-116` | `addEdge` — raw `INSERT INTO graph_edges ... ON CONFLICT DO NOTHING` — không node-existence check, không FK, không project check |
+| `schema-ddl.ts:165-172` | `graph_edges` KHÔNG có `project_id` — isolation của edge CHỈ thể enforce ở tầng endpoint (pattern đã xác lập post-FIX-461-01: `edgesWithinProject` — áp ở READ, chưa từng áp ở WRITE) |
+| Impact (Security §5.10) | (1) Cross-project edges: invisible qua read filter nhưng ingested bởi GLOBAL analytics (SEC-461-11) + merge view; (2) **Within-victim fabrication (case sắc hơn):** attacker không cần sở hữu endpoint nào — `addEdge(source=<victimA>, target=<victimB>)` tạo edge có CẢ HAI endpoint trong project B ⇒ **sống qua `edgesWithinProject` read filter của chính B** + dangling edges được accept |
+
+**Thiết kế fix (3 điểm — DEV implement):**
+
+1. **Wire `checkGraphScope`** (`toolName: 'kb_graph_add_edge'`) — trusted stamp; thiếu ⇒ `PROJECT_CONTEXT_REQUIRED`. Validation `!source \|\| !target` hiện có giữ nguyên.
+2. **Endpoint resolution project-scoped TRƯỚC INSERT:** `const resolved = await getNodesByEntryIds(db, [source, target], scope.projectId, 2)` (helper Lot 1 — `graph-scope-queries.ts:24-34`). Nếu resolve không đủ 2 endpoint khác nhau (thiếu 1 hoặc cả 2) ⇒ refuse **`ENDPOINT_NOT_FOUND`** (code mới) + audit `GRAPH_SCOPE_VIOLATION` + **0 edges inserted**. Self-loop (`source === target`) cũng refuse cùng path (resolve trả 1 row) — hành vi phụ, ghi nhận.
+3. **SA decision — MỘT code generic, KHÔNG tách `ENDPOINT_NOT_FOUND` vs `ENDPOINT_NOT_IN_PROJECT`** (deviation có chủ đích so với recommendation Security §5.10 — ghi rationale): việc tách 2 code sẽ tự nó là **cross-project existence oracle** (attacker phân biệt "id không tồn tại ở đâu" với "id tồn tại ở project khác" qua code response khác nhau). Một code + message generic ("source and target must be existing entry_ids within the authenticated project scope") cho cả hai failure mode ⇒ không oracle. Within-victim fabrication (case sắc nhất) bị chặn vì endpoint của B không resolve trong project A.
+
+**File sửa + SLOC estimate (FIX-461-05):**
+
+| File | Thay đổi | SLOC ước tính |
+|------|----------|---------------|
+| `backend/src/modules/kb-graph/kb-graph-handlers.ts` | add_edge: checkGraphScope + endpoint resolution + refuse + audit | ~10–12 |
+| `backend/src/shared/scope-security-codes.ts` | + `ENDPOINT_NOT_FOUND` | ~2 |
+| **Tổng FIX-461-05** | | **~12–14 SLOC** |
+
+**Verify (§7.7):** TS-10 (cross-project endpoint reject + within-victim fabrication blocked + dangling indistinguishable + legitimate path vẫn work).
+
+#### 5.7.3 FIX-461-06 — SEC-461-11 (MINOR ≈5.3): community/pagerank/stats — project-scoped loads
+
+**Hiện trạng (verified):**
+
+| Anchor | Nội dung đã verify |
+|--------|--------------------|
+| `kb-graph-handlers.ts:99-128` | community + pagerank handlers — không project param, không `checkGraphScope` |
+| `kb-graph-handlers.ts:170-177` | `kb_graph_stats` — cùng class (aggregate-only), đăng ký trong admin family |
+| `service/analytics.ts:7-11` | `loadAllEdges` = `SELECT source, target, weight FROM graph_edges` — **GLOBAL, không WHERE** (root cause) |
+| `service/analytics.ts:128-132` | PageRank load `SELECT entry_id, label, type FROM graph_nodes` — **GLOBAL** (trả label+type của node quan trọng nhất MỌI tenant) |
+| `service/graph-queries.ts:57-76` | `getGraphStats` — `COUNT(*)` toàn cục trên cả 2 bảng |
+| `service/analytics.ts:141` | `top_n=0 ⇒ return ranked` (dump-all) ở service layer; handler L117 `(args.top_n as number) \|\| 20` map 0→20 (falsy) nên qua handler đã không dump-all — nhưng schema description (`kb-graph-tool-definitions.ts:72`) vẫn quảng bá "0 = all" |
+| Corpus | 135,125 nodes / 7 projects (SECURITY-REVIEW §3.2) — exposure unconditional + corpus-wide |
+
+**SA decision — chọn SCOPE-FIRST (option a của Security §5.11), không permission-gate:** lý do — nhất quán với FIX-461-01 và quyết định standing TDD §6.5 ("Wave 2 KHÔNG có cross-project path; mọi cross-project read → 403"). Analytics thuần aggregate nhưng **full-corpus = cross-tenant structural disclosure** (cluster membership, entry_ids, top-N labels+types, global aggregates) + amplifier cho SEC-461-09/10 poisoning. Per-tenant analytics giữ nguyên giá trị sản phẩm trong tenant; cross-tenant insight là nhu cầu KHÔNG tồn tại trong Wave 2 (§6.5) ⇒ không cần gate, chỉ cần scope.
+
+**Thiết kế fix (4 điểm — DEV implement):**
+
+1. **Helper mới `loadEdgesWithinProject(db, projectId)` trong `graph-scope-queries.ts`** (file Lot 1 — 54 dòng, còn nhiều budget):
+   ```sql
+   SELECT e.source, e.target, e.weight FROM graph_edges e
+    WHERE e.source IN (SELECT entry_id FROM graph_nodes WHERE project_id = ?)
+      AND e.target IN (SELECT entry_id FROM graph_nodes WHERE project_id = ?)
+   ```
+   Dual-engine (subquery chuẩn SQL cả SQLite + PG); parameterised; fail-closed `return []` khi `!projectId` (pattern `getNodesByEntryIds:27`). Edge cross-project (kể cả CROSS_TENANT do crossSync tạo) tự động loại — cùng semantics `edgesWithinProject`.
+2. **`analytics.ts`:** `detectCommunities` + `computePageRank` nhận **`projectId: string` REQUIRED** (không default); thay `loadAllEdges(db)` bằng `loadEdgesWithinProject(db, projectId)`; PageRank node-metadata SELECT thêm `WHERE project_id = ?`; **XÓA `loadAllEdges`** (hết caller — giữ lại = dead global-load path); runtime guard `if (!projectId) { module-scope logger warn; return []; }` (pattern `graph-queries.ts:16` — defense-in-depth; handler là primary enforcement). File 192 → ~193 (xóa 5 + thêm ~6 ≤ 200 ✓).
+3. **`kb_graph_stats` — chuyển từ admin family sang QUERY family scoped:** handler mới trong `registerQueryHandlers` với `checkGraphScope` + implementation scoped mới `getScopedGraphStats(db, projectId)` trong `graph-scope-queries.ts` (nodeCount: `getNodeCount(db, projectId)` — `nodes.ts:99-108` ĐÃ hỗ trợ scope sẵn; edgeCount/density: qua `loadEdgesWithinProject`; typeDistribution: `SELECT type, COUNT(*) ... WHERE project_id = ? GROUP BY type`). **XÓA `getGraphStats` global khỏi `graph-queries.ts`** (L57-76 — file đang đúng 200 dòng = giới hạn; xóa trả về ~180, không được thêm gì vào file này). Facade `getGraphStats(projectId)` delegate sang scoped impl (signature đổi — caller duy nhất là stats handler).
+4. **`top_n` dump-all:** handler clamp `top_n` về `[1, 500]` (`top_n ≤ 0` → 20 — giữ hành vi `||` hiện tại); schema description bỏ "0 = all" → "default 20, max 500". Trong project scope, "all" của chính tenant không còn là leak — clamp là defense-in-depth + consistency với Security §5.11 ("remove/replace dump-all").
+
+**File sửa + SLOC estimate (FIX-461-06):**
+
+| File | Thay đổi | SLOC ước tính |
+|------|----------|---------------|
+| `backend/src/modules/kb-graph/service/graph-scope-queries.ts` | + `loadEdgesWithinProject` + `getScopedGraphStats` | ~32–38 (54 → ~90 ✓) |
+| `backend/src/modules/kb-graph/service/analytics.ts` | projectId param ×2 + scoped loads + xóa loadAllEdges + guards | net ~+1 (192 → ~193 ✓) |
+| `backend/src/modules/kb-graph/service/graph-queries.ts` | XÓA getGraphStats global | −20 (200 → 180 ✓) |
+| `backend/src/modules/kb-graph/kb-graph-handlers.ts` | community/pagerank checkGraphScope + stats handler scoped (mới) | ~14–16 |
+| `backend/src/modules/kb-graph/service/index.ts` | facade: param + delegate (net ~0 — xem §5.7.10 size note) | ~0 |
+| `backend/src/modules/kb-graph/kb-graph-tool-definitions.ts` | stats description scoped + top_n description | ~3 |
+| **Tổng FIX-461-06** | | **~29–35 SLOC** |
+
+**Verify (§7.7):** TS-11 (community/pagerank/stats từ A ⇒ 0 nodeId/label/type/count của B; missing context ⇒ `PROJECT_CONTEXT_REQUIRED`).
+
+#### 5.7.4 FIX-461-07 — SEC-461-12 (MAJOR ≈8.1): admin family no-gate — Q7 decision = REMOVE
+
+**Hiện trạng (verified):**
+
+| Anchor | Nội dung đã verify |
+|--------|--------------------|
+| `KBGraphModule.ts:50-55` | `getToolHandlers()` — `registerQueryHandlers` VÀ `registerAdminHandlers` cùng một map, **no gating** |
+| `kb-graph-handlers.ts:131-178` | `registerAdminHandlers(handlers, svc)` — signature **không có logger, không có db, không có scope** (bản thân là bằng chứng family chưa từng được wire cho governance) |
+| `kb-graph-tool-definitions.ts:79-116` | schemas expose `project_ids` (REQUIRED), `source_project_id`/`target_project_id` (REQUIRED), `project_a`/`project_b` (REQUIRED) — bất kỳ project id nào |
+| `service/graph-queries.ts:82-126` | `mergeGraph` — `SELECT *` over listed projects, **không LIMIT** (cross-tenant full-node dump) |
+| `service/graph-queries.ts:131-175` | `crossSync` — INSERT `CROSS_TENANT` edges giữa ANY two projects (label-matched) — cross-tenant poisoning at scale |
+| `service/graph-queries.ts:178-200` | `removeCrossEdges` — DELETE `CROSS_TENANT` edges giữa ANY two projects — destructive |
+| `jwt-auth.ts` (full re-read theo Security) | claims chỉ `sub`/`wid`/`pid` — **không role/scope claim** (DISC-M2 confirmed); `allowedProjectsFromClaims` (`:193-200`) tồn tại (merge `pid` + `pids`) nhưng KHÔNG có gì trong admin family gọi nó |
+| `config/CoreTools.ts:14-30` | không `kb_graph_*` trong CORE_TOOLS — unlisted-nhưng-callable-by-name qua cả 3 call paths (SEC-461-04 compound) |
+| Reachability | Security VERIFIED cả 3 call paths (§5.12) — READ-dump + WRITE + DELETE, không audit (handler không có logger) |
+
+**Q7 decision (SA — chi tiết rationale tại §5.7.7): REMOVE admin family khỏi tool surface; KHÔNG build permission-gate; KHÔNG env-flag gate. `kb_graph_stats` là ngoại lệ duy nhất — chuyển sang scoped query family (§5.7.3 point 3).**
+
+**Thiết kế fix (4 điểm — DEV implement):**
+
+1. **REMOVE `kb_graph_merge` + `kb_graph_cross_sync` + `kb_graph_remove_cross` khỏi tool surface — CẢ HAI lớp:** (a) xóa 3 tool definitions (`kb-graph-tool-definitions.ts:79-116`); (b) xóa registration trong `registerAdminHandlers` — hàm này khi đó chỉ còn `kb_graph_stats` ⇒ stats chuyển sang `registerQueryHandlers` (§5.7.3) và **`registerAdminHandlers` bị xóa hẳn** (xóa cả call site `KBGraphModule.ts:53` + import L16). Kết quả: cả 3 call paths trả not-found — `/api/tools/execute` → 404 `NOT_FOUND` (`kb-api.ts:155-156` registry lookup); `POST /mcp/tools/call` → 404 `TOOL_NOT_FOUND` (`tools.ts:134-137` listTools check); `/mcp` CallTool → isError "Unknown tool" (`mcpServer.ts:69-71` handlers.get). Fail-closed by construction — không cần gate vì capability không còn tồn tại trên surface.
+2. **GIỮ service methods** (`GraphService.mergeGraph/crossSync/removeCrossEdges` — facade `service/index.ts:198-219` + impl `graph-queries.ts:82-200` KHÔNG xóa): nếu ops thực sự cần trong tương lai, đường đi đúng là **admin HTTP route riêng có auth** — pattern ĐÃ TỒN TẠI trong repo: `admin/kb-operations.ts:42,53,68` (`ctx.requirePermission(c, user.userId, 'KB_PROMOTE')`), graph admin routes đã có (`admin/kb-graph.ts:16,86,101` — `KB_READ`/`RBAC_MANAGE`/`GRAPH_MAINTAIN` permissions; `admin/kb-graph-spatial.ts`), service exposed qua `__sqliteGraphService` global (`KBGraphModule.ts:42`) cho chính các route đó. Wire lại = ticket riêng có RBAC đầy đủ, KHÔNG phải tool trên call path.
+3. **`allowedProjectsFromClaims` ⊆ grant = FLOOR cho mọi admin path tương lai (constraint ghi nhận — Q7 "non-negotiable floor"):** Lot 1.5 không cần validator này vì tools không còn trên surface; MỌI ticket tương lai resurrect admin capability PHẢI validate mọi project id ⊆ `allowedProjectsFromClaims(payload)` (`jwt-auth.ts:193-200`) + governed audit. Ghi vào §5.7.7 để không mất.
+4. **Test artifacts của 3 tools bị xóa:** `KBGraphModule.crosssync.test.ts` (65 dòng) + `KBGraphModule.merge.test.ts` (60 dòng) test qua tool handlers ⇒ phải retarget sang service layer (facade methods được giữ — coverage tiếp tục) HOẶC remove kèm justification; yêu cầu: **không để test mồ côi/failing** (DEV/QA quyết cách, TDD không áp đặt — precedent §7.6 ghi chú QA).
+
+**File sửa + SLOC estimate (FIX-461-07):**
+
+| File | Thay đổi | SLOC ước tính |
+|------|----------|---------------|
+| `backend/src/modules/kb-graph/kb-graph-tool-definitions.ts` | XÓA 3 admin defs | −38 (124 → ~86 ✓) |
+| `backend/src/modules/kb-graph/kb-graph-handlers.ts` | XÓA `registerAdminHandlers` (stats đã chuyển §5.7.3) | −48 (gộp với FIX-461-04/05/06 — net file ~152–160 ≤ 200 ✓) |
+| `backend/src/modules/kb-graph/KBGraphModule.ts` | Xóa call + import admin handlers | −2 (60 → ~58 + audit wiring §5.7.6 → ~64 ✓) |
+| **Tổng FIX-461-07** | | **net ~−88 dòng (removal lot — giảm surface)** |
+
+**Verify (§7.7):** TS-12 (3 tools không callable trên cả 3 paths + không có trong definitions + service methods còn tồn tại + 0 CROSS_TENANT rows có thể tạo/xóa qua surface).
+
+#### 5.7.5 FIX-461-08 — SEC-461-13 (MINOR ≈4.8, static-trace): `/api/tools/execute` deep-strip (third transport)
+
+**Hiện trạng (verified):**
+
+| Anchor | Nội dung đã verify |
+|--------|--------------------|
+| `kb-api.ts:37` | `api.use('*', jwtAuth)` — route family authenticated |
+| `kb-api.ts:149-164` | `POST /api/tools/execute` — L158 `handler(stampScope(args, ctx))` — **không deep strip** |
+| `kb-api.ts:180-194` | `stampScope` **shallow**: chỉ `delete` top-level `__projectId/__userId/__workspaceRoot` + overwrite `_projectContext`; **nested args không bị đụng**; L190 `__projectId` chỉ stamp `if (ctx.projectId)` |
+| `jwt-auth.ts:104,147,165` | `projectId` có thể `''`: anonymous không header / session token không header / JWT không `pid` không header |
+| `OrchestrationModule.ts:181-185` | outer-wins chỉ fill keys DEFINED ở outer — khi `ctx.projectId = ''` ⇒ `__projectId` không được stamp ⇒ nested injected `__projectId` SURVIVE propagateScope |
+| `kb-graph-handlers.ts:24` | `checkGraphScope` đọc `args.__projectId` trực tiếp — kb-graph handlers KHÔNG wrap `withScopeContext` ⇒ trusted `_projectContext` carrier không bảo vệ chúng; mem tools thì fail-closed (preferred trusted `_projectContext` có projectId rỗng ⇒ gate `search.ts:24`) |
+| Chain (Security §5.13) | precondition: empty-trust-projectId credential class ⇒ nested `__projectId: "<B>"` trong `execute_dynamic_tool` ⇒ `kb_graph_query` cross-tenant read. Top-level direct variant KHÔNG mở (stampScope vẫn delete top-level keys) |
+| Disclosure | **Static code-trace — chưa runtime-exercise** (Security §9.B(b)); fix + test PHẢI được runtime-confirm (TS-13) |
+
+**Thiết kế fix (1 điểm — DEV implement, one-line + import):**
+
+1. **`stripReservedKeys` TRƯỚC `stampScope` tại `/api/tools/execute`:** import `stripReservedKeys` từ `./tools-scope.js` (helper Lot 1 — `tools-scope.ts:48`, đã export, signature `(args, logger?, toolName?)`) và gọi `stripReservedKeys(args as Args, logger, toolName)` NGAY TRƯỚC `stampScope(args, ctx)` tại `kb-api.ts:158` — cùng contract "strip TRƯỚC → stamp trusted SAU" như 2 transport còn lại (`tools.ts:121`, `mcpServer.ts:79`). Hành vi: nested reserved keys (gồm `_projectContext`) bị strip mọi cấp + log `SCOPE_INJECTION_STRIPPED` (B-16 — không log value); `stampScope` giữ nguyên (shallow deletes thành redundant nhưng harmless — giữ làm defense-in-depth, minimal diff). Sau fix: outer không có stamp (projectId rỗng) VÀ inner đã strip ⇒ merged không scope keys ⇒ `checkGraphScope` ⇒ `PROJECT_CONTEXT_REQUIRED` fail-closed — **vector đóng độc lập với posture credential** (không phụ thuộc Q8).
+   - **Ghi chú phạm vi:** chỉ `/api/tools/execute` là nested-dispatch path (dispatch `execute_dynamic_tool`); `handleLegacyOrPinnedSearch` (`kb-api.ts:16-33`, cũng dùng `stampScope`) là flat body → single handler, KHÔNG nested dispatch ⇒ không cần đổi (ghi nhận để không hiểu nhầm "mọi stampScope call site đều cần fix").
+2. **Runtime confirmation requirement (bắt buộc — test không được static-only):** SEC-461-13 hiện là static trace; TS-13 (§7.7) PHẢI chạy thật qua HTTP route thật (session credential không `X-Project-Id`) và assert chain đóng + log strip xuất hiện. QA/SM ghi nhận kết quả runtime vào evidence — đây là lần đầu vector này được exercise động.
+
+**File sửa + SLOC estimate (FIX-461-08):**
+
+| File | Thay đổi | SLOC ước tính |
+|------|----------|---------------|
+| `backend/src/server/routes/kb-api.ts` | + import `stripReservedKeys` + 1 call trước `stampScope` | ~2–3 (194 → ~197 ✓) |
+| **Tổng FIX-461-08** | | **~2–3 SLOC** |
+
+**Verify (§7.7):** TS-13 (nested forged `__projectId` qua `/api/tools/execute` ⇒ strip ⇒ `PROJECT_CONTEXT_REQUIRED`; runtime transcript). SA: C7 "every transport" enumeration giờ gọi tên ĐỦ 3 paths (§6.7.1) — closing the enumeration honestly theo recommendation Security §5.13.
+
+#### 5.7.6 Governed-audit wiring — đóng deviation-3 condition (C7 Lot 1.5 scope)
+
+**Nguồn ràng buộc:** SECURITY-ASSESSMENT §2.3 C7 Lot 1.5: "governed-audit wiring for the new refusal/mutation events (also closes REVIEW §8.2 deviation-3 condition)"; REVIEW §8.2 deviation-3 condition(d): "Lot 2 (or immediately after) adds a governed operation (e.g. `GRAPH_SCOPE_VIOLATION`) + wires `GovernedAuditWriter` via `KBGraphModule.db` (already injected — feasible); SM mirrors into backlog per the D1 pattern. Same treatment should cover the new Lot 1.5 findings' audit needs". Lot 1.5 nằm giữa Lot 1 và Lot 2 ⇒ **"immediately after" được thoả ngay trong Lot 1.5** — không đẩy sang Lot 2.
+
+**Thiết kế (DEV implement):**
+
+1. **Mở rộng closed union `GovernedAuditOperation`** (`modules/memory/security/GovernedAuditWriter.ts:19-21`): thêm `'GRAPH_WRITE' | 'GRAPH_SCOPE_VIOLATION'` (+1 dòng; 108 → ~109 ✓). `memory_audit` sink + attribution columns (B-22 — 010 `:87-108`) có sẵn; writer tự probe attribution columns (`:78-87`) — không migration mới.
+2. **Wire trong `KBGraphModule`:** `private readonly auditWriter = new GovernedAuditWriter(this.db)` — `this.db` ĐÃ inject (`KBGraphModule.ts:24,32`); truyền vào `registerQueryHandlers` (signature +1 param). Cross-module import kb-graph → memory/security: **không có circular dependency** (GovernedAuditWriter chỉ import DatabaseAdapter + ActorResolver types) — Security đã sanction wiring này (condition 3(d)).
+3. **Actor resolution (B-22):** `new ActorResolver().resolve(null, { userId: args.__userId as string })` (`ActorResolver.ts:27-33`) — actor từ trusted stamp `__userId`; thiếu ⇒ sentinel `'system'` (vẫn ghi row — truthful attribution, never dropped audit).
+4. **Sự kiện ghi audit:**
+   - **Refusals** (mọi code §5.4 tool-path: `ISOLATION_VIOLATION`/`PROJECT_CONTEXT_REQUIRED`/`ENTRY_ID_CONFLICT`/`ENDPOINT_NOT_FOUND` trên mọi kb-graph tool) → row `GRAPH_SCOPE_VIOLATION`, details `{tool, code}` (đều khớp `CODE_PATTERN` — redaction `GovernedAuditWriter.ts:96-108` giữ nguyên discipline: counts/flags/codes only).
+   - **Successful mutations** (`kb_graph_add_node`, `kb_graph_add_edge`) → row `GRAPH_WRITE` qua **`writeInTransaction`** (`GovernedAuditWriter.ts:69-75` — audit fail ⇒ rollback state change, semantics IC-11 `KB_AUDIT_WRITE_FAILED`). ⚠️ **B-32 disclosed:** SQLite `transactionAsync` là NO-OP ⇒ atomicity chỉ thật trên PostgreSQL (prod/UAT là PG); SQLite degrade graceful (audit row vẫn ghi, không atomic) — KHÔNG claim cross-engine audit atomicity (ASSESSMENT §2.4 B-32).
+   - **Retrofit `kb_graph_query` mismatch** (deviation-3 gốc): handler query thêm row `GRAPH_SCOPE_VIOLATION` cạnh `logger.warn` hiện có — warn giữ nguyên (visibility), row là governed detection (A09).
+5. **`checkGraphScope` parameterize `toolName`** (cần cho attribution đúng trên 5 tools — hiện hardcode `'kb_graph_query'` tại `kb-graph-handlers.ts:28`): signature `checkGraphScope(args, logger, toolName: string)`; call site query cập nhật. Event `GRAPH_SCOPE_MISMATCH` dùng chung (field `tool` phân biệt).
+6. **Log events mới (`SCOPE_SECURITY_EVENTS`):** + `GRAPH_WRITE_REJECTED` — warn có attribution (tool, code, actor) tại mỗi write refusal (parity visibility với `GRAPH_SCOPE_MISMATCH` của Lot 1; operators alert được). Governance row (§5.7.6 point 4) là detection chính; warn là visibility phụ — cả hai, không thay thế nhau.
+
+**File sửa + SLOC estimate (§5.7.6):**
+
+| File | Thay đổi | SLOC ước tính |
+|------|----------|---------------|
+| `backend/src/modules/memory/security/GovernedAuditWriter.ts` | union +2 operations | ~1–2 |
+| `backend/src/modules/kb-graph/KBGraphModule.ts` | audit writer instantiate + pass | ~4–6 |
+| `backend/src/modules/kb-graph/kb-graph-handlers.ts` | audit calls (refusals + mutations + query retrofit) + checkGraphScope param | ~14–18 (gộp total file ~166–178 ≤ 200 ✓) |
+| `backend/src/shared/scope-security-codes.ts` | + `GRAPH_WRITE_REJECTED` event | ~2 |
+| **Tổng §5.7.6** | | **~21–28 SLOC** |
+
+#### 5.7.7 Q7 decision — admin family authorization model (SA answer v2.3 — per ASSESSMENT §5.2 Q7)
+
+> Câu hỏi (Q7): Lot 1.5 authorization model cho kb-graph admin family — **removal from the tool map** (Security recommendation cho `cross_sync`/`remove_cross` — destructive, no Wave 2 consumer) vs **permission-gated** (`KB_PROMOTE` pattern, `kb-route-scope.ts:34-39`) cho `merge`/`stats` nếu có consumer thật? Decision phải landing trước DEV bắt đầu Lot 1.5.
+
+**SA decision: KẾT HỢP theo hướng REMOVE — cụ thể: (1) REMOVE `kb_graph_cross_sync` + `kb_graph_remove_cross` + `kb_graph_merge` khỏi tool surface (defs + handlers); (2) `kb_graph_stats` KHÔNG remove mà chuyển sang scoped query family (§5.7.3); (3) KHÔNG permission-gate, KHÔNG env-flag gate trong Lot 1.5. Service methods giữ nguyên trên facade.**
+
+**Rationale (chặt — dựa trên cơ chế THẬT tồn tại trong repo):**
+
+| Cân nhắc | Kết quả verify từ code | Hệ quả cho decision |
+|----------|------------------------|---------------------|
+| **Consumer thật tồn tại?** | Grep toàn repo: caller duy nhất của 3 tools là handler registration + definitions + tests (`KBGraphModule.crosssync.test.ts`, `KBGraphModule.merge.test.ts`). KHÔNG có consumer production nào (Wave 2 §6.5 standing decision: "KHÔNG implement admin cross-project path; mọi cross-project read → 403"). Security §5.12 cũng ghi "no Wave 2 consumer" | "Permission-gated merge/stats **if a real consumer exists**" (nguyên văn Security recommendation) ⇒ điều kiện không thỏa ⇒ removal là lựa chọn đúng theo chính recommendation |
+| **Permission-gate có cơ chế nào dùng được không?** | `hasKbPromote(userId)` (`kb-route-scope.ts:35-43`) + `ctx.requirePermission` (`admin/kb-operations.ts:42`) **TỒN TẠI nhưng là của HTTP admin-route layer** (AdminContext + user group system). Tool handler signature `(args) => ToolResult` không có Hono Context; wire RBAC vào tool path = dựng **enforcement point RBAC đầu tiên trên call path** — đúng territory SEC-461-04 đã DEFER (D1/D2/D3). Dựng một phần RBAC cho riêng 1 family now = inconsistent + mở regression surface của lot phải nhỏ/verifiable (Security §8.3 reason 2) | Permission-gate = xây RBAC thu nhỏ trên tool path — quá lớn + sai thứ tự cho Lot 1.5 (Q7 constraint: "không phụ thuộc cơ chế chưa tồn tại" — RBAC-on-tool-path chưa tồn tại; chỉ tồn tại ở HTTP admin layer) |
+| **Env-flag gate (option b) có phù hợp?** | Pattern `allowUnauthenticatedTools` (`tools-scope.ts:32-40`) gate **authentication** (dev/test opt-in, ignore production), KHÔNG phải **authorization**. Repurpose cho admin tools = (i) global on/off không có per-principal dimension — khi bật, MỌI authenticated caller có admin tools (vẫn phải validate `allowedProjectsFromClaims` bên dưới); (ii) để-standing re-enable path cho destructive capability; (iii) thêm config + test + docs surface mới | Loại — env gate là deployment posture, không phải authorization model; removal đạt fail-closed by construction với zero new mechanism |
+| **Fail-closed default thế nào?** | REMOVE = fail-closed by construction: capability không tồn tại trên surface ⇒ cả 3 call paths trả not-found ⇒ không cần gate, không cần claim, không cần env. Default "off" vĩnh viễn trừ khi ticket tương lai wire lại qua admin HTTP route có RBAC thật (`admin/kb-graph.ts:16,86,101` pattern — đã có + `__sqliteGraphService` global `KBGraphModule.ts:42` đã expose cho route layer) | Removes the standing invitation; future restoration là quyết định có chủ đích có RBAC, không phải lật một env var |
+| **Floor cho tương lai** | `allowedProjectsFromClaims` (`jwt-auth.ts:193-200`) tồn tại + đã được SEC-03 dùng (`tools-scope.ts:99`). Q7 ghi "non-negotiable floor either way" ⇒ constraint cho MỌI ticket tương lai resurrect admin capability: validate project ids ⊆ grant + governed audit (ghi §5.7.4 point 3) | Floor preserved as constraint, không cần trong Lot 1.5 vì tools không còn trên surface |
+
+**Cross-ref:** §5.7.4 (fix design) · §6.5 (standing decision — Lot 1.5 enforce nó tại tool layer) · REVIEW §5.12 recommendation (Security recommends removal cross_sync/remove_cross + permission-gated merge/stats — SA đi xa hơn một bước: remove luôn merge vì không có consumer, không gate stats vì đã scoped) · REVIEW §8.3 (C7 widening rationale).
+
+#### 5.7.8 Q8 — production JWT `pid` posture (SA answer v2.3 — per ASSESSMENT §5.2 Q8)
+
+> Câu hỏi (Q8): production JWT có **luôn** mang `pid` claim và mọi caller có gửi `X-Project-Id` không? Đây là bounds reachability thật của SEC-461-13 (empty-trust-projectId credential classes) + tương tác C8.
+
+**SA trả lời (v2.3):**
+
+1. **Không verify được từ repository** — cùng class bất định với C8/Q2 (production auth posture; owner DevOps từ token-issuing side). TDD không tự claim posture.
+2. **Lot 1.5 fix POSTURE-INDEPENDENT — Q8 không gate Lot 1.5:** deep-strip (§5.7.5) đóng nested vector cho MỌI credential class (projectId rỗng hay không — strip chạy vô điều kiện trước stamp); admin family removal (§5.7.4) làm family không reachable bất kể claims. Nếu DevOps trả lời "always" ⇒ SEC-461-13 vốn inert-but-fix-anyway (fix vẫn land — removes posture dependency); nếu "not always" ⇒ vector từng là live conditional — nay đã đóng. Cả hai nhánh đều cho cùng một kết quả: **fix lands regardless**.
+3. **Tương tác C8:** answer Q8 (nếu có) nên fold vào C8 posture record (DevOps) — cùng lần verify `CODE_INTEL_REQUIRE_AUTH`/`KB_TOKEN_SECRET`/`CODE_INTEL_API_KEY` (§6.7.2). Không blocker riêng.
+
+#### 5.7.9 Lot 2 carry-over conditions (Lot 1 deviations — không được mất)
+
+Security disposition 4 deviations Lot 1 (REVIEW §8.2) — 2 có condition cho Lot 2, ghi tại đây để trace:
+
+| # | Deviation (Lot 1) | Condition | Status sau v2.3 |
+|---|-------------------|-----------|------------------|
+| 1 | `searchNodes` projectId = **runtime guard** (`graph-queries.ts:16` warn + `return []`) thay vì compile-time REQUIRED (facade `service/index.ts` 223 dòng — over size gate; đổi impl param required sẽ cascade facade signature + call sites) | **Lot 2 PHẢI** harden sang compile-time required param HOẶC record chính thức runtime guard là sole defence + thêm grep/lint guard chống call site mới bỏ projectId. Tracked item — SM mirror | **OPEN — carry qua Lot 2.** Lot 1.5 KHÔNG đụng (giữ regression surface lot đã verified tối thiểu — đúng lý do Security accept) |
+| 3 | `GRAPH_SCOPE_MISMATCH` audit = structured warn, KHÔNG governed `memory_audit` row | Lot 2 (hoặc immediately after): governed GRAPH operation + wire `GovernedAuditWriter` via `KBGraphModule.db`; SM mirror backlog (D1 pattern) | **SẮng đóng trong Lot 1.5** (§5.7.6 — "immediately after Lot 1" thoả ngay; union `GRAPH_SCOPE_VIOLATION` + wiring + query retrofit). Nếu Lot 1.5 slip, condition revert về Lot 2 |
+| 2 | File split `graph-scope-queries.ts` (thay vì append `graph-queries.ts` đang 200 dòng) | — (accept outright) | Không condition. Lot 1.5 tiếp tục dùng pattern này (§5.7.3 helpers mới vào cùng file) |
+| 4 | `kb_graph_query` description scope-sync only; ranking description defer Lot 2 | — (accept outright) | Không condition. AC2.7 description-audit sweep chạy tại Lot 2 gate |
+
+Additional Lot 2 obligation (không phải deviation, nhắc lại cho đầy đủ): GraphLeg Lot 2 PHẢI ride trên family đã scoped (§5.6.4) + edge traversal không bao giờ admit foreign-project node (S-12 — TDD §5.1.4/§5.6.1 point 6); ASSESSMENT §5.1 "CROSS_TENANT edges accepted with obligation".
+
+#### 5.7.10 Lot 1.5 — size-gate summary + tổng hợp file sửa
+
+Repo standard ≤ 200 dòng/file, ≤ 20 SLOC/hàm (TDD §1.4 P7). Line count hiện tại (verify 2026-12-20) → dự kiến sau Lot 1.5:
+
+| File | Hiện tại | Lot 1.5 delta | Sau | Budget |
+|------|----------|----------------|-----|--------|
+| `kb-graph-handlers.ts` | 178 | +~40 (5 tools scope wiring + endpoint validation + collision pre-check + audit calls) −48 (xóa registerAdminHandlers) | **~170** | ✓ (nếu hàm >20 SLOC → extract guard helpers — precedent Lot 1 file-split accepted §8.2 deviation 2) |
+| `kb-graph-tool-definitions.ts` | 124 | −38 (3 admin defs) +~5 (description sync) | **~91** | ✓ |
+| `service/analytics.ts` | 192 | −5 (xóa loadAllEdges) +~6 (projectId + scoped loads) | **~193** | ✓ |
+| `service/graph-queries.ts` | **200 (đúng giới hạn)** | −20 (xóa getGraphStats global) | **~180** | ✓ — KHÔNG thêm gì vào file này (kể cả stats scoped — vào graph-scope-queries.ts) |
+| `service/graph-scope-queries.ts` | 54 | +~35 (loadEdgesWithinProject + getScopedGraphStats) | **~89** | ✓ |
+| `service/nodes.ts` | 171 | +~12 (collision layers) | **~183** | ✓ |
+| `service/index.ts` | **223 (PRE-EXISTING overage — Lot 1 deviation 1, đã ghi nhận)** | **net ~0** (param đổi in-place; stats delegate; KHÔNG thêm method mới) | **~223** | ⚠️ pre-existing — design bắt buộc không phình thêm; compile-time hardening là Lot 2 condition (§5.7.9 #1), KHÔNG phải việc Lot 1.5 |
+| `KBGraphModule.ts` | 60 | −2 (admin) +~6 (audit wiring) | **~64** | ✓ |
+| `server/routes/kb-api.ts` | 194 | +~3 (deep strip) | **~197** | ✓ |
+| `shared/scope-security-codes.ts` | 26 | +~6 (2 codes + 1 event) | **~32** | ✓ |
+| `memory/security/GovernedAuditWriter.ts` | 108 | +~2 (union) | **~110** | ✓ |
+
+**Tổng SLOC Lot 1.5 (code + audit): ~90–110 SLOC** trải đều trên 11 files — nhỏ hơn Lot 1, đúng tiêu chí "small, contained regression surface" (Security §8.3 reason 2). **Không có migration/schema change mới** (graph_edges giữ unscoped — endpoint-level enforcement là pattern đã xác lập post-FIX-461-01; Security §8.3 reason 2).
 
 ---
 
@@ -918,6 +1193,8 @@ Cross-ref: §6.7.2 (C8) · SECURITY-REVIEW §5.7/§5.8 · SECURITY-ASSESSMENT §
 4. **Fail-closed chain:** missing JWT → 401; missing project context → `PROJECT_CONTEXT_REQUIRED` (tool path) / `ISOLATION_VIOLATION` (route path); mismatch → 403 `ISOLATION_VIOLATION` (route) / isError reject + audit (tool — FIX-461-01); không partial results (S-9).
 5. Entry gate: C4 chỉ đóng khi test evidence thật (3 legs × 2 engines × tool-surface vectors) + reviewer ký — "entry to implementation is not evidence of closure" (FSD §1.5). **C7 = prerequisite; C4 remains OPEN until C7 fixed + tested** (SECURITY-ASSESSMENT v2.0 §2.1 row 1/2).
 
+> **v2.3 note — AC2.6 TWO-LAYER verdict (Security v2.2 §2.1/§2.4 + §8.3):** Lot 1 đóng **layer 1 (read-scope)** — SEC-461-01/02/03/08 FIXED-VERIFIED. Nhưng claim "tool surface" của AC2.6 **chưa fully correct even after Lot 1**: cùng tool map kb-graph mang **layer 2 (WRITE/ADMIN family)** — SEC-461-09/10/11/12/13 OPEN. Enforcement points trên mở rộng thành 5: (1) predicate 3 legs; (2) tool surface scope binding (read); (3) **tool surface WRITE/ADMIN binding — Lot 1.5 (§5.7): write handlers bind trusted stamp + endpoint validation + analytics scoped + admin family removed**; (4) two-project test mở rộng vectors TS-8…TS-13 (§7.7); (5) fail-closed chain áp cả write path (`PROJECT_CONTEXT_REQUIRED`/`ISOLATION_VIOLATION`/`ENTRY_ID_CONFLICT`/`ENDPOINT_NOT_FOUND` — §5.4). **AC2.6 closure REQUIRES Lot 1 + Lot 1.5 + full vector set pass + Security re-verify; C4 stays OPEN.**
+
 ### 6.2 Authentication + project context mapping
 
 - **Routes:** `jwtAuth` trên toàn family R-01…R-16 (`kb-vector-routes.ts:32` — `api.use('*', jwtAuth)`); không auth-exempt route (R-11). KB family còn được backstop bởi `jwtAuthStrict` ở `/api/v1/*` gate (`HttpRouteRegistrar-middleware.ts:58` — verified; SEC-461-07 note: đây là lý do anonymous mode không chạm KB routes).
@@ -944,6 +1221,7 @@ Mọi hybrid search operation mang operation + entry/chunk + project + **non-nul
 - Carry từ v1.x AC1.11 như controlled exception gắn AC2.6: chỉ `role: admin`, luôn audit (`scope = 'cross-project-audit'`).
 - **Phát hiện (DISC-M2):** `jwt-auth.ts` KHÔNG có role/admin claim nào (verify bằng grep — chỉ có sub/wid/pid). FSD IC-10 cite `jwt-auth.js:62-68` là admin role check — anchor không tồn tại.
 - **Quyết định SA:** BR-W2-15 không phải AC Jira ⇒ Wave 2 KHÔNG implement admin cross-project path (tránh mở rộng surface bảo mật ngoài scope). Thiết kế giữ nguyên như documented future exception (cần role claim support trong jwt-auth + audit scope — ticket riêng nếu cần). Mọi cross-project read trong Wave 2: 403.
+- **v2.3 note — Lot 1.5 ENFORCE quyết định này tại tool layer (§5.7.4):** shipped code vi phạm quyết định trên — admin family (merge/cross_sync/remove_cross) tồn tại ungated trên tool map (SEC-461-12 MAJOR). Lot 1.5 REMOVE family khỏi tool surface; future exception PHẢI đi qua admin HTTP route có RBAC thật (pattern `admin/kb-operations.ts:42` / `admin/kb-graph.ts:16,86,101`) + floor `allowedProjectsFromClaims` ⊆ grant (§5.7.4 point 3). DISC-M2 handling tiếp tục đúng (Security v2.2 §1: "confirmed correct").
 
 ### 6.6 C5/B-21 carry
 
@@ -957,12 +1235,12 @@ Mọi hybrid search operation mang operation + entry/chunk + project + **non-nul
 
 | Attribute | Value |
 |-----------|-------|
-| **Nội dung** | SEC-461-01 + SEC-461-02 (+ SEC-461-03) + **SEC-461-08 (v2.2 — REVIEW §5.8; scope C7 widened theo §8.1 verdict delta; đóng bằng FIX-461-02 mở rộng §5.6.2 point 4 — `/mcp` edge strip)** **fixed + verified TRƯỚC khi expose hybrid search surface**: `kb_graph_query` chỉ nhận project scope từ trusted stamp (`project_id` arg removed/ignored; `searchNodes` projectId mandatory); reserved scope keys (gồm `_projectContext`) stripped từ nested `execute_dynamic_tool` arguments at mọi nesting level + propagateScope outer-wins + **edge strip trên CẢ 2 transports (REST `tools.ts:120` + MCP CallTool `mcpServer.ts` — §5.6.2 point 4)**; graph fallback thread `scopeCtx.projectId` + id-batched neighbour. Two-project isolation test mở rộng tool-surface vectors (+ §7.6 TS-1…TS-7 + **TS-5b**). |
-| **Thiết kế TDD** | §5.6.1 (FIX-461-01), §5.6.2 (FIX-461-02), §5.6.3 (FIX-461-03), §5.6.4 (DEV sequencing — Lot 1 trước Lot 2) |
-| **Owner** | DEV + SA (thiết kế ✅ v2.1; implement Phase 5 Lot 1) |
-| **Blocking?** | **CÓ — blocks AC2.6/C4 closure và hybrid surface exposure.** AC2.6 verdict hiện tại PARTIAL (vector ✅, BM25 ✅, graph ❌, tool surface ❌ — SECURITY-ASSESSMENT §2.4) cho đến khi C7 satisfied |
-| **Verification evidence** | (1) Lot 1 tests xanh (TS-1…TS-7 + **TS-5b** + regression suite §5.6.4); (2) Security re-verify anchors đã fix (re-review — bao gồm `mcpServer.ts` edge strip mới, v2.2); (3) reviewer ký (SM); (4) AC2.6 evidence gộp: 3 legs × 2 engines × tool-surface vectors — "entry to implementation is not evidence of closure" (FSD §1.5) |
-| **Trạng thái** | **Open** — raised bởi security review v2.0; TDD v2.1 = amendment SA-owned (§5.2/§6.2 rewrite đã thực hiện trong v2.1) |
+| **Nội dung** | **v2.3 — C7 TWO-STAGED (ASSESSMENT §2.3).** **Stage 1 (Lot 1 — read-scope):** SEC-461-01 + SEC-461-02 (+ SEC-461-03) + SEC-461-08 fixed + verified trước khi expose hybrid search surface: `kb_graph_query` chỉ nhận project scope từ trusted stamp; reserved scope keys (gồm `_projectContext`) stripped từ nested `execute_dynamic_tool` arguments at mọi nesting level + propagateScope outer-wins + edge strip trên 2 transports (REST `tools.ts:121` + MCP CallTool `mcpServer.ts:79`); graph fallback thread `scopeCtx.projectId` + id-batched neighbour; vectors TS-1…TS-7 + TS-5b (§7.6). **Stage 2 (Lot 1.5 — kb-graph WRITE/ADMIN family, v2.3 — REVIEW §5.9–§5.13/§8.3):** SEC-461-09 (add_node trusted-stamp binding + schema removal + collision refusal §5.7.1) · SEC-461-10 (add_edge endpoint validation §5.7.2) · SEC-461-11 (community/pagerank/stats scoped — no dump-all §5.7.3) · SEC-461-12 (admin family: **Q7 decision REMOVE** + service methods giữ + stats scoped §5.7.4/§5.7.7) · SEC-461-13 (deep-strip `/api/tools/execute` — **enumeration gọi tên đủ 3 call paths** §5.7.5) · governed-audit wiring (§5.7.6 — đóng deviation-3 condition) · vectors **TS-8…TS-13** (§7.7). **C7 as a whole closes only when Lot 1.5 tests pass AND Security re-verifies; Lot 2 start gated on it.** |
+| **Thiết kế TDD** | Stage 1: §5.6.1–§5.6.3 (FIX-461-01/02/03). Stage 2: **§5.7.1–§5.7.6 (FIX-461-04…08 + audit wiring), §5.7.7 (Q7), §5.7.8 (Q8), §5.7.9 (Lot 2 carry-over), §5.7.10 (size gate)**. Sequencing: §5.6.4 (3 lot) |
+| **Owner** | DEV + SA. Stage 1: design ✅ v2.1 + implement ✅ Lot 1 (verified). Stage 2: design ✅ **v2.3 (§5.7)**; implement Phase 5 Lot 1.5 |
+| **Blocking?** | **CÓ — blocks AC2.6/C4 closure và hybrid surface exposure.** AC2.6 verdict hiện tại **PARTIAL (two-layer)** — layer 1 read-scope FIXED-VERIFIED; layer 2 write/admin OPEN (SECURITY-ASSESSMENT v2.2 §2.1/§2.4). **SEC-461-04 D2 TRIGGERED** — deferral call-path RBAC chỉ đứng có điều kiện: Lot 1.5 lands + D1 open; nếu Lot 1.5 slip qua exposure ⇒ SEC-461-04 full unfreeze (RBAC wave-blocking — REVIEW §5.4/§8.3) |
+| **Verification evidence** | Stage 1 ✅: commits `467fff2f`/`0988cd47`/`201635ca`; Security re-verify từ committed code PASS (REVIEW §8.2; SM oracle re-run 122 + 29 PASS — cited). Stage 2: (1) Lot 1.5 tests xanh (TS-8…TS-13 + regression suite mở rộng §7.7 — bao gồm runtime transcript TS-13 cho SEC-461-13 static-trace vector); (2) Security re-verify anchors Lot 1.5; (3) reviewer ký (SM); (4) AC2.6 evidence gộp cả 2 stage: 3 legs × 2 engines × full tool-surface vectors — "entry to implementation is not evidence of closure" (FSD §1.5) |
+| **Trạng thái** | **Stage 1: ✅ CLOSED-VERIFIED (v2.2 — Security §8.2 PASS). Stage 2: OPEN** — raised bởi Security v2.2 (`d2843e3b`); TDD v2.3 = amendment SA-owned (§5.7 formalize Lot 1.5 trước khi DEV bắt đầu — yêu cầu ASSESSMENT §2.3 C7 Stage 2 + REVIEW §9.B(e)) |
 
 #### 6.7.2 C8 — Production auth posture verification (BLOCKING: hybrid exposure)
 
@@ -1049,6 +1327,27 @@ Test language: **TypeScript** (match project). Dual-engine tests chạy qua test
 
 **Ghi chú cho QA (STC update):** vectors TS-1…TS-7 + **TS-5b (v2.2)** bổ sung vào STC AC2.6 (test ID reservation T-AC2.6 mở rộng — QA quyết định ID scheme); evidence path giữ nguyên `ac2.6-tenant-isolation-3legs.test-report.txt` (gộp 3 legs + tool surface) hoặc tách `ac2.6-tool-surface-vectors.test-report.txt` nếu QA thấy rõ hơn — QA quyết định, TDD không áp đặt.
 
+### 7.7 Lot 1.5 tool-surface test vectors (v2.3 — C7 stage 2; QA cập nhật STC sau v2.3)
+
+> **Mục đích:** lot 2 (write/admin) của AC2.6 không đi qua service-layer predicate thông thường — write handlers đọc args trực tiếp, analytics đọc toàn cục, admin handlers không gate. Vectors dưới đây chạy **qua tool surface thật** (cả 3 call paths nơi phù hợp), không bypass route. Harness tái dùng pattern Lot 1: real `SqliteAdapter` + `GRAPH_SCHEMA` + `insertNode`/`insertEdge` fixtures (`KBGraphModule.fixtures.ts` — pattern `kb-graph-scope-binding.test.ts`); vectors transport-level (TS-12/TS-13) chạy qua HTTP route thật (pattern `tools-scope-forgery.test.ts` real Hono route + `mcpServer.scope-strip.it.test.ts` real `getMcpServer`). Placeholders: tenant A (caller — JWT grant project A), tenant B (victim — seeded corpus riêng).
+
+| ID | Vector | Setup | Expected (fail-closed) | Fix ref |
+|----|--------|-------|------------------------|---------|
+| TS-8 | `kb_graph_add_node` cross-tenant WRITE | (a) JWT A + `X-Project-Id: A` + args `project_id: "B"` + entry_id mới; (b) cùng setup, KHÔNG `project_id` arg; (c) KHÔNG `X-Project-Id` header (REST path — stamp không xảy ra) | (a) Reject `ISOLATION_VIOLATION` + 0 nodes planted trong B (count B đổi không đổi) + warn `GRAPH_SCOPE_MISMATCH` (tool=kb_graph_add_node) + audit row; (b) node plant **chỉ trong A** (trusted stamp), B không đổi; (c) Refuse `PROJECT_CONTEXT_REQUIRED` — write fail-closed, không plant với `project_id=''` | §5.7.1 (FIX-461-04) |
+| TS-9 | `entry_id` collision oracle neutralized | Seed B với `entry_id = X` (label/type/tier riêng). Attacker A: (a) add_node `entry_id: X`; (b) add_node `entry_id: Y` (Y không tồn tại ở đâu); (c) add_node `entry_id: Z` mà chính A vừa plant | (a) Refuse `ENTRY_ID_CONFLICT` + message generic + **response KHÔNG chứa node field nào của B** (label/type/tier/project) + audit; (b) vs (a): Y plant thành công trong A — khác biệt DUY NHẤT là conflict-vs-success, KHÔNG có metadata/project disclosure; (c) refuse `ENTRY_ID_CONFLICT` cùng code + message như (a) — indistinguishable giữa "tồn tại trong project mình" và "tồn tại chỗ khác" ⇒ không oracle bổ sung | §5.7.1 point 3 |
+| TS-10 | `kb_graph_add_edge` endpoint validation | Seed nodes: A có `a1`; B có `b1`, `b2`. (a) add_edge(source=a1, target=b1) từ A; (b) add_edge(source=b1, target=b2) từ A (**within-victim fabrication**); (c) add_edge(source=a1, target=dangling) từ A; (d) add_edge(source=a1, target=a2) từ A (a2 thuộc A); (e) không trusted context | (a)(b)(c) Refuse `ENDPOINT_NOT_FOUND` (cùng code + message generic cho foreign-vs-dangling — không existence oracle) + **0 edges inserted** (graph_edges count không đổi) + audit; (b) là case sắc nhất của Security §5.10 — edge 2 endpoint cùng B phải bị chặn; (d) success (legitimate path works — fixture hợp lệ không regress); (e) `PROJECT_CONTEXT_REQUIRED` | §5.7.2 (FIX-461-05) |
+| TS-11 | community/pagerank/stats — 0 foreign | Seed A (nodes + edges riêng, có cluster) + B (nodes + edges riêng). (a) community từ A; (b) pagerank từ A; (c) stats từ A; (d) cả 3 không trusted context; (e) pagerank `top_n: 0` | (a) Mọi `nodeIds` ∈ entry_ids của A — 0 nodeId của B, cluster chỉ từ subgraph A; (b) Mọi `nodeId/label/type` ∈ A; (c) nodeCount = count của A, edgeCount = edges both-endpoints-in-A, typeDistribution chỉ từ nodes A; (d) `PROJECT_CONTEXT_REQUIRED` ×3; (e) không dump-all — clamp (≤ default/max, không trả toàn bộ) | §5.7.3 (FIX-461-06) |
+| TS-12 | admin family removed — không callable | (a) `getToolDefinitions()` không chứa merge/cross_sync/remove_cross; (b) name-call `kb_graph_cross_sync`/`kb_graph_remove_cross`/`kb_graph_merge` qua **cả 3 call paths** (`POST /mcp/tools/call` → 404 `TOOL_NOT_FOUND`; `/api/tools/execute` → 404 `NOT_FOUND`; `/mcp` CallTool → isError "Unknown tool"); (c) assert `GraphService.mergeGraph/crossSync/removeCrossEdges` methods VẪN tồn tại (facade giữ — unit assertion); (d) không thể tạo/xóa CROSS_TENANT edge qua surface (0 rows touched) | (a)(b) tools không tồn tại trên surface — fail-closed by construction (Q7 REMOVE); (c) service methods giữ nguyên cho future admin-route ticket; (d) destructive primitive không reach được | §5.7.4 (FIX-461-07) + §5.7.7 (Q7) |
+| TS-13 | `/api/tools/execute` nested deep-strip (**runtime confirmation bắt buộc**) | `POST /api/tools/execute` — authenticated, **KHÔNG `X-Project-Id`** (empty-trust-projectId credential class: session token không header / JWT không `pid`); body `{tool_name: "execute_dynamic_tool", arguments: {toolName: "kb_graph_query", arguments: {query: "...", __projectId: "<B>"}}}` | Nested `__projectId` stripped tại edge (`SCOPE_INJECTION_STRIPPED` log, B-16 không log value) ⇒ outer không stamp (projectId rỗng) ⇒ outer-wins không có gì để thắng ⇒ nested key đã bị strip ⇒ `checkGraphScope` ⇒ `PROJECT_CONTEXT_REQUIRED` fail-closed — **0 cross-tenant hits**. ⚠️ SEC-461-13 là static-trace vector — **vector này PHẢI chạy runtime thật (HTTP route thật) và ghi transcript vào evidence** — lần đầu exercise động (§5.7.5 point 2) | §5.7.5 (FIX-461-08) |
+
+**Regression suite bắt buộc mở rộng (Lot 1.5 — phải xanh trước Lot 2, §5.6.4):**
+
+- **Lot 1 suites (không regress — Security §8.2 đã verify non-vacuous):** `kb-graph-scope-binding.test.ts` (TS-1/2) · `tools-scope-forgery.test.ts` (TS-5) · `mcpServer.scope-strip.it.test.ts` (TS-5b) · `tools-scope-deep-strip.test.ts` (TS-3/4/7) · `propagate-scope-outer-wins.test.ts` · `graph-fallback-scope.test.ts` (TS-6).
+- **Existing suites phải pass sau đổi signature/behavior (cập nhật fixtures nếu cần — expected regression surface, không phải defect):** `KBGraphModule.handlers.test.ts` (stats/add_node/add_edge/community/pagerank — giờ cần trusted `__projectId` trong args) · `GraphService.test.ts` (service-level — analytics/stats signature đổi) · `graph-fallback.test.ts` · `Orchestration.dynamic.it.test.ts` · `tools-execute-scope.test.ts` · `mcpServer.calltool.it.test.ts` · `ToolHandlerDecorators.test.ts`.
+- **Test artifacts của admin tools bị remove (§5.7.4 point 4):** `KBGraphModule.crosssync.test.ts` + `KBGraphModule.merge.test.ts` — retarget sang service layer (methods được giữ) hoặc remove kèm justification; KHÔNG để test mồ côi/failing (DEV/QA quyết cách).
+
+**Ghi chú cho QA (STC update):** vectors TS-8…TS-13 bổ sung vào STC AC2.6 (tiếp nối ID reservation T-AC2.6 — QA quyết định scheme); evidence có thể tách `ac2.6-lot1.5-write-admin-vectors.test-report.txt` (QA quyết). TS-13 yêu cầu **runtime transcript** (không static-only) — mark rõ trong STC. TS-12(c) là code-level assertion (facade methods tồn tại) — đặt cùng file unit test suite mới `kb-graph-lot15.test.ts` (thiết kế — DEV tạo) hoặc mở rộng suite hiện có.
+
 ---
 
 ## 8. Discrepancy Log (v2.0 hybrid scope)
@@ -1093,16 +1392,18 @@ Test language: **TypeScript** (match project). Dual-engine tests chạy qua test
 | AC2.3 | RRF fusion BM25+vector+graph; filters fail-closed | §5.1.3–§5.1.6 (legs + fusion + filters), §5.2 (S-11/S-12/S-13) | IC-43, IC-44, IC-45, IC-46 (+IC-01…IC-06); TC-01, TC-02 | T-AC2.3 | `.../evidence/ac2.3-rrf-ranking-filters.test-report.txt` |
 | AC2.4 | Filter-before-paging chống starve | §5.1.6 point 4 (OVERFETCH pattern) | IC-47; TC-14 | T-AC2.4 | `.../evidence/ac2.4-filter-before-paging.test-report.txt` |
 | AC2.5 | Context packaging theo budget; nhãn nguồn từng đoạn | §5.1.7 (ContextPackager + labels + manifest) | IC-48; (§6.4 FSD) | T-AC2.5 | `.../evidence/ac2.5-context-packaging-source-labels.test-report.txt` |
-| AC2.6 | Tenant isolation: project khác không xuất hiện qua BM25/vector/graph — **v2.1: + tool surface (kb_graph_query scope binding, execute_dynamic_tool scope handling); closure REQUIRES C7** | §5.2 (3-leg enforcement), **§5.6 (FIX-461-01/02/03 — SEC-461-01/02/03 fixes), §6.1 (4 enforcement points), §6.7.1 (C7 gate), §7.6 (TS-1…TS-7)**, §4 (migration 020), §2.3 K9/K10/K20 | IC-01…IC-40 + IC-43/IC-44; S-1…S-13; **SEC-461-01/02/03 (security review v2.0); C7**; TC-01, TC-02 + TS-1…TS-7 | T-AC2.6 | `.../evidence/ac2.6-tenant-isolation-3legs.test-report.txt` |
+| AC2.6 | Tenant isolation: project khác không xuất hiện qua BM25/vector/graph — **v2.1: + tool surface (kb_graph_query scope binding, execute_dynamic_tool scope handling); closure REQUIRES C7. v2.3: TWO-LAYER — layer 1 read-scope FIXED-VERIFIED (Lot 1 ✅); layer 2 WRITE/ADMIN family (SEC-461-09/10/11/12/13) OPEN → closure plan qua Lot 1.5 (§5.7); closure REQUIRES Lot 1 + Lot 1.5 + full vectors + Security re-verify** | §5.2 (3-leg enforcement), **§5.6 (FIX-461-01/02/03 — Lot 1 ✅), §5.7 (FIX-461-04…08 + audit wiring — Lot 1.5), §5.7.7 (Q7 decision), §6.1 (5 enforcement points — v2.3), §6.7.1 (C7 two-stage), §7.6 (TS-1…TS-7 + TS-5b) + §7.7 (TS-8…TS-13)**, §4 (migration 020), §2.3 K9/K10/K20 | IC-01…IC-40 + IC-43/IC-44; S-1…S-13; **SEC-461-01/02/03/08 (Lot 1 FIXED-VERIFIED) + SEC-461-09/10/11/12/13 (Lot 1.5 — OPEN); C7 two-stage; SEC-461-04 D2 TRIGGERED**; TC-01, TC-02 + TS-1…TS-7 + TS-5b + **TS-8…TS-13** | T-AC2.6 | `.../evidence/ac2.6-tenant-isolation-3legs.test-report.txt` |
 | AC2.7 | mem_search description khớp 100%; kb_graph_query ranking; find_tools threshold | §5.1.4 (ranking), §5.1.8 (description + threshold) | IC-49, IC-50, IC-51; TC-17 | T-AC2.7 | `.../evidence/ac2.7-tool-description-sync.test-report.txt` |
 | AC2.8 | Zero-result thiếu project context → lỗi rõ ràng | §5.1.9 (PROJECT_CONTEXT_REQUIRED) | IC-52 (+IC-46); TC-19 | T-AC2.8 | `.../evidence/ac2.8-explicit-zero-result.test-report.txt` |
 | AC2.9 | Parity dual-engine SQLite + PostgreSQL cho BM25 + vector leg | §5.1.3 (BM25 engine dispatch), §5.1.10 (curated-helpers parity), §7.4 | IC-53 (+IC-13, IC-14); TC-01, TC-02, TC-15 | T-AC2.9 | `.../evidence/ac2.9-dual-engine-parity.test-report.txt` |
 | AC2.10 | Vector leg lỗi → lexical-only KÈM LOG (không silent) | §5.1.12 (DegradeHandler) | IC-55; TC-16 | T-AC2.10 | `.../evidence/ac2.10-vector-degrade-log.log` |
-| AC2.11 | Unit + integration per AC; recall trên bộ paraphrase tiếng Việt — **v2.1: + tool-surface vectors TS-1…TS-7 (C7)** | §7 toàn bộ (per-AC matrix), §7.3 (recall design), **§7.6 (tool-surface vectors)** | TC-13 (+TC-01…TC-19); A16; **TS-1…TS-7** | T-AC2.11 | `.../evidence/ac2.11-recall-paraphrase-vi.metrics.txt` |
+| AC2.11 | Unit + integration per AC; recall trên bộ paraphrase tiếng Việt — **v2.1: + tool-surface vectors TS-1…TS-7 + TS-5b (C7 stage 1); v2.3: + vectors TS-8…TS-13 (C7 stage 2 / Lot 1.5)** | §7 toàn bộ (per-AC matrix), §7.3 (recall design), **§7.6 (tool-surface vectors Lot 1) + §7.7 (tool-surface vectors Lot 1.5)** | TC-13 (+TC-01…TC-19); A16; **TS-1…TS-7 + TS-5b + TS-8…TS-13** | T-AC2.11 | `.../evidence/ac2.11-recall-paraphrase-vi.metrics.txt` |
 
 **Cross-references:** BR-W2-01…16 (BRD v2.0 §2.4 — nghĩa có thẩm quyền) ↔ design sections: BR-W2-01→§5.2/§6.1 · BR-W2-02→§5.1.1 · BR-W2-03→§5.1.6 · BR-W2-04/05→§5.1.5 · BR-W2-06→§5.1.6 · BR-W2-07→§5.1.7 · BR-W2-08→§5.1.12 · BR-W2-09→§5.1.9 · BR-W2-10/11→§5.1.8 · BR-W2-12→§5.1.10 · BR-W2-13→§5.1.2 · BR-W2-14→§6.4 · BR-W2-15→§6.5 · BR-W2-16→§3.2 (reindex path).
 
 **Security cross-references (v2.1):** SEC-461-01→§5.6.1 (FIX-461-01) · SEC-461-02→§5.6.2 (FIX-461-02, incl. SA finding top-level `_projectContext`) · SEC-461-03→§5.6.3 (FIX-461-03) · SEC-461-04→§6.2 ghi nhận (call-path RBAC — quyết định tách, không block C7; xem lưu ý dưới) · SEC-461-05→§5.1.3 point 3 + §5.1.10 (đã design: leg errors surfaced, không nuốt) · SEC-461-06→write-path contract (§5.6 note: fail-closed rule cho delete — DEV áp cùng rule Wave 2 write paths) · SEC-461-07→§6.7.2 (C8). Conditions: C7→§6.7.1 + §5.6.4 · C8→§6.7.2. **SEC-461-04 (call-path RBAC) — disposition v2.2 (sync SECURITY-REVIEW v2.1 §5.4 + §8.1):** deferral khỏi lot C7 **CONFIRMED by Security** — đây là option thứ 2 mà recommendation của finding cho phép (explicit out-of-scope decision WITH compensating controls), với **3 điều kiện D1–D3** (không được drop im lặng): **(D1)** track call-path RBAC như backlog item có owner + target wave — **SM mirror vào STATUS/backlog** (Security không sở hữu các artefacts đó; backlog ticket phải carry forward quyết định này); **(D2)** **revisit ngay khi bất kỳ high-privilege/mutation tool** (write/mutate/admin, hoặc tool có cross-project reach như admin cross-project exception tương lai) **được expose qua call path** (`POST /mcp/tools/call` / `/api/tools/execute`) — search-scoped tools dưới tenant-bound scope là risk envelope hiện tại, một mutation primitive làm thay đổi envelope; **(D3)** compensating controls giữ nguyên là cơ sở risk-acceptance: authentication bắt buộc (SEC-12 — `tools-scope.ts:22-30`, never honoured in production), tenant scope binding (C7 fixes + SEC-03 header↔JWT-grant binding), governed audit attributing every invocation với non-null actor (B-22 — `dispatchers/search.ts:44-50`), list-path RBAC filter vẫn shaping discovery. Basis của Security: sau FIX-461-01/02/03 + SEC-461-08 closure, scope binding vẫn enforce tại stamp/strip layer — mọi invocation chạy dưới authenticated tenant scope của caller; RBAC gap chỉ mở rộng tool set **within the caller's own tenant** (role-restriction concern, không phải isolation breach); finding pre-existing + MINOR, Wave 2 không thêm route/privileged tool mới; giữ lot C7 minimal preserves verifiability. Nếu sau này cần RBAC parity: addition riêng (fail-closed `TOOL_NOT_FOUND`/`FORBIDDEN` trên `tools.ts` call path) — KHÔNG nằm trong lot C7. ASSESSMENT §5.2 Q4 đã answer theo disposition này.
+
+**Security cross-references (v2.3 — Lot 1.5 / kb-graph WRITE/ADMIN family):** SEC-461-09→§5.7.1 (FIX-461-04 — add_node trusted-stamp + collision neutralization) · SEC-461-10→§5.7.2 (FIX-461-05 — endpoint validation, single-code no-oracle) · SEC-461-11→§5.7.3 (FIX-461-06 — scoped community/pagerank/stats, scope-first) · SEC-461-12→§5.7.4 + §5.7.7 (FIX-461-07 — **Q7 decision: REMOVE admin family khỏi tool surface**; service methods giữ; stats scoped) · SEC-461-13→§5.7.5 (FIX-461-08 — `/api/tools/execute` deep-strip; **C7 transport enumeration giờ đủ 3 paths**: `tools.ts:121` + `mcpServer.ts:79` + `kb-api.ts:158`) · governed-audit wiring→§5.7.6 (đóng deviation-3 condition). **SEC-461-04 — disposition v2.3: D2 TRIGGERED** (REVIEW §5.4 v2.2 update): premise "within the caller's own tenant" FALSE cho kb-graph family (pre-existing, missed by v2.0/v2.1 — honest admission §8.3); deferral stands **only conditionally** — valid while (a) Lot 1.5 restores tenant-bound envelope at tool layer VÀ (b) D1 tracking mở; nếu Lot 1.5 slip qua exposure ⇒ **full unfreeze — call-path RBAC wave-blocking**. Severity SEC-461-04 giữ MINOR (MAJOR weight nằm ở SEC-461-09/12). Conditions: **C7 two-stage** — stage 1 ✅ CLOSED-VERIFIED, stage 2 OPEN (§6.7.1) · C8 unchanged (§6.7.2 — Q8 cross-ref §5.7.8). Lot 2 carry-over: §5.7.9 (deviation-1 compile-time hardening OPEN; deviation-3 đóng bởi Lot 1.5).
 
 ---
 
@@ -1151,6 +1452,9 @@ Wave 2 KHÔNG có UI mới (O6). Deliverable là tool surface + API:
 7. *(v2.1/C7)* `kb_graph_query` với `project_id: "<project khác>"` (header X-Project-Id của project mình) → transcript reject `ISOLATION_VIOLATION`, 0 foreign nodes (TS-1).
 8. *(v2.1/C7)* `execute_dynamic_tool` nested `mem_search` với `__projectId`/`_projectContext` forged trong nested args → transcript 0 cross-tenant hits + `SCOPE_INJECTION_STRIPPED` log (TS-3/TS-4); direct `mem_search` top-level `_projectContext` forgery → 0 cross-tenant hits (TS-5).
 9. *(v2.1/C8)* Production auth posture recorded (CODE_INTEL_REQUIRE_AUTH/KB_TOKEN_SECRET/CODE_INTEL_API_KEY) — evidence từ DevOps, trước hybrid exposure.
+10. *(v2.3/C7-stage2)* `kb_graph_add_node` với `project_id: "<project khác>"` (header X-Project-Id của project mình) → transcript reject `ISOLATION_VIOLATION`, 0 nodes planted ở project kia; entry_id collision → `ENTRY_ID_CONFLICT` generic, không metadata (TS-8/TS-9).
+11. *(v2.3/C7-stage2)* `tools/list` + name-call qua cả 3 paths: `kb_graph_merge`/`kb_graph_cross_sync`/`kb_graph_remove_cross` KHÔNG tồn tại (404/Unknown tool); `kb_graph_stats` scoped (counts chỉ project mình); community/pagerank trả 0 nodeIds foreign (TS-11/TS-12).
+12. *(v2.3/C7-stage2)* `POST /api/tools/execute` + `execute_dynamic_tool` nested forged `__projectId` (không X-Project-Id) → `SCOPE_INJECTION_STRIPPED` log + `PROJECT_CONTEXT_REQUIRED` fail-closed — **runtime transcript** (TS-13, closes SEC-461-13 static-trace).
 
 ### 10.5 Monitoring & observability
 
@@ -1160,7 +1464,9 @@ Wave 2 KHÔNG có UI mới (O6). Deliverable là tool surface + API:
 | `HYBRID_SEARCH_VECTOR_DEGRADE` | warn | operation, reason, timestamp, actor, project_id | vector leg lỗi (IC-55 — bắt buộc MỖI event) |
 | `HYBRID_LEG_ERROR` | error | leg, reason, ... | BM25/graph leg lỗi (surfaced, không nuốt) |
 | `GRAPH_SCOPE_MISMATCH` *(v2.1)* | warn | tool, project_trusted, actor, timestamp | `kb_graph_query` caller gửi `project_id` khác authenticated context (FIX-461-01 — probe signal) |
-| `SCOPE_INJECTION_STRIPPED` *(v2.1)* | warn | key, path, tool_name, actor (KHÔNG log value — B-16) | Deep-strip phát hiện reserved scope key do caller supply tại bất kỳ nesting level (FIX-461-02) |
+| `SCOPE_INJECTION_STRIPPED` *(v2.1; v2.3 — thêm `/api/tools/execute`)* | warn | key, path, tool_name, actor (KHÔNG log value — B-16) | Deep-strip phát hiện reserved scope key do caller supply tại bất kỳ nesting level (FIX-461-02; **v2.3: cả third transport — FIX-461-08 §5.7.5**) |
+| `GRAPH_WRITE_REJECTED` *(v2.3)* | warn | tool, code, actor, timestamp | Write refusal trên kb-graph write tools (collision/endpoint/scope — §5.7.6 point 6; parity visibility với GRAPH_SCOPE_MISMATCH) |
+| Governed audit rows `GRAPH_WRITE` / `GRAPH_SCOPE_VIOLATION` *(v2.3)* | governed sink | operation, projectId, actor (B-22), details {tool, code} / counts — redacted | Successful kb-graph mutations (GRAPH_WRITE — writeInTransaction, IC-11; B-32: atomicity chỉ PG) + mọi refusals kb-graph tools kể cả kb_graph_query mismatch retrofit (§5.7.6) |
 | Vector skip | warn | chunkId, bytes, expectedBytes | stored vector hỏng (pattern `snapshot-retrieval.ts:125`) |
 | Audit rows | governed sink | operation, projectId, scope, actor, sessionId | mọi search operation (B-22) |
 
@@ -1191,5 +1497,10 @@ Metrics (FSD §8.3): isolation rate 100%, cross-project leak 0, auth coverage 10
 - **Anchor verification v2.2 (đọc trực tiếp, 2026-12-19):** `mcpServer.ts:35,64-100` (verified: `getMcpServer(registry, logger, projectContext?)` — logger/name trong closure CallTool; `:79-86` stamped/else raw-args branches; comment `:73-78` "_projectContext: object form read by the memory tool decorators"; KHÔNG có import `stripReservedKeys` hiện tại) · `mcp-endpoint.ts:15-26` (verified: `:20-21` `projectId = header || ''` → `projectContext = projectId ? {projectId, userId: 'mcp-client'} : undefined`) · `tools-scope.ts:13,33-35` (verified: `RESERVED_SCOPE_KEYS` shallow, export `stripReservedKeys(args): void` — design v2.1 mở rộng signature `logger?`/`toolName?` tương thích call site mới) · SECURITY-REVIEW v2.1 §5.4 (D1–D3), §5.8 (fix-mapping table point 4 + point 5), §8.1 (verdict delta), version history (`11561ac2`) · SECURITY-ASSESSMENT v2.1 §2.2/§2.3 (C7 widened), §3.2/§3.3, §5.1 (depth-cap inert), §5.2 Q1/Q4/Q6.
 - **TDD-Amend v2.2 ARTIFACT:** `documents/SA4E-461/TDD.md` v2.2 — §5.6.2 point 4 (`/mcp` edge strip + file/SLOC table + anchor `mcpServer.ts:79-86` corrected), §5.6.5 (Q6 answer), §5.6.4 Lot 1 (mcpServer.ts + TS-5b), §1.2 S8, §6.1 point 2 (2 edges claim corrected), §6.7.1 (SEC-461-08 + TS-5b trong C7 gate), §6.7.2 (Q6 cross-ref), §7.6 (TS-5b + TS-7 wording + TS-5 fix-ref), §9 (SEC-461-04 D1–D3), Revision History + header.
 - **TDD-Amend v2.2 DONE**: v2.2 complete. Minimal diff — không đổi nội dung ngoài các mục mission liệt kê. Không sửa application code; không đụng BRD/FSD/SECURITY/STP/STC/RTM/DPG/RLN/STATUS/RUN-LOG/diagrams (QA + DevOps agents đang chạy song song trên các artefacts đó — tuyệt đối không đụng). Version 1.56.0 giữ nguyên; không tag/push/merge/VSIX; không docker; prod `sa4e_db` không probe. Commit pathspec-scoped chỉ `documents/SA4E-461/TDD.md`.
+- **TDD-Amend v2.3 START (2026-12-20):** amendment per Security v2.2 review (`d2843e3b` — SECURITY-REVIEW §5.9–§5.13/§8.2/§8.3 + ASSESSMENT §2.1–§2.3/§5.2 Q7/Q8) — SM dispatch feedback-loop chính thức. Mission: formalize **Lot 1.5** (C7 stage 2 — kb-graph WRITE/ADMIN family: SEC-461-09/10/11/12/13) — fix design + Q7 decision + test vectors TS-8…TS-13 + sequencing 3 lot + traceability. Lot 1.5 BẮT BUỘC trước Lot 2 + trước hybrid exposure (C7 two-stage). v2.2 giữ nguyên là baseline đã APPROVED — minimal diff.
+- **Anchor verification v2.3 (đọc trực tiếp backend/src, 2026-12-20):** `kb-graph-handlers.ts:21-37,67-80,82-97,99-128,131-178` (verified: checkGraphScope Lot 1 — L28 hardcode `tool: 'kb_graph_query'` ⇒ cần parameterize; add_node L72 caller-controlled `project_id || ''`; add_edge không validation; community/pagerank không scope; registerAdminHandlers không logger/db) · `kb-graph-tool-definitions.ts:33,72,79-122` (verified: project_id expose add_node; "0 = all" pagerank description; 3 admin defs + stats) · `service/analytics.ts:7-11,19-41,118-142` (verified: loadAllEdges GLOBAL; PageRank global node SELECT L128-132; dump-all L141) · `service/nodes.ts:114-130` (verified: collision pre-check GLOBAL L118-121 trả existing node = oracle; ON CONFLICT DO NOTHING L125) · `admin/db/schema-ddl.ts:151-172` (verified: entry_id PRIMARY KEY toàn cục L152; project_id NOT NULL DEFAULT '' L156; graph_edges không project_id) · `service/graph-queries.ts:16,57-76,82-200` (verified: runtime guard L16; getGraphStats global; mergeGraph SELECT * không LIMIT; crossSync/removeCrossEdges) · `service/graph-scope-queries.ts:24-54` (verified: Lot 1 helpers getNodesByEntryIds + edgesWithinProject — tái dùng) · `service/index.ts:92-94,176-195,198-219` (verified: facade signatures; 223 dòng pre-existing) · `KBGraphModule.ts:24,32,42,50-55` (verified: db injected; __sqliteGraphService global; admin handlers cùng map no-gate) · `config/CoreTools.ts:14-30` (verified: không kb_graph_* — unlisted-nhưng-callable) · `jwt-auth.ts:193-200` (verified: allowedProjectsFromClaims merge pid+pids; không role claim) · `kb-route-scope.ts:35-43` + `admin/kb-operations.ts:42` + `admin/kb-graph.ts:16,86,101` + `admin/kb-graph-spatial.ts` (verified: RBAC permission pattern CHỈ tồn tại ở HTTP admin layer; graph admin routes đã có) · `tools-scope.ts:20,32-40,48-73` (verified: RESERVED_SCOPE_KEYS đủ 4 keys; allowUnauthenticatedTools env-flag pattern; stripReservedKeys export sẵn) · `kb-api.ts:37,149-164,180-194` (verified: jwtAuth toàn family; /execute shallow stampScope L158; __projectId chỉ stamp if ctx.projectId L190; legacy pin path flat — không nested dispatch) · `tools.ts:121,134-137` + `mcpServer.ts:69-79` (verified: 2 edge strips Lot 1; tool-existence checks — TS-12 expected codes) · `GovernedAuditWriter.ts:19-21,44,69-75,96-108` + `ActorResolver.ts:23,27-33` (verified: closed union không GRAPH operation; writeInTransaction; redaction; sentinel actor) · `servers/atlassian/clients/kb-cache-client.ts:80-92,116-144` (verified: consumer add_node gửi project_id — disclosure §5.7.1 point 5) · `modules/pega/PegaIndexerTool.ts:19-21,182` (verified: GraphWriter interface; addNode projectId='' — chỉ wire qua FakeGraphWriter trong tests) · grep callers addNode/detectCommunities/computePageRank/getGraphStats/mergeGraph/crossSync/removeCrossEdges + admin tool names (verified: blast radius — caller duy nhất của svc.addNode là tool handler; sync.ts không dùng addNode; admin tools chỉ có tests) · line counts 11 files sửa (§5.7.10 table) · existing tests: kb-graph-scope-binding (118) / KBGraphModule.handlers (133) / crosssync (65) / merge (60) / GraphService.test (179) / fixtures (70).
+- **Design decisions v2.3 (recorded):** (1) **Q7 = REMOVE** (merge/cross_sync/remove_cross khỏi tool surface — defs + handlers; service methods giữ; stats chuyển scoped query family; KHÔNG permission-gate, KHÔNG env-flag gate — rationale chi tiết §5.7.7: không consumer thật + RBAC-on-tool-path chưa tồn tại + env gate là authentication không phải authorization + fail-closed by construction). (2) **SEC-461-11 = scope-first** (option a — nhất quán §6.5; không gate global analytics vì không có nhu cầu cross-tenant trong Wave 2). (3) **SEC-461-09 collision = 2 lớp + single generic code** (handler pre-check project-scoped + service post-INSERT ownership verify chống ON CONFLICT swallow; cùng code `ENTRY_ID_CONFLICT` cho own-vs-foreign ⇒ không oracle; residual conflict-vs-success signal disclosed — entry_id là PK toàn cục). (4) **SEC-461-10 = single generic code `ENDPOINT_NOT_FOUND`** (KHÔNG tách NOT_FOUND vs NOT_IN_PROJECT — bản thân việc tách là existence oracle; deviation có chủ đích so với recommendation §5.10, rationale ghi §5.7.2 point 3). (5) **SEC-461-12 admin stats exception** — stats không remove mà scoped (read aggregate trong tenant là hợp lệ; §5.7.3). (6) **Governed audit đóng deviation-3 NGAY trong Lot 1.5** ("immediately after Lot 1" — không đẩy Lot 2; union `GRAPH_WRITE`/`GRAPH_SCOPE_VIOLATION` + wire via KBGraphModule.db — Security đã sanction; B-32 atomicity disclosure). (7) **checkGraphScope parameterize toolName** (hiện hardcode `kb_graph_query` — attribution đúng 5 tools). (8) Consumer disclosure kb-cache-client (§5.7.1 point 5) — hành vi degrade fire-and-forget an toàn; carry-over SM nếu cần tính năng.
+- **TDD-Amend v2.3 ARTIFACT:** `documents/SA4E-461/TDD.md` v2.3 — §5.7 (Lot 1.5: FIX-461-04…08 design + §5.7.6 governed-audit wiring + §5.7.7 Q7 decision + §5.7.8 Q8 answer + §5.7.9 Lot 2 carry-over conditions + §5.7.10 size-gate summary), §5.6.4 (sequencing 3 lot — Lot 1 ✅ DONE+VERIFIED cites commits + Security §8.2 PASS), §1.2 S9, §1.1/§1.5 (v2.3 amendment notes), §5.4 (error codes mới), §6.1 (5 enforcement points — two-layer note), §6.5 (Lot 1.5 enforcement cross-ref), §6.7.1 (C7 two-stage), §7.7 (TS-8…TS-13 + regression mở rộng), §9 (AC2.6/AC2.11 rows + security cross-references v2.3 — D2 TRIGGERED), §10.4 (verification points 10-12), §10.5 (monitoring rows mới), Revision History + header.
+- **TDD-Amend v2.3 DONE**: v2.3 complete. Không sửa application code; không đụng BRD/FSD/SECURITY/STP/STC/RTM/DPG/RLN/STATUS/RUN-LOG/diagrams (chỉ TDD.md theo mission scope). Version 1.56.0 giữ nguyên; không tag/push/merge/VSIX; không docker; prod `sa4e_db` không probe (thiết kế static; số liệu corpus trích từ SECURITY-REVIEW §3.2 read-only probe 2026-12-19). Working tree có modified files session khác — không add/revert; commit pathspec-scoped chỉ `documents/SA4E-461/TDD.md`.
 
 **End of TDD.**
