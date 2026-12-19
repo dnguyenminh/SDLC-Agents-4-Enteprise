@@ -10,7 +10,7 @@
 | Jira Ticket | `SA4E-461` |
 | Title | C4/B-20 Predicate project_id/scope trên Vector Read Path |
 | Author | BA Agent |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Status | Draft — business requirements and traceability set for Wave 2 |
 
@@ -31,6 +31,9 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | BA Agent | Initiate the Wave 2 BRD from SA4E-461, the Security Assessment conditions C4/C5, the BACKLOG-MINOR items B-20/B-21, and the Wave 1 disposition of AC1.8; include all 15 AC verbatim and the D44 traceability contract |
+| 1.1 | 2026-12-19 | BA Agent | Template conformity micro-amend (SM D41 lot): restructure §1 (Out of Scope → 1.2, Preliminary Requirement → 1.3), add §2.1 Process Map diagram, template-extension note. No AC/BR/UC content change. |
+
+> **Template note (D44):** Sections "Acceptance Criteria", "Success Metrics", "Business Rules", "Traceability Matrix" và "Entry Conditions" là extension bắt buộc của D44 wave dossier, bổ sung ngoài BRD-TEMPLATE.md. Đánh số section từ §3 trở đi lệch so với template do các extension này — nội dung các mục chuẩn template (Dependencies, Stakeholders, Risks and Assumptions, Non-Functional Requirements, Related Tickets, Appendix) giữ nguyên đầy đủ.
 
 ---
 
@@ -82,9 +85,46 @@
 7. Any write to production `sa4e_db` vector/KB data
 8. Version bump, tag, merge, push or VSIX publication
 
-### 1.2 Business Context and Decisions
+### 1.2 Out of Scope
 
-#### 1.2.1 Security Assessment Conditions C4 and C5
+- **AC1.8 web ingest** and all crawler/redirect/SSRF behaviour for web sources (`1.5.2`).
+- Jira/Confluence attachment expansion unless SM adds it through scope change (`1.5.3`).
+- Generation, prompt construction and answer production owned by later waves.
+- A new vector database, a new ANN algorithm, a duplicate provenance model or a rewrite of Wave 0' primitives.
+- OS-level sandbox for ingest, enterprise DLP/regulatory classification and third-party penetration testing.
+- A new user-facing UI.
+- Any write to production `sa4e_db` vector/KB data.
+- Version bump, tag, merge, push or VSIX publication. The release remains `1.56.0`.
+- A second D44 dossier or a separate BRD for `SA4E-461`.
+
+### 1.3 Preliminary Requirement
+
+Wave 2 starts only when the following prerequisites are in place:
+
+1. **Wave 1 deliverables completed** — BRD, FSD and TDD for SA4E-460 approved, and the DEV implementation of lot 5 (chunking, metadata, per-chunk embedding & vector store) verified on UAT.
+2. **C2 code closed on UAT** — the C2 condition is closed on `sa4e_db_uat`; the residual B-28 item is carried to Wave 6 and does not block Wave 2.
+3. **B-19 and B-22 wired** — provenance wiring (B-19) and non-null actor attribution on audit rows (B-22) are in place from Wave 1 and are reused by the vector read audit trail.
+4. **Production `sa4e_db` remains ZERO-WRITE** for vector/KB data — `sa4e_db_uat` is the only writable environment for this wave.
+5. **Version stays `1.56.0`** — no version bump, tag, merge, push or VSIX publication in Wave 2.
+
+> The detailed mandatory entry conditions (C4, C5, B-20, B-21) are listed in **§1.4 Entry Conditions** immediately below.
+
+### 1.4 Entry Conditions for Wave 2
+
+The following conditions are **mandatory entry gates**, not optional enhancements. They are inherited from the SA4E-467 Security Assessment and the BACKLOG-MINOR items B-20/B-21.
+
+| ID | Mandatory condition | Owner | Business consequence in Wave 2 | Related AC / rule |
+|----|----------------------|-------|-------------------------------|-------------------|
+| **C4** | Make the scope a **required** parameter of the vector read path, bound from the authenticated project context; add a two-project isolation test that fails if the predicate is dropped. | DEV + SA | Vector read path enforces project/scope boundary; cross-tenant search is prevented | AC4.6; BR-W2-01 through BR-W2-04 |
+| **C5** | Mount the backlog-metrics endpoint with an **explicit** route-level guard (never rely on the family gate); narrow or replace the blanket `/api/v1/enrich` exemption with a per-route allow-list. | DEV + SA | No unauthenticated exposure of backlog metrics; `/api/v1/enrich` exemption narrowed | AC-B.12; BR-W2-05 through BR-W2-08 |
+| **B-20** | Vector read path **chưa có predicate `project_id`/scope** ⇒ phải implement predicate bắt buộc + test 2 project trước khi expose search path | DEV + SA | 🔴 **ĐIỀU KIỆN AC CỦA WAVE 2**: scope phải là tham số **bắt buộc** + test 2 project trước khi expose search path (điều kiện **C4** của Security) | AC4.6; BR-W2-01 through BR-W2-04 |
+| **B-21** | Prefix **`/api/v1/enrich` là auth-exempt** ⇒ endpoint AC-B.12 (thiết kế) sẽ nằm trong vùng không xác thực | DEV + SA | 🔴 **ĐIỀU KIỂN CỦA WAVE implement AC-B.12 HTTP** (điều kiện **C5**): guard tường minh ở route + **thu hẹp** exemption, **KHÔNG** giữ exemption rộng ở production | AC-B.12; BR-W2-05 through BR-W2-08 |
+
+Entry to implementation is not evidence of closure: each condition must be demonstrated in real-run test evidence and accepted by the relevant reviewer before the Wave 2 gate can close.
+
+### 1.5 Business Context and Decisions
+
+#### 1.5.1 Security Assessment Conditions C4 and C5
 
 **Condition C4 (SEC-467-04):** The vector read path joins `knowledge_entries` with **no `project_id` / `scope` predicate**; the prod corpus spans **7 projects**, so an unscoped search would cross tenants.
 
@@ -99,7 +139,7 @@
 - **Owner:** DEV + SA
 - **Gate:** Must be complete before the AC-B.12 backlog-metrics endpoint is implemented.
 
-#### 1.2.2 Decision — AC1.8 web ingest is out of Wave 1 (carried forward)
+#### 1.5.2 Decision — AC1.8 web ingest is out of Wave 1 (carried forward)
 
 **Decision: AC1.8 is OUT OF SCOPE for Wave 2.** It must not be silently implemented, deferred without ownership, or counted as Wave 2 evidence.
 
@@ -108,44 +148,25 @@
 - **Traceability effect:** AC1.8 remains reproduced verbatim in `3.1` and the matrix in `10.1` with status **OUT OF WAVE 2 — reference to Wave 1 dedicated Story**. It can only be signed in that Story.
 - **Change control:** any request to add web ingest to Wave 2 requires an explicit SM-approved scope amendment and an updated traceability matrix; no implicit inclusion is permitted.
 
-#### 1.2.3 Additional source-collection boundary
+#### 1.5.3 Additional source-collection boundary
 
 The `SA4E-461` scope mentions predicate project_id/scope on vector read path, but the supplied acceptance criteria define no separate requirement for web ingest. Web ingest therefore remains outside Wave 2 unless SM amends scope and adds an acceptance criterion and traceability row. This BRD does not convert an unstated feature into a hidden commitment.
 
-#### 1.2.4 Context adjustment — project-level isolation (confirmed)
+#### 1.5.4 Context adjustment — project-level isolation (confirmed)
 
 Isolation is at the **project-level**, not session-level: mỗi project chỉ có quyền read vector của chính mình (theo project_id trong metadata). This is confirmed from B-20 in BACKLOG-MINOR.md and SEC-467-04.
-
-### 1.3 Entry Conditions for Wave 2
-
-The following conditions are **mandatory entry gates**, not optional enhancements. They are inherited from the SA4E-467 Security Assessment and the BACKLOG-MINOR items B-20/B-21.
-
-| ID | Mandatory condition | Owner | Business consequence in Wave 2 | Related AC / rule |
-|----|----------------------|-------|-------------------------------|-------------------|
-| **C4** | Make the scope a **required** parameter of the vector read path, bound from the authenticated project context; add a two-project isolation test that fails if the predicate is dropped. | DEV + SA | Vector read path enforces project/scope boundary; cross-tenant search is prevented | AC4.6; BR-W2-01 through BR-W2-04 |
-| **C5** | Mount the backlog-metrics endpoint with an **explicit** route-level guard (never rely on the family gate); narrow or replace the blanket `/api/v1/enrich` exemption with a per-route allow-list. | DEV + SA | No unauthenticated exposure of backlog metrics; `/api/v1/enrich` exemption narrowed | AC-B.12; BR-W2-05 through BR-W2-08 |
-| **B-20** | Vector read path **chưa có predicate `project_id`/scope** ⇒ phải implement predicate bắt buộc + test 2 project trước khi expose search path | DEV + SA | 🔴 **ĐIỀU KIỆN AC CỦA WAVE 2**: scope phải là tham số **bắt buộc** + test 2 project trước khi expose search path (điều kiện **C4** của Security) | AC4.6; BR-W2-01 through BR-W2-04 |
-| **B-21** | Prefix **`/api/v1/enrich` là auth-exempt** ⇒ endpoint AC-B.12 (thiết kế) sẽ nằm trong vùng không xác thực | DEV + SA | 🔴 **ĐIỀU KIỂN CỦA WAVE implement AC-B.12 HTTP** (điều kiện **C5**): guard tường minh ở route + **thu hẹp** exemption, **KHÔNG** giữ exemption rộng ở production | AC-B.12; BR-W2-05 through BR-W2-08 |
-
-Entry to implementation is not evidence of closure: each condition must be demonstrated in real-run test evidence and accepted by the relevant reviewer before the Wave 2 gate can close.
-
-### 1.4 Out of Scope and Delivery Constraints
-
-- **AC1.8 web ingest** and all crawler/redirect/SSRF behaviour for web sources (`1.2.2`).
-- Jira/Confluence attachment expansion unless SM adds it through scope change (`1.2.3`).
-- Generation, prompt construction and answer production owned by later waves.
-- A new vector database, a new ANN algorithm, a duplicate provenance model or a rewrite of Wave 0' primitives.
-- OS-level sandbox for ingest, enterprise DLP/regulatory classification and third-party penetration testing.
-- A new user-facing UI.
-- Any write to production `sa4e_db` vector/KB data.
-- Version bump, tag, merge, push or VSIX publication. The release remains `1.56.0`.
-- A second D44 dossier or a separate BRD for `SA4E-461`.
 
 ---
 
 ## 2. Business Requirements
 
-### 2.1 High-Level Business Flow
+### 2.1 High Level Process Map
+
+![Wave 2 Predicate Isolation Process Map](diagrams/predicate-iscovery.png)
+
+*[Edit in draw.io](diagrams/predicate-iscovery.drawio)*
+
+**Figure — Wave 2 predicate isolation process map.** The diagram maps the six-step vector read flow: authenticated request (JWT carries project context) → predicate evaluation (`project_id`/`scope` injected on `knowledge_chunk_vector` / `knowledge_entries`) → fail-closed isolation check → vector retrieval → audit attribution → response, verified end-to-end by the two-project isolation test on SQLite and PostgreSQL. A failure at the predicate or isolation step is terminal: 403 with no partial results, never cross-tenant data.
 
 | Step | Actor / control | Business outcome |
 |------|-----------------|------------------|
@@ -533,7 +554,7 @@ The diagram covers vector read → JWT validation → project_id/scope predicate
 | SA4E-467 SEC-467-07 — `/api/v1/enrich` auth exemption | Implemented in BRD §3.1, AC1.5, AC1.10; condition C5 must be closed before gate |
 | BACKLOG-MINOR B-20 — vector read path chưa có predicate project_id/scope | Addressed in BRD §2.4, BR-W2-01 through BR-W2-04; AC1.1–AC1.7 |
 | BACKLOG-MINOR B-21 — `/api/v1/enrich` là auth-exempt | Addressed in BRD §2.4, BR-W2-05 through BR-W2-08; AC1.4–AC1.5 |
-| Wave 1 BRD §1.2.2 — AC1.8 OUT OF SCOPE | Carried forward in BRD §1.2.2, §3.1 AC1.8, §8 success metrics M5; reference only |
+| Wave 1 BRD §1.2.2 — AC1.8 OUT OF SCOPE | Carried forward in BRD §1.5.2, §3.1 AC1.8, §8 success metrics M5; reference only |
 | Wave 1 BRD AC1.8 dedicated Story | AC1.8 reference in BRD Wave 2 points to that Story; cannot be signed in Wave 2 | 
 | Isolation level: project-level (not session-level) | Confirmed from B-20 and SEC-467-04; mỗi project chỉ có quyền read vector của chính mình |
 
