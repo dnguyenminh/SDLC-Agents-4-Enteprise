@@ -10,7 +10,7 @@
 | Jira Ticket | `SA4E-461` |
 | Title | C4/B-20 Predicate project_id/scope trên Vector Read Path |
 | Author | BA Agent |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 2026-12-19 |
 | Status | Draft — business requirements and traceability set for Wave 2 |
 
@@ -32,6 +32,7 @@
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | BA Agent | Initiate the Wave 2 BRD from SA4E-461, the Security Assessment conditions C4/C5, the BACKLOG-MINOR items B-20/B-21, and the Wave 1 disposition of AC1.8; include all 15 AC verbatim and the D44 traceability contract |
 | 1.1 | 2026-12-19 | BA Agent | Template conformity micro-amend (SM D41 lot): restructure §1 (Out of Scope → 1.2, Preliminary Requirement → 1.3), add §2.1 Process Map diagram, template-extension note. No AC/BR/UC content change. Sync §10.1 anchors (1.2.2→1.5.2, 1.2.3→1.5.3) after §1 renumber. |
+| 1.2 | 2026-12-19 | BA Agent | Diagram inventory sync (4 pairs, Used-in column), fix orphan step-9 gate ref, CJK text hygiene. No business-content change. |
 
 > **Template note (D44):** Sections "Acceptance Criteria", "Success Metrics", "Business Rules", "Traceability Matrix" và "Entry Conditions" là extension bắt buộc của D44 wave dossier, bổ sung ngoài BRD-TEMPLATE.md. Đánh số section từ §3 trở đi lệch so với template do các extension này — nội dung các mục chuẩn template (Dependencies, Stakeholders, Risks and Assumptions, Non-Functional Requirements, Related Tickets, Appendix) giữ nguyên đầy đủ.
 
@@ -73,7 +74,7 @@
 3. Enforce fail-closed isolation: missing or contradictory `project_id`/scope fails the operation
 4. Update `kb-vector-routes.ts` to add `jwtAuth` protection on all vector read routes (no auth-exempt routes)
 5. Create two-project isolation test equivalent to SA4E-331-CrossProjectIsolation for both SQLite and PostgreSQL
-6. Document AC1.8 reference: AC1.8 tuân theo Wave 1 decision (out of scope), nhưng có ghi note在 BRD Wave 2 là AC1.8 phụ thuộc vào wave 1 deliverable completion
+6. Document AC1.8 reference: AC1.8 tuân theo Wave 1 decision (out of scope), nhưng có ghi chú trong BRD Wave 2 là AC1.8 phụ thuộc vào wave 1 deliverable completion
 
 **Out of scope — `SA4E-461`.**
 1. AC1.8 (web ingest) — tuân theo Wave 1 decision (OUT OF WAVE 1 — dedicated Story), không duplicate work
@@ -177,7 +178,7 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 | 5. Audit attribution | Service | Operation carries entry/chunk, project and non-null actor attribution (B-22 legacy) |
 | 6. Two-project isolation test | Automated test | Verified equivalent to SA4E-331-CrossProjectIsolation on SQLite and PostgreSQL |
 
-> **Gate:** step 9 must not weaken any `SA4E-463` control. The vector read path must enforce fail-closed project/scope isolation across all retrieval paths (BM25, vector, graph).
+> **Gate:** step 3 (fail-closed check) must not weaken any `SA4E-463` control. The vector read path must enforce fail-closed project/scope isolation across all retrieval paths (BM25, vector, graph).
 
 ### 2.2 List of User Stories / Use Cases
 
@@ -279,13 +280,13 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 | BR-W2-05 | Authenticated vector read: tất cả routes vector read phải có `jwtAuth`, **KHÔNG** auth-exempt nào. | SEC-467-07; C5; B-21 |
 | BR-W2-06 | `/api/v1/enrich` exemption phải thu hẹp thành per-route allow-list, không giữ exemption rộng. | SEC-467-07; C5; B-21 |
 | BR-W2-07 | Cross-project isolation test: phải pass trên cả SQLite và PostgreSQL với các semantic assertions tương đương. | SEC-467-04; C4; B-30 |
-| BR-W2-08 | AC1.8 reference: AC1.8 tuân theo Wave 1 decision (OUT OF SCOPE), có note在 BRD Wave 2 là phụ thuộc vào wave 1 deliverable completion. | Wave 1 BRD §1.2.2 |
+| BR-W2-08 | AC1.8 reference: AC1.8 tuân theo Wave 1 decision (OUT OF SCOPE), có ghi chú trong BRD Wave 2 là phụ thuộc vào wave 1 deliverable completion. | Wave 1 BRD §1.2.2 |
 | BR-W2-09 | Admin cross-project access: chỉ cho phép với JWT có `role: admin` claim, và luôn audit. | Design decision |
 | BR-W2-10 | Error messages không reveal internal details: "Project context required or project mismatch". | Design decision |
 | BR-W2-11 | Vector read với project_id mismatched trả 403 Forbidden kèm error code ISOLATION_VIOLATION. | Design decision |
 | BR-W2-12 | Hai-project test setup: tạo 2 project với distinct vectors, verify isolation trên both SQLite và PostgreSQL. | Design decision |
 | BR-W2-13 | Audit logging: mọi vector read operation carries entry/chunk, project and non-null actor attribution. | B-22 legacy |
-| BR-W2-14 | AC1.8 tuân theo Wave 1: AC1.8 OUT OF SCOPE Wave 1 → reference trong BRD Wave 2 kém duplicate work. | Wave 1 BRD |
+| BR-W2-14 | AC1.8 tuân theo Wave 1: AC1.8 OUT OF SCOPE Wave 1 → reference trong BRD Wave 2 không duplicate work. | Wave 1 BRD |
 | BR-W2-15 | No partial results khi predicate fails: nếu project_id/scope fail → return 0 vectors kèm error, không trả dữ liệu lọt qua. | Design decision |
 | BR-W2-16 | Schema change any predicate implementation yêu cầu reindex: đổi project_id/scope contract → SA chọn reindex path. | SEC-467-04; C4; BR-W1-13 |
 
@@ -341,7 +342,7 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 | AC1.5 | `/api/v1/enrich` exemption phải thu hẹp thành per-route allow-list, không giữ exemption rộng. | narrow exemption, per-route only | OPEN |
 | AC1.6 | Hai-project isolation test pass trên SQLite với 2 project distinct, verify 0 cross-project findings. | test SQLite: Project A JWT → chỉ retrieve Project A vectors | OPEN |
 | AC1.7 | Hai-project isolation test pass trên PostgreSQL với 2 project distinct, verify 0 cross-project findings. | test PostgreSQL: Project A JWT → chỉ retrieve Project A vectors | OPEN |
-| AC1.8 | AC1.8 reference: tuân theo Wave 1 decision (OUT OF SCOPE), có note在 BRD là AC1.8 phụ thuộc vào wave 1 deliverable completion. | reference指向Wave 1 dedicated Story | OPEN |
+| AC1.8 | AC1.8 reference: tuân theo Wave 1 decision (OUT OF SCOPE), có note在 BRD là AC1.8 phụ thuộc vào wave 1 deliverable completion. | reference tới Wave 1 dedicated Story | OPEN |
 | AC1.9 | AC1.8 không duplicate work: chỉ được cite Wave 1 result, không triển khai web ingest. | không implement AC1.8 ở wave 2 | OPEN |
 | AC1.10 | Error message khi predicate fail: "Project context required or project mismatch" kèm error code ISOLATION_VIOLATION. | message rõ ràng, không reveal internal | OPEN |
 | AC1.11 | Admin cross-project access chỉ với JWT `role: admin` claim, luôn audit. | admin role claim + audit logging | OPEN |
@@ -349,6 +350,8 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 | AC1.13 | Audit logging: mọi vector read operation carries entry/chunk, project and non-null actor attribution (B-22 legacy). | audit rows có actor, project | OPEN |
 | AC1.14 | Không partial results khi predicate fails: nếu fail → return 0 vectors kèm error. | no partial data lọt qua | OPEN |
 | AC1.15 | Schema change any predicate implementation → yêu cầu reindex path do SA quyết định. | reindex path for schema evolution | OPEN |
+
+> **Footnote (AC1.8 verbatim):** (nguyên văn Jira — ký tự lỗi từ nguồn, SM sẽ xác nhận) Cột "Verbatim acceptance criterion" của AC1.8 chứa chuỗi ký tự garbled `note在`; cột này được giữ nguyên văn theo quy tắc bảo toàn Jira verbatim. File Jira verbatim export (`jira-SA4E-461.md`) không còn trong local để đối chiếu — SM sẽ xác nhận với Jira issue gốc.
 
 ---
 
@@ -502,22 +505,26 @@ The shared Wave 2 set must eventually contain BRD, FSD, TDD, STP, STC, RTM, TEST
 
 ### 10.3 Diagram Set
 
-Wave 2 uses draw.io as the editable diagram format. The combined predicate isolation and access control view is supplied as:
+Wave-level diagram inventory for Wave 2 — shared by this BRD and the Wave 2 FSD (this inventory is not BRD-only). This BRD embeds one diagram, the process map at §2.1; the remaining diagrams are embedded in FSD §4. All diagrams use draw.io as the editable format, with PNG exports for embedding in documents and reports.
 
 <!-- Editable source files (draw.io native XML) -->
 - `diagrams/predicate-iscovery.drawio` — vector read path with project_id/scope predicate injection
 - `diagrams/jwt-auth-flow.drawio` — JWT auth flow for vector read endpoints
+- `diagrams/two-project-isolation-test.drawio` — two-project isolation test flow
+- `diagrams/wave2-data-model-erd.drawio` — Wave 2 data model ERD
 
 <!-- PNG exports (embed in reports/UG) -->
 - `diagrams/predicate-iscovery.png` — exported from predicate-iscovery.drawio
 - `diagrams/jwt-auth-flow.png` — exported from jwt-auth-flow.drawio
+- `diagrams/two-project-isolation-test.png` — exported from two-project-isolation-test.drawio
+- `diagrams/wave2-data-model-erd.png` — exported from wave2-data-model-erd.drawio
 
-| # | Diagram | Image (PNG) | Source (editable draw.io) |
-|---|---------|-------------|--------------------------|
-| 1 | Vector read path with project_id/scope predicates | ![Predicate Isolation](diagrams/predicate-iscovery.png) | [Edit in draw.io](diagrams/predicate-iscovery.drawio) |
-| 2 | JWT auth flow for vector read endpoints | ![JWT Auth Flow](diagrams/jwt-auth-flow.png) | [Edit in draw.io](diagrams/jwt-auth-flow.drawio) |
-
-The diagram covers vector read → JWT validation → project_id/scope predicate → isolation check → vector retrieval → audit, with the two-project isolation test visible.
+| # | Diagram | Source (editable) | PNG export | Used in |
+|---|---------|-------------------|------------|---------|
+| 1 | Vector read path with project_id/scope predicates (process map) | [predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio) | [predicate-iscovery.png](diagrams/predicate-iscovery.png) | **BRD §2.1 (embed)** + FSD §4.1 |
+| 2 | JWT auth flow for vector read endpoints | [jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio) | [jwt-auth-flow.png](diagrams/jwt-auth-flow.png) | FSD §4.2 |
+| 3 | Two-project isolation test | [two-project-isolation-test.drawio](diagrams/two-project-isolation-test.drawio) | [two-project-isolation-test.png](diagrams/two-project-isolation-test.png) | FSD §4.3 |
+| 4 | Data model ERD | [wave2-data-model-erd.drawio](diagrams/wave2-data-model-erd.drawio) | [wave2-data-model-erd.png](diagrams/wave2-data-model-erd.png) | FSD §4.1 (ERD) |
 
 ---
 
