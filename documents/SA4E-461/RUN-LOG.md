@@ -100,3 +100,19 @@
 - **SM quyết định SEC-461-04 (RBAC call-path)**: theo SA — KHÔNG bắt buộc trong lot C7 (isolation predicates sau fix vẫn bound data; SEC-04 chỉ widen reachable tool set cho authenticated tenants). Ghi nhận decision point §9; nếu Security/User yêu cầu → addition riêng.
 - **Dispatch 3 agent song song** (file không chồng lấn): Security (confirm SEC-W2-NEW-01, SECURITY-*.md v2.1) · QA (STC + TS-1..TS-7, STP §10.3 ghi recall threshold 0.80/0.60/+0.40/≤4) · DevOps (DPG.md + RLN.md Wave 2).
 - **Song song ngoài Wave 2**: dev-agent SA4E-454 hoàn tất (`b9205a22`, chỉ 2 file, 51/51 vitest, VSIX byte-exact) — User chuyển ownership SA4E-454 sang AI khác (có thể reuse kết quả); SM dừng điều phối ticket này từ 2026-12-19. Lưu ý cho AI kia: Canonical Gate `SIZE=-1` là pre-existing harness bug (cwd `extension/` → path evidence sai), size gate đã scan thủ công 0 violations.
+
+---
+
+## 9. Tiến độ 2026-12-19 (cont.3): Security v2.1 CONFIRMED SEC-461-08 + loophole /mcp + dispatch SA v2.2
+
+- **Security v2.1 DONE** (`11561ac2`, 2 file, 162+/37−) — SM verify PASS (tự đọc code từng anchor):
+  - **SEC-461-08 = SEC-W2-NEW-01 CONFIRMED MAJOR (~CVSS 8.1)**. Chain 6 anchors SM verify: `tools-scope.ts:13` (thiếu `_projectContext`) → `tools.ts:120` (shallow strip) → `ToolRouter.ts:58` (args verbatim) → `MemoryModule.ts:154-167` (mọi mem_* wrap withScopeContext) → `ToolHandlerDecorators.ts:47-49` (preferred) → `search.ts:24` (gate chỉ cần projectId, userId:'' không mitigates).
+  - **Impact rộng hơn read-only** (Security phát hiện thêm, SM verify `dispatcher.ts:73/77`): cùng forgery reach `mem_ingest` (KB poisoning) + `mem_crud` (xóa cross-tenant) → **bắt buộc trong C7, không defer được**.
+  - **Vector mới cùng root cause**: `/mcp` streamable-HTTP THIẾU `X-Project-Id` → `mcp-endpoint.ts:20-21` projectContext=undefined → `mcpServer.ts:86` raw-args branch (không strip, không stamp). SM verify TRUE.
+  - **Diff scan toàn diện**: `SCOPE_KEYS` (OrchestrationModule.ts:160, 4 keys) − `RESERVED_SCOPE_KEYS` (tools-scope.ts:13, 3 keys) = **đúng 1 key `_projectContext`** → không có forgery key khác bị bỏ sót. Latent gap (inert): 3 route `/api/v1/memory/*` (kb-api.ts:45/59/73) không strip `__projectId`/`__userId` từ body → hardening recommendation.
+  - **Review TDD §5.6**: FIX-461-01 ✅ đóng đủ · FIX-461-03 ✅ đóng đủ · depth-cap 12 ✅ đủ (residual inert — không consumer đọc nested) · **FIX-461-02 ⚠️ loophole: `mcpServer.ts` CallTool không bao giờ gọi stripReservedKeys** → bắt buộc thêm edge-strip thứ 2 trước C7 satisfied + vector TS-5b.
+  - **SEC-461-04 (RBAC call-path) DEFERRED confirmed** với điều kiện D1–D3 (REVIEW §5.4): D1 backlog owner (SM mirror), D2 revisit khi có high-privilege tool qua call path, D3 compensating controls (SEC-12 + C7 + B-22).
+  - **Q6 mới** (ASSESSMENT §5.2): `/mcp` header-trust design — SA trả lời trong TDD v2.2; không blocker Lot 1.
+  - §7 REVIEW correction trung thực: claim v2.0 "direct path correctly scoped" SAI. Methodology: static analysis, không chạy exploit.
+- **SM dispatch SA agent (fresh session)** — TDD v2.1 → v2.2 minimal amendment: (4) edge-strip tại `mcpServer.ts:79` trước nhánh projectContext; §6.1 point 2 claim sửa ("2 edges"); §7.6 + TS-5b + TS-7 wording ("scope keys at any depth do not influence a scope decision"); S8 lot + mcpServer.ts; Q6 answer; SEC-461-04 D1–D3 sync §9.
+- **SM quyết định**: (1) D1 backlog — ghi STATUS, Jira ticket cho SEC-461-04 chờ User orient (gom chung Wave 1 close-out); (2) TS-5b sẽ đưa vào STC bằng QA follow-up SAU khi TDD v2.2 land (tránh race với QA đang chạy trên TDD v2.1).
