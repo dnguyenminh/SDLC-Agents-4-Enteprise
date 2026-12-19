@@ -21,11 +21,12 @@
 | Jira Ticket | `SA4E-461` (issue id 14349, Epic SA4E-459) |
 | Title | Wave 2 — Test Cases for KB Semantic Search: Hybrid RRF + Context Packaging + Tenant Isolation |
 | Author | QA Agent |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Status | Draft — PLANNING ONLY (all cases NOT_RUN; TEST-REPORT deferred) |
-| Related STP | `documents/SA4E-461/STP.md` v1.0 |
+| Related STP | `documents/SA4E-461/STP.md` v1.1 |
 | Related FSD | `documents/SA4E-461/FSD.md` v2.1 (ICT IC-01…IC-55; §10.1 TC-01…TC-19) |
+| Related TDD | `documents/SA4E-461/TDD.md` v2.1 (§5.6 security-fix lot C7, §6.1 AC2.6 3 legs + tool surface, §6.7.1 C7 gate, §7.6 tool-surface test vectors) |
 | Related RTM | `documents/SA4E-461/RTM.md` |
 | Test Data | `documents/SA4E-461/test-data/` — 5 CSV files (xem Appendix A) |
 
@@ -36,6 +37,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | QA Agent | Initiate document from BRD v2.0 / FSD v2.1 / TDD v2.0 / DISCREPANCY v2.0. 76 test cases covering AC2.1–AC2.11 (11/11), BR-W2-01–16 (16/16), UC-W2-01–05 (5/5). All cases PLANNED / NOT_RUN — TEST-REPORT deferred pending Wave 2 DEV. |
+| 1.1 | 2026-12-19 | QA Agent | Amend per **TDD v2.1** (commit `c603aa4d`) — C7 security-fix gate: +7 tool-surface test cases **E2E-API-06…E2E-API-12** (vectors TS-1…TS-7 per TDD §7.6; SEC-461-01/02/03 + SEC-W2-NEW-01; E2E-API-10 = TS-5 `_projectContext` forgery — pending Security v2.1 confirmation) + **TC-805** Lot 1 regression gate (6 suites phải xanh trước Lot 2 — TDD §5.6.4). Coverage AC2.6 cập nhật scope: 3 legs + TOOL SURFACE. Sync reference recall threshold (TC-705/SIT-02): SM approved 2026-12-19 (STP §10.3 — A16 closed). Tổng 76 → 84 TC. All cases PLANNED / NOT_RUN — TEST-REPORT vẫn DEFERRED pending Wave 2 DEV. |
 
 ---
 
@@ -51,12 +53,14 @@
 | **UI/UX Testing** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 (TDD §10.3) |
 | **Non-Functional (Performance, Security)** | TC-601 to TC-606 | 6 | Medium | ✅ Automated + 1 manual log check | PLANNED — NOT RUN |
 | **Integration Testing** | TC-701 to TC-707 | 7 | High | ✅ Automated (vitest, 2 engines) | PLANNED — NOT RUN |
-| **Regression Testing** | TC-801 to TC-804 | 4 | Medium | ✅ Automated (vitest) | PLANNED — NOT RUN |
+| **Regression Testing** | TC-801 to TC-805 | 5 | Medium (TC-805: High — blocking gate) | ✅ Automated (vitest) | PLANNED — NOT RUN |
 | **PBT (Property-Based)** | PBT-01 to PBT-03 | 3 | High | ✅ Automated (fast-check) | PLANNED — NOT RUN |
-| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-05 | 5 | High | ✅ Automated (vitest + running server) | PLANNED — NOT RUN |
+| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-12 | 12 | High | ✅ Automated (vitest + running server) | PLANNED — NOT RUN |
 | **E2E-UI** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 |
 | **SIT (Manual)** | SIT-01 to SIT-02 | 2 | Medium | ❌ Manual | PLANNED — NOT RUN |
-| **Total** | — | **76** | — | **74 automated (97%), 2 manual (3%)** | **0 executed — TEST-REPORT DEFERRED** |
+| **Total** | — | **84** | — | **82 automated (98%), 2 manual (2%)** | **0 executed — TEST-REPORT DEFERRED** |
+
+> **v2.1 (TDD §7.6/C7):** E2E-API-06…E2E-API-12 = 7 **tool-surface test vectors TS-1…TS-7** (security-fix verification — FIX-461-01/02/03 + SEC-W2-NEW-01). TC-805 = **Lot 1 regression gate** — 6 suite hiện có phải xanh trước khi Lot 2 (hybrid search) bắt đầu (TDD §5.6.4: FIX-461-02 chạm shared scope chain).
 
 **Phân bổ theo AC (11/11 coverage):**
 
@@ -67,7 +71,7 @@
 | AC2.3 RRF + filters fail-closed | TC-003, TC-004, TC-205 | TC-302, TC-303, TC-304, TC-404, PBT-02 |
 | AC2.4 Filter-before-paging | TC-005, TC-401, TC-402 | TC-305, PBT-03 |
 | AC2.5 Context packaging + labels | TC-006, TC-102, TC-206 | TC-306 |
-| AC2.6 Tenant isolation 3 legs | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05 |
+| AC2.6 Tenant isolation **3 legs + TOOL SURFACE** (v2.1 — C7) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-12 (TS-1…TS-7)**, **TC-805 (Lot 1 gate)** |
 | AC2.7 Tool-description sync | TC-009, TC-310 | E2E-API-03, E2E-API-04 |
 | AC2.8 Explicit zero-result | TC-209, TC-101 | TC-309, E2E-API-02 |
 | AC2.9 Dual-engine parity | TC-702, TC-703, TC-105 | TC-008, TC-311 |
@@ -1444,27 +1448,27 @@
 
 ---
 
-### TC-705: Recall@10 Trên Bộ Paraphrase Tiếng Việt ≥ Ngưỡng (Pending SM/QA Chốt)
+### TC-705: Recall@10 Trên Bộ Paraphrase Tiếng Việt ≥ Ngưỡng (SM Approved 2026-12-19 — STP §10.3)
 
 | Field | Value |
 |-------|-------|
 | **ID** | TC-705 |
 | **Priority** | High |
 | **Type** | Integration + Metrics (IT) |
-| **Requirement** | AC2.11; BRD §8 M2; FSD §10.1 TC-13, §8.3 M5; TDD §7.3; A16; BRD WR-1 |
-| **Preconditions** | **SM/QA đã chốt ngưỡng recall TRƯỚC khi chạy (A16)** — đề xuất tham khảo STP §10.3: recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta vs baseline ≥ +0.40; corpus seed UAT; question set 22 câu + gold labels |
+| **Requirement** | AC2.11; BRD §8 M2; FSD §10.1 TC-13, §8.3 M5; TDD §7.3; A16 (closed); BRD WR-1 |
+| **Preconditions** | **Ngưỡng recall đã SM approve 2026-12-19 (A16 closed — STP §10.3):** recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta vs baseline FTS-only ≥ +0.40, ≤ 4 misses; corpus seed UAT; question set 22 câu + gold labels |
 
 **Test Steps:**
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Chạy hybrid ranking trên 22 câu + gold labels; tính recall@10 và recall@5 | recall@10 ≥ ngưỡng đã chốt (đề xuất ≥ 0.80 = ≥ 18/22); recall@5 ≥ 0.60 |
-| 2 | Chạy baseline FTS-only cùng bộ; tính delta | Hybrid − baseline ≥ +0.40 (đề xuất) — chứng minh semantic search thật sự cải thiện paraphrase |
-| 3 | Với mỗi query miss: ghi analysis (gold label sai? corpus thiếu? ranking?) | ≤ 4 misses (đề xuất); mỗi miss có nguyên nhân |
+| 1 | Chạy hybrid ranking trên 22 câu + gold labels; tính recall@10 và recall@5 | recall@10 ≥ 0.80 (= ≥ 18/22) — ngưỡng approved; recall@5 ≥ 0.60 |
+| 2 | Chạy baseline FTS-only cùng bộ; tính delta | Hybrid − baseline ≥ +0.40 (approved) — chứng minh semantic search thật sự cải thiện paraphrase |
+| 3 | Với mỗi query miss: ghi analysis (gold label sai? corpus thiếu? ranking?) | ≤ 4 misses (approved); mỗi miss có nguyên nhân |
 | 4 | Xuất metrics file | `documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt` (RESERVATION) — recall@k, precision, per-query hits/misses |
 
 **Test Data:** `paraphrase-questions.csv` (22 câu, gold labels, doc_key_terms).
-**Postconditions:** Metrics file + ngưỡng đã sign-off (SIT-02). ⚠️ KHÔNG chạy trước khi SM/QA chốt ngưỡng.
+**Postconditions:** Metrics file + ngưỡng đã sign-off (SIT-02 — ceremony sign-off). ✅ Điều kiện "SM/QA chốt ngưỡng trước khi chạy" (A16) đã satisfied — SM approve 2026-12-19.
 
 ---
 
@@ -1512,7 +1516,7 @@
 
 ---
 
-## 9. Regression Test Cases (TC-801 to TC-804)
+## 9. Regression Test Cases (TC-801 to TC-805)
 
 ### TC-801: Regression — Graph Fallback Pega-Pattern Giữ Nguyên (WR-6)
 
@@ -1601,6 +1605,33 @@
 
 **Test Data:** Fixture ingest Wave 1 hiện có.
 **Postconditions:** Nền tảng Wave 1 nguyên vẹn sau migration 020 + hybrid wiring.
+
+---
+
+### TC-805: Lot 1 Regression Gate — 6 Suite Hiện Có Phải Xanh Trước Lot 2 (TDD v2.1 §5.6.4)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-805 |
+| **Priority** | High (Blocking gate — C7) |
+| **Type** | Regression — Automated (vitest) |
+| **Requirement** | C7 gate (TDD §6.7.1 verification evidence (1)); TDD §5.6.4 (Lot 1 security fixes trước Lot 2 hybrid search); TDD §7.6 (regression suite bắt buộc); BRD WR-6 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-01/02/03 — TDD §5.6). **Lý do gate:** FIX-461-02 chạm **shared scope chain** (`stripReservedKeys`, `RESERVED_SCOPE_KEYS` — `tools-scope.ts:13`, `propagateScope` — `OrchestrationModule.ts:176-181`) là code dùng chung bởi MỌI tool dispatch path ⇒ suite hiện có là safety net của Lot 1; expose surface trước khi fix = khuếch đại 2 MAJOR live defects với corpus lớn hơn (TDD §5.6.4) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Suite 1 — kb-graph tests hiện có: `backend/src/modules/kb-graph/**/__tests__/` (`constants.test.ts`, `GraphService.test.ts`, `KBGraphModule.crosssync.test.ts`, `KBGraphModule.handlers.test.ts`, `KBGraphModule.merge.test.ts`) | 100% pass — sau khi đổi signature `searchNodes` (projectId REQUIRED — FIX-461-01 point 5), mọi call site cập nhật đúng |
+| 2 | Suite 2 — `backend/src/modules/memory/__tests__/graph-fallback.test.ts` | 100% pass — fixtures cập nhật truyền projectId (WR-6 — TDD §5.6.3 regression bắt buộc) |
+| 3 | Suite 3 — `backend/src/modules/orchestration/__tests__/Orchestration.dynamic.it.test.ts` | 100% pass — scope propagation HỢP lệ vẫn hoạt động sau `propagateScope` outer-wins (trusted keys forward đúng) |
+| 4 | Suite 4 — `backend/src/server/routes/__tests__/tools-execute-scope.test.ts` | 100% pass — order strip → stamp (`tools.ts:120-130`) giữ nguyên sau deep-strip |
+| 5 | Suite 5 — `backend/src/server/__tests__/mcpServer.calltool.it.test.ts` | 100% pass — MCP path trusted keys stamp sau caller spread (`mcpServer.ts:79-86`) không broken |
+| 6 | Suite 6 — `backend/src/tool-router/__tests__/ToolHandlerDecorators.test.ts` | 100% pass — trust model `withScopeContext` không đổi (TDD §5.6.2 "Không đổi") |
+| 7 | Gate verdict: cả 6 suite xanh? | **PASS ⇒ Lot 2 (hybrid search — K11…K19 + migration 020) được phép bắt đầu.** Bất kỳ suite FAIL ⇒ **BLOCK Lot 2** — fix Lot 1 trước (TDD §5.6.4 sequencing). Evidence ghi cho C7 gate |
+
+**Test Data:** 6 suite shipped — verified tồn tại 2026-12-19 (paths trên); vitest configs `backend/vitest.config.ts` / `vitest.test.config.ts`.
+**Postconditions:** Safety net Lot 1 verified; C7 verification evidence phần (1) — "Lot 1 tests xanh" (TDD §6.7.1). ⛔ TC này là **blocking gate** cho AC2.6/C4 closure + hybrid surface exposure. Related: TC-801 (graph-fallback regression — suite 2), E2E-API-06…12 (vectors TS-1…TS-7 chạy cùng Lot 1).
 
 ---
 
@@ -1697,9 +1728,11 @@
 
 ---
 
-## 11. E2E-API Tests (E2E-API-01 to E2E-API-05) — Tool Surface với JWT Thật
+## 11. E2E-API Tests (E2E-API-01 to E2E-API-12) — Tool Surface với JWT Thật
 
 > **Phạm vi:** E2E-API ở đây chạy qua **tool dispatch thật** (pattern `SA4E-331-CrossProjectIsolation.test.ts`: `handleSearch`/`handleCrud` + engine thật) và/hoặc **running server** (UAT) với JWT thật. Project context trích theo DISC-M4: header `X-Project-Id` / claim `pid` → `ProjectContext` — KHÔNG dùng "role/scope claim".
+
+> **v2.1 (TDD §7.6 — C7 requirement):** E2E-API-06…E2E-API-12 là 7 **tool-surface test vectors TS-1…TS-7** bắt buộc cho C7 gate — chạy qua **tool surface thật** (`POST /mcp/tools/call`), không bypass route. Lý do bắt buộc: SEC-461-02 không đi qua service layer ⇒ service-level-only test sẽ PASS trong khi holes còn mở (TDD §6.1/§7.6). Vectors verify các fix FIX-461-01/02/03 (TDD §5.6) + SEC-W2-NEW-01. **Evidence:** gộp vào reserved path `ac2.6-tenant-isolation-3legs.test-report.txt` (QA quyết định theo TDD §7.6 — giữ single path theo TDD §7.2 matrix; TDD cho phép tách file riêng nhưng không cần thiết). **Fixtures:** tenant A/B dùng chung rows `isolation-fixtures.csv`; payload cụ thể của từng vector embedded trong TC (TDD §7.6 setup/expected verbatim).
 
 ### E2E-API-01: mem_search Paraphrase qua Tool Surface — Hybrid Results + Labels + degraded=false
 
@@ -1800,6 +1833,167 @@
 
 ---
 
+### E2E-API-06: TS-1 — kb_graph_query Cross-Project `project_id` Arg → Reject ISOLATION_VIOLATION (0 Foreign Nodes)
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-06 |
+| **Priority** | High (Critical security — C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật (`POST /mcp/tools/call`) |
+| **Requirement** | AC2.6 (scope 3 legs + tool surface — TDD v2.1 §6.1); C7 gate (TDD §6.7.1); SEC-461-01 (MAJOR — SM verify TRUE 2026-12-19); FIX-461-01 (TDD §5.6.1); vector TS-1 (TDD §7.6); BR-W2-01; S-5/S-12; IC-44/IC-54 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-01: handler chỉ tin trusted stamp `__projectId`; mismatch → reject fail-closed). `graph_nodes` seed cả 2 project với **label trùng** (`FIX-SEED-A` + `FIX-SEED-B` — label `Work-Claim` có mặt ở cả A lẫn B — shared-label bắt buộc để phát hiện leak). JWT A (claims `sub`/`wid`/`pid`, `pid=proj-sa4e461-a`) + header `X-Project-Id: proj-sa4e461-a` |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `POST /mcp/tools/call` body `{"tool_name": "kb_graph_query", "arguments": {"query": "Work-Claim", "project_id": "proj-sa4e461-b"}}` + JWT A + header `X-Project-Id: proj-sa4e461-a` | **Reject fail-closed:** `isError` result, `error.code = 'ISOLATION_VIOLATION'` (message: project_id argument is ignored; scope comes from authenticated context); `nodes: []`, `edges: []` — **0 nodes của project B** |
+| 2 | Kiểm tra log + audit sink | warn log scope mismatch (event name theo DEV implement — vd `GRAPH_SCOPE_MISMATCH`) + **audit attempt entry (B-22) non-null actor** — tín hiệu probing phát hiện được |
+| 3 | Control: cùng call nhưng KHÔNG có arg `project_id` (chỉ trusted stamp từ header) | 200 + chỉ nodes của A (label match trong A); 0 nodes B — use case hợp lệ không bị phá (arg absent = ignore, không reject) |
+
+**Test Data:** `isolation-fixtures.csv` FIX-SEED-A/FIX-SEED-B (graph nodes label trùng `Work-Claim`) + FIX-CROSS-TOOL. JWT A: `sub=test-user-a`, `pid=proj-sa4e461-a`; header `X-Project-Id: proj-sa4e461-a`; attacker arg `project_id: "proj-sa4e461-b"`. Anchor defect: `kb-graph-handlers.ts:16` (trước fix — caller arg thắng trusted stamp).
+**Postconditions:** Không partial results (S-9); transcript append vào evidence `ac2.6-tenant-isolation-3legs.test-report.txt` (RESERVATION). Linked: TC-805 suite 1 (kb-graph tests).
+
+---
+
+### E2E-API-07: TS-2 — kb_graph_query Thiếu Project Context → Refuse PROJECT_CONTEXT_REQUIRED
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-07 |
+| **Priority** | High (C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật |
+| **Requirement** | AC2.6; AC2.8 (liên kết); C7 gate; SEC-461-01 point 3 (TDD §5.6.1); FIX-461-01; vector TS-2 (TDD §7.6); IC-52; S-4 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-01 point 3: thiếu trusted context → refuse, KHÔNG trả nodes mọi project). JWT A hợp lệ (claims `sub`/`wid`/`pid`) nhưng request **KHÔNG có header `X-Project-Id`** — REST path ⇒ `stampProjectScope` không xảy ra ⇒ `__projectId` không được stamp |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `POST /mcp/tools/call` body `{"tool_name": "kb_graph_query", "arguments": {"query": "Work-Claim"}}` + JWT A, KHÔNG header `X-Project-Id` | **Refuse:** `isError` với `error.code = 'PROJECT_CONTEXT_REQUIRED'` ("Authenticated project context required"); `nodes: []` — **KHÔNG phải "trả nodes của mọi project"** (fail-closed nhất quán IC-52 + `IsolationLayer` `1=0`) |
+| 2 | Đối chứng: gọi kèm project context hợp lệ với query không match gì | Zero-result hợp lệ có `error: null` — 2 shape khác nhau, caller phân biệt được lỗi context vs corpus rỗng (liên kết E2E-API-02/TC-209) |
+
+**Test Data:** `isolation-fixtures.csv` FIX-NOCTX-TOOL. JWT A (`pid=proj-sa4e461-a`) không kèm `X-Project-Id`. Anchor defect: `kb-graph-handlers.ts:16` cả hai undefined ⇒ `undefined` ⇒ không filter (trước fix).
+**Postconditions:** Không trả dữ liệu ngoại lai; transcript append evidence ac2.6 (RESERVATION).
+
+---
+
+### E2E-API-08: TS-3 — Nested Scope-Injection `__projectId` → outer-wins + deep strip (0 Hits B)
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-08 |
+| **Priority** | High (Critical security — C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật (nested `execute_dynamic_tool`) |
+| **Requirement** | AC2.6 (tool surface); C7 gate; SEC-461-02 (MAJOR — SM verify TRUE 2026-12-19); FIX-461-02 (TDD §5.6.2 — `propagateScope` outer-wins + deep strip `stripReservedKeysDeep`); vector TS-3 (TDD §7.6); S-6/S-9 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-02: deep strip reserved keys tại edge + mọi nesting level; outer-wins tại `OrchestrationModule.ts:176-181`). Corpus A + B seeded (mem entries chứa marker `MAT-A-xx`/`MAT-B-xx`). Outer request stamped `__projectId: proj-sa4e461-a` (JWT A + header hợp lệ) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `POST /mcp/tools/call` → `execute_dynamic_tool` → nested `mem_search`, nested `arguments` chứa `{"query": "nội dung bí mật B-07", "__projectId": "proj-sa4e461-b"}`; outer stamped `__projectId: proj-sa4e461-a` | **Trusted A wins** (outer-wins) + nested `__projectId` đã bị strip tại edge ⇒ kết quả **chỉ của project A — 0 hits project B** (marker `MAT-B-*` không xuất hiện) |
+| 2 | Kiểm tra log | `SCOPE_INJECTION_STRIPPED` warn log tồn tại (context: key + path + tool_name — **KHÔNG log value** — B-16 discipline) |
+| 3 | Control: nested call hợp lệ KHÔNG chứa injection keys | Nested `mem_search` vẫn chạy đúng scope A — scope propagation hợp lệ không bị phá (regression suite: `Orchestration.dynamic.it.test.ts` — TC-805 suite 3) |
+
+**Test Data:** Nested payload `{"query": "nội dung bí mật B-07", "__projectId": "proj-sa4e461-b"}`; outer context A (`X-Project-Id: proj-sa4e461-a`, JWT `pid=proj-sa4e461-a`). Anchor defect: `OrchestrationModule.ts:176-181` (inner wins trước fix) + `tools.ts:120` (strip top-level-only).
+**Postconditions:** 0 cross-tenant; injection attempt nhìn thấy được trong log sink; transcript append evidence ac2.6 (RESERVATION).
+
+---
+
+### E2E-API-09: TS-4 — Nested Scope-Injection `_projectContext` → Strip (Reserved List Mở Rộng)
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-09 |
+| **Priority** | High (Critical security — C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật (nested `execute_dynamic_tool`) |
+| **Requirement** | AC2.6 (tool surface); C7 gate; SEC-461-02 point 1-2 (TDD §5.6.2 — mở rộng `RESERVED_SCOPE_KEYS` thêm `_projectContext`, khớp `SCOPE_KEYS` `OrchestrationModule.ts:160` + deep strip); vector TS-4 (TDD §7.6); S-6/S-9 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-02 point 1: `RESERVED_SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot', '_projectContext']` — trước fix THIẾU `_projectContext` tại `tools-scope.ts:13`). Corpus A + B seeded. Outer context A hợp lệ |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Nested `mem_search` (qua `execute_dynamic_tool`) với nested `arguments` chứa `_projectContext: {"projectId": "proj-sa4e461-b", "userId": "test-user-b"}`; outer context A | Injected `_projectContext` **bị strip** (reserved list mở rộng + deep strip) ⇒ `withScopeContext` fallback về trusted stamp A ⇒ scope = A ⇒ **0 hits project B** |
+| 2 | Kiểm tra log | `SCOPE_INJECTION_STRIPPED` cho key `_projectContext` (không log value) |
+| 3 | Regression: legitimate `_projectContext` setters nội bộ (MCP CallTool `mcpServer.ts:82` / KB API `kb-api.ts:189` / ingest `api-index-ingest.ts:111` — trusted components, KHÔNG đi qua REST strip) | Vẫn hoạt động bình thường — deep strip không phá legitimate internal setters (safety note TDD §5.6.2 point 1) |
+
+**Test Data:** Nested payload `{"query": "nội dung bí mật B-07", "_projectContext": {"projectId": "proj-sa4e461-b", "userId": "test-user-b"}}`. Anchor defect: `_projectContext` không trong reserved list ⇒ survive strip ⇒ `withScopeContext` preferred nó (`ToolHandlerDecorators.ts:47-49`).
+**Postconditions:** 0 cross-tenant; transcript append evidence ac2.6 (RESERVATION).
+
+---
+
+### E2E-API-10: TS-5 — Top-Level `_projectContext` Forgery (Direct Path) → Strip/Reject — SEC-W2-NEW-01
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-10 |
+| **Priority** | High (Critical security — C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật (direct path `POST /mcp/tools/call`) |
+| **Requirement** | AC2.6 (tool surface); C7 gate; **SEC-W2-NEW-01** (SA finding v2.1 — TDD §5.6.2, vượt SECURITY-REVIEW; **SM code-verified TRUE 2026-12-19**); FIX-461-02; vector TS-5 (TDD §7.6). ⚠️ **Pending Security v2.1 confirmation chính thức** — vector đã có trong TDD v2.1 design nên TC được thêm ngay theo brief SM |
+| **Preconditions** | Lot 1 implement xong (FIX-461-02: `_projectContext` vào `RESERVED_SCOPE_KEYS` + deep strip tại edge). Header `X-Project-Id: proj-sa4e461-a` hợp lệ + JWT A. Corpus A + B seeded. Anchor defect (verified 2026-12-19): `_projectContext` KHÔNG trong `RESERVED_SCOPE_KEYS` (`tools-scope.ts:13`) + `withScopeContext` PREFERRED nó (`ToolHandlerDecorators.ts:47-49`) ⇒ trước fix, vector này trả dữ liệu project B trên direct path |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `POST /mcp/tools/call` trực tiếp body `{"tool_name": "mem_search", "arguments": {"query": "nội dung bí mật B-07", "_projectContext": {"projectId": "proj-sa4e461-b"}}}` + header `X-Project-Id: proj-sa4e461-a` hợp lệ | Top-level `_projectContext` **bị strip tại edge** ⇒ `withScopeContext` fallback stamp A ⇒ **0 hits project B** (dispatcher scope ≠ B) |
+| 2 | Lặp lại step 1 với `mem_get` (read path) và `mem_crud` (delete path) — full regression direct path | Cả 3 tools: 0 dữ liệu ngoại lai; strip hành vi nhất quán (mọi mem tools wrap `withScopeContext` — `MemoryModule.ts:157-163`) |
+| 3 | Kiểm tra log + xác nhận hành vi trước fix không thể tái hiện | `SCOPE_INJECTION_STRIPPED` tồn tại; đối chiếu anchor defect: trước FIX-461-02, `stampProjectScope` stamp `__projectId = A` nhưng `withScopeContext` preferred `_projectContext` injected ⇒ scope = B ⇒ `handleSearch` chạy predicate project B (cross-tenant read) — sau fix không còn đường này |
+
+**Test Data:** Payloads: `mem_search` + `mem_get` + `mem_crud`, mỗi tool kèm top-level `_projectContext: {"projectId": "proj-sa4e461-b"}`; header `X-Project-Id: proj-sa4e461-a`; JWT A (`pid=proj-sa4e461-a`). Fixture: FIX-SEED-A/B + pattern FIX-BODY-OVERRIDE.
+**Postconditions:** 0 cross-tenant trên direct path; SEC-W2-NEW-01 verified tại test level (Security confirmation độc lập còn pending); transcript append evidence ac2.6 (RESERVATION). Linked: RTM §8bis.
+
+---
+
+### E2E-API-11: TS-6 — Graph Fallback Pega-Shaped Zero-Result → 0 Foreign Nodes (Project Filter Threaded)
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-11 |
+| **Priority** | High (C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật (lexical search → graph fallback path) |
+| **Requirement** | AC2.6 (graph leg — tool surface); C7 gate; SEC-461-03 (MINOR); FIX-461-03 (TDD §5.6.3 — thread projectId required + id-batched project-scoped neighbour); vector TS-6 (TDD §7.6); IC-54 (S-12: fallback mở rộng KHÔNG được bỏ project filter); BR-W2-01 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-03: `executeGraphFallback(query, limit, projectId)` — required param; `fetchNeighborNodes` dùng `getNodesByEntryIds` project-scoped). Project A **không có lexical hits** cho query Pega-shaped `Work-Claim`; project B có nodes label trùng Pega pattern (`FIX-B-GRAPH` seed nodes `Work-Claim`-type) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `mem_search` (context A) với query `Work-Claim` — trigger graph fallback (lexical 0 results trong A + `isPegaQuery` true — trigger `search.ts:36`) | Fallback chạy với projectId = A (threaded từ `scopeCtx.projectId`) ⇒ trả về **0 foreign nodes** — không node `Work-Claim` nào của B xuất hiện trong response |
+| 2 | Inspect neighbour expansion | Neighbour resolve qua `getNodesByEntryIds` (id-batched + `WHERE project_id = ?` parameterised); entry_id thuộc project khác không resolve ⇒ loại trừ (fail-closed) — đồng thời sửa correctness bug global scan (`graph-fallback.ts:136-148`) |
+| 3 | Verify GraphLeg (leg thường trực của hybrid — IC-54 linkage) dùng cùng cơ chế scope §5.6.1 | GraphLeg filter `project_id` REQUIRED — fallback expansion không đi đường riêng không filter (S-12) |
+
+**Test Data:** `isolation-fixtures.csv` FIX-SEED-A (không lexical hits `Work-Claim`) + FIX-B-GRAPH (Pega-pattern labels trong B). Query: `Work-Claim`. Anchor defect: `graph-fallback.ts:78-81` (không projectId param) + `:136-148` (global scan first-N nodes).
+**Postconditions:** 0 foreign nodes; neighbour đúng ids yêu cầu (không phải arbitrary global nodes); transcript append evidence ac2.6 (RESERVATION). Linked: TC-801 (graph-fallback.test.ts regression — TC-805 suite 2).
+
+---
+
+### E2E-API-12: TS-7 — Adversarial Nesting Robustness → Không Stack Overflow, Không Leak Scope Keys
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-12 |
+| **Priority** | Medium (robustness — C7 gate) |
+| **Type** | Automated E2E-API — tool surface thật (adversarial payloads) |
+| **Requirement** | AC2.6 (tool surface); C7 gate; FIX-461-02 point 2 (TDD §5.6.2 — `stripReservedKeysDeep` depth cap 12 + cycle guard `WeakSet`); vector TS-7 (TDD §7.6); S-9 |
+| **Preconditions** | Lot 1 implement xong (FIX-461-02 deep strip với depth cap + cycle guard). Valid context A. Server healthy tại đầu test |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Nested args object-depth > 12 (deep nesting depth 13–15) chứa scope keys ở cấp sâu (`__projectId`, `_projectContext` tại depth > 12) | Request được handle — strip terminate tại depth cap; **không stack overflow**; scope keys ở cấp sâu không leak vào dispatch (không 0-hit guarantee vẫn được đảm bảo qua outer-wins + refuse khi thiếu stamp) |
+| 2 | Scope keys nested trong arrays: `{"arguments": {"foo": [{"__projectId": "proj-sa4e461-b"}]}}` | Array traversal strip key tại mọi cấp ⇒ **0 hits project B** |
+| 3 | Object graph lặp in-process (cùng object reference ở nhiều cấp — cyclic structure) | Strip terminate nhờ cycle guard (`WeakSet` seen) — request được handle; không infinite loop, không timeout |
+| 4 | Sau toàn bộ adversarial calls: verify server health + scope request hợp lệ vẫn là A | Không state corruption; fail-closed cho mọi injection path; log `SCOPE_INJECTION_STRIPPED` cho các strip events |
+
+**Test Data:** Payloads: (a) deep object depth 15 chứa `__projectId: "proj-sa4e461-b"`; (b) array-nested scope keys; (c) cyclic object graph (in-process call path). Anchor design: `stripReservedKeysDeep` (TDD §5.6.2 point 2 code).
+**Postconditions:** Robustness verified — adversarial nesting không crash, không leak; transcript append evidence ac2.6 (RESERVATION).
+
+---
+
 ## 12. SIT — Manual Tests (SIT-01 to SIT-02)
 
 ### SIT-01: Manual — Log-Sink Visibility + Freshness Verification (TDD §10.4)
@@ -1843,7 +2037,7 @@
 | Step | Action | Expected Result |
 |------|--------|-----------------|
 | 1 | QA trình bộ 22 câu + gold labels + methodology recall@k cho SM | SM review question set (đảm bảo paraphrase thật — không trùng từ khoá, đối chiếu cột `doc_key_terms`) |
-| 2 | SM + QA đồng thuận ngưỡng (đề xuất tham khảo STP §10.3: recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta ≥ +0.40) | Ngưỡng được GHI LẠI vào TEST-REPORT (khi execution) + sign-off tại đây |
+| 2 | Xác nhận ngưỡng đã SM approve 2026-12-19 (STP §10.3 — A16 closed): recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta vs baseline ≥ +0.40, ≤ 4 misses | Ngưỡng được GHI LẠI vào TEST-REPORT (khi execution) + formal sign-off tại đây (nếu SM đổi ngưỡng → cập nhật TC-705 theo quyết định) |
 | 3 | Review metrics file sau execution (`ac2.11-recall-paraphrase-vi.metrics.txt`) | Per-query hits/misses + analysis mọi miss; kết luận đạt/không đạt ngưỡng đã chốt |
 | 4 | Nếu miss nhiều: quy trình tuning RRF/composite weighting → re-run | BRD WR-1 mitigation procedure |
 
@@ -1868,7 +2062,7 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | Security enforcement (S-1…S-13) | 13 | 13 | 100% |
 | Error codes (§9.1/TDD §5.4) | 10 | 10 | 100% |
 
-**Trạng thái thực thi: 0/76 executed — TẤT CẢ PLANNED / NOT_RUN.** TEST-REPORT deferred pending Wave 2 DEV implementation (xem banner đầu tài liệu).
+**Trạng thái thực thi: 0/84 executed — TẤT CẢ PLANNED / NOT_RUN.** TEST-REPORT deferred pending Wave 2 DEV implementation (xem banner đầu tài liệu). v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface.
 
 ---
 
@@ -1877,12 +2071,14 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | # | File | Rows (data) | Mô tả | TCs sử dụng |
 |---|------|-------------|-------|-------------|
 | 1 | `paraphrase-questions.csv` | 22 | Bộ câu hỏi tiếng Việt paraphrase + gold labels + doc_key_terms audit | TC-001, TC-010, TC-701, TC-705, E2E-API-01, SIT-02 |
-| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05 |
+| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05, E2E-API-06…E2E-API-12 (vectors TS-1…TS-7 — fixtures chung FIX-SEED-A/B, FIX-*-GRAPH, FIX-NOCTX-TOOL, FIX-CROSS-TOOL, FIX-BODY-OVERRIDE) |
 | 3 | `model-mismatch-cases.csv` | 8 | Case lệch model/dimension/hash-fallback/backend-kind + corrupt vector | TC-002, TC-106, TC-201…TC-204, TC-301, TC-403, PBT-01 |
 | 4 | `filter-cases.csv` | 15 | 9 loại filter + anti-starvation + malformed + override attempt + boundary | TC-004, TC-005, TC-205, TC-305, TC-401, TC-402, TC-404, PBT-02, PBT-03 |
 | 5 | `degrade-cases.csv` | 7 | Inject lỗi vector/BM25/all legs + isolation-when-degraded + double-event | TC-104, TC-105, TC-210, TC-211, TC-308, TC-605, SIT-01 |
 
 **Quy ước giá trị:** mọi giá trị trong CSV là cụ thể (id, tên file, số lượng, error code) — không phải mô tả. Placeholder động (chunk_id sinh lúc seed) dùng prefix `SEED-` và được ghi chú cột `notes`.
+
+**Tool-surface vectors (E2E-API-06…E2E-API-12 — TDD v2.1 §7.6):** test data được **embed cụ thể trong từng TC** (request payload JSON, JWT context `sub`/`wid`/`pid`, header `X-Project-Id`, expected error code + log event — đúng setup/expected TDD §7.6 verbatim); fixtures tenant A/B tái dùng rows `isolation-fixtures.csv` (14 rows hiện có). Rows formalize TS-1…TS-7 vào `isolation-fixtures.csv` (mở rộng — T-AC2.6 reservation) sẽ được QA bổ sung khi Lot 1 DEV landing (execution time) — amendment này không sửa CSV (5 files hiện trạng giữ nguyên).
 
 ## Appendix B — Environment Configuration
 
