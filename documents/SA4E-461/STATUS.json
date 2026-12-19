@@ -24,8 +24,8 @@
       "userDecision": "Phương án A (User chốt 2026-12-19): rebuild BRD từ Jira thật; predicate design KHÔNG bỏ — fold thành sub-design cho AC2.6/AC2.3/AC2.8/AC2.9.",
       "remediation": [
         "BRD v2.0 rebuild (d37a791b) — SM machine-audit PASS: 11/11 AC verbatim exact-match, 0 AC1.x requirement sống, audit register §11.3 đầy đủ",
-        "FSD v1.1 restructure template (53fe863c) → v2.0 scope expansion đang chạy (TA agent)",
-        "TDD (scope cũ) cần SA rewrite sau khi FSD v2.0 xong",
+        "FSD v2.0 scope expansion DONE (779d9fde) — SM verify PASS: 11/11 AC2.x verbatim, ICT 55, TC 19, S-13, 2 diagram mới (hybrid-rrf-fusion-flow + context-packaging-flow)",
+        "TDD v2.0 scope rewrite ĐANG CHẠY (SA agent, dispatch 2026-12-19) — hybrid RRF design, migration 020, predicate folded as AC2.6 sub-design",
         "SECURITY-REVIEW/ASSESSMENT (scope cũ, UNTRACKED chưa commit) cần Security redo sau khi scope chốt",
         "Wave map epic cập nhật entry Wave 2 (file này)"
       ],
@@ -34,8 +34,8 @@
   ],
   "deliverables": {
     "BRD.md": { "status": "APPROVED v2.0", "commit": "d37a791b", "audit": "SM machine-check PASS 2026-12-19: 11/11 AC2.x verbatim exact-match vs jira-SA4E-461-verbatim.md; 30 AC1.x occurrences đều trong audit/mapping context; template structure đủ; KB 659880 (v1.2) → v2.0 ingest pending id (async index)" },
-    "FSD.md": { "status": "IN_PROGRESS v2.0 expansion", "base": "v1.1 restructure 53fe863c (1143 dòng, template-conform)", "gap": "scope cũ: 92 refs AC1.x, 0 refs AC2.x — TA agent đang expand sang hybrid RRF/packaging/tool-fix/3-leg isolation theo BRD v2.0" },
-    "TDD.md": { "status": "STALE SCOPE", "note": "84KB predicate-only; SA rewrite sau khi FSD v2.0 xong" },
+    "FSD.md": { "status": "APPROVED v2.0", "commit": "779d9fde", "audit": "SM verify PASS 2026-12-19: 11/11 AC2.x verbatim exact-match; ICT 55 rows (IC-01..IC-55); TC 19; S-1..S-13; 0 CJK; 2 diagram mới (hybrid-rrf-fusion-flow 305917B + context-packaging-flow 182269B) XML valid + PNG magic OK" },
+    "TDD.md": { "status": "SA REWRITING v2.0", "note": "bản cũ 84KB scope predicate (v1.1, refs DISCREPANCY.md không tồn tại) đang được SA rewrite TOÀN BỘ sang hybrid RRF theo BRD/FSD v2.0 — dispatch 2026-12-19; predicate isolation folded thành AC2.6 sub-design" },
     "STP.md": { "status": "NOT_STARTED" },
     "STC.md": { "status": "NOT_STARTED" },
     "RTM.md": { "status": "NOT_STARTED" },
@@ -47,9 +47,9 @@
     "STATUS.json": { "status": "THIS FILE" },
     "RUN-LOG.md": { "status": "CREATED 2026-12-19" },
     "diagrams": {
-      "committed": ["predicate-iscovery.drawio/.png (AC2.6 isolation sub-flow)", "jwt-auth-flow.drawio/.png (route auth constraint)", "two-project-isolation-test.drawio/.png (AC2.6/AC2.9 test methodology)", "wave2-data-model-erd.drawio/.png (401206 B, §4.1 ERD)"],
-      "pending": ["hybrid-rrf-fusion-flow.drawio/.png (TA v2.0 expansion)", "context-packaging-flow.drawio/.png (TA v2.0 expansion)"],
-      "inventory": "BRD v2.0 §10.3 = wave-level inventory 4 diagram + [NEW DIAGRAMS PENDING FSD PHASE]"
+      "committed": ["predicate-iscovery.drawio/.png (AC2.6 isolation sub-flow)", "jwt-auth-flow.drawio/.png (route auth constraint)", "two-project-isolation-test.drawio/.png (AC2.6/AC2.9 test methodology)", "wave2-data-model-erd.drawio/.png (401206 B, FSD §4.1 ERD)", "hybrid-rrf-fusion-flow.drawio/.png (305917 B, FSD §B.4)", "context-packaging-flow.drawio/.png (182269 B, FSD §B.5)"],
+      "pending": [],
+      "inventory": "BRD v2.0 §10.3 wave-level inventory + FSD v2.0 §B: 6 diagram committed"
     },
     "traceabilityMatrix": { "status": "PARTIAL", "note": "BRD v2.0 §10.1 (11 row AC2.x + reserved test IDs + evidence paths OPEN); FSD §A remap đang chạy; ma trận AC→doc→test→evidence đầy đủ khi QA xong STP/STC/RTM" }
   },
@@ -61,11 +61,12 @@
   },
   "devProgress": { "status": "NOT_STARTED", "note": "DEV implementation sẽ bắt đầu sau khi FSD v2.0 + TDD mới xong" },
   "openGates": [
-    "FSD v2.0 expansion (TA agent đang chạy)",
-    "TDD rewrite (SA) — sau FSD v2.0",
-    "Security redo (SECURITY-REVIEW/ASSESSMENT theo scope mới + commit 2 file hiện untracked)",
-    "QA STP/STC/RTM/TEST-REPORT + DevOps DPG/RLN — sau TDD",
-    "Wave 1 diagram system-context routing fix (SA4E-460, agent đang chạy — không thuộc Wave 2 nhưng đang parallel)",
-    "BRD v2.0 DOCX export + Jira attachments — khi dossier đủ"
+    "TDD v2.0 rewrite (SA agent đang chạy 2026-12-19) — CRITICAL PATH, unblock Security/QA/DevOps",
+    "Security redo (SECURITY-REVIEW/ASSESSMENT scope cũ UNTRACKED → redo theo hybrid scope + commit) — sau TDD",
+    "QA STP/STC/RTM/TEST-REPORT + 5 CSV (11 AC2.x) — sau TDD",
+    "DevOps DPG/RLN Wave 2 — sau TDD",
+    "Wave 1 diagram system-context REDESIGN — DONE + User chấp nhận 'tạm ổn' (commit e3ee28d4, SHA A5792B59, 211812 B, crossings 14→~0, edge-on-box 0)",
+    "Wave 1 DOCX export + Jira close-out (SA4E-460/463 transition Done) — còn lại",
+    "Wave 2 DOCX export + Jira attachments — khi dossier đủ"
   ]
 }

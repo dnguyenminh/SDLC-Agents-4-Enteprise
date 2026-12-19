@@ -62,3 +62,13 @@
 - `C:/Users/ASUS/AppData/Local/Temp/opencode/audit-brd-v2.py` — script audit BRD v2.0 (verbatim match + AC1.x scan + structure check)
 - `C:/Users/ASUS/AppData/Local/Temp/opencode/verify-geometry.py` — script verify geometry diagram (edge-vs-box + corridor overlap)
 - `C:/Users/ASUS/AppData/Local/Temp/opencode/inspect-diagram.py` — script inspect cấu trúc drawio
+
+---
+
+## 6. Tiến độ 2026-12-19 (diagram redesign + FSD v2.0 verify + TDD dispatch)
+
+- **Wave 1 `system-context.drawio` REDESIGN** — User báo 12 lần "vẫn chồng/đè object". Chẩn đoán: edge-on-box đã 0 (oracle) nhưng **14 crossings + density** (20-edge/3-lane) = "lộn xộn". Redesign **layout thẳng hàng** (actors căn đúng trên stage đích, storage căn đúng dưới stage nguồn → vertical-dominant) → crossings 14→~0. Verify 2 lớp: pixel-diff oracle **0 edge-on-box** (dynamic bbox) + ASCII (vertical song song). Commit `e3ee28d4` (SHA `A5792B59`, 211812 B). User chấp nhận "tạm ổn". **Lưu ý**: đã gộp bỏ SM/Operator actors + PostgreSQL/SQLite boxes + C2-standalone (fold vào Ledger) để đạt crossings≈0 — SM offer re-add nếu User cần.
+- **FSD v2.0 SM verify PASS** (`779d9fde`): 11/11 AC2.x verbatim exact-match, ICT 55 (IC-01..IC-55), TC 19, S-1..S-13, 0 CJK, 2 diagram mới (hybrid-rrf-fusion-flow 305917B + context-packaging-flow 182269B) XML valid + PNG magic OK.
+- **TDD v2.0 dispatch**: SA agent đang rewrite TDD.md (84KB scope cũ predicate → hybrid RRF theo BRD/FSD v2.0). Critical path — unblock Security/QA/DevOps.
+- **SECURITY untracked + scope cũ**: SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md (SA4E-461) vẫn UNTRACKED, nội dung scope cũ → sẽ redo sau khi TDD chốt.
+- **SM verify-tooling bugs (tự phát hiện + sửa)**: (1) `verify-geometry.py` xpath `.//mxCell[@id=...]` không đọc waypoint → 19 false-positive; (2) `diff-overlap.py` hardcode bbox cũ (1120) → false overlap trên diagram cao 840. **Bài học**: verify script PHẢI dynamic bbox + self-test trên known-clean trước khi tin.
