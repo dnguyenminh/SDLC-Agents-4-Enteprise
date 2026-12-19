@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-19T12:00:00.000Z" agent="SDLC-TA" version="21.0.0">
+  <diagram id="hybrid-rrf-fusion" name="Hybrid RRF Fusion Flow">
+    <mxGraphModel dx="1800" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1780" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="q1" value="Query text + JWT context&#10;(project_id, scope, role)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="280" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="q2" value="Embed query — EmbeddingService (P25)&#10;CÙNG model lúc index" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="290" y="280" width="190" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="q3" value="Model guard&#10;dimension + model&#10;(IC-41)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="560" y="265" width="170" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="q4fail" value="EMBEDDING_MODEL_MISMATCH /&#10;EMBEDDING_DIMENSION_MISMATCH&#10;fail-closed + log [operation, reason, timestamp, actor]&#10;KHÔNG trả điểm sai (AC2.2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="520" y="590" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="leg1" value="Vector leg — cosine trên chunk vectors&#10;dimension guard; skip vector hỏng CÓ LOG&#10;(IC-42; brute-force MVP O(n))" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="810" y="120" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="leg2" value="BM25/FTS leg — lexical search&#10;dual-engine parity SQLite + PG&#10;(IC-43, IC-53)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="810" y="280" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="leg3" value="Graph leg — graph query CÓ ranking&#10;(IC-44, IC-50; fallback mở rộng IC-54)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="810" y="430" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="legNote" value="Mỗi leg: project_id/scope predicate&#10;fail-closed (S-11/S-12; IC-42/43/44)&#10;— isolation cả 3 legs (AC2.6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="810" y="580" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="degrade" value="Vector leg lỗi → degrade lexical-only&#10;+ LOG cấu trúc BẮT BUỘC&#10;[operation, reason, timestamp, actor]&#10;(AC2.10, IC-55, §6.5 — cấm silent)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="810" y="730" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fuse" value="RRF fuse — fuseRankedList RRF_K=60&#10;+ RRFMerger (P17/P18)&#10;composite score giữ nguyên (P19)&#10;không trộn cross-project (S-13, IC-45)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="265" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="filterStage" value="Filters fail-closed — 9 loại:&#10;scope/project/type/tier/tags/&#10;source_prefix/module/page/heading&#10;(IC-46, AC2.3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="265" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="paging" value="Top-k + filter-before-paging&#10;chống starve (IC-47, AC2.4)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="445" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pack" value="Context packaging — BudgetAllocator&#10;+ TokenBudgetManager (P23/P24)&#10;nhãn nguồn từng segment (IC-48, AC2.5)&#10;chi tiết: §B.5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="595" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="resp" value="Response { data, error }&#10;+ audit (B-22) + degrade log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="765" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="q1" target="q2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="q2" target="q3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="ok — query vector" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="q3" target="leg1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="query text" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="q3" target="leg2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="query text / pattern" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="q3" target="leg3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="lệch model/dimension" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b85450;endArrow=block;dashed=1;fontColor=#b85450;" edge="1" parent="1" source="q3" target="q4fail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="ranked list" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="leg1" target="fuse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="ranked list" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="leg2" target="fuse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="ranked list" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="leg3" target="fuse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="error" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b85450;endArrow=block;dashed=1;fontColor=#b85450;" edge="1" parent="1" source="leg1" target="degrade">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="lexical-only (legs còn lại)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b85450;endArrow=block;dashed=1;fontColor=#b85450;" edge="1" parent="1" source="degrade" target="fuse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="fuse" target="filterStage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="filterStage" target="paging">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="paging" target="pack">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=block;" edge="1" parent="1" source="pack" target="resp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
