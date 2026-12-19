@@ -2,21 +2,29 @@
 
 > **Phase 3.7 artefact** — code & configuration security review of the wave-scoped delivery **D44 — Wave 2 (hybrid scope)**.
 > Companion: `SECURITY-ASSESSMENT.md` (Phase 5.7). Full evidence tables: §3.
-> **Version 2.0 — replaces the stale untracked v1.0 draft** (predicate project_id/scope scope, baseline `c15ef45f`) whose AC framing was misattributed (BRD v2.0 §11.3 audit trail). This review is scoped to the REAL Wave 2: **KB semantic search + hybrid retrieval (BM25 + vector + graph qua RRF) + context packaging + tenant isolation 3 legs + tool-description sync (AC2.1–AC2.11)**.
+> **Version 2.1 — amendment of v2.0** (commit `b31406f6`): adds **SEC-461-08** (top-level `_projectContext` forgery — the SA "SEC-W2-NEW-01" working finding, independently code-verified TRUE by Security this session), reviews the TDD v2.1 `c603aa4d` §5.6 fix design (FIX-461-01/02/03), and records the **SEC-461-04 disposition** (call-path RBAC deferral confirmed). v2.0 replaced the stale untracked v1.0 draft (predicate project_id/scope scope, baseline `c15ef45f`) whose AC framing was misattributed (BRD v2.0 §11.3 audit trail). This review is scoped to the REAL Wave 2: **KB semantic search + hybrid retrieval (BM25 + vector + graph qua RRF) + context packaging + tenant isolation 3 legs + tool-description sync (AC2.1–AC2.11)**.
 
 ## Document Information
 
 | Field | Value |
 |---|---|
 | Project | SDLC-Agents-4-Enterprise — Wave 2: KB Semantic Search — Hybrid Retrieval (BM25 + Vector + Graph qua RRF) + Context Packaging + Tenant Isolation 3 Legs |
-| Artefact | `documents/SA4E-461/SECURITY-REVIEW.md` (Phase 3.7) — v2.0 |
+| Artefact | `documents/SA4E-461/SECURITY-REVIEW.md` (Phase 3.7) — v2.1 |
 | Wave | **D44 — Wave 2** (dossier `SA4E-461`) |
 | Scope | **SA4E-461 hybrid scope**: query embed guard (AC2.2) · vector/BM25/graph legs + RRF fusion (AC2.1/AC2.3) · filters fail-closed + filter-before-paging (AC2.3/AC2.4) · context packaging + source labels (AC2.5) · **tenant isolation 3 legs (AC2.6 — closes C4/B-20)** · tool-description sync + kb_graph_query ranking + find_tools threshold (AC2.7) · explicit zero-result (AC2.8) · dual-engine parity (AC2.9) · degrade kèm log (AC2.10) · recall test (AC2.11) · migration 020 · C5/B-21 carry |
 | Date | 2026-12-19 |
 | Assessor | Security Agent |
-| Version | **2.0** (replaces untracked v1.0 predicate-scope draft — never committed) |
-| Baseline | branch `SA4E-445` · HEAD `83bbbe4f` (HEAD advanced during the review from `f3072bbd` — concurrent SM docs commit `83bbbe4f` "Security redo in progress"; `f3072bbd` is an ancestor) · design baseline: **BRD v2.0 `d37a791b` · FSD v2.1 `f3072bbd` · TDD v2.0 + DISCREPANCY v2.0 `f99ce872`** · package version `1.56.0` (root + backend — unchanged, no version bump in this wave) |
+| Version | **2.1** (amendment of v2.0 — see Version History below) |
+| Baseline | v2.0: branch `SA4E-445` · HEAD `83bbbe4f` · design baseline BRD v2.0 `d37a791b` / FSD v2.1 `f3072bbd` / TDD v2.0 `f99ce872`. **v2.1: design baseline advances to TDD v2.1 `c603aa4d`** (§5.6 fix design FIX-461-01/02/03 + §6.7.1 C7 gate + §7.6 TS-1…TS-7); code anchors re-verified against the working tree at HEAD `e89e638e` this session. Package version `1.56.0` (root + backend — unchanged, no version bump in this wave) |
 | Method | Static code review + **read-only** runtime and database evidence (`BEGIN READ ONLY`). No exploitation, no write, no destructive command. **Design-level review — Wave 2 is NOT yet implemented** (§3.1). |
+
+### Version History
+
+| Version | Date | Commit | Change |
+|---|---|---|---|
+| 1.0 | (2026-12, untracked) | — | Predicate project_id/scope scope draft — **replaced, never committed** (misattributed AC framing, BRD v2.0 §11.3) |
+| 2.0 | 2026-12-19 | `b31406f6` | Full hybrid-scope review: 7 findings (0 BLOCKER / 2 MAJOR / 3 MINOR / 2 LOW), verdict DESIGN APPROVED WITH MANDATORY AMENDMENTS, conditions C7/C8 proposed |
+| **2.1** | **2026-12-19** | (this amendment) | **SEC-W2-NEW-01 verified TRUE → recorded as SEC-461-08 (MAJOR)** — top-level `_projectContext` forgery on the direct REST path (§5.8); honest amendment of §5.2 (neither Option A nor Option B closes this key); TDD v2.1 `c603aa4d` §5.6 fix-design review (FIX-461-01/03 close their findings; FIX-461-02 closes SEC-461-02/461-08 on the REST path **but leaves the `/mcp`-transport raw-args path uncovered — required extension recorded in §5.8**); SCOPE_KEYS↔RESERVED_SCOPE_KEYS diff scan (exactly one missing key); **SEC-461-04 disposition: call-path RBAC deferral CONFIRMED** with conditions (§5.4); §7 positive-control bullet corrected (the "direct path is correctly scoped" claim was false — that is precisely SEC-461-08); counts updated to 8 findings (3 MAJOR). Companion `SECURITY-ASSESSMENT.md` amended to v2.1 in the same commit. No source code modified (role boundary). |
 
 ---
 
@@ -177,16 +185,16 @@ Every anchor below was opened or grepped in this session. "TDD/DISC" = anchor as
 
 ## 4. Findings Summary
 
-**No BLOCKER.** No finding allows unauthenticated access, remote code execution, SQL injection, or credential disclosure on a reachable path. Two **MAJOR** findings are LIVE cross-tenant read defects on the shipped tool surface — the exact surface Wave 2's hybrid search rides on and extends. They must be fixed as part of AC2.6/C4 closure scope; the current TDD text does not cover them (§5, §8).
+**No BLOCKER.** No finding allows unauthenticated access, remote code execution, SQL injection, or credential disclosure on a reachable path. Three **MAJOR** findings are LIVE cross-tenant defects on the shipped tool surface — the exact surface Wave 2's hybrid search rides on and extends. They must be fixed as part of AC2.6/C4 closure scope; the TDD v2.0 text did not cover them — **TDD v2.1 `c603aa4d` §5.6 now designs the fixes (FIX-461-01/02/03), reviewed in §5.8 + §8.1 of this amendment** (one required extension remains — see §5.8 "Residual loophole").
 
 | Severity | Count |
 |---|---|
 | 🔴 Critical / BLOCKER | **0** |
-| 🟠 High / MAJOR | **2** |
+| 🟠 High / MAJOR | **3** |
 | 🟡 Medium / MINOR | **3** |
 | 🔵 Low | **2** |
 | ℹ️ Informational | 0 |
-| **Total** | **7** |
+| **Total** | **8** |
 
 ### Finding IDs
 
@@ -194,6 +202,7 @@ Every anchor below was opened or grepped in this session. "TDD/DISC" = anchor as
 |---|---|---|
 | **SEC-461-01** | 🟠 MAJOR | `kb_graph_query` trusts caller-supplied `project_id` argument — live cross-tenant graph read (135,125 nodes / 7 projects) |
 | **SEC-461-02** | 🟠 MAJOR | `execute_dynamic_tool` nested-argument scope injection overrides trusted tenant scope — cross-tenant KB read via `mem_search`/`mem_get`/`mem_crud` |
+| **SEC-461-08** *(v2.1 — SA working ID "SEC-W2-NEW-01"; independently code-verified TRUE by Security 2026-12-19)* | 🟠 MAJOR | Top-level `_projectContext` forgery on the **direct** `POST /mcp/tools/call` path — `_projectContext` missing from `RESERVED_SCOPE_KEYS` + `withScopeContext` prefers it ⇒ cross-tenant KB **read AND write/delete** without any nested injection; same key also open on the `/mcp` streamable-HTTP transport when `X-Project-Id` is absent |
 | **SEC-461-03** | 🟡 MINOR | Graph fallback (`mem_search` Pega path) queries nodes with no project filter + global neighbour scan |
 | **SEC-461-04** | 🟡 MINOR | `POST /mcp/tools/call` enforces authentication but not MCP_ACCESS RBAC — tool listing is role-filtered, invocation is not |
 | **SEC-461-05** | 🟡 MINOR | FTS errors swallowed on both engines (`core.ts` + `curated-helpers.ts`) — AC2.9 "engine-specific lỗi không bị nuốt" not met by the current pattern |
@@ -327,6 +336,13 @@ function propagateScope(outer: Record<string, unknown>, inner: Record<string, un
 
 Plus: (a) a regression test asserting a nested `__projectId`/`_projectContext` injection is ignored; (b) the two-project isolation test (IC-13/IC-14) must include this **tool-surface vector** (nested injection ⇒ 0 cross-tenant hits); (c) TDD §6.2 wording amended to state the enforcement point explicitly.
 
+> **⚠️ v2.1 amendment — honest correction (verified against code, 2026-12-19).** Neither Option A nor Option B above closes the **`_projectContext` key** on any path:
+> - **Option A (nested strip "same reserved-key list")** strips according to `RESERVED_SCOPE_KEYS` (`tools-scope.ts:13`), which **does not contain `_projectContext`** — an injected `_projectContext` survives the strip at every level.
+> - **Option B (`propagateScope` outer-wins)** cannot save the nested path either: on the REST path the outer args are **never stamped with `_projectContext`** (`stampProjectScope`, `tools-scope.ts:75-88`, stamps only `__projectId`/`__workspaceRoot`), and when the caller omits `X-Project-Id` the outer scope keys are undefined — outer-wins has nothing to win with, and the inner value survives.
+> - The **top-level** variant of the same hole on the direct path is a finding of its own: **SEC-461-08 (§5.8)**.
+>
+> The closure actually required is **BOTH** mechanisms **plus adding `_projectContext` to the reserved list** — which is exactly the design TDD v2.1 §5.6.2 (FIX-461-02) adopts (reserved-list expansion + deep recursive strip + outer-wins). This review's Option A/B text is superseded by TDD v2.1 FIX-461-02; recorded here so the v2.0 recommendation set is not read as sufficient.
+
 ---
 
 ### 5.3 SEC-461-03 — 🟡 MINOR — Graph fallback queries nodes with no project filter + global neighbour scan
@@ -368,6 +384,18 @@ Two consequences: **(1) confidentiality** — with no `project_id` clause, label
 **Wave 2 relevance.** The hybrid search path is tool-surface-only (TDD §5.5). If Wave 2 relies on "the tool is not advertised ⇒ not callable", that assumption is false. This does not block AC2.x by itself (the isolation predicates, once fixed per SEC-461-01/02, still bound the data), but it widens the reachable tool set for every authenticated tenant.
 
 **Recommendation (owner: DEV + SA).** Apply the same `MCP_ACCESS.toolAccess` decision on the call path (fail-closed: tool not permitted ⇒ `TOOL_NOT_FOUND`/`FORBIDDEN`), or record an explicit decision that call-path RBAC is out of scope with the compensating controls named. Wave 2's TDD §6.2 should reference whichever decision is taken.
+
+> **✅ v2.1 DISPOSITION — deferral CONFIRMED by Security (2026-12-19).** TDD v2.1 `c603aa4d` §9 records the decision point: Wave 2 does **not** mandate call-path MCP_ACCESS RBAC inside the C7 lot, to keep the lot minimal and verifiable. Security **confirms this is acceptable** — it is the second of the two options this finding's recommendation allows — for these verified reasons:
+> 1. **No cross-tenant exposure from this gap.** After FIX-461-01/02/03 + SEC-461-08 closure, scope binding is enforced at the stamp/strip layer: every tool invocation still runs under the caller's authenticated tenant scope. The RBAC gap only widens the reachable tool set **within the caller's own tenant** — a role-restriction concern, not an isolation breach.
+> 2. **Pre-existing, MINOR, not wave-introduced.** The call path has always lacked the RBAC check; Wave 2 adds no new route (TDD §5.5) and no new privileged tool.
+> 3. **Lot minimality is a security value.** The C7 lot carries 4 security fixes + 7 test vectors; adding an RBAC decision matrix (roleData shape, deny-vs-not-found semantics, API-key callers) would enlarge the regression surface of the very lot that must be re-verified before exposure.
+>
+> **Conditions attached to the deferral (must not be silently dropped):**
+> - **(D1)** Track call-path RBAC as an explicit backlog item with owner + target wave (SM mirrors into STATUS/backlog — Security does not own those artefacts). TDD v2.1 §9 already records the decision; the backlog ticket must carry it forward.
+> - **(D2)** **Revisit immediately if the hybrid surface exposes any new high-privilege tool** (write/mutate/admin tools, or tools with cross-project reach such as the future admin cross-project exception) through `POST /mcp/tools/call` or `/api/tools/execute`. Search-scoped tools under tenant-bound scope are the current risk envelope; a mutation primitive changes the envelope.
+> - **(D3)** Compensating controls remain in force and are named here as the risk-acceptance basis: authentication required (SEC-12, `tools-scope.ts:22-30` — never honoured in production), tenant scope binding (C7 fixes + SEC-03 header↔JWT-grant binding), governed audit attributes every invocation with a non-null actor (B-22 — `dispatchers/search.ts:44-50`), and the list-path RBAC filter still shapes discovery.
+>
+> **Q4 (ASSESSMENT §5.2) is hereby answered:** the explicit out-of-scope decision **with the compensating controls named above** is the preferred disposition for Wave 2; full RBAC parity is a follow-up ticket (D1/D2).
 
 ---
 
@@ -428,9 +456,76 @@ AC2.9 requires "lỗi engine-specific không bị nuốt" (BR-W2-12). IC-53 fixe
 
 ---
 
+### 5.8 SEC-461-08 — 🟠 MAJOR — Top-level `_projectContext` forgery on the direct tool-call path (v2.1 — SA working ID "SEC-W2-NEW-01"; independently code-verified TRUE by Security 2026-12-19)
+
+| Attribute | Value |
+|---|---|
+| **Severity / OWASP / CWE** | MAJOR (CVSS-aligned ≈ 8.1 — authenticated, direct, cross-tenant KB **read + write + delete**) · A01:2021 Broken Access Control · CWE-863 — Incorrect Authorization · CWE-639 — Authorization Bypass Through User-Controlled Key · CWE-807 — Reliance on Untrusted Inputs in a Security Decision |
+| **Location** | `backend/src/server/routes/tools-scope.ts:13` (`RESERVED_SCOPE_KEYS` — `_projectContext` **missing**) · `backend/src/server/routes/tools.ts:117-120` (strip runs before routing; shallow, list-based) · `backend/src/tool-router/ToolHandlerDecorators.ts:44-58` (`withScopeContext` — `_projectContext` **PREFERRED** over the trusted stamps, `:47-49`) · `backend/src/modules/memory/MemoryModule.ts:154-167` (every `mem_*` handler wrapped) · `backend/src/modules/memory/dispatchers/search.ts:24` (scope gate needs only `projectId`) · secondary transport: `backend/src/server/mcp-endpoint.ts:20-21` + `backend/src/server/mcpServer.ts:79-86` |
+| **Status** | **Open — LIVE** (shipped code). Discovered by SA while amending TDD to v2.1 (`c603aa4d` §5.6.2 "SA finding vượt trên SECURITY-REVIEW"); SM code-verified TRUE; **Security independently re-verified every anchor below from the working tree at HEAD `e89e638e` before accepting the finding.** |
+
+**Description & impact.** SEC-461-02 (§5.2) covers the **nested** injection path. This finding is the **top-level** variant on the **direct** path — same root-cause key (`_projectContext`), no nesting required:
+
+```text
+Attack (authenticated principal of project A — any valid JWT/session/API key):
+POST /mcp/tools/call
+Authorization: Bearer <token for project A>
+X-Project-Id: <project A>                          ← passes SEC-03 binding
+{ "tool_name": "mem_search",
+  "arguments": { "query": "secret architecture",
+                 "_projectContext": { "projectId": "<project B>" } } }
+```
+
+Verified chain, anchor by anchor (read in this session):
+
+1. **`tools.ts:117-120`** — `const { tool_name, arguments: args } = parsed.data;` then `stripReservedKeys(args)`. The strip (`tools-scope.ts:33-35`) deletes **only** the keys of `RESERVED_SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot']` (`tools-scope.ts:13`). The attacker's top-level `_projectContext` **survives** — it is not on the list.
+2. **`tools.ts:121-130`** — `stampUserId` + `stampProjectScope` stamp the **trusted** `__userId`/`__projectId` (header verified against the JWT grant by `verifyProjectBinding`, `tools-scope.ts:55-68`). These stamps now **coexist** with the forged `_projectContext`.
+3. **`ToolRouter.ts:39-58`** — `route()` passes `args` to the handler **verbatim** (no further sanitisation — verified this session).
+4. **`MemoryModule.ts:154-167`** — every `mem_*` handler is wrapped `withErrorHandling → withScopeContext(this.dispatcher) → withResultFormat`.
+5. **`ToolHandlerDecorators.ts:47-49`** — `withScopeContext` **prefers** the injected object: `if (injectedCtx) { dispatcher.setScopeContext({ userId: injectedCtx.userId || '', projectId: injectedCtx.projectId || '' }); }` — the trusted `__projectId`/`__userId` branch (`:51-54`) is **never reached**. The dispatcher's scope becomes **project B** with an empty userId.
+6. **`search.ts:21-38`** — `handleSearch` gates only on `scopeCtx?.projectId` (`:24`); **userId is not required** for the read predicate (it feeds audit actor + USER-scope scoring only). `engine.search(..., scopeCtx, ...)` runs with the **project-B predicate** ⇒ tenant B's KB entries (35,139 entries / 7 projects per v2.0 §3.2) are returned.
+
+**Impact is broader than a read.** Every registry handler consuming `ctx.scopeCtx` (`dispatcher.ts:71-103`) is reachable through the same forgery: `mem_search`/`mem_get` (cross-tenant **read**), `mem_ingest`/`mem_ingest_file`/`mem_smart_ingest` (cross-tenant **write — KB poisoning**), `mem_crud` delete (cross-tenant **delete**), `mem_promote`, `mem_procedure`/`mem_skill_*`, `mem_enrich`. The empty-`userId` fallback does **not** mitigate: `search.ts:24` proves userId is not part of the read gate. This write-capability is the reason the finding is MAJOR and must sit inside C7 — it is strictly more than SEC-461-02's read-impact framing on the same key.
+
+**Additional affected paths (same root cause — one fix must close all):**
+
+| Path | Mechanism | Verified anchors |
+|---|---|---|
+| **`/mcp` streamable-HTTP transport, `X-Project-Id` ABSENT** | `mcp-endpoint.ts:20-21` sets `projectContext = undefined` when the header is missing ⇒ `mcpServer.ts:86` takes the `: (args \|\| {})` branch — caller args pass through with **no trusted stamp AND no strip** ⇒ a forged top-level `_projectContext` (and nested injection, since outer-wins has no outer stamp to win with) flows straight into `withScopeContext`. When the header IS present, the trusted stamp overwrites (`:79-85` — trusted keys spread **after** caller args) ⇒ safe. | `mcp-endpoint.ts:16-25` · `mcpServer.ts:64-100`. Precondition notes: Hono pattern `/mcp/*` **does** match `/mcp` exactly (verified with a live Hono router this session); `apiKeyAuth` on `/mcp/*` (`HttpRouteRegistrar-middleware.ts:51`) is a **no-op when `CODE_INTEL_API_KEY` is unset** (`api-key-auth.ts:49-53`) and, when active, is a **shared secret not bound to a tenant**. Production-posture dependence ⇒ cross-link C8. |
+| **Nested `execute_dynamic_tool`** | Same key smuggled in nested `arguments`; `propagateScope` inner-wins (`OrchestrationModule.ts:176-181`) ⇒ identical to SEC-461-02. Not double-counted — recorded here so the fix scope is explicit: FIX-461-02 closes **one key on three paths**. | `OrchestrationModule.ts:160,172-183` |
+| **`mem_admin` action=`sync_code` userId fallback** | `sync-code.ts:54` reads `a.__userId ?? a._projectContext?.userId` — `__userId` is stripped at the edge, but the forged `_projectContext.userId` survives ⇒ audit/ownership attribution spoofing (metadata-level, no cross-tenant read by itself). | `dispatchers/sync-code.ts:54` · alias `mem_sync_code` (`dispatcher.ts:64`) |
+
+**SCOPE_KEYS ↔ RESERVED_SCOPE_KEYS diff scan (completeness check — requested by SM).** The full comparison was run to rule out **other** forgery keys:
+
+- `SCOPE_KEYS` (`OrchestrationModule.ts:160`) = `['__projectId', '__userId', '__workspaceRoot', '_projectContext']`.
+- `RESERVED_SCOPE_KEYS` (`tools-scope.ts:13`) = `['__projectId', '__userId', '__workspaceRoot']`.
+- **Diff = exactly one key: `_projectContext`.** No other scope key is consumed-but-not-stripped.
+- Other scope-key consumers checked and **cleared**: `withProjectId` (`ToolHandlerDecorators.ts:60-67`) reads only `__projectId` (stripped ✅) · kb-api `stampScope` (`kb-api.ts:180-194`) strips all three reserved keys **and** overwrites `_projectContext` with the trusted context ✅ · `api-index-ingest.ts:95-111` strips + re-stamps trusted scope ✅ · engine/Pega routes read scope from server-side `c.get('projectContext')` (`engine-project-binding.ts:19`, `api-index-scope.ts:54`), never from client args ✅.
+- **Latent (not a live finding) hardening note:** the three kb-api memory routes (`kb-api.ts:45,59,73` — `/api/v1/memory/search|ingest|ingest-file`) call `handler({ ...body, _projectContext: ctx })` — the trusted overwrite makes `_projectContext` forgery safe there, but **`__projectId`/`__userId` in the body are NOT stripped** on these routes (they bypass `stampScope`). Inert **today** because the mem handlers on these routes consume only `scopeCtx` (set from the trusted `_projectContext`) — but any future handler reading `__projectId` directly (the `withProjectId` pattern) wired to these routes would turn this into a live vector. **Recommendation (LOW, defense in depth):** use `stampScope()` consistently on all kb-api handler-invoking routes. Owner: DEV (Wave 2 or backlog — not a C7 blocker).
+
+**Why the v2.0 §5.2 options do NOT close this key.** Repeated here because it changes the fix contract: Option A (strip by reserved list) strips a list **missing the key**; Option B (outer-wins) has **no outer `_projectContext` stamp to win with** on the REST path (`stampProjectScope` never stamps it) and nothing to win when the header is absent. Closure requires **adding `_projectContext` to the reserved list** — the TDD v2.1 FIX-461-02 design point 1 (`tools-scope.ts:13` → include `_projectContext`, matching `SCOPE_KEYS`). See §5.2 amendment note.
+
+**Fix mapping — TDD v2.1 `c603aa4d` §5.6.2 (FIX-461-02), reviewed by Security:**
+
+| TDD design point | Closes SEC-461-08? | Security review verdict |
+|---|---|---|
+| 1. `_projectContext` added to `RESERVED_SCOPE_KEYS` | ✅ REST direct path | **Correct.** Legitimate `_projectContext` setters (`mcpServer.ts:82`, `kb-api.ts:189`, `api-index-ingest.ts:111`) are internal trusted components that do **not** pass through the REST edge strip — verified no legitimate flow breaks. |
+| 2. Deep recursive strip (WeakSet cycle guard, depth cap 12) + `SCOPE_INJECTION_STRIPPED` warn (no value logging — B-16) + strip-before-stamp order preserved | ✅ REST nested + top-level | **Correct.** Depth-cap residual analysed: scope keys buried **deeper than 12** survive the strip but are **inert** — every scope consumer reads top-level only (`withScopeContext:47`, `withProjectId:63`, `propagateScope:177-179`, `sync-code.ts:54`). **Note for QA/SA:** TS-7's expected "không leak scope keys" should be worded as *"scope keys at any depth do not influence a scope decision"* — a depth-13 key is not stripped but cannot reach a scope reader; add a regression assertion that no handler reads nested scope keys. Cap 12 ≫ legitimate nesting (≤3 levels: outer args → `arguments` → tool-specific object) — no functional risk. Cycle guard covers in-process (non-JSON) arg graphs; JSON.parse output cannot be cyclic, so the guard is cheap insurance. |
+| 3. `propagateScope` outer-wins | ✅ Nested path (with 1+2) | **Correct** — and required even with the strip, as the second independent layer for any in-process call path that bypasses the edge. |
+| **4. (MISSING in TDD v2.1) — `/mcp` transport raw-args path** | ❌ **NOT covered** | **Residual loophole — required extension.** FIX-461-02 places the edge strip in `tools-scope.ts`/`tools.ts:120` (REST edge). The `/mcp` streamable-HTTP CallTool handler (`mcpServer.ts:64-100`) **never calls `stripReservedKeys`**: safe when `projectContext` exists (trusted overwrite), **open when it does not** (`:86` raw-args branch — forged top-level `_projectContext` AND nested injection, since outer-wins has no outer stamp). TDD §6.1 point 2's claim "Mọi entry path: REST … VÀ MCP CallTool (`mcpServer.ts:79-86` trusted keys stamp sau caller spread)" holds **only when the header is present**. **Required before C7 closure:** extend FIX-461-02 to call `stripReservedKeys(args)` in the `mcpServer.ts` CallTool handler **before** the `projectContext` branch (strip unconditionally, then stamp trusted keys when present) — a two-line DEV change inside the same lot — plus test vector **TS-5b** (forgery via `/mcp` transport without `X-Project-Id`). SM to dispatch SA/DEV to amend TDD §5.6.2/§6.1/§7.6 accordingly (Security does not edit the TDD — role boundary). |
+| 5. (Optional, defense in depth) `withScopeContext` cross-check | — | TDD deliberately keeps the `withScopeContext` trust model unchanged ("Không đổi", §5.6.2). Acceptable **iff** point 4 lands: after that, every entry edge strips or overwrites, so keys reaching the decorator are server-stamped only. If SM prefers belt-and-braces without touching `mcpServer.ts`, the alternative closure is a cross-check inside `withScopeContext` (when both `_projectContext` and `__projectId` are present and disagree ⇒ refuse + log) — but the edge-strip extension is the cleaner, design-consistent fix. |
+
+**Test vectors:** TDD v2.1 §7.6 **TS-5** (top-level `_projectContext` forgery via `POST /mcp/tools/call` against `mem_search`/`mem_get`/`mem_crud` ⇒ stripped at edge, trusted A wins, 0 foreign hits, `SCOPE_INJECTION_STRIPPED` logged) covers the primary vector — **approved as designed**. Security **adds TS-5b** (recommended, for the TDD v2.1 amendment): same forgery via the `/mcp` streamable-HTTP transport **without** `X-Project-Id` ⇒ 0 foreign hits after the point-4 extension.
+
+**Recommendation (owner: DEV + SA — amend TDD §5.6.2/§6.1/§7.6 inside C7; SM dispatch).** Implement FIX-461-02 exactly as TDD v2.1 designs it (reserved-list expansion + deep strip + outer-wins) **plus the `/mcp` edge-strip extension (point 4 above)**; add TS-5b; keep TS-7's wording correction. C7 **cannot be satisfied** for SEC-461-08 while any transport passes caller args unstripped into `withScopeContext`.
+
+---
+
 ## 6. Mandatory Focus-Area Coverage
 
 All ten focus areas mandated for the hybrid scope were assessed against verified code.
+
+> **⚠️ v2.1 amendment note (row 1 + row 6).** Row 1's tool-surface verdict cited SEC-461-02 (nested path) only — **SEC-461-08 (§5.8) adds the top-level direct-path forgery on the same key**, which defeats the same `withScopeContext` trust point without any nesting; row 1's "C4 verdict: OPEN — closure plan approved WITH AMENDMENT" therefore now spans **SEC-461-01/02/03/08**. Row 6 (tool-fix security) is unchanged. TDD v2.1 `c603aa4d` §6.1 already reflects the widened tool-surface scope; its enforcement-point-2 claim needs the `/mcp`-transport correction recorded in §5.8 (point 4).
 
 | # | Focus area | Verdict | Evidence / finding |
 |---|---|---|---|
@@ -452,7 +547,7 @@ All ten focus areas mandated for the hybrid scope were assessed against verified
 The shipped code already contains several controls Wave 2 builds on — verified, not assumed:
 
 - **Fail-closed isolation core**: `IsolationLayer.buildReadFilter` returns `1=0` without project context (`:27-29`); OR-group parenthesised so PROJECT/SHARED rows cannot bypass other clauses (`:51-54`, SA4E-445); `validateReadAccess` post-fetch (`:61-76`); write stamping from session context only (`ingest-file-pipeline.ts:80` — caller body cannot target another project).
-- **Tool-scope chain (direct path)**: SEC-02 reserved-key strip + SEC-03 header↔JWT-grant binding (`tools-scope.ts:33-35,55-68`) + SEC-12 unauthenticated-tools never honoured in production (`:22-30`) + workspace allowlist (`:79-86`). The **direct** `mem_search` path is correctly scoped; the defects (SEC-461-01/02) are the argument-level and nested-argument exceptions.
+- **Tool-scope chain (direct path)**: SEC-02 reserved-key strip + SEC-03 header↔JWT-grant binding (`tools-scope.ts:33-35,55-68`) + SEC-12 unauthenticated-tools never honoured in production (`:22-30`) + workspace allowlist (`:79-86`). ~~The **direct** `mem_search` path is correctly scoped~~ — **⚠️ v2.1 CORRECTION: this v2.0 claim was FALSE.** The direct path carries SEC-461-08 (§5.8): `_projectContext` is absent from the strip list and is **preferred** by `withScopeContext`, so a top-level forgery overrides the trusted stamps on the direct path itself. The complete defect set on this chain is SEC-461-01 (argument-level), SEC-461-02 (nested), **and SEC-461-08 (top-level `_projectContext`, direct + `/mcp` transports)**. The rest of this bullet stands: the SEC-03 header↔grant binding, SEC-12 production guard, and workspace allowlist are verified controls — SEC-461-08 bypasses the *scope-key* layer, not the *authentication* layer.
 - **Strict family gate**: every `/api/v1/*` KB route inherits `jwtAuthStrict`; the vector family adds router-level `jwtAuth`; endpoints are GET-only (READ-ONLY invariant).
 - **B-19 masking gate wired**: detect→mask→embed order; gate failure refuses the task (zero vector) — `ingest-entry-support.ts:62-80`.
 - **B-22 governed audit**: attributed rows with `actor_source` enforced at DB level (CHECK constraints) and resolved through explicit→session→sentinel with a truthful sentinel.
@@ -474,13 +569,28 @@ The shipped code already contains several controls Wave 2 builds on — verified
 >
 > DISC-M2 handling (no admin role; all cross-project → 403) is **confirmed correct**. C5/B-21 **carry** confirmed (no new exempt route). New conditions **C7** (fix SEC-461-01/02/03 + test vectors before hybrid surface exposure) and **C8** (verify production auth posture) are proposed in the companion `SECURITY-ASSESSMENT.md`.
 
+### 8.1 v2.1 amendment — TDD v2.1 fix-design review + SEC-461-04 disposition (2026-12-19)
+
+**TDD v2.1 `c603aa4d` §5.6 reviewed against real code (all anchors re-verified this session):**
+
+| Fix | Finding closed | Security verdict |
+|---|---|---|
+| **FIX-461-01** (§5.6.1) — handler trusts `__projectId` stamp only; `project_id` mismatch ⇒ reject `ISOLATION_VIOLATION` + audit; missing context ⇒ `PROJECT_CONTEXT_REQUIRED`; schema drops `project_id`; `searchNodes` projectId **REQUIRED** (compile-time); edge post-fetch filtering keeps only edges with **both** endpoints in the caller's project | SEC-461-01 | ✅ **CLOSES.** The reject-vs-silent-ignore choice (point 2) is security-correct: explicit audit signal for probing, and the error message discloses no project-existence oracle. Compile-time required param is genuine regression protection; all call sites enumerated (`kb-graph-handlers.ts:19`, `graph-fallback.ts:90,143-144`). Edge filtering correctly fails closed on the 8 empty-`project_id` rows and on CROSS_TENANT edges (counterpart lookup is project-scoped). |
+| **FIX-461-02** (§5.6.2) — `_projectContext` into `RESERVED_SCOPE_KEYS` + deep recursive strip (WeakSet cycle guard, depth cap 12, `SCOPE_INJECTION_STRIPPED` log without values) + `propagateScope` outer-wins | SEC-461-02 + SEC-461-08 (REST path) | ⚠️ **CLOSES on the REST path; ONE REQUIRED EXTENSION.** Points 1–3 verified correct (§5.8 fix-mapping table). **Missing: the `/mcp` streamable-HTTP transport never calls `stripReservedKeys`** — open when `X-Project-Id` is absent (`mcpServer.ts:86` raw-args branch). FIX-461-02 must extend the edge strip to the `mcpServer.ts` CallTool handler (+ test vector TS-5b) before C7 can be satisfied for SEC-461-08. Depth-cap-12 residual is inert (all scope readers are top-level) — TS-7 wording correction recorded in §5.8. |
+| **FIX-461-03** (§5.6.3) — thread `scopeCtx.projectId` through `handleGraphFallback`/`executeGraphFallback` (required param); id-batched project-scoped neighbour resolution (`getNodesByEntryIds`, parameterised, fail-closed on empty); edge isolation achieved at the node-resolution layer; IC-54 consistency | SEC-461-03 | ✅ **CLOSES.** Also fixes the correctness bug (global-scan neighbours were arbitrary nodes on a 135k-node graph). Foreign counterpart ids fail to resolve ⇒ excluded — fail-closed, consistent with FIX-461-01 point 6. |
+| **§5.6.4 DEV sequencing** — Lot 1 (security fixes + TS-1…TS-7) strictly before Lot 2 (hybrid search) | — | ✅ **Approved.** Fixing the defective surface before the wave rides it on is the correct order; the existing regression suites named in §7.6 are the right safety net. |
+
+**SEC-461-04 disposition (call-path RBAC):** TDD v2.1's decision to keep call-path MCP_ACCESS RBAC **out of the C7 lot** is **CONFIRMED acceptable** — with conditions D1/D2/D3 recorded in §5.4. Rationale in short: post-fix isolation predicates still bind every invocation to the caller's authenticated tenant scope; the gap widens the reachable tool set only *within* a tenant; the finding is pre-existing and MINOR; keeping the security lot minimal preserves its verifiability. **Revisit trigger (D2):** any new high-privilege/mutation tool exposed through the call path.
+
+**Verdict delta:** the v2.0 verdict (**DESIGN APPROVED WITH MANDATORY AMENDMENTS**) stands, amended as follows: (1) the mandatory-amendment set grows from 3 findings to **4** — SEC-461-01/02/03 **+ SEC-461-08**; (2) TDD v2.1 §5.6 satisfies amendments 1–3 and amendment 2/4's REST-path half — **the `/mcp` edge-strip extension + TS-5b are now mandatory before C7 closure**; (3) condition **C7 scope widened** to include SEC-461-08 (companion ASSESSMENT §2.3 updated); (4) **C8 unchanged**; (5) SEC-461-04 disposition recorded (deferral confirmed, tracked, revisit-trigger named). Counts: **0 BLOCKER / 3 MAJOR / 3 MINOR / 2 LOW = 8**.
+
 ---
 
 ## 9. Appendix
 
 ### A. Tools & Methodology
 
-- Static code analysis (manual review; every anchor opened or grepped this session — §3.3)
+- Static code analysis (manual review; every anchor opened or grepped this session — §3.3). **v2.1 amendment:** SEC-461-08 anchors independently re-verified from the working tree at HEAD `e89e638e` (tools-scope.ts, ToolHandlerDecorators.ts, tools.ts, ToolRouter.ts, MemoryModule.ts, dispatcher.ts, search.ts, OrchestrationModule.ts, mcpServer.ts, mcp-endpoint.ts, kb-api.ts, api-key-auth.ts, sync-code.ts); Hono `/mcp/*`-matches-`/mcp` behaviour verified with a live router probe (read-only, no server state touched); SCOPE_KEYS↔RESERVED_SCOPE_KEYS diff scan §5.8.
 - Read-only database probing (`BEGIN READ ONLY` via `docker exec sa4e-postgres psql`)
 - Design-document cross-verification (BRD v2.0 AC2.1–AC2.11 verbatim; FSD v2.1 ICT 55 rows + S-1…S-13; TDD v2.0 §4/§5.2/§6; DISCREPANCY v2.0 8 findings; BACKLOG-MINOR B-19…B-33; SA4E-467 C1–C6; SA4E-460 Wave 1 baseline)
 - OWASP Testing Guide v4.2 methodology; OWASP Top 10 (2021) mapping
@@ -494,6 +604,7 @@ The shipped code already contains several controls Wave 2 builds on — verified
 - Dependency advisories (`tar`/`minimatch`/`glob` — Wave 1 SEC-460-12) were not re-audited in this wave; unchanged since `documents/SA4E-467/SECURITY-ASSESSMENT.md` §5.3.
 - The extension manifest, Python MCP orchestration tree, and container base images were not audited.
 - No code fix was applied — the security agent reports findings only; every remediation here is a recommendation (role boundary).
+- **v2.1 amendment specifics:** the SEC-461-08 chain analysis is static code-trace (no exploit executed against a running server); the `/mcp`-transport raw-args path (`mcpServer.ts:86`) was verified by code reading, not runtime exercise. The Hono `/mcp/*`-matches-`/mcp` check ran a **standalone local router probe** (no server state, no network exposure) — it establishes pattern semantics, not deployed behaviour. Production exposure of `/mcp` without `CODE_INTEL_API_KEY` remains a posture question folded into C8.
 
 ### C. Severity Classification
 
@@ -518,4 +629,4 @@ The shipped code already contains several controls Wave 2 builds on — verified
 
 ---
 
-*End of Security Review — SA4E-461 Wave 2 (hybrid scope) v2.0. Companion: `SECURITY-ASSESSMENT.md` (Phase 5.7).*
+*End of Security Review — SA4E-461 Wave 2 (hybrid scope) v2.1. Companion: `SECURITY-ASSESSMENT.md` (Phase 5.7) v2.1 — same amendment, same commit.*
