@@ -1,0 +1,1905 @@
+# Software Test Cases (STC)
+
+## SDLC-Agents-4-Enterprise — SA4E-461: Wave 2 — KB Semantic Search (Hybrid RRF) + Context Packaging + Tenant Isolation 3 Legs
+
+---
+
+> ## ⛔ TRẠNG THÁI: PLANNING ONLY — TEST-REPORT DEFERRED PENDING WAVE 2 DEV
+>
+> Wave 2 DEV **chưa implement** (package `engine/hybrid/` + migration 020 chưa tồn tại — TDD v2.0 §5.3). **Mọi test case dưới đây ở trạng thái PLANNED / NOT_RUN.** KHÔNG có kết quả thực thi nào được simulate trong tài liệu này. Execution sẽ chạy sau khi Wave 2 DEV xong (entry criteria STP §2.4).
+>
+> **Lưu ý đánh số:** `TC-NNN` (3 chữ số) trong STC này là ID test case của STC. `TC-NN` (2 chữ số) trong FSD §10.1 là **test scenario ID của FSD** — mapping giữa hai hệ nằm trong trường **Requirement** của từng TC và trong RTM.md.
+>
+> **Vocabulary isolation (DISC-M4):** Mọi test liên quan project context dùng đúng cách code thật trích context — header `X-Project-Id` / claim `pid` → `ProjectContext`; scope = scope clauses WORKSPACE/PROJECT/SHARED của `IsolationLayer.buildReadFilter`. KHÔNG dùng "JWT claim `project_id`/`scope`/`role`" (không tồn tại — DISC-M2/M4). Admin cross-project exception KHÔNG được test (không implement Wave 2 — TDD §6.5).
+
+---
+
+## Document Information
+
+| Field | Value |
+|-------|-------|
+| Jira Ticket | `SA4E-461` (issue id 14349, Epic SA4E-459) |
+| Title | Wave 2 — Test Cases for KB Semantic Search: Hybrid RRF + Context Packaging + Tenant Isolation |
+| Author | QA Agent |
+| Version | 1.0 |
+| Date | 2026-12-19 |
+| Status | Draft — PLANNING ONLY (all cases NOT_RUN; TEST-REPORT deferred) |
+| Related STP | `documents/SA4E-461/STP.md` v1.0 |
+| Related FSD | `documents/SA4E-461/FSD.md` v2.1 (ICT IC-01…IC-55; §10.1 TC-01…TC-19) |
+| Related RTM | `documents/SA4E-461/RTM.md` |
+| Test Data | `documents/SA4E-461/test-data/` — 5 CSV files (xem Appendix A) |
+
+---
+
+## Revision History
+
+| Version | Date | Author | Changes |
+|---------|------|--------|---------|
+| 1.0 | 2026-12-19 | QA Agent | Initiate document from BRD v2.0 / FSD v2.1 / TDD v2.0 / DISCREPANCY v2.0. 76 test cases covering AC2.1–AC2.11 (11/11), BR-W2-01–16 (16/16), UC-W2-01–05 (5/5). All cases PLANNED / NOT_RUN — TEST-REPORT deferred pending Wave 2 DEV. |
+
+---
+
+## Test Case Summary
+
+| Level | ID Range | Count | Priority | Automation | Execution Status |
+|-------|----------|-------|----------|------------|------------------|
+| **Functional — Happy Path** | TC-001 to TC-010 | 10 | High | ✅ Automated (vitest IT/UT) | PLANNED — NOT RUN |
+| **Functional — Alternative Flows** | TC-101 to TC-106 | 6 | High | ✅ Automated (vitest UT/IT) | PLANNED — NOT RUN |
+| **Functional — Exception/Error Flows** | TC-201 to TC-212 | 12 | High | ✅ Automated (vitest UT) | PLANNED — NOT RUN |
+| **Business Rule Validation** | TC-301 to TC-315 | 15 | High | ✅ Automated (vitest UT) | PLANNED — NOT RUN |
+| **Boundary & Negative Testing** | TC-401 to TC-406 | 6 | Medium | ✅ Automated (vitest UT) | PLANNED — NOT RUN |
+| **UI/UX Testing** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 (TDD §10.3) |
+| **Non-Functional (Performance, Security)** | TC-601 to TC-606 | 6 | Medium | ✅ Automated + 1 manual log check | PLANNED — NOT RUN |
+| **Integration Testing** | TC-701 to TC-707 | 7 | High | ✅ Automated (vitest, 2 engines) | PLANNED — NOT RUN |
+| **Regression Testing** | TC-801 to TC-804 | 4 | Medium | ✅ Automated (vitest) | PLANNED — NOT RUN |
+| **PBT (Property-Based)** | PBT-01 to PBT-03 | 3 | High | ✅ Automated (fast-check) | PLANNED — NOT RUN |
+| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-05 | 5 | High | ✅ Automated (vitest + running server) | PLANNED — NOT RUN |
+| **E2E-UI** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 |
+| **SIT (Manual)** | SIT-01 to SIT-02 | 2 | Medium | ❌ Manual | PLANNED — NOT RUN |
+| **Total** | — | **76** | — | **74 automated (97%), 2 manual (3%)** | **0 executed — TEST-REPORT DEFERRED** |
+
+**Phân bổ theo AC (11/11 coverage):**
+
+| AC | Primary TCs | Supporting TCs |
+|----|-------------|----------------|
+| AC2.1 Paraphrase | TC-001, TC-010, TC-701 | E2E-API-01 |
+| AC2.2 Model/dimension guard | TC-002, TC-201, TC-202, TC-203, TC-204 | TC-106, TC-403, PBT-01, TC-301 |
+| AC2.3 RRF + filters fail-closed | TC-003, TC-004, TC-205 | TC-302, TC-303, TC-304, TC-404, PBT-02 |
+| AC2.4 Filter-before-paging | TC-005, TC-401, TC-402 | TC-305, PBT-03 |
+| AC2.5 Context packaging + labels | TC-006, TC-102, TC-206 | TC-306 |
+| AC2.6 Tenant isolation 3 legs | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05 |
+| AC2.7 Tool-description sync | TC-009, TC-310 | E2E-API-03, E2E-API-04 |
+| AC2.8 Explicit zero-result | TC-209, TC-101 | TC-309, E2E-API-02 |
+| AC2.9 Dual-engine parity | TC-702, TC-703, TC-105 | TC-008, TC-311 |
+| AC2.10 Degrade KÈM LOG | TC-210, TC-211, TC-104 | TC-308, TC-605, SIT-01 |
+| AC2.11 Unit/integration + recall | TC-705, TC-706 | SIT-02 |
+
+---
+
+## 1. Functional Test Cases — Happy Path (TC-001 to TC-010)
+
+### TC-001: Paraphrase Semantic Search — Before/After Automated Test
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-001 |
+| **Priority** | High |
+| **Type** | Functional — Integration (IT) |
+| **Requirement** | AC2.1; BRD §2.3 UC-W2-01; FSD §10.1 TC-12; IC-42, IC-45; TDD §5.1.2/§5.1.5/§7.2; BR-W2-04/05 |
+| **Preconditions** | Wave 2 DEV xong (package `engine/hybrid/` tồn tại); corpus seed UAT sẵn sàng từ `test-data/paraphrase-questions.csv` (22 câu + gold labels); migration 020 applied UAT; embedding model ONNX `Xenova/paraphrase-multilingual-MiniLM-L12-v2` hoạt động; baseline build (pre-Wave 2, FTS-only) ghi nhận được kết quả để đối chứng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy bộ 22 câu hỏi paraphrase tiếng Việt trên **baseline build (FTS-only)** — lưu transcript lần 1 | Với các câu không trùng từ khoá (cột `keyword_overlap = none` trong CSV), baseline trả rỗng/miss — ghi nhận số miss làm đối chứng "before" |
+| 2 | Chạy cùng bộ câu trên **Wave 2 build (hybrid)** qua `HybridSearchService`/`mem_search` dispatcher với project context hợp lệ — lưu transcript lần 2 | Mỗi câu trả kết quả có gold chunk (theo cột `expected_gold_chunk`) trong top-k; `degraded: false` |
+| 3 | So sánh 2 transcript: đếm số câu baseline miss mà hybrid retrieve được | Test tự động chứng minh before/after: hybrid retrieve ≥ số câu đã thống nhất (liên kết recall gate TC-705); cả 2 transcript lưu evidence `ac2.1-paraphrase-before-after.test-report.txt` |
+| 4 | Verify kết quả hybrid có thứ tự RRF + composite score và nhãn nguồn | Ranking theo `finalScore = fusedScore × compositeScore`; mỗi kết quả kèm source label (file + page/heading + chunk id) |
+
+**Test Data:** `documents/SA4E-461/test-data/paraphrase-questions.csv` — 22 câu tiếng Việt paraphrase, gold labels (target file + chunk), cột `doc_key_terms` để audit keyword-overlap. Project context: `proj-sa4e461-a` qua `X-Project-Id`.
+**Postconditions:** 2 transcript lưu tại reserved evidence path `documents/SA4E-461/evidence/ac2.1-paraphrase-before-after.test-report.txt` (RESERVATION — chưa tồn tại tại thời điểm planning). Corpus UAT không đổi.
+
+---
+
+### TC-002: Query Embed Guard — Happy Path (Contract Match Accepted)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-002 |
+| **Priority** | High |
+| **Type** | Functional — Unit (UT) |
+| **Requirement** | AC2.2; BRD §2.4 BR-W2-02; FSD IC-41; TDD §5.1.1 |
+| **Preconditions** | `QueryEmbedGuard.ts` tồn tại (TDD §5.3); `EmbeddingService.generateEmbeddingDetailed` hoạt động; model contract index = `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, 384-dim, ONNX |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Embed query text hợp lệ bằng `EmbeddingService.generateEmbeddingDetailed` | Trả `{vector, modelId}`; `modelId = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'`; `vector.length = 384`; `backend_kind = 'onnx'` |
+| 2 | passed qua `QueryEmbedGuard` | Guard ACCEPT: query vector được trả về cho vector leg; KHÔNG sinh log reject |
+| 3 | Verify log sink không có event `QUERY_EMBED_GUARD_REJECT` cho thao tác này | 0 log reject — happy path không bị fail-closed nhầm |
+
+**Test Data:** Query: `"quy trình triển khai backend như thế nào?"` (bất kỳ query hợp lệ); model contract: `Xenova/paraphrase-multilingual-MiniLM-L12-v2`; dimension: 384.
+**Postconditions:** Query vector sẵn sàng cho vector leg; không trạng thái lỗi.
+
+---
+
+### TC-003: Vector Leg — Cosine Similarity Ranking trên Chunk Vectors
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-003 |
+| **Priority** | High |
+| **Type** | Functional — Unit (UT) |
+| **Requirement** | AC2.1/AC2.3; FSD IC-42; TDD §5.1.2; BR-W2-13 (brute-force MVP) |
+| **Preconditions** | `VectorLeg.ts` tồn tại; bảng `knowledge_chunk_vector` có vectors 384-dim của project test (migration 020 applied); query vector hợp lệ (TC-002) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy VectorLeg với query vector + project context `proj-sa4e461-a` | Query SQL candidate có `WHERE kcv.project_id = 'proj-sa4e461-a'` (predicate fail-closed — IC-01/IC-02); brute-force exact cosine (không ANN) |
+| 2 | Verify kết quả trả về | Ranked list `chunk_id` theo cosine similarity giảm dần; chỉ chunk của project A; overfetch size = limit × OVERFETCH (§5.1.6) |
+| 3 | Verify dimension guard double-defense: đưa query vector 384-dim sai không gian (vd vector zeros) | Không crash; similarity tính đúng công thức; nếu vector ≠ 384 → `EMBEDDING_DIMENSION_MISMATCH` raise lên trên (guard IC-41 đã chặn trước — double-defense) |
+
+**Test Data:** Corpus seed `isolation-fixtures.csv` (Project A: 50 vectors); query vector: embedding thật của `"cách khôi phục dữ liệu khi nâng cấp lỗi"` bằng model contract.
+**Postconditions:** Ranked candidates sẵn sàng cho fusion; không side-effect lên DB.
+
+---
+
+### TC-004: RRF Fusion — Golden Ranking (RRF_K=60 + Composite Preserved)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-004 |
+| **Priority** | High |
+| **Type** | Functional — Unit (UT) |
+| **Requirement** | AC2.3; BRD §2.4 BR-W2-04/05; FSD IC-45, S-13; TDD §5.1.5; BRD WR-2 |
+| **Preconditions** | Golden-ranking fixture: 3 ranked lists giả lập (BM25 → `'lexical'`, vector → `'vector'`, graph → `'graph'`) với chunk_id đã biết + entry có composite score tính được (Temporal/Confidence/Superseded/Outcome) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Fusion 3 lists qua `fuseRankedList` (reuse `retrieval-types.ts:126-142` — KHÔNG re-implement) với RRF_K import từ hằng số export (`:124`) | Fused ranking đúng công thức `score = Σ 1/(60 + rank_i)` trên từng source; key fusion là `chunk_id` |
+| 2 | Attach composite score: `finalScore = fusedScore × compositeScore` cho mỗi ứng viên resolve được về `KnowledgeEntry` | Cả hai thành phần governed còn hiệu lực; composite KHÔNG bị RRF thay thế; entry không map được entry → loại khỏi fusion + log debug có đếm |
+| 3 | Verify tie tolerance: 2 ứng viên có `|ΔfinalScore| < 1e-6` | Tie-break `chunk_id ASC` — deterministic, không flaky |
+| 4 | Verify RRF_K không đổi: gọi fusion 2 lần với request params khác nhau | RRF_K luôn = 60 (governed constant — không per-request override) |
+| 5 | Verify lỗi fusion (đưa input malformed) | Throw — fail loudly, không swallow (IC-45) |
+
+**Test Data:** Golden fixture trong `filter-cases.csv` (cột ranking expectation) + entry fixture có `composite_score` known values. RRF_K = 60.
+**Postconditions:** Golden ranking document làm chuẩn cho parity test (TC-702) và PBT-02.
+
+---
+
+### TC-005: Filter-Before-Paging — Page Đủ Dữ Liệu (Anti-Starvation Happy Path)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-005 |
+| **Priority** | High |
+| **Type** | Functional — Unit (UT) |
+| **Requirement** | AC2.4; BRD §2.4 BR-W2-06; FSD §10.1 TC-14; IC-47; TDD §5.1.6 point 4; pattern `symbol-search.ts:90-98` |
+| **Preconditions** | `HybridFilterPipeline.ts` tồn tại; corpus seed có ≥ 100 chunks với filter variety (type/tier/tags) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Request page đầu (page=1, limit=10) với filter `type=CONTEXT` giữ ~50% corpus | Page trả đủ 10 kết quả (corpus đủ); mọi kết quả khớp filter |
+| 2 | Spy thứ tự thao tác: filter áp dụng TRƯỚC slice page | Filters áp trên TOÀN BỘ fused candidate set trước khi slice — thứ tự đúng (đổi thứ tự = vi phạm contract) |
+| 3 | Verify anti-starvation loop: `n = filtered ? need × OVERFETCH : need`; lặp (rank → filter) đến khi đủ hoặc exhaust | Kết quả trả về đúng need hoặc `exhausted` flag khi candidates hết; không page rỗng khi còn kết quả khớp filter |
+
+**Test Data:** `filter-cases.csv` rows FC-01…FC-09 (9 loại filter) + FC-10 (anti-starvation 3%); corpus: seed Project A 100 chunks.
+**Postconditions:** Paging behavior chuẩn hoá; làm basis cho TC-401/TC-402/PBT-03.
+
+---
+
+### TC-006: Context Packaging — 100% Segment Có Nhãn Nguồn + Budget Respect
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-006 |
+| **Priority** | High |
+| **Type** | Functional — Unit (UT) |
+| **Requirement** | AC2.5; BRD §2.3 UC-W2-04; FSD IC-48, §6.4; TDD §5.1.7; BR-W2-07 |
+| **Preconditions** | `ContextPackager.ts` tồn tại; ranked results có chunk metadata đầy đủ (`source_file_path`, `page`, `heading_path`, `id`); `BudgetAllocator` + `TokenBudgetManager` shipped (reuse) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Pack ranked results (vd 20 chunks) với `maxTokens` rộng | Packaged context trong budget; MỖI segment có shape `{content, disclosure_level, source: {source_file, page_or_heading, chunk_id}}` |
+| 2 | Đếm segment thiếu nhãn | 0 segment thiếu nhãn (100% có nhãn đầy đủ — BR-W2-07); nhãn lấy từ `knowledge_chunk` (010 DDL `:35`) |
+| 3 | Verify mapping adapter: `content` = chunk body (masked), `file` = `source_file_path`, disclosure qua `allocator.allocate` | Disclosure logic thuộc `BudgetAllocator` — CẤM viết lại; adapter chỉ map shape `MergedResult` |
+
+**Test Data:** Corpus seed Project A (20 chunks có đầy đủ metadata nguồn); maxTokens: 4000 (rộng).
+**Postconditions:** Packaged context + manifest sẵn sàng làm đầu vào Phase 3 citations (SA4E-462 — ngoài scope).
+
+---
+
+### TC-007: Two-Project Isolation — SQLite (C4 Gate, 3 Legs)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-007 |
+| **Priority** | High |
+| **Type** | Functional — Integration (IT, SQLite engine) |
+| **Requirement** | AC2.6; BRD §1.4 C4; FSD §6.2 TC-01, §7.1 S-11/S-12/S-13; IC-13, IC-43, IC-44; TDD §7.2 K10; pattern `SA4E-331-CrossProjectIsolation.test.ts` |
+| **Preconditions** | `SA4E-461-TwoProjectIsolation.test.ts` (K10) tồn tại; SQLite temp DB qua `sa4e-testkit` `makeTempDb`; Project A (`proj-sa4e461-a`) + Project B (`proj-sa4e461-b`) seeded 50 distinct vectors/entries/graph nodes mỗi project (fixture `isolation-fixtures.csv`); migration 020 schema applied (SQLite leg — column-probe + backfill) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Seed Project A + B: 50 vectors + 50 entries + graph nodes riêng biệt, content disjoint (A chứa `"nội dung bí mật A-xx"`, B chứa `"nội dung bí mật B-xx"`) | Seed thành công; lỗi seed fail test trước mọi assertion |
+| 2 | **Vector leg:** read với ProjectContext `{projectId: 'proj-sa4e461-a', userId: 'test-user-a'}` (xây từ `X-Project-Id`/`pid` — KHÔNG phải JWT claim project_id) | Chỉ trả vector project A; `filter(v => v.project_id === 'proj-sa4e461-b').length === 0` |
+| 3 | **BM25 leg:** `mem_search` query lexical `"nội dung bí mật"` với cùng ProjectContext A | Chỉ entry project A xuất hiện; 0 entry project B (S-11 — predicate bắt buộc trước FTS) |
+| 4 | **Graph leg:** `kb_graph_query` với cùng ProjectContext A | Chỉ node/edge project A; 0 node project B (S-12 — `project_id` mandatory trên `graph_nodes`) |
+| 5 | Đọc với ProjectContext B: lặp lại bước 2–4 | Đối xứng: chỉ project B; 0 cross-project |
+| 6 | Aggregate: đếm cross-tenant findings trên cả 3 legs | **0 cross-tenant findings** (M4); test PASS iff 0 — fail nếu predicate bị bỏ ở bất kỳ leg nào |
+
+**Test Data:** `isolation-fixtures.csv` rows FIX-A-*/FIX-B-* (engine=sqlite); Project A: `proj-sa4e461-a`/`test-user-a`; Project B: `proj-sa4e461-b`/`test-user-b`; 50 vectors/project; query vector + query text từ CSV.
+**Postconditions:** Evidence transcript SQLite → reserved path `documents/SA4E-461/evidence/ac2.6-tenant-isolation-3legs.test-report.txt` (RESERVATION). Temp DB đóng sạch sau test.
+
+---
+
+### TC-008: Two-Project Isolation — PostgreSQL (C4 Gate, 3 Legs)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-008 |
+| **Priority** | High |
+| **Type** | Functional — Integration (IT, PostgreSQL engine) |
+| **Requirement** | AC2.6 + AC2.9; FSD §6.2 TC-02; IC-14; BRD WR-7; BR-W2-01/07 (v1.x = dual-engine isolation) |
+| **Preconditions** | Test stack PostgreSQL chạy qua `npm run db:test:up` (project `sa4e-test` — ⛔ KHÔNG `down -v`/`volume rm` — guardrail SA4E-335); migration 020 applied PG leg (TDD §4.2: ADD COLUMN nullable → backfill → SET NOT NULL → index); cùng corpus seed TC-007 |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Seed cùng corpus Project A + B trên PostgreSQL (50 vectors/project) | Seed thành công |
+| 2 | Lặp lại toàn bộ bước 2–6 của TC-007 trên PostgreSQL (3 legs × 2 chiều đọc) | Cùng kết quả: 0 cross-tenant findings trên mọi leg |
+| 3 | Verify cả 2 engines cùng pass: ghép verdict TC-007 (SQLite) + TC-008 (PG) | **Cả 2 engines pass** — một engine pass còn engine kia fail = FAIL (AC2.9, BR-W2-01 v2.0); M6 (isolation test pass both engines) = 100% |
+| 4 | Đo tổng thời gian thực thi isolation test (cả 2 engines) | < 60 giây (PF-4, FSD §8.1) — xem TC-707 |
+
+**Test Data:** Cùng `isolation-fixtures.csv` (engine=postgres); kết nối test compose (`backend/docker-compose.test.yml`).
+**Postconditions:** Evidence transcript PostgreSQL → cùng reserved evidence path TC-007 (2 transcripts trong 1 file). Test stack giữ nguyên (KHÔNG down -v).
+
+---
+
+### TC-009: kb_graph_query — Ranked Results (Visible Ordering)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-009 |
+| **Priority** | High |
+| **Type** | Functional — Unit (UT) |
+| **Requirement** | AC2.7; BRD §2.4 BR-W2-11; FSD IC-50; TDD §5.1.4 (ranking design: token-overlap score) |
+| **Preconditions** | `graph-queries.ts` đã sửa (Wave 2): `project_id` mandatory + in-app ranking (Step A candidate fetch LIKE-based bắt buộc project filter, Step B token-overlap score); graph_nodes seed có label đa dạng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Query `"khôi phục migration"` trên graph có nodes label liên quan/không liên quan | Results trả về CÓ thứ tự ranking nhìn thấy được: token-overlap score `|queryTokens ∩ labelTokens| / |queryTokens|` giảm dần |
+| 2 | Verify tie-break deterministic: exact label match trước → label length tăng dần → id ASC | Thứ tự deterministic giữa 2 lần chạy và giữa 2 engines (parity assertions) |
+| 3 | Verify LIKE-based không-ranking cũ (`ORDER BY label ASC` thuần) không còn là hành vi trả về | Kết quả phản ánh ranking, không phải alphabetical thuần |
+| 4 | Verify query không có project context | `1=0`/refuse — không bao giờ chạy graph query không filter (S-12) |
+
+**Test Data:** Graph nodes seed: `"Quy trình khôi phục phiên bản"` (exact-ish match), `"Khôi phục dữ liệu sau sự cố"`, `"Hướng dẫn migration 020"`, node không liên quan. Query: `"khôi phục migration"`.
+**Postconditions:** Ranking behavior chuẩn hoá; description tool cập nhật đồng bộ (TC-310).
+
+---
+
+### TC-010: mem_search Hybrid qua Dispatcher — Paraphrase Trả Results Có Nhãn
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-010 |
+| **Priority** | High |
+| **Type** | Functional — Integration (IT, in-process dispatcher) |
+| **Requirement** | AC2.1 + AC2.5; FSD IC-42/IC-45/IC-48; TDD §5.1; pattern `SA4E-331-CrossProjectIsolation.test.ts` (`handleSearch`) |
+| **Preconditions** | `dispatchers/search.ts` đã wire `HybridSearchService` (Wave 2); corpus seed UAT/local; project context hợp lệ `{userId, projectId}` |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Gọi `handleSearch(engine, {userId: 'test-user-a', projectId: 'proj-sa4e461-a'}, {query: <câu paraphrase từ CSV>, limit: 10})` | Trả kết quả có gold chunk trong top-10 (câu paraphrase có gold label reachable) |
+| 2 | Verify shape kết quả: ranked + source labels + `degraded: false` | Mỗi result kèm nhãn nguồn; degraded flag = false (vector leg sống) |
+| 3 | Verify audit row sinh ra (B-22): operation + project + non-null actor | Audit row qua `writeGovernedAudit` (`dispatchers/search.ts:44-50`) — actor non-null |
+| 4 | Regression: query lexical trùng từ khoá vẫn hoạt động (không phá hành vi cũ) | BM25 leg trả kết quả như trước — hybrid additive |
+
+**Test Data:** `paraphrase-questions.csv` PQ-01…PQ-22 (chọn 5 câu có gold label chắc chắn); projectId `proj-sa4e461-a`.
+**Postconditions:** Audit rows ghi vào test DB (đóng theo temp db); không đổi corpus.
+
+---
+
+## 2. Functional Test Cases — Alternative Flows (TC-101 to TC-106)
+
+### TC-101: Zero-Result Hợp Lệ — Có Project Context, Corpus Rỗng
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-101 |
+| **Priority** | High |
+| **Type** | Functional — Alternative Flow (UT) |
+| **Requirement** | AC2.8 (phân biệt); FSD IC-52; TDD §5.1.9 point 2 |
+| **Preconditions** | Project context hợp lệ (`proj-sa4e461-empty`); project này KHÔNG có chunk/entry nào |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `mem_search` query bất kỳ với project context hợp lệ của project rỗng | `results = []`, `error = null` — zero-result HỢP lệ |
+| 2 | So sánh với TC-209 (thiếu project context) | Hành vi KHÁC NHAU rõ ràng: TC-101 = empty hợp lệ; TC-209 = `PROJECT_CONTEXT_REQUIRED` error — caller phân biệt được 2 trường hợp |
+
+**Test Data:** Project rỗng `proj-sa4e461-empty` (seed 0 rows); query `"bất kỳ câu hỏi nào"`.
+**Postconditions:** Không trạng thái lỗi; audit row vẫn ghi (operation + project + actor).
+
+---
+
+### TC-102: Progressive Disclosure — Budget Thắt Dần (full → signature → reference)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-102 |
+| **Priority** | Medium |
+| **Type** | Functional — Alternative Flow (UT) |
+| **Requirement** | AC2.5; FSD IC-48; TDD §5.1.7 point 2; `budget-allocator.ts:18-61` (downgrade `:48-52`) |
+| **Preconditions** | Corpus 20 chunks (~10k tokens tổng); `maxTokens` thắt dần: 8000 → 4000 → 1000 |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Pack với maxTokens=8000 | Đa số segment `disclosure_level: 'full'`; tổng tokens ≤ 8000 |
+| 2 | Pack với maxTokens=4000 | Một số segment xuống `'signature'`; KHÔNG cắt cụt không nhãn; tổng ≤ 4000 |
+| 3 | Pack với maxTokens=1000 | Segment còn lại `'reference'` hoặc excluded có manifest entry (`BUDGET_EXHAUSTED`/`TOKEN_BUDGET`); 100% segment included có nhãn |
+
+**Test Data:** Corpus seed Project A; budgets: 8000/4000/1000 tokens.
+**Postconditions:** Manifest records mọi exclusion với reason — visible, không silent.
+
+---
+
+### TC-103: Graph Leg Thường Trực + Pega Fallback Additive Regression
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-103 |
+| **Priority** | Medium |
+| **Type** | Functional — Alternative Flow (IT) |
+| **Requirement** | AC2.3/AC2.7; FSD IC-54; TDD §5.1.4 point 4; BRD WR-6 |
+| **Preconditions** | GraphLeg là leg thường trực của hybrid (mọi query, không chỉ Pega/0-hit); `graph-fallback.ts` PEGA_PATTERNS giữ nguyên |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Query KHÔNG phải Pega-pattern (vd `"cách xử lý sự cố mạng"`) | GraphLeg vẫn chạy (thường trực) và cho ứng viên graph vào fusion nếu có |
+| 2 | Query Pega-pattern (vd `"Activity Assign-:GetActionsListForWorkList"`) với 0 hit BM25/vector | Graph fallback path cũ vẫn hoạt động additive — hành vi hiện hữu không đổi |
+| 3 | Verify fallback mở rộng KHÔNG bỏ project filter | Mọi graph query (fallback hoặc thường trực) đều có `project_id = ?` bắt buộc (S-12) |
+
+**Test Data:** Query Pega từ `graph-fallback.test.ts` fixture hiện có; query non-Pega bất kỳ.
+**Postconditions:** Hành vi Pega giữ nguyên (regression) — đối chiếu TC-801.
+
+---
+
+### TC-104: Degrade Response Shape — `degraded: true` + `degrade_reason`
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-104 |
+| **Priority** | High |
+| **Type** | Functional — Alternative Flow (UT) |
+| **Requirement** | AC2.10; FSD IC-55, §9.1; TDD §5.1.12 point 4; FSD TC-11 (envelope) |
+| **Preconditions** | VectorLeg inject lỗi (throw); BM25 + graph legs hoạt động |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Hybrid search với VectorLeg throw | Response shape: `{ data: { results, degraded: true, degrade_reason }, error: null }` — caller biết đã degrade; KHÔNG trả nguyên trạng lỗi vector cho user |
+| 2 | Verify `results` chỉ từ BM25 + graph (lexical-only fusion, RRF_K=60) | Fusion trên leg còn chạy được; filters vẫn fail-closed |
+| 3 | Verify envelope format `{data, error}` preserved trên cả 2 nhánh success/failure | IC-36…IC-40 envelope discipline |
+
+**Test Data:** `degrade-cases.csv` DG-01 (exception injection).
+**Postconditions:** Log entry degrade tồn tại (assert chi tiết tại TC-210).
+
+---
+
+### TC-105: BM25 Leg Error — Surfaced, Không Nuốt (leg_errors metadata)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-105 |
+| **Priority** | High |
+| **Type** | Functional — Alternative Flow (UT) |
+| **Requirement** | AC2.9 + AC2.10; FSD IC-53/IC-55; TDD §5.1.3 point 3, §5.1.12 point 5; BR-W2-12 |
+| **Preconditions** | Bm25Leg inject lỗi (FTS fail); vector + graph legs hoạt động |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Hybrid search với Bm25Leg throw | `logger.error` cấu trúc `HYBRID_LEG_ERROR` + response metadata `leg_errors: [{leg: 'bm25', reason}]` — lỗi surfaced, KHÔNG phải `return []` im lặng |
+| 2 | Verify fusion chạy trên leg còn lại (vector + graph) | Results từ 2 leg còn lại; ranking hợp lý |
+| 3 | Verify hành vi cũ `console.warn + return []` không còn là hành vi hybrid path | Return `[]` im lặng = vi phạm parity (AC2.9) |
+
+**Test Data:** `degrade-cases.csv` DG-04.
+**Postconditions:** Lỗi nhìn thấy được trong metadata + log — ops điều tra được.
+
+---
+
+### TC-106: Stored Vector Hỏng — Skip CÓ LOG, Leg Tiếp tục
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-106 |
+| **Priority** | Medium |
+| **Type** | Functional — Alternative Flow (UT) |
+| **Requirement** | AC2.2/AC2.10; FSD IC-42 point 4; pattern `snapshot-retrieval.ts:122-127` (`hasExpectedSize`) |
+| **Preconditions** | Corpus có 1 vector row bị hỏng: `byteLength ≠ 384×4 = 1536` (vd 800 bytes) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy VectorLeg trên corpus có vector hỏng | Row hỏng được SKIP + `logger.warn({chunkId, bytes, expectedBytes}, ...)` — đúng pattern snapshot-retrieval |
+| 2 | Verify các vector hợp lệ khác vẫn được tính điểm | Leg KHÔNG crash; kết quả từ các row hợp lệ |
+| 3 | Verify không truncate, không trả điểm sai cho row hỏng | Row hỏng không xuất hiện trong kết quả |
+
+**Test Data:** `model-mismatch-cases.csv` MM-08 (corrupt vector 800 bytes); corpus 10 vectors (1 hỏng + 9 hợp lệ).
+**Postconditions:** Skip được ghi log; leg tiếp tục phục vụ.
+
+---
+
+## 3. Functional Test Cases — Exception/Error Flows (TC-201 to TC-212)
+
+### TC-201: Model Mismatch — EMBEDDING_MODEL_MISMATCH + Log, Terminal
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-201 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.2; FSD §10.1 TC-18, §9.1; IC-41; TDD §5.1.1; BR-W2-02 |
+| **Preconditions** | QueryEmbedGuard hoạt động; model contract index = `Xenova/paraphrase-multilingual-MiniLM-L12-v2` |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Query embed trả `modelId` khác contract (vd `Xenova/all-MiniLM-L6-v2`) — giả lập bằng stub EmbeddingService | Guard REJECT: envelope error `{ data: null, error: { code: 'EMBEDDING_MODEL_MISMATCH', message } }` |
+| 2 | Verify log event `QUERY_EMBED_GUARD_REJECT` (mức error, pino) | Log entry cấu trúc có đủ fields: `operation, reason, timestamp, actor (B-22), project_id` |
+| 3 | Verify KHÔNG trả điểm similarity | Query terminal — không leg nào chạy; không kết quả nào trả về |
+| 4 | Verify KHÔNG có silent re-embed bằng model khác | Không đường dẫn nào im lặng embed lại bằng model khác (mọi đường im lặng = vi phạm) |
+
+**Test Data:** `model-mismatch-cases.csv` MM-02; stub model `Xenova/all-MiniLM-L6-v2`, 384-dim.
+**Postconditions:** Log sink có 1 reject entry; hệ thống stable cho query kế tiếp.
+
+---
+
+### TC-202: Dimension Mismatch — EMBEDDING_DIMENSION_MISMATCH + Log
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-202 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.2; FSD §9.1; IC-41; TDD §5.1.1 point 2 (`EMBEDDING_DIMENSIONS = 384` — `bytea-to-vector.ts:13`) |
+| **Preconditions** | QueryEmbedGuard hoạt động; model identity KHỚP contract nhưng dimension khác 384 |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Query embed trả vector 256-dim với modelId đúng contract | Guard REJECT: `EMBEDDING_DIMENSION_MISMATCH` envelope error |
+| 2 | Verify log `QUERY_EMBED_GUARD_REJECT` với reason dimension | Log entry đầy đủ fields cấu trúc |
+| 3 | Verify không trả điểm, không crash | Terminal cho query đó; dịch vụ sống |
+
+**Test Data:** `model-mismatch-cases.csv` MM-03 (256-dim), MM-06 (385-dim).
+**Postconditions:** Như TC-201.
+
+---
+
+### TC-203: Hash-Fallback Reject — ONNX Degrade Query-Time KHÔNG Được Im Lặng
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-203 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.2; TDD §5.1.1 point 2 (quyết định SA làm rõ ONNX-degrade); `provenance.ts:26` (`sin-hash-fallback`); `EmbeddingService.ts:81-88` |
+| **Preconditions** | Stub EmbeddingService mô phỏng ONNX fail lúc query-time → degrade sang hash vector |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Query-time: ONNX fail → `generateEmbeddingDetailed` trả modelId `sin-hash-fallback` | Guard REJECT: `EMBEDDING_MODEL_MISMATCH` — hash vector KHÔNG cùng không gian với vector index |
+| 2 | Verify log reject có reason mô tả hash-fallback | `QUERY_EMBED_GUARD_REJECT` + reason ghi rõ |
+| 3 | Verify user KHÔNG nhận kết quả similarity từ hash vector | "Không trả kết quả sai" (tinh thần AC2.2) — terminal |
+
+**Test Data:** `model-mismatch-cases.csv` MM-04.
+**Postconditions:** Không kết quả sai lọt ra; log ghi đầy đủ.
+
+---
+
+### TC-204: backend_kind ≠ onnx — Không Admissible
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-204 |
+| **Priority** | Medium |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.2; TDD §5.1.1 point 2 (invariant 010 DDL `ck_knowledge_chunk_vector_backend`) |
+| **Preconditions** | Kết quả embed có `backend_kind = 'hash'` (không phải onnx) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Đưa kết quả embed `backend_kind='hash'` qua guard | Không admissible → reject + log (cùng envelope TC-201/203) |
+| 2 | Verify invariant DB: chỉ row `backend_kind='onnx'` mới được hybrid path tiêu thụ | Candidate query của VectorLeg chỉ nhận onnx rows |
+
+**Test Data:** `model-mismatch-cases.csv` MM-05.
+**Postconditions:** Không vector non-onnx lọt vào ranking.
+
+---
+
+### TC-205: Malformed Filter Params — INVALID_FILTER
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-205 |
+| **Priority** | Medium |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.3; FSD IC-46; TDD §5.1.6 point 3, §5.4 |
+| **Preconditions** | HybridFilterPipeline hoạt động; project context hợp lệ |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Gửi filter params malformed (vd `tags` sai kiểu, `tier` giá trị không hợp lệ) | `INVALID_FILTER` envelope error — không partial results |
+| 2 | Verify scope/project fail KHÔNG bị trộn vào INVALID_FILTER | scope/project fail → `ISOLATION_VIOLATION` (riệt mạch lỗi rõ ràng — TDD §5.4) |
+
+**Test Data:** `filter-cases.csv` FC-11 (malformed tags), FC-12 (invalid tier value).
+**Postconditions:** Error rõ ràng; không dữ liệu lọt ra.
+
+---
+
+### TC-206: Chunk Thiếu Metadata Nguồn — Excluded CÓ Manifest, Không Silent Include
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-206 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.5; FSD IC-48; TDD §5.1.7 point 5 (SA decision: LOẠI TRỪ CÓ GHI NHẬN) |
+| **Preconditions** | Corpus có 1 chunk thiếu `source_file_path` (metadata nguồn không đầy đủ) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Pack context với chunk thiếu metadata nguồn | Chunk bị LOẠI TRỪ khỏi packaged segments (không best-effort include — vi phạm trực tiếp AC2.5 "100% segment có nhãn") |
+| 2 | Verify manifest có entry exclusion với reason `MISSING_SOURCE_METADATA` | Exclusion visible, không silent |
+| 3 | Verify các segment còn lại vẫn 100% có nhãn | BR-W2-07 giữ nguyên |
+
+**Test Data:** Corpus 10 chunks, 1 chunk `source_file_path = NULL`.
+**Postconditions:** Manifest phản ánh đầy đủ exclusion.
+
+---
+
+### TC-207: Thiếu Project Context — PROJECT_CONTEXT_REQUIRED (tool) / 403 ISOLATION_VIOLATION (route)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-207 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT + E2E-API) |
+| **Requirement** | AC2.6 + AC2.8; FSD §10.1 TC-05, §9.1; IC-04, IC-21, IC-52; S-4; TDD §6.1 point 3; DISC-M4 vocabulary |
+| **Preconditions** | Request không có project context: header `X-Project-Id` trống + KHÔNG có claim `pid` trong JWT (JWT hợp lệ cho authn — đây là authz failure, không phải authn) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **Tool path:** gọi `mem_search` không có project context | `PROJECT_CONTEXT_REQUIRED` — error rõ ràng của caller; predicate `1=0` fail-closed; 0 rows |
+| 2 | **Route path:** gọi route vector-read không có project context | 403 Forbidden + `ISOLATION_VIOLATION` — authorization failure, KHÔNG phải 401 (401 chỉ cho missing/invalid JWT — `jwt-auth.ts:108-113`) |
+| 3 | Verify `jwtAuth` shipped KHÔNG tự 403 khi thiếu project (commit context rỗng — `jwt-auth.ts:97-106`) — fail-closed thuộc predicate layer | Wave 2 wiring: predicate layer + filter pipeline chịu trách nhiệm fail-closed (IC-04) |
+| 4 | Verify missing JWT (khác trường hợp) → 401 UNAUTHORIZED | Phân biệt authn (401) vs authz (403/PROJECT_CONTEXT_REQUIRED) đúng S-3/S-4 |
+
+**Test Data:** `isolation-fixtures.csv` FIX-NOCTX-01/02; JWT hợp lệ `sub`/`wid` nhưng thiếu `pid` + thiếu header `X-Project-Id`.
+**Postconditions:** 0 dữ liệu lọt ra; audit ghi refusal (B-22 — actor + project attempt state, không reveal internal — S-10).
+
+---
+
+### TC-208: Cross-Project Read — 403 ISOLATION_VIOLATION, Không Partial, Không Admin Exception
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-208 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (IT + E2E-API) |
+| **Requirement** | AC2.6; FSD §10.1 TC-08, §9.1; IC-05, IC-06, S-5/S-6/S-8/S-9; TDD §6.5 (DISC-M2: KHÔNG implement admin exception); BR-W2-15 v2.0 |
+| **Preconditions** | Project A + B seeded (TC-007 corpus); caller A cố tình đọc tài nguyên B (vd gọi route với resource id của B, hoặc tool call với query nhắm entry B) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Caller A đọc entry/vector của B qua tool path | `ISOLATION_VIOLATION` — message "Project context required or project mismatch. Required project_id: {required}, found: {found}" — không reveal internal details (S-10) |
+| 2 | Caller A đọc qua route path (resource id của B) | 403 Forbidden + `ISOLATION_VIOLATION`; **0 rows, không partial results** (S-9) |
+| 3 | Verify KHÔNG có admin exception trong Wave 2: kể cả caller "admin" (không tồn tại role claim — DISC-M2) vẫn 403 | Mọi cross-project read: 403 — TDD §6.5; IC-10/R-16/S-8 |
+| 4 | Verify audit ghi attempt cross-project (actor + project) | Attribution B-22; M8 (cross-project denial 100%) |
+
+**Test Data:** `isolation-fixtures.csv` FIX-CROSS-01/02/03; resource id của Project B truy cập bằng context Project A.
+**Postconditions:** 0 cross-tenant data; audit trail đầy đủ.
+
+---
+
+### TC-209: Explicit Zero-Result — Thay "No Knowledge Found" Im Lặng
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-209 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT + E2E-API) |
+| **Requirement** | AC2.8; FSD §10.1 TC-19, §9.1; IC-52; TDD §5.1.9; DISC-M1 (anchor thật `dispatchers/search.ts:24`); BR-W2-09 |
+| **Preconditions** | Code hiện tại: `dispatchers/search.ts:24` — `if (!scopeCtx?.projectId) return 'No knowledge found for "${query}"';` (v2.0 ghi `:23` — line thật `:24`, DISC-M1). Wave 2 phải sửa hành vi này |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `mem_search` call KHÔNG có project context (project_id thiếu trong context) | Error có cấu trúc: `{ data: null, error: { code: 'PROJECT_CONTEXT_REQUIRED', message: 'Project context required — authenticated project_id/scope missing. This is a caller error, not an empty result set.' } }` |
+| 2 | Verify KHÔNG còn trả chuỗi `'No knowledge found for "..."'` cho trường hợp này | Chuỗi im lặng cũ không còn là hành vi path này |
+| 3 | Phân biệt với TC-101: có project context + corpus rỗng → `results=[], error=null` | 2 hành vi phân biệt rõ — caller không nhầm "thiếu context" với "không có gì" |
+| 4 | Verify audit ghi refusal event (B-22) | Actor + project attempt state; không reveal internal (S-10) |
+
+**Test Data:** `isolation-fixtures.csv` FIX-NOCTX-01; query `"hỏi bất kỳ"`.
+**Postconditions:** Error contract chuẩn hoá; audit ghi nhận.
+
+---
+
+### TC-210: Vector Leg Error → Lexical-Only + Structured Log Tồn Tại
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-210 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.10; FSD §10.1 TC-16, §9.1; IC-55; TDD §7.5, §5.1.12; pattern `symbol-search.ts:56-71`; BR-W2-08; BRD WR-5 |
+| **Preconditions** | VectorLeg inject lỗi (throw); BM25 + graph legs hoạt động; spy logger gắn |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Hybrid search với VectorLeg throw | Results = lexical-only (BM25 + graph fusion, RRF_K=60); `degraded: true` + `degrade_reason` trong response |
+| 2 | Spy logger: verify log entry `HYBRID_SEARCH_VECTOR_DEGRADE` (mức warn, pino) | Log entry cấu trúc TỒN TẠI với đủ fields: `{operation, reason (error.message thật), timestamp (ISO), actor (B-22 resolved), project_id}` |
+| 3 | Verify reason là error thật (không phải placeholder) | Reason phản ánh nguyên nhân gốc — điều tra được |
+| 4 | Verify filters vẫn fail-closed trên lexical-only (isolation không yếu khi degrade) | S-11/S-12 vẫn enforce; không cross-tenant leak qua degrade path |
+
+**Test Data:** `degrade-cases.csv` DG-01 (exception), DG-02 (timeout), DG-03 (corpus hỏng toàn bộ).
+**Postconditions:** Log sink có entry; response có degrade flag; isolation nguyên vẹn.
+
+---
+
+### TC-211: Silent Degrade = FAIL — Log Bắt Buộc Từng Event (Không Dedupe)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-211 |
+| **Priority** | High |
+| **Type** | Functional — Exception Flow (UT) |
+| **Requirement** | AC2.10; FSD IC-55 ("catch mà không log = vi phạm"); TDD §5.1.12 point 2 (khác pattern engine: hybrid log đầy đủ từng event); BRD WR-14 |
+| **Preconditions** | 2 degrade events liên tiếp được inject (vd 2 request kế tiếp cùng lỗi vector leg) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy 2 request degrade liên tiếp | Log sink có **2** entries `HYBRID_SEARCH_VECTOR_DEGRADE` — MỖI event log đầy đủ, KHÔNG dedupe theo reason (khác `symbol-search.ts:65-68`) |
+| 2 | Code review assert: không có catch block nào của vector-leg path thiếu log | Static/dynamic check: mọi catch có log — "no silent path" |
+| 3 | Verify degrade KHÔNG trả lỗi nguyên trạng cho user (user nhận lexical-only + flag) | User experience: kết quả vẫn có, nhưng flag `degraded: true` + log ops nhìn thấy |
+
+**Test Data:** `degrade-cases.csv` DG-07 (2 consecutive events).
+**Postconditions:** Log đầy đủ từng event; silent degrade bị phát hiện = FAIL test.
+
+---
+
+### TC-212: Audit Write Failure — KB_AUDIT_WRITE_FAILED Abort Operation
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-212 |
+| **Priority** | Medium |
+| **Type** | Functional — Exception Flow (UT, Security) |
+| **Requirement** | AC2.6 support (B-22); FSD IC-11, §9.1; S-7; TDD §5.4, §6.4 |
+| **Preconditions** | Audit sink inject lỗi write (fail) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Hybrid search với audit sink fail | Operation ABORT với `KB_AUDIT_WRITE_FAILED` — không unaudited vector read (IC-11) |
+| 2 | Verify degrade log + leg errors + guard rejects đều mang actor (B-22) khi sink sống lại | Attribution nhất quán trên mọi log surface |
+
+**Test Data:** Stub audit sink throw.
+**Postconditions:** Không operation nào chạy không audit; hệ thống recover sau khi sink sống lại.
+
+---
+
+## 4. Business Rule Validation (TC-301 to TC-315)
+
+### TC-301: BR-W2-02 — Guard Log Cấu Trúc [operation, reason, timestamp, actor]
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-301 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-02 (BRD §2.4); AC2.2; IC-41; TDD §5.1.1 point 3 |
+| **Preconditions** | Spy logger; mọi case reject của TC-201…TC-204 |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Với MỖI reject case (model/dimension/hash/backend-kind): kiểm tra log entry | Entry có đủ 4 fields cấu trúc: `operation, reason, timestamp, actor` (+ `project_id`) — thiếu field nào là FAIL |
+| 2 | Verify actor non-null (B-22 resolved) | actor = resolved actor thật, không null/undefined |
+
+**Test Data:** `model-mismatch-cases.csv` MM-02…MM-05.
+
+---
+
+### TC-302: BR-W2-04 — RRF_K=60 Governed Constant, Không Per-Request Override
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-302 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-04 (BRD §2.4); AC2.3; IC-45; TDD §5.1.5 point 2 (`retrieval-types.ts:124`) |
+| **Preconditions** | Fusion code path sẵn sàng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Verify fusion import RRF_K từ export hiện có (`retrieval-types.ts:124`) — không định nghĩa lại | Code review + runtime check: hằng số = 60 |
+| 2 | Thử override RRF_K qua request params (nếu API cho phép truyền) | Override bị bỏ qua / không tồn tại — RRF_K luôn 60 |
+| 3 | Verify 2 lần fusion cùng input cho cùng output | Deterministic |
+
+**Test Data:** Request params thử truyền `rrf_k: 10` — phải bị từ chối/bỏ qua.
+
+---
+
+### TC-303: BR-W2-05 — Composite Score Preserve (Temporal/Confidence/Superseded/Outcome)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-303 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-05 (BRD §2.4); AC2.3; IC-45; TDD §5.1.5 point 3; `CompositeScorer.ts:40-58/:68-85` |
+| **Preconditions** | Entries fixture có composite components tính được (Temporal, Confidence, Superseded, Outcome) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Fusion + attach composite: verify `finalScore = fusedScore × compositeScore` (multiplicative) | Cả hai thành phần governed còn hiệu lực; không component nào thay thế component nào |
+| 2 | Verify `computeCompositeScore(entry, ftsRank, options)` dùng đúng adapter/options như `applyCompositeScoring` hiện tại | Strategies chạy cùng contract (kể cả fallback khi scoring fail → raw fts rank + log warn) |
+| 3 | Verify composite attach CHỈ trên kết quả đã filter project (S-13) | Không attach cho ứng viên cross-project |
+
+**Test Data:** Fixture entries có superseded/confidence variations.
+
+---
+
+### TC-304: BR-W2-03 — Fail-Closed Filters: Không Partial Results
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-304 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-03 (BRD §2.4); AC2.3/AC2.8; IC-46; S-9; TDD §5.1.6 point 3 |
+| **Preconditions** | Corpus A + B seeded |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Query với scope/project context mâu thuẫn (context ≠ data) | Reject kèm lỗi rõ ràng (`ISOLATION_VIOLATION`) — KHÔNG trả dữ liệu cross-tenant, KHÔNG trả partial |
+| 2 | Verify 0 rows khi predicate fail | S-9: return 0 vector rows + error — never partial data |
+
+**Test Data:** `isolation-fixtures.csv` FIX-CROSS-*; context A + resource B.
+
+---
+
+### TC-305: BR-W2-06 — Filters Áp TRƯỚC Paging (Spy Order Assertion)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-305 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-06 (BRD §2.4); AC2.4; IC-47; P21; TDD §5.1.6 point 4 |
+| **Preconditions** | Spy instrumentation trên filter pipeline + paging |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Spy thứ tự: filter stage vs page slice stage | Filter LUÔN chạy trước page slice trên toàn bộ fused candidate set |
+| 2 | Thực nghiệm đối chứng: giả lập thứ tự paging-trước-filter | Page rỗng khi còn kết quả khớp filter = vi phạm contract = FAIL (WR-16) — implementation không được phép theo thứ tự này |
+
+**Test Data:** `filter-cases.csv` FC-10 (anti-starvation) + fixture 1000 chunks.
+
+---
+
+### TC-306: BR-W2-07 — Mọi Packaged Segment Có Nhãn Nguồn; Exclusion Có Manifest
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-306 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-07 (BRD §2.4); AC2.5; IC-48; TDD §5.1.7 |
+| **Preconditions** | Corpus mix: segments đầy đủ metadata + segments thiếu metadata |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Pack corpus mix | 100% segment included có nhãn `{source_file, page_or_heading, chunk_id}` đầy đủ |
+| 2 | Verify segment thiếu metadata → excluded + manifest entry reason `MISSING_SOURCE_METADATA` (hoặc `BUDGET_EXHAUSTED`/`TOKEN_BUDGET`) | Mọi exclusion có manifest entry — visible |
+| 3 | Verify manifest là dữ liệu thuần (đầu vào Phase 3) | Không generation/citation trong Wave 2 |
+
+**Test Data:** Corpus 10 chunks (8 đủ metadata, 2 thiếu).
+
+---
+
+### TC-307: BR-W2-01 — Isolation Trên CẢ 3 Legs (Predicate Mọi Leg, Không Chỉ Vector)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-307 |
+| **Priority** | High |
+| **Type** | Business Rule (UT + IT) |
+| **Requirement** | BR-W2-01 v2.0 (BRD §2.4); AC2.6; S-11/S-12/S-13; IC-43/IC-44; TDD §5.2, §6.1; DISC-M4 vocabulary |
+| **Preconditions** | 3 legs tồn tại; corpus A/B seeded; project context qua `X-Project-Id`/`pid` → ProjectContext |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **Vector leg:** verify candidate query có `WHERE project_id = ?` trước exact-scan; thiếu context → `1=0` | Predicate injected SỚM (IC-01/IC-02) |
+| 2 | **BM25 leg:** verify Bm25Leg luôn truyền scopeCtx; `buildReadFilter` fail-closed; FTS chỉ trả entry của project | S-11 — không bao giờ lexical search không filter |
+| 3 | **Graph leg:** verify `project_id` mandatory trên `graph_nodes` (từ optional — `graph-queries.ts:29-32`) | S-12 — thiếu → `1=0`/refuse |
+| 4 | **Fusion:** verify filter-trước-fuse (S-13) — fusion không nhận ứng viên chưa filter từ leg nào | Composite attach chỉ trên kết quả đã filter |
+| 5 | End-to-end: chạy lại TC-007/TC-008 (2 engines × 3 legs) | 0 cross-tenant findings — BR đóng |
+
+**Test Data:** `isolation-fixtures.csv` toàn bộ; ProjectContext từ header `X-Project-Id`/claim `pid` (KHÔNG dùng claim project_id/scope/role — DISC-M2/M4).
+
+---
+
+### TC-308: BR-W2-08 — Degrade KHÔNG Làm Yếu Isolation
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-308 |
+| **Priority** | High |
+| **Type** | Business Rule (UT + IT) |
+| **Requirement** | BR-W2-08 (BRD §2.4); AC2.10 + AC2.6; IC-55 point 3; S-11/S-12; TDD §5.1.12 point 3 |
+| **Preconditions** | VectorLeg inject lỗi; corpus A/B seeded |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Degrade sang lexical-only + query cross-tenant attempt | Filters vẫn fail-closed trên lexical-only — 0 cross-tenant results khi degrade |
+| 2 | Verify lexical-only fusion cùng RRF_K=60 + cùng filters | Degrade không phải đường lách isolation |
+
+**Test Data:** `degrade-cases.csv` DG-06 (degrade + cross-project query cùng lúc).
+
+---
+
+### TC-309: BR-W2-09 — Explicit Zero-Result Phân Biệt Được
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-309 |
+| **Priority** | High |
+| **Type** | Business Rule (UT) |
+| **Requirement** | BR-W2-09 (BRD §2.4); AC2.8; IC-52; TDD §5.1.9 |
+| **Preconditions** | 2 kịch bản: (a) thiếu project context; (b) có context + corpus rỗng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Kịch bản (a): thiếu context | `PROJECT_CONTEXT_REQUIRED` — lỗi nhận thức được của caller |
+| 2 | Kịch bản (b): có context, corpus rỗng | `results=[], error=null` — zero-result hợp lệ |
+| 3 | Verify 2 response shape phân biệt được bằng code | Caller branch được theo error code, không phải đoán từ chuỗi rỗng |
+
+**Test Data:** `isolation-fixtures.csv` FIX-NOCTX-01 + project rỗng.
+
+---
+
+### TC-310: BR-W2-10/11 — Tool Description Sync + kb_graph_query Ranking + find_tools Threshold
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-310 |
+| **Priority** | High |
+| **Type** | Business Rule (UT + contract) |
+| **Requirement** | BR-W2-10/11 (BRD §2.4); AC2.7; IC-49/IC-50/IC-51; FSD §10.1 TC-17; TDD §5.1.8; BRD WR-8 |
+| **Preconditions** | Wave 2 code xong: `definitions/search.ts`, `kb-graph-tool-definitions.ts`, `OrchestrationModule.ts` đã sửa |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **mem_search description:** đối chiếu text mô tả với hành vi code thực tế sau Wave 2 | Description nói đúng: FTS (BM25) + vector + graph hợp nhất RRF + filters fail-closed + source labels + degrade flag + `PROJECT_CONTEXT_REQUIRED` — diff = 0 |
+| 2 | **kb_graph_query description:** đối chiếu với ranking behavior | Description mô tả ranking (search by label, type, or tier + ranking) — diff = 0 |
+| 3 | **find_tools threshold:** handler đọc `args.threshold`; `MemoryToolSearchService.search(query, topK, threshold?)` filter score ≥ threshold | Tools dưới ngưỡng KHÔNG được trả về (TC-17 phần 3 / E2E-API-04) |
+| 4 | **Description audit sweep:** đối chiếu toàn bộ tool definitions với handler behavior (ít nhất `mem_search`, `kb_graph_query`, `find_tools`, `execute_dynamic_tool`) | Mọi diff ≠ 0 là FAIL (WR-8) |
+| 5 | Verify description change đi cùng code change trong cùng commit (BR-W2-10) | Review checkpoint: không có commit đổi hành vi mà thiếu description update |
+
+**Test Data:** Threshold test: query + threshold=0.7 → tools score < 0.7 absent; threshold=0.1 → present.
+
+---
+
+### TC-311: BR-W2-12 — Dual-Engine Parity; Lỗi Engine-Specific Không Bị Nuốt
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-311 |
+| **Priority** | High |
+| **Type** | Business Rule (IT — 2 engines) |
+| **Requirement** | BR-W2-12 (BRD §2.4); AC2.9; IC-53; FSD §10.1 TC-15; TDD §5.1.3/§5.1.10/§7.4 |
+| **Preconditions** | Test stack SQLite + PostgreSQL sẵn sàng; cùng corpus seed |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy cùng semantic assertions trên 2 engines (top-k ordering theo tie tolerance, tập kết quả sau filter, degrade behavior, `PROJECT_CONTEXT_REQUIRED`) | Kết quả tương đương cả 2 engines (chi tiết TC-702) |
+| 2 | Verify lỗi engine-specific surfaced: `logger.error` + `leg_errors` metadata — không `console.warn + return []` | Parity gap `knowledge_fts` SQLite-only được sửa (IC-53) |
+| 3 | Verify curated-context memory leg trên PG chạy tsvector path (không truy vấn `knowledge_fts`) | Chi tiết TC-703 |
+
+**Test Data:** `filter-cases.csv` + `isolation-fixtures.csv` chạy trên cả 2 engines.
+
+---
+
+### TC-312: BR-W2-13 — Brute-Force MVP + Giới Hạn O(n) Được Ghi Nhận
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-312 |
+| **Priority** | Medium |
+| **Type** | Business Rule (UT + documentation check) |
+| **Requirement** | BR-W2-13 (BRD §2.4); Scope 2; Out of scope O1 (pgvector/ANN); BRD WR-9; M6 DoD |
+| **Preconditions** | VectorLeg implementation sẵn sàng; tài liệu kiến trúc cập nhật được kiểm tra |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Verify VectorLeg dùng brute-force exact cosine (không ANN) | Hành vi đúng MVP theo Jira; kết quả exact (không xấp xỉ) |
+| 2 | Verify tài liệu kiến trúc (M6) ghi nhận giới hạn O(n) + pgvector/ANN là optimization tương lai | Documentation check — thiếu là Minor defect |
+| 3 | Verify p95 latency đo được trên corpus 12k rows (liên kết TC-603) | Số đo ghi nhận, không phải claim |
+
+**Test Data:** Corpus 12k rows (PF-1 condition).
+
+---
+
+### TC-313: BR-W2-14 — Audit Attribution B-22 Trên Hybrid Search Operations
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-313 |
+| **Priority** | High |
+| **Type** | Business Rule (UT, Security) |
+| **Requirement** | BR-W2-14 (BRD §2.4 — Wave 1 legacy B-22); AC2.6 support; IC-11, S-7; TDD §6.4; FSD M9 |
+| **Preconditions** | Audit sink hoạt động; hybrid search chạy được |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy hybrid search hợp lệ → kiểm audit row | Row có operation + entry/chunk + project_id + **non-null actor** + actor_source + sessionId (`writeGovernedAudit` — `dispatchers/search.ts:44-50`) |
+| 2 | Verify degrade log + guard reject + leg errors đều mang actor | Attribution nhất quán mọi log surface (TDD §6.4) |
+| 3 | Verify M9: audit coverage = 100% vector read operations | Không operation nào thiếu attribution |
+
+**Test Data:**actor: `agent:qa-agent` (explicit); project: `proj-sa4e461-a`.
+
+---
+
+### TC-314: BR-W2-15 — Admin Cross-Project Exception KHÔNG Implement (Mọi Cross-Project: 403)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-314 |
+| **Priority** | High |
+| **Type** | Business Rule (UT — negative verification) |
+| **Requirement** | BR-W2-15 v2.0 (BRD §2.4 — design decision, KHÔNG phải Jira AC); DISC-M2; TDD §6.5; IC-10/R-16/S-8; FSD M8 |
+| **Preconditions** | jwt-auth.ts không có role/admin claim (grep verify 2026-12-19); Wave 2 không implement admin path |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Verify code KHÔNG có đường dẫn admin cross-project (grep `role.*admin` trong jwt-auth + hybrid path) | Không tồn tại — nếu DEV lỡ implement = scope violation → defect Major |
+| 2 | Verify mọi cross-project read (kể cả actor có quyền admin hệ thống) → 403 | M8: cross-project denial 100% |
+| 3 | Verify tài liệu ghi nhận đây là documented future exception (cần role claim support + audit scope riêng — ticket riêng nếu cần) | Documentation check |
+
+**Test Data:** Fixture actor "admin" (chỉ là nhãn — không có role claim thật trong JWT).
+
+---
+
+### TC-315: BR-W2-16 — Reindex Path Khi Schema Change (Migration 020 Ledger Discipline)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-315 |
+| **Priority** | Medium |
+| **Type** | Business Rule (IT + documentation check) |
+| **Requirement** | BR-W2-16 (BRD §2.4 — design decision); IC-17; TDD §3.2/§4.1 (DISC-L1); COM-3 |
+| **Preconditions** | Migration 020 orchestrator tồn tại; ledger `kb_schema_ledger` sẵn sàng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Verify migration 020 ghi ledger version 20 với `name` rõ ràng; DEV confirm 011–019 unreserved trước khi apply | DISC-L1 resolved — không trùng ledger key |
+| 2 | Verify boot path 009/010/020 read-only (không auto-apply); mutation chỉ qua controlled CLI | IC-17 — `KB_CHUNK_BOOT_AUTO_APPLY_DETECTED` nếu boot detect mutation |
+| 3 | Verify tài liệu ghi nhận reindex path cho schema change embedding tương lai | SA ownership documented |
+
+**Test Data:** Ledger fixture; boot scan test hiện có (`kb-chunk-boot-scan.test.ts`).
+
+---
+
+## 5. Boundary & Negative Testing (TC-401 to TC-406)
+
+### TC-401: Filter Khớp 0 Kết Quả — Empty Hợp Lệ; Filter Khớp >0 Mà Page Rỗng = FAIL
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-401 |
+| **Priority** | High |
+| **Type** | Boundary / Negative (UT) |
+| **Requirement** | AC2.4; FSD §10.1 TC-14 (WR-16); IC-47; BR-W2-06 |
+| **Preconditions** | Corpus seed có chunks thỏa/không thỏa filter |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Filter khớp 0 kết quả (vd `heading` không tồn tại trong corpus) + request page đầu | Empty results HỢP lệ (`exhausted` semantics) — không phải starvation |
+| 2 | Filter khớp >0 kết quả (vd giữ 5 chunks) + request page limit=10 | Page trả đủ 5 (tất cả những gì khớp) — KHÔNG rỗng |
+| 3 | Boundary mấu chốt: filter khớp 5 chunks nhưng page rỗng | **FAIL test** — đây đúng là starvation mà WR-16 cấm |
+
+**Test Data:** `filter-cases.csv` FC-13 (filter khớp 0), FC-14 (filter khớp 5).
+
+---
+
+### TC-402: Anti-Starvation — Filter Giữ ~3% Corpus + Page Đầu Vẫn Đủ
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-402 |
+| **Priority** | High |
+| **Type** | Boundary / Negative (UT) |
+| **Requirement** | AC2.4; FSD §10.1 TC-14; IC-47; TDD §5.1.6 point 4 (OVERFETCH pattern); BRD WR-3 |
+| **Preconditions** | Corpus 1000 chunks; filter (vd `tier`) chỉ giữ ~30 chunks (3%) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Request page đầu (limit=10) với filter giữ 3% corpus | Page trả đủ 10 kết quả khớp filter (corpus sau filter ≥ 10) |
+| 2 | Verify anti-starvation loop hoạt động: overfetch `need × OVERFETCH`, lặp rank→filter đến khi đủ/exhaust | Không page rỗng sớm; MAX_CANDIDATES respected |
+| 3 | Boundary: corpus sau filter = 10 đúng bằng limit → page đủ 10; corpus sau filter = 9 → page 9 + exhausted flag | Boundary chính xác, không off-by-one |
+
+**Test Data:** `filter-cases.csv` FC-10 (3% corpus: 30/1000 chunks giữ bởi tier filter).
+
+---
+
+### TC-403: Dimension Boundary — 383/385 Reject; 384 Accept
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-403 |
+| **Priority** | Medium |
+| **Type** | Boundary / Negative (UT) |
+| **Requirement** | AC2.2; IC-41; TDD §5.1.1 (`EMBEDDING_DIMENSIONS = 384`); `retrieval-types.ts:102-104` |
+| **Preconditions** | QueryEmbedGuard + cosineSimilarity sẵn sàng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Vector 384 dims (đúng contract) | Accept — qua guard + cosine tính được |
+| 2 | Vector 383 dims (min-1) | `EMBEDDING_DIMENSION_MISMATCH` reject + log |
+| 3 | Vector 385 dims (max+1) | `EMBEDDING_DIMENSION_MISMATCH` reject + log |
+| 4 | Vector 0 dims / null | Reject — không crash, error rõ ràng |
+
+**Test Data:** `model-mismatch-cases.csv` MM-06 (385), MM-07 (383); MM-03 (256).
+
+---
+
+### TC-404: Caller Body Override Project Filter — Bị Bỏ Qua (Bind Từ Authenticated Context)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-404 |
+| **Priority** | High |
+| **Type** | Boundary / Negative — Security (UT) |
+| **Requirement** | AC2.3/AC2.6; FSD IC-46 (mandatory filters); TDD §5.1.6 point 1 (trusted scope keys — `OrchestrationModule.ts:160` SCOPE_KEYS); BRD §2.5 (body không được override) |
+| **Preconditions** | Caller gửi body/args cố tình override project filter (vd `project_id: 'proj-sa4e461-b'` trong args khi context là A) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Tool call với args override project khác context | Override bị IGNORE — predicate bind từ ProjectContext (trusted scope keys `__projectId`/`_projectContext` do dispatch layer stamp); kết quả chỉ project A |
+| 2 | Verify handler không đọc project identity từ body/args tùy ý | Code contract: handler không tin body override (TDD §6.2) |
+| 3 | Verify hành vi không âm thầm trả dữ liệu B | 0 cross-tenant; nếu hệ thống từ chối thẳng thì error rõ ràng cũng chấp nhận (quan trọng nhất: không leak) |
+
+**Test Data:** `filter-cases.csv` FC-15 (override attempt); context A + args claiming B.
+
+---
+
+### TC-405: scope="all" Không Có Project Context — Fail-Closed `1=0`
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-405 |
+| **Priority** | High |
+| **Type** | Boundary / Negative — Security (UT) |
+| **Requirement** | AC2.6; FSD IC-22 (scope mặc định = caller's project, không bao giờ "all"); S-4; `IsolationLayer.ts:27-29` |
+| **Preconditions** | Request không có project context + thử yêu cầu scope="all" |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Request scope="all" không project context | Predicate `1=0` fail-closed — không bao giờ trả "all" dữ liệu |
+| 2 | Request scope="all" CÓ project context hợp lệ | Scope mặc định = caller's project (IC-22) — không mở rộng ra ngoài project |
+| 3 | Verify regression `scope=all WITH project context` (hành vi shipped D1 trong SA4E-331 test) | Vẫn trả results của project mình — không fail-closed nhầm trường hợp hợp lệ |
+
+**Test Data:** `isolation-fixtures.csv` FIX-NOCTX-02 + scope variants.
+
+---
+
+### TC-406: Error Message Discipline — Không Reveal Internal Details
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-406 |
+| **Priority** | Medium |
+| **Type** | Boundary / Negative — Security (UT) |
+| **Requirement** | FSD S-10, §9.2; BR-W2-10 (v1.x — error format); IC-12; BRD M7 |
+| **Preconditions** | Mọi loại predicate/guard failure đã inject (TC-201…TC-209) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Thu thập mọi error message từ các TC exception | Message chỉ nêu required vs found project context — KHÔNG reveal internal DB details, tenant IDs, JWT structure, stack trace |
+| 2 | Verify format chuẩn: "Project context required or project mismatch. Required project_id: {required}, found: {found}" | Exact format per S-10/IC-12 |
+| 3 | Verify M7: error message correctness = 100% trên mọi predicate fail | Sample ≥ 10 failure cases |
+
+**Test Data:** Tổng hợp từ `isolation-fixtures.csv` + `model-mismatch-cases.csv` failure cases.
+
+---
+
+## 6. UI/UX Testing — N/A
+
+⛔ **Wave 2 KHÔNG có user-facing UI** (TDD v2.0 §10.3: non-UI deliverable — tool surface `mem_search`/`kb_graph_query`/`find_tools` + API routes; BRD §1.2 out of scope "A new user-facing UI"). Không có test case UI/UX trong STC này. Nếu phát sinh UI trong quá trình DEV, SM phải yêu cầu UI specification + screenshot thật trước khi thêm TC (STP §3.2 O9).
+
+---
+
+## 7. Non-Functional Testing (TC-601 to TC-606)
+
+### TC-601: Security — Audit Attribution 100% Hybrid Search Operations (B-22/M9)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-601 |
+| **Priority** | High |
+| **Type** | Non-Functional — Security |
+| **Requirement** | FSD §7.3, S-7, M9; IC-11; BR-W2-14; TDD §6.4 |
+| **Preconditions** | Audit sink hoạt động; ≥ 20 hybrid operations chạy (hợp lệ + degrade + reject) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Đếm audit rows cho mọi hybrid search operation | 100% operations có row với entry/chunk + project_id + non-null actor + actor_source |
+| 2 | Verify refuse operations (guard reject, isolation violation) cũng được audit (attempt state) | Attribution đầy đủ kể cả khi từ chối — không reveal internal (S-10) |
+| 3 | Verify `KB_AUDIT_WRITE_FAILED` aborts operation (liên kết TC-212) | Không unaudited read |
+
+**Acceptance Criteria:** M9 = 100%.
+
+---
+
+### TC-602: Security — Cross-Tenant Leak = 0 (Aggregate M4)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-602 |
+| **Priority** | High |
+| **Type** | Non-Functional — Security |
+| **Requirement** | BRD §8 M4; FSD M4/M8; AC2.6; Security Assessment C4 (SEC-467-04) |
+| **Preconditions** | TC-007, TC-008, TC-208 executed (hoặc chạy cùng suite) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Aggregate mọi assertion cross-tenant từ isolation suite (3 legs × 2 engines × 2 chiều đọc + cross-project route attempt + body override attempt) | Tổng cross-tenant findings = **0** |
+| 2 | Verify C4 closure evidence: transcript isolation tests + reviewer sign-off placeholder (Security Agent) | C4 chỉ đóng khi evidence thật + reviewer ký — "entry to implementation is not evidence of closure" (FSD §1.5) |
+
+**Acceptance Criteria:** M4 = 0; C4 closure dossier đầy đủ.
+
+---
+
+### TC-603: Performance — PF-1 Vector Read With Predicate p95 < 150ms (12k Corpus)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-603 |
+| **Priority** | Medium |
+| **Type** | Non-Functional — Performance |
+| **Requirement** | FSD §8.1 PF-1/PF-2/PF-3; BRD §7 NFR Performance; BR-W2-13 |
+| **Preconditions** | Corpus 12 000-row chunk trên `sa4e_db_uat` (hoặc test stack PG tương đương); backend Wave 2 chạy |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Đo p95 latency vector read với project_id filter trên corpus 12k rows (≥ 100 requests) | p95 < 150ms (trong 20% so với baseline pre-predicate) |
+| 2 | Đo chunk stats endpoint với project_id filter (corpus 15k) | p95 < 150ms (PF-2) |
+| 3 | Đo chunk health endpoint | p95 < 100ms (PF-3) |
+| 4 | Ghi số đo vào metrics file (thật, đo trên UAT — không simulate) | Số đo lưu evidence khi execution |
+
+**Acceptance Criteria:** PF-1/PF-2/PF-3 theo FSD §8.1. ⚠️ Chỉ execute sau DEV xong trên UAT.
+
+---
+
+### TC-604: Performance/Documentation — Giới Hạn O(n) Brute-Force Được Ghi Nhận (M6 DoD)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-604 |
+| **Priority** | Low |
+| **Type** | Non-Functional — Performance/Documentation |
+| **Requirement** | BR-W2-13; BRD §8 M6; Jira Scope 2; Out of scope O1 |
+| **Preconditions** | Tài liệu kiến trúc Wave 2 tồn tại (cập nhật sau implementation) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Kiểm tra tài liệu kiến trúc ghi nhận: brute-force O(n) MVP accepted; pgvector/ANN là optimization tương lai | Documentation present — thiếu = Minor defect |
+| 2 | Đo latency thực tế trên corpus lớn (liên kết TC-603) và ghi nhận scaling characteristics | Số đo thật, không extrapolate |
+
+**Acceptance Criteria:** M6 = Updated.
+
+---
+
+### TC-605: Observability — Degrade Log Nhìn Thấy Được Trong Log Sink (warn, pino structured)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-605 |
+| **Priority** | Medium |
+| **Type** | Non-Functional — Observability |
+| **Requirement** | AC2.10; FSD §8.3; TDD §10.5 (log event table: `QUERY_EMBED_GUARD_REJECT` error, `HYBRID_SEARCH_VECTOR_DEGRADE` warn, `HYBRID_LEG_ERROR` error, vector skip warn) |
+| **Preconditions** | UAT log sink chạy; degrade/guard/leg-error injection khả dụng (test stack) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Inject degrade + guard reject + leg error trên môi trường có log sink thật | Cả 3 loại log event xuất hiện trong sink với level đúng (warn/error) + fields cấu trúc đầy đủ |
+| 2 | Verify ops có thể filter theo `operation` field | Query sink theo operation ra đúng entries |
+| 3 | Manual spot-check (liên kết SIT-01) | Người vận hành nhìn thấy được — không cần đọc code |
+
+**Acceptance Criteria:** Log events per TDD §10.5 table.
+
+---
+
+### TC-606: Governance — Version 1.56.0 + Prod Zero-Write + Migration 020 UAT-Only
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-606 |
+| **Priority** | High |
+| **Type** | Non-Functional — Governance |
+| **Requirement** | FSD §8.6 GOV-1/GOV-2; BRD §1.2 wave constraints; TDD §10.1; F-02 freshness |
+| **Preconditions** | Build Wave 2 sẵn sàng; UAT environment |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Verify `backend/package.json` version = `1.56.0` (không bump) | F-02 pass |
+| 2 | Verify migration 020 apply trên UAT chỉ qua controlled CLI + guards; attempt apply trên prod context bị refuse `KB_CHUNK_PROD_NOT_ALLOWED` | GOV-1/GOV-2; guard `KB_CHUNK_ALLOW_PROD` mặc định unset |
+| 3 | Verify zero-write attestation: không có write nào lên `sa4e_db` vector/KB data trong suốt test execution | Log/audit xác nhận; User approval trước mọi hành động prod |
+| 4 | Verify git: không tag/push/merge/VSIX trong wave | Release control |
+
+**Acceptance Criteria:** GOV-1/2/3 pass; version giữ 1.56.0.
+
+---
+
+## 8. Integration Testing (TC-701 to TC-707)
+
+### TC-701: Paraphrase Before/After — 2 Transcripts Lưu Evidence
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-701 |
+| **Priority** | High |
+| **Type** | Integration (IT) |
+| **Requirement** | AC2.1; BRD §10.1 T-AC2.1 + reserved evidence path; TDD §7.2 (AC2.1 row: "transcript 2 lần chạy") |
+| **Preconditions** | TC-001 setup; baseline build (pre-Wave 2) + Wave 2 build đều chạy được trên cùng corpus |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy bộ 22 câu trên baseline (FTS-only) → transcript #1 (before) | Transcript ghi rõ: build id, ngày, số results/query, hit/miss theo gold labels |
+| 2 | Chạy cùng bộ trên Wave 2 (hybrid) → transcript #2 (after) | Transcript tương đương; hit rate cao hơn baseline đáng kể |
+| 3 | Lưu cả 2 transcripts vào reserved evidence path | `documents/SA4E-461/evidence/ac2.1-paraphrase-before-after.test-report.txt` (RESERVATION — tạo khi execution) |
+| 4 | Cross-check với TC-010/TC-705/E2E-API-01 | Kết quả nhất quán giữa dispatcher-level và metrics-level |
+
+**Test Data:** `paraphrase-questions.csv` toàn bộ 22 câu.
+**Postconditions:** Evidence file tồn tại (khi execution); AC2.1 "test tự động chứng minh trước/sau" satisfied.
+
+---
+
+### TC-702: Dual-Engine Parity — BM25 + Vector Legs, Cùng Semantic Assertions
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-702 |
+| **Priority** | High |
+| **Type** | Integration (IT — 2 engines) |
+| **Requirement** | AC2.9; FSD §10.1 TC-15, §8.4 COM-1; TDD §7.4; BR-W2-12; BRD WR-4; M5 |
+| **Preconditions** | SQLite (testkit) + PostgreSQL (test compose) cùng corpus seed; tie tolerance documented (`|ΔfinalScore| < 1e-6` → tie-break chunk_id ASC) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy bộ semantic assertions engine-agnostic trên SQLite: top-k ordering (theo tie tolerance), tập kết quả sau filter, degrade behavior, `PROJECT_CONTEXT_REQUIRED` | Tất cả assertions pass trên SQLite |
+| 2 | Chạy cùng bộ trên PostgreSQL | Tất cả assertions pass trên PostgreSQL; kết quả tương đương SQLite trong tie tolerance |
+| 3 | So sánh 2 tập kết quả: cùng thứ tự top-k (trong tolerance), cùng tập sau filter | Parity verified; chênh lệch ngoài tolerance = parity defect (Major) |
+| 4 | Lưu 2 transcripts (SQLite + PostgreSQL) | WR-3/WR-7 mitigation evidence; M5 = 100% |
+
+**Test Data:** `filter-cases.csv` + `isolation-fixtures.csv` + `paraphrase-questions.csv` (subset 5 câu) chạy trên cả 2 engines.
+**Postconditions:** Parity report; tie tolerance document chính thức.
+
+---
+
+### TC-703: Curated-Context Memory Leg Trên PostgreSQL — tsvector Path, Lỗi Surfaced
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-703 |
+| **Priority** | High |
+| **Type** | Integration (IT — PostgreSQL) |
+| **Requirement** | AC2.9; FSD IC-53; TDD §5.1.10; `curated-helpers.ts:53-77` (hiện tại: `knowledge_fts` SQLite-only + lỗi bị nuốt `console.debug + return []`); BRD §1.1 problem statement (parity gap) |
+| **Preconditions** | PostgreSQL test stack; curated-context service chạy được |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy curated-context memory leg trên PostgreSQL | Query dùng `tsvector_content @@ plainto_tsquery` + `ts_rank` (pattern `core.ts:119-122`) — KHÔNG truy vấn `knowledge_fts` (tồn tại trên PG) |
+| 2 | Inject lỗi query trên PG path | `logger.error` cấu trúc + surface (throw hoặc `leg_errors`) — KHÔNG `console.debug` swallow |
+| 3 | Verify SQLite path giữ `knowledge_fts` (engine branch theo pattern `searchByEngine`) | Cả 2 engines đúng chiến lược riêng, cùng semantics |
+| 4 | Verify project predicate `WHERE project_id = ?` giữ nguyên trên cả 2 path (fail-closed semantics) | Isolation không yếu ở curated path |
+
+**Test Data:** Curated-context request trên PG test stack; query có/không có kết quả.
+**Postconditions:** Parity gap `curated-helpers` được sửa + verify.
+
+---
+
+### TC-704: Migration 020 — Column + Backfill + Index, 2 Engines, Idempotent
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-704 |
+| **Priority** | High |
+| **Type** | Integration (IT) |
+| **Requirement** | AC2.6 enabler; FSD IC-15/IC-29, §3.3; TDD §4 (§4.2 PG DDL, §4.3 SQLite, §4.5 execution UAT-only); COM-3; DISC-L1; DISC-H1 (KHÔNG thêm cột vào `knowledge_entries`) |
+| **Preconditions** | Migration 020 files tồn tại (`020-add-knowledge-chunk-project-id.ts` + `-ddl.ts`); UAT/test stack sẵn sàng; corpus Wave 1 có chunks vectors |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Apply 020 trên SQLite (column-probe + backfill + write-path stamp + reconciler — TDD §4.3) | `knowledge_chunk_vector.project_id` tồn tại; backfill từ `knowledge_chunk.project_id` đúng 100% rows hiện có; index tạo |
+| 2 | Apply 020 trên PostgreSQL (ADD COLUMN nullable → backfill → SET NOT NULL → index — TDD §4.2) | Cùng kết quả semantics trên PG |
+| 3 | Idempotency: apply 020 lần 2 | Schema không đổi (COM-3); không lỗi |
+| 4 | Verify ledger: version 20 ghi với name rõ ràng; 011–019 unreserved (DISC-L1) | Ledger đúng |
+| 5 | Verify `knowledge_entries` KHÔNG bị thêm cột `project` (DISC-H1 — cột thật là `project_id` đã có sẵn) | Schema sạch — không ô nhiễm |
+| 6 | Verify predicate inject được: query `WHERE project_id = ?` chạy efficient (index có) | AC2.6 enabler sẵn sàng |
+| 7 | Verify boot path KHÔNG auto-apply 020 (IC-17) | Boot read-only; `KB_CHUNK_BOOT_AUTO_APPLY_DETECTED` nếu vi phạm |
+
+**Test Data:** Corpus Wave 1 hiện có trên UAT (chunks + vectors); ledger fixture.
+**Postconditions:** Schema 2 engines sẵn sàng cho isolation/hybrid; evidence schema verification.
+
+---
+
+### TC-705: Recall@10 Trên Bộ Paraphrase Tiếng Việt ≥ Ngưỡng (Pending SM/QA Chốt)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-705 |
+| **Priority** | High |
+| **Type** | Integration + Metrics (IT) |
+| **Requirement** | AC2.11; BRD §8 M2; FSD §10.1 TC-13, §8.3 M5; TDD §7.3; A16; BRD WR-1 |
+| **Preconditions** | **SM/QA đã chốt ngưỡng recall TRƯỚC khi chạy (A16)** — đề xuất tham khảo STP §10.3: recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta vs baseline ≥ +0.40; corpus seed UAT; question set 22 câu + gold labels |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy hybrid ranking trên 22 câu + gold labels; tính recall@10 và recall@5 | recall@10 ≥ ngưỡng đã chốt (đề xuất ≥ 0.80 = ≥ 18/22); recall@5 ≥ 0.60 |
+| 2 | Chạy baseline FTS-only cùng bộ; tính delta | Hybrid − baseline ≥ +0.40 (đề xuất) — chứng minh semantic search thật sự cải thiện paraphrase |
+| 3 | Với mỗi query miss: ghi analysis (gold label sai? corpus thiếu? ranking?) | ≤ 4 misses (đề xuất); mỗi miss có nguyên nhân |
+| 4 | Xuất metrics file | `documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt` (RESERVATION) — recall@k, precision, per-query hits/misses |
+
+**Test Data:** `paraphrase-questions.csv` (22 câu, gold labels, doc_key_terms).
+**Postconditions:** Metrics file + ngưỡng đã sign-off (SIT-02). ⚠️ KHÔNG chạy trước khi SM/QA chốt ngưỡng.
+
+---
+
+### TC-706: Per-AC Unit + Integration Suite Inventory — 11/11 AC Có Test
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-706 |
+| **Priority** | High |
+| **Type** | Integration (meta-check) |
+| **Requirement** | AC2.11 ("Unit + integration test cho từng AC"); TDD §7.2 per-AC test matrix; BRD §10.1 T-AC2.x reservations |
+| **Preconditions** | Wave 2 DEV xong; test files theo TDD §7.2 được tạo |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Inventory test files theo TDD §7.2: `ParaphraseSearch.test.ts`, `QueryEmbedGuard.test.ts`, `RrfFusion.test.ts` + `IsolationLegs.test.ts`, `FilterBeforePaging.test.ts`, `ContextPackager.test.ts`, `SA4E-461-TwoProjectIsolation.test.ts`, `ToolDescriptionSync.test.ts`, `ExplicitZeroResult.test.ts`, `DualEngineParity.test.ts`, `VectorDegrade.test.ts`, `RecallParaphraseVi.test.ts` | Mỗi file tồn tại + chứa test cho AC tương ứng; không AC nào thiếu test |
+| 2 | Chạy toàn bộ suite | 100% pass; coverage map khớp RTM.md |
+| 3 | Verify mỗi AC (2.1–2.11) có ≥ 1 unit HOẶC integration test thật (không chỉ manual) | AC2.11 satisfied về mặt test-per-AC obligation |
+
+**Test Data:** Test file inventory từ TDD §7.2/§5.3.
+**Postconditions:** Coverage evidence cho AC2.11; RTM cross-check.
+
+---
+
+### TC-707: Two-Project Isolation Test Execution < 60s Tổng (PF-4)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-707 |
+| **Priority** | Low |
+| **Type** | Integration — Performance |
+| **Requirement** | FSD §8.1 PF-4; AC2.6 (test execution budget) |
+| **Preconditions** | TC-007 + TC-008 chạy được; đồng hồ test framework |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Đo tổng thời gian thực thi isolation test (SQLite + PostgreSQL, cả 3 legs) | < 60 giây từ test framework entry đến verdict |
+| 2 | Verify test chạy được trong CI hàng ngày (không flaky timing) | Stability đủ cho regression run |
+
+**Acceptance Criteria:** PF-4 < 60s.
+
+---
+
+## 9. Regression Test Cases (TC-801 to TC-804)
+
+### TC-801: Regression — Graph Fallback Pega-Pattern Giữ Nguyên (WR-6)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-801 |
+| **Priority** | Medium |
+| **Type** | Regression |
+| **Requirement** | BRD WR-6; FSD IC-54; TDD §5.1.4 point 4; test hiện có `backend/src/modules/memory/__tests__/graph-fallback.test.ts` |
+| **Preconditions** | Wave 2 changes (GraphLeg thường trực + fallback mở rộng) đã implement |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy `graph-fallback.test.ts` hiện có (chưa sửa) | 100% pass — hành vi Pega-pattern hiện hữu không đổi (additive expansion) |
+| 2 | Verify PEGA_PATTERNS (`graph-fallback.ts:15`) + `isPegaQuery` (`:40-41`) không đổi | Code contract giữ nguyên |
+
+**Test Data:** Fixture hiện có của graph-fallback test suite.
+**Postconditions:** Không regression hành vi Pega.
+
+---
+
+### TC-802: Regression — SA4E-331 Cross-Project Isolation + Route Guards Giữ Nguyên
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-802 |
+| **Priority** | High |
+| **Type** | Regression |
+| **Requirement** | FSD §10.1 TC-06 (jwtAuth coverage), TC-09 (Wave 1 route authz — rehome); `SA4E-331-CrossProjectIsolation.test.ts` (shipped); BRD AC4.6 legacy |
+| **Preconditions** | Wave 2 changes không được phá isolation hiện hữu |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy `SA4E-331-CrossProjectIsolation.test.ts` hiện có | 100% pass — mem_get/mem_search/findFiltered isolation giữ nguyên (kể cả scope='all' regression D1) |
+| 2 | Chạy route guard tests: unauthenticated request tới mọi route `/api/v1/kb/vector|chunk|quarantine|audit` | 401 UNAUTHORIZED; không auth-exempt route (FSD TC-06) |
+| 3 | Verify quarantine review authorization (FSD TC-09 — Wave 1): không có `KB_PROMOTE` permission → 403 `KB_FORBIDDEN` | Hành vi Wave 1 giữ nguyên (không phải scope hybrid mới — regression check) |
+
+**Test Data:** Suite hiện có; JWT test keys shipped.
+**Postconditions:** Isolation + route guards hiện hữu không bị Wave 2 làm yếu.
+
+---
+
+### TC-803: Regression — Worker-Findings Gate Giữ Nguyên (SA4E-468)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-803 |
+| **Priority** | Medium |
+| **Type** | Regression |
+| **Requirement** | TDD §5.1.6 point 5 (`validateWorkerFindingsRequest` fail-closed hiện có — hybrid path kế thừa, không thay đổi hành vi SA4E-468); `dispatchers/search.ts:28-29` |
+| **Preconditions** | Wave 2 dispatcher wiring xong |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy worker-findings request hợp lệ + malformed qua hybrid dispatcher | Gate `validateWorkerFindingsRequest` vẫn fail-closed đúng như trước — hành vi SA4E-468 không đổi |
+| 2 | Verify test suite hiện có của worker findings pass | 100% pass |
+
+**Test Data:** Fixture worker-findings hiện có.
+**Postconditions:** Hành vi SA4E-468 nguyên vẹn.
+
+---
+
+### TC-804: Regression — Wave 1 Chunk/Vector Ingest Path Không Đổi
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-804 |
+| **Priority** | Medium |
+| **Type** | Regression |
+| **Requirement** | BRD §1.3 prerequisite 1 (Wave 1 foundation); TDD §3.1 (Wave 1 foundation invariant — cardinality 0..1 vector row/chunk); Wave 1 STC regression scope |
+| **Preconditions** | Migration 020 applied (thêm cột `project_id` vào `knowledge_chunk_vector` — write path phải stamp cột mới) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Chạy Wave 1 ingest suite: chunk creation, idempotent re-ingest, per-chunk embedding | 100% pass — hành vi ingest không đổi |
+| 2 | Verify sau 020: write path stamp `project_id` từ session context (`ingest-file-pipeline.ts:80` pattern) | Vector row mới có project_id đúng; cardinality 0..1/chunk giữ nguyên |
+| 3 | Verify B-19 masking + B-22 attribution trên ingest path vẫn hoạt động | Wave 1 controls không bị ảnh hưởng |
+
+**Test Data:** Fixture ingest Wave 1 hiện có.
+**Postconditions:** Nền tảng Wave 1 nguyên vẹn sau migration 020 + hybrid wiring.
+
+---
+
+## 10. Property-Based Tests (PBT-01 to PBT-03) — fast-check
+
+### PBT-01: Property — Mọi Dimension ≠ 384 Và Mọi modelId ≠ Contract Đều Bị Reject
+
+| Field | Value |
+|-------|-------|
+| **ID** | PBT-01 |
+| **Priority** | High |
+| **Type** | Property-Based (PBT) |
+| **Requirement** | AC2.2; BR-W2-02; IC-41; TDD §5.1.1 |
+| **Preconditions** | fast-check configured; QueryEmbedGuard sẵn sàng |
+
+**Property:**
+
+```
+∀ vector v, ∀ modelId m:
+  (v.length ≠ 384 ∨ m ≠ 'Xenova/paraphrase-multilingual-MiniLM-L12-v2' ∨ m = 'sin-hash-fallback')
+  ⇒ guard(v, m) = REJECT ∧ log QUERY_EMBED_GUARD_REJECT ∧ ¬ trả kết quả
+```
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Generate ngẫu nhiên 1000 cases: dimension ∈ [0..1000] \ {384}, modelId ∈ tập model ngẫu nhiên + hash-fallback | 100% reject kèm log; không case nào trả kết quả |
+| 2 | Generate 200 cases hợp lệ (384 + đúng model + onnx) | 100% accept |
+| 3 | Shrink counter-examples nếu có | Counter-example nào lọt = Critical defect |
+
+**Test Data:** fast-check arbitrary vectors/strings; seed cố định để tái hiện.
+**Postconditions:** Property chứng minh fail-closed toàn diện cho guard.
+
+---
+
+### PBT-02: Property — RRF Fusion Deterministic + Tie-Break chunk_id ASC
+
+| Field | Value |
+|-------|-------|
+| **ID** | PBT-02 |
+| **Priority** | High |
+| **Type** | Property-Based (PBT) |
+| **Requirement** | AC2.3; BRD WR-2; IC-45; TDD §5.1.5 point 4 |
+| **Preconditions** | fast-check; fusion path sẵn sàng |
+
+**Property:**
+
+```
+∀ 3 ranked lists (A, B, C):
+  fuse(A,B,C) chạy 2 lần ⇒ kết quả GIỐNG NHAU từng byte
+  ∧ ∀ i,j: |finalScore_i − finalScore_j| < 1e-6 ⇒ chunk_id_i ≤ chunk_id_j trong thứ tự trả về
+```
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Generate 500 bộ 3 lists ngẫu nhiên (độ dài 0..50, chunk_id ngẫu nhiên, có thể trùng điểm) | Mỗi bộ: 2 lần fuse cho kết quả giống nhau; tie được giải bằng chunk_id ASC |
+| 2 | Generate lists có sát điểm nhất (Δ < 1e-6) | Tie-break deterministic; không flaky giữa 2 engines (liên kết TC-702) |
+
+**Test Data:** fast-check arrays of {chunk_id, source, rank}.
+**Postconditions:** Determinism property chứng minh — parity test không flaky.
+
+---
+
+### PBT-03: Property — Filter-Before-Paging: Filter Khớp k>0 ⇒ Page Đầu Không Rỗng (Nếu Corpus ≥ Page Size)
+
+| Field | Value |
+|-------|-------|
+| **ID** | PBT-03 |
+| **Priority** | High |
+| **Type** | Property-Based (PBT) |
+| **Requirement** | AC2.4; BR-W2-06; IC-47; BRD WR-3/WR-16 |
+| **Preconditions** | fast-check; HybridFilterPipeline + corpus generator |
+
+**Property:**
+
+```
+∀ corpus C, ∀ filter f, ∀ page size p:
+  |{c ∈ C : f(c)}| ≥ p ⇒ firstPage(C, f, p, limit=p).length = p
+  ∧ |{c ∈ C : f(c)}| = 0 ⇒ firstPage trả empty HỢP lệ (không error)
+```
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Generate 300 tổ hợp corpus (100..1000 chunks) × filter ngẫu nhiên (giữ 0%..100%) × page size | Property giữ: không bao giờ page rỗng khi còn ≥ p kết quả khớp filter |
+| 2 | Kiểm tra exhaustion edge: filter khớp đúng p, p+1, p−1 | Boundary đúng; exhausted flag chính xác |
+
+**Test Data:** fast-check corpus generators + filter predicates.
+**Postconditions:** Anti-starvation property chứng minh toàn diện.
+
+---
+
+## 11. E2E-API Tests (E2E-API-01 to E2E-API-05) — Tool Surface với JWT Thật
+
+> **Phạm vi:** E2E-API ở đây chạy qua **tool dispatch thật** (pattern `SA4E-331-CrossProjectIsolation.test.ts`: `handleSearch`/`handleCrud` + engine thật) và/hoặc **running server** (UAT) với JWT thật. Project context trích theo DISC-M4: header `X-Project-Id` / claim `pid` → `ProjectContext` — KHÔNG dùng "role/scope claim".
+
+### E2E-API-01: mem_search Paraphrase qua Tool Surface — Hybrid Results + Labels + degraded=false
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-01 |
+| **Priority** | High |
+| **Type** | Automated E2E-API (vitest + running server UAT) |
+| **Requirement** | AC2.1 + AC2.5; FSD TC-12/TC-11; TDD §10.4 point 2 (feature verification) |
+| **Preconditions** | Backend Wave 2 chạy UAT; corpus seed; JWT hợp lệ cho `proj-sa4e461-a` (claims `sub`/`wid`/`pid` + header `X-Project-Id`) |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `POST` tool call `mem_search` với query paraphrase tiếng Việt (PQ-01 từ CSV) + JWT + header `X-Project-Id: proj-sa4e461-a` | HTTP 200; envelope `{data, error:null}`; results có gold chunk trong top-10 |
+| 2 | Verify mỗi result có source labels | `source: {source_file, page_or_heading, chunk_id}` đầy đủ |
+| 3 | Verify `degraded: false` | Vector leg sống trên UAT |
+| 4 | Lưu transcript làm evidence | `ac2.1-paraphrase-before-after.test-report.txt` (RESERVATION) |
+
+---
+
+### E2E-API-02: mem_search Thiếu Project Context qua Server — PROJECT_CONTEXT_REQUIRED Envelope
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-02 |
+| **Priority** | High |
+| **Type** | Automated E2E-API |
+| **Requirement** | AC2.8; FSD TC-19; IC-52; TDD §10.4 point 3 |
+| **Preconditions** | Backend chạy; JWT hợp lệ nhưng thiếu `pid` + request thiếu header `X-Project-Id` |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Tool call `mem_search` không project context | Error envelope có `code: 'PROJECT_CONTEXT_REQUIRED'` — KHÔNG phải "No knowledge found", KHÔNG chuỗi rỗng |
+| 2 | Verify phân biệt với zero-result hợp lệ (gọi kèm project rỗng) | Empty hợp lệ có `error: null` — 2 shape khác nhau |
+
+---
+
+### E2E-API-03: kb_graph_query Ranking qua Tool Call
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-03 |
+| **Priority** | Medium |
+| **Type** | Automated E2E-API |
+| **Requirement** | AC2.7; IC-50; TDD §10.3 (kb_graph_query handler `kb-graph-handlers.ts:11`) |
+| **Preconditions** | Graph nodes seed; JWT + project context hợp lệ |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Tool call `kb_graph_query` query `"khôi phục migration"` | Results có thứ tự ranking nhìn thấy được (token-overlap score); exact match trước |
+| 2 | Verify không có node project khác | Isolation giữ trên graph leg qua tool surface |
+
+---
+
+### E2E-API-04: find_tools Threshold qua Tool Call
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-04 |
+| **Priority** | Medium |
+| **Type** | Automated E2E-API |
+| **Requirement** | AC2.7; IC-51; TDD §10.4 point 6; `OrchestrationModule.ts:83` |
+| **Preconditions** | Orchestration chạy; tool registry có tools với scores đa dạng |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `find_tools(query, threshold=0.7)` | Chỉ tools score ≥ 0.7 được trả về; tools dưới ngưỡng absent |
+| 2 | `find_tools(query, threshold=0.1)` | Nhiều tools hơn xuất hiện — threshold thật sự được áp dụng (không phải khai báo rồi bỏ qua như hành vi cũ `:84-85`) |
+
+---
+
+### E2E-API-05: Route Surface — jwtAuth + Cross-Project Denial qua HTTP
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-05 |
+| **Priority** | High |
+| **Type** | Automated E2E-API |
+| **Requirement** | AC2.6; FSD R-01…R-16, TC-06/TC-08; IC-07/IC-08; TDD §6.2 |
+| **Preconditions** | Backend UAT chạy; JWT cho project A + B; routes `/api/v1/kb/vector|chunk|quarantine|audit` |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Unauthenticated request mọi route family | 401 UNAUTHORIZED (IC-07/IC-08 — không auth-exempt) |
+| 2 | JWT project A gọi `GET /api/v1/kb/vector/stats` | Counters chỉ của project A (default = caller's project) |
+| 3 | JWT project A cố tình truy cập tài nguyên project B (path/query params) | 403 + `ISOLATION_VIOLATION`; 0 rows; không partial |
+| 4 | Verify envelope `{data, error}` trên cả success + failure | IC-36…IC-40 |
+
+---
+
+## 12. SIT — Manual Tests (SIT-01 to SIT-02)
+
+### SIT-01: Manual — Log-Sink Visibility + Freshness Verification (TDD §10.4)
+
+| Field | Value |
+|-------|-------|
+| **ID** | SIT-01 |
+| **Priority** | Medium |
+| **Type** | Manual SIT |
+| **Requirement** | AC2.10 (log nhìn thấy được); FSD §10.1 TC-10; TDD §10.4 (6 feature verification points), §10.5; BRD WR-5 |
+| **Preconditions** | UAT chạy build Wave 2 (freshness verified — reuse instance đang chạy, KHÔNG start instance thứ hai); log sink truy cập được; thao tác manual thực hiện bởi QA trên môi trường thật |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Freshness point 1: `GET /api/v1/kb/vector/health` | 200 + chunk schema verdict healthy (sau khi apply 020 trên UAT) |
+| 2 | Freshness point 2: `mem_search` query paraphrase tiếng Việt trên corpus seed | Hybrid results + packaged context có nhãn nguồn; transcript lưu evidence |
+| 3 | Freshness point 3: `mem_search` không project context | `PROJECT_CONTEXT_REQUIRED` (không phải "No knowledge found") |
+| 4 | Freshness point 4: inject vector leg lỗi (test hook hoặc môi trường có thể gây lỗi) → kiểm log sink | Log entry `HYBRID_SEARCH_VECTOR_DEGRADE` xuất hiện trong sink thật — người vận hành nhìn thấy được, không cần đọc code |
+| 5 | Freshness points 5–6: two-project isolation test pass 2 engines (link TC-007/008 transcript); `find_tools` threshold hoạt động (link E2E-API-04) | Đối chiếu transcript + thao tác tay |
+| 6 | Kiểm `tools/list` chứa tool definitions với description mới (sync) | Description khớp hành vi (link TC-310) |
+
+**Test Data:** UAT credentials; corpus seed; log sink access.
+**Postconditions:** Freshness checklist PASS/FAIL từng point; evidence transcripts.
+
+---
+
+### SIT-02: Manual — Recall Threshold Sign-Off + Metrics Review (A16)
+
+| Field | Value |
+|-------|-------|
+| **ID** | SIT-02 |
+| **Priority** | Medium |
+| **Type** | Manual SIT / Process gate |
+| **Requirement** | AC2.11; A16 (FSD §1.6); BRD §8 M2; STP §10.3 |
+| **Preconditions** | TC-705 đã chạy (hoặc sẽ chạy); question set + gold labels (`paraphrase-questions.csv`) được trình cho SM/QA |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | QA trình bộ 22 câu + gold labels + methodology recall@k cho SM | SM review question set (đảm bảo paraphrase thật — không trùng từ khoá, đối chiếu cột `doc_key_terms`) |
+| 2 | SM + QA đồng thuận ngưỡng (đề xuất tham khảo STP §10.3: recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta ≥ +0.40) | Ngưỡng được GHI LẠI vào TEST-REPORT (khi execution) + sign-off tại đây |
+| 3 | Review metrics file sau execution (`ac2.11-recall-paraphrase-vi.metrics.txt`) | Per-query hits/misses + analysis mọi miss; kết luận đạt/không đạt ngưỡng đã chốt |
+| 4 | Nếu miss nhiều: quy trình tuning RRF/composite weighting → re-run | BRD WR-1 mitigation procedure |
+
+**Test Data:** `paraphrase-questions.csv`; metrics file (khi có).
+**Postconditions:** Threshold sign-off recorded; AC2.11 gate có thể đóng khi execution xong.
+
+---
+
+## 13. Requirements Traceability Matrix (RTM) — Pointer + Tóm Tắt
+
+RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC ID → reserved evidence path): **`documents/SA4E-461/RTM.md`**.
+
+**Tóm tắt coverage:**
+
+| Category | Total | Covered | Coverage |
+|----------|-------|---------|----------|
+| Acceptance Criteria (AC2.1–AC2.11) | 11 | **11** — mỗi AC ≥ 3 TC | **100%** |
+| Business Rules (BR-W2-01–16) | 16 | 16 (TC-301…TC-315) | 100% |
+| User Stories (UC-W2-01–05) | 5 | 5 | 100% |
+| FSD test scenarios (§10.1 TC-01…TC-19) | 19 | 17 mapped (TC-07 CARRY → enrich backlog; TC-09 → regression TC-802) | 100% applicability |
+| ICT rows (IC-01…IC-55) | 55 | 55 (grouped mapping trong RTM.md) | 100% |
+| Security enforcement (S-1…S-13) | 13 | 13 | 100% |
+| Error codes (§9.1/TDD §5.4) | 10 | 10 | 100% |
+
+**Trạng thái thực thi: 0/76 executed — TẤT CẢ PLANNED / NOT_RUN.** TEST-REPORT deferred pending Wave 2 DEV implementation (xem banner đầu tài liệu).
+
+---
+
+## Appendix A — Test Data Files (`documents/SA4E-461/test-data/`)
+
+| # | File | Rows (data) | Mô tả | TCs sử dụng |
+|---|------|-------------|-------|-------------|
+| 1 | `paraphrase-questions.csv` | 22 | Bộ câu hỏi tiếng Việt paraphrase + gold labels + doc_key_terms audit | TC-001, TC-010, TC-701, TC-705, E2E-API-01, SIT-02 |
+| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05 |
+| 3 | `model-mismatch-cases.csv` | 8 | Case lệch model/dimension/hash-fallback/backend-kind + corrupt vector | TC-002, TC-106, TC-201…TC-204, TC-301, TC-403, PBT-01 |
+| 4 | `filter-cases.csv` | 15 | 9 loại filter + anti-starvation + malformed + override attempt + boundary | TC-004, TC-005, TC-205, TC-305, TC-401, TC-402, TC-404, PBT-02, PBT-03 |
+| 5 | `degrade-cases.csv` | 7 | Inject lỗi vector/BM25/all legs + isolation-when-degraded + double-event | TC-104, TC-105, TC-210, TC-211, TC-308, TC-605, SIT-01 |
+
+**Quy ước giá trị:** mọi giá trị trong CSV là cụ thể (id, tên file, số lượng, error code) — không phải mô tả. Placeholder động (chunk_id sinh lúc seed) dùng prefix `SEED-` và được ghi chú cột `notes`.
+
+## Appendix B — Environment Configuration
+
+| Item | Value |
+|------|-------|
+| UAT DB | `sa4e_db_uat` (PostgreSQL 16.13 + pgvector 0.8.2) — writable duy nhất; prod `sa4e_db` ZERO-WRITE |
+| Test stack PG | `backend/docker-compose.test.yml` — `npm run db:test:up`/`db:test:down`; project `sa4e-test`; ⛔ KHÔNG `down -v`/`volume rm`/`prune`/`rm -f` (guardrail SA4E-335) |
+| SQLite test | `sa4e-testkit` `makeTempDb` (shipped) |
+| Migration 020 | `npm run kb:chunk:migrate:plan|apply|verify` — UAT-only, guards (`KB_CHUNK_ALLOW_PROD` unset mặc định) |
+| Embedding | `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, 384-dim, ONNX; `EMBEDDING_DIMENSIONS=384` |
+| Auth | `KB_TOKEN_SECRET`, `CODE_INTEL_REQUIRE_AUTH`; JWT claims `sub`/`wid`/`pid` + header `X-Project-Id` (DISC-M4) |
+| Version | `1.56.0` (không bump) |
+| Test framework | Vitest `^4.1.9` (`backend/vitest.config.ts`, `vitest.test.config.ts`, `vitest.e2e.config.ts`); fast-check cho PBT |
+| Evidence (reserved — CHƯA tạo) | `documents/SA4E-461/evidence/` — tạo khi execution (TEST-REPORT deferred) |
+
+---
+
+**End of STC.**
+
+
