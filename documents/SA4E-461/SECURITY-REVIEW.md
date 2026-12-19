@@ -14,9 +14,9 @@
 | Scope | **SA4E-461 hybrid scope**: query embed guard (AC2.2) · vector/BM25/graph legs + RRF fusion (AC2.1/AC2.3) · filters fail-closed + filter-before-paging (AC2.3/AC2.4) · context packaging + source labels (AC2.5) · **tenant isolation 3 legs (AC2.6 — closes C4/B-20)** · tool-description sync + kb_graph_query ranking + find_tools threshold (AC2.7) · explicit zero-result (AC2.8) · dual-engine parity (AC2.9) · degrade kèm log (AC2.10) · recall test (AC2.11) · migration 020 · C5/B-21 carry |
 | Date | 2026-12-19 |
 | Assessor | Security Agent |
-| Version | **2.1** (amendment of v2.0 — see Version History below) |
-| Baseline | v2.0: branch `SA4E-445` · HEAD `83bbbe4f` · design baseline BRD v2.0 `d37a791b` / FSD v2.1 `f3072bbd` / TDD v2.0 `f99ce872`. **v2.1: design baseline advances to TDD v2.1 `c603aa4d`** (§5.6 fix design FIX-461-01/02/03 + §6.7.1 C7 gate + §7.6 TS-1…TS-7); code anchors re-verified against the working tree at HEAD `e89e638e` this session. Package version `1.56.0` (root + backend — unchanged, no version bump in this wave) |
-| Method | Static code review + **read-only** runtime and database evidence (`BEGIN READ ONLY`). No exploitation, no write, no destructive command. **Design-level review — Wave 2 is NOT yet implemented** (§3.1). |
+| Version | **2.2** (amendment of v2.1 — Lot 1 C7 re-verification + new kb-graph write/admin family; see Version History below) |
+| Baseline | v2.0: branch `SA4E-445` · HEAD `83bbbe4f` · design baseline BRD v2.0 `d37a791b` / FSD v2.1 `f3072bbd` / TDD v2.0 `f99ce872`. **v2.1: design baseline advances to TDD v2.1 `c603aa4d`** (§5.6 fix design FIX-461-01/02/03 + §6.7.1 C7 gate + §7.6 TS-1…TS-7); code anchors re-verified against the working tree at HEAD `e89e638e` this session. **v2.2: verification baseline advances to the Lot 1 commits `467fff2f` (FIX-461-02, 8 files) · `0988cd47` (FIX-461-01+03, 14 files) · `201635ca` (TS-5, 1 file) on branch `SA4E-445`; every v2.2 anchor was re-read from the COMMITTED code this session (not from DEV self-report).** Package version `1.56.0` (root + backend — unchanged, no version bump in this wave) |
+| Method | Static code review + **read-only** runtime and database evidence (`BEGIN READ ONLY`). No exploitation, no write, no destructive command. **Design-level review — Wave 2 is NOT yet implemented** (§3.1). **v2.2: Lot 1 fixes ARE implemented — re-verified at code level (§8.2); the SM re-ran the test oracle (17 files / 122 tests PASS incl. 7 new vectors + 5 files / 29 tests PASS adjacent) — cited here, not re-executed by Security; no exploit executed; no DB access in this amendment.** |
 
 ### Version History
 
@@ -25,6 +25,7 @@
 | 1.0 | (2026-12, untracked) | — | Predicate project_id/scope scope draft — **replaced, never committed** (misattributed AC framing, BRD v2.0 §11.3) |
 | 2.0 | 2026-12-19 | `b31406f6` | Full hybrid-scope review: 7 findings (0 BLOCKER / 2 MAJOR / 3 MINOR / 2 LOW), verdict DESIGN APPROVED WITH MANDATORY AMENDMENTS, conditions C7/C8 proposed |
 | **2.1** | **2026-12-19** | (this amendment) | **SEC-W2-NEW-01 verified TRUE → recorded as SEC-461-08 (MAJOR)** — top-level `_projectContext` forgery on the direct REST path (§5.8); honest amendment of §5.2 (neither Option A nor Option B closes this key); TDD v2.1 `c603aa4d` §5.6 fix-design review (FIX-461-01/03 close their findings; FIX-461-02 closes SEC-461-02/461-08 on the REST path **but leaves the `/mcp`-transport raw-args path uncovered — required extension recorded in §5.8**); SCOPE_KEYS↔RESERVED_SCOPE_KEYS diff scan (exactly one missing key); **SEC-461-04 disposition: call-path RBAC deferral CONFIRMED** with conditions (§5.4); §7 positive-control bullet corrected (the "direct path is correctly scoped" claim was false — that is precisely SEC-461-08); counts updated to 8 findings (3 MAJOR). Companion `SECURITY-ASSESSMENT.md` amended to v2.1 in the same commit. No source code modified (role boundary). |
+| **2.2** | **2026-12-20** | (this amendment) | **(A) Lot 1 C7 re-verification: verdict PASS** (§8.2) — FIX-461-01/02/03 read from the committed code (`467fff2f`/`0988cd47`/`201635ca`), all anchors match, tests non-vacuous; SEC-461-01/02/03/08 → **FIXED-VERIFIED**; 4 DEV deviations dispositioned (3 accepted w/ conditions, 1 accepted outright). **(B) Five NEW findings in the kb-graph WRITE/ADMIN family — SEC-461-09/10/11/12 (MAJOR ×2, MINOR ×2) + SEC-461-13 (MINOR, discovered by Security during re-verification)** (§5.9–§5.13, §8.3) — all **pre-existing** (Lot 1 never touched them; v2.0/v2.1 missed them — honest admission, found by SM while independently verifying Lot 1, Security re-verified every anchor). **D2 (SEC-461-04) TRIGGERED** — the deferral's "within the caller's own tenant" premise is false for the kb-graph family; partial unfreeze recorded (§5.4 update). **C7 scope WIDENED → Lot 1.5 mandatory before Lot 2 / hybrid exposure** (§8.3). Counts → **13 findings (0 BLOCKER / 5 MAJOR / 6 MINOR / 2 LOW)**. Companion `SECURITY-ASSESSMENT.md` amended to v2.2 in the same commit. No source code modified (role boundary). |
 
 ---
 
@@ -185,29 +186,36 @@ Every anchor below was opened or grepped in this session. "TDD/DISC" = anchor as
 
 ## 4. Findings Summary
 
-**No BLOCKER.** No finding allows unauthenticated access, remote code execution, SQL injection, or credential disclosure on a reachable path. Three **MAJOR** findings are LIVE cross-tenant defects on the shipped tool surface — the exact surface Wave 2's hybrid search rides on and extends. They must be fixed as part of AC2.6/C4 closure scope; the TDD v2.0 text did not cover them — **TDD v2.1 `c603aa4d` §5.6 now designs the fixes (FIX-461-01/02/03), reviewed in §5.8 + §8.1 of this amendment** (one required extension remains — see §5.8 "Residual loophole").
+**No BLOCKER.** No finding allows unauthenticated access, remote code execution, SQL injection, or credential disclosure on a reachable path.
 
-| Severity | Count |
-|---|---|
-| 🔴 Critical / BLOCKER | **0** |
-| 🟠 High / MAJOR | **3** |
-| 🟡 Medium / MINOR | **3** |
-| 🔵 Low | **2** |
-| ℹ️ Informational | 0 |
-| **Total** | **8** |
+> **⚠️ v2.2 amendment — two-state summary.** **(1) Lot 1 (C7, search-scoped fixes) — DONE & VERIFIED:** the three read-scope MAJORs (SEC-461-01/02) + MINOR (SEC-461-03) + the write-capable top-level forgery (SEC-461-08) are **FIXED-VERIFIED** in commits `467fff2f`/`0988cd47`/`201635ca` (§8.2) — the trusted-stamp chain, deep-strip on both enumerated transports, outer-wins propagation, and the project-scoped graph fallback all hold in the committed code. **(2) The re-verification exposed an incomplete closure scope — the SAME kb-graph tool map carries an unscoped WRITE/ADMIN family** that v2.0/v2.1 never assessed: `kb_graph_add_node` writes nodes into any caller-chosen project (SEC-461-09 MAJOR), `kb_graph_add_edge` links arbitrary endpoints with no project validation (SEC-461-10 MINOR), `kb_graph_community`/`kb_graph_pagerank` read the global graph (SEC-461-11 MINOR), and the four admin handlers (`kb_graph_merge`/`cross_sync`/`remove_cross`/`stats`) are registered ungated on the same map and callable by any authenticated caller with arbitrary project IDs — including **cross-tenant edge creation and deletion** (SEC-461-12 MAJOR). A sixth vector found by Security during re-verification: `/api/tools/execute` uses a **shallow** `stampScope` — nested scope injection survives there when the trusted project context is empty (SEC-461-13 MINOR, conditional). All six are **pre-existing** (Lot 1 did not touch them). **C7 is widened (Lot 1.5) — mandatory before Lot 2 and before hybrid exposure** (§8.3); **D2 of SEC-461-04 is TRIGGERED** (§5.4 update).
+
+| Severity | Count (v2.0/v2.1) | Count (v2.2) |
+|---|---|---|
+| 🔴 Critical / BLOCKER | 0 | **0** |
+| 🟠 High / MAJOR | 3 | **5** (3 FIXED-VERIFIED + SEC-461-09/12 new) |
+| 🟡 Medium / MINOR | 3 | **6** (SEC-461-03 FIXED-VERIFIED + 04/05 + SEC-461-10/11/13 new) |
+| 🔵 Low | 2 | **2** |
+| ℹ️ Informational | 0 | 0 |
+| **Total** | **8** | **13** |
 
 ### Finding IDs
 
-| ID | Severity | Title |
-|---|---|---|
-| **SEC-461-01** | 🟠 MAJOR | `kb_graph_query` trusts caller-supplied `project_id` argument — live cross-tenant graph read (135,125 nodes / 7 projects) |
-| **SEC-461-02** | 🟠 MAJOR | `execute_dynamic_tool` nested-argument scope injection overrides trusted tenant scope — cross-tenant KB read via `mem_search`/`mem_get`/`mem_crud` |
-| **SEC-461-08** *(v2.1 — SA working ID "SEC-W2-NEW-01"; independently code-verified TRUE by Security 2026-12-19)* | 🟠 MAJOR | Top-level `_projectContext` forgery on the **direct** `POST /mcp/tools/call` path — `_projectContext` missing from `RESERVED_SCOPE_KEYS` + `withScopeContext` prefers it ⇒ cross-tenant KB **read AND write/delete** without any nested injection; same key also open on the `/mcp` streamable-HTTP transport when `X-Project-Id` is absent |
-| **SEC-461-03** | 🟡 MINOR | Graph fallback (`mem_search` Pega path) queries nodes with no project filter + global neighbour scan |
-| **SEC-461-04** | 🟡 MINOR | `POST /mcp/tools/call` enforces authentication but not MCP_ACCESS RBAC — tool listing is role-filtered, invocation is not |
-| **SEC-461-05** | 🟡 MINOR | FTS errors swallowed on both engines (`core.ts` + `curated-helpers.ts`) — AC2.9 "engine-specific lỗi không bị nuốt" not met by the current pattern |
-| **SEC-461-06** | 🔵 LOW | `mem_crud` delete skips ownership validation when scope context is undefined (fail-open; dev-mode reachable only) |
-| **SEC-461-07** | 🔵 LOW | Production auth posture unverifiable from the repository; `jwtAuth` anonymous mode trusts `X-Project-Id` without authentication (KB family backstopped by `jwtAuthStrict`) |
+| ID | Severity | Status (v2.2) | Title |
+|---|---|---|---|
+| **SEC-461-01** | 🟠 MAJOR | ✅ **FIXED-VERIFIED** (Lot 1 `0988cd47`) | `kb_graph_query` trusts caller-supplied `project_id` argument — live cross-tenant graph read (135,125 nodes / 7 projects) |
+| **SEC-461-02** | 🟠 MAJOR | ✅ **FIXED-VERIFIED** (Lot 1 `467fff2f`, 2 transports) — residual third transport → SEC-461-13 | `execute_dynamic_tool` nested-argument scope injection overrides trusted tenant scope — cross-tenant KB read via `mem_search`/`mem_get`/`mem_crud` |
+| **SEC-461-08** *(v2.1 — SA working ID "SEC-W2-NEW-01"; independently code-verified TRUE by Security 2026-12-19)* | 🟠 MAJOR | ✅ **FIXED-VERIFIED** (Lot 1 `467fff2f` incl. the required `/mcp` edge-strip extension + TS-5b) | Top-level `_projectContext` forgery on the **direct** `POST /mcp/tools/call` path — `_projectContext` missing from `RESERVED_SCOPE_KEYS` + `withScopeContext` prefers it ⇒ cross-tenant KB **read AND write/delete** without any nested injection; same key also open on the `/mcp` streamable-HTTP transport when `X-Project-Id` is absent |
+| **SEC-461-03** | 🟡 MINOR | ✅ **FIXED-VERIFIED** (Lot 1 `0988cd47`) | Graph fallback (`mem_search` Pega path) queries nodes with no project filter + global neighbour scan |
+| **SEC-461-04** | 🟡 MINOR | ⚠️ **Deferral PARTIALLY UNFROZEN (v2.2 — D2 TRIGGERED)** | `POST /mcp/tools/call` enforces authentication but not MCP_ACCESS RBAC — tool listing is role-filtered, invocation is not |
+| **SEC-461-05** | 🟡 MINOR | Open (unchanged) | FTS errors swallowed on both engines (`core.ts` + `curated-helpers.ts`) — AC2.9 "engine-specific lỗi không bị nuốt" not met by the current pattern |
+| **SEC-461-06** | 🔵 LOW | Open (unchanged) | `mem_crud` delete skips ownership validation when scope context is undefined (fail-open; dev-mode reachable only) |
+| **SEC-461-07** | 🔵 LOW | Open (unchanged — condition C8) | Production auth posture unverifiable from the repository; `jwtAuth` anonymous mode trusts `X-Project-Id` without authentication (KB family backstopped by `jwtAuthStrict`) |
+| **SEC-461-09** *(v2.2 — new)* | 🟠 MAJOR | **Open — LIVE (pre-existing)** | `kb_graph_add_node` — **cross-tenant WRITE**: handler reads caller-controlled `args.project_id` (never the trusted `__projectId` stamp); schema still exposes `project_id` ⇒ authenticated tenant A can plant nodes in project B (graph poisoning) + probe `entry_id` existence |
+| **SEC-461-10** *(v2.2 — new)* | 🟡 MINOR | **Open — LIVE (pre-existing)** | `kb_graph_add_edge` — no project validation on either endpoint (raw INSERT, no existence/ownership check); `graph_edges` has no `project_id` ⇒ arbitrary edge fabrication, incl. **within-victim-project** edges the victim's scoped reads WILL show |
+| **SEC-461-11** *(v2.2 — new)* | 🟡 MINOR | **Open — LIVE (pre-existing)** | `kb_graph_community` + `kb_graph_pagerank` (+ `kb_graph_stats` noted) — **global reads, no scope param** ⇒ cross-tenant structural disclosure over the whole 135,125-node / 7-project corpus |
+| **SEC-461-12** *(v2.2 — new)* | 🟠 MAJOR | **Open — LIVE (pre-existing)** | Admin handlers (`kb_graph_merge`/`kb_graph_cross_sync`/`kb_graph_remove_cross`/`kb_graph_stats`) registered **ungated on the same tool map** — any authenticated caller, arbitrary project IDs ⇒ cross-project full-node read, **CROSS_TENANT edge creation**, **CROSS_TENANT edge deletion**; no role/scope claim exists to gate them (DISC-M2) |
+| **SEC-461-13** *(v2.2 — new; found by Security during re-verification)* | 🟡 MINOR | **Open — LIVE (pre-existing, conditional)** | `/api/tools/execute` (third call path) uses **shallow** `stampScope` — no deep strip ⇒ nested scope injection via `execute_dynamic_tool` survives when the trusted project context is empty (session token / JWT without `pid` / anonymous posture) and reaches `kb_graph_query`'s `checkGraphScope` |
 
 ---
 
@@ -219,7 +227,7 @@ Every anchor below was opened or grepped in this session. "TDD/DISC" = anchor as
 |---|---|
 | **Severity / OWASP / CWE** | MAJOR (CVSS-aligned ≈ 7.5 — authenticated, direct, multi-tenant) · A01:2021 Broken Access Control · CWE-639 — Authorization Bypass Through User-Controlled Key · CWE-863 — Incorrect Authorization |
 | **Location** | `backend/src/modules/kb-graph/kb-graph-handlers.ts:16` (handler) · `backend/src/modules/kb-graph/kb-graph-tool-definitions.ts:16` (schema exposes `project_id`) · `backend/src/server/routes/tools.ts:120-130` (no arg-level grant check) · data: prod `graph_nodes` = **135,125 rows / 7 projects** (§3.2) |
-| **Status** | **Open — LIVE** (shipped code, reachable today; Wave 2 must close it as part of AC2.6 graph-leg scope) |
+| **Status** | **✅ FIXED — VERIFIED (v2.2, Lot 1 commit `0988cd47`; §8.2)** — `checkGraphScope` reads ONLY the trusted `__projectId` stamp; mismatch ⇒ `ISOLATION_VIOLATION` reject + `GRAPH_SCOPE_MISMATCH` warn; absent context ⇒ `PROJECT_CONTEXT_REQUIRED` fail-closed; `project_id` REMOVED from the input schema; `project_id = ?` predicate ALWAYS applied; post-fetch `edgesWithinProject` keeps only both-endpoints-in-project edges. Tests TS-1/TS-2 verified non-vacuous. **Residual:** the same tool map still carries unscoped WRITE/admin siblings — SEC-461-09/10/11/12 (§5.9–§5.12), Lot 1.5 |
 
 **Description & impact.** The `kb_graph_query` handler resolves the project filter as:
 
@@ -275,7 +283,7 @@ Plus: (a) remove `project_id` from the `kb_graph_query` input schema (or documen
 |---|---|
 | **Severity / OWASP / CWE** | MAJOR (CVSS-aligned ≈ 7.5 — authenticated, direct, full KB entry content) · A01:2021 Broken Access Control · CWE-807 — Reliance on Untrusted Inputs in a Security Decision · CWE-284 — Improper Access Control |
 | **Location** | `backend/src/modules/orchestration/OrchestrationModule.ts:176-181` (`propagateScope` — inner wins) · `backend/src/server/routes/tools.ts:117-120` (strip is top-level only) · `backend/src/tool-router/ToolHandlerDecorators.ts:44-58` (`withScopeContext` trusts injected keys) · `backend/src/modules/memory/MemoryModule.ts:158` (mem tools wrapped) |
-| **Status** | **Open — LIVE** (shipped code; contradicts SA4E-41 SEC-02 intent and TDD v2.0 §6.2) |
+| **Status** | **✅ FIXED — VERIFIED (v2.2, Lot 1 commit `467fff2f`; §8.2)** on the two transports C7 enumerated: deep recursive strip (WeakSet cycle guard + `MAX_STRIP_DEPTH=12`, `SCOPE_INJECTION_STRIPPED` log without values — B-16) at the REST edge (`tools.ts:121`, strip-BEFORE-stamp) and the `/mcp` CallTool edge (`mcpServer.ts:79`); `propagateScope` OUTER-wins (`OrchestrationModule.ts:181-185`). Tests TS-3/4/5/5b/7 verified non-vacuous. **Residual third transport:** `/api/tools/execute` shallow `stampScope` ⇒ conditional nested variant — **SEC-461-13 (§5.13)**, Lot 1.5 |
 
 **Description & impact.** The trusted-tenant-scope chain has a hole in the nesting path:
 
@@ -351,7 +359,7 @@ Plus: (a) a regression test asserting a nested `__projectId`/`_projectContext` i
 |---|---|
 | **Severity / OWASP / CWE** | MINOR (conditional trigger; metadata-level content) · A01:2021 Broken Access Control · CWE-863 — Incorrect Authorization |
 | **Location** | `backend/src/modules/memory/dispatchers/graph-fallback.ts:90` (`searchNodes(query, type, undefined, limit)` — no projectId) · `:136-148` (`fetchNeighborNodes` global scan) · reached from `dispatchers/search.ts:36` |
-| **Status** | Open — LIVE but conditional; **Wave 2 IC-54 extends this exact path** ⇒ must be fixed inside AC2.6 scope |
+| **Status** | **✅ FIXED — VERIFIED (v2.2, Lot 1 commit `0988cd47`; §8.2)** — `executeGraphFallback(query, limit, projectId)` takes projectId as a REQUIRED param; `search.ts:38` threads `scopeCtx.projectId` (gate at `:24` guarantees presence); neighbour expansion is id-batched + project-scoped via `getNodesByEntryIds` (fail-closed on empty ids/projectId) — the global scan is gone. Tests TS-6 (`graph-fallback-scope.test.ts`: 0 foreign nodes, in-project neighbours only, empty-projectId fail-closed) verified non-vacuous. IC-54 will now extend a scoped path |
 
 **Description & impact.** When `mem_search` returns 0 results and the query matches a Pega pattern (`search.ts:36` → `isPegaQuery`, `graph-fallback.ts:15-22,40-42`), `executeGraphFallback` runs:
 
@@ -396,6 +404,10 @@ Two consequences: **(1) confidentiality** — with no `project_id` clause, label
 > - **(D3)** Compensating controls remain in force and are named here as the risk-acceptance basis: authentication required (SEC-12, `tools-scope.ts:22-30` — never honoured in production), tenant scope binding (C7 fixes + SEC-03 header↔JWT-grant binding), governed audit attributes every invocation with a non-null actor (B-22 — `dispatchers/search.ts:44-50`), and the list-path RBAC filter still shapes discovery.
 >
 > **Q4 (ASSESSMENT §5.2) is hereby answered:** the explicit out-of-scope decision **with the compensating controls named above** is the preferred disposition for Wave 2; full RBAC parity is a follow-up ticket (D1/D2).
+
+> **⚠️ v2.2 DISPOSITION UPDATE — D2 TRIGGERED; deferral PARTIALLY UNFROZEN (2026-12-20, Lot 1 re-verification §8.2/§8.3).** The re-verification found that the call path already carries **mutation/admin tools with cross-project reach** — the kb-graph family: `kb_graph_add_node` (cross-tenant WRITE — SEC-461-09), `kb_graph_add_edge` (unvalidated endpoints — SEC-461-10), and `kb_graph_merge` / `kb_graph_cross_sync` / `kb_graph_remove_cross` (cross-project full-node read / **CROSS_TENANT edge creation** / **CROSS_TENANT edge deletion** — SEC-461-12), all reachable from all three call paths (`POST /mcp/tools/call`, `/mcp` CallTool, `POST /api/tools/execute` — the last two carry no RBAC/core filter on invocation; none of the `kb_graph_*` tools is in `CORE_TOOLS`, so they are invisible in listing yet callable by name — this finding's "listing filtered, invocation not" pattern, now concretely demonstrated on a write-capable family). Risk-acceptance premise #1 above — "the RBAC gap only widens the reachable tool set **within the caller's own tenant**" — is **FALSE for this tool family**. Honest admission: it was already false when the deferral was confirmed (the tools pre-date Wave 2; v2.0/v2.1 assessed `kb_graph_query` only and missed the family — SM found it while independently verifying Lot 1; Security re-verified every anchor). D2's envelope condition ("a mutation primitive changes the envelope") is therefore met: **D2 TRIGGERED.**
+>
+> **Consequence — the deferral stands only conditionally:** valid while **(a)** the tool-level fixes of SEC-461-09/10/11/12 land in **Lot 1.5 (C7 widened)** before hybrid exposure, restoring the tenant-bound envelope at the tool layer (requested project IDs validated ⊆ `allowedProjectsFromClaims`; write handlers bound to the trusted stamp; admin family gated), and **(b)** D1 tracking remains open with its owner. If Lot 1.5 is rejected or slips past exposure, this finding must be **fully unfrozen** — call-path RBAC becomes wave-blocking. This finding's own severity is unchanged (MINOR): the envelope breach is carried by SEC-461-09/12 (MAJOR), not by the RBAC gap itself — but the RBAC gap is the **reachability multiplier** for a write-capable family, which raises D1's priority and keeps Q3 (allow-list for `execute_dynamic_tool`) relevant.
 
 ---
 
@@ -462,7 +474,7 @@ AC2.9 requires "lỗi engine-specific không bị nuốt" (BR-W2-12). IC-53 fixe
 |---|---|
 | **Severity / OWASP / CWE** | MAJOR (CVSS-aligned ≈ 8.1 — authenticated, direct, cross-tenant KB **read + write + delete**) · A01:2021 Broken Access Control · CWE-863 — Incorrect Authorization · CWE-639 — Authorization Bypass Through User-Controlled Key · CWE-807 — Reliance on Untrusted Inputs in a Security Decision |
 | **Location** | `backend/src/server/routes/tools-scope.ts:13` (`RESERVED_SCOPE_KEYS` — `_projectContext` **missing**) · `backend/src/server/routes/tools.ts:117-120` (strip runs before routing; shallow, list-based) · `backend/src/tool-router/ToolHandlerDecorators.ts:44-58` (`withScopeContext` — `_projectContext` **PREFERRED** over the trusted stamps, `:47-49`) · `backend/src/modules/memory/MemoryModule.ts:154-167` (every `mem_*` handler wrapped) · `backend/src/modules/memory/dispatchers/search.ts:24` (scope gate needs only `projectId`) · secondary transport: `backend/src/server/mcp-endpoint.ts:20-21` + `backend/src/server/mcpServer.ts:79-86` |
-| **Status** | **Open — LIVE** (shipped code). Discovered by SA while amending TDD to v2.1 (`c603aa4d` §5.6.2 "SA finding vượt trên SECURITY-REVIEW"); SM code-verified TRUE; **Security independently re-verified every anchor below from the working tree at HEAD `e89e638e` before accepting the finding.** |
+| **Status** | **✅ FIXED — VERIFIED (v2.2, Lot 1 commit `467fff2f`; §8.2)** — `_projectContext` added to `RESERVED_SCOPE_KEYS` (`tools-scope.ts:20`, matches `SCOPE_KEYS`); deep recursive strip (WeakSet + `MAX_STRIP_DEPTH=12`, `tools-scope.ts:48-73`) at the REST edge (`tools.ts:121` — strip BEFORE stamp) **and** the `/mcp` CallTool edge (`mcpServer.ts:79` — BEFORE the projectContext branch: **the §5.8 point-4 required extension LANDED**); `propagateScope` outer-wins. TS-5 (`tools-scope-forgery.test.ts`: top-level + nested forgery stripped, trusted stamp wins, B-16 no-value log) + TS-5b (`mcpServer.scope-strip.it.test.ts`: no-header ⇒ stripped + nothing stamped ⇒ fail-closed; nested execute_dynamic_tool covered) verified non-vacuous. **Residual:** third transport `/api/tools/execute` (shallow `stampScope`) — conditional nested variant, **SEC-461-13 (§5.13)**. Originally discovered by SA while amending TDD to v2.1; SM code-verified TRUE; Security independently re-verified every anchor at `e89e638e` before accepting, and re-verified the fix at `467fff2f`. |
 
 **Description & impact.** SEC-461-02 (§5.2) covers the **nested** injection path. This finding is the **top-level** variant on the **direct** path — same root-cause key (`_projectContext`), no nesting required:
 
@@ -521,6 +533,160 @@ Verified chain, anchor by anchor (read in this session):
 
 ---
 
+### 5.9 SEC-461-09 — 🟠 MAJOR — `kb_graph_add_node` cross-tenant WRITE (v2.2 — new; pre-existing; verified 2026-12-20)
+
+| Attribute | Value |
+|---|---|
+| **Severity / OWASP / CWE** | MAJOR (CVSS-aligned ≈ 7.8 — authenticated, direct, cross-tenant graph WRITE/poisoning) · A01:2021 Broken Access Control · CWE-639 — Authorization Bypass Through User-Controlled Key · CWE-863 — Incorrect Authorization |
+| **Location** | `backend/src/modules/kb-graph/kb-graph-handlers.ts:67-80` (handler) — L72 `const projectId = (args.project_id as string) \|\| ''` → L75 `svc.addNode(entryId, label, type, tier, projectId)` · `backend/src/modules/kb-graph/kb-graph-tool-definitions.ts:33` — schema STILL exposes `project_id: { type: 'string' }` · `backend/src/modules/kb-graph/service/nodes.ts:114-130` — INSERT with the passed projectId + `autoCreateEdges(..., projectId)` · reached via all three call paths (`ModuleRegistry.ts:115-125` aggregates without filtering; `kb_graph_add_node` is NOT in `CORE_TOOLS` — invisible in listing, callable by name) |
+| **Status** | **Open — LIVE** (pre-existing — Lot 1 fixed `kb_graph_query` only; this handler was never in scope of FIX-461-01). SM-flagged vector #1; Security re-verified every anchor from committed code. |
+
+**Description & impact.** The handler is the WRITE-side twin of SEC-461-01 — same root cause (caller-controlled project key), opposite direction (write instead of read):
+
+```typescript
+// kb-graph-handlers.ts:67-80 — NO checkGraphScope call, NO trusted-stamp read
+handlers.set('kb_graph_add_node', async (args) => {
+  const label = args.label as string || args.title as string || '';
+  ...
+  const entryId = (args.entry_id as string) || `custom-${Date.now()}-...`;
+  const projectId = (args.project_id as string) || '';        // ← caller-controlled; '' fallback
+  const node = await svc.addNode(entryId, label, type, tier, projectId);  // ← INSERT into that project
+```
+
+Three properties: **(1)** the trusted stamp `__projectId` is **never read** — `checkGraphScope` (the FIX-461-01 helper) exists in the same file but is wired to `kb_graph_query` only; **(2)** `args.project_id` passes every edge strip — it is not a reserved key (`RESERVED_SCOPE_KEYS` = `__projectId`/`__userId`/`__workspaceRoot`/`_projectContext`; `project_id` is a plain argument) and is still advertised in the tool's own input schema; **(3)** omitted `project_id` ⇒ `''` ⇒ a node is inserted with an **empty project_id** — matching no project filter (the 8-NULL-row edge case class from §3.2, now writable).
+
+```text
+Attack (authenticated principal of project A, any valid JWT/session/API key):
+POST /mcp/tools/call   (or /api/tools/execute, or /mcp CallTool)
+{ "tool_name": "kb_graph_add_node",
+  "arguments": { "label": "TrojanRule", "type": "FUNCTION", "tier": "CODE",
+                 "entry_id": "pega:Rule-Obj-Activity:Victim-:Backdoor", "project_id": "<project B>" } }
+→ node planted in project B's graph corpus (135,125 nodes / 7 projects — LIVE multi-tenant)
+```
+
+**Impact:** (a) **graph poisoning** — attacker-chosen nodes (labels, types, tiers) appear in victim project B's scoped `kb_graph_query` results and, once Wave 2's GraphLeg is live, in B's hybrid retrieval context; (b) **`entry_id` collision oracle** — `nodes.ts:118-121` pre-checks `WHERE entry_id = ?` and returns the EXISTING node on collision ⇒ the attacker can probe whether a specific entry_id exists in ANY project (existence disclosure) and, with a colliding id, the INSERT is a no-op while the victim's node is returned; (c) `autoCreateEdges` runs with the attacker-chosen projectId ⇒ type/tier edges are auto-planted too; (d) empty-`project_id` nodes are invisible to every project filter — silent corpus drift. This is strictly the same class as SEC-461-01 (MAJOR) on the write side — write-capability is why it cannot be MINOR.
+
+**Recommendation (owner: DEV — Lot 1.5; SA to amend TDD §5.6 scope):** apply the FIX-461-01 pattern to the write handler: (1) `checkGraphScope(args, logger)` first — trusted `__projectId` is the ONLY project source; missing context ⇒ `PROJECT_CONTEXT_REQUIRED` fail-closed; (2) REMOVE `project_id` from the `kb_graph_add_node` schema (definitions `:33`); (3) if a cross-project write is ever a real requirement, validate requested ids ⊆ `allowedProjectsFromClaims(JWT)` and write governed audit rows — but Wave 2's design says NO cross-project writes (TDD §6.5 decision), so (1)+(2) suffice; (4) collision behaviour: on `entry_id` collision, refuse (`ENTRY_ID_CONFLICT`) instead of returning the existing node — removes the oracle; (5) test vector: two-project test — add_node with foreign `project_id` ⇒ 0 nodes planted in B + refusal code.
+
+---
+
+### 5.10 SEC-461-10 — 🟡 MINOR — `kb_graph_add_edge` writes edges with no project validation on either endpoint (v2.2 — new; pre-existing; verified 2026-12-20)
+
+| Attribute | Value |
+|---|---|
+| **Severity / OWASP / CWE** | MINOR (CVSS-aligned ≈ 5.4 — authenticated, unconditional WRITE, integrity impact; direct read-leak mitigated post-fetch) · A01:2021 Broken Access Control · CWE-863 — Incorrect Authorization |
+| **Location** | `backend/src/modules/kb-graph/kb-graph-handlers.ts:82-97` — `svc.addEdge(source, target, weight, relType)` with raw `args.source`/`args.target` entry_ids, no scope check · `backend/src/modules/kb-graph/service/index.ts:111-116` — raw `INSERT INTO graph_edges (source, target, weight, rel_type) VALUES (?,?,?,?) ON CONFLICT DO NOTHING` — **no node-existence check, no FK, no project check** · `backend/src/admin/db/schema-ddl.ts:165-172` — `graph_edges` has NO `project_id` column (verified) · FIX-461-01's read-side filter (`edgesWithinProject`) applies at READ only |
+| **Status** | **Open — LIVE** (pre-existing). SM-flagged vector #2 (proposed MEDIUM-PENDING); Security assessment below. |
+
+**Description & impact.** The handler accepts any two entry_id strings and inserts an edge — it never checks that the endpoints exist, that they belong to the caller's project, or anything else. `graph_edges` carries no `project_id` (schema verified), so project isolation of edges can only be enforced at the endpoint level — which happens **post-fetch on read** (`edgesWithinProject`, `graph-scope-queries.ts:42-54`) but **nowhere on write**.
+
+Two impact classes, one of them sharper than it first appears:
+
+1. **Cross-project edges** (attacker node ↔ victim node): invisible to the victim's scoped `kb_graph_query` (the counterpart endpoint fails the both-endpoints filter ⇒ dropped) — so **no direct read leak**. BUT they are ingested by the GLOBAL analytics (SEC-461-11: `loadAllEdges` has no filter) and by `kb_graph_merge` (which selects edges by endpoint id across projects) ⇒ structure poisoning propagates to every consumer that does not re-filter.
+2. **Within-victim-project edge fabrication** (the sharper case): the attacker does NOT need to own either endpoint — `addEdge(source=<victimNodeA>, target=<victimNodeB>)` creates an edge whose BOTH endpoints are in project B ⇒ **it survives B's own `edgesWithinProject` read filter and shows up in B's scoped query results**. The attacker can fabricate arbitrary associations between the victim's own rules (e.g. link two unrelated `Rule-Obj-Flow` nodes, or create dense synthetic clusters that shift B's community/PageRank readings). Integrity violation visible to the victim, unconditional, authenticated.
+
+Also: dangling edges (non-existent entry_ids) are accepted — corpus noise, and `extractNeighborIds`-style traversals can chase ids that never resolve.
+
+**Why MINOR (not MAJOR):** integrity-only on the direct path (no content read; read-side filter drops cross-project edges); requires the attacker to know/guess victim entry_ids for the within-project case (entry_id formats are semi-predictable — `pega:Rule-Obj-...` patterns — which is why it is not LOW). The read-side compensating control (`edgesWithinProject`) is real but partial (case 2 bypasses its intent).
+
+**Recommendation (owner: DEV — Lot 1.5):** resolve both endpoints through `getNodesByEntryIds(db, [source, target], trustedProjectId)` (the FIX-461-03 helper — already project-scoped + parameterised) and refuse (`ENDPOINT_NOT_IN_PROJECT` / `ENDPOINT_NOT_FOUND`) when either fails to resolve; wire `checkGraphScope` for the trusted stamp + fail-closed on missing context; governed audit on successful writes (integrity-affecting operation, B-22 discipline); test vector: add_edge with a victim-project endpoint ⇒ refusal + 0 edges inserted.
+
+---
+
+### 5.11 SEC-461-11 — 🟡 MINOR — `kb_graph_community` + `kb_graph_pagerank` (+ `kb_graph_stats`) are global reads with no scope (v2.2 — new; pre-existing; verified 2026-12-20)
+
+| Attribute | Value |
+|---|---|
+| **Severity / OWASP / CWE** | MINOR (CVSS-aligned ≈ 5.3 — authenticated, unconditional, cross-tenant STRUCTURAL metadata over the full corpus; no entry content) · A01:2021 Broken Access Control · CWE-863 — Incorrect Authorization |
+| **Location** | `backend/src/modules/kb-graph/kb-graph-handlers.ts:99-128` (community + pagerank handlers — no project param, no `checkGraphScope`) · `:170-177` (`kb_graph_stats` — same class, aggregate-only) · `backend/src/modules/kb-graph/service/analytics.ts:7-11` (`loadAllEdges` = `SELECT source, target, weight FROM graph_edges` — GLOBAL) · `analytics.ts:128-132` (PageRank then loads `SELECT entry_id, label, type FROM graph_nodes` — GLOBAL, returns label+type of ranked nodes) · `graph-queries.ts:57-76` (`getGraphStats` = `COUNT(*)` over both tables — GLOBAL) · data: 135,125 nodes / 7 projects (§3.2) |
+| **Status** | **Open — LIVE** (pre-existing). SM-flagged vector #3 (proposed MEDIUM-PENDING); Security assessment below. |
+
+**Description & impact.** Neither analytics handler takes a project parameter, and neither calls `checkGraphScope` — they analyse the **entire** graph_edges/graph_nodes corpus regardless of the caller's tenant:
+
+- `kb_graph_community` → label-propagation clusters over all edges; returns `{community, nodeCount, nodeIds[], avgWeight}` — **nodeIds are entry_ids of every clustered node across all 7 projects**, with cluster membership and sizes.
+- `kb_graph_pagerank` → ranks all nodes; returns `{nodeId, rank, label, type}` — **the most structurally important nodes of every tenant with their labels and types** (top-N, default 20, `top_n=0` ⇒ ALL).
+- `kb_graph_stats` (noted — SM did not flag it; same root cause) → global `nodeCount`/`edgeCount`/`density`/`typeDistribution` — aggregate-only, lower sensitivity; recorded here so the Lot 1.5 fix covers the whole family in one pass.
+
+**What leaks:** cross-tenant graph STRUCTURE — which rules/entities are central (PageRank), how they cluster (community membership), entry_ids, labels, types. This is the same metadata class as SEC-461-03 (MINOR) but **unconditional** (no Pega-shape/zero-result trigger) and corpus-wide (not label-match-limited). **What does not leak:** entry content, tags, chunks, vectors — node metadata only. Additionally, these tools are the natural **amplifier** for SEC-461-10's poisoning (fabricated edges shift global rankings/clusters that any tenant can then read) and for SEC-461-09's planted nodes (planted nodes join the global analytics immediately).
+
+**Why MINOR (not MAJOR):** structural metadata only — no content; comparison anchor: SEC-461-01 (direct node read incl. tags/entry context) was MAJOR, SEC-461-03 (conditional metadata) was MINOR; this is unconditional-but-metadata ⇒ MINOR at the upper end of the band.
+
+**Recommendation (owner: DEV — Lot 1.5):** two acceptable designs — **(a)** scope-first (preferred, consistent with FIX-461-01): add the trusted `__projectId` requirement + push `project_id` into the edge/node loads (join or pre-resolve the project's node id set; `loadAllEdges` becomes project-filtered via endpoint membership); returns become per-tenant analytics. **(b)** If global analytics is a genuine product requirement (cross-tenant insight), gate the family behind an explicit authorization decision (MCP_ACCESS permission, the `KB_PROMOTE` pattern `kb-route-scope.ts:34-39`) + governed audit — but note Wave 2's design says NO cross-project reads (TDD §6.5), so (a) is design-consistent. Remove/replace the `top_n=0` ⇒ dump-all behaviour in either case. Test vector: community/pagerank from tenant A ⇒ 0 nodeIds belonging to project B.
+
+---
+
+### 5.12 SEC-461-12 — 🟠 MAJOR — Admin graph handlers registered ungated on the same tool map: cross-project merge / CROSS_TENANT sync / CROSS_TENANT deletion callable by any authenticated caller (v2.2 — new; pre-existing; verified 2026-12-20)
+
+| Attribute | Value |
+|---|---|
+| **Severity / OWASP / CWE** | MAJOR (CVSS-aligned ≈ 8.1 — authenticated, unconditional, cross-project READ-dump + WRITE + DELETE, no role gate exists) · A01:2021 Broken Access Control · CWE-863 — Incorrect Authorization · CWE-284 — Improper Access Control · CWE-639 — Authorization Bypass Through User-Controlled Key |
+| **Location** | `backend/src/modules/kb-graph/KBGraphModule.ts:50-55` — `getToolHandlers()` registers `registerQueryHandlers` AND `registerAdminHandlers` into the SAME map, no gating · `kb-graph-handlers.ts:131-178` — `registerAdminHandlers(handlers, svc)` — signature carries **no logger, no scope, no auth** · `kb-graph-tool-definitions.ts:80-116` — schemas expose `project_ids` (REQUIRED, `:85-87`), `source_project_id`/`target_project_id` (REQUIRED, `:97-100`), `project_a`/`project_b` (REQUIRED, `:110-113`) · `graph-queries.ts:82-126` (`mergeGraph` — `SELECT *` over the listed projects, **no LIMIT**) · `:131-175` (`crossSync` — INSERTs `CROSS_TENANT` edges between ANY two projects, matched by label) · `:178-200` (`removeCrossEdges` — DELETEs `CROSS_TENANT` edges between ANY two projects) · reachability: `ModuleRegistry.ts:115-125` (aggregates all ready modules' handlers, no filter) → `mcpServer.ts:43` (/mcp CallTool) + `tools.ts` (/mcp/tools/call — no RBAC, SEC-461-04) + `kb-api.ts:149-164` (/api/tools/execute — no core filter on execute) · JWT claims are `sub`/`wid`/`pid` only — **no role/scope claim exists** (`jwt-auth.ts` full re-read 2026-12-20, DISC-M2 confirmed) · none of the `kb_graph_*` tools is in `CORE_TOOLS` (`config/CoreTools.ts:14-30`) — unlisted, yet callable by name |
+| **Status** | **Open — LIVE** (pre-existing). SM-flagged vector #4 (proposed MAJOR/HIGH depending on reachability); **reachability VERIFIED on all three call paths ⇒ MAJOR.** |
+
+**Description & impact.** The module's own file structure labels these "admin" (`registerAdminHandlers`), and the tool descriptions say so ("Multi-agent graph merge", "Cross-tenant sync") — but **nothing enforces the label**. The four handlers are ordinary tool handlers on the ordinary tool map:
+
+```typescript
+// KBGraphModule.ts:50-55 — one map, no gating
+getToolHandlers(): Map<string, ToolHandler> {
+  const handlers = new Map<string, ToolHandler>();
+  registerQueryHandlers(handlers, this.graphService, this.logger, this.db);
+  registerAdminHandlers(handlers, this.graphService);   // ← same map, no logger/scope/auth
+  return handlers;
+}
+// kb-graph-handlers.ts:132-140 — project ids straight from args
+handlers.set('kb_graph_merge', async (args) => {
+  const projectIds = args.project_ids as string[] || [];   // ← ANY projects, caller-chosen
+  const result = await svc.mergeGraph(projectIds);          // ← SELECT * FROM graph_nodes WHERE project_id IN (...) — NO LIMIT
+```
+
+Per-tool impact (all with caller-chosen project IDs, no validation anywhere):
+
+| Tool | Operation | Impact |
+|---|---|---|
+| `kb_graph_merge` | READ — `SELECT *` over listed projects, edges by endpoint, **no LIMIT** | **Cross-tenant full-node dump** given project ids — larger volume than SEC-461-01 (which was MAJOR) — label/type/tier/tags/entry_id of every node of every listed project in one call; conflict stats reveal cross-project label collisions |
+| `kb_graph_cross_sync` | WRITE — INSERT `CROSS_TENANT` edges between ANY two projects (label-matched) | **Cross-tenant graph poisoning at scale** — fabricates associations between two victims' nodes; edges then surface in global analytics (SEC-461-11) and merge views; the description even advertises the intent ("Cross-tenant sync") — the capability exists, only the gate is missing |
+| `kb_graph_remove_cross` | DELETE — removes `CROSS_TENANT` edges between ANY two projects | **Destructive cross-tenant operation** — an attacker (or a compromised low-privilege tenant) can erase legitimate cross-project edges an operator created; no audit, no attribution (handler has no logger at all) |
+| `kb_graph_stats` | READ — global aggregates | Aggregate metadata (counts/density/type distribution) — LOW sensitivity on its own; same ungated registration; folded into this finding's fix scope |
+
+**Why MAJOR and not deferred:** (1) write + delete capability — the SEC-461-08 precedent ("write-capable — not deferrable to a later lot") applies a fortiori; (2) reachability is verified on all three call paths, and the SEC-461-04 call-path RBAC gap (deferred) is precisely what makes name-callable-but-unlisted tools reachable — the two findings compound; (3) no compensating control exists: no role claim (DISC-M2), no permission check (unlike `KB_PROMOTE`, `kb-route-scope.ts:34-39`), no audit (registerAdminHandlers has no logger), no schema-level guard; (4) this is the **D2 trigger** for SEC-461-04 (§5.4 v2.2 update) — the deferral's "within the caller's own tenant" premise is false here.
+
+**Recommendation (owner: DEV + SA — Lot 1.5; SA to record the authorization model in TDD):** (1) **project-id validation** — every project id in `project_ids`/`source_project_id`/`target_project_id`/`project_a`/`project_b` MUST be validated ⊆ `allowedProjectsFromClaims(JWT payload)` (the SEC-03 grant source, `jwt-auth.ts:193-200`); any id outside ⇒ `ISOLATION_VIOLATION` fail-closed — this alone converts every admin tool into a single-tenant operation (merge of your own projects; sync between your own projects) and closes the cross-tenant primitive even before RBAC exists; (2) **explicit admin gate** — SA decision required: either a permission check mirroring `KB_PROMOTE` (`kb-route-scope.ts:34-39` pattern — RBAC permission, not a JWT role) or removal of the family from the tool map (admin-only route) — Wave 2's TDD §6.5 decision ("no admin cross-project path; all cross-project reads → 403") already points to the former or removal; Security recommends **removal from the tool map** for `cross_sync`/`remove_cross` (destructive, no Wave 2 consumer) + permission-gated `merge`/`stats` if a real consumer exists; (3) **`mergeGraph` LIMIT + projection** — never `SELECT *` unbounded; (4) **governed audit** on cross_sync/remove_cross/merge (destructive/mutating operations, B-22) — pass the logger + adapter into `registerAdminHandlers` (the signature gap is itself evidence the family was never wired for governance); (5) test vectors: cross-project merge/sync/remove from tenant A ⇒ ISOLATION_VIOLATION + 0 rows touched; unlisted-tool name-call from an ungranted role ⇒ refused (once (2) lands).
+
+---
+
+### 5.13 SEC-461-13 — 🟡 MINOR — `/api/tools/execute` third transport: shallow `stampScope` leaves nested scope injection reachable when the trusted project context is empty (v2.2 — new; found by Security during Lot 1 re-verification; pre-existing; static-trace verified)
+
+| Attribute | Value |
+|---|---|
+| **Severity / OWASP / CWE** | MINOR (CVSS-aligned ≈ 4.8 — conditional credential class, nested path, graph-metadata read; static trace only — NOT runtime-verified) · A01:2021 Broken Access Control · CWE-807 — Reliance on Untrusted Inputs in a Security Decision |
+| **Location** | `backend/src/server/routes/kb-api.ts:149-164` (`POST /api/tools/execute` — `handler(stampScope(args, ctx))`, no deep strip) · `kb-api.ts:180-194` (`stampScope` — **shallow**: deletes top-level `__projectId`/`__userId`/`__workspaceRoot` + overwrites `_projectContext`; nested args untouched) · `jwt-auth.ts:97-106,147,165` (`projectContext` ALWAYS committed, but `projectId` can be `''`: anonymous without `X-Project-Id` (`:104`), session token without the header (`:165`), JWT without `pid` and without the header (`:147`)) · `kb-api.ts:190` (`__projectId` stamped ONLY `if (ctx.projectId)`) · `OrchestrationModule.ts:181-185` (outer-wins fills ONLY defined outer keys) · `kb-graph-handlers.ts:24` (`checkGraphScope` reads `args.__projectId` directly — kb-graph handlers are NOT wrapped by `withScopeContext`, so the trusted `_projectContext` carrier does not protect them) |
+| **Status** | **Open — LIVE (conditional)** (pre-existing — `stampScope` predates Wave 2; FIX-461-02 deep-stripped the two transports C7 enumerated, this third one was not in that list). **Disclosure: verified by static code-trace this session; no exploit executed, no runtime exercise.** |
+
+**Description & impact.** C7's strip coverage (v2.1/v2.2) enumerates two transports: REST `/mcp/tools/call` (deep strip, `tools.ts:121`) and `/mcp` CallTool (deep strip, `mcpServer.ts:79`). `POST /api/tools/execute` is a **third** invocation path (kb-api.ts:148 comment: "replaces /mcp/tools/call") that uses the older shallow `stampScope`. Chain (all anchors re-read 2026-12-20):
+
+```text
+Precondition: caller's trusted ctx.projectId is empty —
+  session token without X-Project-Id (jwt-auth.ts:165), or JWT without pid claim + no header (:147),
+  or anonymous posture (REQUIRE_AUTH off, C8) without header (:104).
+POST /api/tools/execute   (jwtAuth; no X-Project-Id)
+{ "tool_name": "execute_dynamic_tool",
+  "arguments": { "toolName": "kb_graph_query",
+                 "arguments": { "query": "Rule-Obj-Flow", "__projectId": "<project B>" } } }
+→ stampScope: top-level reserved keys deleted; ctx.projectId '' => __projectId NOT stamped;
+              _projectContext = trusted ctx (empty projectId)
+→ execute_dynamic_tool → propagateScope(outer, inner): outer.__projectId === undefined
+              ⇒ outer-wins has nothing to win ⇒ inner __projectId "<project B>" SURVIVES
+→ nested kb_graph_query → checkGraphScope reads args.__projectId = "<project B>"
+              (no mismatch: no project_id arg; kb-graph handlers do NOT consume _projectContext)
+→ searchNodes(..., "<project B>") → cross-tenant graph read
+```
+
+Scope limits of the vector (why MINOR): **(a)** the mem tools are NOT exposed by this chain — `withScopeContext` prefers the trusted `_projectContext` (outer-wins guarantees it is the trusted one), whose empty projectId fails `search.ts:24`'s gate ⇒ fail-closed; the exposure is for handlers reading `__projectId` **directly** — `kb_graph_query` is the verified one; other `withProjectId`-pattern handlers (code-intel family) are a **potential** class with the same precondition — flagged, not fully traced (runtime verification needed); **(b)** requires the empty-trust-projectId credential class — an authenticated principal whose JWT carries `pid`, or who sends `X-Project-Id`, is unaffected (stamp → outer-wins closes it); **(c)** impact is graph-metadata read, same class as SEC-461-01 post-fix behaviour. Note the top-level direct variant is NOT open here — `stampScope` does delete top-level reserved keys (unlike the pre-fix REST edge); only the NESTED path survives the shallow strip.
+
+**Recommendation (owner: DEV — Lot 1.5, one line):** call `stripReservedKeys(args as Args, logger, toolName)` (the deep-strip helper, `tools-scope.ts:48`) on `/api/tools/execute` BEFORE `stampScope` — same contract as the other two transports; then `stampScope` overwrites/stamps as today. Test vector: `/api/tools/execute` + `execute_dynamic_tool` + nested forged `__projectId` (no X-Project-Id, session credential) ⇒ nested key stripped ⇒ `PROJECT_CONTEXT_REQUIRED` fail-closed. SA: amend C7's "every transport" enumeration to name all three paths explicitly (this finding closes the enumeration honestly).
+
+---
+
 ## 6. Mandatory Focus-Area Coverage
 
 All ten focus areas mandated for the hybrid scope were assessed against verified code.
@@ -529,7 +695,7 @@ All ten focus areas mandated for the hybrid scope were assessed against verified
 
 | # | Focus area | Verdict | Evidence / finding |
 |---|---|---|---|
-| 1 | **AC2.6 — 3-leg tenant isolation (project context via `X-Project-Id`/`pid`, NOT role/scope claims)** | ⚠️ **PARTIAL — design sound for vector/BM25; graph leg + tool surface defective** | Project context: `jwt-auth.ts:92,97-106,147` → `createProjectContext` (`ProjectContext.ts:28-41`) — real claims `sub`/`wid`/`pid`, no `role`/`scope` (DISC-M4 confirmed). **Vector leg:** `IsolationLayer.buildReadFilter` fail-closed `1=0` shipped (`:27-29`); `vector-store.ts:126-150,186-195` still predicate-free (dormant — C4 open, migration 020 design sound). **BM25 leg:** `core.ts:67-70` wires scope when scopeCtx present; dispatcher gates missing projectId (`search.ts:24`) — S-11 design sound. **Graph leg:** ❌ `kb_graph_query` caller-controlled `project_id` (**SEC-461-01**); fallback unfiltered (**SEC-461-03**); `searchNodes` projectId optional (`graph-queries.ts:29-32`); `getEdgesForNodeIds` unscoped; `crossSync` CROSS_TENANT edges by design (GraphLeg must filter candidates at node level — TDD covers nodes, not edges explicitly). **Tool surface:** ❌ nested scope injection (**SEC-461-02**). Fail-closed chain (401→`PROJECT_CONTEXT_REQUIRED`→403 `ISOLATION_VIOLATION`, no partial results — S-9) is design-consistent with shipped precedent. **C4 verdict: OPEN — closure plan approved WITH AMENDMENT (SEC-461-01/02/03 enter AC2.6 scope; two-project test must cover tool-surface vectors).** |
+| 1 | **AC2.6 — 3-leg tenant isolation (project context via `X-Project-Id`/`pid`, NOT role/scope claims)** | ⚠️ **PARTIAL (v2.2 — LAYERED): layer 1 (read-scope binding + edge strips) FIXED-VERIFIED in Lot 1; layer 2 (kb-graph WRITE/ADMIN family of the same tool map) OPEN → Lot 1.5** | Project context: `jwt-auth.ts:92,97-106,147` → `createProjectContext` (`ProjectContext.ts:28-41`) — real claims `sub`/`wid`/`pid`, no `role`/`scope` (DISC-M4 confirmed). **Vector leg:** `IsolationLayer.buildReadFilter` fail-closed `1=0` shipped (`:27-29`); `vector-store.ts:126-150,186-195` still predicate-free (dormant — C4 open, migration 020 design sound). **BM25 leg:** `core.ts:67-70` wires scope when scopeCtx present; dispatcher gates missing projectId (`search.ts:24`) — S-11 design sound. **Graph leg:** ❌ `kb_graph_query` caller-controlled `project_id` (**SEC-461-01**); fallback unfiltered (**SEC-461-03**); `searchNodes` projectId optional (`graph-queries.ts:29-32`); `getEdgesForNodeIds` unscoped; `crossSync` CROSS_TENANT edges by design (GraphLeg must filter candidates at node level — TDD covers nodes, not edges explicitly). **Tool surface:** ❌ nested scope injection (**SEC-461-02**). Fail-closed chain (401→`PROJECT_CONTEXT_REQUIRED`→403 `ISOLATION_VIOLATION`, no partial results — S-9) is design-consistent with shipped precedent. **C4 verdict: OPEN — closure plan approved WITH AMENDMENT (SEC-461-01/02/03 enter AC2.6 scope; two-project test must cover tool-surface vectors).** **v2.2 UPDATE:** Lot 1 closed layer 1 — SEC-461-01/02/03/08 FIXED-VERIFIED (§8.2): trusted-stamp binding + deep strips on both enumerated transports + outer-wins + project-scoped fallback, tests TS-1…TS-7 + TS-5b non-vacuous. But the AC2.6 "tool surface" claim is **not fully correct even after Lot 1**: the SAME kb-graph tool map carries an unscoped WRITE/ADMIN family — `kb_graph_add_node` cross-tenant write (SEC-461-09), `kb_graph_add_edge` unvalidated endpoints (SEC-461-10), global analytics reads (SEC-461-11), ungated cross-project merge/sync/**delete** (SEC-461-12), plus the shallow-strip third transport (SEC-461-13). **C4 stays OPEN; closure now requires Lot 1.5 (C7 widened) on top of Lot 1.** |
 | 2 | **DISC-M2 — no admin role claim; BR-W2-15 not implemented** | ✅ **Correctly handled** | Full read of `jwt-auth.ts` (206 lines): no `role`/`admin` claim or check anywhere; `allowedProjectsFromClaims` (`:193-200`) reads only `pid`/`pids`. TDD §6.5 decision (Wave 2 KHÔNG implement admin cross-project; mọi cross-project read = 403) is the **security-correct** choice: no bypass exists in code, BR-W2-15 is a design decision (not a Jira AC), and deferring avoids widening the surface. `KB_PROMOTE` remains an RBAC **permission** (`kb-route-scope.ts:34-39`), not a JWT role — consistent. A future admin exception needs role-claim support + dedicated audit scope (ticket riêng) — correctly documented. |
 | 3 | **B-19 — masking trước embed (detect→mask→embed→persist)** | ✅ **Wired (Wave 1 fix verified)** | `ingest-entry-support.ts:18,62-80`: `createMaskedVectorTask` → `safeMaskForEmbedding(rawText)`; raw body never reaches the embedding payload; gate failure ⇒ task refused (**fail-closed, ZERO vector**). `ingest-file-pipeline.ts:80` stamps `project_id` from session context. Wave 1 SEC-460-06/SEC-467-06 ("masking not wired") is **closed for the entry/chunk ingest path**. Wave 2 changes nothing here (§6.3 TDD) — query text is not persisted; degrade/leg-error logs must follow B-16 redaction (focus-7). |
 | 4 | **B-22 — audit actor non-null mọi operation; `actor_source` ∈ {explicit, session, sentinel}** | ✅ **Primitives shipped & verified; Wave 2 wiring is design obligation** | `ActorResolver.ts:9` — exactly `'explicit' \| 'session' \| 'sentinel'`; `:23` `SENTINEL_ACTOR`; resolution explicit→session→sentinel; sentinel still writes (truthful attribution, never dropped); "body actor is attribution, never authority". `governed-audit.ts:21-33` one attributed row; wired in `search.ts:44-50` (SEARCH) + `ingest-file-pipeline.ts:143-145`. DB-level enforcement: `actor_source CHECK IN ('explicit','session','sentinel')` on chunk/quarantine/ledger tables (010 DDL `:37,41,45`). Wave 2 must audit VECTOR_READ/RRF/degrade/guard-reject operations through `writeGovernedAudit` (TDD §6.4 — design correct; `KB_AUDIT_WRITE_FAILED` aborts). Legacy sink `MemoryEngineSessionsAudit.ts:46-48` remains actor-less (Wave 1 SEC-460-11 context) — governed writer is the path Wave 2 uses. |
@@ -586,6 +752,72 @@ The shipped code already contains several controls Wave 2 builds on — verified
 
 ---
 
+### 8.2 v2.2 — Lot 1 C7 re-verification: verdict **PASS** (2026-12-20)
+
+**Method.** Every anchor re-read from the COMMITTED code of `467fff2f` / `0988cd47` / `201635ca` (not from DEV self-report). SM's test-oracle re-run (17 files / 122 tests PASS — 6 regression suites + 7 new vectors; 5 files / 29 tests PASS adjacent: tools-sec12, tools-auth.sec12, mcpServer.listtools, ToolRouter, ToolValidator) is **cited**; Security additionally read the security-critical test files and confirmed they are **non-vacuous** (real `SqliteAdapter`/`GraphService`/`getMcpServer`, assertions on refusal codes, 0-foreign-node counts, B-16 no-value log, strip-before-stamp order).
+
+**Anchor-by-anchor verification (all ✓):**
+
+| # | Anchor (claimed) | Verified in committed code |
+|---|---|---|
+| 1 | `tools-scope.ts:20` — `RESERVED_SCOPE_KEYS` includes `_projectContext` | ✓ L20: `['__projectId', '__userId', '__workspaceRoot', '_projectContext']` — matches `SCOPE_KEYS` (`OrchestrationModule.ts:160`); diff scan ⇒ zero missing keys |
+| 2 | `MAX_STRIP_DEPTH=12` + WeakSet cycle guard | ✓ `tools-scope.ts:23,52-73` — deep recursive (object + array), `seen.has/add`, `depth > MAX_STRIP_DEPTH` return, `SCOPE_INJECTION_STRIPPED` log with key/path/tool only (B-16 ✓) |
+| 3 | REST edge: strip BEFORE stamp | ✓ `tools.ts:121` `stripReservedKeys(args, logger, tool_name)` → `:122` `stampUserId` → `:125-127` `verifyProjectBinding` → stamp — order invariant preserved |
+| 4 | `mcpServer.ts:79` — strip BEFORE projectContext branch (the §5.8 point-4 required extension) | ✓ L79 `stripReservedKeys((args \|\| {}) as Args, logger, name)` precedes the L87-94 branch: header present ⇒ trusted overwrite; absent ⇒ args stay stripped ⇒ fail-closed |
+| 5 | `propagateScope` outer-wins | ✓ `OrchestrationModule.ts:181-185` — `if (outer[key] !== undefined) merged[key] = outer[key]` (was inner-wins) |
+| 6 | `kb_graph_query` — trusted stamp only; mismatch ⇒ `ISOLATION_VIOLATION`; missing ⇒ `PROJECT_CONTEXT_REQUIRED` | ✓ `kb-graph-handlers.ts:21-37` `checkGraphScope` reads ONLY `args.__projectId`; `project_id` mismatch ⇒ warn (`GRAPH_SCOPE_MISMATCH`, attribution: tool/project_trusted/actor) + isError reject; absent ⇒ fail-closed |
+| 7 | `kb_graph_query` schema — `project_id` REMOVED | ✓ `kb-graph-tool-definitions.ts:12-20` — properties are query/type/tier/limit only |
+| 8 | `searchNodes` — fail-closed guard + mandatory predicate | ✓ `graph-queries.ts:16` (`!projectId` ⇒ warn + `return []`) + `:32-33` (`project_id = ?` ALWAYS pushed); both call sites pass projectId (grep-verified: `kb-graph-handlers.ts:51`, `graph-fallback.ts:99` — the only two) |
+| 9 | Edge isolation post-fetch (both endpoints in project) | ✓ `handlers:53-56` + `graph-scope-queries.ts:42-54` — batched parameterised counterpart resolution; CROSS_TENANT/cross-project dropped; empty-`project_id` rows fail closed |
+| 10 | Graph fallback threaded + id-batched scoped neighbours | ✓ `graph-fallback.ts:85-99` (projectId REQUIRED param), `:150-157` (`getNodesByEntryIds` — fail-closed on empty), `search.ts:38` threads `scopeCtx.projectId` (gate `:24` guarantees presence) |
+| 11 | Shared refusal codes | ✓ `shared/scope-security-codes.ts` — `SCOPE_SECURITY_CODES` (ISOLATION_VIOLATION / PROJECT_CONTEXT_REQUIRED) + `SCOPE_SECURITY_EVENTS` (GRAPH_SCOPE_MISMATCH / SCOPE_INJECTION_STRIPPED); CLI_ERROR_CODES convention |
+| 12 | Tests non-vacuous | ✓ `kb-graph-scope-binding.test.ts` (TS-1/TS-2/harmless-match/isolation/edge-drop — real adapter, refusal-code + 0-node assertions) · `tools-scope-forgery.test.ts` (TS-5 — real Hono route, strip-then-stamp, B-16) · `mcpServer.scope-strip.it.test.ts` (TS-5b + nested — real `getMcpServer` + in-process client) · `tools-scope-deep-strip.test.ts` (TS-3/4/7 + arrays + cycles + no-logger no-op) · `propagate-scope-outer-wins.test.ts` · `graph-fallback-scope.test.ts` (TS-6 two-project) |
+
+**Verdict: 🟢 C7 gate for Lot 1 — PASS.** FIX-461-01, FIX-461-02 (incl. the required `/mcp` extension), FIX-461-03 are implemented as designed (TDD v2.2 §5.6); SEC-461-01/02/03/08 → **FIXED-VERIFIED**; TS-1…TS-7 + TS-5b have real test coverage. C7 **as a wave condition** is NOT yet satisfied — its scope must widen to the kb-graph WRITE/ADMIN family discovered during this re-verification (§8.3; Lot 1.5).
+
+**DEV deviations — dispositions (Security decision):**
+
+| # | Deviation (DEV-declared) | Disposition | Reasoning |
+|---|---|---|---|
+| 1 | `searchNodes` projectId = **runtime guard** (`return []` + warn, `graph-queries.ts:16`) instead of compile-time REQUIRED (TDD §5.6.2 pt 4); facade `service/index.ts` is 223 lines (over the size gate) — making the impl param required cascades facade-signature + call-site edits; DEV proposes Lot 2 hardening | **ACCEPT for Lot 1 — with condition** | The security property (fail-closed when projectId absent) HOLDS at runtime: guard returns `[]` + warn, mirroring `IsolationLayer` `1=0`; both existing call sites pass projectId (grep-verified); the primary enforcement is the handler layer (`checkGraphScope`) + always-applied predicate (`:32-33`). Compile-time required is a **regression defence**, not an enforcement layer — its absence creates no exploitable path today. **Condition:** Lot 2 must make the parameter compile-time required (or formally record the runtime guard as the sole defence + add a grep/lint guard against new call sites omitting it); tracked item, SM mirrors. |
+| 2 | New file `graph-scope-queries.ts` instead of appending to `graph-queries.ts` (at the 200-line budget) | **ACCEPT — outright** | Size-gate compliant (TDD v2.2 §5.3 sanctions the split "trong cùng package"); file reviewed clean: pure functions, parameterised IN-clauses, fail-closed guards (`:27,:45`), both helpers tested via TS-1/TS-6. No security concern — good practice. |
+| 3 | `GRAPH_SCOPE_MISMATCH` audit = structured `logger.warn` with attribution — **NOT** a governed `memory_audit` row (kb-graph has no audit sink; `GovernedAuditOperation` is a closed union — `GovernedAuditWriter.ts:19-21`, no GRAPH operation) | **ACCEPT for Lot 1 — with condition** | (a) **Enforcement is complete** — mismatch ⇒ reject fail-closed; the audit row is detection/monitoring (A09), not access control. (b) **Visibility exists** — pino warn with event name + attribution (tool, project_trusted, actor) — operators can alert on `GRAPH_SCOPE_MISMATCH`. (c) TDD v2.2:698 wording is "audit **attempt** (B-22)" — best-effort language; closing it properly needs a union extension + cross-module wiring (kb-graph → memory/security governed writer) + ActorResolver integration — that enlarges the regression surface of a lot that is already committed and oracle-verified, for a detection-only gain. (d) **Condition:** Lot 2 (or immediately after) adds a governed operation (e.g. `GRAPH_SCOPE_VIOLATION`) + wires `GovernedAuditWriter` via `KBGraphModule.db` (already injected — feasible); SM mirrors into backlog per the D1 pattern. Same treatment should cover the new Lot 1.5 findings' audit needs (SEC-461-10/12 recommendations). |
+| 4 | `kb_graph_query` description synced for **scope binding only**; ranking description deferred to Lot 2 | **ACCEPT — outright** | The security-relevant description change ("within the authenticated project scope") is done; descriptions are not a security boundary. Ranking (IC-50) is a feature change Lot 2's hybrid search will re-sync anyway; AC2.7's description-audit sweep (TDD §:540) runs at Lot 2 gate. |
+
+---
+
+### 8.3 v2.2 — New kb-graph WRITE/ADMIN family: C7 widening decision, D2 trigger, AC2.6 impact, Lot 2 sequencing (2026-12-20)
+
+**Discovery provenance (honest admission).** Vectors #1–#4 were found by **SM independently while verifying Lot 1** — they are pre-existing (Lot 1 touched only `kb_graph_query` + fallback + the scope chain) and were **missed by this review's v2.0/v2.1 passes**, which assessed the kb-graph surface through `kb_graph_query` only. Vector #5 (SEC-461-13, `/api/tools/execute` shallow strip) was found by **Security during this re-verification**. Every anchor of all six was re-verified by Security from committed code (§5.9–§5.13). This is the v2.0 lesson ("AC2.6 closure scope incomplete as written") recurring one layer deeper: the graph leg's isolation claim must cover the **whole tool family**, not the query tool alone.
+
+**Severity summary (Security decision vs SM proposal):**
+
+| Vector | SM proposal | Security verdict | Rationale delta |
+|---|---|---|---|
+| #1 `kb_graph_add_node` cross-tenant WRITE | MAJOR (write-capable) | **MAJOR ≈ 7.8 — SEC-461-09** | Agreed + enriched: entry_id collision oracle (existing-node return), auto-edge planting, empty-project_id write class |
+| #2 `kb_graph_add_edge` no validation | MEDIUM-PENDING | **MINOR ≈ 5.4 — SEC-461-10** | Lowered from MAJOR-class because the read-side `edgesWithinProject` filter drops cross-project edges (no direct read leak); BUT raised above LOW by the **within-victim-project fabrication** case (both-endpoints-in-victim edges survive the victim's own read filter) + unconditional write |
+| #3 community/pagerank global | MEDIUM-PENDING | **MINOR ≈ 5.3 — SEC-461-11** | Structural metadata only (entry_id/label/type/cluster/rank — no content); unconditional + corpus-wide keeps it at the upper MINOR band; `kb_graph_stats` folded in (same root cause, aggregate-only) |
+| #4 admin handlers no-gate | MAJOR/HIGH depending on reachability | **MAJOR ≈ 8.1 — SEC-461-12** | Reachability **VERIFIED on all three call paths** ⇒ upper band: READ-dump (no LIMIT) + CROSS_TENANT WRITE + CROSS_TENANT DELETE, no role claim (DISC-M2), no permission check, no audit (handler signature carries no logger), unlisted-yet-callable (not in CORE_TOOLS; invocation ungated per SEC-461-04) |
+| #5 (Security-found) `/api/tools/execute` shallow strip | — | **MINOR ≈ 4.8 — SEC-461-13** | Conditional credential class (empty trusted projectId), nested-only (top-level is stripped), graph-metadata read; mem tools fail closed via `_projectContext` preference; static trace — runtime verification deferred to QA/Lot 1.5 test |
+
+**D2 decision: TRIGGERED (§5.4 updated).** The SEC-461-04 deferral's risk-acceptance premise #1 ("within the caller's own tenant") is false for this family; the envelope condition ("a mutation primitive changes the envelope") is met. Consequence: the deferral stands **only conditionally** — valid while Lot 1.5 restores the tenant-bound envelope at the tool layer AND D1 tracking stays open; if Lot 1.5 slips past exposure, SEC-461-04 fully unfreezes (call-path RBAC becomes wave-blocking). SEC-461-04's own severity stays MINOR — the MAJOR weight sits on SEC-461-09/12.
+
+**C7 widening decision: YES — widen C7 with a Lot 1.5 (security-only) that MUST land before Lot 2 and before any hybrid exposure.** Reasons:
+
+1. **Write-capability precedent.** SEC-461-08's v2.1 rationale — "write-capable impact (KB poisoning / cross-tenant delete) — not deferrable to a later lot" — applies a fortiori to SEC-461-09 (cross-tenant node planting), SEC-461-12 (CROSS_TENANT edge creation + deletion), SEC-461-10 (unvalidated edge write).
+2. **Small, contained regression surface.** All fixes live in the kb-graph module (handlers + definitions + one validation helper reusing `allowedProjectsFromClaims`); the Lot 1 test harness (`kb-graph-scope-binding.test.ts`, fixtures) extends naturally; no new transport, no schema migration (graph_edges stays unscoped — endpoint-level enforcement is the established pattern post-FIX-461-01).
+3. **Lot 2 dependency.** GraphLeg rides this exact tool family and IC-54 extends the fallback; exposing hybrid search on top of poisoning-capable primitives would ship the wave's own graph leg over a defective substrate — the v2.0 lesson again.
+4. **SEC-461-04 envelope restoration depends on it** (D2 condition (a)).
+5. **Governance cleanliness.** A separate ticket risks "C7 closed, graph leg still defective" — the exact failure mode v2.0 recorded. Widening C7 keeps ONE condition tracking graph-leg closure. (A separate ticket is acceptable ONLY if SM enforces it strictly before Lot 2 + exposure; Security recommends widening.)
+
+**Lot 1.5 scope (recommended — SA to formalise in TDD §5.6 amendment; DEV to implement; Security re-verifies):** SEC-461-09 (trusted-stamp binding + schema removal + collision refusal) · SEC-461-10 (endpoint resolution via `getNodesByEntryIds` + refusal) · SEC-461-11 (scope-first analytics or gated global + no dump-all) · SEC-461-12 (project-ids ⊆ `allowedProjectsFromClaims` + admin gate decision — Security recommends removal of cross_sync/remove_cross from the tool map + permission-gated merge/stats + merge LIMIT + governed audit) · SEC-461-13 (one-line deep-strip on `/api/tools/execute`) · governed-audit wiring for the new refusal/mutation events (closes deviation-3 condition together) · new test vectors (cross-tenant add_node/add_edge/merge/sync/remove refusals; nested injection via `/api/tools/execute`; analytics 0-foreign-nodeIds).
+
+**AC2.6 / C4 impact:** AC2.6 "tool surface" claim remains **PARTIAL — now explicitly two-layered** (layer 1 read-scope FIXED-VERIFIED; layer 2 write/admin OPEN → Lot 1.5). **C4 stays OPEN.** The companion ASSESSMENT verdict remains **CONDITIONAL PASS** with C7 widened; risk rating stays MEDIUM (no BLOCKER; new MAJORs are pre-existing, authenticated, contained in one module, fix path clear and small).
+
+**Sequencing impact on Lot 2:** Lot 2 (hybrid search) start is **gated on Lot 1.5 completion + Security re-verification** — same discipline as §5.6.4 (fix the defective surface before the wave rides it). Lot 2's own scope/ACs are unchanged otherwise. Recommended order: Lot 1 ✅ → **Lot 1.5 (security-only, ~5 handler changes + tests)** → Lot 2 (hybrid search, now riding a scoped family) → Phase 6 QA (E2E vectors incl. QA's TS-5 full leg).
+
+---
+
 ## 9. Appendix
 
 ### A. Tools & Methodology
@@ -605,6 +837,7 @@ The shipped code already contains several controls Wave 2 builds on — verified
 - The extension manifest, Python MCP orchestration tree, and container base images were not audited.
 - No code fix was applied — the security agent reports findings only; every remediation here is a recommendation (role boundary).
 - **v2.1 amendment specifics:** the SEC-461-08 chain analysis is static code-trace (no exploit executed against a running server); the `/mcp`-transport raw-args path (`mcpServer.ts:86`) was verified by code reading, not runtime exercise. The Hono `/mcp/*`-matches-`/mcp` check ran a **standalone local router probe** (no server state, no network exposure) — it establishes pattern semantics, not deployed behaviour. Production exposure of `/mcp` without `CODE_INTEL_API_KEY` remains a posture question folded into C8.
+- **v2.2 amendment specifics:** (a) Lot 1 re-verification (§8.2) is **code-level** — committed code read anchor-by-anchor; the test-oracle run (122 + 29 tests PASS) is **SM's re-run, cited here, not re-executed by Security**; Security read the security-critical test files and confirmed non-vacuity, but did not run them. (b) All six new findings (§5.9–§5.13) are **static code-trace** — no exploit executed, no runtime exercise; SEC-461-13's chain (empty-trust-projectId credential classes) additionally depends on credential-shape assumptions (session token / JWT-without-`pid`) that were verified by middleware reading, not by issuing such tokens. (c) No DB access in this amendment — the 135,125-node / 7-project figures are the 2026-12-19 read-only snapshot (§3.2), reused. (d) The admin-family reachability claim rests on three verified call paths + the absence of any role/scope claim (full `jwt-auth.ts` re-read) — a deployment-specific gate outside the repository (e.g. a reverse-proxy allow-list on `/api/tools/*`) cannot be excluded from code alone; same class of uncertainty as C8, disclosed. (e) Lot 1.5 is a **recommendation** — SA must formalise it in TDD before DEV starts; this review does not amend the TDD (role boundary).
 
 ### C. Severity Classification
 
@@ -629,4 +862,4 @@ The shipped code already contains several controls Wave 2 builds on — verified
 
 ---
 
-*End of Security Review — SA4E-461 Wave 2 (hybrid scope) v2.1. Companion: `SECURITY-ASSESSMENT.md` (Phase 5.7) v2.1 — same amendment, same commit.*
+*End of Security Review — SA4E-461 Wave 2 (hybrid scope) v2.2. Lot 1 C7 re-verification: **PASS** (§8.2, 4 deviations dispositioned). New kb-graph WRITE/ADMIN family: SEC-461-09/10/11/12/13 (§5.9–§5.13) — C7 widened → **Lot 1.5 mandatory before Lot 2 / hybrid exposure** (§8.3); SEC-461-04 D2 **TRIGGERED** (partial unfreeze, §5.4). Companion: `SECURITY-ASSESSMENT.md` (Phase 5.7) v2.2 — same amendment, same commit.*
