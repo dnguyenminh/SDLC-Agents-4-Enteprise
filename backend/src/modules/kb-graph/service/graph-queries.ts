@@ -5,12 +5,15 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { GraphNode } from './constants.js';
 import { rowToNode } from './nodes.js';
+import pino from 'pino';
+const scopeLogger = pino({ name: 'graph-queries' });
 
 export async function searchNodes(
   db: DatabaseAdapter,
   query?: string, type?: string, tier?: string,
   limit = 20, projectId?: string,
 ): Promise<GraphNode[]> {
+  if (!projectId) { scopeLogger.warn('searchNodes called without projectId — refusing (fail-closed)'); return []; }
   const clauses: string[] = [];
   const params: unknown[] = [];
 
@@ -26,10 +29,8 @@ export async function searchNodes(
     clauses.push('tier = ?');
     params.push(tier);
   }
-  if (projectId) {
-    clauses.push('project_id = ?');
-    params.push(projectId);
-  }
+  clauses.push('project_id = ?');
+  params.push(projectId);
 
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
   const rows = await db.allAsync<any>(

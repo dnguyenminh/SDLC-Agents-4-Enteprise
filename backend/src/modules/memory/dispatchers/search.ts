@@ -33,7 +33,9 @@ export async function handleSearch(engine: MemoryEngine, scopeCtx: ScopeContext 
   const results = applyScopeFilter(hits, scopeNorm).slice(0, a.limit as number ?? 10);
   await auditSearch(engine, scopeCtx, a, scopeNorm);
   for (const r of results) await engine.recordAccess(r.entry.id);
-  if (results.length === 0 && !narrowed && isPegaQuery(query)) return handleGraphFallback(query, a.limit as number ?? 10);
+  // SA4E-461 FIX-461-03: thread the trusted projectId (gate at the top of this
+  // function guarantees it is present) into the graph fallback — SEC-461-03.
+  if (results.length === 0 && !narrowed && isPegaQuery(query)) return handleGraphFallback(query, a.limit as number ?? 10, scopeCtx.projectId);
   return buildOutput(results, Boolean(a.detail), engine, scopeCtx, a.include_pending === true, query);
 }
 
@@ -76,8 +78,8 @@ function formatResults(results: SearchResult[], detail: boolean): string {
   return lines.join('\n');
 }
 
-async function handleGraphFallback(query: string, limit: number): Promise<string> {
-  const graphResults: GraphFallbackResult[] = await executeGraphFallback(query, limit);
+async function handleGraphFallback(query: string, limit: number, projectId: string): Promise<string> {
+  const graphResults: GraphFallbackResult[] = await executeGraphFallback(query, limit, projectId);
   if (graphResults.length === 0) return `No knowledge found for "${query}"`;
   const lines: string[] = [`Found ${graphResults.length} results (source: graph_fallback):\n`];
   for (const r of graphResults) {

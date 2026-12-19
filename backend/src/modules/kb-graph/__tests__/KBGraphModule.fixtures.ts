@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS graph_edges (
 export const log = pino({ level: 'silent' }) as any;
 
 /** Fresh in-memory graph module wired to a GraphService over the same adapter. */
-export async function createGraphModule(): Promise<{ adapter: SqliteAdapter; module: KBGraphModule }> {
+export async function createGraphModule(): Promise<{ adapter: SqliteAdapter; module: KBGraphModule; svc: GraphService }> {
   const adapter = new SqliteAdapter(':memory:');
   await adapter.connect();
   await adapter.exec(GRAPH_SCHEMA);
@@ -36,10 +36,14 @@ export async function createGraphModule(): Promise<{ adapter: SqliteAdapter; mod
     constructor() {
       super(log);
       (this as any).graphService = svc;
+      // SA4E-461 FIX-461-01: query handlers resolve project-scoped edges through
+      // the module adapter — point it at the in-memory fixture adapter, not the
+      // real unified DB the base constructor picked up via getDbAdapter().
+      (this as any).db = adapter;
     }
     async initialize() { (this as any)._status = 'ready'; }
   })();
-  return { adapter, module };
+  return { adapter, module, svc };
 }
 
 /** Test fixture shorthand for the repeated node INSERT. */

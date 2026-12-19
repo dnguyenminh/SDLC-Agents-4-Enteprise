@@ -40,22 +40,23 @@ describe('KBGraphModule handlers', () => {
   });
 
   it('kb_graph_query finds nodes by query', async () => {
-    insertNode(adapter, 'n1', 'HelloWorld', 'FUNCTION', 'CODE');
-    insertNode(adapter, 'n2', 'Other', 'CLASS', 'CODE');
+    insertNode(adapter, 'n1', 'HelloWorld', 'FUNCTION', 'CODE', 'projA');
+    insertNode(adapter, 'n2', 'Other', 'CLASS', 'CODE', 'projA');
 
     const handlers = module.getToolHandlers();
-    const result = await handlers.get('kb_graph_query')!({ query: 'Hello' });
+    // SA4E-461 FIX-461-01: scope comes from the trusted __projectId stamp.
+    const result = await handlers.get('kb_graph_query')!({ query: 'Hello', __projectId: 'projA' });
     const data = JSON.parse(result.content[0].text as string);
     expect(data.nodes).toHaveLength(1);
     expect(data.nodes[0].id).toBe('n1');
   });
 
   it('kb_graph_query filters by type', async () => {
-    insertNode(adapter, 'n1', 'A', 'FUNCTION', 'CODE');
-    insertNode(adapter, 'n2', 'B', 'CLASS', 'CODE');
+    insertNode(adapter, 'n1', 'A', 'FUNCTION', 'CODE', 'projA');
+    insertNode(adapter, 'n2', 'B', 'CLASS', 'CODE', 'projA');
 
     const handlers = module.getToolHandlers();
-    const result = await handlers.get('kb_graph_query')!({ type: 'CLASS' });
+    const result = await handlers.get('kb_graph_query')!({ type: 'CLASS', __projectId: 'projA' });
     const data = JSON.parse(result.content[0].text as string);
     expect(data.nodes).toHaveLength(1);
     expect(data.nodes[0].id).toBe('n2');

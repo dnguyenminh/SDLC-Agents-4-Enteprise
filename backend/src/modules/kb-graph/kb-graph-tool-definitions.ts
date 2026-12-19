@@ -5,7 +5,10 @@ export function getKbGraphToolDefinitions(): ToolDefinition[] {
   return [
     {
       name: 'kb_graph_query',
-      description: 'Query the knowledge base graph — search by label, type, or tier',
+      // FIX-461-01 (SEC-461-01): results are ALWAYS scoped to the authenticated
+      // project context; `project_id` was REMOVED from the schema so callers
+      // cannot discover it as a scope input (handler ignores it — TDD §5.6.1 pt 4).
+      description: 'Query the knowledge base graph — search by label, type, or tier within the authenticated project scope',
       inputSchema: {
         type: 'object',
         properties: {
@@ -13,7 +16,6 @@ export function getKbGraphToolDefinitions(): ToolDefinition[] {
           type: { type: 'string', description: 'Filter by node type (FUNCTION, CLASS, DOCUMENT, etc.)' },
           tier: { type: 'string', description: 'Filter by tier (CODE, SHARED, etc.)' },
           limit: { type: 'number', description: 'Max results (default 20)' },
-          project_id: { type: 'string' },
         },
       },
       category: 'kb-graph',

@@ -9,6 +9,7 @@
 import type { IModule, ModuleStatus } from '../../types/module.js';
 import type { ToolHandler, ToolDefinition } from '../../types/tool.js';
 import type { Logger } from 'pino';
+import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { getDbAdapter } from '../../admin/db/core.js';
 import { GraphService } from './service/index.js';
 import { getKbGraphToolDefinitions } from './kb-graph-tool-definitions.js';
@@ -19,6 +20,8 @@ export class KBGraphModule implements IModule {
   private _status: ModuleStatus = 'initializing';
   private readonly logger: Logger;
   private readonly graphService: GraphService;
+  /** SA4E-461 FIX-461-01: adapter for project-scoped edge resolution in handlers. */
+  private readonly db: DatabaseAdapter;
 
   /**
    * @param logger - Pino logger; child logger scoped to module name is created internally
@@ -26,7 +29,8 @@ export class KBGraphModule implements IModule {
   constructor(logger: Logger) {
     this.logger = logger.child({ module: this.name });
     // DIP: inject DatabaseAdapter so GraphService is engine-agnostic
-    this.graphService = new GraphService(getDbAdapter(), this.logger);
+    this.db = getDbAdapter();
+    this.graphService = new GraphService(this.db, this.logger);
   }
 
   get status(): ModuleStatus { return this._status; }
@@ -45,7 +49,7 @@ export class KBGraphModule implements IModule {
 
   getToolHandlers(): Map<string, ToolHandler> {
     const handlers = new Map<string, ToolHandler>();
-    registerQueryHandlers(handlers, this.graphService, this.logger);
+    registerQueryHandlers(handlers, this.graphService, this.logger, this.db);
     registerAdminHandlers(handlers, this.graphService);
     return handlers;
   }

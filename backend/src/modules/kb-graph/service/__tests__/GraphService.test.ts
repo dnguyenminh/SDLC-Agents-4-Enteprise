@@ -45,32 +45,45 @@ describe('GraphService', () => {
         VALUES ('n3', 'Gamma', 'DOCUMENT', 'SHARED', 'p2', 0, 0, 0, 0)`).run();
     });
 
-    it('returns all nodes when no filters', async () => {
-      const nodes = await svc.searchNodes();
-      expect(nodes).toHaveLength(3);
+    // SA4E-461 FIX-461-01: searchNodes is project-scoped (fail-closed guard when
+    // projectId is absent). Tests pass an explicit projectId as the 5th arg.
+    it('returns only nodes of the given project', async () => {
+      const nodes = await svc.searchNodes(undefined, undefined, undefined, 20, 'p1');
+      expect(nodes).toHaveLength(2);
+      expect(nodes.map(n => n.id).sort()).toEqual(['n1', 'n2']);
     });
 
-    it('filters by query (label LIKE)', async () => {
-      const nodes = await svc.searchNodes('Alpha');
+    it('filters by query (label LIKE) within project', async () => {
+      const nodes = await svc.searchNodes('Alpha', undefined, undefined, 20, 'p1');
       expect(nodes).toHaveLength(1);
       expect(nodes[0].id).toBe('n1');
     });
 
-    it('filters by type', async () => {
-      const nodes = await svc.searchNodes(undefined, 'CLASS');
+    it('filters by type within project', async () => {
+      const nodes = await svc.searchNodes(undefined, 'CLASS', undefined, 20, 'p1');
       expect(nodes).toHaveLength(1);
       expect(nodes[0].id).toBe('n2');
     });
 
-    it('filters by tier', async () => {
-      const nodes = await svc.searchNodes(undefined, undefined, 'SHARED');
+    it('filters by tier within project', async () => {
+      const nodes = await svc.searchNodes(undefined, undefined, 'SHARED', 20, 'p2');
       expect(nodes).toHaveLength(1);
       expect(nodes[0].id).toBe('n3');
     });
 
     it('respects limit', async () => {
-      const nodes = await svc.searchNodes(undefined, undefined, undefined, 1);
+      const nodes = await svc.searchNodes(undefined, undefined, undefined, 1, 'p1');
       expect(nodes).toHaveLength(1);
+    });
+
+    it('does NOT return another project node for a matching label (tenant isolation)', async () => {
+      const nodes = await svc.searchNodes('Alpha', undefined, undefined, 20, 'p2');
+      expect(nodes).toEqual([]);
+    });
+
+    it('returns empty when projectId is missing (fail-closed guard)', async () => {
+      const nodes = await svc.searchNodes('Alpha');
+      expect(nodes).toEqual([]);
     });
   });
 
