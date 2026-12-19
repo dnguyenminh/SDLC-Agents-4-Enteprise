@@ -7,6 +7,7 @@
  */
 import { executeSpawnParallel } from './tab-tools.js';
 import { prefetchWorkerScope, type PrefetchBridge } from './worker-scope-prefetch.js';
+import { getAgentRuns } from './agent-runs.js';
 import type { PeerBus } from './bus.js';
 import type { ParallelWorkerResult } from './types.js';
 import type { WorkerSpec } from './delegation-types.js';
@@ -37,7 +38,8 @@ export interface PrefetchDeps {
  */
 async function enrichWithPrefetch(specs: WorkerSpec[], deps: PrefetchDeps): Promise<WorkerSpec[]> {
   return await Promise.all(specs.map(async (spec) => {
-    if (spec.verifier === true) return spec;
+    // SA4E-454: a RECALLED worker already read its files — no scope re-fetch.
+    if (spec.verifier === true || spec.recallTabId) return spec;
     const excludeTests = !QA_ROLES.has(spec.role);
     const block = await prefetchWorkerScope(deps.workspaceRoot, spec.scope, deps.bridge, 1800, { excludeTests });
     if (!block) return spec;
@@ -99,6 +101,71 @@ function readSpawnResults(raw: { details?: SpawnResultDetails } | undefined): Pa
   return raw?.details?.results ?? raw?.details?.error?.details?.results ?? [];
 }
 
+/**
+ * SA4E-454 — the follow-up that RECALLS a dead worker into its own session.
+ * The worker keeps its context (files read, analysis); it must NOT start over.
+ */
+function recallMessage(spec: WorkerSpec, priorError: string | undefined): string {
+  const scope = spec.scope ? ` "${spec.scope}"` : '';
+  const err = priorError ? ` It stopped because: ${priorError}.` : '';
+  return (
+    '[RECALL — continue, do not start over]' + err +
+    ' Your session and the files you already read are preserved; do NOT re-read them from scratch.' +
+    ` Continue reviewing your scope${scope} and submit your verified findings with submit_finding.` +
+    ' If your context was compacted, resume from Next Move.'
+  );
+}
+
+/** Map a blocking `bus.send` result onto the worker-result shape. */
+function mapRecallResult(spec: WorkerSpec, tabId: string, result: { state?: string; reply?: string; error?: unknown }): ParallelWorkerResult {
+  const base = {
+    workerId: tabId, tabId, role: spec.role, title: spec.title, output: '', evidenceIds: [],
+    ...(spec.scope ? { scope: spec.scope } : {}), attempt: spec.attempt ?? 1,
+  };
+  const state = result.state ?? 'failed';
+  if (state === 'completed') return { ...base, status: 'fulfilled', output: result.reply ?? '' };
+  if (state === 'running' || state === 'queued') return { ...base, status: 'running' };
+  const err = result.error !== undefined
+    ? (typeof result.error === 'object' ? JSON.stringify(result.error) : String(result.error))
+    : `recalled worker ended: ${state}`;
+  return { ...base, status: 'rejected', error: err };
+}
+
+/** SA4E-454 — recall one dead worker via its still-alive tab; the run is re-opened so a second death still counts. */
+async function recallWorker(callerTabId: string, bus: PeerBus, spec: WorkerSpec, mode: DelegationMode): Promise<ParallelWorkerResult> {
+  const tabId = spec.recallTabId!;
+  const registry = getAgentRuns();
+  const run = registry.getByTab(tabId);
+  const priorError = run?.error;
+  if (run) {
+    registry.update(run.runId, { state: 'running', endedAt: undefined, attempt: spec.attempt ?? run.attempt, error: undefined });
+  }
+  try {
+    const result = await bus.send(callerTabId, tabId, recallMessage(spec, priorError), mode === 'async' ? 'async' : 'blocking', 'agent');
+    return mapRecallResult(spec, tabId, result as { state?: string; reply?: string; error?: unknown });
+  } catch (err) {
+    return {
+      workerId: tabId, tabId, role: spec.role, title: spec.title, status: 'rejected', output: '',
+      error: `recall failed: ${err instanceof Error ? err.message : String(err)}`, evidenceIds: [],
+      ...(spec.scope ? { scope: spec.scope } : {}), attempt: spec.attempt ?? 1,
+    };
+  }
+}
+
+/** The FRESH-spawn half of a round (a new tab per spec, SA4E-445 Z2 pre-fetch upstream). */
+async function spawnFreshWorkers(
+  callerTabId: string, bus: PeerBus, newSpecs: WorkerSpec[], mode: DelegationMode,
+  tabManager: SpawnTabManager, round: number, deadlineAt: number | undefined,
+  onProgress?: (label: string) => void,
+): Promise<ParallelWorkerResult[]> {
+  const raw = (await executeSpawnParallel(
+    callerTabId, bus, buildSpawnParams(newSpecs, mode, round), tabManager, undefined,
+    // SA4E-454 m3 Bug #3: round + progress labels travel into the workers.
+    { deadlineAt, round, onProgress },
+  )) as { details?: SpawnResultDetails } | undefined;
+  return readSpawnResults(raw);
+}
+
 /** Spawn ONE round of workers and collect their results (visible tabs). */
 export async function spawnRound(
   callerTabId: string,
@@ -113,14 +180,17 @@ export async function spawnRound(
 ): Promise<ParallelWorkerResult[]> {
   // SA4E-445 Z2: the HOST pre-fetches the scope before the worker starts.
   const enriched = prefetch ? await enrichWithPrefetch(specs, prefetch) : specs;
-  const raw = (await executeSpawnParallel(
-    callerTabId,
-    bus,
-    buildSpawnParams(enriched, mode, round),
-    tabManager,
-    undefined,
-    // SA4E-454 m3 Bug #3: round + progress labels travel into the workers.
-    { deadlineAt, round, onProgress },
-  )) as { details?: SpawnResultDetails } | undefined;
-  return readSpawnResults(raw);
+  // SA4E-454: split RECALL specs (reuse a live tab) from FRESH spawns.
+  const recallSpecs = enriched.filter((s) => s.recallTabId);
+  const newSpecs = enriched.filter((s) => !s.recallTabId);
+
+  const results: ParallelWorkerResult[] = [];
+  if (newSpecs.length > 0) {
+    results.push(...await spawnFreshWorkers(callerTabId, bus, newSpecs, mode, tabManager, round, deadlineAt, onProgress));
+  }
+  for (const spec of recallSpecs) {
+    onProgress?.(`♻️ Recall worker ${spec.recallTabId} — reuse its context (no re-read)…`);
+    results.push(await recallWorker(callerTabId, bus, spec, mode));
+  }
+  return results;
 }

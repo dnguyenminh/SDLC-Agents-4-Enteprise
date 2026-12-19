@@ -22,6 +22,15 @@ export interface WorkerSpec {
   scope?: string;
   /** SA4E-445 fix #7: attempt number (1 = first run, 2 = recreate after death). */
   attempt?: number;
+  /**
+   * SA4E-454 — RECALL an existing (dead-but-still-alive) worker tab instead of
+   * spawning a fresh one. When set, the spawn path messages THIS tab (the dead
+   * worker's own session) to continue, reusing the context it already built
+   * (files read, analysis) — a large token saving over a recreate. The worker's
+   * compaction (`compactAndResume`) handles a full context on resume, so even a
+   * context-overflow death is recallable. Absent = a normal new-tab spawn.
+   */
+  recallTabId?: string;
 }
 
 export interface DelegationRound {
