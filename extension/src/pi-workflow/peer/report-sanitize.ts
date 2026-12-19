@@ -33,15 +33,34 @@ function isVerdictHeading(line: string): boolean {
 /** A markdown table divider (`|---|`). */
 const TABLE_DIVIDER_RE = /^\|[\s:|-]+\|$/;
 
+/** A list item (bullet or numbered) — captures leading whitespace. */
+const LIST_ITEM_RE = /^([ \t]*)(?:[-*+]|\d+[.)])\s+/;
+
 /**
  * SA4E-454 dot 8.2 Muc 3c: a TABLE row's block is THE ROW ITSELF — the
  * heading/blank-line block math spanned the WHOLE table and downgraded the
  * real finding on the next row (F-29's fake took F-35 down).
+ *
+ * SA4E-454 hotfix: isolate marker blocks per bullet/numbered finding —
+ * stop cross-contamination of system-check downgrade between sibling findings
+ * in the same section (e.g., F-15..F-20 bullets).
  */
 function markerBlockEnd(lines: readonly string[], i: number): number {
   const line = lines[i]!.trim();
   if (line.startsWith('|') && !TABLE_DIVIDER_RE.test(line)) return i + 1;
-  return blockEnd(lines, i);
+  const limit = blockEnd(lines, i);
+  const m = LIST_ITEM_RE.exec(lines[i]!);
+  if (!m) return limit;
+  const baseIndent = m[1]!.length;
+  let end = i + 1;
+  while (end < limit) {
+    const nxt = lines[end]!;
+    const nm = LIST_ITEM_RE.exec(nxt);
+    if (nm && nm[1]!.length <= baseIndent) break;
+    if (hasVerdictMarker(nxt)) break;
+    end++;
+  }
+  return end;
 }
 
 /**
