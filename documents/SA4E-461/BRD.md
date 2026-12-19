@@ -483,13 +483,18 @@ The shared Wave 2 set must eventually contain BRD, FSD, TDD, STP, STC, RTM, TEST
 
 Wave 2 uses draw.io as the editable diagram format. The combined predicate isolation and access control view is supplied as:
 
-![Predicate Isolation Diagram](diagrams/predicate-iscovery.png)
-*[Edit in draw.io](diagrams/predicate-iscovery.drawio)*
+<!-- Editable source files (draw.io native XML) -->
+- `diagrams/predicate-iscovery.drawio` — vector read path with project_id/scope predicate injection
+- `diagrams/jwt-auth-flow.drawio` — JWT auth flow for vector read endpoints
 
-| # | Diagram | Image | Source (editable) |
-|---|---------|-------|-------------------|
-| 1 | Vector read path with project_id/scope predicates | [predicate-iscovery.png](diagrams/predicate-iscovery.png) | [predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio) |
-| 2 | JWT auth flow for vector read endpoints | [jwt-auth-flow.png](diagrams/jwt-auth-flow.png) | [jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio) |
+<!-- PNG exports (embed in reports/UG) -->
+- `diagrams/predicate-iscovery.png` — exported from predicate-iscovery.drawio
+- `diagrams/jwt-auth-flow.png` — exported from jwt-auth-flow.drawio
+
+| # | Diagram | Image (PNG) | Source (editable draw.io) |
+|---|---------|-------------|--------------------------|
+| 1 | Vector read path with project_id/scope predicates | ![Predicate Isolation](diagrams/predicate-iscovery.png) | [Edit in draw.io](diagrams/predicate-iscovery.drawio) |
+| 2 | JWT auth flow for vector read endpoints | ![JWT Auth Flow](diagrams/jwt-auth-flow.png) | [Edit in draw.io](diagrams/jwt-auth-flow.drawio) |
 
 The diagram covers vector read → JWT validation → project_id/scope predicate → isolation check → vector retrieval → audit, with the two-project isolation test visible.
 
