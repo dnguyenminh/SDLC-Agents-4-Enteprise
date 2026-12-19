@@ -16,12 +16,18 @@
 
 /** Max transient retries of ONE prompt-turn call before it surfaces tagged. */
 export const PEER_MAX_429_RETRIES = 10;
-/** Base backoff (ms) — doubled per attempt, plus 0–base jitter (fan-out stagger). */
+/** Base backoff (ms) — doubled per attempt; Equal Jitter is applied AFTER the cap. */
 export const PEER_429_BASE_DELAY_MS = 2000;
-/** Cap per gap so the whole allowance stays ≈ the 84s OpenCode budget. */
-export const PEER_429_MAX_DELAY_MS = 10000;
-/** A server Retry-After is honored up to this bound (a worker turn is bounded). */
-export const RETRY_AFTER_MAX_PEER = 60000;
+/**
+ * SA4E-454: the per-gap cap is the PROJECT's 3-minute rate-limit ceiling —
+ * `RATE_LIMIT_BACKOFF_MAX_MS` in delegation-budgeted-rounds.ts (Đợt 8.7.25).
+ * The old 10s cap was an OpenCode copy that clipped the exponential curve (and
+ * crushed the jitter at the ceiling → thundering herd). 180s keeps the whole
+ * backoff honest: 1–2s → 2–4s → … → 64–128s → 90–180s.
+ */
+export const PEER_429_MAX_DELAY_MS = 180_000;
+/** A server Retry-After is honored up to this bound (the same 3-minute ceiling). */
+export const RETRY_AFTER_MAX_PEER = 180_000;
 
 /** The transient family worth WAITING on (dot 8.7.10): 429, timeouts, network, gateway 5xx. */
 const TRANSIENT_PATTERN =
@@ -46,16 +52,18 @@ export function parseRetryAfterSec(errMessage: string): number | undefined {
 }
 
 /**
- * The wait before retry N (0-based): Retry-After wins (capped), else an
- * exponential backoff (base × 2^attempt) plus 0–base jitter, capped. The
- * jitter stops a fan-out of workers from re-colliding on the same window.
+ * The wait before retry N (0-based): a server Retry-After wins (capped); else an
+ * exponential backoff (base × 2^attempt) CAPPED first, then Equal Jitter over
+ * [half, cap] — so the jitter SURVIVES the ceiling (the old `min(exp+jitter, cap)`
+ * crushed it to 0 at the cap and a fan-out retried in lockstep). Each worker
+ * lands on a different phase of the gap → no thundering herd.
  */
 export function peer429DelayMs(errMessage: string, attempt: number): number {
   const retryAfterSec = parseRetryAfterSec(errMessage);
   if (retryAfterSec !== undefined) return Math.min(retryAfterSec * 1000, RETRY_AFTER_MAX_PEER);
-  const exp = PEER_429_BASE_DELAY_MS * Math.pow(2, attempt);
-  const jitter = Math.floor(Math.random() * PEER_429_BASE_DELAY_MS);
-  return Math.min(exp + jitter, PEER_429_MAX_DELAY_MS);
+  const capped = Math.min(PEER_429_BASE_DELAY_MS * Math.pow(2, attempt), PEER_429_MAX_DELAY_MS);
+  const half = Math.floor(capped / 2);
+  return half + Math.floor(Math.random() * (capped - half + 1));
 }
 
 /** 429 → RATE_LIMITED (the caller pacing keys on it); the rest → TRANSIENT_ERROR. */

@@ -105,35 +105,56 @@ export class PeerSessionExecutor implements PeerSessionTurnExecutor {
    * (RATE_LIMITED / TRANSIENT_ERROR) with the retry statistics.
    */
   private async retryTransientPrompt(err: unknown, call: PeerTurnCall): Promise<SessionTurnResult> {
-    const raw = err instanceof Error ? err.message : String(err);
-    const tag = transientTagOf(raw);
+    // SA4E-454: track the LATEST transient error so each retry reads the newest
+    // Retry-After and an exhausted allowance reports the most recent cause.
+    let lastErr = err instanceof Error ? err.message : String(err);
+    const tag = transientTagOf(lastErr);
     let waitedMs = 0;
     for (let attempt = 0; ; attempt++) {
       if (attempt >= PEER_MAX_429_RETRIES) {
-        throw transientExhaustedError(tag, raw, attempt, PEER_MAX_429_RETRIES, waitedMs);
+        throw transientExhaustedError(tag, lastErr, attempt, PEER_MAX_429_RETRIES, waitedMs);
       }
-      waitedMs += await this.transientGap(raw, attempt, call);
+      waitedMs += await this.transientGap(lastErr, attempt, call);
       try {
         return await this.host.promptTurn(call.text, undefined, call.onToolEvent, call.onThinking, call.opts);
       } catch (retryErr) {
         const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
         if (!isTransientText(msg)) throw retryErr;
+        lastErr = msg; // read the newest Retry-After on the next gap
       }
     }
   }
 
-  /** One backoff gap: the stop-guard, the visible notice, the sleep. Returns the waited ms. */
-  private async transientGap(raw: string, attempt: number, call: PeerTurnCall): Promise<number> {
-    if (isPeerStopped(this.req.tabId) || isPeerCancelled(this.req.tabId)) {
-      throw new Error(isPeerCancelled(this.req.tabId)
-        ? 'WORKER_CANCELLED: worker cancelled by user'
-        : `WORKER_TIMEOUT: worker ${this.req.tabId} stopped`);
+  /** The stop/cancel error of an interrupted transient wait. */
+  private transientAbortError(): Error {
+    return isPeerCancelled(this.req.tabId)
+      ? new Error('WORKER_CANCELLED: worker cancelled by user')
+      : new Error(`WORKER_TIMEOUT: worker ${this.req.tabId} stopped`);
+  }
+
+  /**
+   * SA4E-454: sleep `delayMs` in 250ms chunks, checking stop/cancel EVERY chunk
+   * so a Cancel/Stop escapes within ≤250ms — critical when the backoff reaches
+   * 64–180s (a single setTimeout would freeze the worker for the whole gap).
+   */
+  private async sleepTransientGap(delayMs: number): Promise<void> {
+    let waited = 0;
+    while (waited < delayMs) {
+      if (isPeerStopped(this.req.tabId) || isPeerCancelled(this.req.tabId)) throw this.transientAbortError();
+      const chunk = Math.min(250, delayMs - waited);
+      await new Promise((resolve) => setTimeout(resolve, chunk));
+      waited += chunk;
     }
+  }
+
+  /** One backoff gap: the stop-guard, the visible notice, the cancel-aware sleep. */
+  private async transientGap(raw: string, attempt: number, call: PeerTurnCall): Promise<number> {
+    if (isPeerStopped(this.req.tabId) || isPeerCancelled(this.req.tabId)) throw this.transientAbortError();
     const delayMs = peer429DelayMs(raw, attempt);
-    const notice = `[transient provider error — waiting ${Math.round(delayMs / 1000)}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`;
+    const notice = `[transient provider error — waiting ${Math.round(delayMs / 1000)}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]\n`;
     try { call.onThinking?.(notice); } catch { /* the notice must never break the retry */ }
     debugLog(`[SessionGateway] ${this.req.tabId}: transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    await this.sleepTransientGap(delayMs);
     return delayMs;
   }
 

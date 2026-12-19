@@ -18,6 +18,7 @@ vi.mock('../../../pi-workflow/peer/peer-stop.js', async (importOriginal) => awai
 
 import { PeerSessionExecutor } from '../session-gateway-executor.js';
 import { markPeerStopped, isPeerStopped, clearPeerStopped } from '../peer-stop.js';
+import { markPeerCancelled, clearPeerCancelled } from '../peer-cancel.js';
 import type { SessionHost } from '../../session-host/types.js';
 
 const TAB = 'tab-814';
@@ -43,7 +44,9 @@ async function underFakeTimers<T>(run: () => Promise<T>): Promise<T> {
       (value) => ({ ok: true as const, value }),
       (err: unknown) => ({ ok: false as const, err }),
     );
-    await vi.advanceTimersByTimeAsync(300_000); // 10 retries × (2s..10s + jitter)
+    // SA4E-454: the 429 cap is now 180s (peer-transient-policy.ts), so 10 retries
+    // can wait up to ~794s — advance well past the worst-case total backoff.
+    await vi.advanceTimersByTimeAsync(2_000_000);
     const out = await settled;
     if (!out.ok) throw out.err;
     return out.value;
@@ -52,8 +55,8 @@ async function underFakeTimers<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-beforeEach(() => { clearPeerStopped(TAB); });
-afterEach(() => { clearPeerStopped(TAB); vi.useRealTimers(); });
+beforeEach(() => { clearPeerStopped(TAB); clearPeerCancelled(TAB); });
+afterEach(() => { clearPeerStopped(TAB); clearPeerCancelled(TAB); vi.useRealTimers(); });
 
 describe('dot 8.7.14 — the executor retries the PROMPT CALL, the turn continues', () => {
   it('retries 429s in place and returns when the call recovers (session kept)', async () => {
@@ -100,5 +103,58 @@ describe('dot 8.7.14 — the executor retries the PROMPT CALL, the turn continue
     await expect(exec.promptTurn(call.text, undefined, undefined, call.onThinking))
       .rejects.toThrow('boom — the tool crashed');
     expect(promptTurn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SA4E-454 — retryTransientPrompt reads the LATEST Retry-After + cancels mid-gap', () => {
+  it('reports the MOST RECENT transient error when the allowance is exhausted (lastErr)', async () => {
+    let n = 0;
+    const promptTurn = vi.fn(async () => {
+      n++;
+      throw new Error(n === 1 ? 'FIRST 429 Too Many Requests' : 'LATEST 429 Too Many Requests');
+    });
+    const exec = makeExecutor({ promptTurn } as never);
+    // The exhausted error carries the LATEST cause, not the first one.
+    await expect(underFakeTimers(() => exec.promptTurn(call.text, undefined, undefined, call.onThinking)))
+      .rejects.toThrow(/LATEST 429/);
+  });
+
+  it('the 2nd retry gap uses the 2nd error Retry-After (50s), not the first (5s)', async () => {
+    const promptTurn = vi.fn()
+      .mockRejectedValueOnce(new Error('HTTP 429 Retry-After: 5'))   // 1st gap = 5s
+      .mockRejectedValueOnce(new Error('HTTP 429 Retry-After: 50'))  // 2nd gap = 50s (lastErr)
+      .mockResolvedValueOnce({ text: 'recovered' });
+    const exec = makeExecutor({ promptTurn } as never);
+    vi.useFakeTimers();
+    try {
+      const settled = Promise.resolve()
+        .then(() => exec.promptTurn(call.text, undefined, undefined, call.onThinking))
+        .then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
+      await vi.advanceTimersByTimeAsync(5_000);   // 1st gap (5s) elapses → call 2 fails
+      await vi.advanceTimersByTimeAsync(5_000);   // +5s into the 50s gap
+      expect(promptTurn).toHaveBeenCalledTimes(2); // call 3 NOT yet (old const-raw code: 3)
+      await vi.advanceTimersByTimeAsync(45_000);   // 50s gap completes → call 3 recovers
+      const out = await settled;
+      expect(out.ok).toBe(true);
+      expect(promptTurn).toHaveBeenCalledTimes(3);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a CANCEL during a long backoff gap aborts within ≤250ms (not the whole gap)', async () => {
+    const promptTurn = vi.fn(async () => { throw new Error('HTTP 429 Retry-After: 100'); });
+    const exec = makeExecutor({ promptTurn } as never);
+    vi.useFakeTimers();
+    try {
+      const settled = Promise.resolve()
+        .then(() => exec.promptTurn(call.text, undefined, undefined, call.onThinking))
+        .then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e }));
+      await vi.advanceTimersByTimeAsync(1_000); // into the 100s gap
+      markPeerCancelled(TAB);                    // cancel mid-gap
+      await vi.advanceTimersByTimeAsync(500);    // ≥ one 250ms chunk
+      const out = await settled;
+      expect(out.ok).toBe(false);
+      expect(String(out.e)).toMatch(/WORKER_CANCELLED/);
+      expect(promptTurn).toHaveBeenCalledTimes(1); // no retry after the cancel
+    } finally { vi.useRealTimers(); clearPeerCancelled(TAB); }
   });
 });

@@ -26,65 +26,17 @@ import { isPeerCancelled } from './peer-cancel.js';
 import { runTurnWithWatchdog } from './dispatch-turn-execute.js';
 import type { TurnContext, TurnResult } from './dispatch-turn-types.js';
 import type { PeerRegistryEntry } from './types.js';
+// SA4E-454: peer-transient-policy.ts is the SINGLE SOURCE OF TRUTH for the 429
+// backoff formula + transient predicate. This module imports what it uses and
+// RE-EXPORTS the whole surface so every existing caller keeps working.
+import { PEER_MAX_429_RETRIES, peer429DelayMs, isTransientText } from './peer-transient-policy.js';
+export {
+  PEER_MAX_429_RETRIES, PEER_429_BASE_DELAY_MS, PEER_429_MAX_DELAY_MS, RETRY_AFTER_MAX_PEER,
+  parseRetryAfterSec, peer429DelayMs, isTransientText,
+} from './peer-transient-policy.js';
 
-/**
- * SA4E-454 dot 8.7.11 — the counts ALIGN OpenCode's own model-retry policy
- * (`packages/core/src/model-retry.ts`, branch dev): **10 retries** with an
- * exponential backoff from 2s capped at 10s per gap — about 84s of waiting
- * when every attempt fails. The old 3 felt too few on a stormy cloud model.
- */
-export const PEER_MAX_429_RETRIES = 10;
-/** Base backoff (ms) — doubled per attempt, plus 0–base jitter (fan-out stagger). */
-export const PEER_429_BASE_DELAY_MS = 2000;
-/** Cap per gap so the whole allowance stays ≈ the 84s OpenCode budget. */
-export const PEER_429_MAX_DELAY_MS = 10000;
-/** A server Retry-After is honored up to this bound (a worker turn is bounded). */
-export const RETRY_AFTER_MAX_PEER = 60000;
 /** The wait is polled in chunks so a stop/cancel is honoured quickly. */
 const PEER_429_WAIT_CHUNK_MS = 250;
-
-/** Parse a Retry-After delay (seconds) from the error text, when present. */
-export function parseRetryAfterSec(errMessage: string): number | undefined {
-  const header = errMessage.match(/Retry-After:\s*(\d+)/i);
-  if (header) return Math.floor(Number(header[1]));
-  const json = errMessage.match(/"retry_after"\s*:\s*(\d+)/i);
-  return json ? Math.floor(Number(json[1])) : undefined;
-}
-
-/**
- * The wait before retry N (0-based): Retry-After wins, else an exponential
- * backoff (base × 2^attempt) plus 0–base jitter, capped. The jitter is what
- * stops a fan-out of 429'd workers from re-colliding on the same window.
- */
-export function peer429DelayMs(errMessage: string, attempt: number): number {
-  const retryAfterSec = parseRetryAfterSec(errMessage);
-  if (retryAfterSec !== undefined) return Math.min(retryAfterSec * 1000, RETRY_AFTER_MAX_PEER);
-  const exp = PEER_429_BASE_DELAY_MS * Math.pow(2, attempt);
-  const jitter = Math.floor(Math.random() * PEER_429_BASE_DELAY_MS);
-  return Math.min(exp + jitter, PEER_429_MAX_DELAY_MS);
-}
-
-/**
- * SA4E-454 dot 8.7.10 — the TRANSIENT family worth WAITING on (not just 429):
- * timeouts (timeout / timed out / ETIMEDOUT / ECONNABORTED / HTTP 408 / 504),
- * connection hiccups (ECONNRESET / ECONNREFUSED / ENOTFOUND / EPIPE / socket
- * hang up / "fetch failed" / "terminated") and gateway 5xx (502 / 503).
- * NOT transient — fail immediately: an intentional abort (user cancel /
- * watchdog kill: "AbortError" / "Aborted"), auth (401/403), bad request
- * (400/422), context overflow (has its own recreate policy).
- */
-const TRANSIENT_PATTERN =
-  /429|too many requests|rate.?limit|timeout|timed out|etimedout|econnaborted|econnreset|econnrefused|enotfound|epipe|socket hang up|fetch failed|network (error|exception)|\b408\b|\b502\b|\b503\b|\b504\b|bad gateway|service unavailable|gateway time-?out|terminated/i;
-
-/** An intentional abort (user cancel / watchdog kill) is NEVER retried. */
-function isAbortText(errMessage: string): boolean {
-  return /aborterror/i.test(errMessage) || errMessage.trim().toLowerCase() === 'aborted';
-}
-
-/** True when the error is transient — a wait + retry can recover it. */
-export function isTransientText(errMessage: string): boolean {
-  return !isAbortText(errMessage) && TRANSIENT_PATTERN.test(errMessage);
-}
 
 /** The stop/cancel error thrown when the worker is ended during the wait. */
 function waitAbortedError(peer: PeerRegistryEntry): Error {
@@ -109,7 +61,7 @@ async function waitBeforeRetry(
 /** The visible "waiting" notice on the worker transcript + the debug log. */
 function notifyWaiting(ctx: TurnContext, attempt: number, delayMs: number): void {
   const secs = Math.round(delayMs / 1000);
-  ctx.thinking.push(`[transient provider error — waiting ${secs}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]`);
+  ctx.thinking.push(`[transient provider error — waiting ${secs}s before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}]\n`);
   ctx.thinking.flush();
   debugLog(`[PeerWorker] transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${PEER_MAX_429_RETRIES}`);
 }

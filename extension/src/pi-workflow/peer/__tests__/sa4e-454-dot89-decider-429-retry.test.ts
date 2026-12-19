@@ -23,7 +23,10 @@ async function runUnderFakeTimers(chat: ReturnType<typeof vi.fn>) {
   vi.useFakeTimers();
   try {
     const pending = decideStrategy(provider(chat), 'review project', 'backend/src');
-    await vi.advanceTimersByTimeAsync(180_000); // 2 retries × (5–15s + 10–25s) worst case
+    // SA4E-454: the decider retries via peer429DelayMs, whose cap is now 180s
+    // (peer-transient-policy.ts) — 10 retries can wait up to ~794s, so advance
+    // well past the worst-case total backoff.
+    await vi.advanceTimersByTimeAsync(2_000_000);
     return await pending;
   } finally {
     vi.useRealTimers();

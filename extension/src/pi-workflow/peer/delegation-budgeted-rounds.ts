@@ -12,6 +12,7 @@ import { getAgentRuns } from './agent-runs.js';
 import { budgetExpired, budgetGapRound, runOneRound, quoteMatchedScopes } from './delegation-blocking.js';
 import { nextRoundSpecs } from './delegation-round-policy.js';
 import { is429Text } from './spawn-concurrency.js';
+import { PEER_429_MAX_DELAY_MS } from './peer-transient-policy.js';
 import { sleep } from '../../pi-agent/context-retrieval/search-provider.js';
 import type { DelegateContext } from './delegation-context.js';
 import type { DelegationRound } from './delegation-rounds.js';
@@ -36,9 +37,11 @@ export function roundHadRateLimitDeath(round: DelegationRound): boolean {
 /**
  * SA4E-454 dot 8.7.25 — cap of the exponential 429 backoff (3 min). A rate-limit
  * window LONGER than the fixed 30s gap needs a longer wait before the recreate
- * re-collides with it.
+ * re-collides with it. SA4E-454: tied to PEER_429_MAX_DELAY_MS (the single
+ * source of truth in peer-transient-policy.ts) so the two backoff curves can
+ * never drift apart again.
  */
-export const RATE_LIMIT_BACKOFF_MAX_MS = 180_000;
+export const RATE_LIMIT_BACKOFF_MAX_MS = PEER_429_MAX_DELAY_MS;
 
 /**
  * SA4E-454 dot 8.7.25 — the wait before recreating 429-dead workers grows
