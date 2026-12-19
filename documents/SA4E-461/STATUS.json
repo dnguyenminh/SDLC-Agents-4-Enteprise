@@ -34,8 +34,9 @@
   ],
   "deliverables": {
     "BRD.md": { "status": "APPROVED v2.0", "commit": "d37a791b", "audit": "SM machine-check PASS 2026-12-19: 11/11 AC2.x verbatim exact-match vs jira-SA4E-461-verbatim.md; 30 AC1.x occurrences đều trong audit/mapping context; template structure đủ; KB 659880 (v1.2) → v2.0 ingest pending id (async index)" },
-    "FSD.md": { "status": "APPROVED v2.0", "commit": "779d9fde", "audit": "SM verify PASS 2026-12-19: 11/11 AC2.x verbatim exact-match; ICT 55 rows (IC-01..IC-55); TC 19; S-1..S-13; 0 CJK; 2 diagram mới (hybrid-rrf-fusion-flow 305917B + context-packaging-flow 182269B) XML valid + PNG magic OK" },
-    "TDD.md": { "status": "SA REWRITING v2.0", "note": "bản cũ 84KB scope predicate (v1.1, refs DISCREPANCY.md không tồn tại) đang được SA rewrite TOÀN BỘ sang hybrid RRF theo BRD/FSD v2.0 — dispatch 2026-12-19; predicate isolation folded thành AC2.6 sub-design" },
+    "FSD.md": { "status": "AMENDMENT v2.1 IN PROGRESS", "base": "v2.0 (779d9fde) — SM verify PASS structure (11/11 AC2.x verbatim, ICT 55, TC 19, S-13, 2 diagram) NHƯNG SA phát hiện 8 factual discrepancies vs code thật", "amendment": "TA agent đang amend v2.1 (dispatch 2026-12-19) sửa DISC-H1/H2/M1-M4/L1/L2 — SM đã tự verify 4 quan trọng TRUE bằng đọc code thật (schema/tables.ts:10 project_id đã có; migrations/chunk/cli-error-codes.ts chứa KB_CHUNK_*; jwt-auth.ts:9 claims sub/wid/pid + X-Project-Id, KHÔNG role/scope)" },
+    "TDD.md": { "status": "APPROVED v2.0", "commit": "f99ce872", "audit": "SM verify: 638 dòng, 11/11 AC2.x traceability (design section + test ID), migration 020 (PostgreSQL+SQLite, forward-only, ledger, guards, prod zero-write), 8 DISCREPANCY findings (DISCREPANCY.md 9802B), ~40 file:line anchors grep THẬT từ backend/src. TDD = technical authority (theo code thật); FSD v2.1 đang amend để đồng bộ" },
+    "DISCREPANCY.md": { "status": "CREATED v2.0", "commit": "f99ce872", "note": "8 findings hybrid scope (DISC-H1/H2, M1-M4, L1/L2) + legacy note DISC-1/DISC-2 superseded. SM verify 4 quan trọng TRUE. FSD v2.1 sẽ resolve" },
     "STP.md": { "status": "NOT_STARTED" },
     "STC.md": { "status": "NOT_STARTED" },
     "RTM.md": { "status": "NOT_STARTED" },
@@ -61,11 +62,12 @@
   },
   "devProgress": { "status": "NOT_STARTED", "note": "DEV implementation sẽ bắt đầu sau khi FSD v2.0 + TDD mới xong" },
   "openGates": [
-    "TDD v2.0 rewrite (SA agent đang chạy 2026-12-19) — CRITICAL PATH, unblock Security/QA/DevOps",
-    "Security redo (SECURITY-REVIEW/ASSESSMENT scope cũ UNTRACKED → redo theo hybrid scope + commit) — sau TDD",
-    "QA STP/STC/RTM/TEST-REPORT + 5 CSV (11 AC2.x) — sau TDD",
-    "DevOps DPG/RLN Wave 2 — sau TDD",
-    "Wave 1 diagram system-context REDESIGN — DONE + User chấp nhận 'tạm ổn' (commit e3ee28d4, SHA A5792B59, 211812 B, crossings 14→~0, edge-on-box 0)",
+    "FSD v2.1 amendment (TA agent đang chạy 2026-12-19) — sửa 8 DISCREPANCY findings theo code thật + đồng bộ TDD v2.0; SM sẽ verify sau",
+    "TDD v2.0 — DONE (f99ce872), technical authority",
+    "Security redo (SECURITY-REVIEW/ASSESSMENT scope cũ UNTRACKED → redo theo hybrid scope + commit) — sau khi FSD v2.1 + TDD đồng bộ",
+    "QA STP/STC/RTM/TEST-REPORT + 5 CSV (11 AC2.x) — sau FSD v2.1 + TDD",
+    "DevOps DPG/RLN Wave 2 (migration 020) — sau FSD v2.1 + TDD",
+    "Wave 1 diagram system-context REDESIGN — DONE + User chấp nhận 'tạm ổn' (e3ee28d4, SHA A5792B59, crossings 14→~0, edge-on-box 0)",
     "Wave 1 DOCX export + Jira close-out (SA4E-460/463 transition Done) — còn lại",
     "Wave 2 DOCX export + Jira attachments — khi dossier đủ"
   ]
