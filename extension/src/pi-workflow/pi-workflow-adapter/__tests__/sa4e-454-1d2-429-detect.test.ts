@@ -9,7 +9,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
   COOLDOWN_429_MS, MAX_429_RETRIES,
-  clear429State, firstFallbackIndex, isRateLimitError, parseRetryAfter, record429Hit, waitWithAbort,
+  clear429State, firstFallbackIndex, isDegradedFunctionError, isRateLimitError,
+  isRetryableProviderError, parseRetryAfter, record429Hit, waitWithAbort,
 } from '../adapter-session-429.js';
 
 afterEach(() => { });
@@ -21,6 +22,15 @@ describe('SA4E-454 1D-2 — 429 detection + Retry-After', () => {
     expect(isRateLimitError('rate_limit')).toBe(true);
     expect(isRateLimitError('HTTP 400 exceed_context_size_error')).toBe(false);
     expect(isRateLimitError('HTTP 500 Internal Server Error')).toBe(false);
+  });
+
+  it('recognises the NVIDIA NIM DEGRADED-function overload as retryable (not a fatal 400)', () => {
+    const degraded = 'HTTP 400 {"detail":"Function id ntr: DEGRADED function cannot be invoked"}';
+    expect(isDegradedFunctionError(degraded)).toBe(true);
+    expect(isRateLimitError(degraded)).toBe(false); // NOT a rate limit …
+    expect(isRetryableProviderError(degraded)).toBe(true); // … but retryable (cooldown + retry)
+    expect(isRetryableProviderError('HTTP 429 Too Many Requests')).toBe(true);
+    expect(isRetryableProviderError('HTTP 500 Internal Server Error')).toBe(false);
   });
 
   it('parses Retry-After (header + json) and ignores the rest', () => {

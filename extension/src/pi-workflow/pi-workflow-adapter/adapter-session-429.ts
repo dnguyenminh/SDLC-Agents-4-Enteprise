@@ -30,6 +30,24 @@ export function isRateLimitError(errMessage: string): boolean {
     errMessage.includes('Too Many Requests');
 }
 
+/**
+ * SA4E-454: NVIDIA NIM's transient tool-router overload — while the function
+ * registry warms up it answers HTTP 400 `DEGRADED function cannot be invoked`.
+ * It is NOT a fatal 400: a cooldown + retry recovers it (the worker-side
+ * counterpart is `isTransientText` in peer/peer-transient-policy.ts).
+ */
+const DEGRADED_FUNCTION_PATTERN = /degraded function|function.*cannot be invoked/i;
+
+/** Is DEGRADED-function overload (NVIDIA NIM HTTP 400) — wait + retry, not fatal? */
+export function isDegradedFunctionError(errMessage: string): boolean {
+  return DEGRADED_FUNCTION_PATTERN.test(errMessage);
+}
+
+/** Is the provider error retryable at the turn seam (429 rate limit OR DEGRADED overload)? */
+export function isRetryableProviderError(errMessage: string): boolean {
+  return isRateLimitError(errMessage) || isDegradedFunctionError(errMessage);
+}
+
 /** Parse Retry-After (seconds) from the error text, when present. */
 export function parseRetryAfter(errMessage: string): number | undefined {
   const header = errMessage.match(/Retry-After:\s*(\d+)/i);

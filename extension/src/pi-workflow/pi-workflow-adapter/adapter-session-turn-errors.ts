@@ -17,7 +17,7 @@ import { debugLog } from '../../debug-logger';
 import { evictSessionHost } from '../session-host/registry.js';
 import { parseExceedContextWindow } from '../pi-adapter-context-probe.js';
 import { getProviderContext, learnNCtx } from '../peer/session-gateway-state.js';
-import { clear429State, emitPromptError, handle429Error, isRateLimitError } from './adapter-session-429.js';
+import { clear429State, emitPromptError, handle429Error, isRetryableProviderError } from './adapter-session-429.js';
 import { deliverFallbackCoordinatorReport } from '../session-host/coordinator-fallback-delivery.js';
 import type { SessionTurnArgs, SessionTurnCtx, TurnState } from './adapter-session-turn-types.js';
 
@@ -89,9 +89,13 @@ async function deliverFallbackAfterWorkers(
 ): Promise<boolean> {
   const fallback = await deliverFallbackCoordinatorReport(ctx.workspaceRoot, args.originTabId, args.chatInput);
   if (!fallback) return false;
+  // SA4E-454: a NEW stream id so the fallback report renders as its OWN bubble
+  // at the very BOTTOM (right after the `⚡ child →` blocks) — reusing the old
+  // turnStreamId buried it inside a stream the user had to scroll UP to find.
+  const fallbackStreamId = `${args.turnStreamId}-fallback`;
   ctx.streamHandler.setOriginTabId(args.originTabId);
-  ctx.streamHandler.emitToken('pi', fallback, args.turnStreamId);
-  ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, args.turnStreamId);
+  ctx.streamHandler.emitToken('pi', fallback, fallbackStreamId);
+  ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, fallbackStreamId);
   return true;
 }
 
@@ -100,8 +104,8 @@ export async function handleTurnError(
   ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, turnStart: number, err: unknown,
 ): Promise<boolean> {
   const errMessage = (err as Error)?.message || String(err);
-  // SA4E-454 1D-2: NEVER endTurn('FAILED') before a 429 retry/fallback.
-  if (isRateLimitError(errMessage)) {
+  // SA4E-454 1D-2: retryable provider errors (429 + NVIDIA NIM DEGRADED 400) NEVER endTurn('FAILED') first — cooldown + retry.
+  if (isRetryableProviderError(errMessage)) {
     return handle429Error(ctx, args, state, turnStart, errMessage);
   }
 
