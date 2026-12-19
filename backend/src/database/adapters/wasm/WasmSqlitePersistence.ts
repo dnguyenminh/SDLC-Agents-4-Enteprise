@@ -25,12 +25,25 @@ export class WasmSqlitePersistence {
   private flushTimer: NodeJS.Timeout | null = null;
   private flushing = false;
   private pendingWhileFlushing = false;
+  private closed = false;
 
   constructor(
     private readonly sqlite3: Sqlite3Static,
     private readonly db: Database,
     private readonly dbPath: string,
   ) {}
+
+  /**
+   * Mark this persistence as closed (the adapter closed the wasm DB handle).
+   * Cancels any pending debounce timer; a later flush() becomes a no-op —
+   * exporting from a freed sqlite3* handle throws "Invalid sqlite3* argument"
+   * which, fired from the debounced timer, surfaced as an unhandled rejection
+   * (seen in tests/integration/reindex.isolation.it.test.ts teardown races).
+   */
+  close(): void {
+    this.closed = true;
+    if (this.flushTimer) { clearTimeout(this.flushTimer); this.flushTimer = null; }
+  }
 
   /** Whether this persistence targets a real file (not :memory: / anonymous). */
   isFileBacked(): boolean {
@@ -61,9 +74,14 @@ export class WasmSqlitePersistence {
 
   /** Schedule a debounced flush to disk after a mutation. */
   scheduleFlush(): void {
-    if (!this.isFileBacked()) return;
+    if (!this.isFileBacked() || this.closed) return;
     if (this.flushTimer) clearTimeout(this.flushTimer);
-    this.flushTimer = setTimeout(() => { void this.flush(); }, FLUSH_DEBOUNCE_MS);
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = null;
+      // Timer-invoked flush runs detached: a failure here must never surface
+      // as an unhandled rejection (the mutation already succeeded in memory).
+      this.flush().catch(() => { /* best-effort persistence; next flush retries */ });
+    }, FLUSH_DEBOUNCE_MS);
   }
 
   /**
@@ -71,7 +89,7 @@ export class WasmSqlitePersistence {
    * Coalesces concurrent calls: a flush requested while one is running re-runs after.
    */
   async flush(): Promise<void> {
-    if (!this.isFileBacked()) return;
+    if (!this.isFileBacked() || this.closed) return;
     if (this.flushing) { this.pendingWhileFlushing = true; return; }
     this.flushing = true;
     if (this.flushTimer) { clearTimeout(this.flushTimer); this.flushTimer = null; }

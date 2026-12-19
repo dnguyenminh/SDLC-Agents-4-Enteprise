@@ -59,6 +59,20 @@ export function resetRendererCache(): void {
   setCachedDrawioCliPath(null);
 }
 
+/**
+ * The draw.io CLI is an Electron app — concurrent launches fight over the
+ * singleton lock and crash (seen as random export failures when several
+ * workers export at once). All renderer invocations are therefore serialized
+ * through this module-level queue.
+ */
+let exportQueue: Promise<unknown> = Promise.resolve();
+
+function runExclusiveRender<T>(task: () => Promise<T>): Promise<T> {
+  const run = exportQueue.then(task, task);
+  exportQueue = run.catch(() => { /* keep the queue alive after failures */ });
+  return run;
+}
+
 export async function handleDrawioExportPng(
   args: Record<string, unknown>,
   workspace: string,
@@ -84,20 +98,22 @@ export async function handleDrawioExportPng(
   const tmpDrawio = path.join(tmpDir, 'input.drawio');
   const tmpPng = path.join(tmpDir, 'input.png');
 
-  try {
-    const xml = normalizeForCli(content);
-    fs.writeFileSync(tmpDrawio, xml, 'utf-8');
-    const renderer = detectRenderer(orchestrationEngine);
-    await renderWithEngine(renderer, tmpDrawio, tmpPng, workspace, orchestrationEngine);
-    if (!fs.existsSync(tmpPng)) return jsonError('Export failed — PNG not created');
-    const pngBuf = fs.readFileSync(tmpPng);
-    const outputBase64 = pngBuf.toString('base64');
-    return JSON.stringify({ success: true, output_base64: outputBase64, size_bytes: pngBuf.length, renderer });
-  } catch (e: any) {
-    return jsonError(`Export failed: ${e.message ?? e}`);
-  } finally {
-    cleanupTmpDir(tmpDir);
-  }
+  return runExclusiveRender(async () => {
+    try {
+      const xml = normalizeForCli(content);
+      fs.writeFileSync(tmpDrawio, xml, 'utf-8');
+      const renderer = detectRenderer(orchestrationEngine);
+      await renderWithEngine(renderer, tmpDrawio, tmpPng, workspace, orchestrationEngine);
+      if (!fs.existsSync(tmpPng)) return jsonError('Export failed — PNG not created');
+      const pngBuf = fs.readFileSync(tmpPng);
+      const outputBase64 = pngBuf.toString('base64');
+      return JSON.stringify({ success: true, output_base64: outputBase64, size_bytes: pngBuf.length, renderer });
+    } catch (e: any) {
+      return jsonError(`Export failed: ${e.message ?? e}`);
+    } finally {
+      cleanupTmpDir(tmpDir);
+    }
+  });
 }
 
 function decodeBase64Content(b64: string): string {

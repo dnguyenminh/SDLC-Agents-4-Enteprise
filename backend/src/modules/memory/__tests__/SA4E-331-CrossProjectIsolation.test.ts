@@ -107,6 +107,14 @@ describe('SA4E-331 UT — mem_search cross-project access control', () => {
     expect(result).toContain('No knowledge found');
   });
 
+  // Restored from the emptied legacy SA4E31-CrossWorkspaceIsolation.test.ts —
+  // its only non-duplicated case: findFiltered enforces project isolation too.
+  it('findFiltered respects project isolation (cross-project invisible)', async () => {
+    const rows = await engine.findFiltered(undefined, undefined, 50, { userId: 'user-1', projectId: 'other-project' });
+    expect(rows.find((r) => r.summary === 'proj A entry')).toBeUndefined();
+    expect(rows.find((r) => r.summary === 'proj B entry')).toBeDefined();
+  });
+
   // ── scope='all' regression (D1) ──────────────────────────────────
 
   it('mem_search scope=all WITH project context returns results (regression: was fail-closed)', async () => {

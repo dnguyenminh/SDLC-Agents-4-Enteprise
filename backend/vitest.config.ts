@@ -20,6 +20,27 @@ import { defineConfig } from 'vitest/config';
 const PERF_LATENCY_FILE = 'src/shared/__tests__/multi-worktree-path-resolver.test.ts';
 
 /**
+ * Draw.io export tests spawn the REAL draw.io CLI — an Electron app with a
+ * singleton lock. Under `isolate: true` every test file is its own process, so
+ * a module-level queue cannot serialize across files: parallel workers spawned
+ * drawio at the same time and crashed/timed out (random TC-03/TC-05/TC-07 +
+ * per-tool-base-dir S1 failures). These files therefore run in their OWN
+ * serial project AFTER the unit pool has drained (same reasoning as
+ * perf-latency above: external-app integration tests need an idle machine).
+ */
+const HEAVY_INTEGRATION_FILES = [
+  'tests/integration/drawio-export.test.ts',
+  'tests/integration/mcp-drawio-dispatch.test.ts',
+  'src/shared/__tests__/per-tool-base-dir.file-tools.test.ts',
+  // Full MemoryModule + OrchestrationModule init per test (engine, FTS,
+  // scheduler, TaskWorker) — far over the 10s default under parallel load.
+  'tests/integration/sa4e-449-sync-code.it.test.ts',
+  // SA4E-418 wall-clock budget (< 500ms @ 10k files) — must be measured on an
+  // idle machine, same reasoning as the perf-latency project above.
+  'src/engine/map/__tests__/repo-map-service.test.ts',
+];
+
+/**
  * node:test files (KSA-154..157, parser suites): NOT vitest tests — vitest
  * cannot manage their lifecycle (vacuous pass on Windows, flaky node:test
  * runner race on Linux). Run via `node --test` separately (follow-up).
@@ -73,7 +94,11 @@ export default defineConfig({
     fileParallelism: true,
     pool: 'forks',
     isolate: true,
-    testTimeout: 30000,
+    // 60s: several IT files boot the FULL engine stack (MemoryModule +
+    // OrchestrationModule + IndexingEngine) per test — under parallel load on
+    // a dev machine those inits exceed 30s without being broken (verified by
+    // every one of them passing standalone). Real hangs still fail, just later.
+    testTimeout: 60000,
     passWithNoTests: true,
     setupFiles: ['./tests/vitest.setup.ts'],
     coverage: {
@@ -88,9 +113,9 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
-          // The perf file is EXCLUDED here — it runs in the `perf-latency`
-          // project below, on an idle machine.
-          exclude: [...BASE_EXCLUDE, PERF_LATENCY_FILE],
+          // The perf file + heavy drawio integration files are EXCLUDED here —
+          // they run in their own serial projects below, on an idle machine.
+          exclude: [...BASE_EXCLUDE, PERF_LATENCY_FILE, ...HEAVY_INTEGRATION_FILES],
           sequence: { groupOrder: 0 },
         },
       },
@@ -107,6 +132,19 @@ export default defineConfig({
           fileParallelism: false,
           maxWorkers: 1,
           sequence: { groupOrder: 1 },
+        },
+      },
+      {
+        // Real draw.io CLI (Electron) integration — serial, AFTER perf-latency,
+        // so only ONE drawio process exists at any moment across the suite.
+        extends: true,
+        test: {
+          name: 'heavy-integration',
+          include: [...HEAVY_INTEGRATION_FILES],
+          exclude: BASE_EXCLUDE,
+          fileParallelism: false,
+          maxWorkers: 1,
+          sequence: { groupOrder: 2 },
         },
       },
     ],

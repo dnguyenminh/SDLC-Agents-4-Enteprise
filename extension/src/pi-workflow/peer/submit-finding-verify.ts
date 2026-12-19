@@ -27,6 +27,7 @@ import { checkBounds, checkQuotedCode, checkSymbol } from './submit-finding-sour
 import { quotedCodeTooLongReason } from './submit-finding-reject-hint.js';
 import { checkNotSelfRefuting } from './submit-finding-self-refuting.js';
 import { appendVerifiedFinding, nextFindingId, readVerifiedFindings } from './verified-findings-store.js';
+import { mirrorVerifiedFindingToKb } from './verified-findings-kb.js';
 import type { SubmitFindingOptions, FindingAcceptance, FindingRejection } from './submit-finding-tool.js';
 
 /** One schema issue (the Zod issue shape, narrowed to what we read). */
@@ -103,8 +104,9 @@ export function verifyFindingAgainstSource(
   const rejected = sourceRejection(opts, input);
   if (rejected) return { ok: false, reason: rejected };
   const record = buildVerifiedRecord(opts, input);
-  // dot 8.7.2 Muc 1: a Verifier confirming a Doer's finding receives the CANONICAL
-  // stored record (the merged `F-01`), never a phantom `F-02`.
-  const stored = appendVerifiedFinding(opts.parentTabId, opts.workspaceRoot, record) ?? record;
-  return { ok: true, record: stored, totalAccepted: readVerifiedFindings(opts.parentTabId, opts.workspaceRoot).length };
+  const stored = appendVerifiedFinding(opts.parentTabId, opts.workspaceRoot, record);
+  // B1 Phase 2: mirror the ACCEPTED finding into the backend KB (fire-and-
+  // forget, fail-open) — a deduped/failed local append is not re-mirrored.
+  if (stored) mirrorVerifiedFindingToKb(opts.parentTabId, record);
+  return { ok: true, record, totalAccepted: readVerifiedFindings(opts.parentTabId, opts.workspaceRoot).length };
 }

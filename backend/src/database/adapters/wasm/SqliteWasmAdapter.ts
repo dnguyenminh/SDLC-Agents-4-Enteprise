@@ -77,6 +77,10 @@ export class SqliteWasmAdapter implements DatabaseAdapter {
         entry.refs--;
         if (entry.refs <= 0) {
           await entry.persistence.flush();
+          // Cancel pending debounced flushes BEFORE the wasm handle is freed —
+          // a timer firing afterwards would export a closed db (unhandled
+          // "Invalid sqlite3* argument" rejection).
+          entry.persistence.close();
           entry.db.close();
           SqliteWasmAdapter.shared.delete(this.sharedKey);
         }
@@ -88,7 +92,11 @@ export class SqliteWasmAdapter implements DatabaseAdapter {
       return;
     }
     if (this.persistence) await this.persistence.flush();
-    if (this.db) { this.db.close(); this.db = null; }
+    if (this.db) {
+      this.persistence?.close();
+      this.db.close();
+      this.db = null;
+    }
     this.persistence = null;
     this.connected = false;
   }

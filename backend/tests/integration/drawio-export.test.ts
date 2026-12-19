@@ -63,7 +63,7 @@ describe('drawio_export_png — Integration', () => {
     expect(parsed.success).toBe(true);
     expect(parsed.renderer).toBe('drawio-cli');
     expect(parsed.size_bytes).toBeGreaterThan(0);
-  }, 30000);
+  }, 120000);
 
   it('TC-03: exports with absolute path', async () => {
     if (!isExportPngAvailable()) { return; }
@@ -80,7 +80,7 @@ describe('drawio_export_png — Integration', () => {
     const parsed = JSON.parse(result);
     expect(parsed.success).toBe(true);
     expect(parsed.size_bytes).toBeGreaterThan(0);
-  }, 30000);
+  }, 120000);
 
   it('TC-04: returns error for missing content_base64', async () => {
     const result = await handleDrawioExportPng({}, tmpWorkspace);
@@ -129,5 +129,5 @@ describe('drawio_export_png — Integration', () => {
     const parsed = JSON.parse(result);
     expect(parsed.success).toBe(true);
     expect(parsed.size_bytes).toBeGreaterThan(0);
-  }, 30000);
+  }, 120000);
 });

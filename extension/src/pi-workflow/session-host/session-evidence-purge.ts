@@ -8,6 +8,7 @@ import type { EvidenceKbBridge } from './session-evidence-types.js';
 import { indexedKbIds } from './worker-findings-index.js';
 import { clearTempKbStore } from './temp-kb-compaction-store.js';
 import { getAgentRuns } from '../peer/agent-runs.js';
+import { purgeVerifiedFindingsFromKb } from '../peer/verified-findings-kb.js';
 import { clearEvictedReads } from './evicted-reads-tracker.js';
 import { clearCoveredReads } from './repetitive-guard-covered-tracker.js';
 
@@ -76,6 +77,11 @@ export async function purgeSessionEvidence(
   if (kbBridge && kbIds.length > 0) {
     await purgeWorkerFindings(sessionId, kbIds, kbBridge as EvidenceKbBridge);
   }
+  // B1 Phase 2 (SA4E-449): the KB mirrors of this session's host-verified
+  // findings are NOT in worker-findings-index.json — they are purged by their
+  // own session source prefix (verified-findings/<sessionId>/), never by free
+  // text. Best-effort by contract: a KB outage leaves the entries in place.
+  await purgeVerifiedFindingsFromKb(sessionId, kbBridge);
 }
 
 /**
