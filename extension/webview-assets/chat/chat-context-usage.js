@@ -62,7 +62,23 @@
     return "large";
   }
 
-  S.updateContextIcon = function (tokenCount, maxTokens, breakdown) {
+  // SA4E-454 UI fix — compact token label for one breakdown slice.
+  function fmtTokens(n) {
+    return n >= 1000 ? (n / 1000).toFixed(1) + "K" : String(n);
+  }
+  /**
+   * SA4E-454 UI fix — one breakdown slice as "3.5K (3%)". A slice with real
+   * tokens but pct rounded to 0 (a big 128K window) shows "<1%" with its token
+   * count instead of a misleading bare "0%". No tokens → bare "0%".
+   */
+  function fmtPart(pct, tokens) {
+    if (!tokens) return (pct || 0) + "%";
+    if (!pct) return fmtTokens(tokens) + " (<1%)";
+    return fmtTokens(tokens) + " (" + pct + "%)";
+  }
+  S.fmtPart = fmtPart; // exposed for unit tests
+
+  S.updateContextIcon = function (tokenCount, maxTokens, breakdown, breakdownTokens) {
     if (maxTokens <= 0) return;
     var pct = Math.min(100, Math.round((tokenCount / maxTokens) * 100));
     var offset = ARC_CIRCUMFERENCE - (ARC_CIRCUMFERENCE * pct / 100);
@@ -96,12 +112,13 @@
     var tokenLine = '<div style="margin-bottom:4px;color:var(--vscode-descriptionForeground)">' +
       tokenCount.toLocaleString() + " / " + maxTokens.toLocaleString() + " tokens</div>";
     if (breakdown) {
+      var bt = breakdownTokens || {};
       contextTooltip.innerHTML =
         '<div style="font-weight:600;margin-bottom:4px;">Context Usage<span style="float:right">' + pct + '%</span></div>' +
         tokenLine +
-        '<div>Conversation<span style="float:right">' + (breakdown.conversation || 0) + '%</span></div>' +
-        '<div>MCP tools<span style="float:right">' + (breakdown.mcpTools || 0) + '%</span></div>' +
-        '<div>Steering files<span style="float:right">' + (breakdown.steering || 0) + '%</span></div>';
+        '<div>Conversation<span style="float:right">' + fmtPart(breakdown.conversation || 0, bt.conversation) + '</span></div>' +
+        '<div>MCP tools<span style="float:right">' + fmtPart(breakdown.mcpTools || 0, bt.mcpTools) + '</span></div>' +
+        '<div>Steering files<span style="float:right">' + fmtPart(breakdown.steering || 0, bt.steering) + '</span></div>';
     } else {
       contextTooltip.textContent = tokenCount.toLocaleString() + " / " + maxTokens.toLocaleString() + " tokens (" + pct + "%)";
     }
@@ -208,6 +225,7 @@
     var tokenCount = tab ? tab.tokenCount : 0;
     var maxTokens = tab ? tab.maxTokens : 128000;
     var breakdown = tab ? tab.breakdown : null;
+    var breakdownTokens = tab ? tab.breakdownTokens : null;
     if (tokenCount !== lastClickDetail.tokenCount || maxTokens !== lastClickDetail.maxTokens) {
       lastClickDetail = { tokenCount, maxTokens, breakdown };
     }
@@ -215,12 +233,13 @@
     var fourPct = maxTokens > 0 ? Math.round(maxTokens * 0.04) : 0;
     var html = '<div style="font-weight:700;margin-bottom:8px">Context Details</div>' +
       '<div>' + tokenCount.toLocaleString() + ' / ' + maxTokens.toLocaleString() + ' tokens (' + pct + '%)</div>' +
-      '<div style="margin-top:6px;color:#888">4% of window = ' + fourPct.toLocaleString() + ' tokens</div>';
+      '<div style="margin-top:6px;color:var(--vscode-descriptionForeground)">4% of window = ' + fourPct.toLocaleString() + ' tokens</div>';
     if (breakdown) {
+      var bt = breakdownTokens || {};
       html += '<div style="margin-top:8px">' +
-        '<div>Conversation: ' + (breakdown.conversation||0) + '%</div>' +
-        '<div>MCP tools: ' + (breakdown.mcpTools||0) + '%</div>' +
-        '<div>Steering: ' + (breakdown.steering||0) + '%</div>' +
+        '<div>Conversation: ' + fmtPart(breakdown.conversation||0, bt.conversation) + '</div>' +
+        '<div>MCP tools: ' + fmtPart(breakdown.mcpTools||0, bt.mcpTools) + '</div>' +
+        '<div>Steering: ' + fmtPart(breakdown.steering||0, bt.steering) + '</div>' +
         '</div>';
     }
     // Simple alert-style detail for small-context safety (no tool calls)

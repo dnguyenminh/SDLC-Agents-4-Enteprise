@@ -96,6 +96,9 @@
       // SA4E-454 m3 Bug #5: the REALTIME live-usage payload has no breakdown —
       // keep the last known breakdown instead of wiping it with undefined.
       if (payload.breakdown) tab.breakdown = payload.breakdown;
+      // SA4E-454 UI fix: the REAL per-category token counts (subagent tabs get
+      // these enriched by recordLiveContextUpdate) — keeps MCP/Steering honest.
+      if (payload.breakdownTokens) tab.breakdownTokens = payload.breakdownTokens;
       // SA4E-454 1C: remember the model that produced this window so the
       // Context Notice can be dismissed per (tabId, modelId).
       if (payload.modelId) tab.modelId = payload.modelId;
@@ -113,6 +116,17 @@
         steering: tab.breakdown.steering || 0
       };
     }
+    // SA4E-454 UI fix: the token-count twin of effBreakdown — for a LIVE payload
+    // without breakdownTokens, keep the tab's real MCP/Steering tokens and let
+    // conversation absorb the rest (so a subagent never shows "MCP tools: 0%").
+    var effBreakdownTokens = payload.breakdownTokens || (tab ? tab.breakdownTokens : null) || null;
+    if (!payload.breakdownTokens && tab && tab.breakdownTokens && payload.tokenCount > 0) {
+      effBreakdownTokens = {
+        conversation: Math.max(0, payload.tokenCount - (tab.breakdownTokens.mcpTools || 0) - (tab.breakdownTokens.steering || 0)),
+        mcpTools: tab.breakdownTokens.mcpTools || 0,
+        steering: tab.breakdownTokens.steering || 0
+      };
+    }
     // SA4E-454 dot 8.1 Muc 2/3: the subagent rail tracks EVERY tab's usage —
     // also background worker tabs (their icon must never hit the header,
     // but the rail item meta updates in place).
@@ -122,7 +136,7 @@
     // numbers must never overwrite the icon of the tab the user reads.
     var isActive = !targetTabId || targetTabId === S.activeTabId;
     if (!isActive) return;
-    S.updateContextIcon(payload.tokenCount, payload.maxTokens, effBreakdown);
+    S.updateContextIcon(payload.tokenCount, payload.maxTokens, effBreakdown, effBreakdownTokens);
     // SA4E-454 1C: drive the UX Context Notice with the REAL maxTokens +
     // the tab/model pair (banner above the input area).
     if (S.updateContextNotice) {

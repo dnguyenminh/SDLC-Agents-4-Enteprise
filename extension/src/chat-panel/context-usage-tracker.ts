@@ -42,6 +42,11 @@ const THRESHOLDS = {
 export class ContextUsageTracker {
   private tabUsage: Map<string, TabContextUsage> = new Map();
   private maxTokens: number;
+  // SA4E-454 UI fix — SESSION baselines of the REAL tool/steering load (root tab,
+  // from tools/list + steering loader). A subagent's first peer:context carries
+  // mcpTools=0/steering=0; seed its breakdown from these (capped to the live total).
+  private baselineMcpTools = 0;
+  private baselineSteering = 0;
 
   /**
    * Last-resort denominator ONLY when the engine is entirely unreachable (no
@@ -71,6 +76,8 @@ export class ContextUsageTracker {
   addToolTokens(tabId: string, toolResult: string): void {
     const usage = this.getOrCreateUsage(tabId);
     usage.mcpTools += this.estimateTokens(toolResult);
+    // SA4E-454 UI fix: remember the root tab's REAL tool load as the baseline.
+    if (usage.mcpTools > 0) this.baselineMcpTools = usage.mcpTools;
   }
 
   /**
@@ -83,6 +90,8 @@ export class ContextUsageTracker {
       total += this.estimateTokens(content);
     }
     usage.steering = total;
+    // SA4E-454 UI fix: remember the root tab's REAL steering load as baseline.
+    if (total > 0) this.baselineSteering = total;
   }
 
   /**
@@ -101,6 +110,17 @@ export class ContextUsageTracker {
     const usage = this.getOrCreateUsage(tabId);
     if (usedTokens > 0) usage.liveTokens = Math.floor(usedTokens);
     if (typeof maxTokens === "number" && maxTokens > 0) usage.liveMaxTokens = Math.floor(maxTokens);
+    // SA4E-454 UI fix: a subagent's FIRST peer:context has mcpTools=0/steering=0
+    // → 100% of liveTokens would land in conversation. Seed the session
+    // baselines so the breakdown reflects the REAL tool/steering load, capped to
+    // the live total (conversation stays >= 0). Tabs with no live usage (empty /
+    // Clear Chat) are untouched — they still report 0.
+    if (usedTokens > 0 && usage.mcpTools === 0 && usage.steering === 0) {
+      const live = Math.floor(usedTokens);
+      const mcp = Math.min(this.baselineMcpTools, live);
+      usage.mcpTools = mcp;
+      usage.steering = Math.min(this.baselineSteering, live - mcp);
+    }
   }
 
   /** SA4E-454 m3 Bug #5: the last REAL usage reported for a tab (undefined when none). */

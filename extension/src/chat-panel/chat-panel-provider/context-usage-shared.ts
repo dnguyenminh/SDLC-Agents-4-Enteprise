@@ -27,6 +27,21 @@ export interface ContextUsageDeps {
   getModelId: () => string;
 }
 
+/**
+ * SA4E-454 UI fix: the percentage + REAL token breakdown of one usage payload.
+ * `breakdownTokens` lets the webview show "3.5K (3%)" instead of a bare "0%"
+ * when a slice is < 0.5% of a big window.
+ */
+function contextBreakdown(payload: ContextUsagePayload): {
+  breakdown: { conversation: number; mcpTools: number; steering: number };
+  breakdownTokens: { conversation: number; mcpTools: number; steering: number };
+} {
+  return {
+    breakdown: { conversation: payload.conversation.percentage, mcpTools: payload.mcpTools.percentage, steering: payload.steering.percentage },
+    breakdownTokens: { conversation: payload.conversation.tokens, mcpTools: payload.mcpTools.tokens, steering: payload.steering.tokens },
+  };
+}
+
 /** Send the shared tab:contextUpdate message to the webview. */
 export function sendContextUpdateMessage(
   sendToWebview: (msg: ChatExtToWebviewMessage) => void,
@@ -43,11 +58,7 @@ export function sendContextUpdateMessage(
       maxTokens: payload.maxTokens,
       percentage: payload.total.percentage,
       threshold: payload.total.threshold,
-      breakdown: {
-        conversation: payload.conversation.percentage,
-        mcpTools: payload.mcpTools.percentage,
-        steering: payload.steering.percentage,
-      },
+      ...contextBreakdown(payload),
       tier,
       modelId,
     },
@@ -67,6 +78,18 @@ export function getTier(maxTokens: number): "small" | "medium" | "large" {
  * tab:switch / after-turn recount overwrites the REAL usage (31,714) with
  * the chars/4 estimate (1,875). Estimated payloads (with breakdown) are skipped.
  */
+/**
+ * SA4E-454 UI fix: stamp the tracker's REAL breakdown (tokens + percentages)
+ * onto a live payload so even a subagent's `peer:context` carries the full
+ * split to the webview — no more "MCP tools: 0%". Mutates `p` in place;
+ * `sendToWebview` forwards this same msg right after the call.
+ */
+function enrichLiveBreakdown(tracker: ContextUsageTracker, p: any, tabId: string): void {
+  const u = tracker.getUsagePayload(tabId);
+  p.breakdown = { conversation: u.conversation.percentage, mcpTools: u.mcpTools.percentage, steering: u.steering.percentage };
+  p.breakdownTokens = { conversation: u.conversation.tokens, mcpTools: u.mcpTools.tokens, steering: u.steering.tokens };
+}
+
 export function recordLiveContextUpdate(tracker: ContextUsageTracker, msg: { type?: string; payload?: any }): void {
   const p = msg?.payload;
   if (msg?.type !== "tab:contextUpdate" || !p || p.breakdown) return;
@@ -74,6 +97,7 @@ export function recordLiveContextUpdate(tracker: ContextUsageTracker, msg: { typ
   if (typeof p.tokenCount !== "number" || !(p.tokenCount > 0)) return;
   const max = typeof p.maxTokens === "number" && p.maxTokens > 0 ? p.maxTokens : undefined;
   tracker.updateFromLiveUsage(p.tabId, p.tokenCount, max);
+  enrichLiveBreakdown(tracker, p, p.tabId);
 }
 
 /**

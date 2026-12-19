@@ -157,7 +157,7 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean; selectedProfileId?: string }
   | { type: "chat:workingStatus"; working: boolean; label?: string; tabId?: string }
   | { type: "tab:updated"; payload: { tabs: Array<{ id: string; name: string; messages: unknown[]; tokenCount: number; maxTokens: number }>; activeTabId: string } }
-  | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number }; tier?: "small" | "medium" | "large"; modelId?: string } }
+  | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number }; breakdownTokens?: { conversation: number; mcpTools: number; steering: number }; tier?: "small" | "medium" | "large"; modelId?: string } }
   | { type: "chat:steeringLoaded"; rules: Array<{ name: string; file: string }> }
   | { type: "chat:agentsLoaded"; agents: Array<{ id: string; name: string; description: string; role?: string; phase?: string; model?: string; personaBody: string }> }
   | { type: "chat:hookTriggered"; hook: { name: string; type: string; status: "running" | "completed" | "skipped" } }
