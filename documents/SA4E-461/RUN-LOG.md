@@ -116,3 +116,19 @@
   - §7 REVIEW correction trung thực: claim v2.0 "direct path correctly scoped" SAI. Methodology: static analysis, không chạy exploit.
 - **SM dispatch SA agent (fresh session)** — TDD v2.1 → v2.2 minimal amendment: (4) edge-strip tại `mcpServer.ts:79` trước nhánh projectContext; §6.1 point 2 claim sửa ("2 edges"); §7.6 + TS-5b + TS-7 wording ("scope keys at any depth do not influence a scope decision"); S8 lot + mcpServer.ts; Q6 answer; SEC-461-04 D1–D3 sync §9.
 - **SM quyết định**: (1) D1 backlog — ghi STATUS, Jira ticket cho SEC-461-04 chờ User orient (gom chung Wave 1 close-out); (2) TS-5b sẽ đưa vào STC bằng QA follow-up SAU khi TDD v2.2 land (tránh race với QA đang chạy trên TDD v2.1).
+
+---
+
+## 10. Tiến độ 2026-12-19 (cont.4): DevOps DPG/RLN + QA STC/STP/RTM v2.1 — cả hai SM verify PASS
+
+- **DevOps DONE** (`50a1750c`, DPG 635 + RLN 166, chỉ 2 file) — SM verify PASS:
+  - DPG: migration 020 runbook forward-only (guards exit codes verify từ `cli-error-codes.ts`) · §3.1 C8 posture procedure 5 bước · §3.3 **3 Go-Live blockers** (User duyệt prod-write / B-28 closure / C8 result) · §4.4 B-28 2 options chờ User · §4.5 B-29 recovery · §4.6 F-7 backfill **trong transaction** theo TDD §4.2 (fail LOUD, 300s guard, post-check `COUNT WHERE project_id IS NULL = 0`) · §5 Direction A/C7 lot sequencing + §5.3 H6 non-exposure · §8 rollback forward-fix only.
+  - **SM verify**: line counts 635/166 khớp (lưu ý: `Measure-Object -Line` bỏ dòng trống → 485/119 là false alarm của SM verify script, KHÔNG phải của DevOps) · `db:rollback` = 0 matches trong package.json ✓ · compose thật = `backend/docker-compose.yml` service `sdlc-agent-4-enterprise`:48721 ✓.
+  - **Discrepancy trung thực DevOps ghi**: Wave 1 DPG dùng container name `sa4e-backend` + image registry KHÔNG khớp repo → DevOps không copy-paste, dùng tên compose thật + đánh dấu [UNVERIFIED] cho registry/docker shapes, chờ Ops confirm trước prod.
+- **QA DONE** (`08908e4d`, STC/STP/RTM 3 file) — SM verify PASS:
+  - STC: **+7 tool-surface TC = E2E-API-06…12** (TS-1…TS-7; numbering theo bản chất E2E-API "tool surface với JWT thật" — QA quyết định, hợp lý) + **TC-805 Lot 1 Regression Gate** (6 suite có thật: kb-graph 5 files, graph-fallback, Orchestration.dynamic.it, tools-execute-scope, mcpServer.calltool.it, ToolHandlerDecorators) → **tổng 84 TC**. AC2.6 = 3 legs + TOOL SURFACE + C7 gate.
+  - STP §10.3: recall threshold GHI CHÍNH THỨC (0.80/0.60/+0.40/≤4) — "PENDING SM/QA AGREEMENT" bỏ, sync 10 chỗ; A16 closed; risk R15 mới.
+  - RTM §8bis: C7 traceability 5 rows (finding → TC mapping).
+  - **Correction quan trọng**: số "83 TC" SM ghi trong STATUS/brief là SAI — QA đếm thực tế tại `bad83c10` = **76 TC** (66+3+5+2) và làm theo số thực → nay 84. STATUS đã sửa. **Bài học**: số liệu trong summary phải được recount từ tài liệu trước khi brief agent khác.
+  - QA minh bạch: không tạo CSV mới (chỉ sửa 3 file theo brief) — payloads embed trong TC, fixtures tenant A/B tái dùng `isolation-fixtures.csv`; `tool-surface-vectors.csv` formalize khi Lot 1 DEV landing.
+- **Còn chờ**: SA TDD v2.2 (đang chạy) → SM verify → QA follow-up NHỎ (note SEC-461-08 đã CONFIRMED `11561ac2` + thêm TS-5b + TS-7 wording) → **DEV Lot 1**.
