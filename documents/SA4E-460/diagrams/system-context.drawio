@@ -86,8 +86,8 @@
     <mxCell id="e2" value="search" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="a2" target="p5">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="375" y="250"/>
-          <mxPoint x="1010" y="250"/>
+          <mxPoint x="375" y="290"/>
+          <mxPoint x="1010" y="290"/>
         </Array>
       </mxGeometry>
     </mxCell>
@@ -102,16 +102,16 @@
     <mxCell id="e4" value="backup + apply" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.7;entryY=0;" edge="1" parent="sys" source="a4" target="p8">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="830" y="290"/>
-          <mxPoint x="1320" y="290"/>
+          <mxPoint x="830" y="250"/>
+          <mxPoint x="1320" y="250"/>
         </Array>
       </mxGeometry>
     </mxCell>
     <mxCell id="e5" value="evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="sys" source="a5" target="p7">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="1060" y="310"/>
-          <mxPoint x="905" y="310"/>
+          <mxPoint x="1060" y="330"/>
+          <mxPoint x="905" y="330"/>
           <mxPoint x="905" y="530"/>
         </Array>
       </mxGeometry>
@@ -119,21 +119,21 @@
     <mxCell id="e6" value="embed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.75;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="sys" source="p4" target="a6">
       <mxGeometry relative="1" as="geometry">
         <Array as="points">
-          <mxPoint x="842.5" y="235"/>
-          <mxPoint x="1285" y="235"/>
+          <mxPoint x="842.5" y="312"/>
+          <mxPoint x="1285" y="312"/>
         </Array>
       </mxGeometry>
     </mxCell>
-    <mxCell id="e7" value="mask → chunk" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p1" target="p2">
+    <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p1" target="p2">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e8" value="masked text" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p2" target="p3">
+    <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p2" target="p3">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e9" value="chunks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p3" target="p4">
+    <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p3" target="p4">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e10" value="index / persist" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p4" target="p5">
+    <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p4" target="p5">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
     <mxCell id="e11" value="reject → quarantine" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="lane2" source="p2" target="p6">
