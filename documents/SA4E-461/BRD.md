@@ -1,18 +1,19 @@
 # Business Requirements Document (BRD)
-## SA4E-461: C4/B-20 Predicate project_id/scope trên Vector Read Path
+## SA4E-461: KB Semantic Search — Hybrid RRF (BM25 + vector + graph) + Context Packaging (Wave 2)
 
 ---
- 
+
 ## Document Information
 
 | Field | Value |
 |-------|-------|
-| Jira Ticket | `SA4E-461` |
-| Title | C4/B-20 Predicate project_id/scope trên Vector Read Path |
+| Jira Ticket | `SA4E-461` (issue id 14349) |
+| Title | KB semantic search thật — hybrid RRF (BM25 + vector + graph) + context packaging — *title derived từ Jira §Objective; trường Summary trống trong verbatim fetch 2026-12-19 (xem §11.3)* |
 | Author | BA Agent |
-| Version | 1.2 |
+| Version | 2.0 |
 | Date | 2026-12-19 |
-| Status | Draft — business requirements and traceability set for Wave 2 |
+| Status | Approved-for-rebuild — rebuilt from verbatim Jira SA4E-461 |
+| Source of truth | `C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461-verbatim.md` (fetch 2026-12-19 qua MCP `jira_get_issue`, 0 comments) — mọi AC/Scope/Out-of-scope/DoD trong BRD này đều truy được về file này |
 
 ---
 
@@ -20,9 +21,9 @@
 
 | Role | Name - Position | Responsibility |
 |------|-----------------|----------------|
-| Author | BA Agent – Business Analyst | Create the Wave 2 BRD, business rules, metrics and AC traceability for C4/B-20 predicate |
-| Peer Reviewer | SM / Release Owner – Scrum Master | Confirm wave scope, AC1.8 disposition, entry gates and sign-off |
-| Business reviewer | Product Owner / Security reviewer | Confirm that predicate isolation controls meet business risk needs |
+| Author | BA Agent – Business Analyst | Full rebuild của Wave 2 BRD (v2.0) từ verbatim Jira SA4E-461; AC2.1–AC2.11 traceability; honest misattribution register (§11.3) |
+| Peer Reviewer | SM / Release Owner – Scrum Master | Confirm wave scope, C5/B-21 carry disposition, entry gates and sign-off |
+| Business reviewer | Product Owner / Security reviewer | Confirm that semantic search quality + tenant isolation controls meet business risk needs |
 
 ---
 
@@ -33,6 +34,7 @@
 | 1.0 | 2026-12-19 | BA Agent | Initiate the Wave 2 BRD from SA4E-461, the Security Assessment conditions C4/C5, the BACKLOG-MINOR items B-20/B-21, and the Wave 1 disposition of AC1.8; include all 15 AC verbatim and the D44 traceability contract |
 | 1.1 | 2026-12-19 | BA Agent | Template conformity micro-amend (SM D41 lot): restructure §1 (Out of Scope → 1.2, Preliminary Requirement → 1.3), add §2.1 Process Map diagram, template-extension note. No AC/BR/UC content change. Sync §10.1 anchors (1.2.2→1.5.2, 1.2.3→1.5.3) after §1 renumber. |
 | 1.2 | 2026-12-19 | BA Agent | Diagram inventory sync (4 pairs, Used-in column), fix orphan step-9 gate ref, CJK text hygiene. No business-content change. |
+| 2.0 | 2026-12-19 | BA Agent | FULL REBUILD from real Jira SA4E-461 (AC2.1–AC2.11). SM audit 2026-12-19: v1.0–v1.2 ACs misattributed to Jira (do not exist in issue 14349). Predicate isolation design folded into AC2.6/AC2.3/AC2.8/AC2.9 as sub-design; C5/B-21 moved to carry; AC1.8/web-ingest removed (tracked under SA4E-478). Old→new mapping register in §11.3. |
 
 > **Template note (D44):** Sections "Acceptance Criteria", "Success Metrics", "Business Rules", "Traceability Matrix" và "Entry Conditions" là extension bắt buộc của D44 wave dossier, bổ sung ngoài BRD-TEMPLATE.md. Đánh số section từ §3 trở đi lệch so với template do các extension này — nội dung các mục chuẩn template (Dependencies, Stakeholders, Risks and Assumptions, Non-Functional Requirements, Related Tickets, Appendix) giữ nguyên đầy đủ.
 
@@ -51,111 +53,106 @@
 
 ### 1.1 Scope
 
-**Business context.** Wave 2 is the predicate isolation layer for the KB RAG pipeline's vector read path. It implements the `project_id` and `scope` predicate checks that prevent cross-tenant access when retrieving vectors. This wave is a direct response to **SEC-467-04** from the SA4E-467 Security Assessment, which identified that the vector read path joins `knowledge_entries` with **no `project_id` / `scope` predicate**, and the prod corpus spans **7 projects**, so an unscoped search would cross tenants. Wave 2 also addresses **SEC-467-07** concerning the `/api/v1/enrich` authentication exemption and carries forward the **AC1.8** disposition from Wave 1.
+**Business context (theo Jira SA4E-461 thật — verbatim 2026-12-19).** Wave 2 cung cấp KB **semantic search thật**: embed query cùng model đã dùng lúc index, vector search trên chunk vectors, hợp nhất BM25 + vector + graph bằng RRF, và đóng gói context theo token budget. Đồng thời sửa mọi chỗ mô tả/khả năng lệch với code thực tế. Story thuộc Epic **SA4E-459** (Jira: "Thuộc Epic: SA4E-459").
 
-**Problem statement.**
-- The vector read path currently has no `project_id` / `scope` predicate, meaning any caller can retrieve vectors across all 7 projects in the production corpus.
-- This violates the fail-closed project/scope isolation required by `SA4E-463` AC4.6 and the business rule BR-W2-01 through BR-W2-16.
-- The `/api/v1/enrich` prefix remains auth-exempt, risking unauthenticated exposure of backlog metrics (condition C5 from Security Assessment).
+> ⚠️ **Honesty note:** BRD v1.0–v1.2 mô tả một scope khác ("predicate project_id/scope trên vector read path") và gán 15 AC (AC1.1–AC1.15) cho "Jira SA4E-461 §Acceptance Criteria". Các AC đó **không tồn tại** trong Jira issue 14349 thật. Audit trail đầy đủ và mapping cũ→mới: **§11.3**. Phần predicate isolation đã thiết kế (FSD/TDD hiện tại) KHÔNG bị bỏ — nó được fold vào thành thiết kế con cho AC2.6/AC2.3/AC2.8/AC2.9 (User decision A, 2026-12-19).
+
+**Problem statement (từ Jira §Objective + §Scope item 6 + §Evidence):**
+- `mem_search` được mô tả là "BM25 + vector + graph" nhưng code chỉ có FTS + composite + graph fallback Pega-only — `backend/src/modules/memory/definitions/search.ts:8` vs `backend/src/modules/memory/engine/core.ts:57-146`.
+- Nơi DUY NHẤT ghi `knowledge_vectors` là `backend/src/modules/memory/task-queue/code-summary.ts:130-137`; nơi DUY NHẤT đọc là admin visualize `backend/src/admin/db/kb-embeddings.ts:65-83` — vector leg chưa tham gia KB search.
+- `kb_graph_query` là LIKE-based, không ranking — `backend/src/modules/kb-graph/service/graph-queries.ts:17-20`.
+- `find_tools` khai báo threshold nhưng handler bỏ qua — `backend/src/modules/orchestration/OrchestrationModule.ts:152` vs `:84-85`.
+- `mem_search` thiếu projectId trả "No knowledge found" im lặng — `backend/src/modules/memory/dispatchers/search.ts:23`.
+- Parity PostgreSQL: curated-context memory leg truy vấn `knowledge_fts` (SQLite-only) và lỗi bị nuốt — `backend/src/engine/context/curated-helpers.ts:53-77`.
+- Graph fallback hiện chỉ chạy cho Pega-pattern và chỉ khi 0 hit — cần mở rộng theo thiết kế hybrid.
 
 **Objectives and quantified targets.**
 
-| # | Objective | Quantified Wave 2 target | Source |
-|---|-----------|--------------------------|--------|
-| O1 | Project-level vector isolation | 100% of vector read operations enforce `project_id` predicate; 0 cross-tenant findings | SEC-467-04; C4 condition |
-| O2 | Scope-boundary enforcement | 100% of vector read operations enforce `scope` predicate per authenticated project | SEC-467-04; C4 condition |
-| O3 | Authenticated vector read path | 0 unauthenticated vector read endpoints; all routes protected by `jwtAuth` | SEC-467-07; C5 condition; kb-vector-routes.ts |
-| O4 | AC1.8 disposition preserved | AC1.8 remains OUT OF SCOPE per Wave 1 decision; referenced in BRD Wave 2 with note | Wave 1 BRD §1.2.2; AC1.8 dedicated Story |
-| O5 | Two-project isolation test | Pass automated test equivalent to SA4E-331-CrossProjectIsolation on both SQLite and PostgreSQL | SEC-467-04; C4 condition |
+| # | Objective | Quantified Wave 2 target | Source (Jira) |
+|---|-----------|--------------------------|----------------|
+| O1 | Paraphrase semantic search | `mem_search` trả kết quả khi câu hỏi PARAPHRASE (không có từ khoá trùng với tài liệu) — có test tự động chứng minh trước/sau | AC2.1 |
+| O2 | Model/dimension contract | Query vector dùng cùng model lúc index; lệch model/dimension → fail-closed kèm log, không trả điểm sai | AC2.2; Scope 1 |
+| O3 | Hybrid RRF ranking | Ranking hợp nhất RRF từ BM25 + vector + graph (RRF_K=60) kèm composite score KB giữ nguyên; filters vẫn fail-closed | AC2.3; Scope 3 |
+| O4 | Không starvation trang kết quả | Filter-before-paging: với filter loại bỏ nhiều kết quả, page vẫn đủ dữ liệu | AC2.4; Scope 4 |
+| O5 | Context packaging có nhãn nguồn | Mỗi đoạn context kèm nhãn nguồn (file + page/heading + chunk id) trong token budget | AC2.5; Scope 5 |
+| O6 | Tenant isolation trên cả 3 legs | Entry project khác không xuất hiện qua BM25/vector/graph — test tương đương SA4E-331-CrossProjectIsolation | AC2.6 |
+| O7 | Mô tả tool ↔ code đồng bộ | Mô tả `mem_search` khớp 100% hành vi thực tế; `kb_graph_query` có ranking; `find_tools` áp dụng threshold | AC2.7; Scope 6 |
+| O8 | Zero-result minh bạch | Zero-result do thiếu project context trả lỗi rõ ràng, không phải chuỗi rỗng | AC2.8 |
+| O9 | Dual-engine parity | Parity SQLite + PostgreSQL cho cả BM25 + vector leg | AC2.9 |
+| O10 | Degrade kèm log | Vector leg lỗi → degrade sang lexical-only KÈM LOG (không silent) | AC2.10 |
+| O11 | Recall trên bộ paraphrase tiếng Việt | Unit + integration test cho từng AC; recall đo trên bộ câu hỏi tiếng Việt paraphrase đạt ngưỡng thống nhất | AC2.11; DoD |
 
-**In scope — `SA4E-461`.**
-1. Add `project_id` predicate check on `knowledge_chunk_vector` read path, filtering by authenticated project context
-2. Add `scope` check on `knowledge_entries` query, filtering by authenticated project context
-3. Enforce fail-closed isolation: missing or contradictory `project_id`/scope fails the operation
-4. Update `kb-vector-routes.ts` to add `jwtAuth` protection on all vector read routes (no auth-exempt routes)
-5. Create two-project isolation test equivalent to SA4E-331-CrossProjectIsolation for both SQLite and PostgreSQL
-6. Document AC1.8 reference: AC1.8 tuân theo Wave 1 decision (out of scope), nhưng có ghi chú trong BRD Wave 2 là AC1.8 phụ thuộc vào wave 1 deliverable completion
+**In scope — `SA4E-461` (6 scope items từ Jira thật, kèm evidence file:line).**
 
-**Out of scope — `SA4E-461`.**
-1. AC1.8 (web ingest) — tuân theo Wave 1 decision (OUT OF WAVE 1 — dedicated Story), không duplicate work
-2. Web source catalogue, domain allowlist, redirect/SSRF policy, fetch lifecycle, retention rule or provenance contract
-3. Generation, prompt construction and answer production owned by later waves
-4. A new vector database, a new ANN algorithm, a duplicate provenance model or a rewrite of Wave 0' primitives
-5. OS-level sandbox for ingest, enterprise DLP/regulatory classification
-6. A new user-facing UI
-7. Any write to production `sa4e_db` vector/KB data
-8. Version bump, tag, merge, push or VSIX publication
+1. **Embed query.** Dùng đúng `EmbeddingService`/model đã dùng lúc index (Phase 1) — `backend/src/engine/parsers/embedding/EmbeddingService.ts:66-92`. Guard dimension + model: lệch → fail-closed kèm log, không trả điểm sai.
+2. **Vector search trên KB.** Cosine similarity trên chunk vectors (mẫu chuẩn: `backend/src/engine/retrieval/snapshot-retrieval.ts:94-127` — exact cosine, dimension guard, skip vector hỏng có log). Brute-force scan chấp nhận được ở MVP; ghi nhận giới hạn O(n).
+3. **Hợp nhất hybrid (BM25 + vector + graph) bằng RRF.** Tái dùng `fuseRankedList` + RRF_K=60 (`backend/src/engine/retrieval/retrieval-types.ts:122-142`) và `RRFMerger` (`backend/src/engine/context/rrf-merger.ts:16-55`). Giữ composite score của KB (Temporal/Confidence/Superseded/Outcome) — `backend/src/modules/memory/evolution/CompositeScorer.ts:40-85`.
+4. **Top-k + filters.** scope/project/type/tier/tags/source_prefix/module/page/heading. Filter-before-paging để page không bị starve (pattern: `backend/src/engine/agent-tools/symbol-search.ts:90-98`).
+5. **Đóng gói ngữ cảnh.** Tái dùng `BudgetAllocator` (progressive disclosure full/signature/reference) + `TokenBudgetManager` — `backend/src/engine/context/budget-allocator.ts:18-61`; `backend/src/engine/context/token-budget-manager.ts:84-120`. Mỗi đoạn context kèm nhãn nguồn để Phase 3 sinh citation.
+6. **Sửa lệch khả năng/thực tế.** (a) mô tả `mem_search` vs code — `definitions/search.ts:8` vs `engine/core.ts:57-146`; (b) `kb_graph_query` LIKE-based không ranking → FTS/ranking — `graph-queries.ts:17-20`; (c) `find_tools` bỏ qua threshold → phải áp dụng — `OrchestrationModule.ts:152` vs `:84-85`; (d) `mem_search` thiếu projectId im lặng → trả lỗi rõ ràng — `dispatchers/search.ts:23`; (e) parity PostgreSQL curated-context — `curated-helpers.ts:53-77`; (f) graph fallback chỉ Pega-pattern/0-hit → mở rộng theo thiết kế hybrid.
+
+**Out of scope** — liệt kê tại §1.2.
 
 ### 1.2 Out of Scope
 
-- **AC1.8 web ingest** and all crawler/redirect/SSRF behaviour for web sources (`1.5.2`).
-- Jira/Confluence attachment expansion unless SM adds it through scope change (`1.5.3`).
-- Generation, prompt construction and answer production owned by later waves.
-- A new vector database, a new ANN algorithm, a duplicate provenance model or a rewrite of Wave 0' primitives.
-- OS-level sandbox for ingest, enterprise DLP/regulatory classification and third-party penetration testing.
+**Từ Jira SA4E-461 thật (§Out of scope):**
+- pgvector / ANN index.
+- Generation + citations (Phase 3).
+- Rerank LLM/cross-encoder (Phase 3).
+
+**Wave constraints (kế thừa chính sách wave, giữ nguyên trong v2.0):**
+- Any write to production `sa4e_db` vector/KB data — ZERO-WRITE; `sa4e_db_uat` là môi trường writable duy nhất.
+- Version bump, tag, merge, push or VSIX publication — release giữ nguyên `1.56.0`.
 - A new user-facing UI.
-- Any write to production `sa4e_db` vector/KB data.
-- Version bump, tag, merge, push or VSIX publication. The release remains `1.56.0`.
 - A second D44 dossier or a separate BRD for `SA4E-461`.
+- **Web ingest** — không thuộc phạm vi SA4E-461. Các mục web-ingest AC1.8/AC1.9 của v1.x bị LOẠI BỎ (chúng chưa từng tồn tại trong Jira thật); web ingest được theo dõi duy nhất tại story **SA4E-478** (tạo từ Wave 1).
 
 ### 1.3 Preliminary Requirement
 
-Wave 2 starts only when the following prerequisites are in place:
+Wave 2 chỉ bắt đầu khi các prerequisites sau hiện diện:
 
-1. **Wave 1 deliverables completed** — BRD, FSD and TDD for SA4E-460 approved, and the DEV implementation of lot 5 (chunking, metadata, per-chunk embedding & vector store) verified on UAT.
-2. **C2 code closed on UAT** — the C2 condition is closed on `sa4e_db_uat`; the residual B-28 item is carried to Wave 6 and does not block Wave 2.
-3. **B-19 and B-22 wired** — provenance wiring (B-19) and non-null actor attribution on audit rows (B-22) are in place from Wave 1 and are reused by the vector read audit trail.
-4. **Production `sa4e_db` remains ZERO-WRITE** for vector/KB data — `sa4e_db_uat` is the only writable environment for this wave.
-5. **Version stays `1.56.0`** — no version bump, tag, merge, push or VSIX publication in Wave 2.
+1. **Wave 1 deliverables completed** — SA4E-460 (Document Chunking + Metadata + Per-Chunk Embedding & Vector Store) Done: chunk vectors tồn tại trong `knowledge_vectors` — đây là nền tảng cho vector leg (AC2.1/AC2.2/AC2.6).
+2. **Predicate isolation design available** — thiết kế predicate (`project_id`/`scope`) trong FSD/TDD hiện tại được fold vào làm thiết kế con cho AC2.6/AC2.3/AC2.8/AC2.9 (User decision A — xem §1.5.2). Thiết kế này được mở rộng để phủ cả BM25 + graph legs, không chỉ vector leg.
+3. **EmbeddingService + ONNX model available** — cùng model contract 384-dim đã dùng lúc index (`EmbeddingService.ts:66-92`).
+4. **B-19/B-22 wiring từ Wave 1** — provenance wiring và non-null actor attribution trên audit rows được tái sử dụng cho search audit trail.
+5. **Production `sa4e_db` remains ZERO-WRITE** cho vector/KB data — `sa4e_db_uat` là môi trường writable duy nhất cho wave này.
+6. **Version stays `1.56.0`** — không version bump, tag, merge, push hay VSIX publication trong Wave 2.
 
-> The detailed mandatory entry conditions (C4, C5, B-20, B-21) are listed in **§1.4 Entry Conditions** immediately below.
+> Các điều kiện vào cửa bắt buộc (C4/B-20, C5/B-21) được liệt kê tại **§1.4 Entry Conditions** ngay dưới đây.
 
 ### 1.4 Entry Conditions for Wave 2
 
-The following conditions are **mandatory entry gates**, not optional enhancements. They are inherited from the SA4E-467 Security Assessment and the BACKLOG-MINOR items B-20/B-21.
-
-| ID | Mandatory condition | Owner | Business consequence in Wave 2 | Related AC / rule |
-|----|----------------------|-------|-------------------------------|-------------------|
-| **C4** | Make the scope a **required** parameter of the vector read path, bound from the authenticated project context; add a two-project isolation test that fails if the predicate is dropped. | DEV + SA | Vector read path enforces project/scope boundary; cross-tenant search is prevented | AC4.6; BR-W2-01 through BR-W2-04 |
-| **C5** | Mount the backlog-metrics endpoint with an **explicit** route-level guard (never rely on the family gate); narrow or replace the blanket `/api/v1/enrich` exemption with a per-route allow-list. | DEV + SA | No unauthenticated exposure of backlog metrics; `/api/v1/enrich` exemption narrowed | AC-B.12; BR-W2-05 through BR-W2-08 |
-| **B-20** | Vector read path **chưa có predicate `project_id`/scope** ⇒ phải implement predicate bắt buộc + test 2 project trước khi expose search path | DEV + SA | 🔴 **ĐIỀU KIỆN AC CỦA WAVE 2**: scope phải là tham số **bắt buộc** + test 2 project trước khi expose search path (điều kiện **C4** của Security) | AC4.6; BR-W2-01 through BR-W2-04 |
-| **B-21** | Prefix **`/api/v1/enrich` là auth-exempt** ⇒ endpoint AC-B.12 (thiết kế) sẽ nằm trong vùng không xác thực | DEV + SA | 🔴 **ĐIỀU KIỂN CỦA WAVE implement AC-B.12 HTTP** (điều kiện **C5**): guard tường minh ở route + **thu hẹp** exemption, **KHÔNG** giữ exemption rộng ở production | AC-B.12; BR-W2-05 through BR-W2-08 |
+| ID | Condition (từ SA4E-467 Security Assessment / BACKLOG-MINOR) | Disposition trong BRD v2.0 |
+|----|---------------------------------------------------------------|-----------------------------|
+| **C4 / B-20** | Vector read path chưa có predicate `project_id`/scope ⇒ phải implement predicate bắt buộc + test 2 project trước khi expose search path. | **ĐÓNG qua AC2.6.** Thiết kế predicate hiện có (predicate-iscovery diagram, FSD/TDD) là phương án đã chọn, được mở rộng để isolation giữ trên CẢ 3 legs (BM25/vector/graph). AC2.6 yêu cầu test 2 project tương đương SA4E-331-CrossProjectIsolation; test fail nếu predicate bị bỏ. |
+| **C5 / B-21** | Prefix `/api/v1/enrich` là auth-exempt ⇒ endpoint backlog-metrics (AC-B.12) sẽ nằm trong vùng không xác thực. | **CARRY.** Chuyển sang ticket enrich backlog kèm owner rõ ràng. KHÔNG phải gate của Wave 2 và KHÔNG phải AC của Wave 2. Ghi nhận trung thực: hạng mục này không tồn tại trong scope Jira SA4E-461 thật. |
+| **UAT / Prod** | `sa4e_db_uat` writable; production `sa4e_db` zero-write; version `1.56.0`. | Giữ nguyên như v1.x; thực thi qua §7 NFR Governance. |
 
 Entry to implementation is not evidence of closure: each condition must be demonstrated in real-run test evidence and accepted by the relevant reviewer before the Wave 2 gate can close.
 
 ### 1.5 Business Context and Decisions
 
-#### 1.5.1 Security Assessment Conditions C4 and C5
+#### 1.5.1 Decision A — FULL REBUILD từ Jira thật (User + SM, 2026-12-19)
 
-**Condition C4 (SEC-467-04):** The vector read path joins `knowledge_entries` with **no `project_id` / `scope` predicate**; the prod corpus spans **7 projects**, so an unscoped search would cross tenants.
+SM audit ngày 2026-12-19 phát hiện CRITICAL: BRD v1.0–v1.2 sử dụng 15 AC (AC1.1–AC1.15) về "predicate project_id/scope" và gán nguồn là "Jira SA4E-461 §Acceptance Criteria" — nhưng Jira SA4E-461 THẬT (issue id 14349, fetch qua MCP, 0 comments) có scope hoàn toàn khác: **KB semantic search + hybrid RRF**, với **AC2.1–AC2.11** (11 AC). User đã quyết định **phương án A**: rebuild BRD từ Jira thật. Phần predicate isolation đã thiết kế (FSD/TDD hiện tại) KHÔNG bỏ — mà fold vào thành thiết kế con cho AC2.6/AC2.3/AC2.8/AC2.9. Audit trail đầy đủ: **§11.3**.
 
-- **Decision:** Implement `project_id` and `scope` predicate on the vector read path, bound from the authenticated project context in the JWT.
-- **Owner:** DEV + SA
-- **Gate:** Must be complete before any route exposes the vector search path.
-- **Test:** Two-project isolation test that fails if the predicate is dropped.
+#### 1.5.2 Decision — fold thiết kế predicate isolation vào AC2.6/AC2.3/AC2.8/AC2.9
 
-**Condition C5 (SEC-467-07):** The global `/api/v1/*` gate **exempts** the `/api/v1/enrich` prefix, and the **designed** AC-B.12 endpoint is `GET /api/v1/enrichment/backlog-metrics` (DEFERRED). When implemented it would inherit the exemption and be served **unauthenticated**, exposing backlog counts, error-class histograms and project identifiers.
+- Thiết kế predicate (project_id/scope injection, fail-closed, two-project isolation test — `diagrams/predicate-iscovery.drawio`) vẫn giá trị với tư cách **isolation sub-flow của vector leg** và được mở rộng sang BM25 + graph legs để AC2.6 giữ end-to-end.
+- Ngữ nghĩa fail-closed của thiết kế cũ map sang AC2.2 (model/dimension guard), AC2.3 (filters fail-closed) và AC2.8 (explicit zero-result).
+- Two-project isolation test methodology map sang AC2.6 + AC2.9 (`diagrams/two-project-isolation-test.drawio`).
 
-- **Decision:** Mount the endpoint with an **explicit** route-level guard (never rely on the family gate); narrow or replace the blanket `/api/v1/enrich` exemption with a per-route allow-list. No auth-exempt routes for vector read path.
-- **Owner:** DEV + SA
-- **Gate:** Must be complete before the AC-B.12 backlog-metrics endpoint is implemented.
+#### 1.5.3 Decision — C5/B-21 carry
 
-#### 1.5.2 Decision — AC1.8 web ingest is out of Wave 1 (carried forward)
+C5/B-21 (`/api/v1/enrich` auth exemption) không thuộc scope Jira SA4E-461 thật. Hạng mục được carry sang ticket enrich backlog kèm owner tường minh, để không bị âm thầm bỏ rơi cũng không bị tính nhầm là bằng chứng Wave 2.
 
-**Decision: AC1.8 is OUT OF SCOPE for Wave 2.** It must not be silently implemented, deferred without ownership, or counted as Wave 2 evidence.
+#### 1.5.4 Decision — admin cross-project exception là BR, không phải AC
 
-- **Reason:** the supplied scope does not define an approved web-source catalogue, domain allowlist, redirect/SSRF policy, fetch lifecycle, retention rule or provenance contract. Implementing web crawl in Wave 2 would add an external attack surface before the hardened ingest path and the dedicated web-ingest requirements are approved.
-- **Destination:** AC1.8 remains routed to its **dedicated Story** under Epic `SA4E-459`, created and approved by SM in Wave 1. That Story must define the source/allowlist and the full URL/fetched_at/content_hash provenance contract.
-- **Traceability effect:** AC1.8 remains reproduced verbatim in `3.1` and the matrix in `10.1` with status **OUT OF WAVE 2 — reference to Wave 1 dedicated Story**. It can only be signed in that Story.
-- **Change control:** any request to add web ingest to Wave 2 requires an explicit SM-approved scope amendment and an updated traceability matrix; no implicit inclusion is permitted.
+AC1.11 của v1.x (admin cross-project access với `role: admin`) không phải AC của Jira thật. Nó được giữ làm **business rule của design decision** (BR-W2-15 — controlled exception, luôn audit) gắn với AC2.6, kèm ghi chú rõ ràng rằng đây không phải tiêu chí nghiệm thu của Jira.
 
-#### 1.5.3 Additional source-collection boundary
+#### 1.5.5 Honest note về sự cố misattribution v1.x
 
-The `SA4E-461` scope mentions predicate project_id/scope on vector read path, but the supplied acceptance criteria define no separate requirement for web ingest. Web ingest therefore remains outside Wave 2 unless SM amends scope and adds an acceptance criterion and traceability row. This BRD does not convert an unstated feature into a hidden commitment.
-
-#### 1.5.4 Context adjustment — project-level isolation (confirmed)
-
-Isolation is at the **project-level**, not session-level: mỗi project chỉ có quyền read vector của chính mình (theo project_id trong metadata). This is confirmed from B-20 in BACKLOG-MINOR.md and SEC-467-04.
+Footnote AC1.8 trong v1.x đã cảnh báo verbatim export không còn trong local và cần xác nhận với Jira gốc. SM audit 2026-12-19 đã giải quyết bằng cách fetch lại issue qua MCP. BRD v2.0 này ghi nhận toàn bộ sự cố và mapping cũ→mới tại **§11.3** để không có nội dung v1.x nào còn sót thiếu destination được ghi nhận.
 
 ---
 
@@ -163,132 +160,199 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 
 ### 2.1 High Level Process Map
 
-![Wave 2 Predicate Isolation Process Map](diagrams/predicate-iscovery.png)
+Flow THẬT của Wave 2 retrieval (theo Jira §Scope):
+
+**query → embed (EmbeddingService, cùng model lúc index) → 3 legs song song (vector leg: cosine trên chunk vectors; BM25 leg: FTS; graph leg) → RRF fuse (RRF_K=60, composite score giữ nguyên) → filters fail-closed (scope/project) → top-k + filter-before-paging → context packaging (BudgetAllocator + TokenBudgetManager, nhãn nguồn từng đoạn) → response.**
+
+Isolation test (AC2.6) là nhánh dọc cắt qua cả 3 legs.
+
+![Wave 2 isolation sub-flow (AC2.6)](diagrams/predicate-iscovery.png)
 
 *[Edit in draw.io](diagrams/predicate-iscovery.drawio)*
 
-**Figure — Wave 2 predicate isolation process map.** The diagram maps the six-step vector read flow: authenticated request (JWT carries project context) → predicate evaluation (`project_id`/`scope` injected on `knowledge_chunk_vector` / `knowledge_entries`) → fail-closed isolation check → vector retrieval → audit attribution → response, verified end-to-end by the two-project isolation test on SQLite and PostgreSQL. A failure at the predicate or isolation step is terminal: 403 with no partial results, never cross-tenant data.
+> **Caption:** Diagram trên là **isolation sub-flow của vector leg** — thiết kế con chi tiết (predicate project_id/scope injection, fail-closed check, audit attribution, two-project test) làm nền cho **AC2.6**. Đây KHÔNG phải full Wave 2 flow. Flow diagram đầy đủ (query → embed → 3 legs → RRF → packaging) sẽ được tạo ở giai đoạn FSD.
+>
+> **[DIAGRAM PENDING FSD PHASE: full hybrid retrieval flow]**
 
-| Step | Actor / control | Business outcome |
-|------|-----------------|------------------|
-| 1. Authenticated request | KB consumer / retrieval service with JWT | Request includes authenticated project context (project_id, scope) |
-| 2. Predicate evaluation | Vector read service | `project_id` and `scope` predicates are evaluated against `knowledge_entries` and `knowledge_chunk_vector` |
-| 3. Fail-closed check | Service logic | Missing or contradictory `project_id`/scope fails the operation with attributable error |
-| 4. Vector retrieval | Service | Vectors returned only if project/scope predicates pass |
-| 5. Audit attribution | Service | Operation carries entry/chunk, project and non-null actor attribution (B-22 legacy) |
-| 6. Two-project isolation test | Automated test | Verified equivalent to SA4E-331-CrossProjectIsolation on SQLite and PostgreSQL |
+| Step | Component / control | Business outcome | Evidence reference (Jira) |
+|------|---------------------|------------------|---------------------------|
+| 1. Query intake | KB consumer / tool call với query text + JWT context | Request mang authenticated project context (`project_id`, `scope`) | — |
+| 2. Embed query | `EmbeddingService` — cùng model lúc index; guard dimension+model | Lệch → fail-closed kèm log, không trả điểm sai (AC2.2) | `EmbeddingService.ts:66-92` |
+| 3. Vector leg | Cosine similarity trên chunk vectors; skip vector hỏng có log; brute-force MVP | Ứng viên similarity cho fusion; giới hạn O(n) được ghi nhận (AC2.1/AC2.10) | `snapshot-retrieval.ts:94-127` |
+| 4. BM25 leg | FTS lexical search (existing); parity SQLite + PostgreSQL được sửa | Ứng viên lexical; dual-engine parity (AC2.9) | `core.ts:57-146`; `curated-helpers.ts:53-77` |
+| 5. Graph leg | Graph query có ranking (thay thế LIKE-based); fallback mở rộng ngoài Pega-pattern/0-hit | Ứng viên graph có ranking (AC2.7) | `graph-queries.ts:17-20` |
+| 6. RRF fuse | `fuseRankedList` + RRF_K=60 + `RRFMerger`; composite score giữ nguyên | Ranking hợp nhất BM25 + vector + graph (AC2.3) | `retrieval-types.ts:122-142`; `rrf-merger.ts:16-55`; `CompositeScorer.ts:40-85` |
+| 7. Filters fail-closed | scope/project/type/tier/tags/source_prefix/module/page/heading; thiếu project context → lỗi rõ ràng | Không dữ liệu cross-tenant/partial; zero-result là lỗi rõ ràng (AC2.3/AC2.8) | `dispatchers/search.ts:23` |
+| 8. Top-k + filter-before-paging | Filters áp dụng TRƯỚC khi paging (anti-starvation pattern) | Page luôn đủ dữ liệu (AC2.4) | `symbol-search.ts:90-98` |
+| 9. Context packaging | `BudgetAllocator` (progressive disclosure) + `TokenBudgetManager`; nhãn nguồn từng đoạn | Packaged context trong budget, provenance truy vết được (AC2.5) | `budget-allocator.ts:18-61`; `token-budget-manager.ts:84-120` |
+| 10. Response + audit | Ranked results + packaged context + audit rows (actor attribution) + degrade log khi vector leg lỗi | Response truy vết, audit được; degrade không bao giờ silent (AC2.10) | `symbol-search.ts:56-71` |
+| ⟂ Isolation test (nhánh dọc) | Two-project test trên cả 3 legs | Entry project khác không xuất hiện qua BM25/vector/graph; tương đương SA4E-331-CrossProjectIsolation; cả 2 engines (AC2.6/AC2.9) | — |
 
-> **Gate:** step 3 (fail-closed check) must not weaken any `SA4E-463` control. The vector read path must enforce fail-closed project/scope isolation across all retrieval paths (BM25, vector, graph).
+> **Gate:** bước 7 (filters fail-closed) không được làm yếu bất kỳ control nào của SA4E-463. Isolation phải giữ trên TẤT CẢ retrieval legs (BM25, vector, graph), không chỉ vector leg.
 
 ### 2.2 List of User Stories / Use Cases
 
 | # | User story / Use Case | Priority | Source ticket / AC |
 |---|------------------------|----------|---------------------|
-| UC-W2-01 | As a KB consumer, I want to read vectors only from my own project so that I cannot access another project's data. | MUST HAVE | `SA4E-461`; C4; BR-W2-01 |
-| UC-W2-02 | As a security reviewer, I want to verify that cross-project vector read is blocked so that I can confirm tenant isolation. | MUST HAVE | `SA4E-461`; C4; BR-W2-02 |
-| UC-W2-03 | As an admin, I want to review vectors across all projects (with proper auth) so that I can perform system-wide audits. | SHOULD HAVE | `SA4E-461`; C5; BR-W2-05 |
-| UC-W2-04 | As a KB consumer, I want the vector read endpoint to require authentication so that unauthenticated access is blocked. | MUST HAVE | `SA4E-461`; C5; BR-W2-05 |
-| UC-W2-05 | As a QA engineer, I want an automated test that validates two-project isolation on both SQLite and PostgreSQL so that the isolation guarantee is verified. | MUST HAVE | `SA4E-461`; C4; BR-W2-14 |
+| UC-W2-01 | As a KB consumer, I want `mem_search` to return relevant results for paraphrased questions (no keyword overlap with the document), so that I can find knowledge even without knowing the exact wording. | MUST HAVE | `SA4E-461`; AC2.1, AC2.11 |
+| UC-W2-02 | As a security reviewer, I want to confirm that entries of other projects never appear through BM25/vector/graph, so that tenant isolation is guaranteed on the entire search path. | MUST HAVE | `SA4E-461`; AC2.6 |
+| UC-W2-03 | As a QA engineer, I want dual-engine parity (SQLite + PostgreSQL) for both BM25 + vector legs and an explicit degrade test when the vector leg errors, so that behavior is consistent and never silent. | MUST HAVE | `SA4E-461`; AC2.9, AC2.10 |
+| UC-W2-04 | As an admin/ops, I want every packaged context segment to carry a source label (file + page/heading + chunk id), so that I can trace context provenance and prepare for Phase 3 citations. | SHOULD HAVE | `SA4E-461`; AC2.5 |
+| UC-W2-05 | As a developer, I want tool descriptions (`mem_search`, `kb_graph_query`, `find_tools`) to match actual code behavior 100%, so that I can trust the tool contract. | MUST HAVE | `SA4E-461`; AC2.7, AC2.8 |
 
 ### 2.3 Details of User Stories
 
-#### UC-W2-01 — Read vectors of own project only
+---
 
-**Requirement details.** When a KB consumer authenticates with a JWT containing `project_id`, the vector read service must filter `knowledge_chunk_vector` and `knowledge_entries` by that `project_id`. Any request without a valid `project_id` in the JWT, or with a `project_id` that does not match the vectors being retrieved, must be rejected with a 403 Forbidden response.
+#### UC-W2-01 — Paraphrase semantic search (AC2.1, AC2.11)
 
-**Data fields.**
-- `project_id` (string) — extracted from JWT subject/claim, mandatory for vector read operations
-- `knowledge_chunk_vector.project_id` (string) — metadata field in vector store, used for predicate filtering
-- `knowledge_entries.project` (string) — metadata field in entry store, used for query predicate filtering
+> As a KB consumer, I want `mem_search` to return relevant results for paraphrased questions so that I can find knowledge even without knowing the exact wording.
 
-**Validation rules.**
-- `project_id` must be present in the JWT; if absent, return 403
-- `project_id` from JWT must match `project_id` in `knowledge_chunk_vector` metadata; if mismatched, return 403
-- `project_id` from JWT must match `project` in `knowledge_entries`; if mismatched, the query is rejected and logged
+**Requirement Details:**
 
-**UI specifications.** None. The current interaction is backend/CLI-driven; a new UI requires separate UI and screenshot evidence.
+1. Query text được embed bằng `EmbeddingService` với cùng model lúc index (Scope 1).
+2. Vector leg tính cosine similarity trên chunk vectors (Scope 2; brute-force MVP, giới hạn O(n) ghi nhận).
+3. Kết quả 3 legs vector + BM25 + graph được hợp nhất bằng RRF (Scope 3); composite score KB được giữ nguyên.
+4. Test tự động chứng minh before/after trên bộ câu hỏi paraphrase tiếng Việt (AC2.1 yêu cầu "test tự động chứng minh trước/sau"; AC2.11 yêu cầu đo recall).
 
-**Error handling.** A missing or contradictory `project_id` produces a 403 Forbidden with a clear error message: "Project context required or project mismatch. Required project_id: {required}, found: {found}" — never return vector data cross-tenant.
+**Data Fields:**
 
-#### UC-W2-02 — Cross-project vector read is blocked
+| Field | Type | Required | Description | Example |
+|-------|------|----------|-------------|---------|
+| query text | string | Yes | Câu hỏi ngôn ngữ tự nhiên, có thể là paraphrase | "cách khôi phục phiên bản trước" |
+| query vector | float[384] | Yes | Embedding của query bằng model lúc index | — |
+| chunk vector + chunk id | float[384] + string | Yes | Vector chunk lưu lúc index Wave 1, kèm metadata nguồn | — |
 
-**Requirement details.** The vector read service must enforce that a user from Project A cannot retrieve vectors indexed under Project B's `project_id`. This is the core isolation guarantee. The test must verify that:
-- Project A's JWT → cannot retrieve Project B's vectors
-- Project B's JWT → cannot retrieve Project A's vectors
-- Each project's JWT → can retrieve its own vectors
+**Validation Rules:**
 
-**Validation rules.**
-- Cross-project retrieval is blocked at the database query level (WHERE `project_id` = JWT `project_id`)
-- Blocked events are logged with entry identity, project, and actor (B-22 legacy)
-- No vector data is returned when the predicate fails, even partial results
+- Model identity + dimension của query vector phải khớp contract lúc index; nếu không → fail-closed kèm log (AC2.2).
+- Không trả điểm similarity sai khi lệch model/dimension.
 
-**Error handling.** A cross-project attempt produces a 403 Forbidden with error code `ISOLATION_VIOLATION` and message: "Cross-tenant access denied: project_id {jwt_project} does not match vector project_id {vector_project}". The attempt is audited with non-null actor.
+**Error Handling:**
 
-#### UC-W2-03 — Admin review vectors across all projects
+- Vector leg lỗi → degrade sang lexical-only KÈM LOG, không bao giờ silent (AC2.10).
+- Thiếu project context → trả lỗi rõ ràng, không phải chuỗi rỗng (AC2.8).
 
-**Requirement details.** An authenticated admin user (with a special `admin` role claim in the JWT) may review vectors across all projects. This is a controlled exception to the project-level isolation, used only for system-wide audits and must be explicitly authorized.
+**Acceptance Criteria:** AC2.1, AC2.11 (related: AC2.2, AC2.10). Xem nguyên văn tại §3.1.
 
-**Data fields.**
-- `jwt.role` — must be `admin` for cross-project access
-- `audit_log.reviewer_id` — identifies the admin performing the review
-- `audit_log.scope` — set to `cross-project-audit` for such operations
+---
 
-**Validation rules.**
-- Admin role claim must be present and valid; without it, cross-project access is denied
-- Every cross-project access by an admin is logged with full attribution
-- Audit logs are retained according to the approved retention policy
+#### UC-W2-02 — Tenant isolation trên cả 3 legs (AC2.6)
 
-**Error handling.** An admin without the proper role claim receives 403 Forbidden. An admin with the claim may proceed, and the operation is fully audited.
+> As a security reviewer, I want to confirm that entries of other projects never appear through BM25/vector/graph so that tenant isolation is guaranteed on the entire search path.
 
-#### UC-W2-04 — Vector read endpoint requires authentication
+**Requirement Details:**
 
-**Requirement details.** All vector read endpoints must require valid JWT authentication. The `/api/v1/kb/vector/*` route family must not have any auth-exempt sub-routes. This directly addresses SEC-467-07 and C5 condition.
+1. Predicate `project_id`/`scope` áp dụng cho CẢ 3 legs — BM25, vector và graph — không chỉ vector leg. (AC2.6 nói "trên vector path" nhưng thân AC yêu cầu rõ "không xuất hiện qua BM25/vector/graph"; Wave 2 interpretation siết cả 3 legs.)
+2. Thiết kế predicate hiện có (FSD/TDD, `diagrams/predicate-iscovery.drawio`) là phương án thiết kế con, được mở rộng sang BM25 + graph legs.
+3. Two-project test tương đương SA4E-331-CrossProjectIsolation; test fail nếu predicate bị bỏ.
 
-**Validation rules.**
-- Request without JWT → 401 Unauthorized
-- Request with invalid/expired JWT → 401 Unauthorized
-- Request with JWT missing `project_id` → 403 Forbidden (per UC-W2-01)
-- Request with valid JWT and `project_id` → proceed to predicate evaluation
+**Validation Rules:**
 
-**Error handling.** Auth failures produce appropriate HTTP status codes (401/403) with error codes and messages. Never return vector data to unauthenticated callers.
+- Caller của Project A không bao giờ nhận entry của Project B qua bất kỳ leg nào; 0 cross-tenant findings.
+- Thao tác bị chặn được log với entry/chunk, project và non-null actor (B-22 legacy).
 
-#### UC-W2-05 — Two-project isolation test validated
+**Error Handling:**
 
-**Requirement details.** An automated test must validate the two-project isolation guarantee on both SQLite (test environment) and PostgreSQL (production-equivalent). The test must:
-- Set up two projects (Project A and Project B) with distinct vectors
-- Verify Project A's JWT can retrieve only Project A's vectors
-- Verify Project A's JWT cannot retrieve Project B's vectors
-- Verify the same for Project B
-- Pass on both SQLite and PostgreSQL with equivalent semantic assertions
-- Be included in the STP/STC and have real-run evidence
+- Predicate fail → fail-closed; không partial results; lỗi rõ ràng (AC2.3/AC2.8).
+- Admin cross-project exception chỉ với `role: admin` claim, luôn audit (BR-W2-15 — design decision, không phải Jira AC).
 
-**Validation rules.**
-- Test passes if 0 cross-project findings across both engines
-- Test fails if any cross-project vector is retrievable
-- Test results are documented with input/output corpus, semantic assertions, and tie tolerance
+**Acceptance Criteria:** AC2.6 (related: AC2.3 filters fail-closed). Xem nguyên văn tại §3.1.
 
-**Error handling.** A test failure is a defect until explained and accepted by SM. The test must be re-run after any change to the predicate implementation.
+---
+
+#### UC-W2-03 — Dual-engine parity + explicit degrade (AC2.9, AC2.10)
+
+> As a QA engineer, I want dual-engine parity for both legs and an explicit degrade test so that behavior is consistent and never silent.
+
+**Requirement Details:**
+
+1. BM25 + vector legs hành xử tương đương trên SQLite và PostgreSQL (AC2.9).
+2. Curated-context memory leg truy vấn `knowledge_fts` (SQLite-only) và nuốt lỗi được sửa — `curated-helpers.ts:53-77` (Scope 6e).
+3. Khi vector leg lỗi, hệ thống degrade sang lexical-only KÈM LOG theo pattern `backend/src/engine/agent-tools/symbol-search.ts:56-71` (AC2.10).
+
+**Validation Rules:**
+
+- Cùng semantic assertions engine-agnostic phải pass trên cả 2 engines.
+- Degrade path phải sinh log entry nhìn thấy được; degrade silent là FAIL test.
+
+**Error Handling:**
+
+- Lỗi engine-specific không bao giờ bị nuốt; surfaced dưới dạng log/lỗi.
+
+**Acceptance Criteria:** AC2.9, AC2.10. Xem nguyên văn tại §3.1.
+
+---
+
+#### UC-W2-04 — Context packaging có nhãn nguồn (AC2.5)
+
+> As an admin/ops, I want every packaged context segment to carry a source label so that I can trace context provenance and prepare for Phase 3 citations.
+
+**Requirement Details:**
+
+1. Tái dùng `BudgetAllocator` (progressive disclosure full/signature/reference) + `TokenBudgetManager` — `budget-allocator.ts:18-61`; `token-budget-manager.ts:84-120` (Scope 5).
+2. Mỗi đoạn context kèm nhãn nguồn: file + page/heading + chunk id (AC2.5).
+3. Nhãn nguồn là đầu vào cho Phase 3 citation generation (SA4E-462) — bản thân generation nằm ngoài scope.
+
+**Validation Rules:**
+
+- Packaged context nằm trong token budget; vượt budget → progressive disclosure level, không cắt cụt không nhãn.
+- 100% segment có nhãn nguồn đầy đủ.
+
+**Error Handling:**
+
+- Chunk thiếu metadata nguồn → segment được đánh dấu best-effort hoặc loại trừ theo quyết định SA tại TDD (ghi nhận, không silent).
+
+**Acceptance Criteria:** AC2.5. Xem nguyên văn tại §3.1.
+
+---
+
+#### UC-W2-05 — Tool description ↔ code sync (AC2.7, AC2.8)
+
+> As a developer, I want tool descriptions to match actual code behavior 100% so that I can trust the tool contract.
+
+**Requirement Details:**
+
+1. Mô tả `mem_search` khớp hành vi thực tế — sau Wave 2: FTS (BM25) + vector + graph hợp nhất RRF với filters fail-closed (sửa `definitions/search.ts:8` vs `engine/core.ts:57-146`).
+2. `kb_graph_query` có ranking (FTS/ranking) thay cho LIKE-based không ranking (`graph-queries.ts:17-20`).
+3. `find_tools` áp dụng threshold đã khai báo (`OrchestrationModule.ts:152` vs `:84-85`).
+4. `mem_search` thiếu projectId trả lỗi rõ ràng thay vì "No knowledge found" im lặng (`dispatchers/search.ts:23` → AC2.8).
+
+**Validation Rules:**
+
+- Description ↔ code behavior diff = 0 cho mọi tool thay đổi.
+- Threshold test chứng minh `find_tools` thực sự áp dụng threshold.
+
+**Error Handling:**
+
+- Thiếu project context → lỗi rõ ràng (AC2.8), không kết quả im lặng kiểu chuỗi rỗng.
+
+**Acceptance Criteria:** AC2.7, AC2.8. Xem nguyên văn tại §3.1.
+
+---
 
 ### 2.4 Business Rules
 
+> v2.0 rebuild numbering. Các ID BR-W2-01–16 của v1.x được TÁI SỬ DỤNG với nghĩa MỚI; mapping old→new ghi tại §11.3(d).
+
 | Rule ID | Business rule | Source |
 |---------|---------------|--------|
-| BR-W2-01 | Project-level isolation: mỗi project chỉ có quyền read vector của chính mình (theo project_id trong metadata). | SEC-467-04; C4; B-20 |
-| BR-W2-02 | Fail-closed: missing or contradictory `project_id`/scope fails the operation. | SEC-467-04; C4; B-20 |
-| BR-W2-03 | `project_id` predicate trên `knowledge_chunk_vector` read path: `WHERE project_id = JWT.project_id`. | SEC-467-04; C4; B-20 |
-| BR-W2-04 | `scope` predicate trên `knowledge_entries` query: `WHERE project = JWT.project`. | SEC-467-04; C4; B-20 |
-| BR-W2-05 | Authenticated vector read: tất cả routes vector read phải có `jwtAuth`, **KHÔNG** auth-exempt nào. | SEC-467-07; C5; B-21 |
-| BR-W2-06 | `/api/v1/enrich` exemption phải thu hẹp thành per-route allow-list, không giữ exemption rộng. | SEC-467-07; C5; B-21 |
-| BR-W2-07 | Cross-project isolation test: phải pass trên cả SQLite và PostgreSQL với các semantic assertions tương đương. | SEC-467-04; C4; B-30 |
-| BR-W2-08 | AC1.8 reference: AC1.8 tuân theo Wave 1 decision (OUT OF SCOPE), có ghi chú trong BRD Wave 2 là phụ thuộc vào wave 1 deliverable completion. | Wave 1 BRD §1.2.2 |
-| BR-W2-09 | Admin cross-project access: chỉ cho phép với JWT có `role: admin` claim, và luôn audit. | Design decision |
-| BR-W2-10 | Error messages không reveal internal details: "Project context required or project mismatch". | Design decision |
-| BR-W2-11 | Vector read với project_id mismatched trả 403 Forbidden kèm error code ISOLATION_VIOLATION. | Design decision |
-| BR-W2-12 | Hai-project test setup: tạo 2 project với distinct vectors, verify isolation trên both SQLite và PostgreSQL. | Design decision |
-| BR-W2-13 | Audit logging: mọi vector read operation carries entry/chunk, project and non-null actor attribution. | B-22 legacy |
-| BR-W2-14 | AC1.8 tuân theo Wave 1: AC1.8 OUT OF SCOPE Wave 1 → reference trong BRD Wave 2 không duplicate work. | Wave 1 BRD |
-| BR-W2-15 | No partial results khi predicate fails: nếu project_id/scope fail → return 0 vectors kèm error, không trả dữ liệu lọt qua. | Design decision |
-| BR-W2-16 | Schema change any predicate implementation yêu cầu reindex: đổi project_id/scope contract → SA chọn reindex path. | SEC-467-04; C4; BR-W1-13 |
+| BR-W2-01 | Tenant isolation trên cả 3 legs: entry của project khác không được xuất hiện qua BM25/vector/graph — predicate `project_id`/`scope` áp dụng cho mọi leg, không chỉ vector leg. | AC2.6 |
+| BR-W2-02 | Fail-closed khi lệch model/dimension: query vector phải dùng cùng model lúc index; lệch → reject + log, không trả điểm sai. | AC2.2; Scope 1 |
+| BR-W2-03 | Fail-closed filters: thiếu/mâu thuẫn project context → reject kèm lỗi rõ ràng; không trả dữ liệu cross-tenant hoặc partial. | AC2.3, AC2.8 |
+| BR-W2-04 | RRF fusion được quản trị: `fuseRankedList` với RRF_K=60 cố định cho BM25 + vector + graph; RRF_K là hằng số governed, không chỉnh per-request. | AC2.3; Scope 3 |
+| BR-W2-05 | Giữ composite score KB: Temporal/Confidence/Superseded/Outcome (`CompositeScorer`) là thành phần ranking, không bị RRF thay thế. | AC2.3; Scope 3 |
+| BR-W2-06 | Filter-before-paging: filters được áp dụng TRƯỚC khi paging để page không bị starve khi filter loại bỏ nhiều kết quả. | AC2.4; Scope 4 |
+| BR-W2-07 | Nhãn nguồn trên từng đoạn context: mọi packaged segment kèm nhãn nguồn (file + page/heading + chunk id) phục vụ Phase 3 citation. | AC2.5; Scope 5 |
+| BR-W2-08 | Degrade kèm log: vector leg lỗi → degrade sang lexical-only VÀ bắt buộc log (không silent), theo pattern `symbol-search.ts:56-71`. | AC2.10 |
+| BR-W2-09 | Explicit zero-result: zero-result do thiếu project context trả lỗi rõ ràng, không trả "No knowledge found" im lặng/chuỗi rỗng. | AC2.8; Scope 6 |
+| BR-W2-10 | Tool description sync: mọi mô tả tool phải khớp 100% hành vi code thực tế; thay đổi mô tả kèm bằng chứng code. | AC2.7; Scope 6 |
+| BR-W2-11 | `kb_graph_query` có ranking + `find_tools` áp dụng threshold: graph query phải có ranking (FTS/ranking, không LIKE-based) và `find_tools` phải thực sự áp dụng threshold đã khai báo. | AC2.7; Scope 6 |
+| BR-W2-12 | Dual-engine parity: BM25 + vector legs hành xử tương đương trên SQLite và PostgreSQL; lỗi engine-specific không bị nuốt. | AC2.9; Scope 6 |
+| BR-W2-13 | Brute-force MVP + ghi nhận O(n): vector scan brute-force chấp nhận ở MVP; giới hạn O(n) phải được ghi vào tài liệu (pgvector/ANN ngoài scope). | Scope 2; Out of scope |
+| BR-W2-14 | Audit attribution (B-22 legacy): mọi thao tác search mang entry/chunk, project và non-null actor. | Wave 1 legacy (B-22) |
+| BR-W2-15 | Admin cross-project exception (design decision): chỉ cho phép với JWT `role: admin` claim, luôn audit (scope=cross-project-audit). KHÔNG phải Jira AC — carry từ v1.x AC1.11 như controlled exception gắn AC2.6. | Design decision (v1.x AC1.11) |
+| BR-W2-16 | Reindex on schema change: mọi thay đổi embedding/schema contract (model, dimension, chunking) yêu cầu reindex path do SA quyết định. | Design decision (v1.x AC1.15) |
 
 ### 2.5 Inputs, Outputs and Data Contract
 
@@ -296,78 +360,77 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 
 | Input | Required content | Owner / source |
 |-------|------------------|-----------------|
-| Authenticated request | JWT with `project_id`, `scope`, `role` claims | KB consumer / retrieval service |
-| Query text | Text search query | KB consumer / retrieval service |
-| Project context | `project_id` from authenticated session | Auth middleware |
-| Embedding contract | model identity, dimensions, backend kind | Existing governed configuration |
+| Query text | Câu hỏi ngôn ngữ tự nhiên (có thể paraphrase) | KB consumer / tool call |
+| JWT context | `project_id`, `scope`, `role` claims — bắt buộc; body không được override | Auth middleware |
+| Model contract | Embedding model identity + dimension (384-dim, ONNX) — cùng model lúc index | `EmbeddingService` |
+| Filter parameters | scope/project/type/tier/tags/source_prefix/module/page/heading | Caller; mặc định bind từ JWT context |
 
 **Business outputs.**
 
 | Output | Required content | Consumer |
 |--------|------------------|----------|
-| Grounded chunk vector | chunk identity plus `project_id` predicate result | Vector retrieval |
-| Index artefact | lexical entry linked to chunk identity with `project_id` filter | Hybrid retrieval |
-| Governed event | operation, entry/chunk, project, actor, timestamp, outcome/reason | Audit, operations |
-| Verification evidence | real-run input, result, logs and signed AC mapping | QA, Security, SM and release review |
-| Test report | two-project isolation test results (SQLite + PostgreSQL) | QA, SM and release review |
+| Ranked results | Thứ tự RRF fusion (RRF_K=60) + composite score; filtered fail-closed theo scope/project | KB consumer / agent |
+| Packaged context | Trong token budget (`BudgetAllocator` + `TokenBudgetManager`); nhãn nguồn từng đoạn (file + page/heading + chunk id) | Phase 3 generation (SA4E-462) |
+| Audit rows | Operation, entry/chunk, project, non-null actor (B-22), timestamp, outcome/reason | Audit, operations |
+| Degrade log | Vector leg lỗi → lexical-only degrade + lý do được log (không silent) | Ops, QA |
+| Recall metrics | Recall trên bộ câu hỏi tiếng Việt paraphrase so với ngưỡng đã thống nhất | QA, SM |
 
-**Lifecycle.** REQUEST → AUTHENTICATE → PREDICATE EVALUATE → ISOLATION CHECK → VECTOR RETRIEVAL → AUDIT → RESPONSE. A failed predicate state is terminal until an authorised re-ingest creates a new idempotent replacement; no failed/quarantined content is searchable.
+**Lifecycle.** QUERY → EMBED (guarded) → 3 LEGS (vector / BM25 / graph) → RRF FUSE → FILTERS (fail-closed) → TOP-K + FILTER-BEFORE-PAGING → CONTEXT PACKAGING → RESPONSE. Trạng thái fail (model/dimension lệch hoặc predicate fail) là TERMINAL cho query đó: fail-closed kèm log, không trả kết quả sai hoặc cross-tenant.
 
 ---
 
 ## 3. Acceptance Criteria
 
-### 3.1 Story `SA4E-461` — Predicate project_id/scope trên Vector Read Path
+### 3.1 Story `SA4E-461` — KB Semantic Search (Hybrid RRF) + Context Packaging
 
-> As a KB consumer, I want vector read operations to enforce project_id and scope predicates so that I cannot access another project's data.
+> As a KB consumer, I want real semantic search that fuses BM25 + vector + graph with RRF and packages context within a token budget, so that I can find knowledge by paraphrase and trace the provenance of the context.
 
-**Requirement details.** Implement `project_id` and `scope` predicate checks on the vector read path, bound from the authenticated project context in the JWT. Add two-project isolation test verified on both SQLite and PostgreSQL.
-
-**Data fields.** The chunk output contains `project_id` predicate result, scope predicate result, and isolation status. The vector output contains chunk identity, embedding, model, dimensions, backend kind, and `project_id` predicate result. Exact schema is SA's TDD decision.
-
-**UI specifications.** No new UI is required or in scope.
-
-**Validation rules.** `project_id` must be present in the JWT; `project_id` from JWT must match `project_id` in `knowledge_chunk_vector` metadata; `scope` from JWT must match `project` in `knowledge_entries`; missing or contradictory predicates fail closed.
-
-**Error handling.** A missing or contradictory `project_id`/scope produces a 403 Forbidden with error code `ISOLATION_VIOLATION` and message: "Project context required or project mismatch. Required project_id: {required}, found: {found}" — never return vector data cross-tenant.
+**Source:** Jira SA4E-461 (issue id 14349) §Acceptance Criteria — verbatim file `jira-SA4E-461-verbatim.md`, fetch 2026-12-19 qua MCP. **Cột "Verbatim" dưới đây copy nguyên văn từng ký tự từ file đó.**
 
 **Acceptance criteria — SA4E-461, verbatim.**
 
-| AC | Verbatim acceptance criterion | Wave 2 interpretation | Status |
-|----|-------------------------------|-----------------------|--------|
-| AC1.1 | Tự động thêm `project_id` predicate vào query `knowledge_chunk_vector` read path dựa trên JWT `project_id`. | predicate tự động inject WHERE project_id = JWT.claim.project_id | OPEN |
-| AC1.2 | Tự động thêm `scope` predicate vào query `knowledge_entries` dựa trên JWT `project`. | predicate tự động inject WHERE project = JWT.claim.project | OPEN |
-| AC1.3 | Fail-closed: nếu `project_id`/thiếu hoặc mismatched → reject operation, không return vector data. | missing/mismatched predicate → 403 + không return dữ liệu | OPEN |
-| AC1.4 | `jwtAuth` cho mọi route vector read: **KHÔNG** auth-exempt nào trong `/api/v1/kb/vector/*`. | tất cả routes có jwtAuth protection | OPEN |
-| AC1.5 | `/api/v1/enrich` exemption phải thu hẹp thành per-route allow-list, không giữ exemption rộng. | narrow exemption, per-route only | OPEN |
-| AC1.6 | Hai-project isolation test pass trên SQLite với 2 project distinct, verify 0 cross-project findings. | test SQLite: Project A JWT → chỉ retrieve Project A vectors | OPEN |
-| AC1.7 | Hai-project isolation test pass trên PostgreSQL với 2 project distinct, verify 0 cross-project findings. | test PostgreSQL: Project A JWT → chỉ retrieve Project A vectors | OPEN |
-| AC1.8 | AC1.8 reference: tuân theo Wave 1 decision (OUT OF SCOPE), có note在 BRD là AC1.8 phụ thuộc vào wave 1 deliverable completion. | reference tới Wave 1 dedicated Story | OPEN |
-| AC1.9 | AC1.8 không duplicate work: chỉ được cite Wave 1 result, không triển khai web ingest. | không implement AC1.8 ở wave 2 | OPEN |
-| AC1.10 | Error message khi predicate fail: "Project context required or project mismatch" kèm error code ISOLATION_VIOLATION. | message rõ ràng, không reveal internal | OPEN |
-| AC1.11 | Admin cross-project access chỉ với JWT `role: admin` claim, luôn audit. | admin role claim + audit logging | OPEN |
-| AC1.12 | Two-project test setup: tạo 2 project với distinct vectors, verify isolation trên both SQLite và PostgreSQL. | test setup + verification | OPEN |
-| AC1.13 | Audit logging: mọi vector read operation carries entry/chunk, project and non-null actor attribution (B-22 legacy). | audit rows có actor, project | OPEN |
-| AC1.14 | Không partial results khi predicate fails: nếu fail → return 0 vectors kèm error. | no partial data lọt qua | OPEN |
-| AC1.15 | Schema change any predicate implementation → yêu cầu reindex path do SA quyết định. | reindex path for schema evolution | OPEN |
+| AC | Verbatim acceptance criterion (Jira) | Wave 2 interpretation | Status |
+|----|--------------------------------------|-----------------------|--------|
+| AC2.1 | mem_search trả kết quả khi câu hỏi PARAPHRASE (không có từ khoá trùng với tài liệu) — có test tự động chứng minh trước/sau. | Test tự động before/after trên bộ câu hỏi paraphrase tiếng Việt; đo recall (AC2.11). | OPEN |
+| AC2.2 | Query vector dùng cùng model lúc index; lệch model/dimension → fail-closed kèm log, không trả kết quả sai. | Guard model + dimension tại query embed; lệch → reject + log, không trả điểm. | OPEN |
+| AC2.3 | Ranking hợp nhất RRF từ BM25 + vector + graph; filters vẫn fail-closed theo scope/project. | `fuseRankedList` RRF_K=60 + composite score giữ nguyên; predicate fail-closed trên cả 3 legs. | OPEN |
+| AC2.4 | Filter-before-paging: với filter loại bỏ nhiều kết quả, page vẫn đủ dữ liệu (test chống starve). | Filters áp dụng trước paging; có test chống starve. | OPEN |
+| AC2.5 | Context packaging theo token budget; mỗi đoạn có nhãn nguồn (file + page/heading + chunk id). | `BudgetAllocator` + `TokenBudgetManager`; nhãn nguồn từng segment. | OPEN |
+| AC2.6 | Tenant isolation trên vector path: entry project khác không xuất hiện qua BM25/vector/graph (test tương đương SA4E-331-CrossProjectIsolation). | Predicate trên cả 3 legs (không chỉ vector); test 2 project trên cả 2 engines. | OPEN |
+| AC2.7 | Mô tả tool mem_search khớp 100% với hành vi thực tế; kb_graph_query có ranking; find_tools áp dụng threshold. | Description ↔ code diff = 0; `kb_graph_query` FTS/ranking; `find_tools` áp dụng threshold. | OPEN |
+| AC2.8 | Zero-result do thiếu project context phải trả lỗi rõ ràng, không phải chuỗi rỗng. | Thay "No knowledge found" im lặng bằng lỗi rõ ràng. | OPEN |
+| AC2.9 | Parity dual-engine SQLite + PostgreSQL cho cả BM25 + vector leg. | Cùng semantic assertions trên 2 engines; sửa leg `knowledge_fts` trong `curated-helpers`. | OPEN |
+| AC2.10 | Vector leg lỗi → degrade sang lexical-only KÈM LOG (không silent) — theo pattern backend/src/engine/agent-tools/symbol-search.ts:56-71. | Degrade + log; cấm silent degrade. | OPEN |
+| AC2.11 | Unit + integration test cho từng AC; đo recall trên bộ câu hỏi tiếng Việt paraphrase. | Test cho từng AC; recall ≥ ngưỡng đã thống nhất (threshold thống nhất với SM/QA trước gate). | OPEN |
 
-> **Footnote (AC1.8 verbatim):** (nguyên văn Jira — ký tự lỗi từ nguồn, SM sẽ xác nhận) Cột "Verbatim acceptance criterion" của AC1.8 chứa chuỗi ký tự garbled `note在`; cột này được giữ nguyên văn theo quy tắc bảo toàn Jira verbatim. File Jira verbatim export (`jira-SA4E-461.md`) không còn trong local để đối chiếu — SM sẽ xác nhận với Jira issue gốc.
+> **Traceability note:** AC1.1–AC1.15 của BRD v1.x KHÔNG tồn tại trong Jira issue 14349 thật. Disposition của chúng (fold / carry / remove / giữ làm BR) được đăng ký tại **§11.3**. Không AC nào trong tài liệu này được phép gán nguồn "Jira SA4E-461 §Acceptance Criteria" ngoài AC2.1–AC2.11 ở trên.
 
 ---
 
 ## 4. Dependencies
 
-| Dependency | Type | Related ticket / owner | Description |
-|------------|------|----------------------|-------------|
-| SA4E-460 BRD + FSD + TDD | Governance | SA4E-459 / SA4E-460 | Wave 1 foundation; predicate isolation builds on chunk/vector metadata contract |
-| SA4E-467 Security Assessment conditions C4/C5 | Compliance | SA4E-467 / Security | C4: project/scope predicate on vector read path; C5: narrow `/api/v1/enrich` exemption |
-| BACKLOG-MINOR B-20/B-21 | Technical debt | SA4E-461 / DEV + SA | B-20: vector read path chưa có predicate project_id/scope; B-21: `/api/v1/enrich` auth-exempt |
-| KB vector store schema | System | SA4E-461 / SA | `knowledge_chunk_vector.project_id` metadata field, `knowledge_entries.project` metadata field |
-| JWT auth middleware | System | SA4E-461 / DEV | `jwtAuth` integration với `kb-vector-routes.ts` |
-| Two-project isolation test framework | System | SA4E-461 / QA | Test framework equivalent to SA4E-331-CrossProjectIsolation for SQLite + PostgreSQL |
-| SA4E-459 Epic BRD | Governance | SA4E-459 | Scope decisions (AC1.8 disposition, wave map) |
-| UAT database | Infrastructure | DevOps | sa4e_db_uat is the only writable environment for the wave |
-| Production approval | Governance | User / SM | Required before any write to prod sa4e_db vector/KB data (zero-write constraint) |
+| Dependency | Type | Related ticket / owner | Description (evidence file:line từ Jira) |
+|------------|------|------------------------|---------------------------------------------|
+| EmbeddingService + model contract | System | SA4E-461 / DEV | `backend/src/engine/parsers/embedding/EmbeddingService.ts:66-92` — cùng model lúc index; guard dimension+model |
+| Vector search reference pattern | System | SA4E-461 / SA | `backend/src/engine/retrieval/snapshot-retrieval.ts:94-127` (exact cosine, dimension guard, skip vector hỏng có log); `:94-194` (mẫu vectorSearch + hybridSearch RRF); `backend/src/engine/retrieval/retrieval-types.ts:101-142` (cosine + RRF_K) |
+| RRF fusion | System | SA4E-461 / DEV | `backend/src/engine/retrieval/retrieval-types.ts:122-142` (`fuseRankedList`, RRF_K=60); `backend/src/engine/context/rrf-merger.ts:16-55` (`RRFMerger`) |
+| KB composite score | System | SA4E-461 / DEV | `backend/src/modules/memory/evolution/CompositeScorer.ts:40-85` (Temporal/Confidence/Superseded/Outcome) |
+| Filter-before-paging + degrade pattern | System | SA4E-461 / DEV | `backend/src/engine/agent-tools/symbol-search.ts:90-98` (filter-before-paging); `:56-71` (degrade kèm log) |
+| Context packaging | System | SA4E-461 / DEV | `backend/src/engine/context/budget-allocator.ts:18-61` (progressive disclosure); `backend/src/engine/context/token-budget-manager.ts:84-120`; `backend/src/engine/context/curated-context-service.ts:40-90` + `curated-helpers.ts:43-78` (context builder + budget) |
+| mem_search description vs code | Technical debt | SA4E-461 / DEV | `backend/src/modules/memory/definitions/search.ts:8` vs `backend/src/modules/memory/engine/core.ts:57-146` (và `:57-175` — search chỉ FTS + composite score) |
+| kb_graph_query ranking | Technical debt | SA4E-461 / DEV | `backend/src/modules/kb-graph/service/graph-queries.ts:17-20` (LIKE-based, không ranking) → FTS/ranking |
+| find_tools threshold | Technical debt | SA4E-461 / DEV | `backend/src/modules/orchestration/OrchestrationModule.ts:152` vs `:84-85` (handler bỏ qua threshold) |
+| mem_search dispatcher error | Technical debt | SA4E-461 / DEV | `backend/src/modules/memory/dispatchers/search.ts:23` ("No knowledge found" im lặng); `:20-34` (dispatcher, điều kiện graph fallback) |
+| PostgreSQL parity curated-context | Technical debt | SA4E-461 / DEV | `backend/src/engine/context/curated-helpers.ts:53-77` (`knowledge_fts` SQLite-only, lỗi bị nuốt) |
+| knowledge_vectors write/read points | System | Wave 1 (SA4E-460) | `backend/src/modules/memory/task-queue/code-summary.ts:130-137` (nơi DUY NHẤT ghi); `backend/src/admin/db/kb-embeddings.ts:65-83` (nơi DUY NHẤT đọc — visualize) |
+| Wave 1 foundation | Governance | SA4E-460 / SA4E-463 | chunk vectors tồn tại; predicate design (sub-design cho AC2.6); `jwtAuth` middleware |
+| Security Assessment C4/C5 | Compliance | SA4E-467 / Security | C4 đóng qua AC2.6; C5 carry → enrich backlog ticket |
+| Two-project isolation test framework | System | SA4E-461 / QA | Test tương đương SA4E-331-CrossProjectIsolation cho SQLite + PostgreSQL |
+| UAT database | Infrastructure | DevOps | `sa4e_db_uat` là môi trường writable duy nhất cho wave |
+| Production approval | Governance | User / SM | Required trước bất kỳ write nào lên prod `sa4e_db` vector/KB data (zero-write constraint) |
+| Epic SA4E-459 | Governance | SA4E-459 | Wave map; Jira: "Thuộc Epic: SA4E-459" |
+| SA4E-478 (web ingest story) | Governance | SM | Nơi duy nhất web ingest được theo dõi — ngoài scope SA4E-461 |
+| SA4E-462 (Phase 3) | Governance | SM | Consumer của context packaging (nhãn nguồn → citations); generation ngoài scope Wave 2 |
 
 ---
 
@@ -376,13 +439,13 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 | Role | Name / team | Responsibility | Source |
 |------|-------------|----------------|--------|
 | Epic reporter / Product Owner | Duc Nguyen Minh | Owns epic scope, wave order and final deploy approval | Jira reporter |
-| Scrum Master / Release Owner | SM — KB-RAG-PIPELINE | Selects wave, confirms AC1.8 disposition, gates design/deploy and owns STATUS/RUN-LOG | Wave brief |
-| Business Analyst | BA Agent | Shared Wave 2 BRD, business rules, metrics and AC traceability | This document |
+| Scrum Master / Release Owner | SM — KB-RAG-PIPELINE | Selects wave, xác nhận rebuild decision A + C5 carry disposition, gates design/deploy and owns STATUS/RUN-LOG | Wave brief + SM audit 2026-12-19 |
+| Business Analyst | BA Agent | Rebuilt Wave 2 BRD v2.0 từ verbatim Jira, business rules, metrics and AC traceability | This document |
 | Technical Architect | TA Agent | Enrich FSD from this BRD without widening scope | Role matrix |
-| Solution Architect | SA Agent | TDD, migration/data model and integration design | Role matrix |
-| Developer | DEV Agent | Implements the predicate isolation on UAT | Role matrix |
-| QA Agent | QA Agent | Builds STP/STC from §10, executes real-engine tests and signs evidence | Role matrix |
-| Security Agent | Security Agent | Verifies C4/C5 conditions, threat model, gate verdict | Role matrix |
+| Solution Architect | SA Agent | TDD, reindex/data model and integration design (incl. graph fallback extension) | Role matrix |
+| Developer | DEV Agent | Implements hybrid retrieval + tool-sync fixes on UAT | Role matrix |
+| QA Agent | QA Agent | Builds STP/STC from §10, executes real-engine tests (incl. recall measurement) and signs evidence | Role matrix |
+| Security Agent | Security Agent | Verifies AC2.6 isolation across 3 legs, C4 closure via AC2.6, gate verdict | Role matrix |
 | DevOps Agent | DevOps Agent | Controlled deploy gate, health checks, DPG/RLN | Role matrix |
 | Operations / DBA | Platform team | Executes backup-verified production plan/apply after approval | DPG/RLN process |
 
@@ -394,30 +457,28 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 
 | # | Risk | Impact | Likelihood | Mitigation |
 |---|------|--------|------------|------------|
-| WR-1 | predicate `project_id`/scope implementation breaks existing vector read operations | High | Medium | Implement predicate as WHERE clause with optional parameter; maintain backward compatibility via feature flag; thorough testing on UAT before prod | 
-| WR-2 | JWT `project_id` claim missing or malformed → legitimate users blocked | High | Medium | Validate JWT structure before predicate evaluation; return 401 for missing auth, 403 for missing project_id; clear error messages | 
-| WR-3 | Cross-project isolation test passes on SQLite but fails on PostgreSQL (or vice versa) | High | Medium | Write test with engine-agnostic semantic assertions; document tie tolerance; ensure same test logic runs on both engines | 
-| WR-4 | `/api/v1/enrich` exemption not properly narrowed → unauthenticated exposure | High | Medium | Implement per-route allow-list; remove blanket exemption; audit all routes under `/api/v1/enrich` | 
-| WR-5 | AC1.8 implicitly included in Wave 2 scope → scope creep | Medium | Medium | Explicit traceability matrix row with status OUT OF WAVE 2 — reference to Wave 1 dedicated Story; SM sign-off required for any scope amendment | 
-| WR-6 | predicate implementation causes performance degradation on vector search | Medium | Medium | Profile query performance with predicate; add indexes on `project_id` in `knowledge_chunk_vector` and `knowledge_entries.project`; limit result set if needed | 
-| WR-7 | Two-project isolation test not comprehensive enough → false confidence | Medium | Medium | Test must cover both SQLite and PostgreSQL with identical corpus and semantic assertions; publish both transcripts | 
-| WR-8 | Schema change any predicate implementation → reindex toàn bộ vectors | Medium | Medium | Document reindex path in TDD; SA decides on reindex necessity; maintain backward compatibility during transition | 
-| WR-9 | Audit logging cho vector read operation thiếu actor attribution | Medium | Medium | Ensure every operation carries entry/chunk, project and non-null actor; validate against B-22 legacy | 
-| WR-10 | Production data is written to prove the feature | Critical | Low | UAT-only execution, explicit zero-write attestation and User approval before any production action | 
+| WR-1 | Recall dưới ngưỡng thống nhất trên bộ câu hỏi paraphrase tiếng Việt (AC2.11) | High | Medium | Đo recall sớm với baseline question set; tuning RRF/composite weighting trước gate; tài liệu hoá ngưỡng đã thống nhất |
+| WR-2 | RRF fusion sai thứ tự do tương tác với composite score | Medium | Medium | Giữ composite score là đầu vào governed; golden-ranking tests; tie tolerance được document |
+| WR-3 | Filter starvation — page rỗng khi filter loại bỏ nhiều kết quả (AC2.4) | High | Medium | Filter-before-paging pattern (`symbol-search.ts:90-98`); test chống starve chuyên dụng |
+| WR-4 | Parity lệch giữa SQLite và PostgreSQL (AC2.9) | High | Medium | Semantic assertions engine-agnostic; sửa leg `knowledge_fts` SQLite-only; chạy cả 2 engines trong CI |
+| WR-5 | Vector leg lỗi mà degrade silent (AC2.10) | High | Medium | Degrade bắt buộc log; test assert log entry tồn tại; không cho phép silent path |
+| WR-6 | Mở rộng graph fallback gây regression hành vi Pega-pattern hiện hữu | Medium | Medium | Giữ Pega-pattern path là regression test; mở rộng fallback theo hướng additive |
+| WR-7 | Cross-tenant leak qua BM25/graph legs chứ không chỉ vector leg (AC2.6) | High | Medium | Áp predicate cho CẢ 3 legs; isolation test phủ BM25 + vector + graph, cả 2 engines |
+| WR-8 | Tool description sync thiếu sót (AC2.7) | Medium | Medium | Description ↔ code diff check cho mọi tool thay đổi; review toàn bộ tool definitions |
+| WR-9 | Brute-force vector scan O(n) chậm ở quy mô prod | Medium | Medium | MVP brute-force được chấp nhận theo Jira; giới hạn O(n) ghi nhận; pgvector/ANN ngoài scope — xem xét lại ở wave sau |
+| WR-10 | Production data bị ghi để chứng minh feature | Critical | Low | UAT-only execution; zero-write attestation tường minh và User approval trước mọi hành động prod |
 
 ### 6.2 Assumptions
 
-- The existing embedding, masking, isolation, path-safety and edge-on-ingest primitives remain compatible and may be reused or extended without changing their business contract.
-- PostgreSQL 16.13 + pgvector 0.8.2 remain the production-equivalent engine for the UAT parity test.
-- The same 384-dimension model remains the index/query contract for this wave; a change triggers the reindex path.
-- The project/scope identity is available from the authenticated request context (JWT); the body cannot override it.
-- A quarantined entry can be retained without becoming searchable, subject to the approved retention and audit policy.
-- The SM will assign test/evidence identifiers from the reserved IDs in §10; this BRD does not claim tests have already passed.
-- No new user-facing UI is expected in Wave 2; if one appears, it requires UI specification and real screenshot evidence.
-- The Wave 1 dedicated Story for AC1.8 has been created and approved by SM; AC1.8 remains outside Wave 2 scope.
-- The `knowledge_chunk_vector` table has a `project_id` metadata field that can be used for predicate filtering (may need TDD/SA confirmation).
-- The `knowledge_entries` table has a `project` metadata field that can be used for query predicate filtering (may need TDD/SA confirmation).
-- The `jwtAuth` middleware is available in `kb-vector-routes.ts` and can be applied to all vector read routes.
+- Chunk vectors của Wave 1 đủ chất lượng cho vector leg (384-dim, ONNX, cùng model contract).
+- RRF_K=60 là hằng số đã validated (đang được dùng bởi snapshot-retrieval/hybridSearch).
+- `BudgetAllocator`/`TokenBudgetManager` tương thích với context packaging mới (mức full/signature/reference).
+- Thiết kế predicate trong FSD/TDD hiện tại có thể mở rộng sang BM25 + graph legs (sub-design cho AC2.6).
+- Contract `CompositeScorer` (Temporal/Confidence/Superseded/Outcome) ổn định.
+- Ngưỡng recall được thống nhất với SM/QA trước gate — Jira ghi "ngưỡng đã thống nhất"; BRD này không tự đặt số.
+- SM sẽ gán test/evidence identifiers từ reserved IDs tại §10; BRD này không claim tests đã pass.
+- Không có user-facing UI mới trong Wave 2; nếu phát sinh, cần UI specification và screenshot thật.
+- Web ingest nằm ngoài Wave 2 và được theo dõi tại SA4E-478.
 
 ---
 
@@ -425,33 +486,31 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 
 | Category | Requirement | Details / acceptance |
 |----------|-------------|---------------------|
-| Security | Tenant isolation | 0 cross-project findings across vector read path; missing scope fails closed |
-| Security | Authentication | All vector read endpoints require valid JWT with `project_id` claim; no auth-exempt routes |
-| Security | Injection resistance | Untrusted context cannot alter agent role or trigger execution of embedded instructions; predicate fails closed |
-| Availability | Query performance | Vector read with predicate added; indexed on `project_id`; p95 latency within 20% of pre-predicate baseline |
-| Integrity | Idempotency | Re-query same source/project with same JWT yields consistent predicate result; no duplicate vectors |
-| Auditability | Attribution | 100% of vector read operations carry entry_id, project and actor; all predicate violations have audit record |
-| Compatibility | Dual-engine parity | Equivalent predicate behavior passes on SQLite and PostgreSQL with the same semantic assertions and documented tie tolerance |
-| Portability | SQLite | SQLite keeps the same logical predicate semantics and degrades explicitly where ANN is unavailable |
-| Governance | Release control | Schema changes use the deploy gate and ledger; prod vector/KB remains zero-write until User approval; version stays 1.56.0 |
-| Observability | Health and logs | Health exposes predicate skip counts, quarantine states, model/dimension skips, audit failures without raw secrets |
+| Security | Tenant isolation | 0 cross-tenant findings trên BM25/vector/graph legs (AC2.6); filters fail-closed theo scope/project (AC2.3) |
+| Security | Authentication | Tất cả search/vector read routes yêu cầu `jwtAuth`; không auth-exempt routes. *(Constraint giữ từ v1.x AC1.4 — KHÔNG phải AC của Jira thật; giữ tại đây dưới dạng route-auth NFR.)* |
+| Security | Model/dimension guard | Lệch → fail-closed kèm log, không trả kết quả sai (AC2.2) |
+| Observability | Degrade logging | Vector leg lỗi → degrade lexical-only KÈM LOG — không bao giờ silent (AC2.10) |
+| Auditability | Attribution | 100% search operations mang entry/chunk, project và non-null actor (B-22 legacy) |
+| Performance | Brute-force MVP | Vector scan brute-force O(n) chấp nhận ở MVP; giới hạn được ghi nhận; p95 latency target đặt tại giai đoạn FSD/TDD |
+| Compatibility | Dual-engine parity | BM25 + vector legs tương đương trên SQLite + PostgreSQL (AC2.9) |
+| Integrity | Idempotency | Re-query cùng input cho ranking nhất quán; không duplicate vectors |
+| Governance | Release control | Version giữ `1.56.0`; production `sa4e_db` vector/KB zero-write tới khi User approval |
 
 ---
 
 ## 8. Success Metrics
 
+Theo Jira §Definition of Done: "AC2.1-AC2.11 pass; mô tả tool đồng bộ code; số đo recall đạt ngưỡng đã thống nhất; tài liệu kiến trúc cập nhật; memory sync."
+
 | # | Metric | Definition | Wave 2 target |
 |---|--------|------------|---------------|
-| M1 | Project isolation rate | vector read operations enforcing `project_id` predicate | 100% |
-| M2 | Scope boundary enforcement | vector read operations enforcing `scope` predicate | 100% |
-| M3 | Auth protection coverage | vector read endpoints with `jwtAuth` protection | 100% |
-| M4 | Cross-project leak | project-B entries returned to project-A caller through vector read path | 0 |
-| M5 | AC1.8 compliance | AC1.8 referenced in BRD Wave 2 with note, not implemented | Reference only |
-| M6 | Two-project isolation test | test pass on both SQLite and PostgreSQL | 100% |
-| M7 | Error message correctness | "Project context required or project mismatch" returned on predicate fail | 100% |
-| M8 | Admin access control | cross-project access only with `role: admin` JWT claim | 100% |
-| M9 | Audit coverage | vector read operations with actor attribution | 100% |
-| M10 | Admin exemption narrowness | `/api/v1/enrich` exemption replaced by per-route allow-list | 100% |
+| M1 | AC pass rate | AC2.1–AC2.11 pass với evidence thật | 11 / 11 |
+| M2 | Recall trên paraphrase set | Recall trên bộ câu hỏi tiếng Việt paraphrase so với ngưỡng đã thống nhất | ≥ ngưỡng đã thống nhất |
+| M3 | Tool description sync | Mô tả tool khớp 100% hành vi code thực tế | 100% |
+| M4 | Cross-tenant leak | Entry project khác xuất hiện qua BM25/vector/graph | 0 |
+| M5 | Dual-engine parity | Isolation + behavior tests pass trên cả 2 engines | 100% |
+| M6 | Architecture documentation | Tài liệu kiến trúc cập nhật | Updated |
+| M7 | Memory sync | KB/memory sync hoàn tất sau implementation | Done |
 
 ---
 
@@ -459,14 +518,14 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 
 | Ticket | Summary | Status | Relationship |
 |--------|---------|--------|--------------|
-| SA4E-459 | KB RAG Pipeline epic | In Progress | Parent epic; owns the wave map and epic-level metrics. |
-| SA4E-460 | Document Chunking + Metadata + Per-Chunk Embedding & Vector Store | Done | Wave 1 foundation; predicate isolation builds on chunk/vector metadata contract. |
-| SA4E-463 | Anti-Hack Hardening | Done | Wave 1 security gate; AC4.6 (isolation) is prerequisite for SA4E-461. |
-| SA4E-467 | KB Vector Store v2 | Done | Wave 0' prerequisite; provides pgvector/HNSW and Security Assessment with C4/C5 conditions. |
-| SA4E-461 | C4/B-20 Predicate project_id/scope trên Vector Read Path | To Do | **Wave 2 story**; implements C4/C5 from Security Assessment, addresses B-20/B-21. |
-| SA4E-462 | Generation + Enough-Context + Citations | To Do | Wave 4 consumer of chunk/page/heading provenance. |
-| SA4E-471 | KB Doc-Graph | To Do | Wave 3 consumer of chunk-aligned graph edges. |
-| SA4E-473 | Multimodal Ingest | To Do | Wave 5 consumer of the hardened chunk/embedding path. |
+| SA4E-459 | KB RAG Pipeline epic | In Progress | Parent epic — Jira: "Thuộc Epic: SA4E-459"; owns wave map |
+| SA4E-460 | Document Chunking + Metadata + Per-Chunk Embedding & Vector Store | Done | Wave 1 foundation — chunk vectors tồn tại (nền cho vector leg) |
+| SA4E-463 | Anti-Hack Hardening | Done | Wave 1 — predicate design + AC4.6 isolation prerequisite cho AC2.6 |
+| SA4E-467 | KB Vector Store v2 | Done | Wave 0' — vector store + Security Assessment với điều kiện C4/C5 |
+| SA4E-461 | KB semantic search — hybrid RRF + context packaging | To Do | **Wave 2 story (tài liệu này)** |
+| SA4E-478 | Web ingest story | To Do | Nơi duy nhất web ingest được theo dõi — ngoài scope SA4E-461 (AC1.8/AC1.9 cũ đã loại bỏ) |
+| SA4E-462 | Generation + Enough-Context + Citations | To Do | Phase 3 — consumer của context packaging (nhãn nguồn → citations) |
+| Enrich backlog ticket | AC-B.12 backlog-metrics + `/api/v1/enrich` exemption | To Do | Nơi C5/B-21 được carry — KHÔNG phải gate Wave 2 |
 
 ---
 
@@ -475,29 +534,25 @@ Isolation is at the **project-level**, not session-level: mỗi project chỉ c�
 ### 10.1 AC → Requirement Source → BRD → Reserved Test ID → Reserved Evidence → Status
 
 | AC | Source requirement | BRD section | Reserved test ID | Reserved evidence file | Status |
-|----|-------------------|-------------|------------------|----------------------|--------|
-| AC1.1 | Jira SA4E-461 §Acceptance Criteria; predicate project_id inject. | BRD §3.1 | T-AC1.1 | documents/SA4E-461/evidence/ac1.1-predicate-inject.json | OPEN |
-| AC1.2 | Jira SA4E-461 §Acceptance Criteria; scope predicate inject. | BRD §3.1 | T-AC1.2 | documents/SA4E-461/evidence/ac1.2-scope-inject.json | OPEN |
-| AC1.3 | Jira SA4E-461 §Acceptance Criteria; fail-closed predicate. | BRD §3.1 | T-AC1.3 | documents/SA4E-461/evidence/ac1.3-fail-closed.log | OPEN |
-| AC1.4 | Jira SA4E-461 §Acceptance Criteria; jwtAuth cho vector read. | BRD §3.1 | T-AC1.4 | documents/SA4E-461/evidence/ac1.4-jwtauth-test-report.txt | OPEN |
-| AC1.5 | Jira SA4E-461 §Acceptance Criteria; enrich exemption narrow. | BRD §3.1 | T-AC1.5 | documents/SA4E-461/evidence/ac1.5-enrich-exemption.txt | OPEN |
-| AC1.6 | Jira SA4E-461 §Acceptance Criteria; isolation test SQLite. | BRD §3.1 | T-AC1.6 | documents/SA4E-461/evidence/ac1.6-isolation-sqlite.test-report.txt | OPEN |
-| AC1.7 | Jira SA4E-461 §Acceptance Criteria; isolation test PostgreSQL. | BRD §3.1 | T-AC1.7 | documents/SA4E-461/evidence/ac1.7-isolation-postgres.test-report.txt | OPEN |
-| AC1.8 | Jira SA4E-461 §Acceptance Criteria; AC1.8 reference Wave 1. | BRD §1.5.2, §3.1, §8 | T-AC1.8-REF | BRD Wave 2 note: AC1.8 phụ thuộc vào wave 1 deliverable completion | OPEN |
-| AC1.9 | Jira SA4E-461 §Acceptance Criteria; AC1.8 không duplicate work. | BRD §1.5.2, §3.1 | T-AC1.9 | documents/SA4E-461/evidence/ac1.9-no-duplicate.txt | OPEN |
-| AC1.10 | Jira SA4E-461 §Acceptance Criteria; error message format. | BRD §3.1 | T-AC1.10 | documents/SA4E-461/evidence/ac1.10-error-message.txt | OPEN |
-| AC1.11 | Jira SA4E-461 §Acceptance Criteria; admin cross-project access. | BRD §3.1 | T-AC1.11 | documents/SA4E-461/evidence/ac1.11-admin-access.txt | OPEN |
-| AC1.12 | Jira SA4E-461 §Acceptance Criteria; two-project test setup. | BRD §3.1 | T-AC1.12 | documents/SA4E-461/evidence/ac1.12-test-setup.txt | OPEN |
-| AC1.13 | Jira SA4E-461 §Acceptance Criteria; audit logging B-22. | BRD §3.1 | T-AC1.13 | documents/SA4E-461/evidence/ac1.13-audit-log.json | OPEN |
-| AC1.14 | Jira SA4E-461 §Acceptance Criteria; no partial results on fail. | BRD §3.1 | T-AC1.14 | documents/SA4E-461/evidence/ac1.14-no-partial.txt | OPEN |
-| AC1.15 | Jira SA4E-461 §Acceptance Criteria; schema change → reindex path. | BRD §3.1, §6.2 | T-AC1.15 | documents/SA4E-461/evidence/ac1.15-reindex-path.txt | OPEN |
+|----|-------------------|-------------|------------------|------------------------|--------|
+| AC2.1 | Jira SA4E-461 §Acceptance Criteria (verbatim file, fetch 2026-12-19, issue id 14349) | BRD §3.1, §2.3 UC-W2-01 | T-AC2.1 | documents/SA4E-461/evidence/ac2.1-paraphrase-before-after.test-report.txt | OPEN |
+| AC2.2 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-01, §2.4 BR-W2-02 | T-AC2.2 | documents/SA4E-461/evidence/ac2.2-model-guard-fail-closed.log | OPEN |
+| AC2.3 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.1 step 6-7, §2.4 BR-W2-03/04/05 | T-AC2.3 | documents/SA4E-461/evidence/ac2.3-rrf-ranking-filters.test-report.txt | OPEN |
+| AC2.4 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.1 step 8, §2.4 BR-W2-06 | T-AC2.4 | documents/SA4E-461/evidence/ac2.4-filter-before-paging.test-report.txt | OPEN |
+| AC2.5 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-04, §2.4 BR-W2-07 | T-AC2.5 | documents/SA4E-461/evidence/ac2.5-context-packaging-source-labels.test-report.txt | OPEN |
+| AC2.6 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-02, §2.4 BR-W2-01, §1.4 C4 | T-AC2.6 | documents/SA4E-461/evidence/ac2.6-tenant-isolation-3legs.test-report.txt | OPEN |
+| AC2.7 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-05, §2.4 BR-W2-10/11 | T-AC2.7 | documents/SA4E-461/evidence/ac2.7-tool-description-sync.test-report.txt | OPEN |
+| AC2.8 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-05, §2.4 BR-W2-09 | T-AC2.8 | documents/SA4E-461/evidence/ac2.8-explicit-zero-result.test-report.txt | OPEN |
+| AC2.9 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-03, §2.4 BR-W2-12 | T-AC2.9 | documents/SA4E-461/evidence/ac2.9-dual-engine-parity.test-report.txt | OPEN |
+| AC2.10 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §2.3 UC-W2-03, §2.4 BR-W2-08 | T-AC2.10 | documents/SA4E-461/evidence/ac2.10-vector-degrade-log.log | OPEN |
+| AC2.11 | Jira SA4E-461 §Acceptance Criteria (verbatim) | BRD §3.1, §8 M2 | T-AC2.11 | documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt | OPEN |
 
 **Matrix semantics.**
 
-- "Source requirement" is the authoritative Jira issue and section. Business interpretation does not replace the Jira wording.
-- "BRD section" identifies the requirement location. FSD/TDD/STP/STC and test reports will be added to this shared D44 set; no separate BRD is created for SA4E-461 beyond this document.
-- Test IDs and evidence paths are reservations for QA/Security, not claims of execution. A reserved path without a real file does not count as evidence.
-- Status may become SIGNED only after the named evidence is present, the test passes, and the relevant reviewer signs it. AC1.8 can only be signed in its dedicated Story (Wave 1).
+- "Source requirement" là Jira issue và section có thẩm quyền. Mọi AC ở trên truy về verbatim file `jira-SA4E-461-verbatim.md` (fetch 2026-12-19, issue id 14349). Business interpretation không thay thế wording Jira.
+- "BRD section" xác định vị trí requirement. FSD/TDD/STP/STC và test reports sẽ được bổ sung vào shared D44 set này; không tạo BRD riêng cho SA4E-461 ngoài tài liệu này.
+- Test IDs và evidence paths là RESERVATIONS cho QA/Security, không phải claim đã thực thi. Path reserved mà không có file thật không tính là evidence.
+- Status chỉ chuyển SIGNED khi evidence được chỉ định hiện diện, test pass, và reviewer liên quan ký.
 
 ### 10.2 D44 Wave Artefact Set
 
@@ -505,26 +560,16 @@ The shared Wave 2 set must eventually contain BRD, FSD, TDD, STP, STC, RTM, TEST
 
 ### 10.3 Diagram Set
 
-Wave-level diagram inventory for Wave 2 — shared by this BRD and the Wave 2 FSD (this inventory is not BRD-only). This BRD embeds one diagram, the process map at §2.1; the remaining diagrams are embedded in FSD §4. All diagrams use draw.io as the editable format, with PNG exports for embedding in documents and reports.
+Wave-level diagram inventory for Wave 2 — dùng chung giữa BRD này và Wave 2 FSD. 4 diagram hiện có VẪN CÒN GIÁ TRỊ dưới scope v2.0; không tạo diagram mới ở BRD phase.
 
-<!-- Editable source files (draw.io native XML) -->
-- `diagrams/predicate-iscovery.drawio` — vector read path with project_id/scope predicate injection
-- `diagrams/jwt-auth-flow.drawio` — JWT auth flow for vector read endpoints
-- `diagrams/two-project-isolation-test.drawio` — two-project isolation test flow
-- `diagrams/wave2-data-model-erd.drawio` — Wave 2 data model ERD
+| # | Diagram | Source (editable) | PNG export | Role trong v2.0 | Used in |
+|---|---------|-------------------|------------|------------------|---------|
+| 1 | Predicate isolation sub-flow (vector leg) | [predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio) | [predicate-iscovery.png](diagrams/predicate-iscovery.png) | Isolation sub-flow cho **AC2.6** (predicate project_id/scope + fail-closed + audit + two-project test) | **BRD §2.1 (embed)** + FSD |
+| 2 | JWT auth flow cho search/vector read endpoints | [jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio) | [jwt-auth-flow.png](diagrams/jwt-auth-flow.png) | Route-auth constraint (§7 NFR Security; constraint từ v1.x AC1.4) | FSD |
+| 3 | Two-project isolation test | [two-project-isolation-test.drawio](diagrams/two-project-isolation-test.drawio) | [two-project-isolation-test.png](diagrams/two-project-isolation-test.png) | Test methodology cho **AC2.6 / AC2.9** | FSD |
+| 4 | Data model ERD | [wave2-data-model-erd.drawio](diagrams/wave2-data-model-erd.drawio) | [wave2-data-model-erd.png](diagrams/wave2-data-model-erd.png) | Data model cho hybrid retrieval + context packaging | FSD |
 
-<!-- PNG exports (embed in reports/UG) -->
-- `diagrams/predicate-iscovery.png` — exported from predicate-iscovery.drawio
-- `diagrams/jwt-auth-flow.png` — exported from jwt-auth-flow.drawio
-- `diagrams/two-project-isolation-test.png` — exported from two-project-isolation-test.drawio
-- `diagrams/wave2-data-model-erd.png` — exported from wave2-data-model-erd.drawio
-
-| # | Diagram | Source (editable) | PNG export | Used in |
-|---|---------|-------------------|------------|---------|
-| 1 | Vector read path with project_id/scope predicates (process map) | [predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio) | [predicate-iscovery.png](diagrams/predicate-iscovery.png) | **BRD §2.1 (embed)** + FSD §4.1 |
-| 2 | JWT auth flow for vector read endpoints | [jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio) | [jwt-auth-flow.png](diagrams/jwt-auth-flow.png) | FSD §4.2 |
-| 3 | Two-project isolation test | [two-project-isolation-test.drawio](diagrams/two-project-isolation-test.drawio) | [two-project-isolation-test.png](diagrams/two-project-isolation-test.png) | FSD §4.3 |
-| 4 | Data model ERD | [wave2-data-model-erd.drawio](diagrams/wave2-data-model-erd.drawio) | [wave2-data-model-erd.png](diagrams/wave2-data-model-erd.png) | FSD §4.1 (ERD) |
+> **[NEW DIAGRAMS PENDING FSD: hybrid RRF fusion flow, context packaging flow]** — sẽ được tạo ở FSD phase theo §2.1.
 
 ---
 
@@ -534,47 +579,108 @@ Wave-level diagram inventory for Wave 2 — shared by this BRD and the Wave 2 FS
 
 | Term | Definition |
 |------|------------|
-| Predicate | A WHERE clause filter applied to database queries based on authenticated context |
-| project_id | Metadata field in `knowledge_chunk_vector` and `knowledge_entries`, used for project-level isolation |
-| scope | Alias for `project` in `knowledge_entries`, used interchangeably with `project_id` in query predicates |
-| Fail-closed | Deny the operation when required model, dimension, project or scope validation is absent or contradictory |
-| ISOLATION_VIOLATION | Error code returned when cross-project access is attempted |
-| JWT | JSON Web Token containing authenticated user claims (project_id, scope, role) |
-| Two-project isolation test | Automated test verifying that Project A cannot retrieve Project B's vectors and vice versa |
+| Hybrid search | Retrieval kết hợp nhiều legs (BM25/FTS lexical, vector semantic, graph) thành một ranked result set |
+| BM25 / FTS | Lexical ranking / full-text search leg trên KB corpus |
+| RRF (Reciprocal Rank Fusion) | Thuật toán hợp nhất các ranked list theo reciprocal rank: score = Σ 1/(RRF_K + rank_i) |
+| fuseRankedList | Helper fusion hiện có — `backend/src/engine/retrieval/retrieval-types.ts:122-142` — tái dùng cho fusion 3 legs |
+| RRF_K | Hằng số fusion (=60), governed; không chỉnh per-request |
+| RRFMerger | Merger hiện có — `backend/src/engine/context/rrf-merger.ts:16-55` — tái dùng cho fusion output |
+| Composite score | Điểm ranking KB kết hợp Temporal/Confidence/Superseded/Outcome — `CompositeScorer.ts:40-85`; giữ nguyên alongside RRF |
+| Cosine similarity | Phép đo tương tự vector dùng cho vector leg (exact cosine ở MVP) |
+| Chunk vector | Embedding từng chunk lưu lúc index Wave 1 (`knowledge_vectors`) |
+| Paraphrase | Câu hỏi diễn đạt không trùng từ khoá với tài liệu mục tiêu (bộ test AC2.1) |
+| Filter-before-paging | Pattern áp filters trước khi paging để page không bị starve — `symbol-search.ts:90-98` |
+| BudgetAllocator | Context packager với progressive disclosure (full/signature/reference) — `budget-allocator.ts:18-61` |
+| Progressive disclosure | Trả full content, rồi signature, rồi reference khi budget thắt dần |
+| TokenBudgetManager | Accounting token budget — `token-budget-manager.ts:84-120` |
+| Source label | Nhãn provenance từng segment: file + page/heading + chunk id (AC2.5) |
+| Degrade (lexical-only) | Rút lui về lexical-only retrieval khi vector leg lỗi — bắt buộc KÈM LOG (AC2.10) |
+| Fail-closed | Từ chối thao tác khi model, dimension, project hoặc scope validation thiếu/mâu thuẫn |
+| Predicate | WHERE-clause filter áp lên query dựa trên authenticated context (project_id/scope) |
+| JWT | JSON Web Token chứa claims người dùng đã xác thực (project_id, scope, role) |
+| Two-project isolation test | Test tự động verify Project A không retrieve được dữ liệu Project B và ngược lại (tương đương SA4E-331-CrossProjectIsolation) |
+| ISOLATION_VIOLATION | Error code cho attempt cross-tenant (design decision từ v1.x) |
 
 ### 11.2 Reference Documents
 
 | Document | Location |
 |----------|----------|
-| Epic BRD (read-only alignment source) | documents/SA4E-459/BRD.md |
-| Wave 1 BRD | documents/SA4E-460/BRD.md |
-| SA4E-467 Security Assessment | documents/SA4E-467/SECURITY-ASSESSMENT.md |
-| BACKLOG-MINOR.md — B-20/B-21 | documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md |
-| Jira SA4E-461 verbatim | C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461.md |
+| **Jira SA4E-461 verbatim — SOURCE OF TRUTH** | `C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461-verbatim.md` (fetch 2026-12-19 qua MCP `jira_get_issue`, issue id 14349, 0 comments) |
 | BRD template | documents/templates/BRD-TEMPLATE.md |
+| Epic BRD (read-only alignment source) | documents/SA4E-459/BRD.md |
+| Wave 1 BRD (chunk vectors foundation) | documents/SA4E-460/BRD.md |
+| SA4E-467 Security Assessment (C4/C5) | documents/SA4E-467/SECURITY-ASSESSMENT.md |
+| BACKLOG-MINOR.md — B-20/B-21 | documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md |
+| Wave 2 FSD (predicate design folded in) | documents/SA4E-461/FSD.md |
+| Wave 2 TDD (predicate sub-design) | documents/SA4E-461/TDD.md |
 
 ### 11.3 Requirement Sources and Adjustments Register
 
-| Source statement | Treatment in this BRD |
-|-----------------|------------------------|
-| SA4E-467 SEC-467-04 — vector read path has no project_id/scope predicate | Implemented in BRD §3.1, AC1.1–AC1.7; condition C4 must be closed before gate |
-| SA4E-467 SEC-467-07 — `/api/v1/enrich` auth exemption | Implemented in BRD §3.1, AC1.5, AC1.10; condition C5 must be closed before gate |
-| BACKLOG-MINOR B-20 — vector read path chưa có predicate project_id/scope | Addressed in BRD §2.4, BR-W2-01 through BR-W2-04; AC1.1–AC1.7 |
-| BACKLOG-MINOR B-21 — `/api/v1/enrich` là auth-exempt | Addressed in BRD §2.4, BR-W2-05 through BR-W2-08; AC1.4–AC1.5 |
-| Wave 1 BRD §1.2.2 — AC1.8 OUT OF SCOPE | Carried forward in BRD §1.5.2, §3.1 AC1.8, §8 success metrics M5; reference only |
-| Wave 1 BRD AC1.8 dedicated Story | AC1.8 reference in BRD Wave 2 points to that Story; cannot be signed in Wave 2 | 
-| Isolation level: project-level (not session-level) | Confirmed from B-20 and SEC-467-04; mỗi project chỉ có quyền read vector của chính mình |
+Register này là audit trail trung thực theo yêu cầu của SM audit 2026-12-19.
+
+**(a) Sự cố misattribution v1.x.**
+
+- BRD v1.0–v1.2 sử dụng 15 AC (AC1.1–AC1.15) về "predicate project_id/scope trên vector read path" và gán nguồn là "Jira SA4E-461 §Acceptance Criteria".
+- Jira SA4E-461 THẬT (issue id 14349, fetch qua MCP ngày 2026-12-19, 0 comments) có scope hoàn toàn khác: **KB semantic search + hybrid RRF**, với **AC2.1–AC2.11** (11 AC). AC1.1–AC1.15 KHÔNG tồn tại trong Jira thật.
+- Phát hiện bằng cách nào: SM audit 2026-12-19, khi đối chiếu footnote AC1.8 của v1.x (chính footnote này đã đánh dấu một chuỗi garbled — có ký tự CJK thừa sau `note` — và việc verbatim export local không còn để đối chiếu) với Jira issue gốc qua MCP.
+- Quyết định User (2026-12-19): **phương án A** — rebuild BRD từ Jira thật; phần predicate isolation đã thiết kế (FSD/TDD hiện tại) KHÔNG bỏ — fold vào thành thiết kế con cho AC2.6/AC2.3/AC2.8/AC2.9.
+
+**(b) Bảng mapping AC cũ → AC mới (v1.x → v2.0).**
+
+| AC cũ (v1.x — KHÔNG có trong Jira) | Đích quy xử lý trong v2.0 |
+|--------------------------------------|-----------|
+| AC1.1 / AC1.2 (predicate project_id/scope inject) | **AC2.6** + **AC2.3** — thiết kế con đã có trong FSD/TDD (predicate-iscovery diagram) |
+| AC1.3 (fail-closed) | **AC2.2** (model/dimension guard) + **AC2.3** + **AC2.8** |
+| AC1.4 (jwtAuth routes) | Không phải AC Jira → giữ ở **§7 NFR Security** (constraint route auth, không phải AC) |
+| AC1.5 (enrich exemption narrow) | **CARRY** → ticket enrich backlog; KHÔNG phải Wave 2 AC |
+| AC1.6 / AC1.7 (isolation test SQLite/PG) | **AC2.6** + **AC2.9** (two-project-isolation-test diagram) |
+| AC1.8 / AC1.9 (web ingest) | **LOẠI BỎ** — không tồn tại trong Jira thật; web ingest theo dõi riêng tại story **SA4E-478** (tạo từ Wave 1) |
+| AC1.10 (error message) | **AC2.8** |
+| AC1.11 (admin cross-project) | Không phải AC Jira → giữ thành **BR** (design decision, controlled exception) gắn AC2.6, ghi chú rõ |
+| AC1.12 (test setup 2 project) | **AC2.6** methodology |
+| AC1.13 (audit B-22) | Không phải AC Jira → giữ thành **BR** (Wave 1 legacy, actor attribution) |
+| AC1.14 (no partial results) | **AC2.10** (degrade kèm log, không silent) + **AC2.3** |
+| AC1.15 (schema change → reindex) | Không phải AC Jira → giữ thành **BR** (schema evolution constraint) |
+
+**(c) Nguồn Jira statement → treatment trong v2.0.**
+
+| Jira statement (verbatim file) | Treatment trong v2.0 |
+|--------------------------------|-----------------------|
+| §Objective | §1.1 business context + problem statement |
+| §Scope 1 — Embed query (EmbeddingService.ts:66-92; guard dimension+model) | §1.1 in-scope item 1; BR-W2-02; AC2.2 |
+| §Scope 2 — Vector search trên KB (snapshot-retrieval.ts:94-127; brute-force MVP O(n)) | §1.1 item 2; BR-W2-13; AC2.1/AC2.10 |
+| §Scope 3 — Hợp nhất hybrid RRF (retrieval-types.ts:122-142; rrf-merger.ts:16-55; CompositeScorer.ts:40-85) | §1.1 item 3; BR-W2-04/BR-W2-05; AC2.3 |
+| §Scope 4 — Top-k + filters (symbol-search.ts:90-98) | §1.1 item 4; BR-W2-06; AC2.3/AC2.4 |
+| §Scope 5 — Đóng gói ngữ cảnh (budget-allocator.ts:18-61; token-budget-manager.ts:84-120) | §1.1 item 5; BR-W2-07; AC2.5 |
+| §Scope 6 — Sửa lệch (search.ts:8 vs core.ts:57-146; graph-queries.ts:17-20; OrchestrationModule.ts:152 vs :84-85; dispatchers/search.ts:23; curated-helpers.ts:53-77; graph fallback) | §1.1 item 6; BR-W2-09/10/11/12; AC2.7/AC2.8/AC2.9 |
+| AC2.1–AC2.11 | §3.1 verbatim + §10.1 traceability |
+| §Evidence (file:line) | §4 dependencies + §2.1 process map evidence column |
+| §Out of scope (pgvector/ANN; generation+citations; rerank) | §1.2 |
+| §Definition of Done | §8 success metrics |
+
+**(d) Nội dung v1.x bị loại bỏ hoặc chuyển nơi.**
+
+| Nội dung v1.x | Treatment |
+|---------------|-----------|
+| AC1.1–AC1.15 (§3.1) | Thay bằng AC2.1–AC2.11; mapping tại 11.3(b) |
+| BR-W2-01–16 (nghĩa v1.x) | Rebuild; old→new: isolation→BR-W2-01 (mở rộng 3 legs); fail-closed→BR-W2-02/03; predicate WHERE clauses→thiết kế con của BR-W2-01 (FSD/TDD); jwtAuth→§7 NFR; enrich exemption→CARRY (enrich backlog ticket); isolation test→AC2.6/AC2.9; rules AC1.8→LOẠI BỎ (SA4E-478); admin→BR-W2-15; error message→BR-W2-09 + AC2.8; test setup→AC2.6 methodology; audit B-22→BR-W2-14; no partial results→BR-W2-08 + AC2.3; reindex→BR-W2-16 |
+| UC-W2-01–05 (v1.x — predicate isolation stories) | Rebuild thành semantic-search stories (§2.2/§2.3); nội dung predicate fold vào UC-W2-02 (AC2.6) |
+| Related-ticket rows SA4E-471 / SA4E-473 | Loại khỏi §9 — downstream consumers (Wave 3/5) ngoài Wave 2; vẫn theo dõi theo epic wave map |
+| C4/B-20 là entry gate | C4 đóng qua AC2.6 (predicate design là phương án); B-20 xử lý bởi predicate design + isolation test (§1.4) |
+| C5/B-21 là entry gate | CARRY → enrich backlog ticket (§1.4) |
+| Objectives O1–O5 (v1.x) | Thay bằng O1–O11 suy ra từ AC thật của Jira (§1.1) |
+| Success metrics M1–M10 (v1.x) | Thay bằng M1–M7 suy ra từ Jira §DoD (§8) |
 
 ### 11.4 Business Acceptance Summary
 
-Wave 2 is ready for sign-off when:
+Wave 2 sẵn sàng sign-off khi:
 
-1. AC1.1–AC1.7, AC1.9–AC1.10 have real evidence and reviewer signatures; AC1.8 is referenced with note (not implemented); AC1.11–AC1.15 have real evidence and reviewer signatures
-2. C4 and C5 evidence is accepted (predicate isolation implemented, two-project test passed, enrichment exemption narrowed)
-3. B-20 and B-21 evidence is accepted (vector read path has predicate project_id/scope, jwtAuth on all vector read routes, enrichment exemption narrowed)
-4. The wave metrics in §8 meet their targets.
-5. The shared D44 dossier and traceability matrix are complete.
-6. Phase 5/6 remain blocked until the SA4E-463 security gate is satisfied (AC4.6 prerequisite).
-7. No production vector/KB write occurred and the release remains 1.56.0.
+1. AC2.1–AC2.11 (11/11) có evidence thật và reviewer signatures (§10.1).
+2. C4/B-20 đóng qua AC2.6 — predicate isolation giữ trên cả 3 legs và two-project test pass trên cả 2 engines.
+3. C5/B-21 được ghi nhận CARRY tại enrich backlog ticket (không phải gate Wave 2; ghi nhận trung thực).
+4. Recall trên bộ câu hỏi tiếng Việt paraphrase đạt ngưỡng đã thống nhất (§8 M2, AC2.11).
+5. Mô tả tool khớp code 100% (§8 M3, AC2.7); tài liệu kiến trúc cập nhật; memory sync xong (§8 M6/M7).
+6. Không có production vector/KB write nào xảy ra và release giữ nguyên 1.56.0.
+7. Shared D44 dossier và traceability matrix hoàn tất.
 
 **End of BRD.**
