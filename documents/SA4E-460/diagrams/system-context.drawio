@@ -80,22 +80,22 @@
     <mxCell id="d8" value="sa4e_db (prod) — ZERO-WRITE on vector / KB data until User approves the final deploy" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="lane3">
       <mxGeometry x="470" y="145" width="920" height="40" as="geometry"/>
     </mxCell>
-    <mxCell id="e1" value="ingest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="a1" target="p1">
+    <mxCell id="e1" value="ingest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="a1" target="p1">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e2" value="search" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="a2" target="p5">
+    <mxCell id="e2" value="search" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="a2" target="p5">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e3" value="approve scope" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="a3" target="p8">
+    <mxCell id="e3" value="approve scope" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.3;entryY=0;" edge="1" parent="sys" source="a3" target="p8">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e4" value="backup + apply" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="a4" target="p8">
+    <mxCell id="e4" value="backup + apply" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.7;entryY=0;" edge="1" parent="sys" source="a4" target="p8">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e5" value="evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="a5" target="p7">
+    <mxCell id="e5" value="evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="a5" target="p7">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e6" value="embed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="p4" target="a6">
+    <mxCell id="e6" value="embed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.75;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="sys" source="p4" target="a6">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
     <mxCell id="e7" value="mask → chunk" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p1" target="p2">
@@ -113,31 +113,31 @@
     <mxCell id="e11" value="reject → quarantine" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="lane2" source="p2" target="p6">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e12" value="audit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p5" target="p7">
+    <mxCell id="e12" value="audit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.25;exitY=1;entryX=0.75;entryY=0;" edge="1" parent="lane2" source="p5" target="p7">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e13" value="ledger + health" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane2" source="p8" target="p7">
+    <mxCell id="e13" value="ledger + health" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="lane2" source="p8" target="p7">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e14" value="document" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="p5" target="d1">
+    <mxCell id="e14" value="document" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="p5" target="d1">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e15" value="entry vector" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="p4" target="d2">
+    <mxCell id="e15" value="entry vector" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="p4" target="d2">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e16" value="chunks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="p3" target="d3">
+    <mxCell id="e16" value="chunks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.3;entryY=0;" edge="1" parent="sys" source="p3" target="d3">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e17" value="chunk vectors" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="p4" target="d4">
+    <mxCell id="e17" value="chunk vectors" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.7;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="sys" source="p4" target="d4">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
     <mxCell id="e18" value="ANN / exact" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys" source="d4" target="d5">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e19" value="parity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="lane3" source="d6" target="d5">
+    <mxCell id="e19" value="parity" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="lane3" source="d6" target="d5">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
-    <mxCell id="e20" value="apply 010 + ledger row" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="sys" source="p8" target="d3">
+    <mxCell id="e20" value="apply 010 + ledger row" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;fontSize=9;exitX=0.5;exitY=1;entryX=0.7;entryY=0;" edge="1" parent="sys" source="p8" target="d3">
       <mxGeometry relative="1" as="geometry"/>
     </mxCell>
   </root>
