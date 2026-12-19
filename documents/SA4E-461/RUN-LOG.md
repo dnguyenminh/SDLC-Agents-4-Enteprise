@@ -147,3 +147,21 @@
 - **🎯 MILESTONE: DOSSIER TÀI LIỆU WAVE 2 ĐỦ** — BRD v2.0 + FSD v2.1 + TDD v2.2 + SECURITY-REVIEW/ASSESSMENT v2.1 + STP/STC/RTM v2.1 + DPG/RLN + STATUS/RUN-LOG. Tất cả SM verify độc lập.
 - **DECISION (SM, theo Direction A đã duyệt + L3)**: mở **DEV Lot 1** — security fixes FIX-461-01/02/03 (gồm point 4 mcpServer.ts) + unit/integration tests + regression suite 6 files xanh. Ràng buộc brief: F-12 pre-existing (scoped tsc/vitest, không touch verified-findings-store.ts), prod ZERO-WRITE, Lot 1 không cần migration 020, size gate 200/20, pathspec commits. **Song song QA follow-up** (STC/RTM: SEC-461-08 CONFIRMED note + TC cho TS-5b + TS-7 wording) — file sets disjoint với DEV.
 - **Kế hoạch còn lại**: SM verify Lot 1 (re-run oracle trên committed state) → Security re-verify (C7 gate evidence) → DEV Lot 2 (hybrid search + migration 020 UAT-only) → QA execution + TEST-REPORT → DevOps deploy (3 Go-Live blockers chờ User).
+
+---
+
+## 12. 2026-12-20: DEV Lot 1 SM verify PASS + 🚨 SM phát hiện vector mới pre-existing → Security dispatch (C7 re-verify + Part B)
+
+- **DEV Lot 1 DONE** — 3 commits sạch: `467fff2f` (FIX-461-02, 8 files, +359/−11) · `0988cd47` (FIX-461-01+03耦合 — guard fail-closed searchNodes + thread projectId fallback phải landing cùng nhau, tách sẽ vỡ Pega fallback; 14 files, +461/−135) · `201635ca` (TS-5 REST test, 1 file). 7 test files mới / 37 tests.
+- **SM verify PASS (không tin self-report)**:
+  - **Oracle re-run độc lập**: 17 files / **122 tests PASS 0 fail** (6 regression suite + 7 test mới) + 5 files / **29 tests PASS** (adjacent: tools-sec12, tools-auth.sec12, mcpServer.listtools, ToolRouter, ToolValidator).
+  - Anchors spot-check: `tools-scope.ts:20` RESERVED_SCOPE_KEYS + `_projectContext` ✓ · MAX_STRIP_DEPTH=12 + WeakSet cycle guard ✓ · `mcpServer.ts:79` stripReservedKeys **TRƯỚC** nhánh projectContext ✓ · `checkGraphScope` chỉ đọc `__projectId` + ISOLATION_VIOLATION/PROJECT_CONTEXT_REQUIRED ✓ · propagateScope outer-wins ✓ · `kb_graph_query` inputSchema (defs L12-20) đã REMOVE `project_id` ✓ · graph-queries.ts đúng 200/200 ✓.
+  - **F-12 CLOSED**: `verified-findings-store.ts` đã được session chủ sở hữu commit (`676b622c`), tracked+clean, repo-wide tsc exit 0 — blocker chính thức hết hiệu lực cho Wave 2.
+- **🚨 SM phát hiện ĐỘC LẬP khi verify (đọc defs L33 + handlers L60-169 + KBGraphModule.ts)** — 4-5 vector **PRE-EXISTING** chưa nằm trong 8 findings:
+  1. `kb_graph_add_node` (handlers L67-80): L72 tin `args.project_id` → L75 `svc.addNode(..., projectId)` = **cross-tenant WRITE** (graph poisoning); schema VẪN expose `project_id` (defs L33). Cùng class SEC-461-01 nhưng write side — SECURITY review v2.0/v2.1 bỏ sót (chỉ cover read path).
+  2. `kb_graph_add_edge` (L82-97): không project validation — link entry_id cross-tenant tự do (FIX-461-01 chỉ filter edges lúc READ).
+  3. `kb_graph_community` + `kb_graph_pagerank` (L99-128): không scope filter — **global reads** trên 135.125 nodes/7 projects → info disclosure cấu trúc graph tenant khác.
+  4. **Admin handlers NO-GATE**: `KBGraphModule.ts:50-55` register `registerAdminHandlers` (merge L131-140 / cross_sync L142-154 / remove_cross L156-168) vào **CÙNG tool map** với query handlers, không gating; defs expose `project_ids`/`source_project_id`/`target_project_id` (L85-100); không tồn tại admin check (DISC-M2) → mọi authenticated caller gọi được cross-project merge/sync/delete.
+  5. **SEC-461-04 D2 CÓ THỂ trigger**: disposition D1–D3 ghi "revisit ngay khi có tool high-privilege/mutation qua call path" — vector #1/#4 chính là mutation tools.
+- **SM DECISION**: dispatch Security agent **một lượt kép** — Part A: C7 re-verify Lot 1 (verdict + 4 deviations: runtime-guard-thAY-compile-time-required do facade 223 dòng vượt gate; file mới graph-scope-queries.ts; audit = structured warn chưa governed row; description sync scope-only) · Part B: đánh giá vectors mới (severity, D2 trigger, **C7 widening trước hybrid exposure vs lot/ticket riêng**). Security docs → v2.2. Lot 2 giữ nguyên gate.
+- **Bài học quy trình**: verify độc lập của SM (đọc defs kỹ từng dòng thay vì chỉ grep pattern) bắt được lớp vuln mà 2 vòng security review trước bỏ sót → củng cố rule "SM không tin self-report + đọc code thật".
