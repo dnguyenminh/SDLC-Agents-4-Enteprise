@@ -2,7 +2,7 @@
 ## SA4E-461 Wave 2: Predicate project_id/scope trên Vector Read Path
 
 ---
- 
+
 ## Document Information
 
 | Field | Value |
@@ -10,7 +10,7 @@
 | Jira Ticket | `SA4E-461` |
 | Title | C4/B-20 Predicate project_id/scope trên Vector Read Path |
 | Author | TA Agent (technical enrichment of the BRD) |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-19 |
 | Status | Technical FSD — aligned with BRD SA4E-461, pending SM approval |
 | Related BRD | `documents/SA4E-461/BRD.md` (547 lines, verbatim) |
@@ -18,9 +18,7 @@
 | Write target | `sa4e_db_uat` only — `sa4e_db` (prod) is ZERO-WRITE on vector/KB data in Wave 2 |
 | Governing rules | BR-W2-01 … BR-W2-16 (`documents/SA4E-461/BRD.md:250-269`); C4; C5; B-20; B-21 |
 | Delivery unit | D44 — one shared Wave 2 dossier; **no separate `documents/SA4E-463/FSD.md` is created** |
-| Code baseline | branch `SA4E-445`, HEAD `6b725068`, package version `1.56.0` (`backend/package.json:3`) |
-| Write target | `sa4e_db_uat` only — `sa4e_db` (prod) is ZERO-WRITE on vector/KB data in Wave 2 |
-| Governing rules | BR-W2-01 … BR-W2-16 (`documents/SA4E-461/BRD.md:250-269`); C4; C5; B-20; B-21 |
+| Template conformance | v1.1 restructured to `documents/templates/FSD-TEMPLATE.md` (11-section layout; extensions §A/§B) |
 
 ---
 
@@ -29,6 +27,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | TA Agent | Initial technical FSD for the Wave 2 D44 unit (`SA4E-461`). Adds the Interface Contract Table (ICT), the logical data model with `project_id` predicates, the READ-ONLY API route design with `jwtAuth` protection, the quantified security requirements, the migration plan with `project_id` column + index and `KB_CHUNK_PROD_NOT_ALLOWED` guard, and the acceptance traceability matrix. |
+| 1.1 | 2026-12-19 | TA Agent | Template conformity restructure (SM D41 lot): Data Model → §4 (+ERD), Security → §7, add §5 Integration / §9 Error Handling / §10 Testing Considerations, dedupe traceability, add §11.5 Change Log from BRD. No business-content change. |
 
 ---
 
@@ -79,7 +78,26 @@ This document is written so that a developer can implement the feature from this
 | kb-vector-routes.ts | The Hono router for KB vector endpoints (`backend/src/server/routes/kb-vector-routes.ts`) |
 | jwtAuth | The JWT authentication middleware that binds the project context from the authenticated principal |
 
-### 1.4 Entry Conditions for Wave 2
+### 1.4 References
+
+| Document | Location |
+|----------|----------|
+| Epic BRD (read-only alignment source) | documents/SA4E-459/BRD.md |
+| Wave 1 BRD | documents/SA4E-460/BRD.md |
+| SA4E-467 Security Assessment | documents/SA4E-467/SECURITY-ASSESSMENT.md |
+| BACKLOG-MINOR.md — B-20/B-21 | documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md |
+| Jira SA4E-461 verbatim | C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461.md |
+| BRD template | documents/templates/BRD-TEMPLATE.md |
+| FSD template | documents/templates/FSD-TEMPLATE.md |
+| Project structure (code intelligence) | `.analysis/code-intelligence/project-structure.md` |
+| Build manifest (version + CLI aliases) | `backend/package.json:3`, `:46-57` |
+| Prior sibling ticket (Wave 1) | `documents/SA4E-460/BRD.md` |
+| Two-project isolation test template | `backend/src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts` |
+| Diagram set and validation records | `documents/SA4E-461/diagrams/` (predicate-iscovery, jwt-auth-flow, two-project-isolation-test, wave2-data-model-erd) |
+
+### 1.5 Entry Conditions for Wave 2
+
+*(Template extension — Wave 2 entry-condition gates; the standard §1.4 slot above holds References.)*
 
 The following conditions are **mandatory entry gates**, not optional enhancements. They are inherited from the SA4E-467 Security Assessment and the BACKLOG-MINOR items B-20/B-21.
 
@@ -92,7 +110,9 @@ The following conditions are **mandatory entry gates**, not optional enhancement
 
 Entry to implementation is not evidence of closure: each condition must be demonstrated in real-run test evidence and accepted by the relevant reviewer before the Wave 2 gate can close.
 
-### 1.5 Assumptions, constraints and technical risks
+### 1.6 Assumptions, constraints and technical risks
+
+*(Template extension — assumptions, constraints and technical risks carried verbatim from FSD v1.0 §1.5.)*
 
 <!-- TA enrichment -->
 > **TA Note — assumptions carried into the design.** These are the assumptions the SA must re-verify at design time; each one has a code anchor so that a silent drift is detectable.
@@ -127,7 +147,7 @@ Entry to implementation is not evidence of closure: each condition must be demon
 
 ## 2. System Overview
 
-### 2.1 System Context
+### 2.1 System Context Diagram
 
 Wave 2 adds the predicate isolation layer on top of the KB RAG pipeline's vector read path, building on the chunk/vector metadata contract established in Wave 1 (`SA4E-460`). The vector read path now enforces `project_id` and `scope` predicates before returning any vector data, ensuring tenant isolation across the 7 projects in the production corpus.
 
@@ -136,6 +156,9 @@ The subsystem has two independent halves that must not be mixed:
 - **Half B — code-intel engine** (`backend/src/engine`): code chunk store and vector store (unchanged in Wave 2)
 
 Wave 2 changes **half A only**, bringing the vector read path to the level of the BM25/graph paths that already carry project/scope predicates via the IsolationLayer.
+
+<!-- TA enrichment (v1.1) -->
+> **Figure 2-1 (placeholder pending diagram).** A dedicated Wave 2 system-context drawing is pending; it will place the predicate-protected vector read path between its external actors — the authenticated caller (JWT principal with `project_id`/`scope`/`role` claims), the PostgreSQL/pgvector store `sa4e_db_uat`, the local ONNX embedding runtime and the audit sink — and mark the trust boundaries TB1–TB5 (§2.4). Until that drawing exists, the Wave 2 architecture context is carried by this textual description and by the flow diagrams of §B Diagram Set: the vector read path with project isolation (`diagrams/predicate-iscovery.drawio`, validation recorded in §1.4), the JWT auth flow (§B.2) and the two-project isolation test (§B.3).
 
 ### 2.2 Existing Primitives — Reuse, Do Not Redesign
 
@@ -155,13 +178,13 @@ The brief forbids redesigning the following primitives. This FSD binds to them a
 | P7 | `SEARCHABLE_CORPUS_FILTER` | `backend/src/modules/memory/vector/model-space-guard.ts:55-56` | Unchanged — the predicate that defines "searchable" for the guard |
 | P8 | `buildScopeClause` / `buildScopeParams` | `backend/src/modules/memory/engine/MemoryEngineScopeTools.ts:83-89` | How a scope reaches the isolation layer — reused for the vector predicate |
 | P9 | `AuditService` — non-blocking, buffered, flush every 5 s or 50 entries | `backend/src/modules/memory/masking/services/AuditService.ts:7-28` | Vector read audit events are recorded through this sink |
-| P10 | `kb-vector-routes.ts` — the existing vector route Hono router | `backend/src/server/routes/kb-vector-routes.ts:40-115` | The routes are extended with new `jwtAuth`-protected endpoints (§3.3) |
-| P11 | `jwtAuth` middleware | `backend/src/server/middleware/jwt-auth.js` | Applied to all new vector read routes (§3.3) |
-| P12 | `KB_CHUNK_PROD_NOT_ALLOWED` refusal code | `backend/src/modules/memory/vector/cli-error-codes.ts:9-22` | Used in migration guard and production refusal (§4.5) |
-| P13 | `KB_CHUNK_SCHEMA_MISMATCH` refusal code | `backend/src/modules/memory/vector/cli-error-codes.ts:9-22` | Used in C2 health verdict (§4.6) |
-| P14 | `kb_schema_ledger` — the schema ledger table and health check | `migrations/010-add-knowledge-chunk.ts` / `kb_schema_ledger` | The boot path reads the ledger and refuses schema mutation (§4.6) |
-| P15 | `knowledge_chunk_vector` — the per-chunk vector store (Wave 1 deliverable) | `§4.3` | The `project_id` column is added here for the predicate (§4.5) |
-| P16 | `knowledge_entries` — the entry store (Wave 1 deliverable) | `backend/src/modules/memory/schema/tables.ts:2-27` | The `project` column is used for the scope predicate (§4.5) |
+| P10 | `kb-vector-routes.ts` — the existing vector route Hono router | `backend/src/server/routes/kb-vector-routes.ts:40-115` | The routes are extended with new `jwtAuth`-protected endpoints (§3.2) |
+| P11 | `jwtAuth` middleware | `backend/src/server/middleware/jwt-auth.js` | Applied to all new vector read routes (§3.2) |
+| P12 | `KB_CHUNK_PROD_NOT_ALLOWED` refusal code | `backend/src/modules/memory/vector/cli-error-codes.ts:9-22` | Used in migration guard and production refusal (§3.3) |
+| P13 | `KB_CHUNK_SCHEMA_MISMATCH` refusal code | `backend/src/modules/memory/vector/cli-error-codes.ts:9-22` | Used in C2 health verdict (§3.3) |
+| P14 | `kb_schema_ledger` — the schema ledger table and health check | `migrations/010-add-knowledge-chunk.ts` / `kb_schema_ledger` | The boot path reads the ledger and refuses schema mutation (§3.3) |
+| P15 | `knowledge_chunk_vector` — the per-chunk vector store (Wave 1 deliverable) | `§4.2` | The `project_id` column is added here for the predicate (§3.3) |
+| P16 | `knowledge_entries` — the entry store (Wave 1 deliverable) | `backend/src/modules/memory/schema/tables.ts:2-27` | The `project` column is used for the scope predicate (§3.3) |
 
 ### 2.3 Component Architecture (Wave 2)
 
@@ -181,21 +204,17 @@ The brief forbids redesigning the following primitives. This FSD binds to them a
 | K9 | Migration 020 — `project_id` column + index on `knowledge_chunk_vector` | new | Adds `project_id` column, index, and `KB_CHUNK_PROD_NOT_ALLOWED` guard | `backend/src/modules/memory/migrations/020-add-knowledge-chunk-project-id.ts` |
 | K10 | Two-project isolation test framework | new | Test equivalent to SA4E-331-CrossProjectIsolation for both SQLite and PostgreSQL | `backend/src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts` |
 
-### 2.4 The Architecture Context Diagram — Figure 2-1
-
-The diagram shows the vector read path with project_id/scope predicates, JWT auth flow, and the two-project isolation test. The draw.io source is `documents/SA4E-461/diagrams/predicate-iscovery.drawio`; §9.2 records its validation result.
-
-### 2.5 Trust Boundaries
+### 2.4 Trust Boundaries
 
 | Boundary | Inside | Outside | Enforcement |
 |----------|--------|---------|-------------|
 | **TB1 — source trust** | the raw document bytes | the KB index | the ingest gate (K1) + the quarantine (K9). An entry that has not crossed TB1 is never searchable |
 | **TB2 — secret boundary** | masked text | the raw secret | the B-19 gate (K2). The raw secret must not cross TB2 into the embedder, the stores, the logs, the cache or the audit trail |
-| **TB3 — tenant boundary** | one project's rows | another project's rows | the isolation layer (P1/P2) on BM25, graph **and** vector paths. The vector predicate is the Wave 2 handoff (see `§7.4`) |
-| **TB4 — schema boundary** | the controlled apply command | the application boot path | the C2 gate (§4.6). The boot path may read the ledger but may never mutate the schema |
+| **TB3 — tenant boundary** | one project's rows | another project's rows | the isolation layer (P1/P2) on BM25, graph **and** vector paths. The vector predicate is the Wave 2 handoff (see `§7.1`) |
+| **TB4 — schema boundary** | the controlled apply command | the application boot path | the C2 gate (§3.3). The boot path may read the ledger but may never mutate the schema |
 | **TB5 — actor boundary** | an attributed operation | an unattributed operation | the B-22 contract (K9/K10). An operation without a resolvable actor never becomes a persisted audit row |
 
-### 2.6 End-to-End Flows (Vector Read with Predicate)
+### 2.5 End-to-End Flows (Vector Read with Predicate)
 
 **Flow E2E-VR1 — the vector read with project isolation (authenticated)**
 
@@ -271,106 +290,7 @@ The diagram shows the vector read path with project_id/scope predicates, JWT aut
 
 **ICT minimum:** 40 rows (IC-01 through IC-40). Each row has a `file:line` anchor pointing to the exact code location that implements the contract.
 
-### 3.2 Data Model
-
-<!-- TA enrichment -->
-> **TA Note — this section is a logical description only.** It contains **no DDL**. The physical schema, the column types, the indexes, the constraints and the migration body are owned by the **SA agent in the TDD**, which writes the migration DDL. The TA states the *entities*, their *attributes*, their *relationships*, their *invariants* and the *indexes the access pattern requires*, so that the SA can write the DDL without re-deriving the requirements. **Key change: `project_id` column added to `knowledge_chunk_vector` and `knowledge_entries`.**
-
-#### 3.2.1 Entity inventory (Wave 2 additions)
-
-| # | Entity | Status in Wave 1 | Cardinality (Wave 2) | Anchor |
-|---|--------|------------------|----------------------|--------|
-| E1 | `knowledge_entries` | **unchanged** | **1 row per file** + `project` column (TEXT NOT NULL) — used for scope predicate | `backend/src/modules/memory/schema/tables.ts:2-27` |
-| E2 | `knowledge_vectors` | **unchanged** | 1 row per entry (entry_id uniqueness preserved) | `backend/src/modules/memory/schema/tables.ts:50-68` |
-| E3 | `knowledge_fts` + its triggers | **unchanged** | the lexical index over E1 | `backend/src/modules/memory/schema/tables.ts:29-48` |
-| E4 | `knowledge_chunk` | **unchanged** | 1..N rows per E1 row | `§4.2` |
-| E5 | `knowledge_chunk_vector` | **modified** — `project_id` column added | **0..1 row per E4 row** — exactly 1 row for every published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk; `project_id` column added for predicate | `§4.3` + `backend/src/modules/memory/migrations/020-add-knowledge-chunk-project-id.ts` |
-| E6 | `memory_audit` | **modified** — adds `project_id` + non-null `actor` | 1 row per governed operation | `backend/src/modules/memory/schema/tables.ts:102-110` |
-| E7 | `search_log` | **modified** — adds `project_id`, `scope`, `entry_id` | 1 row per search | `backend/src/modules/memory/schema/tables.ts:142-147` |
-| E8 | The quarantine record | **unchanged** | 1 row per held entry or chunk | `§3.4.3` |
-| E9 | The schema ledger | **unchanged** | 1 row per applied migration version | §4.6 |
-| E10 | `citations` | **unchanged** | the citation records | `backend/src/modules/memory/schema/tables.ts:132-140` |
-
-#### 3.2.2 `knowledge_chunk_vector` — the per-chunk vector with project_id
-
-**Purpose.** **0..1 vector row per chunk** — exactly one vector row for every published chunk, with the full provenance (§3.4.2) and the `project_id` predicate column used for project-level isolation. Zero rows for a quarantined, blocked or model-mismatched chunk (see DISC-2).
-
-| Aspect | Specification |
-|--------|---------------|
-| Identity | The owning `chunk_id` — the uniqueness anchor of the UPSERT |
-| Parent | `knowledge_chunk` |
-| Vector payload | The 384-dim vector of the **masked** chunk text, in the engine's native representation (pgvector on PostgreSQL, BLOB on SQLite) |
-| Provenance | `model`, `dimensions`, `content_hash`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at`, `actor`, **`project_id`** |
-| Invariants | (1) `dimensions = 384`; (2) `backend_kind = 'onnx'`; (3) `model = ACTIVE_MODEL`; (4) **0..1 row per chunk** — exactly 1 row for a published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk (DISC-2); (5) **`project_id` is TEXT NOT NULL** and matches the authenticated JWT `project_id` on every read | The `project_id` predicate is injected as `WHERE project_id = JWT.project_id` before ANN/search execution |
-| Engine parity | The logical attribute set is identical on PostgreSQL and on SQLite; only the physical vector representation differs; `project_id` column is present on both engines |
-
-| Field | Type | Null | Rule |
-|-------|------|------|------|
-| `chunk_id` | INTEGER | **NOT NULL** | The owning chunk; the uniqueness anchor of the UPSERT |
-| `embedding` | vector(384) / BLOB | NULL until embedded | The 384-dim vector of the masked chunk text (`EMBEDDING_DIMENSIONS`) |
-| `model` | TEXT | **NOT NULL** | The active model id — `Xenova/paraphrase-multilingual-MiniLM-L12-v2` |
-| `dimensions` | INTEGER | **NOT NULL** | Always 384 for a published chunk — the constant `EMBEDDING_DIMENSIONS` |
-| `content_hash` | TEXT | **NOT NULL** | The sha256 of the chunk text the vector was computed from |
-| `backend_kind` | TEXT | **NOT NULL** | `onnx` for a published chunk; the hash fallback is **never** published |
-| `needs_reindex` | boolean | **NOT NULL** | Set when the model id or the backend kind changes |
-| `provenance_source` | TEXT | **NOT NULL** | `chunk_ingest`, `chunk_reembed` or `legacy_chunk_import` |
-| `provenance_confidence` | TEXT | **NOT NULL** | `verified_recompute` for a live embed |
-| `embedded_at` | TIMESTAMP | **NOT NULL** | The instant the vector was persisted |
-| `actor` | TEXT | **NOT NULL** | The non-null actor (B-22) |
-| `project_id` | TEXT | **NOT NULL** | **New in Wave 2** — The owning project; used for predicate injection `WHERE project_id = JWT.project_id` |
-
-**Index requirements (IX-1 through IX-5, plus new IX-6 through IX-8):**
-
-| # | Access pattern | Required index | Anchor of the pattern |
-|---|----------------|----------------|----------------------|
-| IX-1 | Fetch the chunks of one entry, ordered by the chunk index | An index over `(entry_id, chunk_index)` | §4.2 |
-| IX-2 | Fetch the chunk vector of one chunk | The unique constraint over `chunk_id` | §4.3 |
-| IX-3 | The ANN search over the chunk vectors | The HNSW index over the chunk embedding column | `backend/src/modules/memory/vector/vector-store.ts:32` (the `idx_kv_embedding_hnsw` precedent) |
-| IX-4 | The model-space guard reads the distinct corpus models | An index over the chunk vector `model` column | `backend/src/modules/memory/vector/model-space-guard.ts:64-69` |
-| IX-5 | The reindex sweep finds the rows that need a re-embed | An index over the chunk vector `needs_reindex` column | `backend/src/modules/memory/vector/vector-store.ts:141`, `:171` (the `needs_reindex = false` filter of the shipped read paths) |
-| **IX-6** | **The project_id predicate injection on ANN read** | **An index over `knowledge_chunk_vector.project_id`** | **Wave 2 predicate: `WHERE project_id = ?` before HNSW search** |
-| **IX-7** | **The project_id predicate injection on exact-scan read** | **An index over `knowledge_chunk_vector.project_id`** | **Wave 2 predicate: `WHERE project_id = ?` before exact-scan filter** |
-| **IX-8** | **The scope predicate on knowledge_entries** | **An index over `knowledge_entries.project`** | **Wave 2 scope predicate: `WHERE project = ?`** |
-| **IX-9** | **The quarantine list filters by project_id and state** | **An index over `knowledge_quarantine(project_id, state)`** | **Wave 2 quarantine listing with project filtering** |
-| **IX-10** | **The audit read filters by project, operation and time** | **An index over `(project_id, operation, created_at)`** | **Wave 2 audit read with project filtering** |
-
-#### 3.2.3 `knowledge_entries` — the entry store with `project` column
-
-| Field | Type | Null | Rule |
-|-------|------|------|------|
-| `id` | INTEGER | NOT NULL | The entry identity |
-| `project_id` | TEXT | NOT NULL | **New in Wave 2** — The owning project; used for scope predicate `WHERE project = JWT.project` |
-| ... (other fields unchanged from Wave 1) | | | |
-
-#### 3.2.4 `knowledge_quarantine` — quarantine record with project_id filtering
-
-| Field | Type | Rule |
-|-------|------|------|
-| `id` | SERIAL / INTEGER PRIMARY KEY | The quarantine record identity |
-| `entry_id` | INTEGER | The entry or chunk that was held |
-| `chunk_id` | INTEGER | The chunk that was held (NULL for entry-level quarantine) |
-| `project_id` | TEXT | **New in Wave 2** — The owning project; used for quarantine list filtering |
-| `state` | enum | `quarantined` or `blocked` |
-| `reason_code` | TEXT | A machine-readable reason, e.g. `KB_QUARANTINE_UNVERIFIED`, `KB_QUARANTINE_SUSPICIOUS`, `KB_QUARANTINE_MODEL_MISMATCH` |
-| `reason_detail` | TEXT | A redacted, human-readable explanation — **never** the raw offending content |
-| `trust_tier` | TEXT | The tier verdict that caused the hold |
-| `actor` | TEXT | The non-null actor that produced the entry |
-| `created_at` | TIMESTAMP | When the hold was created |
-| `reviewed_by` | TEXT | NULL until a reviewer acts |
-| `reviewed_at` | TIMESTAMP | NULL until a reviewer acts |
-| `resolution` | enum | NULL, `promoted` or `dismissed` |
-
-#### 3.2.5 Indexes the access pattern requires (Wave 2 additions)
-
-| # | Access pattern | Required index | Anchor of the pattern |
-|---|----------------|----------------|----------------------|
-| IX-6 | The project_id predicate injection on ANN read | An index over `knowledge_chunk_vector.project_id` | Wave 2 predicate: `WHERE project_id = ?` before HNSW search |
-| IX-7 | The project_id predicate injection on exact-scan read | An index over `knowledge_chunk_vector.project_id` | Wave 2 predicate: `WHERE project_id = ?` before exact-scan filter |
-| IX-8 | The scope predicate on knowledge_entries | An index over `knowledge_entries.project` | Wave 2 scope predicate: `WHERE project = ?` |
-| IX-9 | The quarantine list filters by project_id and state | An index over `knowledge_quarantine(project_id, state)` | Wave 2 quarantine listing with project filtering |
-| IX-10 | The audit read filters by project, operation and time | An index over `(project_id, operation, created_at)` | Wave 2 audit read with project filtering |
-
-### 3.3 Route Design
+### 3.2 Route Design
 
 **CRITICAL: All routes are READ ONLY (GET only), KHÔPOST, KHÔNG expose `knowledge_chunk_vector` data ngoài project chính (C4/B-20 predicate).**
 
@@ -400,43 +320,7 @@ All new routes are protected by `jwtAuth`. No auth-exempt routes exist on the ve
 | R-15 | **Fail-closed** — Missing `project_id` in JWT → 403; mismatched `project_id` → 403; mismatched `scope` → 403 | Never return vector data to unauthenticated or cross-project callers |
 | R-16 | **Admin cross-project access** — Only with `role: admin` JWT claim, always audited | Admin role claim must be present and valid; without it, cross-project access is denied; with claim, fully audited |
 
-### 3.4 Security Requirements
-
-| # | Requirement | Detail / acceptance |
-|---|-------------|---------------------|
-| BR-W2-01 | Project-level isolation | mỗi project chỉ có quyền read vector của chính mình (theo project_id trong metadata) |
-| BR-W2-02 | Fail-closed | missing or contradictory `project_id`/scope fails the operation |
-| BR-W2-03 | `project_id` predicate trên `knowledge_chunk_vector` read path: `WHERE project_id = JWT.project_id` | predicate tự động inject WHERE clause |
-| BR-W2-04 | `scope` predicate trên `knowledge_entries` query: `WHERE project = JWT.project` | predicate tự động inject WHERE clause |
-| BR-W2-05 | Authenticated vector read: tất cả routes vector read phải có `jwtAuth`, KHÔNG auth-exempt nào | tất cả routes có jwtAuth protection |
-| BR-W2-06 | `/api/v1/enrich` exemption phải thu hẹp thành per-route allow-list, không giữ exemption rộng | narrow exemption, per-route only |
-| BR-W2-07 | Cross-project isolation test: phải pass trên cả SQLite và PostgreSQL với các semantic assertions tương đương | test pass trên both engines |
-| BR-W2-08 | AC1.8 reference: AC1.8 tuân theo Wave 1 decision (OUT OF SCOPE), có note在 BRD Wave 2 là phụ thuộc vào wave 1 deliverable completion | reference chỉ向Wave 1 dedicated Story |
-| BR-W2-09 | Admin cross-project access: chỉ cho phép với JWT có `role: admin` claim, và luôn audit | admin role claim + audit logging |
-| BR-W2-10 | Error messages không reveal internal details: "Project context required or project mismatch" | Error message rõ ràng, không reveal internal |
-| BR-W2-11 | Vector read với project_id mismatched trả 403 Forbidden kèm error code ISOLATION_VIOLATION | 403 Forbidden kèm error code ISOLATION_VIOLATION |
-| BR-W2-12 | Hai-project test setup: tạo 2 project với distinct vectors, verify isolation trên both SQLite và PostgreSQL | test setup + verification |
-| BR-W2-13 | Audit logging: mọi vector read operation carries entry/chunk, project and non-null actor attribution | B-22 legacy |
-| BR-W2-14 | AC1.8 tuân theo Wave 1: AC1.8 OUT OF SCOPE Wave 1 → reference trong BRD Wave 2 kém duplicate work | Wave 1 BRD |
-| BR-W2-15 | No partial results khi predicate fails: nếu project_id/scope fail → return 0 vectors kèm error, không trả dữ liệu lọt qua | nếu fail → return 0 vectors kèm error |
-| BR-W2-16 | Schema change any predicate implementation → yêu cầu reindex path do SA quyết định | reindex path for schema evolution |
-
-**Security enforcement details:**
-
-| # | Enforcement detail | Mechanism |
-|---|-------------------|-----------|
-| S-1 | `project_id` predicate injection | `IsolationLayer.buildReadFilter` injects `WHERE project_id = $1` as the first WHERE clause in the ANN read path (`vector-store.ts:126-135`) |
-| S-2 | `scope` predicate injection | `MemoryEngineScopeTools.buildScopeClause` injects `WHERE project = $1` as the first WHERE clause in the entries query (`engine/MemoryEngineScopeTools.ts:83-89`) |
-| S-3 | Fail-closed on missing JWT | `jwtAuth` middleware returns 401 Unauthorized if no valid JWT present |
-| S-4 | Fail-closed on missing `project_id` claim | JWT validation returns 403 Forbidden + `ISOLATION_VIOLATION` if `project_id` absent from JWT payload |
-| S-5 | Fail-closed on `project_id` mismatch | Vector read service compares JWT `project_id` with `knowledge_chunk_vector.project_id`; mismatch → 403 + `ISOLATION_VIOLATION` |
-| S-6 | Fail-closed on `scope` mismatch | Entry query compares JWT `project` with `knowledge_entries.project`; mismatch → 403 + `ISOLATION_VIOLATION` |
-| S-7 | Audit logging every read | Every vector read operation writes an audit row with `entry_id`, `project_id`, `actor` (non-null), `operation = 'VECTOR_READ'`, `actor_source` |
-| S-8 | Admin cross-project access | JWT `role: admin` claim required; without it, 403 Forbidden; with it, operation fully audited with `audit_log.reviewer_id` and `audit_log.scope = 'cross-project-audit'` |
-| S-9 | No partial results on predicate fail | If predicate fails (missing/mismatched `project_id`/`scope`), return 0 vector rows + `ISOLATION_VIOLATION` error — never return partial data |
-| S-10 | Error message format | "Project context required or project mismatch. Required project_id: {required}, found: {found}" — never reveal internal DB details, tenant IDs, or JWT structure |
-
-### 3.5 Migration Plan
+### 3.3 Migration Plan
 
 | # | Migration | Description | Guard codes | Forward-only |
 |---|-----------|-------------|-------------|--------------|
@@ -478,7 +362,7 @@ KB_CHUNK_ALLOW_PROD=1 npm run kb:chunk:migrate:apply  # only with explicit appro
 
 **Forward-only rule:** The C2 gate has **no rollback branch**. A rollback request is refused with `KB_CHUNK_ROLLBACK_NOT_SUPPORTED`. The recovery is forward-only: apply a corrective migration under a new version and record it in the ledger.
 
-### 3.6 Dependencies
+### 3.4 Dependencies
 
 | Dependency | Type | Related ticket / owner | Description |
 |------------|------|----------------------|-------------|
@@ -500,7 +384,7 @@ KB_CHUNK_ALLOW_PROD=1 npm run kb:chunk:migrate:apply  # only with explicit appro
 
 **AC1.5** — ONNX/LLM separation từ Wave 1. This FSD reuses the local ONNX embedding backend; the LLM server is not on the chunk embedding path. The predicate injection does not depend on LLM health.
 
-### 3.7 Freshness Verification
+### 3.5 Freshness Verification
 
 | # | Verification | Command | Expected result |
 |---|-------------|---------|-----------------|
@@ -510,12 +394,213 @@ KB_CHUNK_ALLOW_PROD=1 npm run kb:chunk:migrate:apply  # only with explicit appro
 | F-04 | Verify commit hash after commit | `git log -1 --oneline` | Commit hash recorded; pathspec includes `documents/SA4E-461/FSD.md documents/SA4E-461/` |
 | F-05 | Verify no stale evidence | Check `documents/SA4E-461/` directory | No stale screenshots, mockups, or placeholder images — only the FSD.md file |
 
-### 3.8 Pseudocode for Complex Business Logic
+---
+
+## 4. Data Model
+
+> **Note (template §4).** This section defines the logical data model (entities, relationships, business attributes). Physical implementation (DDL scripts, indexes, migration plans, query patterns) is specified in the TDD §4; the Wave 2 migration plan of this FSD remains in §3.3. Content is carried verbatim from FSD v1.0 §3.2 — no entity, field or invariant was changed.
+
+### 4.1 Entity Relationship Diagram
+
+![Wave 2 Data Model ERD](diagrams/wave2-data-model-erd.png)
+
+*Editable source: [diagrams/wave2-data-model-erd.drawio](diagrams/wave2-data-model-erd.drawio)* — Figure 4-1: the Wave 2 entity set with the predicate columns highlighted (yellow). Cardinalities: `knowledge_entries` 1..N `knowledge_chunk`; `knowledge_chunk` 1..0..1 `knowledge_chunk_vector` (DISC-2 — exactly one vector row for every published chunk, zero rows for a quarantined, blocked or model-mismatched chunk); child rows follow the parent (FK ON DELETE CASCADE). The predicate indexes IX-6…IX-10 that serve these access patterns are specified in §4.2.2 and §4.2.5.
+
+### 4.2 Logical Entities
+
+**Relationships:**
+
+| From Entity | To Entity | Cardinality | Description |
+|-------------|-----------|-------------|-------------|
+| `knowledge_entries` | `knowledge_chunk` | 1 : N | One entry owns 1..N chunks; the chunk is deleted with its entry (FK ON DELETE CASCADE) |
+| `knowledge_chunk` | `knowledge_chunk_vector` | 1 : 0..1 | Exactly one vector row for every published chunk; zero rows for a quarantined, blocked or model-mismatched chunk (DISC-2); the vector row is deleted with its chunk (FK ON DELETE CASCADE) |
+| `knowledge_entries` / `knowledge_chunk` | `knowledge_quarantine` | 1 : N | A held entry or chunk has a quarantine record with `project_id` filtering (§4.2.4) |
+| `memory_audit` | `knowledge_entries` | N : 1 | Each governed audit row references the entry/chunk it operated on (B-22 attribution, §7.3) |
+| `search_log` | `knowledge_entries` | N : 1 | Each search row records `project_id`, `scope` and `entry_id` (Wave 2 columns) |
+
+<!-- TA enrichment -->
+> **TA Note — this section is a logical description only.** It contains **no DDL**. The physical schema, the column types, the indexes, the constraints and the migration body are owned by the **SA agent in the TDD**, which writes the migration DDL. The TA states the *entities*, their *attributes*, their *relationships*, their *invariants* and the *indexes the access pattern requires*, so that the SA can write the DDL without re-deriving the requirements. **Key change: `project_id` column added to `knowledge_chunk_vector` and `knowledge_entries`.**
+
+#### 4.2.1 Entity inventory (Wave 2 additions)
+
+| # | Entity | Status in Wave 1 | Cardinality (Wave 2) | Anchor |
+|---|--------|------------------|----------------------|--------|
+| E1 | `knowledge_entries` | **unchanged** | **1 row per file** + `project` column (TEXT NOT NULL) — used for scope predicate | `backend/src/modules/memory/schema/tables.ts:2-27` |
+| E2 | `knowledge_vectors` | **unchanged** | 1 row per entry (entry_id uniqueness preserved) | `backend/src/modules/memory/schema/tables.ts:50-68` |
+| E3 | `knowledge_fts` + its triggers | **unchanged** | the lexical index over E1 | `backend/src/modules/memory/schema/tables.ts:29-48` |
+| E4 | `knowledge_chunk` | **unchanged** | 1..N rows per E1 row | `§4.2` |
+| E5 | `knowledge_chunk_vector` | **modified** — `project_id` column added | **0..1 row per E4 row** — exactly 1 row for every published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk; `project_id` column added for predicate | `§4.2` + `backend/src/modules/memory/migrations/020-add-knowledge-chunk-project-id.ts` |
+| E6 | `memory_audit` | **modified** — adds `project_id` + non-null `actor` | 1 row per governed operation | `backend/src/modules/memory/schema/tables.ts:102-110` |
+| E7 | `search_log` | **modified** — adds `project_id`, `scope`, `entry_id` | 1 row per search | `backend/src/modules/memory/schema/tables.ts:142-147` |
+| E8 | The quarantine record | **unchanged** | 1 row per held entry or chunk | `§4.2` |
+| E9 | The schema ledger | **unchanged** | 1 row per applied migration version | §4.2 |
+| E10 | `citations` | **unchanged** | the citation records | `backend/src/modules/memory/schema/tables.ts:132-140` |
+
+#### 4.2.2 `knowledge_chunk_vector` — the per-chunk vector with project_id
+
+**Purpose.** **0..1 vector row per chunk** — exactly one vector row for every published chunk, with the full provenance (§4.2.2) and the `project_id` predicate column used for project-level isolation. Zero rows for a quarantined, blocked or model-mismatched chunk (see DISC-2).
+
+| Aspect | Specification |
+|--------|---------------|
+| Identity | The owning `chunk_id` — the uniqueness anchor of the UPSERT |
+| Parent | `knowledge_chunk` |
+| Vector payload | The 384-dim vector of the **masked** chunk text, in the engine's native representation (pgvector on PostgreSQL, BLOB on SQLite) |
+| Provenance | `model`, `dimensions`, `content_hash`, `backend_kind`, `needs_reindex`, `provenance_source`, `provenance_confidence`, `embedded_at`, `actor`, **`project_id`** |
+| Invariants | (1) `dimensions = 384`; (2) `backend_kind = 'onnx'`; (3) `model = ACTIVE_MODEL`; (4) **0..1 row per chunk** — exactly 1 row for a published chunk, 0 rows for a quarantined, blocked or model-mismatched chunk (DISC-2); (5) **`project_id` is TEXT NOT NULL** and matches the authenticated JWT `project_id` on every read | The `project_id` predicate is injected as `WHERE project_id = JWT.project_id` before ANN/search execution |
+| Engine parity | The logical attribute set is identical on PostgreSQL and on SQLite; only the physical vector representation differs; `project_id` column is present on both engines |
+
+| Field | Type | Null | Rule |
+|-------|------|------|------|
+| `chunk_id` | INTEGER | **NOT NULL** | The owning chunk; the uniqueness anchor of the UPSERT |
+| `embedding` | vector(384) / BLOB | NULL until embedded | The 384-dim vector of the masked chunk text (`EMBEDDING_DIMENSIONS`) |
+| `model` | TEXT | **NOT NULL** | The active model id — `Xenova/paraphrase-multilingual-MiniLM-L12-v2` |
+| `dimensions` | INTEGER | **NOT NULL** | Always 384 for a published chunk — the constant `EMBEDDING_DIMENSIONS` |
+| `content_hash` | TEXT | **NOT NULL** | The sha256 of the chunk text the vector was computed from |
+| `backend_kind` | TEXT | **NOT NULL** | `onnx` for a published chunk; the hash fallback is **never** published |
+| `needs_reindex` | boolean | **NOT NULL** | Set when the model id or the backend kind changes |
+| `provenance_source` | TEXT | **NOT NULL** | `chunk_ingest`, `chunk_reembed` or `legacy_chunk_import` |
+| `provenance_confidence` | TEXT | **NOT NULL** | `verified_recompute` for a live embed |
+| `embedded_at` | TIMESTAMP | **NOT NULL** | The instant the vector was persisted |
+| `actor` | TEXT | **NOT NULL** | The non-null actor (B-22) |
+| `project_id` | TEXT | **NOT NULL** | **New in Wave 2** — The owning project; used for predicate injection `WHERE project_id = JWT.project_id` |
+
+**Index requirements (IX-1 through IX-5, plus new IX-6 through IX-8):**
+
+| # | Access pattern | Required index | Anchor of the pattern |
+|---|----------------|----------------|----------------------|
+| IX-1 | Fetch the chunks of one entry, ordered by the chunk index | An index over `(entry_id, chunk_index)` | §4.2 |
+| IX-2 | Fetch the chunk vector of one chunk | The unique constraint over `chunk_id` | §4.2 |
+| IX-3 | The ANN search over the chunk vectors | The HNSW index over the chunk embedding column | `backend/src/modules/memory/vector/vector-store.ts:32` (the `idx_kv_embedding_hnsw` precedent) |
+| IX-4 | The model-space guard reads the distinct corpus models | An index over the chunk vector `model` column | `backend/src/modules/memory/vector/model-space-guard.ts:64-69` |
+| IX-5 | The reindex sweep finds the rows that need a re-embed | An index over the chunk vector `needs_reindex` column | `backend/src/modules/memory/vector/vector-store.ts:141`, `:171` (the `needs_reindex = false` filter of the shipped read paths) |
+| **IX-6** | **The project_id predicate injection on ANN read** | **An index over `knowledge_chunk_vector.project_id`** | **Wave 2 predicate: `WHERE project_id = ?` before HNSW search** |
+| **IX-7** | **The project_id predicate injection on exact-scan read** | **An index over `knowledge_chunk_vector.project_id`** | **Wave 2 predicate: `WHERE project_id = ?` before exact-scan filter** |
+| **IX-8** | **The scope predicate on knowledge_entries** | **An index over `knowledge_entries.project`** | **Wave 2 scope predicate: `WHERE project = ?`** |
+| **IX-9** | **The quarantine list filters by project_id and state** | **An index over `knowledge_quarantine(project_id, state)`** | **Wave 2 quarantine listing with project filtering** |
+| **IX-10** | **The audit read filters by project, operation and time** | **An index over `(project_id, operation, created_at)`** | **Wave 2 audit read with project filtering** |
+
+#### 4.2.3 `knowledge_entries` — the entry store with `project` column
+
+| Field | Type | Null | Rule |
+|-------|------|------|------|
+| `id` | INTEGER | NOT NULL | The entry identity |
+| `project_id` | TEXT | NOT NULL | **New in Wave 2** — The owning project; used for scope predicate `WHERE project = JWT.project` |
+| ... (other fields unchanged from Wave 1) | | | |
+
+#### 4.2.4 `knowledge_quarantine` — quarantine record with project_id filtering
+
+| Field | Type | Rule |
+|-------|------|------|
+| `id` | SERIAL / INTEGER PRIMARY KEY | The quarantine record identity |
+| `entry_id` | INTEGER | The entry or chunk that was held |
+| `chunk_id` | INTEGER | The chunk that was held (NULL for entry-level quarantine) |
+| `project_id` | TEXT | **New in Wave 2** — The owning project; used for quarantine list filtering |
+| `state` | enum | `quarantined` or `blocked` |
+| `reason_code` | TEXT | A machine-readable reason, e.g. `KB_QUARANTINE_UNVERIFIED`, `KB_QUARANTINE_SUSPICIOUS`, `KB_QUARANTINE_MODEL_MISMATCH` |
+| `reason_detail` | TEXT | A redacted, human-readable explanation — **never** the raw offending content |
+| `trust_tier` | TEXT | The tier verdict that caused the hold |
+| `actor` | TEXT | The non-null actor that produced the entry |
+| `created_at` | TIMESTAMP | When the hold was created |
+| `reviewed_by` | TEXT | NULL until a reviewer acts |
+| `reviewed_at` | TIMESTAMP | NULL until a reviewer acts |
+| `resolution` | enum | NULL, `promoted` or `dismissed` |
+
+#### 4.2.5 Indexes the access pattern requires (Wave 2 additions)
+
+| # | Access pattern | Required index | Anchor of the pattern |
+|---|----------------|----------------|----------------------|
+| IX-6 | The project_id predicate injection on ANN read | An index over `knowledge_chunk_vector.project_id` | Wave 2 predicate: `WHERE project_id = ?` before HNSW search |
+| IX-7 | The project_id predicate injection on exact-scan read | An index over `knowledge_chunk_vector.project_id` | Wave 2 predicate: `WHERE project_id = ?` before exact-scan filter |
+| IX-8 | The scope predicate on knowledge_entries | An index over `knowledge_entries.project` | Wave 2 scope predicate: `WHERE project = ?` |
+| IX-9 | The quarantine list filters by project_id and state | An index over `knowledge_quarantine(project_id, state)` | Wave 2 quarantine listing with project filtering |
+| IX-10 | The audit read filters by project, operation and time | An index over `(project_id, operation, created_at)` | Wave 2 audit read with project filtering |
+
+---
+
+## 5. Integration Specifications
+
+> **Note (template §5).** Business view of the systems Wave 2 exchanges data with. Technical details (timeout, retry, circuit breaker, connection strings) are specified in the TDD §6. Every contract below is already bound by the ICT rows of §3.1 — Wave 2 introduces no new integration surface.
+
+### 5.1 External System: PostgreSQL 16 + pgvector (HNSW)
+
+| Attribute | Value |
+|-----------|-------|
+| Purpose | Durable store for the chunk corpus and the 384-dim vectors queried by the predicate-protected read path |
+| Direction | Bidirectional — write: ingest/embed on `sa4e_db_uat` only (prod refused, IC-18); read: ANN search, exact scan, stats, health |
+| Data Format | SQL rows; vectors as pgvector columns with `vector_cosine_ops`, 384 dims |
+| Frequency | Real-time per request; ANN probe with exact-scan fallback (P5) |
+
+**Data Exchange:**
+
+| Our Data | External Data | Direction | Business Rule |
+|----------|--------------|-----------|---------------|
+| JWT `project_id` claim | `knowledge_chunk_vector.project_id` | Receive → filter | `WHERE project_id = JWT.project_id` before ANN/exact scan (IC-01, IC-02, BR-W2-03) |
+| JWT `project` claim | `knowledge_entries.project` | Receive → filter | `WHERE project = JWT.project` on entry queries (IC-03, BR-W2-04) |
+| Index usage | `idx_kv_embedding_hnsw` (HNSW m=16, ef_construction=64, `vector_cosine_ops`) + predicate indexes IX-6…IX-10 | Read | ANN p95 < 150 ms with the predicate holding (PF-1, §8.1) |
+
+### 5.2 External System: ONNX Runtime — local embedding service
+
+| Attribute | Value |
+|-----------|-------|
+| Purpose | Local, LLM-independent computation of chunk/query embeddings (`EmbeddingService.generateEmbeddingDetailed`, P3) |
+| Direction | Outbound — text in, vector out (in-process call) |
+| Data Format | float32 vector, 384 dims, mean-pooled and L2-normalised |
+| Frequency | On demand — chunk ingest, re-embed, query embedding |
+
+**Data Exchange:**
+
+| Our Data | External Data | Direction | Business Rule |
+|----------|--------------|-----------|---------------|
+| Masked chunk text (B-19) | 384-dim embedding | Send → Receive | Only masked text crosses the secret boundary TB2 (§2.4); the raw secret never reaches the embedder |
+| Model provenance | `model = Xenova/paraphrase-multilingual-MiniLM-L12-v2`, `dimensions = 384`, `backend_kind = 'onnx'` | Receive → persist | Stored per vector row (§4.2.2); a model change triggers the reindex path (BR-W2-16, A2/A6) |
+| LLM separation | none — no LLM server on the embed path | — | AC1.5: the predicate layer does not depend on LLM health (§3.4) |
+
+### 5.3 External System: Code-Intel MCP Orchestrator (Jira/Confluence sources + `mem_*` tool surface)
+
+| Attribute | Value |
+|-----------|-------|
+| Purpose | Upstream source of KB documents (Jira tickets, Confluence pages flow through the orchestrator into the KB ingest path) and the `mem_*` tool surface that reads the KB |
+| Direction | Inbound (documents) / Outbound (tool results) |
+| Data Format | Markdown documents / JSON tool payloads |
+| Frequency | On demand |
+
+**Data Exchange:**
+
+| Our Data | External Data | Direction | Business Rule |
+|----------|--------------|-----------|---------------|
+| Search tool calls | `mem_search` / `mem_get` results | Receive | BM25/graph results respect the project_id/scope predicate; fail-closed with `KB_ISOLATION_FILTER_UNAVAILABLE` (IC-31, IC-32) |
+| Ingest tool calls | `mem_ingest_file` with session project | Send | project_id conflict with the authenticated session is refused (IC-35) |
+| Web ingest | Jira/Confluence page fetch | — | AC1.8 web ingest is OUT OF SCOPE — Wave 1 dedicated Story `SA4E-478` (§1.2 O1); no fetch contract in Wave 2 |
+
+---
+
+## 6. Processing Logic
+
+> **Note (template §6).** The two governed processes of Wave 2, carried verbatim from FSD v1.0 §3.8 — the pseudocode is unchanged. Both are triggered per request; neither is scheduled. The activity-level flow diagrams live in §B Diagram Set.
+
+### 6.1 Vector Read with Project Isolation Predicate
+
+**Trigger:** an authenticated vector read request on the routes of §3.2 (`jwtAuth`-protected).
+**Schedule:** on-demand (per request) — no scheduler.
+**Input:** JWT claims (`project_id`, `scope`, `role`), the 384-dim query embedding, read options (limit, filter).
+**Output:** the `{ data, error }` envelope with project-filtered vectors/entries, or a 403 refusal.
+**Activity Diagram:** §B.1 — vector read → JWT validation → project_id predicate → scope predicate → ANN/exact scan → audit (B-22) → response envelope.
+
+**Processing Steps:**
+
+| Step | Description | Error Handling |
+|------|-------------|----------------|
+| 1 | Validate JWT `project_id` presence | refuse 403 + `ISOLATION_VIOLATION` (IC-04, IC-21) |
+| 2 | Resolve effective scope (defaults to the caller's project) | scope omitted → session project, never "all" (IC-22) |
+| 3 | Inject `WHERE project_id` predicate on the ANN read | missing/mismatch → `1=0` predicate, never an unfiltered read (IC-01) |
+| 4 | Inject `WHERE project` scope predicate on the entries query | mismatch → 403 + `ISOLATION_VIOLATION` (IC-03, IC-06) |
+| 5 | Audit the read with B-22 attribution | `KB_AUDIT_WRITE_FAILED` aborts the operation (IC-11) |
+| 6 | Respond with the `{ data, error }` envelope | envelope preserved on success and failure (IC-36) |
 
 <!-- TA enrichment -->
 > **TA Note — language.** The implementation language is **TypeScript**, confirmed from the project's build manifests. The snippets below use TypeScript with the project's own primitives; where the logic is language-neutral (the gate order, the predicate injection), it is written as an explicit ordered contract.
 
-#### 3.8.1 The vector read with project isolation predicate (pseudocode)
+#### 6.1.1 The vector read with project isolation predicate (pseudocode)
 
 ```typescript
 // Pseudocode for [Implements: AC1.1, AC1.2, AC1.3, BR-W2-01, BR-W2-02, BR-W2-03, BR-W2-04]
@@ -596,7 +681,24 @@ function refuse(error: { code: string; message: string; status: number }): Promi
 }
 ```
 
-#### 3.8.2 The two-project isolation test setup (pseudocode)
+### 6.2 Two-Project Isolation Test
+
+**Trigger:** the C4 gate run — before the vector search path is exposed, and on every regression run.
+**Schedule:** on-demand (test execution) — no scheduler.
+**Input:** two seeded projects (Project A + Project B, 50 distinct vectors each), one JWT per project, a test query vector.
+**Output:** a pass/fail verdict with per-engine transcripts (SQLite + PostgreSQL); PASS iff both engines show 0 cross-project findings.
+**Activity Diagram:** §B.3 — seed → cross-read assertions → verify 0 cross-project findings on both engines.
+
+**Processing Steps:**
+
+| Step | Description | Error Handling |
+|------|-------------|----------------|
+| 1 | Seed Project A and Project B with distinct vectors | seed failure fails the test before any assertion |
+| 2 | Project A JWT read → only Project A vectors retrievable | any Project B vector found = FAIL (AC1.6) |
+| 3 | Project B JWT read → only Project B vectors retrievable | any Project A vector found = FAIL (AC1.7) |
+| 4 | Assert 0 cross-project findings on both engines | one engine passing and the other failing = FAIL (BR-W2-07) |
+
+#### 6.2.1 The two-project isolation test setup (pseudocode)
 
 ```typescript
 // Pseudocode for [Implements: AC1.6, AC1.7, AC1.12, BR-W2-07, BR-W2-12]
@@ -679,31 +781,196 @@ export async function twoProjectIsolationTest(): Promise<TestResult> {
 
 ---
 
-## 4. Diagram Set
+## 7. Security Requirements
 
-Diagrams are maintained as **native draw.io files** (editable source of truth) with **PNG exports** embedded below. XML is never inlined in this document.
+> **Note (template §7).** Business-level security requirements (who can do what). Technical implementation (JWT config, encryption algorithms, input validation rules) is specified in the TDD §7. The binding business rules (BR-W2-01…16) and the enforcement matrix (S-1…S-10) are carried verbatim from FSD v1.0 §3.4 — no rule text was changed.
 
-### 4.1 Vector Read Path with Project Isolation
+### 7.1 Authentication & Authorization
 
-![Vector read path with project isolation](diagrams/predicate-iscovery.png)
+| Role / Claim | Permissions | Screens / Features (routes) |
+|--------------|-------------|------------------------------|
+| Authenticated project member (valid JWT with `project_id`) | Read own project's vectors, entries, stats, health, quarantine list and audit rows | All `GET /api/v1/kb/vector|chunk|quarantine|audit` routes — `jwtAuth` mandatory, no auth-exempt route (C5/B-21, BR-W2-05, IC-07, IC-08) |
+| Quarantine reviewer (`role: KB_PROMOTE`) | Review quarantine — promote or dismiss with full attribution | `POST /api/v1/kb/quarantine/:quarantineId/review` (R-04, IC-26) |
+| Admin (`role: admin`) | Controlled cross-project access, always audited | Cross-project read with `audit_log.scope = 'cross-project-audit'` (BR-W2-09, IC-10, S-8) |
+| Unauthenticated caller | Denied | 401 UNAUTHORIZED before any predicate evaluation (S-3) |
+| Authenticated but wrong/missing project context | Denied | 403 + ISOLATION_VIOLATION — an authorization failure, not authentication (IC-21, S-4…S-6) |
 
-*Editable source: [diagrams/predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio)* — vector read → JWT validation (jwtAuth) → project_id predicate → scope predicate → ANN/exact scan → audit (B-22) → response envelope; fail-closed branch returns 403 ISOLATION_VIOLATION.
+**Fail-closed chain (C4/B-20):** missing JWT → 401; missing `project_id` claim → 403 `ISOLATION_VIOLATION`; mismatched `project_id` → 403; mismatched `scope` → 403; no partial results ever returned (BR-W2-15, S-9). The blanket `/api/v1/enrich` exemption is replaced by a per-route allow-list (BR-W2-06, IC-09).
 
-### 4.2 JWT Auth Flow for Vector Read Endpoints
+**Business rules — BR-W2-01…16 (verbatim, FSD v1.0 §3.4; the S-7 audit row is elaborated in §7.3):**
 
-![JWT auth flow](diagrams/jwt-auth-flow.png)
+| # | Requirement | Detail / acceptance |
+|---|-------------|---------------------|
+| BR-W2-01 | Project-level isolation | mỗi project chỉ có quyền read vector của chính mình (theo project_id trong metadata) |
+| BR-W2-02 | Fail-closed | missing or contradictory `project_id`/scope fails the operation |
+| BR-W2-03 | `project_id` predicate trên `knowledge_chunk_vector` read path: `WHERE project_id = JWT.project_id` | predicate tự động inject WHERE clause |
+| BR-W2-04 | `scope` predicate trên `knowledge_entries` query: `WHERE project = JWT.project` | predicate tự động inject WHERE clause |
+| BR-W2-05 | Authenticated vector read: tất cả routes vector read phải có `jwtAuth`, KHÔNG auth-exempt nào | tất cả routes có jwtAuth protection |
+| BR-W2-06 | `/api/v1/enrich` exemption phải thu hẹp thành per-route allow-list, không giữ exemption rộng | narrow exemption, per-route only |
+| BR-W2-07 | Cross-project isolation test: phải pass trên cả SQLite và PostgreSQL với các semantic assertions tương đương | test pass trên both engines |
+| BR-W2-08 | AC1.8 reference: AC1.8 tuân theo Wave 1 decision (OUT OF SCOPE), có note在 BRD Wave 2 là phụ thuộc vào wave 1 deliverable completion | reference chỉ向Wave 1 dedicated Story |
+| BR-W2-09 | Admin cross-project access: chỉ cho phép với JWT có `role: admin` claim, và luôn audit | admin role claim + audit logging |
+| BR-W2-10 | Error messages không reveal internal details: "Project context required or project mismatch" | Error message rõ ràng, không reveal internal |
+| BR-W2-11 | Vector read với project_id mismatched trả 403 Forbidden kèm error code ISOLATION_VIOLATION | 403 Forbidden kèm error code ISOLATION_VIOLATION |
+| BR-W2-12 | Hai-project test setup: tạo 2 project với distinct vectors, verify isolation trên both SQLite và PostgreSQL | test setup + verification |
+| BR-W2-13 | Audit logging: mọi vector read operation carries entry/chunk, project and non-null actor attribution | B-22 legacy |
+| BR-W2-14 | AC1.8 tuân theo Wave 1: AC1.8 OUT OF SCOPE Wave 1 → reference trong BRD Wave 2 kém duplicate work | Wave 1 BRD |
+| BR-W2-15 | No partial results khi predicate fails: nếu project_id/scope fail → return 0 vectors kèm error, không trả dữ liệu lọt qua | nếu fail → return 0 vectors kèm error |
+| BR-W2-16 | Schema change any predicate implementation → yêu cầu reindex path do SA quyết định | reindex path for schema evolution |
 
-*Editable source: [diagrams/jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio)* — request → JWT validation → project_id claim check → scope check → vector retrieval + audit; 401 on invalid JWT, 403 ISOLATION_VIOLATION on missing claim. No auth-exempt routes on /api/v1/kb/vector/* (C5/B-21).
+**Security enforcement details:**
 
-### 4.3 Two-Project Isolation Test
+| # | Enforcement detail | Mechanism |
+|---|-------------------|-----------|
+| S-1 | `project_id` predicate injection | `IsolationLayer.buildReadFilter` injects `WHERE project_id = $1` as the first WHERE clause in the ANN read path (`vector-store.ts:126-135`) |
+| S-2 | `scope` predicate injection | `MemoryEngineScopeTools.buildScopeClause` injects `WHERE project = $1` as the first WHERE clause in the entries query (`engine/MemoryEngineScopeTools.ts:83-89`) |
+| S-3 | Fail-closed on missing JWT | `jwtAuth` middleware returns 401 Unauthorized if no valid JWT present |
+| S-4 | Fail-closed on missing `project_id` claim | JWT validation returns 403 Forbidden + `ISOLATION_VIOLATION` if `project_id` absent from JWT payload |
+| S-5 | Fail-closed on `project_id` mismatch | Vector read service compares JWT `project_id` with `knowledge_chunk_vector.project_id`; mismatch → 403 + `ISOLATION_VIOLATION` |
+| S-6 | Fail-closed on `scope` mismatch | Entry query compares JWT `project` with `knowledge_entries.project`; mismatch → 403 + `ISOLATION_VIOLATION` |
+| S-7 | Audit logging every read | Every vector read operation writes an audit row with `entry_id`, `project_id`, `actor` (non-null), `operation = 'VECTOR_READ'`, `actor_source` |
+| S-8 | Admin cross-project access | JWT `role: admin` claim required; without it, 403 Forbidden; with it, operation fully audited with `audit_log.reviewer_id` and `audit_log.scope = 'cross-project-audit'` |
+| S-9 | No partial results on predicate fail | If predicate fails (missing/mismatched `project_id`/`scope`), return 0 vector rows + `ISOLATION_VIOLATION` error — never return partial data |
+| S-10 | Error message format | "Project context required or project mismatch. Required project_id: {required}, found: {found}" — never reveal internal DB details, tenant IDs, or JWT structure |
 
-![Two-project isolation test](diagrams/two-project-isolation-test.png)
+### 7.2 Data Sensitivity Classification
 
-*Editable source: [diagrams/two-project-isolation-test.drawio](diagrams/two-project-isolation-test.drawio)* — seed Project A + Project B (50 vectors each) → cross-read assertions → verify 0 cross-project findings on SQLite AND PostgreSQL → PASS iff both engines clean.
+| Data Type | Classification | Business Requirement |
+|-----------|---------------|---------------------|
+| Raw secret material in document text | Restricted | The B-19 masking gate runs BEFORE embedding (TB2, §2.4): only masked text reaches the embedder, the stores, the logs, the cache and the audit trail — the raw secret never crosses TB2 |
+| Masked chunk text + 384-dim embedding | Confidential | Project-scoped data, readable only through the predicate path (`WHERE project_id = JWT.project_id`); quarantine-held chunks have zero vector rows (DISC-2, §4.2.2) |
+| Quarantine records (reason, state) | Internal | Held entries/chunks are never searchable (TB1, A9); `reason_detail` is redacted — never the raw offending content (§4.2.4) |
+| Trust tier verdict | Internal | Drives the hold state (`quarantined` / `blocked`) and the promotion gate; review requires `KB_PROMOTE` (§7.1) |
+| Audit rows (actor, project, operation) | Confidential | Attributed per B-22; health endpoints report skip counts without raw secrets (IC-33); error messages never reveal internal details (BR-W2-10, S-10) |
+
+### 7.3 Audit Trail
+
+| Event | Logged Fields | Retention | Business Reason |
+|-------|--------------|-----------|-----------------|
+| Vector read (`operation = 'VECTOR_READ'`) | `entry_id`/chunk, `project_id`, `actor` (NOT NULL), `actor_source`, details (result counts) | Governed audit sink (P9 — buffered, flush every 5 s or 50 entries; retention per TDD) | Actor attribution for every read (BR-W2-13, S-7, IC-11, B-22) |
+| Quarantine review (promote / dismiss) | `reviewed_by`, `reviewed_at`, `resolution`, actor | Same governed sink | Promotion is a governed, attributed decision (§4.2.4, IC-26) |
+| Audit write failure | refusal code `KB_AUDIT_WRITE_FAILED` | — | A failed audit write ABORTS the governed operation — no unaudited vector read (IC-11, S-7) |
 
 ---
 
-## 5. Acceptance Traceability Matrix
+## 8. Non-Functional Requirements
+
+### 8.1 Performance
+
+| # | Operation | Target | Measurement point | Dataset / condition |
+|---|-----------|--------|-------------------|---------------------|
+| PF-1 | Vector read with predicate injection | p95 < 150 ms (within 20% of pre-predicate baseline) | The HTTP entry to the response | A 12 000-row chunk corpus on `sa4e_db_uat`, project_id filter added |
+| PF-2 | Chunk stats endpoint with project_id filter | p95 < 150 ms | The HTTP entry to the response | A 15 000-chunk corpus, project_id filter |
+| PF-3 | Chunk health endpoint with project_id filter | p95 < 100 ms | The HTTP entry to the response | The same corpus |
+| PF-4 | Two-project isolation test execution | < 60 s total (SQLite + PostgreSQL) | The test framework entry to the verdict | Both engines, identical corpus |
+
+### 8.2 Throughput and Capacity
+
+| # | Property | Target |
+|---|----------|--------|
+| CP-1 | The sustained vector read rate with predicate | ≥ 20 requests/min with the p95 of PF-1 holding |
+| CP-2 | The concurrent vector read load | ≥ 50 concurrent vector read requests with the p95 of PF-1 holding |
+| CP-3 | The chunk corpus capacity with project isolation | ≥ 500 000 chunks in the UAT database without an ANN p95 regression beyond 50 % of PF-1 |
+| CP-4 | The project_id predicate selectivity | ≥ 85% of queries hit their project's vectors; ≤ 15% cross-project (should be 0%) |
+
+### 8.3 Observability
+
+| # | Metric | Definition | Wave 2 target |
+|---|--------|------------|---------------|
+| M1 | Project isolation rate | vector read operations enforcing `project_id` predicate | 100% |
+| M2 | Scope boundary enforcement | vector read operations enforcing `scope` predicate | 100% |
+| M3 | Auth protection coverage | vector read endpoints with `jwtAuth` protection | 100% |
+| M4 | Cross-project leak | project-B entries returned to project-A caller through vector read path | 0 |
+| M5 | AC1.8 compliance | AC1.8 referenced in BRD Wave 2 with note, not implemented | Reference only |
+| M6 | Two-project isolation test | test pass on both SQLite and PostgreSQL | 100% |
+| M7 | Error message correctness | "Project context required or project mismatch" returned on predicate fail | 100% |
+| M8 | Admin access control | cross-project access only with `role: admin` JWT claim | 100% |
+| M9 | Audit coverage | vector read operations with actor attribution | 100% |
+| M10 | Admin exemption narrowness | `/api/v1/enrich` exemption replaced by per-route allow-list | 100% |
+
+### 8.4 Compatibility
+
+| # | Requirement | Details / acceptance |
+|---|-------------|---------------------|
+| COM-1 | Dual-engine parity | Equivalent predicate behavior passes on SQLite and PostgreSQL with the same semantic assertions and documented tie tolerance |
+| COM-2 | SQLite | SQLite keeps the same logical predicate semantics and degrades explicitly where ANN is unavailable (falls back to exact scan) |
+| COM-3 | Migration compatibility | Migration 020 is forward-only; applying it twice leaves the same schema (idempotent) |
+| COM-4 | Backward compatibility | Existing vector read operations without the predicate continue to work in UAT with a feature flag; the predicate is opt-in via the JWT project_id claim |
+
+### 8.5 Portability
+
+| # | Requirement | Details / acceptance |
+|---|-------------|---------------------|
+| POR-1 | The predicate injection logic is engine-agnostic (same SQL WHERE clause shape on PostgreSQL and SQLite) |
+| POR-2 | The HNSW index on PostgreSQL and the exact-scan fallback on SQLite both respect the `project_id` predicate |
+| POR-3 | The `project_id` column on `knowledge_chunk_vector` and the `project` column on `knowledge_entries` are present on both engines |
+
+### 8.6 Governance
+
+| # | Requirement | Details / acceptance |
+|---|-------------|---------------------|
+| GOV-1 | Release control | Schema changes use the deploy gate and ledger; prod vector/KB remains zero-write until User approval; version stays 1.56.0 |
+| GOV-2 | No production write | UAT-only execution, explicit zero-write attestation and User approval before any production action |
+| GOV-3 | Traceability matrix | All 15 AC rows must be OPEN at the start; each must have real evidence and reviewer signatures before gate close |
+| GOV-4 | RUN-LOG.md | SM logs the FSD creation and commit; the log entry references this FSD file and its commit hash |
+
+---
+
+## 9. Error Handling (User-Facing)
+
+> **Note (template §9).** User-facing error scenarios on the predicate-protected read path. Technical logging specifications (log levels, destinations, formats) are specified in the TDD §9.
+
+### 9.1 Error Scenarios
+
+| Scenario | Severity | User Message (error code) | Expected Behavior | Source |
+|----------|----------|---------------------------|-------------------|--------|
+| No/invalid JWT on any vector read route | Critical | `UNAUTHORIZED` — 401 | Refused before any predicate evaluation; no data returned | IC-07, IC-08, S-3, BR-W2-05 |
+| JWT valid but `project_id` claim missing | Critical | `ISOLATION_VIOLATION` — 403 (authorization failure, not authentication) | Fail-closed; 0 rows; never an unfiltered read | IC-04, IC-21, S-4, BR-W2-02 |
+| `project_id` mismatch (JWT ≠ vector store) | Critical | `ISOLATION_VIOLATION` — "Project context required or project mismatch. Required project_id: {required}, found: {found}" | 403 + 0 vectors; no partial results; message never reveals internal details | IC-05, IC-12, S-5, S-10, BR-W2-10/11/15 |
+| `scope` mismatch (JWT ≠ entries.project) | Critical | `ISOLATION_VIOLATION` — "Scope mismatch. Required project: {required}, found: {found}" | 403 + 0 rows; no partial results | IC-06, S-6, BR-W2-02 |
+| Write attempted against prod `sa4e_db` | Critical | `KB_CHUNK_PROD_NOT_ALLOWED` — 403 | Refused unless explicit `KB_CHUNK_ALLOW_PROD=1` approval; zero-write constraint holds | IC-18, M-020 guard |
+| Schema drift on the chunk store | Critical | `KB_CHUNK_SCHEMA_MISMATCH` — 503 | Health verdict FAIL; writes and promotion re-runs refused until reconciled | IC-19, IC-20 |
+| Boot path attempts schema mutation (010/020) | Critical | `KB_CHUNK_BOOT_AUTO_APPLY_DETECTED` | Boot is read-only; mutation only via the controlled C2 apply command | IC-17, M-020 |
+| Audit write fails on a governed read | Critical | `KB_AUDIT_WRITE_FAILED` | Operation aborted — no unaudited vector read | IC-11, S-7, BR-W2-13 |
+
+### 9.2 Notification Requirements
+
+| Event | Who is Notified | Channel | Timing |
+|-------|----------------|---------|--------|
+| Any refusal above | The calling client | HTTP JSON envelope — success: `{ "data": {...}, "error": null }`; failure: `{ "data": null, "error": { "code": ..., "message": ... } }` (IC-36…IC-40) | Immediate |
+| ISOLATION_VIOLATION | Caller + audit sink | Envelope + audit row with actor attribution (B-22) | Immediate |
+| `KB_CHUNK_PROD_NOT_ALLOWED` / schema guard refusals | Caller; DEV + SA for investigation | Envelope (error code in message); UAT evidence path per §3.3 | Immediate |
+| Error-message discipline | All clients | Messages state required vs found project context ONLY — no internal DB details, tenant IDs or JWT structure (BR-W2-10, S-10) | Always |
+
+---
+
+## 10. Testing Considerations
+
+> **Note (template §10).** Test scenarios derived from the ICT (§3.1), the route constraints (§3.2) and the freshness checks (§3.5). The C4 gate requires the two-project isolation test to pass on BOTH engines before the vector search path is exposed.
+
+### 10.1 Test Scenarios
+
+| ID | Scenario | Input | Expected Output | Priority |
+|----|----------|-------|-----------------|----------|
+| TC-01 | Two-project isolation test — SQLite (C4 gate) | Project A + Project B seeded with 50 distinct vectors each; Project A JWT read | Only Project A vectors; 0 cross-project findings (AC1.6, IC-13, BR-W2-07/12) | High |
+| TC-02 | Two-project isolation test — PostgreSQL (C4 gate) | Same corpus on PostgreSQL; Project A + Project B JWT reads | Only own-project vectors on both reads; 0 cross-project findings (AC1.7, AC1.12, IC-14) | High |
+| TC-03 | Predicate injection unit tests — ANN path | JWT `project_id` vs `knowledge_chunk_vector` rows | `WHERE project_id = ?` injected before ANN; missing/mismatch → `1=0` predicate, never unfiltered (IC-01, IC-02, IC-05) | High |
+| TC-04 | Predicate injection unit tests — entries/scope | JWT `project` vs `knowledge_entries.project` | `WHERE project = ?` injected; mismatch refused (IC-03, IC-06) | High |
+| TC-05 | Fail-closed unit tests — missing claims | JWT without `project_id`; JWT without scope | 403 `ISOLATION_VIOLATION` (not 401); scope defaults to session project (IC-04, IC-21, IC-22) | High |
+| TC-06 | Route guard tests — jwtAuth coverage | Unauthenticated request to every route under `/api/v1/kb/vector|chunk|quarantine|audit` | 401 UNAUTHORIZED; no auth-exempt route (IC-07, IC-08, R-10…R-16) | High |
+| TC-07 | Route guard tests — exemption narrowing | Requests to `/api/v1/enrich` sub-routes | Per-route allow-list only; blanket exemption removed (IC-09, C5/B-21) | High |
+| TC-08 | Route guard tests — admin claim | Cross-project read with and without `role: admin` | Without claim: 403; with claim: allowed + fully audited (IC-10, S-8) | High |
+| TC-09 | Quarantine review authorization | `POST /api/v1/kb/quarantine/:quarantineId/review` with and without `KB_PROMOTE` | Without role: 403; with role: promoted/dismissed with full attribution (IC-26) | Medium |
+| TC-10 | Freshness verification | Commands F-01…F-05 (§3.5) | Build passes; version 1.56.0 unchanged; only FSD/documents modified | Medium |
+| TC-11 | Envelope format | Success + failure on stats/health/audit routes | `{ data, error }` envelope preserved on both paths (IC-36…IC-40) | Medium |
+
+---
+
+## §A. Acceptance Traceability Matrix (template extension)
+
+> Merged in v1.1: the two traceability tables of FSD v1.0 (§5 + §8) are consolidated into this single section to remove the duplication. ICT anchors were re-validated after the section renumbering (Route Design is now §3.2); BRD anchors are unchanged.
+
+### §A.1 Acceptance Criteria — verbatim criterion and Wave 2 interpretation
 
 | # | AC | Verbatim acceptance criterion | Wave 2 interpretation | Status |
 |---|----|-------------------------------|-----------------------|--------|
@@ -723,112 +990,55 @@ Diagrams are maintained as **native draw.io files** (editable source of truth) w
 | AC1.14 | Không partial results khi predicate fails: nếu fail → return 0 vectors kèm error. | no partial data lọt qua | OPEN |
 | AC1.15 | Schema change any predicate implementation → yêu cầu reindex path do SA quyết định. | reindex path for schema evolution | OPEN |
 
----
-
-## 6. Non-Functional Specifications
-
-### 6.1 Performance
-
-| # | Operation | Target | Measurement point | Dataset / condition |
-|---|-----------|--------|-------------------|---------------------|
-| PF-1 | Vector read with predicate injection | p95 < 150 ms (within 20% of pre-predicate baseline) | The HTTP entry to the response | A 12 000-row chunk corpus on `sa4e_db_uat`, project_id filter added |
-| PF-2 | Chunk stats endpoint with project_id filter | p95 < 150 ms | The HTTP entry to the response | A 15 000-chunk corpus, project_id filter |
-| PF-3 | Chunk health endpoint with project_id filter | p95 < 100 ms | The HTTP entry to the response | The same corpus |
-| PF-4 | Two-project isolation test execution | < 60 s total (SQLite + PostgreSQL) | The test framework entry to the verdict | Both engines, identical corpus |
-
-### 6.2 Throughput and Capacity
-
-| # | Property | Target |
-|---|----------|--------|
-| CP-1 | The sustained vector read rate with predicate | ≥ 20 requests/min with the p95 of PF-1 holding |
-| CP-2 | The concurrent vector read load | ≥ 50 concurrent vector read requests with the p95 of PF-1 holding |
-| CP-3 | The chunk corpus capacity with project isolation | ≥ 500 000 chunks in the UAT database without an ANN p95 regression beyond 50 % of PF-1 |
-| CP-4 | The project_id predicate selectivity | ≥ 85% of queries hit their project's vectors; ≤ 15% cross-project (should be 0%) |
-
-### 6.3 Observability
-
-| # | Metric | Definition | Wave 2 target |
-|---|--------|------------|---------------|
-| M1 | Project isolation rate | vector read operations enforcing `project_id` predicate | 100% |
-| M2 | Scope boundary enforcement | vector read operations enforcing `scope` predicate | 100% |
-| M3 | Auth protection coverage | vector read endpoints with `jwtAuth` protection | 100% |
-| M4 | Cross-project leak | project-B entries returned to project-A caller through vector read path | 0 |
-| M5 | AC1.8 compliance | AC1.8 referenced in BRD Wave 2 with note, not implemented | Reference only |
-| M6 | Two-project isolation test | test pass on both SQLite and PostgreSQL | 100% |
-| M7 | Error message correctness | "Project context required or project mismatch" returned on predicate fail | 100% |
-| M8 | Admin access control | cross-project access only with `role: admin` JWT claim | 100% |
-| M9 | Audit coverage | vector read operations with actor attribution | 100% |
-| M10 | Admin exemption narrowness | `/api/v1/enrich` exemption replaced by per-route allow-list | 100% |
-
-### 6.4 Compatibility
-
-| # | Requirement | Details / acceptance |
-|---|-------------|---------------------|
-| COM-1 | Dual-engine parity | Equivalent predicate behavior passes on SQLite and PostgreSQL with the same semantic assertions and documented tie tolerance |
-| COM-2 | SQLite | SQLite keeps the same logical predicate semantics and degrades explicitly where ANN is unavailable (falls back to exact scan) |
-| COM-3 | Migration compatibility | Migration 020 is forward-only; applying it twice leaves the same schema (idempotent) |
-| COM-4 | Backward compatibility | Existing vector read operations without the predicate continue to work in UAT with a feature flag; the predicate is opt-in via the JWT project_id claim |
-
-### 6.5 Portability
-
-| # | Requirement | Details / acceptance |
-|---|-------------|---------------------|
-| POR-1 | The predicate injection logic is engine-agnostic (same SQL WHERE clause shape on PostgreSQL and SQLite) |
-| POR-2 | The HNSW index on PostgreSQL and the exact-scan fallback on SQLite both respect the `project_id` predicate |
-| POR-3 | The `project_id` column on `knowledge_chunk_vector` and the `project` column on `knowledge_entries` are present on both engines |
-
-### 6.6 Governance
-
-| # | Requirement | Details / acceptance |
-|---|-------------|---------------------|
-| GOV-1 | Release control | Schema changes use the deploy gate and ledger; prod vector/KB remains zero-write until User approval; version stays 1.56.0 |
-| GOV-2 | No production write | UAT-only execution, explicit zero-write attestation and User approval before any production action |
-| GOV-3 | Traceability matrix | All 15 AC rows must be OPEN at the start; each must have real evidence and reviewer signatures before gate close |
-| GOV-4 | RUN-LOG.md | SM logs the FSD creation and commit; the log entry references this FSD file and its commit hash |
-
----
-
-## 7. Related Tickets
-
-| Ticket | Summary | Status | Relationship |
-|--------|---------|--------|--------------|
-| SA4E-459 | KB RAG Pipeline epic | In Progress | Parent epic; owns the wave map and epic-level metrics. |
-| SA4E-460 | Document Chunking + Metadata + Per-Chunk Embedding & Vector Store | Done | Wave 1 foundation; predicate isolation builds on chunk/vector metadata contract. |
-| SA4E-463 | Anti-Hack Hardening | Done | Wave 1 security gate; AC4.6 (isolation) is prerequisite for SA4E-461. |
-| SA4E-467 | KB Vector Store v2 | Done | Wave 0' prerequisite; provides pgvector/HNSW and Security Assessment with C4/C5 conditions. |
-| **SA4E-461** | **C4/B-20 Predicate project_id/scope trên Vector Read Path** | **To Do** | **Wave 2 story**; implements C4/C5 from Security Assessment, addresses B-20/B-21. |
-| SA4E-462 | Generation + Enough-Context + Citations | To Do | Wave 4 consumer of chunk/page/heading provenance. |
-| SA4E-471 | KB Doc-Graph | To Do | Wave 3 consumer of chunk-aligned graph edges. |
-| SA4E-473 | Multimodal Ingest | To Do | Wave 5 consumer of the hardened chunk/embedding path. |
-| SA4E-478 | AC1.8 web ingest dedicated Story | To Do | AC1.8 scope; separate from Wave 2 predicate isolation. |
-
----
-
-## 8. Traceability Matrix (AC → BRD → FSD → ICT)
+### §A.2 AC → BRD → FSD → ICT mapping
 
 | AC | BRD section | FSD section | ICT row |
 |----|-------------|-------------|---------|
-| AC1.1 | BRD §3.1, §Acceptance Criteria | §3.3 IC-01 | IC-01 |
-| AC1.2 | BRD §3.1, §Acceptance Criteria | §3.3 IC-02 | IC-02 |
-| AC1.3 | BRD §3.1, §Acceptance Criteria | §3.3 IC-03, IC-05 | IC-03, IC-05 |
-| AC1.4 | BRD §3.1, §Acceptance Criteria | §3.3 IC-07 | IC-07 |
-| AC1.5 | BRD §3.1, §Acceptance Criteria | §3.3 IC-09 | IC-09 |
-| AC1.6 | BRD §3.1, §Acceptance Criteria | §3.3 IC-13, IC-14 | IC-13, IC-14 |
-| AC1.7 | BRD §3.1, §Acceptance Criteria | §3.3 IC-13, IC-14 | IC-13, IC-14 |
-| AC1.8 | BRD §1.2.2, §3.1, §8 | §3.3 (traceability matrix row), §11.2 | — (reference only) |
-| AC1.9 | BRD §1.2.2, §3.1, §8 | §3.3 (traceability matrix row) | — (reference only) |
-| AC1.10 | BRD §3.1, §Acceptance Criteria | §3.3 IC-12 | IC-12 |
-| AC1.11 | BRD §3.1, §Acceptance Criteria | §3.3 IC-10 | IC-10 |
-| AC1.12 | BRD §3.1, §Acceptance Criteria | §3.3 IC-12 | IC-12 |
-| AC1.13 | BRD §3.1, §Acceptance Criteria | §3.3 IC-11 | IC-11 |
-| AC1.14 | BRD §3.1, §Acceptance Criteria | §3.3 IC-15 | IC-15 |
-| AC1.15 | BRD §3.1, §Acceptance Criteria, §6.2 | §3.3 IC-16 | IC-16 |
+| AC1.1 | BRD §3.1, §Acceptance Criteria | §3.2 IC-01 | IC-01 |
+| AC1.2 | BRD §3.1, §Acceptance Criteria | §3.2 IC-02 | IC-02 |
+| AC1.3 | BRD §3.1, §Acceptance Criteria | §3.2 IC-03, IC-05 | IC-03, IC-05 |
+| AC1.4 | BRD §3.1, §Acceptance Criteria | §3.2 IC-07 | IC-07 |
+| AC1.5 | BRD §3.1, §Acceptance Criteria | §3.2 IC-09 | IC-09 |
+| AC1.6 | BRD §3.1, §Acceptance Criteria | §3.2 IC-13, IC-14 | IC-13, IC-14 |
+| AC1.7 | BRD §3.1, §Acceptance Criteria | §3.2 IC-13, IC-14 | IC-13, IC-14 |
+| AC1.8 | BRD §1.2.2, §3.1, §8 | §3.2 (traceability matrix row), §11.2 | — (reference only) |
+| AC1.9 | BRD §1.2.2, §3.1, §8 | §3.2 (traceability matrix row) | — (reference only) |
+| AC1.10 | BRD §3.1, §Acceptance Criteria | §3.2 IC-12 | IC-12 |
+| AC1.11 | BRD §3.1, §Acceptance Criteria | §3.2 IC-10 | IC-10 |
+| AC1.12 | BRD §3.1, §Acceptance Criteria | §3.2 IC-12 | IC-12 |
+| AC1.13 | BRD §3.1, §Acceptance Criteria | §3.2 IC-11 | IC-11 |
+| AC1.14 | BRD §3.1, §Acceptance Criteria | §3.2 IC-15 | IC-15 |
+| AC1.15 | BRD §3.1, §Acceptance Criteria, §6.2 | §3.2 IC-16 | IC-16 |
 
 ---
 
-## 9. Appendix
+## §B. Diagram Set (template extension — carried verbatim from FSD v1.0 §4)
 
-### 9.1 Glossary
+Diagrams are maintained as **native draw.io files** (editable source of truth) with **PNG exports** embedded below. XML is never inlined in this document.
+
+### §B.1 Vector Read Path with Project Isolation
+
+![Vector read path with project isolation](diagrams/predicate-iscovery.png)
+
+*Editable source: [diagrams/predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio)* — vector read → JWT validation (jwtAuth) → project_id predicate → scope predicate → ANN/exact scan → audit (B-22) → response envelope; fail-closed branch returns 403 ISOLATION_VIOLATION.
+
+### §B.2 JWT Auth Flow for Vector Read Endpoints
+
+![JWT auth flow](diagrams/jwt-auth-flow.png)
+
+*Editable source: [diagrams/jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio)* — request → JWT validation → project_id claim check → scope check → vector retrieval + audit; 401 on invalid JWT, 403 ISOLATION_VIOLATION on missing claim. No auth-exempt routes on /api/v1/kb/vector/* (C5/B-21).
+
+### §B.3 Two-Project Isolation Test
+
+![Two-project isolation test](diagrams/two-project-isolation-test.png)
+
+*Editable source: [diagrams/two-project-isolation-test.drawio](diagrams/two-project-isolation-test.drawio)* — seed Project A + Project B (50 vectors each) → cross-read assertions → verify 0 cross-project findings on SQLite AND PostgreSQL → PASS iff both engines clean.
+
+---
+
+## 11. Appendix
+
+### 11.1 Glossary
 
 | Term | Definition |
 |------|------------|
@@ -849,23 +1059,7 @@ Diagrams are maintained as **native draw.io files** (editable source of truth) w
 | CP-1 through CP-4 | Capacity targets for sustained read rate, concurrent load, corpus capacity, and predicate selectivity |
 | M1 through M10 | Success metrics for project isolation, auth protection, cross-project leak, test pass, etc. |
 
-### 9.2 Reference Documents
-
-| Document | Location |
-|----------|----------|
-| Epic BRD (read-only alignment source) | documents/SA4E-459/BRD.md |
-| Wave 1 BRD | documents/SA4E-460/BRD.md |
-| SA4E-467 Security Assessment | documents/SA4E-467/SECURITY-ASSESSMENT.md |
-| BACKLOG-MINOR.md — B-20/B-21 | documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md |
-| Jira SA4E-461 verbatim | C:/Users/ASUS/AppData/Local/Temp/opencode/jira-SA4E-461.md |
-| BRD template | documents/templates/BRD-TEMPLATE.md |
-| FSD template | documents/templates/FSD-TEMPLATE.md |
-| Project structure (code intelligence) | `.analysis/code-intelligence/project-structure.md` |
-| Build manifest (version + CLI aliases) | `backend/package.json:3`, `:46-57` |
-| Prior sibling ticket (Wave 1) | `documents/SA4E-460/BRD.md` |
-| Two-project isolation test template | `backend/src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts` |
-
-### 9.3 Requirement Sources and Adjustments Register
+### 11.2 Requirement Sources and Adjustments Register
 
 | Source statement | Treatment in this BRD |
 |-----------------|------------------------|
@@ -878,7 +1072,7 @@ Diagrams are maintained as **native draw.io files** (editable source of truth) w
 | Isolation level: project-level (not session-level) | Confirmed from B-20 and SEC-467-04; mỗi project chỉ có quyền read vector của chính mình |
 | B-22 legacy — actor attribution | Every vector read operation carries entry/chunk, project and non-null actor; audit rows validated against B-22 |
 
-### 9.4 wave Metrics Summary
+### 11.3 Wave Metrics Summary
 
 | Metric | Target |
 |--------|--------|
@@ -893,9 +1087,43 @@ Diagrams are maintained as **native draw.io files** (editable source of truth) w
 | M9: Audit coverage | 100% |
 | M10: Admin exemption narrowness | 100% |
 
-### 9.5 DOCX Export Note
+### 11.4 DOCX Export Note
 
-This FSD will be exported to DOCX format after creation using the `embed_image` and `export_docx` MCP tools. The embedded markdown will contain base64-encoded diagrams; the final DOCX will be saved at `documents/SA4E-461/FSD-v1.0-SA4E-461.docx`.
+This FSD will be exported to DOCX format after creation using the `embed_image` and `export_docx` MCP tools. The embedded markdown will contain base64-encoded diagrams; the final DOCX will be saved at `documents/SA4E-461/FSD-v1.1-SA4E-461.docx`.
+
+### 11.5 Change Log from BRD
+
+Deviations and clarifications introduced by this FSD relative to BRD v1.1 (`documents/SA4E-461/BRD.md`):
+
+| # | Change | Rationale |
+|---|--------|-----------|
+| 1 | Interface Contract Table with 40 rows (IC-01…IC-40), each with a `file:line` evidence anchor | The BRD states the acceptance criteria; the FSD binds each one to a concrete interface contract a developer can verify |
+| 2 | READ-ONLY route design R-01…R-16 with explicit query params, response envelopes and route constraints (§3.2) | The BRD mandates `jwtAuth` on all vector read routes (BR-W2-05); the FSD makes each route implementable without clarification (GET-only family, per-route params) |
+| 3 | Migration 020 (`project_id` column + indexes) and 021 (data seed) added to the Wave 1 migration 010 set (§3.3) | The BRD requires the predicate columns (BR-W2-03/04); the FSD adds the forward-only migration plan with the C2 guard codes |
+| 4 | Predicate enforcement detailed to the mechanism level: `IsolationLayer.buildReadFilter`, `1=0` fail-closed predicate, refuse order 401 → 403, per-IC error mapping (§6.1, §7.1) | The BRD states WHAT must hold; the FSD states HOW it is enforced so QA can test each branch (AC1.1–AC1.5) |
+| 5 | Quantified security + NFR matrices (S-1…S-10; PF/CP/M/COM/POR/GOV series) | The BRD acceptance criteria are qualitative; the FSD adds measurable targets (p95 < 150 ms, 100% predicate coverage, 0 cross-project leak) |
+| 6 | AC1.8 carried as REFERENCE only (traceability rows §A.1/A.2 + §1.2 O1) | BRD Wave 1 decision: AC1.8 web ingest belongs to the dedicated Story `SA4E-478` — no duplicate work in Wave 2 |
+
+### 11.6 Related Tickets
+
+| Ticket | Summary | Status | Relationship |
+|--------|---------|--------|--------------|
+| SA4E-459 | KB RAG Pipeline epic | In Progress | Parent epic; owns the wave map and epic-level metrics. |
+| SA4E-460 | Document Chunking + Metadata + Per-Chunk Embedding & Vector Store | Done | Wave 1 foundation; predicate isolation builds on chunk/vector metadata contract. |
+| SA4E-463 | Anti-Hack Hardening | Done | Wave 1 security gate; AC4.6 (isolation) is prerequisite for SA4E-461. |
+| SA4E-467 | KB Vector Store v2 | Done | Wave 0' prerequisite; provides pgvector/HNSW and Security Assessment with C4/C5 conditions. |
+| **SA4E-461** | **C4/B-20 Predicate project_id/scope trên Vector Read Path** | **To Do** | **Wave 2 story**; implements C4/C5 from Security Assessment, addresses B-20/B-21. |
+| SA4E-462 | Generation + Enough-Context + Citations | To Do | Wave 4 consumer of chunk/page/heading provenance. |
+| SA4E-471 | KB Doc-Graph | To Do | Wave 3 consumer of chunk-aligned graph edges. |
+| SA4E-473 | Multimodal Ingest | To Do | Wave 5 consumer of the hardened chunk/embedding path. |
+| SA4E-478 | AC1.8 web ingest dedicated Story | To Do | AC1.8 scope; separate from Wave 2 predicate isolation. |
+
+### 11.7 Diagrams
+
+| Diagram | File |
+|---------|------|
+| Wave 2 Data Model ERD (Figure 4-1, template §4.1) | [diagrams/wave2-data-model-erd.png](diagrams/wave2-data-model-erd.png) — editable: [wave2-data-model-erd.drawio](diagrams/wave2-data-model-erd.drawio) |
+| Wave 2 flow diagram set (vector read path with predicates, JWT auth flow, two-project isolation test) | See §B — files under `documents/SA4E-461/diagrams/` |
 
 ---
 
@@ -911,3 +1139,5 @@ This FSD will be exported to DOCX format after creation using the `embed_image` 
 1. Run `mem_ingest_file` to ingest the FSD into Knowledge Base with type `CONTEXT`, tags `fsd, SA4E-461, predicate, project_id, vector-read`
 2. Commit with pathspec: `git commit -m "FSD Wave 2 (SA4E-461)" -- documents/SA4E-461/FSD.md documents/SA4E-461/`
 3. Report: file created, line count, commit hash, ICT count
+
+**FSD-Restructure ARTIFACT (v1.1)**: FSD restructured to `documents/templates/FSD-TEMPLATE.md` (SM D41 lot). Data Model → §4 (+ new ERD `diagrams/wave2-data-model-erd`), Security → §7, new §5 Integration / §9 Error Handling / §10 Testing Considerations, §1.4 References moved from §9.2, pseudocode → §6, NFR → §8, Appendix → §11 (+11.5 Change Log from BRD), traceability tables deduped into §A, diagram set carried verbatim as §B. All 40 ICT rows, route design R-01…R-16, migration plan, pseudocode, NFR and security rule text unchanged. Internal cross-references re-synced to the new numbering.
