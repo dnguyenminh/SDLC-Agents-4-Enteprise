@@ -679,114 +679,27 @@ export async function twoProjectIsolationTest(): Promise<TestResult> {
 
 ---
 
-## 4. Diagram Set (draw.io XML)
+## 4. Diagram Set
 
-### 4.1 Vector Read Path with Project Isolation Diagram
+Diagrams are maintained as **native draw.io files** (editable source of truth) with **PNG exports** embedded below. XML is never inlined in this document.
 
-```xml
-<mxfile>
-  <diagram name="Predicate Isolation Diagram">
-    <mxGraphModel>
-      <!-- vector read path: JWT auth → project_id predicate → scope predicate → ANN/exact scan → audit → response -->
-      <mxCell id="cell_0" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Vector Read Request"/>
-      <mxCell id="cell_1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="JWT Validation (jwtAuth)"/>
-      <mxCell id="cell_2" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="project_id Predicate Injection<br/>(WHERE project_id = JWT.project_id)"/>
-      <mxCell id="cell_3" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="scope Predicate Injection<br/>(WHERE project = JWT.project)"/>
-      <mxCell id="cell_4" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="ANN Search (HNSW) / Exact Scan"/>
-      <mxCell id="cell_5" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Audit Log (B-22)"/>
-      <mxCell id="cell_6" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Response Envelope{/data, error}"/>
-      <mxCell id="cell_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_0;target=cell_1;value="" edge="1"/>,
-      <mxCell id="cell_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_1;target=cell_2;value="" edge="1"/>,
-      <mxCell id="cell_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_2;target=cell_3;value="" edge="1"/>,
-      <mxCell id="cell_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_3;target=cell_4;value="" edge="1"/>,
-      <mxCell id="cell_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_4;target=cell_5;value="" edge="1"/>,
-      <mxCell id="cell_12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_5;target=cell_6;value="" edge="1"/>,
-      <mxGeometry x="0" y="0" width="120" height="60" edge="0"/>
-      <mxGeometry x="150" y="0" width="120" height="60" edge="1"/>
-      <mxGeometry x="300" y="0" width="120" height="60" edge="2"/>
-      <mxGeometry x="450" y="0" width="120" height="60" edge="3"/>
-      <mxGeometry x="600" y="0" width="120" height="60" edge="4"/>
-      <mxGeometry x="750" y="0" width="120" height="60" edge="5"/>
-      <mxGeometry x="900" y="0" width="120" height="60" edge="6"/>
-      <!-- Fail-closed decision points -->
-      <mxCell id="cell_13" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="project_id missing? → 403 Forbidden"/>
-      <mxCell id="cell_14" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="project_id mismatch? → 403 Forbidden + ISOLATION_VIOLATION"/>
-      <mxCell id="cell_15" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="scope mismatch? → 403 Forbidden + ISOLATION_VIOLATION"/>
-      <mxCell id="cell_16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#FF0000;endArrow=block;source=cell_2;target=cell_13;value="" edge="1"/>,
-      <mxCell id="cell_17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#FF0000;endArrow=block;source=cell_5;target=cell_14;value="" edge="1"/>,
-      <mxCell id="cell_18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#FF0000;endArrow=block;source=cell_3;target=cell_15;value="" edge="1"/>,
-      <mxGeometry x="0" y="100" width="200" height="60" edge="7"/>
-      <mxGeometry x="300" y="100" width="200" height="60" edge="8"/>
-      <mxGeometry x="500" y="100" width="200" height="60" edge="9"/>
-    </mxGraphModel>
-  </diagram>
-</mxfile>
-```
+### 4.1 Vector Read Path with Project Isolation
+
+![Vector read path with project isolation](diagrams/predicate-iscovery.png)
+
+*Editable source: [diagrams/predicate-iscovery.drawio](diagrams/predicate-iscovery.drawio)* — vector read → JWT validation (jwtAuth) → project_id predicate → scope predicate → ANN/exact scan → audit (B-22) → response envelope; fail-closed branch returns 403 ISOLATION_VIOLATION.
 
 ### 4.2 JWT Auth Flow for Vector Read Endpoints
 
-```xml
-<mxfile>
-  <diagram name="JWT Auth Flow for Vector Read Endpoints">
-    <mxGraphModel>
-      <mxCell id="cell_0" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="HTTP Request with Authorization: Bearer <jwt>"/>
-      <mxCell id="cell_1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="jwtAuth Middleware: validate JWT signature"/>
-      <mxCell id="cell_2" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="project_id claim present?"/>
-      <mxCell id="cell_3" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="role: admin claim? (for cross-project)"/>
-      <mxCell id="cell_4" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="project_id from JWT → predicate injection"/>
-      <mxCell id="cell_5" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Fail-closed: missing/mismatched → 403 ISOLATION_VIOLATION"/>
-      <mxCell id="cell_6" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Proceed to vector read (ANN/exact scan)"/>
-      <mxCell id="cell_7" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Audit row write (B-22: entry_id, project_id, actor)"/>
-      <mxCell id="cell_8" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Response envelope {data, error}"/>
-      <mxCell id="cell_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_0;target=cell_1;value="" edge="1"/>,
-      <mxCell id="cell_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_1;target=cell_2;value="" edge="1"/>,
-      <mxCell id="cell_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_2;target=cell_3;value="" edge="1"/>,
-      <mxCell id="cell_12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_3;target=cell_4;value="" edge="1"/>,
-      <mxCell id="cell_13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#FF0000;endArrow=block;source=cell_3;target=cell_5;value="" edge="1"/>,
-      <mxCell id="cell_14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#006600;endArrow=block;source=cell_3;target=cell_6;value="" edge="1"/>,
-      <mxCell id="cell_15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#0000FF;endArrow=block;source=cell_5;target=cell_7;value="" edge="1"/>,
-      <mxCell id="cell_16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#0000FF;endArrow=block;source=cell_7;target=cell_8;value="" edge="1"/>,
-      <mxGeometry x="0" y="0" width="160" height="60" edge="0"/>
-      <mxGeometry x="200" y="0" width="160" height="60" edge="1"/>
-      <mxGeometry x="400" y="0" width="160" height="60" edge="2"/>
-      <mxGeometry x="600" y="0" width="160" height="60" edge="3"/>
-      <mxGeometry x="800" y="0" width="160" height="60" edge="4"/>
-      <mxGeometry x="1000" y="0" width="160" height="60" edge="5"/>
-      <mxGeometry x="1200" y="0" width="160" height="60" edge="6"/>
-      <mxGeometry x="1400" y="0" width="160" height="60" edge="7"/>
-      <mxGeometry x="1600" y="0" width="160" height="60" edge="8"/>
-    </mxGraphModel>
-  </diagram>
-</mxfile>
-```
+![JWT auth flow](diagrams/jwt-auth-flow.png)
 
-### 4.3 Two-Project Isolation Test Diagram
+*Editable source: [diagrams/jwt-auth-flow.drawio](diagrams/jwt-auth-flow.drawio)* — request → JWT validation → project_id claim check → scope check → vector retrieval + audit; 401 on invalid JWT, 403 ISOLATION_VIOLATION on missing claim. No auth-exempt routes on /api/v1/kb/vector/* (C5/B-21).
 
-```xml
-<mxfile>
-  <diagram name="Two-Project Isolation Test">
-    <mxGraphModel>
-      <mxCell id="cell_0" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Test Setup: Seed Project A (50 vectors, project_id=proj-A) + Project B (50 vectors, project_id=proj-B)"/>
-      <mxCell id="cell_1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Test Step 1: Project A JWT read → expect 50 own vectors, 0 Project B vectors"/>
-      <mxCell id="cell_2" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Test Step 2: Project B JWT read → expect 50 own vectors, 0 Project A vectors"/>
-      <mxCell id="cell_3" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Test Step 3: Verify 0 cross-project findings on SQLite"/>
-      <mxCell id="cell_4" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Test Step 4: Verify 0 cross-project findings on PostgreSQL"/>
-      <mxCell id="cell_5" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" value="Test Result: PASS if 0 cross-project findings on both engines"/>
-      <mxCell id="cell_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_0;target=cell_1;value="" edge="1"/>,
-      <mxCell id="cell_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_1;target=cell_2;value="" edge="1"/>,
-      <mxCell id="cell_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_2;target=cell_3;value="" edge="1"/>,
-      <mxCell id="cell_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_3;target=cell_4;value="" edge="1"/>,
-      <mxCell id="cell_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=block;source=cell_4;target=cell_5;value="" edge="1"/>,
-      <mxGeometry x="0" y="0" width="200" height="60" edge="0"/>
-      <mxGeometry x="250" y="0" width="200" height="60" edge="1"/>
-      <mxGeometry x="500" y="0" width="200" height="60" edge="2"/>
-      <mxGeometry x="750" y="0" width="200" height="60" edge="3"/>
-      <mxGeometry x="1000" y="0" width="200" height="60" edge="4"/>
-      <mxGeometry x="1250" y="0" width="200" height="60" edge="5"/>
-    </mxGraphModel>
-  </diagram>
-</mxfile>
-```
+### 4.3 Two-Project Isolation Test
+
+![Two-project isolation test](diagrams/two-project-isolation-test.png)
+
+*Editable source: [diagrams/two-project-isolation-test.drawio](diagrams/two-project-isolation-test.drawio)* — seed Project A + Project B (50 vectors each) → cross-read assertions → verify 0 cross-project findings on SQLite AND PostgreSQL → PASS iff both engines clean.
 
 ---
 
