@@ -8,9 +8,19 @@ import type { Logger } from 'pino';
 import { isApiKeyAuthEnabled } from '../middleware/api-key-auth.js';
 import { verifyJwtToken, allowedProjectsFromClaims } from '../middleware/jwt-auth.js';
 import { WorkspaceAllowlist } from '../../shared/workspace-allowlist.js';
+import { SCOPE_SECURITY_EVENTS } from '../../shared/scope-security-codes.js';
 
-/** SA4E-41 SEC-02: server-controlled scope keys clients must NEVER supply. */
-const RESERVED_SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot'] as const;
+/**
+ * SA4E-41 SEC-02: server-controlled scope keys clients must NEVER supply.
+ * SA4E-461 FIX-461-02 (SEC-461-02): `_projectContext` added — matches SCOPE_KEYS
+ * (OrchestrationModule.ts); legitimate setters are internal trusted components
+ * (mcpServer.ts / kb-api.ts / api-index-ingest.ts) that never pass through the
+ * REST tools edge strip.
+ */
+const RESERVED_SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot', '_projectContext'] as const;
+
+/** SA4E-461 FIX-461-02: adversarial-nesting cap (TDD §5.6.2 point 2 / TS-7). */
+const MAX_STRIP_DEPTH = 12;
 
 export type Args = Record<string, unknown>;
 export interface Caller { userId: string; apiKey: boolean }
@@ -29,9 +39,37 @@ export function allowUnauthenticatedTools(logger?: Logger): boolean {
   return true;
 }
 
-/** SEC-02: drop any client-supplied reserved scope keys before we stamp trusted ones. */
-export function stripReservedKeys(args: Args): void {
-  for (const key of RESERVED_SCOPE_KEYS) delete args[key];
+/**
+ * SEC-02 / SA4E-461 FIX-461-02 (SEC-461-02): drop client-supplied reserved scope
+ * keys before we stamp trusted ones — at EVERY nesting level (object + array),
+ * with a cycle guard (WeakSet) and a depth cap (adversarial nesting, TS-7).
+ * B-16: log key/path/tool attribution only — NEVER the injected value.
+ */
+export function stripReservedKeys(args: Args, logger?: Logger, toolName?: string): void {
+  stripReservedKeysDeep(args, new WeakSet(), 0, '', logger, toolName);
+}
+
+function stripReservedKeysDeep(
+  node: unknown, seen: WeakSet<object>, depth: number, path: string,
+  logger?: Logger, toolName?: string,
+): void {
+  if (depth > MAX_STRIP_DEPTH || node === null || typeof node !== 'object') return;
+  if (seen.has(node as object)) return;
+  seen.add(node as object);
+  if (Array.isArray(node)) {
+    node.forEach((item, i) => stripReservedKeysDeep(item, seen, depth + 1, `${path}[${i}]`, logger, toolName));
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  for (const key of RESERVED_SCOPE_KEYS) {
+    if (key in obj) {
+      delete obj[key];
+      logger?.warn({ key, path: path || '<root>', tool_name: toolName }, SCOPE_SECURITY_EVENTS.SCOPE_INJECTION_STRIPPED);
+    }
+  }
+  for (const [key, value] of Object.entries(obj)) {
+    stripReservedKeysDeep(value, seen, depth + 1, path ? `${path}.${key}` : key, logger, toolName);
+  }
 }
 
 /**

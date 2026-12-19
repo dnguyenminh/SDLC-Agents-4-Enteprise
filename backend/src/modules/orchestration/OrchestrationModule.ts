@@ -165,9 +165,14 @@ const SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot', '_projectConte
  * pega_*) run fail-closed when invoked via find_tools/execute_dynamic_tool, because
  * the scope keys live on the OUTER args, not inside `arguments`.
  *
+ * SA4E-461 FIX-461-02 (SEC-461-02): OUTER trusted scope ALWAYS wins — the outer
+ * keys are stamped by the dispatch layer (tools.ts / mcpServer.ts) AFTER strip,
+ * so a nested caller-supplied scope key can never override the authenticated
+ * tenant. Defense-in-depth layer 2; the edge deep-strip is layer 1.
+ *
  * @param outer - The execute_dynamic_tool args carrying stamped scope keys.
  * @param inner - The nested tool's own arguments (`args.arguments`).
- * @returns inner args enriched with any scope keys present on outer (inner wins on conflict).
+ * @returns inner args with the outer trusted scope keys applied (outer wins).
  */
 function propagateScope(
   outer: Record<string, unknown>,
@@ -175,9 +180,7 @@ function propagateScope(
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...inner };
   for (const key of SCOPE_KEYS) {
-    if (outer[key] !== undefined && merged[key] === undefined) {
-      merged[key] = outer[key];
-    }
+    if (outer[key] !== undefined) merged[key] = outer[key];
   }
   return merged;
 }

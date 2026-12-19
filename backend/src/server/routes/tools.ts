@@ -117,7 +117,8 @@ export function createToolsRoute(router: ToolRouter, logger: Logger): Hono {
     const { tool_name, arguments: args } = parsed.data;
 
     // SEC-02: strip client-supplied reserved keys UNCONDITIONALLY, then stamp trusted values.
-    stripReservedKeys(args as Args);
+    // SA4E-461 FIX-461-02: deep strip (every nesting level) + SCOPE_INJECTION_STRIPPED log.
+    stripReservedKeys(args as Args, logger, tool_name);
     stampUserId(c, caller, args as Args, logger);
 
     // SEC-03: bind requested tenant to the authenticated principal's grant.
