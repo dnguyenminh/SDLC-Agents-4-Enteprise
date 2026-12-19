@@ -35,16 +35,16 @@
   "deliverables": {
     "BRD.md": { "status": "APPROVED v2.0", "commit": "d37a791b", "audit": "SM machine-check PASS 2026-12-19: 11/11 AC2.x verbatim exact-match vs jira-SA4E-461-verbatim.md; 30 AC1.x occurrences đều trong audit/mapping context; template structure đủ; KB 659880 (v1.2) → v2.0 ingest pending id (async index)" },
     "FSD.md": { "status": "APPROVED v2.1", "commit": "f3072bbd", "audit": "SM verify PASS 2026-12-19: DISC-M4 sửa thật (X-Project-Id ×35, claims sub/wid/pid + jwt-auth.ts:9/92/147 anchors); 8 DISCREPANCY resolved; scope intact 11 AC2.x / 55 IC / 19 TC / 13 S / 0 CJK / 1613 dòng; KB 660005. LƯU Ý: alarm đầu của SM (grep 'X-Project-Id':0) là FALSE POSITIVE do bug PowerShell .Matches.Count thiếu -AllMatches — Python recheck xác nhận 35" },
-    "TDD.md": { "status": "APPROVED v2.0", "commit": "f99ce872", "audit": "SM verify: 638 dòng, 11/11 AC2.x traceability (design section + test ID), migration 020 (PostgreSQL+SQLite, forward-only, ledger, guards, prod zero-write), 8 DISCREPANCY findings (DISCREPANCY.md 9802B), ~40 file:line anchors grep THẬT từ backend/src. TDD = technical authority (theo code thật); FSD v2.1 đang amend để đồng bộ" },
-    "DISCREPANCY.md": { "status": "CREATED v2.0", "commit": "f99ce872", "note": "8 findings hybrid scope (DISC-H1/H2, M1-M4, L1/L2) + legacy note DISC-1/DISC-2 superseded. SM verify 4 quan trọng TRUE. FSD v2.1 sẽ resolve" },
-    "STP.md": { "status": "NOT_STARTED" },
-    "STC.md": { "status": "NOT_STARTED" },
-    "RTM.md": { "status": "NOT_STARTED" },
-    "TEST-REPORT.md": { "status": "NOT_STARTED" },
-    "DPG.md": { "status": "NOT_STARTED" },
+    "TDD.md": { "status": "v2.1 AMENDMENT IN PROGRESS", "base": "v2.0 APPROVED (f99ce872) — 638 dòng, 11/11 AC2.x traceability, migration 020, ~40 anchor code thật", "amendment": "SA agent đang amend v2.1 theo Security C7 (dispatch 2026-12-19): fix design SEC-461-01/02/03 (bind kb_graph_query project_id vào auth context; propagateScope outer-wins / deep stripReservedKeys; graph-fallback filter) + AC2.6 scope mở rộng 3 legs + tool surface + C7 gate + tool-surface test requirements" },
+    "DISCREPANCY.md": { "status": "CREATED v2.0", "commit": "f99ce872", "note": "8 findings hybrid scope (DISC-H1/H2, M1-M4, L1/L2) + legacy DISC-1/DISC-2 superseded. SM verify 4 quan trọng TRUE. FSD v2.1 đã resolve" },
+    "STP.md": { "status": "APPROVED (planning)", "commit": "bad83c10", "note": "463 dòng — strategy 6 levels, scope 13 in/12 out, env UAT sa4e_db_uat + SQLite/PG parity, §10.3 recall threshold. TEST-REPORT DEFERRED banner" },
+    "STC.md": { "status": "APPROVED (planning)", "commit": "bad83c10", "note": "1905 dòng — 83 TC (66 TC-numbered + 3 PBT + 5 E2E-API + 2 SIT), coverage 11/11 AC2.x (mỗi AC ≥3 TC), E2E-UI N/A (no UI). ISOLATION neo vocabulary code thật (DISC-M4: X-Project-Id/pid; DISC-M2: TC-314 verify admin path không tồn tại). ⚠️ cần bổ sung tool-surface test vectors sau TDD v2.1 (C7)" },
+    "RTM.md": { "status": "APPROVED (planning)", "commit": "bad83c10", "note": "209 dòng — 122/122 requirements (11 AC + 16 BR + 5 UC + 17 FSD scenarios + 55 ICT + 13 S + 10 error codes), 100% coverage; evidence paths = RESERVATIONS (chưa có file thật)" },
+    "TEST-REPORT.md": { "status": "DEFERRED", "note": "KHÔNG tạo / KHÔNG simulate — Wave 2 DEV chưa implement; execution chạy sau DEV (STP milestone S3)" },
+    "DPG.md": { "status": "NOT_STARTED", "note": "draft runbook migration 020 được từ TDD; deploy thật cần DEV code" },
     "RLN.md": { "status": "NOT_STARTED" },
-    "SECURITY-REVIEW.md": { "status": "UNTRACKED + STALE SCOPE", "note": "created bởi security agent nhưng CHƯA commit (git status ??); nội dung theo scope cũ (C4/C5 predicate framing) — cần redo sau scope chốt" },
-    "SECURITY-ASSESSMENT.md": { "status": "UNTRACKED + STALE SCOPE", "note": "như trên" },
+    "SECURITY-REVIEW.md": { "status": "APPROVED v2.0 (hybrid scope)", "commit": "b31406f6", "audit": "SM verify: 521 dòng, 7 findings (0 BLOCKER / 2 MAJOR / 3 MINOR / 2 LOW). 2 MAJOR SM TỰ VERIFY code thật = THẬT: SEC-461-01 (kb-graph-handlers.ts:16 tin args.project_id, cross-tenant graph read LIVE 135.125 nodes/7 projects) + SEC-461-02 (OrchestrationModule.ts:176-181 propagateScope inner-wins + tools.ts:120 stripReservedKeys chỉ top-level → scope injection). 50 anchor file:line. Proposes C7 (fix SEC-461-01/02/03 trước hybrid surface, blocking AC2.6/C4) + C8 (verify prod auth posture). Overwrite bản cũ scope predicate untracked" },
+    "SECURITY-ASSESSMENT.md": { "status": "APPROVED v2.0 (hybrid scope)", "commit": "b31406f6", "audit": "175 dòng — Risk MEDIUM, verdict CONDITIONAL PASS (design-level) subject to C1–C8. AC2.6 PARTIAL (vector ✅/BM25 ✅/graph ❌/tool-surface ❌). C4 OPEN (closure plan qua AC2.6 có điều chỉnh). C5 CARRY (B-21). 0 BLOCKER → không No-Go. Design-level (Wave 2 chưa implement — EVIDENCE GAP ghi rõ §3.1, không simulate runtime)" },
     "STATUS.json": { "status": "THIS FILE" },
     "RUN-LOG.md": { "status": "CREATED 2026-12-19" },
     "diagrams": {
@@ -55,20 +55,29 @@
     "traceabilityMatrix": { "status": "PARTIAL", "note": "BRD v2.0 §10.1 (11 row AC2.x + reserved test IDs + evidence paths OPEN); FSD §A remap đang chạy; ma trận AC→doc→test→evidence đầy đủ khi QA xong STP/STC/RTM" }
   },
   "conditions": {
-    "C4": { "desc": "SEC-467-04 project/scope predicate trên vector read path", "disposition": "Đóng qua AC2.6 (3 legs) — predicate sub-design đã có từ Wave 1/2 trước (ICT IC-01..40, migration 020/021)", "status": "IN_PROGRESS" },
-    "C5": { "desc": "SEC-467-07 auth-exempt /api/v1/enrich", "disposition": "CARRY — không phải gate Wave 2 (thuộc ticket enrich backlog; wave implement AC-B.12 HTTP)", "status": "CARRIED" },
-    "B-20": { "desc": "vector read path chưa có predicate", "disposition": "= C4, đóng qua AC2.6", "status": "IN_PROGRESS" },
+    "C4": { "desc": "SEC-467-04 project/scope predicate trên vector read path", "disposition": "OPEN — closure plan qua AC2.6 ĐÃ DUYỆT CÓ ĐIỀU CHỈNH (Security b31406f6): predicate design sound (IsolationLayer fail-closed shipped; migration 020 đúng pattern 010) NHƯNG scope đóng phải bao gồm SEC-461-01/02/03 + two-project test thêm 2 tool-surface vectors. AC2.6 = PARTIAL (vector ✅/BM25 ✅/graph ❌/tool-surface ❌)", "status": "OPEN" },
+    "C5": { "desc": "SEC-467-07 auth-exempt /api/v1/enrich", "disposition": "CARRY (B-21) — không regression (exemption HttpRouteRegistrar-middleware.ts:27-28 không đổi, Wave 2 không thêm route exempt); owner DEV+SA, ticket enrich backlog", "status": "CARRIED" },
+    "C7": { "desc": "MỚI (Security đề xuất): fix SEC-461-01/02/03 TRƯỚC khi expose hybrid surface", "disposition": "BLOCKING AC2.6/C4. Direction A: Wave 2 ABSORB fixes — SA amend TDD v2.1 (đang chạy) thiết kế fix; DEV làm security-fix lot TRƯỚC hybrid-search lot", "status": "IN_PROGRESS" },
+    "C8": { "desc": "MỚI (Security đề xuất): verify prod auth posture (CODE_INTEL_REQUIRE_AUTH / KB_TOKEN_SECRET / CODE_INTEL_API_KEY)", "disposition": "SEC-461-07 (LOW) — anonymous mode jwt-auth.ts:103-106 tin X-Project-Id không auth; KB family backstop jwtAuthStrict. Không verify được từ repo (không .env, container không chạy) → DevOps/User verify khi deploy", "status": "OPEN" },
+    "B-20": { "desc": "vector read path chưa có predicate", "disposition": "= C4, đóng qua AC2.6 (+ C7 fixes)", "status": "OPEN" },
     "B-21": { "desc": "/api/v1/enrich auth-exempt", "disposition": "= C5 carry", "status": "CARRIED" }
+  },
+  "smDecisions2026_12_19": {
+    "recallThreshold": "APPROVE (giải阻塞 AC2.11): recall@10 ≥ 0.80 · recall@5 ≥ 0.60 · delta vs FTS-only baseline ≥ +0.40 · ≤4 misses (QA đề xuất STP §10.3; SM chốt — cần QA ghi vào STP khi update STC)",
+    "directionA": "Wave 2 ABSORB security fixes (C7) — KHÔNG tách remediation. Lý do: 2 MAJOR là lỗ hổng cross-tenant THẬT (SM verify code), ship Wave 2 vớiholes còn nguyên mà tuyên bố AC2.6 isolation = dishonest + rủi ro. SA amend TDD v2.1 thiết kế fix; DEV security-fix lot trước hybrid lot",
+    "testReportDeferred": "TEST-REPORT DEFERRED pending Wave 2 DEV (không simulate) — đúng D44: docs dossier trước, execution sau DEV"
   },
   "devProgress": { "status": "NOT_STARTED", "note": "DEV implementation sẽ bắt đầu sau khi FSD v2.0 + TDD mới xong" },
   "openGates": [
-    "FSD v2.1 DONE + SM verify PASS (f3072bbd); TDD v2.0 DONE (f99ce872) technical authority; BRD v2.0 DONE — bộ tài liệu Wave 2 NHẤT QUÁN + neo code thật",
-    "Security redo (SECURITY-REVIEW/ASSESSMENT hybrid scope) — ĐANG CHẠY (security agent, dispatch 2026-12-19)",
-    "QA planning (STP/STC/RTM cho 11 AC2.x) — unblocked (từ spec), dispatch sau Security",
-    "⚠️ WAVE 2 DEV IMPLEMENTATION — CHƯA BẮT ĐẦU: hybrid search (query-embed, 3 legs, RRF fusion, filters, context packaging, tool-fix, degrade) chưa có code. TEST-REPORT (QA execution thật) + DevOps deploy + mục tiêu 'Deploy Prod 1.56.0 ready' PHỤ thuộc DEV. User cần orient: (A) DEV implement trước rồi QA test thật, hay (B) dossier docs trước (STP/STC/RTM = test plan, TEST-REPORT deferred) rồi DEV sau",
-    "DevOps DPG/RLN Wave 2 (migration 020) — draft runbook được từ TDD, nhưng deploy thật cần DEV code",
-    "Wave 1 diagram system-context REDESIGN — DONE + User chấp nhận 'tạm ổn' (e3ee28d4, SHA A5792B59, crossings 14→~0, edge-on-box 0)",
-    "Wave 1 DOCX export + Jira close-out (SA4E-460/463 transition Done) — còn lại",
-    "Wave 2 DOCX export + Jira attachments — khi dossier đủ"
+    "✅ BRD v2.0 (d37a791b) + FSD v2.1 (f3072bbd) + TDD v2.0 (f99ce872) + DISCREPANCY — bộ tài liệu Wave 2 nhất quán, neo code thật",
+    "✅ SECURITY-REVIEW + SECURITY-ASSESSMENT v2.0 (b31406f6) — SM verify 2 MAJOR THẬT; verdict CONDITIONAL PASS C1–C8; C7+C8 mới",
+    "✅ QA planning STP/STC/RTM + 5 CSV (bad83c10) — 11/11 AC, 83 TC, TEST-REPORT DEFERRED; recall threshold SM APPROVE",
+    "🔄 TDD v2.1 amendment (SA agent ĐANG CHẠY) — C7: fix design SEC-461-01/02/03 + AC2.6 scope 3 legs + tool surface + C7 gate; SM sẽ verify",
+    "⏭ SA TDD v2.1 xong → QA cập nhật STC (thêm tool-surface test vectors cho AC2.6, theo C7) + ghi recall threshold đã approve vào STP",
+    "⏭ DevOps DPG/RLN Wave 2 (migration 020 + C7 security-fix lot) — sau TDD v2.1; deploy thật cần DEV code",
+    "⚠️ WAVE 2 DEV IMPLEMENTATION — CHƯA BẮT ĐẦU (Direction A: security-fix lot TRƯỚC, hybrid-search lot SAU). TEST-REPORT + Deploy Prod phụ thuộc DEV",
+    "✅ Wave 1 diagram system-context REDESIGN — DONE + User chấp nhận 'tạm ổn' (e3ee28d4, SHA A5792B59)",
+    "⏳ Wave 1 DOCX export (re-export FSD DOCX đồng bộ diagram mới) + Jira close-out (SA4E-460/463 → Done) — còn lại, chờ User orient ngã rẽ 1",
+    "⏳ Wave 2 DOCX export + Jira attachments — khi dossier đủ"
   ]
 }
