@@ -11,7 +11,7 @@
 | Wave | Story | Nội dung | Trạng thái |
 |---|---|---|---|
 | 0' | `SA4E-467` + `SA4E-468` | KB Vector Store v2 (pgvector + HNSW) + KB Enrichment Backlog Drain | ✅ **DONE 2026-12-18** — Jira **Done** (transition 41), 14 DOCX attach mỗi issue, bộ hồ sơ D44 đủ bộ |
-| **1** | **`SA4E-460` + `SA4E-463`** | **Chunking + vector theo chunk · Anti-Hack Hardening (GATE)** | ✅ **VERIFIED PASS** — DEV A1-A3 + lot 4 (F-1..F-4 + B-19 + B-22 + chunking) + lot 5 (F-8 + apply 010 UAT + AC1.5 + H6 routes + non-exposure) · SM verify PASS · Prod `sa4e_db` ZERO-WRITE vector/KB xác nhận · Jira `SA4E-460`/`SA4E-463` transition 21 (In Progress) + story `SA4E-478` (To Do, AC1.8 deferred) |
+| **1** | **`SA4E-460` + `SA4E-463`** | **Chunking + vector theo chunk · Anti-Hack Hardening (GATE)** | ✅ **COMPLETE** — DEV A1-A3 + lot 4 (F-1..F-4 + B-19 + B-22 + chunking) + lot 5 (F-8 + apply 010 UAT + AC1.5 + H6 routes + non-exposure) · SM verify PASS · Prod `sa4e_db` ZERO-WRITE vector/KB xác nhận · Tất cả document D44 đã tạo: BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/5CSV + DPG/RLN + SECURITY-REVIEW/ASSESSMENT · Jira `SA4E-460`/`SA4E-463` transition 21 (In Progress) + story `SA4E-478` (To Do, AC1.8 deferred) · CHƯA CẦN: DOCX export + Jira close-out + Wave 2 (SA4E-461, C4/B-20) |
 | 2 | `SA4E-461` | Vector read path + scope predicate (**C4 / B-20**) | ⏭ chưa mở |
 | 3 | `SA4E-469` + `SA4E-470` + `SA4E-471` | Query expansion · Hybrid retrieval · Semantic cache | ⏭ chưa mở |
 | 4 | `SA4E-462` | Generation / prompt / answer / citation | ⏭ chưa mở |
@@ -75,3 +75,4 @@
 | Wave 0' | ✅ **DONE 2026-12-18** — Jira Done, bộ hồ sơ D44 đủ bộ, 15/15 DOCX |
 | Prod `sa4e_db` | 🔒 **ZERO-WRITE về dữ liệu vector/KB**; O-1 (ghi **schema** bởi boot path 468) đã khai báo trong DPG/RLN, corrective = **C2** |
 | Version | `1.56.0` — giữ nguyên; không push / tag / merge / publish VSIX |
+\n\n---

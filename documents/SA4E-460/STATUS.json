@@ -45,7 +45,7 @@
   "acCount": 21,
   "waveMap": {
     "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
-    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE v1.1 (b97d5212) -> TDD DONE (c1970267, schema A APPROVED) -> DEV A1-A3 DONE + SM verify PASS (a74c3a13 / 3ebed146 / 0631aad2) -> DEV lot 4 DONE + SM verify PASS (822cceff..ea123b18; F-1..F-4 + B-19 + B-22 + chunking) -> DEV lot 5 VERIFIED PASS (5 commit: F-8 + B-19 | apply 010 UAT + AC1.5 | H6 routes + non-exposure) -> QA (STP/STC/RTM/TEST-REPORT/5CSV) -> Security (SECURITY-REVIEW.md tao xong, SECURITY-ASSESSMENT.md CHUA TẠO gap) -> DevOps (DPG.md + RLN.md tao xong) -> SM verify -> DOCX + Jira close-out",
+    "1": "DANG CHAY - SA4E-460 + SA4E-463 (1 bo ho so D44 chung): BRD DONE (e614e7cb) -> FSD DONE v1.1 (b97d5212) -> TDD DONE (c1970267, schema A APPROVED) -> DEV A1-A3 DONE + SM verify PASS (a74c3a13 / 3ebed146 / 0631aad2) -> DEV lot 4 DONE + SM verify PASS (822cceff..ea123b18; F-1..F-4 + B-19 + B-22 + chunking) -> DEV lot 5 VERIFIED PASS (5 commit: F-8 + B-19 | apply 010 UAT + AC1.5 | H6 routes + non-exposure) -> QA (STP/STC/RTM/TEST-REPORT/5CSV) -> Security (SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md, Conditional Pass, C1-C6) -> DevOps (DPG.md + RLN.md) -> SM verify -> DOCX + Jira close-out",
     "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
     "3": "SA4E-469 + SA4E-470 + SA4E-471",
     "4": "SA4E-462 (generation/prompt/answer/citation)",
