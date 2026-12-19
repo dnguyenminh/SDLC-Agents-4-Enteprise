@@ -55,14 +55,26 @@ function fetchVerifiedRanges(res: ParallelWorkerResult, ctx: RoundContext) {
  * reusing the files it already read and the analysis it already did. A
  * CANCELLED run means the user closed the tab → not recallable. A full context
  * is NOT a blocker: the worker's `compactAndResume` compacts and continues.
+ *
+ * SA4E-454 P0: when an `isTabAlive` checker is supplied, a tab the user CLOSED
+ * by hand (gone from the PeerRegistry) is also NOT recallable — the caller falls
+ * back to `recreateFallbackSpec` (a fresh tab) instead of recalling a dead id.
  */
-function isTabRecallable(registry: AgentRunRegistry, tabId: string | undefined): boolean {
+function isTabRecallable(
+  registry: AgentRunRegistry, tabId: string | undefined, isTabAlive?: (tabId: string) => boolean,
+): boolean {
   if (!tabId || tabId === 'skipped') return false;
   // Defensive: the registry is injected (ctx.registry) and some tests pass a
   // partial mock without getByTab — treat "no lookup" as "not recallable".
   if (typeof registry.getByTab !== 'function') return false;
   const run = registry.getByTab(tabId);
-  return run !== undefined && run.state === 'dead';
+  if (run === undefined || run.state !== 'dead') return false;
+  // SA4E-454 P0: the tab must STILL be registered in the PeerRegistry — a
+  // user-closed tab is gone, so recalling it would hit PEER_001 and lock the
+  // scope. Fall back to a fresh recreate instead. (No checker = legacy
+  // run-state-only behaviour, kept for the existing unit tests.)
+  if (isTabAlive && !isTabAlive(tabId)) return false;
+  return true;
 }
 
 /**
@@ -105,7 +117,7 @@ function recreateSpec(
 
   // SA4E-454: RECALL the dead worker's live tab — reuse its context (token saving).
   const tabId = res.tabId ?? res.workerId;
-  if (isTabRecallable(registry, tabId)) {
+  if (isTabRecallable(registry, tabId, ctx.isTabAlive)) {
     return { ...spec, recallTabId: tabId, attempt: (spec.attempt ?? 1) + 1 };
   }
   // Fallback: recreate with a FRESH tab (the old tab is gone or was cancelled).

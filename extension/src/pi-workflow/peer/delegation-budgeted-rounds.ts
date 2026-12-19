@@ -84,6 +84,25 @@ function realFilesOfScope(workspaceRoot: string, scope: string): string[] {
   return Array.isArray(result) ? result : result.files;
 }
 
+/**
+ * The RoundContext the round policy needs (scope ownership + death budget).
+ *
+ * SA4E-454 P0: `isTabAlive` lets the policy RECALL a dead worker only while its
+ * tab is STILL in the PeerRegistry — a tab the user closed by hand falls back to
+ * a fresh recreate instead of recalling a dead id (PEER_001 + locked scope).
+ */
+function roundContextFor(ctx: DelegateContext, startedAt: number, realFilesInScope: Map<string, string[]>) {
+  return {
+    registry: getAgentRuns(),
+    startedAt,
+    quoteMatchedScopes: quoteMatchedScopes(ctx),
+    realFilesInScope,
+    workspaceRoot: ctx.workspaceRoot,
+    sessionId: ctx.callerTabId,
+    isTabAlive: (tabId: string) => Boolean(ctx.bus?.deps?.registry?.getEntry(tabId)),
+  };
+}
+
 /** Run one iteration of the delegation round loop. */
 async function runDelegationRound(
   ctx: DelegateContext,
@@ -101,17 +120,7 @@ async function runDelegationRound(
   }
   const entry = await runOneRound(ctx, current, round, startedAt, deadlineAt, onProgress);
   rounds.push(entry);
-  const next = nextRoundSpecs(entry, {
-    registry: getAgentRuns(),
-    startedAt,
-    quoteMatchedScopes: quoteMatchedScopes(ctx),
-    realFilesInScope,
-    // SA4E-445 r23: the round policy rebuilds a verifier brief from the
-    // HOST-VERIFIED findings when the reply prose is DEAD — it needs the
-    // coordinator tab (the owner of the findings index) + the workspace.
-    workspaceRoot: ctx.workspaceRoot,
-    sessionId: ctx.callerTabId,
-  });
+  const next = nextRoundSpecs(entry, roundContextFor(ctx, startedAt, realFilesInScope));
   return { rounds, current: next, stopped: false };
 }
 

@@ -68,6 +68,14 @@ export interface RoundContext {
   /** Workspace root for loading ledger/line ranges (Q4/P5). */
   workspaceRoot?: string;
   /**
+   * SA4E-454 P0 — is a worker tab STILL registered in the PeerRegistry? The
+   * round policy uses it to RECALL only a tab that truly exists: a user-closed
+   * tab is gone from the registry, so recalling it would hit PEER_001 — the
+   * policy falls back to a fresh recreate instead. Optional (absent = the
+   * legacy run-state-only check) so every existing caller/test still compiles.
+   */
+  isTabAlive?: (tabId: string) => boolean;
+  /**
    * SA4E-445 r23 — the COORDINATOR tab id (the owner of the findings index and
    * of `verified-findings.json`).
    *

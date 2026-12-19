@@ -29,9 +29,15 @@ export const PEER_429_MAX_DELAY_MS = 180_000;
 /** A server Retry-After is honored up to this bound (the same 3-minute ceiling). */
 export const RETRY_AFTER_MAX_PEER = 180_000;
 
-/** The transient family worth WAITING on (dot 8.7.10): 429, timeouts, network, gateway 5xx. */
+/**
+ * The transient family worth WAITING on (dot 8.7.10): 429, timeouts, network,
+ * gateway 5xx. SA4E-454 P0: NVIDIA NIM's `400 DEGRADED function cannot be
+ * invoked` is a TEMPORARY tool-router state (the function registry is still
+ * warming up) — a wait + retry recovers it, so it joins the transient family
+ * instead of killing the worker at 0.2s.
+ */
 const TRANSIENT_PATTERN =
-  /429|too many requests|rate.?limit|timeout|timed out|etimedout|econnaborted|econnreset|econnrefused|enotfound|epipe|socket hang up|fetch failed|network (error|exception)|\b408\b|\b502\b|\b503\b|\b504\b|bad gateway|service unavailable|gateway time-?out|terminated/i;
+  /429|too many requests|rate.?limit|timeout|timed out|etimedout|econnaborted|econnreset|econnrefused|enotfound|epipe|socket hang up|fetch failed|network (error|exception)|\b408\b|\b502\b|\b503\b|\b504\b|bad gateway|service unavailable|gateway time-?out|degraded function|function.*cannot be invoked|terminated/i;
 
 /** An intentional abort (user cancel / watchdog kill) is NEVER retried. */
 function isAbortText(errMessage: string): boolean {
