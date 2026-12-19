@@ -132,3 +132,18 @@
   - **Correction quan trọng**: số "83 TC" SM ghi trong STATUS/brief là SAI — QA đếm thực tế tại `bad83c10` = **76 TC** (66+3+5+2) và làm theo số thực → nay 84. STATUS đã sửa. **Bài học**: số liệu trong summary phải được recount từ tài liệu trước khi brief agent khác.
   - QA minh bạch: không tạo CSV mới (chỉ sửa 3 file theo brief) — payloads embed trong TC, fixtures tenant A/B tái dùng `isolation-fixtures.csv`; `tool-surface-vectors.csv` formalize khi Lot 1 DEV landing.
 - **Còn chờ**: SA TDD v2.2 (đang chạy) → SM verify → QA follow-up NHỎ (note SEC-461-08 đã CONFIRMED `11561ac2` + thêm TS-5b + TS-7 wording) → **DEV Lot 1**.
+
+---
+
+## 11. Tiến độ 2026-12-19 (cont.5): TDD v2.2 APPROVED — dossier Wave 2 ĐỦ — mở DEV Lot 1 (Direction A)
+
+- **SA TDD v2.2 DONE** (`99402e50`, 1 file, 66+/18−, 1195 dòng) — SM verify PASS:
+  - §5.6.2 **point 4 MỚI**: edge strip thứ 2 tại `mcpServer.ts` CallTool — `stripReservedKeys` (deep) TRƯỚC nhánh `projectContext` tại `:79`. Hành vi 2 nhánh: có header → trusted overwrite an toàn như cũ; thiếu header → raw args đã strip → `_projectContext`/`__projectId`/`__userId` injection loại → fail-closed. SA verify `mcpServer.ts:35,64-100` (logger/name trong closure, chưa có import stripReservedKeys — signature mở rộng `logger?`/`toolName?` tương thích).
+  - §6.1 point 2: claim "Mọi entry path" → **"2 entry edges"** (tools.ts:120 + mcpServer.ts) — trung thực với residual loophole v2.1.
+  - §7.6: **TS-5b** (/mcp no-header + `_projectContext` top-level/nested → strip trước stamp ⇒ scope rỗng ⇒ fail-closed, 0 cross-tenant read/write) + **TS-7 wording** "scope keys at any depth do not influence a scope decision" (depth-cap-12 residual inert).
+  - §5.6.5 **Q6 answer**: posture `/mcp` hiện tin `X-Project-Id` (kế thừa SA4E-85); sau point 4, header-only trust không còn đủ để forgery (vấn đề thu hẹp tenant *selection*); **C8 = compensating control chính**; full header↔grant binding = future hardening (SM quyết); **Q6 KHÔNG blocker Lot 1**.
+  - §9: SEC-461-04 disposition v2.2 — deferral CONFIRMED by Security + D1–D3.
+  - SA disclose micro-edits nhất quán ngoài mission (§6.7.1 C7 gate + SEC-461-08/TS-5b; §7.6 notes; Execution Log) — hợp lý, không đổi scope lot.
+- **🎯 MILESTONE: DOSSIER TÀI LIỆU WAVE 2 ĐỦ** — BRD v2.0 + FSD v2.1 + TDD v2.2 + SECURITY-REVIEW/ASSESSMENT v2.1 + STP/STC/RTM v2.1 + DPG/RLN + STATUS/RUN-LOG. Tất cả SM verify độc lập.
+- **DECISION (SM, theo Direction A đã duyệt + L3)**: mở **DEV Lot 1** — security fixes FIX-461-01/02/03 (gồm point 4 mcpServer.ts) + unit/integration tests + regression suite 6 files xanh. Ràng buộc brief: F-12 pre-existing (scoped tsc/vitest, không touch verified-findings-store.ts), prod ZERO-WRITE, Lot 1 không cần migration 020, size gate 200/20, pathspec commits. **Song song QA follow-up** (STC/RTM: SEC-461-08 CONFIRMED note + TC cho TS-5b + TS-7 wording) — file sets disjoint với DEV.
+- **Kế hoạch còn lại**: SM verify Lot 1 (re-run oracle trên committed state) → Security re-verify (C7 gate evidence) → DEV Lot 2 (hybrid search + migration 020 UAT-only) → QA execution + TEST-REPORT → DevOps deploy (3 Go-Live blockers chờ User).
