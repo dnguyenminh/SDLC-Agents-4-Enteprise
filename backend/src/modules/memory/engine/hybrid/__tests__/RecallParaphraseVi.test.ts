@@ -69,7 +69,7 @@ describe('SA4E-461 IT — RecallParaphraseVi harness (AC2.11)', () => {
       misses: at10.misses, baselineMisses: base10.misses,
     };
     await db.disconnect();
-  });
+  }, 120_000); // ONNX model load + 24 corpus embeddings + 22×2 searches — the 10s default hookTimeout is too tight under parallel load.
 
   it('UT-RCL-01: the harness runs on the real ONNX model (skip when unavailable)', (ctx: TestContext) => {
     if (noOnnx) ctx.skip(NO_ONNX_REASON);

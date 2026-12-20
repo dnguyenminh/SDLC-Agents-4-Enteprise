@@ -97,7 +97,7 @@ describe('SA4E-461 IT — two-project isolation (PostgreSQL test stack)', () => 
 
   beforeAll(async () => {
     corpus = await createPgIsolationCorpus(`r${Date.now().toString(36).slice(-6)}`);
-  });
+  }, 60_000); // PG connect + schema probe + seeding — the 10s default hookTimeout is too tight under parallel load.
   afterAll(async () => { await corpus?.cleanup?.(); });
 
   it('TC-04: PG vector leg — 0 cross-tenant vectors (AC2.6/AC2.9)', async (ctx: TestContext) => {

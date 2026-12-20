@@ -52,7 +52,7 @@ describe('SA4E-461 IT — ParaphraseSearch before/after (AC2.1)', () => {
     }
     transcript.push(`totals — BEFORE: ${baselineHits}/${RECALL_QUESTIONS.length}, AFTER: ${hybridHits}/${RECALL_QUESTIONS.length}`);
     await db.disconnect();
-  });
+  }, 120_000); // ONNX model load + 24 corpus embeddings + 22×2 searches — the 10s default hookTimeout is too tight under parallel load.
 
   it('UT-PS-01: the comparison runs on the real ONNX model', (ctx: TestContext) => {
     if (noOnnx) ctx.skip(NO_ONNX_REASON);
