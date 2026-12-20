@@ -23,7 +23,14 @@ vi.mock("onnxruntime-node", () => ({
 
 let tempDirs: string[] = [];
 function mkTmp(): string { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "onnx-provider-test-")); tempDirs.push(dir); return dir; }
-function makeModelProvider(modelId = "phi-3-mini") { const dir = mkTmp(); const modelDir = path.join(dir, ".code-intel", "models", "llm", modelId); fs.mkdirSync(modelDir, { recursive: true }); fs.writeFileSync(path.join(modelDir, "model.onnx"), "fake-model"); fs.writeFileSync(path.join(modelDir, "tokenizer.json"), JSON.stringify({ model: { vocab: { a: 1 } } })); return { dir, provider: new OnnxProvider(dir, modelId) }; }
+function makeModelProvider(modelId = "phi-3-mini") {
+  const dir = mkTmp();
+  const modelDir = path.join(dir, ".code-intel", "models", "llm", modelId);
+  fs.mkdirSync(modelDir, { recursive: true });
+  fs.writeFileSync(path.join(modelDir, "model.onnx"), "fake-model");
+  fs.writeFileSync(path.join(modelDir, "tokenizer.json"), JSON.stringify({ model: { vocab: { a: 1 } } }));
+  return { dir, provider: new OnnxProvider(dir, modelId) };
+}
 function mockTokenizer(): any { return { encode: vi.fn().mockReturnValue([1, 2, 3, 4, 5]), decode: vi.fn((ids: number[]) => ids.map(() => "tok").join("")), eosTokenId: 999, vocabSize: 3 }; }
 const FLAT_LOGITS = () => new Float32Array([1, 1, 1]);
 afterEach(() => { for (const dir of tempDirs) { fs.rmSync(dir, { recursive: true, force: true }); } tempDirs = []; vi.restoreAllMocks(); });

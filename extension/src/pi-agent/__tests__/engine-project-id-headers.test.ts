@@ -91,11 +91,20 @@ describe('DEFECT-CHAT16K-01 — Engine v6 X-Project-Id headers', () => {
 
   it('engine-sse-client and engine-patch-bridge send X-Project-Id on all requests', async () => {
     const sseHeaders: Array<Record<string, string>> = [];
-    const sseFetch = vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) => { sseHeaders.push((init?.headers ?? {}) as Record<string, string>); return new Response('id: 1\nevent: RUN_STARTED\ndata: {}\n\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } }); }) as unknown as typeof fetch;
+    const sseFetch = vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) => {
+      sseHeaders.push((init?.headers ?? {}) as Record<string, string>);
+      return new Response('id: 1\nevent: RUN_STARTED\ndata: {}\n\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }) as unknown as typeof fetch;
     await new Promise<void>((resolve) => { const client = new EngineSseClient({ config: { baseUrl: 'http://127.0.0.1:48721', getProjectId: () => 'proj-sse', fetchFn: sseFetch }, runId: 'run-1', onEvent: () => { client.dispose(); resolve(); }, maxReconnects: 0 }); client.start(); });
     expect(sseHeaders[0]['X-Project-Id']).toBe('proj-sse');
     const patchProjectIds: Array<string | undefined> = [];
-    const patchFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => { patchProjectIds.push(((init?.headers ?? {}) as Record<string, string>)['X-Project-Id']); const url = String(input); if (url.endsWith('/stage')) return jsonRes(201, { data: { changeSetId: 'cs-1', approvalId: 'ap-1', status: 'OPEN' } }); if (url.endsWith('/decision')) return jsonRes(200, { data: { approvalId: 'ap-1', decision: 'APPROVED' } }); return jsonRes(200, { data: { changeSetId: 'cs-1', status: 'APPLIED', newHash: 'h2' } }); }) as unknown as typeof fetch;
+    const patchFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      patchProjectIds.push(((init?.headers ?? {}) as Record<string, string>)['X-Project-Id']);
+      const url = String(input);
+      if (url.endsWith('/stage')) return jsonRes(201, { data: { changeSetId: 'cs-1', approvalId: 'ap-1', status: 'OPEN' } });
+      if (url.endsWith('/decision')) return jsonRes(200, { data: { approvalId: 'ap-1', decision: 'APPROVED' } });
+      return jsonRes(200, { data: { changeSetId: 'cs-1', status: 'APPLIED', newHash: 'h2' } });
+    }) as unknown as typeof fetch;
     const patchRes = await executeStagedPatch({ baseUrl: 'http://127.0.0.1:48721', projectId: 'proj-patch', fetchFn: patchFetch }, PIN, { filePath: 'a.ts', originalContentHash: 'h1', diff: '@@', expectedNewHash: 'h2' }, async () => 'APPROVED');
     expect(patchRes.ok).toBe(true);
     expect(patchProjectIds).toEqual(['proj-patch', 'proj-patch', 'proj-patch']);

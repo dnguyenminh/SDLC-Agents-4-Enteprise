@@ -157,7 +157,8 @@ describe('SA4E-411 Wave 3 — RepoMap Prompt Injection, INV-2 Parity & Compositi
     expect(ctx.pin?.sessionId).toBe(PIN.sessionId);
     expect(ctx.contextFiles).toEqual([{ path: ENGINE_REPO_MAP_VIRTUAL_FILE, content: repoMapText }]);
     expect(bodies[2]).toMatchObject({ session_id: PIN.sessionId, index_snapshot_id: PIN.indexSnapshotId, token_budget: 1500 });
-    const base = { agentsFiles: [{ path: 'AGENTS.md', content: '# Base' }] }; const injectedRaw = applyEngineContextFilesOverride(ctx.contextFiles, false)(base);
+    const base = { agentsFiles: [{ path: 'AGENTS.md', content: '# Base' }] };
+    const injectedRaw = applyEngineContextFilesOverride(ctx.contextFiles, false)(base);
     expect(injectedRaw.agentsFiles[1]).toMatchObject({ path: ENGINE_REPO_MAP_VIRTUAL_FILE, content: ctx.contextFiles[0].content });
     const injectedCompressed = applyEngineContextFilesOverride(ctx.contextFiles, true)(base);
     expect(injectedCompressed.agentsFiles[1].content).toBe(compressPrompt(ctx.contextFiles[0].content));
