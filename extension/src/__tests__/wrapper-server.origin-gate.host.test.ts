@@ -34,50 +34,64 @@ describe('SA4E-358 Origin Gate (T1..T14)', () => {
   });
 
   // ── T6 / IT-06: Host variants with Origin — rebinding blocked + precedence ──
-  it('T6 (IT-06): Host evil/port+1/missing/[::1] → 403 host-mismatch; both-fail precedence', async () => {
-    const WEBVIEW = 'vscode-webview://abc';
-    const post = (origin: string, host: string) => requestWithHeaders(port, {
+  const WEBVIEW = 'vscode-webview://abc';
+
+  /** POST /mcp with caller-controlled Origin + Host headers. */
+  function t6Post(origin: string, host: string) {
+    return requestWithHeaders(port, {
       method: 'POST', path: '/mcp',
       headers: { Origin: origin, Host: host, 'Content-Type': 'application/json' },
       body: rpc(40, 'tools/call', { name: 'mem_search', arguments: {} }),
     });
+  }
 
+  /** T6 steps 1+2 — Host attacker.com / port+1 (G-7 random port proves no hardcode). */
+  async function t6HostedVariants() {
     // 1) Host attacker.com
-    let before = deniedLogs().length;
-    let res = await post(WEBVIEW, `attacker.com:${port}`);
+    const before = deniedLogs().length;
+    const res = await t6Post(WEBVIEW, `attacker.com:${port}`);
     expect(res.status).toBe(403);
     assertNoAccessControlHeaders(res.headers);
     expectDeniedLog(1, 'host-mismatch', before);
-
     // 2) Host port+1 (exact listen port — G-7 random port proves no hardcode)
-    before = deniedLogs().length;
-    res = await post(WEBVIEW, `127.0.0.1:${port + 1}`);
-    expect(res.status).toBe(403);
-    expectDeniedLog(1, 'host-mismatch', before);
+    const before2 = deniedLogs().length;
+    const res2 = await t6Post(WEBVIEW, `127.0.0.1:${port + 1}`);
+    expect(res2.status).toBe(403);
+    expectDeniedLog(1, 'host-mismatch', before2);
+  }
 
-    // 3) NO Host at all (HTTP/1.0-style + Origin) — raw socket: http.request
-    //    always auto-adds Host (STC IT-06 step 3 note)
-    before = deniedLogs().length;
+  /** T6 step 3 — NO Host at all (HTTP/1.0-style + Origin) via raw socket:
+   *  http.request always auto-adds Host (STC IT-06 step 3 note). */
+  async function t6RawNoHost() {
+    const before = deniedLogs().length;
     const raw = await sendRawRequest(port, `POST /mcp HTTP/1.0\r\nOrigin: ${WEBVIEW}\r\nConnection: close\r\n\r\n`);
     expect(raw.status).toBe(403);
     expect(raw.raw).not.toMatch(/access-control-/i);
     expectDeniedLog(1, 'host-mismatch', before);
+  }
 
+  /** T6 steps 4+5 — Host IPv6 literal; then BOTH-fail precedence:
+   *  TDD §3.3 v1.1: Phase 1.5 (Host) runs FIRST → host-mismatch wins ("deny đầu
+   *  tiên định reason"). NOTE for QA: STC IT-06 step 5 still asserts
+   *  origin-not-allowed (v1.0 ordering leftover, superseded by AD-10/I-8) —
+   *  TDD v1.1 + FSD BR-05 v1.2 are authoritative. */
+  async function t6Ipv6AndPrecedence() {
     // 4) Host IPv6 literal
-    before = deniedLogs().length;
-    res = await post(WEBVIEW, `[::1]:${port}`);
+    const before = deniedLogs().length;
+    const res = await t6Post(WEBVIEW, `[::1]:${port}`);
     expect(res.status).toBe(403);
     expectDeniedLog(1, 'host-mismatch', before);
+    // 5) BOTH fail — host-mismatch wins per TDD §3.3 v1.1 precedence
+    const before2 = deniedLogs().length;
+    const res2 = await t6Post('https://evil.com', `attacker.com:${port}`);
+    expect(res2.status).toBe(403);
+    expectDeniedLog(1, 'host-mismatch', before2);
+  }
 
-    // 5) BOTH fail — TDD §3.3 v1.1 precedence: Phase 1.5 (Host) runs FIRST →
-    //    host-mismatch wins ("deny đầu tiên định reason"). NOTE for QA: STC
-    //    IT-06 step 5 still asserts origin-not-allowed (v1.0 ordering leftover,
-    //    superseded by AD-10/I-8) — TDD v1.1 + FSD BR-05 v1.2 are authoritative.
-    before = deniedLogs().length;
-    res = await post('https://evil.com', `attacker.com:${port}`);
-    expect(res.status).toBe(403);
-    expectDeniedLog(1, 'host-mismatch', before);
-
+  it('T6 (IT-06): Host evil/port+1/missing/[::1] → 403 host-mismatch; both-fail precedence', async () => {
+    await t6HostedVariants();
+    await t6RawNoHost();
+    await t6Ipv6AndPrecedence();
     expect(deps.restCallToolMock.calls).toHaveLength(0); // no variant reached the tool
   });
 
@@ -109,8 +123,9 @@ describe('SA4E-358 Origin Gate (T1..T14)', () => {
   });
 
   // ── T9 / IT-09: anti log-forging — both defense layers proven ──
-  it('T9 (IT-09): CRLF injection — client rejects; raw path 400; log sanitized', async () => {
-    // Layer 1 — Node client/llhttp rejects control chars in header values.
+
+  /** T9 layer 1 — Node client/llhttp rejects control chars in header values. */
+  async function t9ClientRejectsCRLF() {
     let rejected = false;
     try {
       await requestWithHeaders(port, {
@@ -120,19 +135,23 @@ describe('SA4E-358 Origin Gate (T1..T14)', () => {
       });
     } catch { rejected = true; }
     expect(rejected).toBe(true);
+  }
 
-    // Layer 1b — raw socket with injected CRLF: llhttp answers 400 (or drops)
-    // BEFORE the gate; the server must survive.
+  /** T9 layer 1b — raw socket with injected CRLF: llhttp answers 400 (or drops)
+   *  BEFORE the gate; the server must survive. */
+  async function t9RawCRLF() {
     const raw = await sendRawRequest(port,
       'POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:%PORT%\r\nOrigin: https://evil.com\r\nX-Injected: 1\0more\r\nConnection: close\r\n\r\n'
         .replace('%PORT%', String(port)));
     expect(raw.status === 400 || raw.status === null).toBe(true);
+  }
 
-    // Layer 2 — gate-internal sanitize: no captured log line carries \r \n \0.
+  /** T9 layer 2 — gate-internal sanitize (no \r \n \0 in logs) + deny body
+   *  shape stays clean even for malformed callers (G-3/FR-08). */
+  async function t9LogSanitizedAndDenyShape() {
     for (const line of logLines) {
       expect(/[\r\n\0]/.test(line)).toBe(false);
     }
-    // Deny body shape is clean even for malformed callers (G-3/FR-08).
     const after = await requestWithHeaders(port, {
       method: 'POST', path: '/mcp',
       headers: { Origin: '%%', Host: `127.0.0.1:${port}`, 'Content-Type': 'application/json' },
@@ -140,5 +159,11 @@ describe('SA4E-358 Origin Gate (T1..T14)', () => {
     });
     expect(after.status).toBe(403);
     expect(after.body).toBe('{"error":"Forbidden"}');
+  }
+
+  it('T9 (IT-09): CRLF injection — client rejects; raw path 400; log sanitized', async () => {
+    await t9ClientRejectsCRLF();
+    await t9RawCRLF();
+    await t9LogSanitizedAndDenyShape();
   });
 });
