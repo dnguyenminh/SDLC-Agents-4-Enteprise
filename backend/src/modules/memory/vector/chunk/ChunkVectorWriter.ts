@@ -30,6 +30,8 @@ export interface ChunkVectorRow {
   chunkId: number;
   embedding: ChunkEmbedding;
   contentHash: string;
+  /** The owning project — the trusted ScopeContext value (TDD §5.8.1). */
+  projectId: string;
 }
 
 /** The fail-closed error of the vector write (TDD §5.4). */
@@ -56,6 +58,12 @@ export class ChunkVectorWriter {
   /** Validate the whole set — an invalid vector aborts the set. */
   private validate(rows: ChunkVectorRow[]): void {
     for (const row of rows) {
+      // BR-W2-16 (TDD §5.8.1): fail-closed — a row without a project is
+      // invisible to the VectorLeg predicate (silent search loss).
+      if (!row.projectId || !row.projectId.trim()) {
+        throw new KbChunkVectorError('KB_CHUNK_PROJECT_ID_MISSING',
+          `the chunk ${row.chunkId} has no project_id — the write-path stamp is missing upstream`);
+      }
       if (row.embedding.vector.length !== EMBEDDING_DIMENSIONS) {
         throw new KbChunkVectorError('KB_CHUNK_DIMENSION_MISMATCH',
           `the vector of the chunk ${row.chunkId} has ${row.embedding.vector.length} dimensions`);
@@ -76,9 +84,9 @@ export class ChunkVectorWriter {
     const reindex = pg ? 'FALSE' : '0';
     const sql = `INSERT INTO knowledge_chunk_vector
       (chunk_id, embedding, model, dimensions, content_hash, backend_kind, needs_reindex,
-       provenance_source, provenance_confidence, embedded_at, actor, actor_source)
+       provenance_source, provenance_confidence, embedded_at, actor, actor_source, project_id)
       VALUES (?, ${pg ? '?::vector' : '?'}, ?, ?, ?, 'onnx', ${reindex},
-       'chunk_ingest', 'verified_recompute', ${now}, ?, ?)
+       'chunk_ingest', 'verified_recompute', ${now}, ?, ?, ?)
       ON CONFLICT(chunk_id) DO UPDATE SET
         embedding = excluded.embedding, model = excluded.model,
         dimensions = excluded.dimensions, content_hash = excluded.content_hash,
@@ -86,10 +94,10 @@ export class ChunkVectorWriter {
         provenance_source = excluded.provenance_source,
         provenance_confidence = excluded.provenance_confidence,
         embedded_at = excluded.embedded_at, actor = excluded.actor,
-        actor_source = excluded.actor_source`;
+        actor_source = excluded.actor_source, project_id = excluded.project_id`;
     await this.db.runAsync(sql, [
       row.chunkId, embedding, row.embedding.modelId, row.embedding.vector.length,
-      row.contentHash, actor.actor, actor.actorSource,
+      row.contentHash, actor.actor, actor.actorSource, row.projectId,
     ]);
   }
 }

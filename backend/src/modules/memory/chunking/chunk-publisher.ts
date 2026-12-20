@@ -33,8 +33,12 @@ export class ChunkPublisher {
   ): Promise<GovernedIngestResult> {
     return this.db.transactionAsync(async () => {
       const ids = await insertChunkRows(this.db, drafts, input.entryId, 'none');
+      // BR-W2-16 (TDD §5.8.1): the stamp rides the SAME trusted input as the
+      // chunk rows — `input.projectId` is the ScopeContext value, one
+      // transaction with `insertChunkRows` (consistent by construction).
       const rows = drafts.map((draft, index) => ({
         chunkId: ids[index], embedding: embeddings[index], contentHash: draft.metadata.contentHash,
+        projectId: input.projectId,
       }));
       const written = await this.vectors.writeBatch(rows, input.actor);
       return {

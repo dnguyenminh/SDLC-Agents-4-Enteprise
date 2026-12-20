@@ -15,6 +15,7 @@ import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdap
 import { SqliteDbAdapter } from '../../task-queue/SqliteDbAdapter.js';
 import { MEMORY_SCHEMA } from '../../schema/index.js';
 import { SQLITE_CHUNK_SCHEMA_STATEMENTS } from '../../migrations/010-add-knowledge-chunk-ddl.js';
+import { applyChunkMigration020 } from '../../migrations/020-add-knowledge-chunk-project-id.js';
 import { GovernedChunkIngest } from '../GovernedChunkIngest.js';
 import { AstBodyChunkSource, NoTreeProvider } from '../AstBodyChunkSource.js';
 import { ActorResolver } from '../../security/ActorResolver.js';
@@ -57,6 +58,9 @@ describe('SA4E-460 — GovernedChunkIngest', () => {
     await db.exec(MEMORY_SCHEMA);
     for (const ddl of ATTRIBUTION_DDL) await db.exec(ddl);
     for (const statement of SQLITE_CHUNK_SCHEMA_STATEMENTS) await db.exec(statement);
+    // SA4E-461 BR-W2-16: the write-path stamp requires the 020 column — the
+    // fixture carries the CURRENT schema contract (010 + 020), like production.
+    await applyChunkMigration020(db, { appliedBy: 'test', backupRef: 'test-backup' });
     await db.runAsync(
       `INSERT INTO knowledge_entries (id, content, summary, type) VALUES (?, ?, ?, ?)`,
       [1, 'a body', 'a summary', 'DOCUMENT'],

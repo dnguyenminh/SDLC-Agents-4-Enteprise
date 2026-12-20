@@ -70,7 +70,8 @@ SELECT
   (SELECT count(*) FROM knowledge_chunk c WHERE NOT EXISTS (SELECT 1 FROM knowledge_chunk_vector v WHERE v.chunk_id = c.id)) AS chunks_without_vector,
   (SELECT count(*) FROM knowledge_chunk_vector v WHERE NOT EXISTS (SELECT 1 FROM knowledge_chunk c WHERE c.id = v.chunk_id)) AS vectors_without_chunk,
   (SELECT count(*) FROM knowledge_chunk_vector WHERE dimensions <> 384) AS dimension_mismatches,
-  (SELECT count(DISTINCT model) FROM knowledge_chunk_vector) AS distinct_models`;
+  (SELECT count(DISTINCT model) FROM knowledge_chunk_vector) AS distinct_models,
+  (SELECT count(*) FROM knowledge_chunk_vector WHERE project_id IS NULL OR project_id = '') AS vector_rows_missing_project`;
 
 /** Reconcile the live chunk schema with the ledger — READ ONLY. */
 async function reconcileChunkSchema(db: DatabaseAdapter) {
@@ -144,6 +145,9 @@ async function readHealthCounters(db: DatabaseAdapter): Promise<Record<string, n
     vectors_without_chunk: count(row?.vectors_without_chunk),
     dimension_mismatches: count(row?.dimension_mismatches),
     distinct_models: count(row?.distinct_models),
+    // BR-W2-16 (TDD §5.8.1 point 5): drift detector — SQLite does NOT enforce
+    // the NOT NULL of the 020 column, so a missing/empty stamp stays visible.
+    vector_rows_missing_project: count(row?.vector_rows_missing_project),
   };
 }
 
