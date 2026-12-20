@@ -1,3 +1,8 @@
+/**
+ * SA4E-335 SEC-06 — evaluateBashDestructiveGuard branch tests (mode-independent
+ * PEND). Pattern-level tests live in bash-command-patterns.test.ts; shared
+ * samples in bash-approval-branch.fixture.ts.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../../debug-logger', () => ({
@@ -8,12 +13,8 @@ vi.mock('../../debug-logger', () => ({
 
 import { debugLog } from '../../debug-logger';
 import { ToolApprovalGate } from '../../chat/engine/ToolApprovalGate';
-import {
-  DESTRUCTIVE_BASH_PATTERNS,
-  normalizeBashCommand,
-  matchedDestructiveBashCategory,
-} from '../../chat/engine/bash-command-patterns';
 import { evaluateBashDestructiveGuard, NO_BASH_COMMAND } from '../bash-approval-branch';
+import { SAFE_SAMPLES } from './bash-approval-branch.fixture';
 
 type Mode = 'autopilot' | 'supervised';
 
@@ -34,93 +35,6 @@ function req(toolUseId: string, command?: unknown) {
     input: (command === undefined ? {} : { command }) as Record<string, unknown>,
   };
 }
-
-const DESTRUCTIVE_SAMPLES = [
-  'docker volume rm backend_postgres_data',
-  'docker volume prune -f',
-  'docker compose -f docker-compose.yml down -v',
-  'docker compose down --volumes',
-  'docker system prune -af',
-  'docker rm -f sa4e-postgres',
-  'rm -rf backend/backups',
-  'rm -fr ./build',
-  'rm ./documents',
-  'unlink /etc/hosts',
-  'mkfs.ext4 /dev/sdb1',
-  'dd if=/dev/zero of=/dev/sda',
-  'shred -u secrets.txt',
-  ':(){ :|:& };:',
-  'git push --force origin main',
-  'git reset --hard HEAD~1',
-  'git clean -fd',
-  'git checkout -f .',
-  'git checkout .',
-  'DROP TABLE users;',
-  'TRUNCATE TABLE sessions',
-  'DELETE FROM knowledge_entries',
-  'diskpart',
-];
-
-const SAFE_SAMPLES = [
-  'ls -la',
-  'docker ps',
-  'docker compose up -d',
-  'docker compose config --format json',
-  'docker run --rm nginx',
-  'git status',
-  'git diff --stat',
-  'git log --oneline -5',
-  'npm run build',
-  'cat README.md',
-  'grep -r "TODO" src/',
-  'npx vitest run',
-];
-
-describe('normalizeBashCommand', () => {
-  it('de-obfuscates backticks, backslashes, whitespace and case', () => {
-    expect(normalizeBashCommand('Docker` Volume   RM vol').text).toBe('docker volume rm vol');
-    expect(normalizeBashCommand('d\\ocker volume rm vol').text).toBe('docker volume rm vol');
-    expect(normalizeBashCommand('\n\t docker   volume\n rm x \n').text).toBe('docker volume rm x');
-  });
-
-  it('never throws on null/undefined/non-string input', () => {
-    expect(normalizeBashCommand(null).text).toBe('');
-    expect(normalizeBashCommand(undefined).text).toBe('');
-    expect(normalizeBashCommand(42).text).toBe('42');
-  });
-});
-
-describe('DESTRUCTIVE_BASH_PATTERNS / matchedDestructiveBashCategory', () => {
-  it.each(DESTRUCTIVE_SAMPLES)('flags destructive: %s', (command) => {
-    const { text } = normalizeBashCommand(command);
-    const category = matchedDestructiveBashCategory(text);
-    expect(category, command).not.toBeNull();
-    expect(category).toMatch(/^DESTRUCTIVE_BASH_/);
-  });
-
-  it.each(SAFE_SAMPLES)('allows non-destructive: %s', (command) => {
-    const { text } = normalizeBashCommand(command);
-    expect(matchedDestructiveBashCategory(text), command).toBeNull();
-  });
-
-  it('detects the SA4E-335 incident command after de-obfuscation', () => {
-    const obfuscated = 'docker` compose -f docker-compose.yml down -v';
-    const category = matchedDestructiveBashCategory(normalizeBashCommand(obfuscated).text);
-    expect(category).not.toBeNull();
-    expect(matchedDestructiveBashCategory(normalizeBashCommand('d\\ocker volume rm vol').text)).not.toBeNull();
-  });
-
-  it('matches the SA4E-335 incident command with the exact PS-parity pattern', () => {
-    const incident = 'docker compose -f docker-compose.yml down -v';
-    const psParity = /docker\s+compose\b.*\sdown\b.*\s(-v|--volumes)\b/i;
-    expect(psParity.test(incident)).toBe(true);
-    expect(DESTRUCTIVE_BASH_PATTERNS.some((p) => p.test(incident))).toBe(true);
-  });
-
-  it('returns null for empty input', () => {
-    expect(matchedDestructiveBashCategory('')).toBeNull();
-  });
-});
 
 describe('evaluateBashDestructiveGuard — SEC-06 closure (mode-independent PEND)', () => {
   beforeEach(() => vi.mocked(debugLog).mockClear());

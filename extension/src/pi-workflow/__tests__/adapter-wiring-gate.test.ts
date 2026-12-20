@@ -11,16 +11,10 @@ import { PiContextBudgetExceededError } from '../../pi-agent/budget-gate.js';
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 
 const { mockConfigValues, mocks } = vi.hoisted(() => {
-  const promptTurn = vi.fn(
-    async (
-      _text: string,
-      onToken?: (t: string) => void,
-      _onToolEvent?: (e: unknown) => void
-    ) => {
-      onToken?.('session ok');
-      return { text: 'session ok', toolCalls: [], sessionFile: '/s.jsonl' };
-    }
-  );
+  const promptTurn = vi.fn(async (_text: string, onToken?: (t: string) => void, _onToolEvent?: (e: unknown) => void) => {
+    onToken?.('session ok');
+    return { text: 'session ok', toolCalls: [], sessionFile: '/s.jsonl' };
+  });
   return {
     mockConfigValues: {} as Record<string, unknown>,
     mocks: {
@@ -60,6 +54,30 @@ function chatErrors(onEvent: ReturnType<typeof vi.fn>) {
 // never reach the mocked gate rejection. Secrets added so the REJECT flows.
 const secrets = { get: async () => 'sk-x', store: async () => undefined, delete: async () => undefined };
 
+/** Builds the adapter under test for the gate-REJECT scenario. */
+function makeGateAdapter(onEvent: ReturnType<typeof vi.fn>, models: ReturnType<typeof createModels>) {
+  return new PiWorkflowAdapter({
+    mcpManager: { status: 'running' } as never,
+    workspaceRoot: 'C:/ws/reject',
+    onEvent: onEvent as (msg: ChatExtToWebviewMessage) => void,
+    models,
+    secrets: secrets as never,
+  });
+}
+
+/** Expected chat:error envelope for the 48000/3841/8192 REJECT (BR-09). */
+function expectRejectError(errors: unknown[]): void {
+  expect(errors).toHaveLength(1); // exactly one error — no legacy-path errors after it
+  expect(errors[0]).toMatchObject({
+    type: 'chat:error',
+    code: 'PI_CONTEXT_BUDGET_EXCEEDED',
+    retryable: false,
+  });
+  expect((errors[0] as { message?: string }).message).toBe(
+    'PI_CONTEXT_BUDGET_EXCEEDED: static context 48000 tokens vượt budget 3841 cho model n_ctx=8192. Giảm steering/tools hoặc dùng model context lớn hơn.'
+  );
+}
+
 describe('PiWorkflowAdapter — budget gate rejection (UC-05 / BR-09)', () => {
   let models: ReturnType<typeof createModels>;
   let onEvent: ReturnType<typeof vi.fn>;
@@ -85,13 +103,7 @@ describe('PiWorkflowAdapter — budget gate rejection (UC-05 / BR-09)', () => {
     mocks.ensureSessionHost.mockRejectedValueOnce(
       new PiContextBudgetExceededError(48000, 3841, 8192)
     );
-    adapter = new PiWorkflowAdapter({
-      mcpManager: { status: 'running' } as never,
-      workspaceRoot: 'C:/ws/reject',
-      onEvent: onEvent as (msg: ChatExtToWebviewMessage) => void,
-      models,
-      secrets: secrets as never,
-    });
+    adapter = makeGateAdapter(onEvent, models);
     const engine = (
       adapter as unknown as {
         engine: { executeTurn: (...args: unknown[]) => Promise<unknown> };
@@ -101,16 +113,7 @@ describe('PiWorkflowAdapter — budget gate rejection (UC-05 / BR-09)', () => {
 
     await adapter.invokeChat('Hãy review source code');
 
-    const errors = chatErrors(onEvent);
-    expect(errors).toHaveLength(1); // exactly one error — no legacy-path errors after it
-    expect(errors[0]).toMatchObject({
-      type: 'chat:error',
-      code: 'PI_CONTEXT_BUDGET_EXCEEDED',
-      retryable: false,
-    });
-    expect((errors[0] as { message?: string }).message).toBe(
-      'PI_CONTEXT_BUDGET_EXCEEDED: static context 48000 tokens vượt budget 3841 cho model n_ctx=8192. Giảm steering/tools hoặc dùng model context lớn hơn.'
-    );
+    expectRejectError(chatErrors(onEvent));
     // BR-09: the turn is claimed — the legacy engine (and thus the provider)
     // is never invoked with the oversized prompt.
     expect(executeTurnSpy).not.toHaveBeenCalled();

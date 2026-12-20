@@ -11,16 +11,10 @@ import { PiWorkflowAdapter } from '../pi-workflow-adapter.js';
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 
 const { mockConfigValues, mocks } = vi.hoisted(() => {
-  const promptTurn = vi.fn(
-    async (
-      _text: string,
-      onToken?: (t: string) => void,
-      _onToolEvent?: (e: unknown) => void
-    ) => {
-      onToken?.('session ok');
-      return { text: 'session ok', toolCalls: [], sessionFile: '/s.jsonl' };
-    }
-  );
+  const promptTurn = vi.fn(async (_text: string, onToken?: (t: string) => void, _onToolEvent?: (e: unknown) => void) => {
+    onToken?.('session ok');
+    return { text: 'session ok', toolCalls: [], sessionFile: '/s.jsonl' };
+  });
   return {
     mockConfigValues: {} as Record<string, unknown>,
     mocks: {
@@ -69,6 +63,20 @@ function chatErrors(onEvent: ReturnType<typeof vi.fn>) {
 
 const secrets = { get: async () => 'sk-x', store: async () => undefined, delete: async () => undefined };
 
+/** Expected ensureSessionHost opts for the wired role/phase/nCtx scenario. */
+function expectWiredHostOpts(): void {
+  expect(mocks.ensureSessionHost).toHaveBeenCalledTimes(1);
+  expect(mocks.ensureSessionHost).toHaveBeenCalledWith(
+    expect.objectContaining({
+      workspaceRoot: 'C:/ws/wire',
+      providerId: 'anthropic',
+      role: 'sm-agent', // the executeTurn role now also drives the session path
+      phase: 'requirements', // state.currentPhase
+      nCtxDetected: 32768, // provider meta.n_ctx (detection result)
+    })
+  );
+}
+
 describe('PiWorkflowAdapter — SA4E-355 wiring (role / phase / nCtxDetected)', () => {
   let models: ReturnType<typeof createModels>;
   let onEvent: ReturnType<typeof vi.fn>;
@@ -109,16 +117,7 @@ describe('PiWorkflowAdapter — SA4E-355 wiring (role / phase / nCtxDetected)', 
 
     await adapter.invoke('SA4E-355', 'requirements', 'Hãy review source code');
 
-    expect(mocks.ensureSessionHost).toHaveBeenCalledTimes(1);
-    expect(mocks.ensureSessionHost).toHaveBeenCalledWith(
-      expect.objectContaining({
-        workspaceRoot: 'C:/ws/wire',
-        providerId: 'anthropic',
-        role: 'sm-agent', // the executeTurn role now also drives the session path
-        phase: 'requirements', // state.currentPhase
-        nCtxDetected: 32768, // provider meta.n_ctx (detection result)
-      })
-    );
+    expectWiredHostOpts();
   });
 
   it('STC-309/BR-12: detectContextWindowEarly runs BEFORE the host assembles static context', async () => {
