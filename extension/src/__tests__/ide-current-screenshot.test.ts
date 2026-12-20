@@ -51,6 +51,28 @@ function physicalPrimarySize(): PngSize {
   return { width: Number(m[1]), height: Number(m[2]) };
 }
 
+async function expectScreenshotPathOnDisk(): Promise<void> {
+  registerIdeControlTools();
+  const result: any = await executeLocalTool("ide_current_screenshot", {});
+  expect(result.isError).toBe(false);
+  const parsed = JSON.parse(result.content[0].text);
+  expect(parsed.path).toBeTruthy();
+  expect(
+    fs.existsSync(parsed.path),
+    `returned path must be the saved file: ${parsed.path}`
+  ).toBe(true);
+}
+
+async function expectFullPhysicalScreenCapture(): Promise<void> {
+  registerIdeControlTools();
+  const physical = physicalPrimarySize();
+  const result: any = await executeLocalTool("ide_current_screenshot", {});
+  const parsed = JSON.parse(result.content[0].text);
+  const size = readPngSize(parsed.path);
+  expect(size.width).toBe(physical.width);
+  expect(size.height).toBe(physical.height);
+}
+
 describe.skipIf(process.platform !== "win32")(
   "ide_current_screenshot (Windows, real capture)",
   () => {
@@ -61,31 +83,13 @@ describe.skipIf(process.platform !== "win32")(
 
     it(
       "BUG-UAT-15521-SHOT: returned path exists on disk right after the call",
-      async () => {
-        registerIdeControlTools();
-        const result: any = await executeLocalTool("ide_current_screenshot", {});
-        expect(result.isError).toBe(false);
-        const parsed = JSON.parse(result.content[0].text);
-        expect(parsed.path).toBeTruthy();
-        expect(
-          fs.existsSync(parsed.path),
-          `returned path must be the saved file: ${parsed.path}`
-        ).toBe(true);
-      },
+      expectScreenshotPathOnDisk,
       60000
     );
 
     it(
       "BUG-UAT-15521-SHOT: capture covers the FULL physical primary screen (DPI-aware)",
-      async () => {
-        registerIdeControlTools();
-        const physical = physicalPrimarySize();
-        const result: any = await executeLocalTool("ide_current_screenshot", {});
-        const parsed = JSON.parse(result.content[0].text);
-        const size = readPngSize(parsed.path);
-        expect(size.width).toBe(physical.width);
-        expect(size.height).toBe(physical.height);
-      },
+      expectFullPhysicalScreenCapture,
       60000
     );
   }

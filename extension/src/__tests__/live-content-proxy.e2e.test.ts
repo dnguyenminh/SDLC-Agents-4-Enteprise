@@ -23,24 +23,16 @@ const BACKEND_PORT = Number(process.env.LIVE_BACKEND_PORT ?? DEFAULT_BACKEND_POR
 function rpc(body: unknown): Promise<any> {
   return new Promise((resolve, reject) => {
     const data = JSON.stringify(body);
-    const req = http.request(
-      { hostname: '127.0.0.1', port: BACKEND_PORT, path: '/mcp', method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(data),
-          Accept: 'application/json, text/event-stream',
-        } },
-      (res) => {
-        const chunks: Buffer[] = [];
-        res.on('data', (c) => chunks.push(c));
-        res.on('end', () => {
-          try {
-            const text = Buffer.concat(chunks).toString('utf-8').replace(/^event: message\s*data: /, '');
-            resolve(JSON.parse(text));
-          } catch (e) { reject(e); }
-        });
-      },
-    );
+    const req = http.request({ hostname: '127.0.0.1', port: BACKEND_PORT, path: '/mcp', method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data),
+        Accept: 'application/json, text/event-stream' } }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf-8').replace(/^event: message\s*data: /, ''))); }
+        catch (e) { reject(e); }
+      });
+    });
     req.on('error', reject);
     req.write(data);
     req.end();
@@ -66,6 +58,45 @@ const EXPORTERS: Array<{ tool: string; ext: string; magic: string }> = [
   { tool: 'export_html', ext: 'html', magic: '<' },
   { tool: 'export_json', ext: 'json', magic: '{' },
 ];
+
+const MARKDOWN = [
+  '# Live E2E',
+  '',
+  'Nội dung kiểm thử **content proxy**.',
+  '',
+  '| Cột A | Cột B |',
+  '|---|---|',
+  '| 1 | 2 |',
+  '',
+  '- một',
+  '- hai',
+  '',
+].join('\n');
+
+/** Writes the markdown source fixture; returns the source + expected output paths. */
+function writeSourceFixture(tool: string, ext: string): { source: string; output: string } {
+  const dir = path.join(TMP_DIR, 'live');
+  fs.mkdirSync(dir, { recursive: true });
+  const source = path.join(dir, `${tool}-source.md`);
+  const output = path.join(dir, `${tool}-output.${ext}`);
+  fs.writeFileSync(source, MARKDOWN);
+  return { source, output };
+}
+
+/** Full assertion set for one exporter round-trip (status, magic bytes, payload). */
+async function assertExportResult(res: any, output: string, magic: string): Promise<void> {
+  expect(res.status).toBe(200);
+  const errorText = res.body.error ? JSON.stringify(res.body.error) : res.body.result?.content?.[0]?.text;
+  expect(errorText ?? '').not.toMatch(/Missing content|Invalid content_base64/);
+  expect(fs.existsSync(output)).toBe(true);
+  const bytes = fs.readFileSync(output);
+  expect(bytes.length).toBeGreaterThan(0);
+  expect(bytes.subarray(0, magic.length).toString('latin1')).toBe(magic);
+  const parsed = JSON.parse(res.body.result.content[0].text);
+  expect(parsed.output_base64).toBeUndefined();
+  expect(parsed.file_path).toBe(output);
+  expect(parsed.size_bytes).toBe(bytes.length);
+}
 
 /** Fail loudly (not silently skip) when the live backend is unreachable. */
 async function assertBackendReachable(): Promise<void> {
@@ -96,27 +127,8 @@ describe('LIVE content proxy (wrapper → backend)', () => {
     cleanTmpDir();
   });
 
-  const MARKDOWN = [
-    '# Live E2E',
-    '',
-    'Nội dung kiểm thử **content proxy**.',
-    '',
-    '| Cột A | Cột B |',
-    '|---|---|',
-    '| 1 | 2 |',
-    '',
-    '- một',
-    '- hai',
-    '',
-  ].join('\n');
-
   it.each(EXPORTERS)('$tool: file_path → output_path produces a valid .$ext', async ({ tool, ext, magic }) => {
-    const dir = path.join(TMP_DIR, 'live');
-    fs.mkdirSync(dir, { recursive: true });
-    const source = path.join(dir, `${tool}-source.md`);
-    const output = path.join(dir, `${tool}-output.${ext}`);
-    fs.writeFileSync(source, MARKDOWN);
-
+    const { source, output } = writeSourceFixture(tool, ext);
     const res = await postMcp(port, {
       jsonrpc: '2.0', id: 3, method: 'tools/call',
       params: {
@@ -127,19 +139,6 @@ describe('LIVE content proxy (wrapper → backend)', () => {
         },
       },
     });
-
-    expect(res.status).toBe(200);
-    const errorText = res.body.error ? JSON.stringify(res.body.error) : res.body.result?.content?.[0]?.text;
-    expect(errorText ?? '').not.toMatch(/Missing content|Invalid content_base64/);
-    expect(fs.existsSync(output)).toBe(true);
-
-    const bytes = fs.readFileSync(output);
-    expect(bytes.length).toBeGreaterThan(0);
-    expect(bytes.subarray(0, magic.length).toString('latin1')).toBe(magic);
-
-    const parsed = JSON.parse(res.body.result.content[0].text);
-    expect(parsed.output_base64).toBeUndefined();
-    expect(parsed.file_path).toBe(output);
-    expect(parsed.size_bytes).toBe(bytes.length);
+    await assertExportResult(res, output, magic);
   }, 120000);
 });
