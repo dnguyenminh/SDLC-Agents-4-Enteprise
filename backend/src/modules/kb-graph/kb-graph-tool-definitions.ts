@@ -8,7 +8,10 @@ export function getKbGraphToolDefinitions(): ToolDefinition[] {
       // FIX-461-01 (SEC-461-01): results are ALWAYS scoped to the authenticated
       // project context; `project_id` was REMOVED from the schema so callers
       // cannot discover it as a scope input (handler ignores it — TDD §5.6.1 pt 4).
-      description: 'Query the knowledge base graph — search by label, type, or tier within the authenticated project scope',
+      // SA4E-461 IC-50 (BR-W2-10, Lot 1 carry-over deviation-4): the ranking
+      // behaviour is disclosed here — description ships WITH the code change.
+      description: 'Query the knowledge base graph — RANKED search by label, type, or tier within the authenticated project scope '
+        + '(best label match first: token-overlap ranking with deterministic tie-break; edges are project-scoped)',
       inputSchema: {
         type: 'object',
         properties: {

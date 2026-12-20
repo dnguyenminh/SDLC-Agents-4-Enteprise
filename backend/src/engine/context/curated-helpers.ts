@@ -1,9 +1,12 @@
+import pino from 'pino';
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { SymbolResolver } from '../graph/symbol-resolver.js';
 import { GraphTraverser } from '../graph/traverser.js';
 import { QueryLayer } from '../query/query-layer.js';
 import { AllocatedResult } from './budget-allocator.js';
 import { ContextSection, ContextItem } from './types.js';
+
+const logger = pino({ name: 'curated-helpers' });
 
 export async function searchCode(
   analysis: { ftsQuery: string; symbolCandidates: string[] },
@@ -40,26 +43,30 @@ export async function searchCode(
   }
 }
 
+/**
+ * SA4E-461 IC-53 (AC2.9): the curated-context memory leg is now DUAL-ENGINE.
+ * The old path queried `knowledge_fts` — a SQLite-only FTS5 virtual table —
+ * on EVERY engine: on PostgreSQL the query errored and the `console.debug`
+ * catch swallowed it into an empty result (a silent parity gap). Now:
+ *  - SQLite  => `knowledge_fts` MATCH (unchanged shape);
+ *  - PostgreSQL => `tsvector_content @@ plainto_tsquery('english', ?)`
+ *    (the pattern of `engine/core.ts` searchPostgres);
+ *  - errors are logged structurally and SURFACED (rethrown) — never swallowed.
+ * The `!projectId => []` fail-closed gate is intentional (SA4E-41 §6.4).
+ */
 export async function searchMemory(
   analysis: { ftsQuery: string; keywords: string[] },
   db: DatabaseAdapter,
   projectId?: string
 ): Promise<{ source: string; results: any[] }> {
+  // SA4E-41 §6.4: fail-closed — never search the shared KB without a tenant scope.
+  if (!projectId) return { source: 'memory', results: [] };
+  const query = analysis.keywords.slice(0, 5).join(' ');
   try {
-    // SA4E-41 §6.4: fail-closed — never search the shared KB without a tenant scope.
-    if (!projectId) return { source: 'memory', results: [] };
-    const query = analysis.keywords.slice(0, 5).join(' ');
     // Scope KB results to the tenant's project_id (mirrors the memory IsolationLayer).
-    const rows = await db.allAsync<any>(`
-      SELECT id, content, summary, type, tags, created_at
-      FROM knowledge_entries
-      WHERE project_id = ?
-        AND id IN (
-          SELECT rowid FROM knowledge_fts WHERE knowledge_fts MATCH ?
-        )
-      ORDER BY created_at DESC
-      LIMIT 10
-    `, [projectId, query]);
+    const rows = db.getEngine() === 'postgresql'
+      ? await searchMemoryPostgres(db, projectId, query)
+      : await searchMemorySqlite(db, projectId, query);
 
     return {
       source: 'memory',
@@ -72,9 +79,38 @@ export async function searchMemory(
       }))
     };
   } catch (err) {
-    console.debug('[curated-helpers] Memory search failed, returning empty results:', (err as Error).message);
-    return { source: 'memory', results: [] };
+    // IC-53: surface — structured log + rethrow. A silent [] hid the PG gap.
+    logger.error({ err, projectId }, '[curated-helpers] memory search failed');
+    throw err;
   }
+}
+
+/** SQLite leg — the shipped knowledge_fts MATCH query (shape unchanged). */
+async function searchMemorySqlite(db: DatabaseAdapter, projectId: string, query: string): Promise<any[]> {
+  return db.allAsync<any>(`
+    SELECT id, content, summary, type, tags, created_at
+    FROM knowledge_entries
+    WHERE project_id = ?
+      AND id IN (
+        SELECT rowid FROM knowledge_fts WHERE knowledge_fts MATCH ?
+      )
+    ORDER BY created_at DESC
+    LIMIT 10
+  `, [projectId, query]);
+}
+
+/** PostgreSQL leg — tsvector_content full-text (engine/core.ts parity, IC-53). */
+async function searchMemoryPostgres(db: DatabaseAdapter, projectId: string, query: string): Promise<any[]> {
+  const sanitized = query.replace(/[^\w\s*":.]/g, ' ').trim();
+  if (!sanitized) return [];
+  return db.allAsync<any>(`
+    SELECT id, content, summary, type, tags, created_at
+    FROM knowledge_entries
+    WHERE project_id = ?
+      AND tsvector_content @@ plainto_tsquery('english', ?)
+    ORDER BY created_at DESC
+    LIMIT 10
+  `, [projectId, sanitized]);
 }
 
 export async function expandGraph(topSymbols: any[], traverser: GraphTraverser): Promise<{ source: string; results: any[] }> {

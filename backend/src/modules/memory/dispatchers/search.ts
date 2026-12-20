@@ -11,22 +11,39 @@
 import type { MemoryEngine } from '../engine/core.js';
 import type { ScopeContext, SearchResult } from '../models.js';
 import { isPegaQuery, executeGraphFallback, type GraphFallbackResult } from './graph-fallback.js';
-import { parseSearchFilters, validateWorkerFindingsRequest } from '../search-filters.js';
+import { parseSearchFilters, validateWorkerFindingsRequest, type ParsedSearchFilters } from '../search-filters.js';
 import { applyScopeFilter, scopeFetchLimit, resolveScope } from './search-scope.js';
 import { formatPendingBlock, queryPendingEntries } from './search-pending.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
+import { isHybridSearchEnabled } from '../engine/hybrid/hybrid-config.js';
+import { HybridSearchService } from '../engine/hybrid/HybridSearchService.js';
+import { HybridSearchError, type HybridSearchResult } from '../engine/hybrid/types.js';
+import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
 
 type Args = Record<string, unknown>;
+
+/**
+ * SA4E-461 IC-52 (AC2.8): the default packaged-context budget of the hybrid
+ * path — overridable per call with `max_context_tokens`.
+ */
+export const HYBRID_DEFAULT_PACKAGING_BUDGET = 4000;
 
 export async function handleSearch(engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args): Promise<string> {
   const query = a.query as string;
   if (!query) return 'Error: query required';
-  if (!scopeCtx?.projectId) return `No knowledge found for "${query}"`;
+  // SA4E-461 IC-52 (AC2.8): missing project context is a CALLER error — a
+  // structured refusal, never the ambiguous "No knowledge found" (a valid
+  // zero-result inside the authenticated project keeps its own shape).
+  if (!scopeCtx?.projectId) return formatProjectContextRequired();
   const parsed = parseSearchFilters(a);
   if ('error' in parsed) return `Error: ${parsed.error}`;
   // SA4E-468: the fail-closed gate — the flag is rejected before any query.
   const wf = validateWorkerFindingsRequest(parsed.includeWorkerFindings, parsed.filters.sourcePrefix);
   if (!wf.ok) return `Error: ${wf.error}`;
+  // SA4E-461 Wave 2: the hybrid path rides behind the H6 flag (dark by
+  // default — DPG §5.3; exposure gated on QA execution + C8). The legacy
+  // path below is untouched when the flag is off.
+  if (isHybridSearchEnabled()) return runHybridSearch(engine, scopeCtx, a, parsed);
   const scopeNorm = resolveScope(parsed.scope);
   const narrowed = Boolean(parsed.type || parsed.filters.sourcePrefix || parsed.filters.tags || parsed.filters.module);
   const hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, parsed.filters, { includeWorkerFindings: parsed.includeWorkerFindings === true });
@@ -49,6 +66,78 @@ async function auditSearch(
     scope: scope ?? 'PROJECT',
     actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx.userId }),
     sessionId: engine.getSessionId(),
+  });
+}
+
+// ─── SA4E-461 Wave 2 — the hybrid path (H6 flag-gated) ───────────────
+
+/** The hybrid search run — JSON envelope with results + degrade + packaging. */
+async function runHybridSearch(
+  engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters,
+): Promise<string> {
+  const service = new HybridSearchService({
+    db: engine.getAdapter(), engine, embedder: EmbeddingService.getInstance(),
+  });
+  const scopeNorm = resolveScope(parsed.scope);
+  try {
+    const result = await service.search({
+      query: a.query as string,
+      scopeCtx,
+      limit: a.limit as number ?? 10,
+      tier: a.tier as string,
+      type: parsed.type,
+      filters: parsed.filters,
+      scope: scopeNorm,
+      includeWorkerFindings: parsed.includeWorkerFindings === true,
+      budgetTokens: (a.max_context_tokens as number) ?? HYBRID_DEFAULT_PACKAGING_BUDGET,
+    });
+    for (const r of result.results) await engine.recordAccess(r.entry.id);
+    await auditSearch(engine, scopeCtx, a, scopeNorm);
+    return formatHybridOutput(result, a.query as string);
+  } catch (err) {
+    if (err instanceof HybridSearchError) {
+      // B-22: the refusal event is audited (IC-52 pt 3) — attempt state only.
+      await auditSearch(engine, scopeCtx, a, scopeNorm);
+      return JSON.stringify({ data: null, error: { code: err.code, message: err.message } });
+    }
+    throw err;
+  }
+}
+
+/** The hybrid envelope — machine-readable (QA/C8 evidence) + labels + degrade. */
+function formatHybridOutput(result: HybridSearchResult, query: string): string {
+  return JSON.stringify({
+    data: {
+      query,
+      results: result.results.map((r) => ({
+        id: r.entry.id,
+        summary: r.entry.summary,
+        type: r.entry.type,
+        tier: r.entry.tier,
+        scope: r.entry.scope ?? 'USER',
+        source: r.entry.source,
+        score: Number(r.score.toFixed(4)),
+        matchType: r.matchType,
+        contributing: r.contributing,
+      })),
+      degraded: result.degraded,
+      degrade_reason: result.degrade_reason,
+      leg_errors: result.leg_errors,
+      packaged: result.packaged,
+      total_candidates: result.total_candidates,
+    },
+    error: null,
+  });
+}
+
+/** IC-52 (AC2.8): the structured refusal — never a silent "No knowledge found". */
+function formatProjectContextRequired(): string {
+  return JSON.stringify({
+    data: null,
+    error: {
+      code: 'PROJECT_CONTEXT_REQUIRED',
+      message: 'Project context required — authenticated project_id/scope missing. This is a caller error, not an empty result set.',
+    },
   });
 }
 

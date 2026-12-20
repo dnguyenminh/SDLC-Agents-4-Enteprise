@@ -83,13 +83,18 @@ export class OrchestrationModule implements IModule {
     handlers.set('find_tools', async (args: any) => {
       const query = args.query as string;
       const limit = (args.top_k as number) || 5;
+      // SA4E-461 IC-51 (AC2.7): the schema declares `threshold` — the handler
+      // now READS and applies it (it used to be silently ignored).
+      const threshold = typeof args.threshold === 'number' && Number.isFinite(args.threshold)
+        ? args.threshold
+        : undefined;
 
       if (!this.toolSearchService) {
         this.logger.warn('find_tools called but ToolSearchService not yet injected');
         return { content: [{ type: 'text', text: JSON.stringify({ tools: [], query }) }], isError: false };
       }
 
-      const tools = await this.toolSearchService.search(query, limit);
+      const tools = await this.toolSearchService.search(query, limit, threshold);
       return { content: [{ type: 'text', text: JSON.stringify({ tools, query }) }], isError: false };
     });
 

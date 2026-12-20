@@ -27,7 +27,7 @@ export class MemoryToolSearchService implements ToolSearchService {
     private readonly logger: Logger,
   ) {}
 
-  async search(query: string, topK: number): Promise<ToolSearchResult[]> {
+  async search(query: string, topK: number, threshold?: number): Promise<ToolSearchResult[]> {
     try {
       const queryVector = await EmbeddingService.getInstance().generateEmbedding(query);
       // Tokenizer parity with tool-labels.tokensOf: underscores split
@@ -38,7 +38,7 @@ export class MemoryToolSearchService implements ToolSearchService {
         'SELECT name, description, schema_json, vector, labels FROM mcp_tools',
       );
 
-      const scored = rows.map(r => {
+      let scored = rows.map(r => {
         let score = 0;
         if (r.vector) {
           const floatArray = new Float32Array(r.vector.buffer, r.vector.byteOffset, r.vector.byteLength / 4);
@@ -52,6 +52,13 @@ export class MemoryToolSearchService implements ToolSearchService {
           score,
         };
       });
+
+      // SA4E-461 IC-51 (AC2.7): the declared threshold is HONOURED — results
+      // below it are filtered BEFORE the top-k slice (the handler used to
+      // ignore the declared `threshold` param entirely).
+      if (threshold !== undefined && Number.isFinite(threshold)) {
+        scored = scored.filter(r => r.score >= threshold);
+      }
 
       scored.sort((a, b) => b.score - a.score);
       return scored.slice(0, topK);

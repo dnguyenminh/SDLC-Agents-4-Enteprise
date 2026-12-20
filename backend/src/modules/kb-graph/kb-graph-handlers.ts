@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import type { GraphService } from './service/index.js';
 import { edgesWithinProject } from './service/graph-scope-queries.js';
+import { rankNodes } from './service/graph-ranking.js';
 import { EntryIdConflictError } from './service/nodes.js';
 import { SCOPE_SECURITY_CODES } from '../../shared/scope-security-codes.js';
 import type { GovernedAuditWriter } from '../memory/security/GovernedAuditWriter.js';
@@ -29,7 +30,12 @@ export function registerQueryHandlers(
     }
 
     try {
-      const nodes = await svc.searchNodes(query, type, tier, limit, scope.projectId);
+      const matched = await svc.searchNodes(query, type, tier, limit, scope.projectId);
+      // SA4E-461 IC-50 (AC2.7/BR-W2-10): RANKED results — token-overlap
+      // ranking with a deterministic tie-break (graph-ranking.ts — the SAME
+      // source of truth the hybrid GraphLeg rides, no tool/leg drift).
+      const nodeById = new Map(matched.map(n => [n.id, n]));
+      const nodes = rankNodes(query ?? '', matched).map(r => nodeById.get(r.id)!).filter(Boolean);
       const nodeIds = nodes.map(n => n.id);
       const edges = await svc.getEdgesForNodeIds(nodeIds);
       // graph_edges has no project_id — keep only edges with BOTH endpoints

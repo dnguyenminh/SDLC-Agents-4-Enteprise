@@ -102,9 +102,14 @@ describe('SA4E-331 UT — mem_search cross-project access control', () => {
     expect(result).toContain('proj B entry');
   });
 
-  it('mem_search returns empty for PROJECT entries when no project context', async () => {
+  it('mem_search refuses with PROJECT_CONTEXT_REQUIRED when no project context', async () => {
+    // SA4E-461 IC-52 (AC2.8): missing project context is a CALLER error —
+    // the structured refusal replaced the ambiguous "No knowledge found".
+    // The fail-closed property is UNCHANGED: zero entry data is returned.
     const result = await handleSearch(engine, undefined, { query: 'project A', limit: 10 });
-    expect(result).toContain('No knowledge found');
+    expect(result).toContain('PROJECT_CONTEXT_REQUIRED');
+    expect(result).not.toContain('proj A entry');
+    expect(result).not.toContain('proj B entry');
   });
 
   // Restored from the emptied legacy SA4E31-CrossWorkspaceIsolation.test.ts —
@@ -137,13 +142,15 @@ describe('SA4E-331 UT — mem_search cross-project access control', () => {
     expect(result).toContain('proj B entry');
   });
 
-  it('mem_search scope=all without project context stays fail-closed (SA4E-331 preserved)', async () => {
+  it('mem_search scope=all without project context stays fail-closed (SA4E-461 IC-52 form)', async () => {
     const result = await handleSearch(engine, undefined, { query: 'project A', limit: 10, scope: 'all' });
-    expect(result).toContain('No knowledge found');
+    expect(result).toContain('PROJECT_CONTEXT_REQUIRED');
+    expect(result).not.toContain('proj A entry');
   });
 
-  it('mem_search scope=all with empty projectId stays fail-closed (SA4E-331 preserved)', async () => {
+  it('mem_search scope=all with empty projectId stays fail-closed (SA4E-461 IC-52 form)', async () => {
     const result = await handleSearch(engine, { userId: 'user-1', projectId: '' }, { query: 'project A', limit: 10, scope: 'all' });
-    expect(result).toContain('No knowledge found');
+    expect(result).toContain('PROJECT_CONTEXT_REQUIRED');
+    expect(result).not.toContain('proj A entry');
   });
 });

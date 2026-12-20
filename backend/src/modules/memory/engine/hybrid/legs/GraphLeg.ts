@@ -24,6 +24,7 @@ import pino from 'pino';
 import type { DatabaseAdapter } from '../../../../../database/adapters/DatabaseAdapter.js';
 import { searchNodes as searchNodesImpl } from '../../../../kb-graph/service/graph-queries.js';
 // paths: legs/ sits 5 levels under src — database/engine need 5 '..', kb-graph needs 4 '..'.
+import { rankNodes } from '../../../../kb-graph/service/graph-ranking.js';
 import type { LegResult } from '../types.js';
 
 const logger = pino({ name: 'hybrid-graph-leg' });
@@ -52,52 +53,6 @@ export class GraphLeg {
       .filter((id): id is number => id !== null);
     return { leg: 'graph', rankedEntryIds: entryIds.slice(0, limit) };
   }
-}
-
-/** A graph node with its computed rank score. */
-interface RankedNode { id: string; label: string; score: number; }
-
-/**
- * The in-app token-overlap ranking (TDD §5.1.4 point 2b) — deterministic
- * tie-break chain: exact label match > label length asc > id asc.
- */
-export function rankNodes(query: string, nodes: ReadonlyArray<{ id: string; label: string }>): RankedNode[] {
-  const queryTokens = tokenize(query);
-  const exact = query.trim().toLowerCase();
-  const scored = nodes.map((node) => {
-    const labelTokens = tokenize(node.label);
-    const overlap = queryTokens.size === 0 ? 0 : countOverlap(queryTokens, labelTokens);
-    const score = queryTokens.size === 0 ? 0 : overlap / queryTokens.size;
-    return {
-      id: node.id, label: node.label, score,
-      exactMatch: node.label.trim().toLowerCase() === exact ? 1 : 0,
-      labelLength: node.label.length,
-    };
-  });
-  scored.sort((a, b) =>
-    b.score - a.score
-    || b.exactMatch - a.exactMatch
-    || a.labelLength - b.labelLength
-    || a.id.localeCompare(b.id),
-  );
-  return scored;
-}
-
-/** Lowercase unicode-aware token split (unicode61-equivalent for ranking). */
-export function tokenize(text: string): Set<string> {
-  return new Set((text.toLowerCase().match(/[^\s]+/g) ?? []).map(stripPunctuation).filter(Boolean));
-}
-
-/** Strip surrounding punctuation so "Flow" matches "flow," tokens. */
-function stripPunctuation(token: string): string {
-  return token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
-}
-
-/** Count the query tokens present in the label tokens. */
-function countOverlap(queryTokens: Set<string>, labelTokens: Set<string>): number {
-  let count = 0;
-  for (const token of queryTokens) if (labelTokens.has(token)) count++;
-  return count;
 }
 
 /**
