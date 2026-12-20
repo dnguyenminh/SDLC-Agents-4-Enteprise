@@ -4,9 +4,13 @@
 
 ---
 
-> ## ⛔ TRẠNG THÁI: PLANNING ONLY — TEST-REPORT DEFERRED PENDING WAVE 2 DEV
+> ## ⛔ TRẠNG THÁI: PLANNING ONLY — TEST-REPORT DEFERRED PENDING LOT 2 (HYBRID SEARCH)
 >
-> Wave 2 DEV **chưa implement** (package `engine/hybrid/` + migration 020 chưa tồn tại — TDD v2.0 §5.3). **Mọi test case dưới đây ở trạng thái PLANNED / NOT_RUN.** KHÔNG có kết quả thực thi nào được simulate trong tài liệu này. Execution sẽ chạy sau khi Wave 2 DEV xong (entry criteria STP §2.4).
+> **Lot 2 (hybrid search — package `engine/hybrid/` + migration 020) vẫn CHƯA implement** (TDD v2.3 §5.6.4 sequencing 3 lot). **Mọi test case dưới đây ở trạng thái PLANNED / NOT_RUN đối với execution chính thức** — KHÔNG có kết quả thực thi nào được simulate trong tài liệu này. Execution sẽ chạy sau khi Wave 2 DEV xong (entry criteria STP §2.4).
+>
+> **v1.3 — cập nhật trạng thái an toàn code (không phải kết quả execution):** security-fix lot ĐÃ land trước Lot 2 theo sequencing:
+> - **Lot 1 (C7 stage 1 — FIX-461-01/02/03)**: ✅ FIXED-VERIFIED — Security v2.2 re-verify PASS (SEC-461-01/02/03/08; commits `467fff2f`/`0988cd47`/`201635ca`).
+> - **Lot 1.5 (C7 stage 2 — FIX-461-04…08, kb-graph WRITE/ADMIN family)**: ✅ implement + unit/IT tests xanh — commits `d51755c0` (production FIX-461-04/05/06/07 + governed-audit wiring) · `b4d2e179` (FIX-461-08 kb-api deep-strip) · `05a85617` (tests TS-8…TS-13 + suites cập nhật). **SM oracle re-run 2026-12-20: 20 files / 144 tests PASS 0 fail**; full suite DEV claim 659 files / 5245 passed. Các TC vector Lot 1.5 (E2E-API-14…19 + TC-806) ghi trạng thái **AUTOMATED-DEV-GREEN** — điều đó KHÔNG thay thế execution chính thức của STC; verdict C7 stage 2 cuối cùng thuộc **Security re-verify** (đang chạy song song) + TEST-REPORT sau.
 >
 > **Lưu ý đánh số:** `TC-NNN` (3 chữ số) trong STC này là ID test case của STC. `TC-NN` (2 chữ số) trong FSD §10.1 là **test scenario ID của FSD** — mapping giữa hai hệ nằm trong trường **Requirement** của từng TC và trong RTM.md.
 >
@@ -21,12 +25,12 @@
 | Jira Ticket | `SA4E-461` (issue id 14349, Epic SA4E-459) |
 | Title | Wave 2 — Test Cases for KB Semantic Search: Hybrid RRF + Context Packaging + Tenant Isolation |
 | Author | QA Agent |
-| Version | 1.2 |
-| Date | 2026-12-19 |
-| Status | Draft — PLANNING ONLY (all cases NOT_RUN; TEST-REPORT deferred) |
-| Related STP | `documents/SA4E-461/STP.md` v1.2 |
+| Version | 1.3 |
+| Date | 2026-12-20 |
+| Status | Draft — PLANNING ONLY (all cases NOT_RUN officially; Lot 1.5 vectors unit-green DEV/SM oracle — TEST-REPORT deferred) |
+| Related STP | `documents/SA4E-461/STP.md` v1.3 |
 | Related FSD | `documents/SA4E-461/FSD.md` v2.1 (ICT IC-01…IC-55; §10.1 TC-01…TC-19) |
-| Related TDD | `documents/SA4E-461/TDD.md` v2.2 (§5.6 security-fix lot C7 — v2.2 point 4: `/mcp` edge strip thứ 2 tại `mcpServer.ts`, §6.1 AC2.6 3 legs + tool surface, §6.7.1 C7 gate, §7.6 tool-surface test vectors TS-1…TS-7 + TS-5b) |
+| Related TDD | `documents/SA4E-461/TDD.md` v2.3 (§5.6 security-fix lot C7 stage 1 — v2.2 point 4 `/mcp` edge strip; **§5.7 Lot 1.5 (C7 stage 2) — FIX-461-04…08 kb-graph WRITE/ADMIN family + §5.7.6 governed-audit wiring + §5.7.7 Q7 REMOVE decision**, §6.1 AC2.6 3 legs + tool surface (two-layer), §6.7.1 C7 two-stage gate, §7.6 vectors TS-1…TS-7 + TS-5b, **§7.7 vectors TS-8…TS-13**) |
 | Related RTM | `documents/SA4E-461/RTM.md` |
 | Test Data | `documents/SA4E-461/test-data/` — 5 CSV files (xem Appendix A) |
 
@@ -39,6 +43,7 @@
 | 1.0 | 2026-12-19 | QA Agent | Initiate document from BRD v2.0 / FSD v2.1 / TDD v2.0 / DISCREPANCY v2.0. 76 test cases covering AC2.1–AC2.11 (11/11), BR-W2-01–16 (16/16), UC-W2-01–05 (5/5). All cases PLANNED / NOT_RUN — TEST-REPORT deferred pending Wave 2 DEV. |
 | 1.1 | 2026-12-19 | QA Agent | Amend per **TDD v2.1** (commit `c603aa4d`) — C7 security-fix gate: +7 tool-surface test cases **E2E-API-06…E2E-API-12** (vectors TS-1…TS-7 per TDD §7.6; SEC-461-01/02/03 + SEC-W2-NEW-01; E2E-API-10 = TS-5 `_projectContext` forgery — pending Security v2.1 confirmation) + **TC-805** Lot 1 regression gate (6 suites phải xanh trước Lot 2 — TDD §5.6.4). Coverage AC2.6 cập nhật scope: 3 legs + TOOL SURFACE. Sync reference recall threshold (TC-705/SIT-02): SM approved 2026-12-19 (STP §10.3 — A16 closed). Tổng 76 → 84 TC. All cases PLANNED / NOT_RUN — TEST-REPORT vẫn DEFERRED pending Wave 2 DEV. |
 | 1.2 | 2026-12-19 | QA Agent | Sync per **Security v2.1** (`11561ac2`) + **TDD v2.2** (`99402e50`) — (1) E2E-API-10 note "pending Security v2.1 confirmation" → **SEC-461-08 CONFIRMED MAJOR (~CVSS 8.1, write-capable: `mem_ingest` poisoning + `mem_crud` delete qua `dispatcher.ts:73/77`)**; expected result bổ sung **0 cross-tenant WRITE/DELETE** (không chỉ read) — step 2 mở rộng thêm `mem_ingest`. (2) +1 tool-surface vector **TS-5b** → **E2E-API-13**: `/mcp` streamable-HTTP CallTool KHÔNG gửi `X-Project-Id` (`mcp-endpoint.ts:20-21` ⇒ `mcpServer.ts:86` raw-args branch) + forged `_projectContext` top-level + nested ⇒ sau fix (edge strip thứ 2 tại `mcpServer.ts:79` TRƯỚC nhánh `projectContext` — TDD v2.2 §5.6.2 point 4): scope rỗng ⇒ fail-closed, 0 cross-tenant read/write. (3) E2E-API-12 (TS-7) wording theo Security §5.8: **"scope keys at any depth do not influence a scope decision"** (depth-cap-12 residual INERT — không assert strip ở mọi depth) + regression assertion không handler nào đọc nested scope keys. (4) TC-805 giữ nguyên 6 suite (mcpServer.calltool.it.test.ts đã có — suite 5). Tổng 84 → **85 TC** (13 E2E-API). All cases PLANNED / NOT_RUN — TEST-REPORT vẫn DEFERRED pending Wave 2 DEV Lot 1. |
+| 1.3 | 2026-12-20 | QA Agent | Sync per **TDD v2.3** (`c2c030af`) + **Security v2.2** (`d2843e3b` — SEC-461-09/10/11/12/13 §5.9–§5.13) + **DEV Lot 1.5 landed** (`d51755c0`/`b4d2e179`/`05a85617`): +6 tool-surface vectors **E2E-API-14…19** (TS-8…TS-13 — §7.7) map vào test automate ĐÃ commit (`kb-graph-lot15-write/analytics/surface.test.ts` — 20 tests, harness `createLot15Harness`: real SqliteAdapter + real handlers + real GovernedAuditWriter) + **TC-806** Lot 1.5 regression gate. Coverage AC2.6 mở rộng **layer 2 (WRITE/ADMIN family)** — two-layer verdict; Q7 REMOVE verify: admin tools not-found trên cả 3 call paths + service methods giữ + stats scoped behavior change. Trạng thái các TC mới: **AUTOMATED-DEV-GREEN** (unit/IT đã chạy xanh trong DEV + SM oracle re-run 20 files/144 tests PASS 2026-12-20) — execution chính thức vẫn thuộc TEST-REPORT sau; C7 stage 2 verdict cuối thuộc Security re-verify. Tổng 85 → **92 TC** (19 E2E-API). KHÔNG tạo TEST-REPORT; không simulate execution results. |
 
 ---
 
@@ -54,14 +59,16 @@
 | **UI/UX Testing** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 (TDD §10.3) |
 | **Non-Functional (Performance, Security)** | TC-601 to TC-606 | 6 | Medium | ✅ Automated + 1 manual log check | PLANNED — NOT RUN |
 | **Integration Testing** | TC-701 to TC-707 | 7 | High | ✅ Automated (vitest, 2 engines) | PLANNED — NOT RUN |
-| **Regression Testing** | TC-801 to TC-805 | 5 | Medium (TC-805: High — blocking gate) | ✅ Automated (vitest) | PLANNED — NOT RUN |
+| **Regression Testing** | TC-801 to TC-806 | 6 | Medium (TC-805/TC-806: High — blocking gates) | ✅ Automated (vitest) | PLANNED — NOT RUN |
 | **PBT (Property-Based)** | PBT-01 to PBT-03 | 3 | High | ✅ Automated (fast-check) | PLANNED — NOT RUN |
-| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-13 | 13 | High | ✅ Automated (vitest + running server) | PLANNED — NOT RUN |
+| **E2E-API (tool surface)** | E2E-API-01 to E2E-API-19 | 19 | High | ✅ Automated (vitest) | PLANNED — NOT RUN (E2E-API-14…19: **AUTOMATED-DEV-GREEN** — unit/IT xanh DEV+SM oracle 2026-12-20; execution chính thức pending) |
 | **E2E-UI** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 |
 | **SIT (Manual)** | SIT-01 to SIT-02 | 2 | Medium | ❌ Manual | PLANNED — NOT RUN |
-| **Total** | — | **85** | — | **83 automated (98%), 2 manual (2%)** | **0 executed — TEST-REPORT DEFERRED** |
+| **Total** | — | **92** | — | **90 automated (98%), 2 manual (2%)** | **0 official executions — TEST-REPORT DEFERRED** |
 
 > **v2.2 (TDD §7.6/C7 — sync Security v2.1 `11561ac2` + TDD v2.2 `99402e50`):** E2E-API-06…E2E-API-13 = 8 **tool-surface test vectors TS-1…TS-7 + TS-5b** (security-fix verification — FIX-461-01/02/03 + **SEC-461-08 CONFIRMED MAJOR** = SEC-W2-NEW-01; write-capable — `mem_ingest` poisoning + `mem_crud` delete). TS-5b (E2E-API-13) = vector `/mcp` streamable-HTTP **thiếu `X-Project-Id`** (raw-args branch `mcpServer.ts:86`) — đóng bởi edge strip thứ 2 tại `mcpServer.ts` (TDD v2.2 §5.6.2 point 4). TC-805 = **Lot 1 regression gate** — 6 suite hiện có phải xanh trước khi Lot 2 (hybrid search) bắt đầu (TDD §5.6.4: FIX-461-02 chạm shared scope chain; suite 5 `mcpServer.calltool.it.test.ts` đã có sẵn).
+>
+> **v1.3 (TDD v2.3 §7.7/C7 stage 2 — Lot 1.5 landed `d51755c0`/`b4d2e179`/`05a85617`):** E2E-API-14…E2E-API-19 = 6 **tool-surface test vectors TS-8…TS-13** (kb-graph WRITE/ADMIN family — SEC-461-09/10/11/12/13; FIX-461-04…08 + **Q7 REMOVE**). Test automate thật đã commit: `kb-graph-lot15-write.test.ts` (TS-8/9/10 — 6 tests) · `kb-graph-lot15-analytics.test.ts` (TS-11 — 7 tests) · `kb-graph-lot15-surface.test.ts` (TS-12/13 — 7 tests; TS-13 chạy runtime thật qua Hono route in-process + jwtAuth anonymous + OrchestrationModule dispatch). Harness `createLot15Harness` (real SqliteAdapter + GRAPH_SCHEMA + memory_audit + real GraphService + real GovernedAuditWriter). TC-806 = **Lot 1.5 regression gate** — suites cập nhật (trusted `__projectId`, retarget crosssync/merge sang service layer, analytics tách file) + Lot 1 suites không regress; phải xanh trước Lot 2 (TDD §5.6.4/§7.7). **Recount (bài học 83-vs-76):** 68 TC-numbered (67 + TC-806) + 3 PBT + 19 E2E-API (13 + 6) + 2 SIT = **92 TC**; automated = 68 + 3 + 19 = 90 (97.8% ≈ 98%), manual = 2.
 
 **Phân bổ theo AC (11/11 coverage):**
 
@@ -72,12 +79,12 @@
 | AC2.3 RRF + filters fail-closed | TC-003, TC-004, TC-205 | TC-302, TC-303, TC-304, TC-404, PBT-02 |
 | AC2.4 Filter-before-paging | TC-005, TC-401, TC-402 | TC-305, PBT-03 |
 | AC2.5 Context packaging + labels | TC-006, TC-102, TC-206 | TC-306 |
-| AC2.6 Tenant isolation **3 legs + TOOL SURFACE** (v2.2 — C7) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-13 (TS-1…TS-7 + TS-5b)**, **TC-805 (Lot 1 gate)** |
+| AC2.6 Tenant isolation **3 legs + TOOL SURFACE — TWO-LAYER** (v1.3: layer 1 read-scope Lot 1 ✅ FIXED-VERIFIED; **layer 2 WRITE/ADMIN family Lot 1.5** — SEC-461-09/10/11/12/13) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-13 (TS-1…TS-7 + TS-5b — layer 1)**, **E2E-API-14…E2E-API-19 (TS-8…TS-13 — layer 2 write/admin)**, **TC-805 (Lot 1 gate)**, **TC-806 (Lot 1.5 gate)** |
 | AC2.7 Tool-description sync | TC-009, TC-310 | E2E-API-03, E2E-API-04 |
 | AC2.8 Explicit zero-result | TC-209, TC-101 | TC-309, E2E-API-02 |
 | AC2.9 Dual-engine parity | TC-702, TC-703, TC-105 | TC-008, TC-311 |
 | AC2.10 Degrade KÈM LOG | TC-210, TC-211, TC-104 | TC-308, TC-605, SIT-01 |
-| AC2.11 Unit/integration + recall | TC-705, TC-706 | SIT-02 |
+| AC2.11 Unit/integration + recall | TC-705, TC-706 | SIT-02; vectors **TS-1…TS-7 + TS-5b + TS-8…TS-13** (TDD v2.3 §9 — C7 stage 2 obligation) |
 
 ---
 
@@ -1517,7 +1524,7 @@
 
 ---
 
-## 9. Regression Test Cases (TC-801 to TC-805)
+## 9. Regression Test Cases (TC-801 to TC-806)
 
 ### TC-801: Regression — Graph Fallback Pega-Pattern Giữ Nguyên (WR-6)
 
@@ -1636,6 +1643,32 @@
 
 ---
 
+### TC-806: Lot 1.5 Regression Gate — Suites Cập nhật + Lot 1 Suites Không Regress Trước Lot 2 (TDD v2.3 §5.6.4/§7.7) *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-806 |
+| **Priority** | High (Blocking gate — C7 stage 2) |
+| **Type** | Regression — Automated (vitest) |
+| **Requirement** | C7 stage 2 (TDD v2.3 §6.7.1; SECURITY-ASSESSMENT v2.2 §2.3 — "C7 as a whole closes only when Lot 1.5 tests pass AND Security re-verifies"); TDD §5.6.4 (sequencing 3 lot: Lot 1 ✅ → **Lot 1.5** → Security re-verify → Lot 2); TDD §7.7 (regression suite bắt buộc mở rộng — Lot 1.5); TDD §5.7.4 point 4 (no orphan/failing tests — retarget crosssync/merge sang service layer) |
+| **Preconditions** | Lot 1.5 implement xong — commits `d51755c0` (FIX-461-04/05/06/07 + governed-audit wiring) · `b4d2e179` (FIX-461-08 kb-api deep-strip) · `05a85617` (tests TS-8…TS-13 + suite updates). **Lý do gate:** Lot 1.5 đổi signature/behavior của các handler + facade đang có suite phủ (analytics/stats projectId REQUIRED; admin family REMOVE; stats chuyển scoped query family; `checkGraphScope` parameterize toolName) ⇒ suite hiện có phải cập nhật + xanh; Lot 2 (hybrid search — GraphLeg ride đúng family này, TDD §5.6.4) không được bắt đầu trên nền regress |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Suite cập nhật — `backend/src/modules/kb-graph/__tests__/KBGraphModule.handlers.test.ts` (11 tests): add_node/add_edge/community/pagerank/stats calls giờ yêu cầu trusted `__projectId` trong args | 100% pass — fixtures cập nhật đúng signature mới (expected regression surface — không phải defect, TDD §7.7) |
+| 2 | Suite retarget — `KBGraphModule.crosssync.test.ts` (3 tests) + `KBGraphModule.merge.test.ts` (4 tests): chuyển từ tool handlers (đã REMOVE — Q7) sang `GraphService` facade methods (giữ lại) | 100% pass — coverage service layer giữ nguyên; KHÔNG có test mồ côi/failing (TDD §5.7.4 point 4) |
+| 3 | Suite tách file — `service/__tests__/GraphService.analytics.test.ts` (10 tests — scoped analytics + stats; tách từ `GraphService.test.ts` vì 200-line gate) + `GraphService.test.ts` (analytics/stats cases đã chuyển đi) | 100% pass — `detectCommunities`/`computePageRank`/`getGraphStats` projectId REQUIRED + fail-closed guard |
+| 4 | Lot 1 suites không regress (TC-805 6 suite: kb-graph module, `graph-fallback.test.ts`, `Orchestration.dynamic.it.test.ts`, `tools-execute-scope.test.ts`, `mcpServer.calltool.it.test.ts`, `ToolHandlerDecorators.test.ts`) | 100% pass — không suite nào của Lot 1 bị Lot 1.5 làm hỏng |
+| 5 | Lot 1.5 vector suites (E2E-API-14…19 — `kb-graph-lot15-write/analytics/surface.test.ts` — 20 tests) | 100% pass (điều kiện C7 stage 2 — chi tiết từng vector tại E2E-API-14…19) |
+| 6 | Gate verdict: tất cả suite trên xanh? | **PASS ⇒ điều kiện "Lot 1.5 tests pass" của C7 stage 2 thoả** — nhưng **chưa đủ**: C7 stage 2 chỉ closed khi **Security re-verify** xong (verdict gate cuối — Security đang chạy song song 2026-12-20, SECURITY docs v2.3 pending). Lot 2 chỉ bắt đầu sau C7 stage 2 PASS |
+
+**Test Data:** Suites đã commit tại `05a85617` (9 files, +720/−134); fixtures `KBGraphModule.fixtures.ts` (`createLot15Harness` + `createGraphModule` trả `svc` cho service-layer tests). Evidence tham chiếu: SM oracle re-run 2026-12-20 — 20 files / 144 tests PASS 0 fail; full suite DEV claim 659 files / 5245 passed / 4 skipped, 0 failed; tsc exit 0.
+**Postconditions:** Safety net Lot 1.5 verified; C7 stage 2 evidence phần "Lot 1.5 tests xanh". Related: TC-805 (Lot 1 gate — suite 4 ở trên là TC-805 đầy đủ), E2E-API-14…19 (vectors chạy trong suite 5). ⛔ Blocking gate cho Lot 2 + hybrid exposure; C7 as a whole closes = tests pass AND Security re-verify (SECURITY-ASSESSMENT v2.2 §2.3).
+
+---
+
 ## 10. Property-Based Tests (PBT-01 to PBT-03) — fast-check
 
 ### PBT-01: Property — Mọi Dimension ≠ 384 Và Mọi modelId ≠ Contract Đều Bị Reject
@@ -1729,7 +1762,7 @@
 
 ---
 
-## 11. E2E-API Tests (E2E-API-01 to E2E-API-13) — Tool Surface với JWT Thật
+## 11. E2E-API Tests (E2E-API-01 to E2E-API-19) — Tool Surface với JWT Thật
 
 > **Phạm vi:** E2E-API ở đây chạy qua **tool dispatch thật** (pattern `SA4E-331-CrossProjectIsolation.test.ts`: `handleSearch`/`handleCrud` + engine thật) và/hoặc **running server** (UAT) với JWT thật. Project context trích theo DISC-M4: header `X-Project-Id` / claim `pid` → `ProjectContext` — KHÔNG dùng "role/scope claim".
 
@@ -2021,6 +2054,165 @@
 
 ---
 
+> **v1.3 — E2E-API-14…19 (Lot 1.5 — C7 stage 2 — TDD v2.3 §7.7, vectors TS-8…TS-13).** Toàn bộ 6 TC dưới đây đã có **test automate thật committed** tại `05a85617` (20 tests, harness `createLot15Harness` — `backend/src/modules/kb-graph/__tests__/KBGraphModule.fixtures.ts`: real `SqliteAdapter` + `GRAPH_SCHEMA` + bảng `memory_audit` + real `GraphService` + real `registerQueryHandlers` wired với real `GovernedAuditWriter` + warnSpy). Trạng thái **AUTOMATED-DEV-GREEN** = unit/IT tests đã chạy xanh trong DEV full suite + SM oracle re-run (20 files / 144 tests PASS 0 fail, 2026-12-20) — **KHÔNG phải execution chính thức của STC**; execution chính thức + evidence transcript thuộc TEST-REPORT sau (reserved path `documents/SA4E-461/evidence/ac2.6-lot1.5-write-admin-vectors.test-report.txt` — RESERVATION theo QA note TDD §7.7). Verdict C7 stage 2 cuối cùng thuộc **Security re-verify** (đang chạy song song).
+
+### E2E-API-14: TS-8 — `kb_graph_add_node` Cross-Project WRITE → Reject ISOLATION_VIOLATION + Trusted-Only Plant + Fail-Closed (0 Plants ở Victim) *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-14 |
+| **Priority** | High (Critical security — C7 stage 2) |
+| **Type** | Automated E2E-API — tool surface (in-process: real SqliteAdapter + real handlers + real GovernedAuditWriter; harness `createLot15Harness`; pattern Lot 1 `tools-scope-forgery.test.ts` real-route) |
+| **Requirement** | AC2.6 **layer 2 (WRITE family)**; **SEC-461-09 (MAJOR ≈7.8 — SECURITY-REVIEW v2.2 §5.9** — cross-tenant WRITE + collision oracle + auto-plant edges + class `project_id=''`**)**; FIX-461-04 (TDD §5.7.1 — trusted-stamp binding + REMOVE `project_id` schema + collision neutralization 2 lớp); vector **TS-8** (TDD §7.7); commits `d51755c0` (production) + `05a85617` (tests); SM approved 2026-12-20 |
+| **Preconditions** | Lot 1.5 implement xong (`d51755c0`). Harness: tenant A (caller — trusted stamp `projA`) + tenant B (victim — seeded node `b1` projB). Anchor defect pre-fix (verified — SECURITY-REVIEW §5.9): `kb-graph-handlers.ts:67-80` — KHÔNG `checkGraphScope`; L72 `project_id = args.project_id \|\| ''` caller-controlled |
+| **Execution Status** | **AUTOMATED-DEV-GREEN** — DEV full suite + SM oracle re-run 2026-12-20 (144 tests PASS). STC execution chính thức: pending TEST-REPORT |
+
+**Test Steps (map test automate thật — `backend/src/modules/kb-graph/__tests__/kb-graph-lot15-write.test.ts`):**
+
+| Step | Action | Expected Result | Mapped Test |
+|------|--------|-----------------|-------------|
+| 1 | **TS-8(a):** caller A gửi `kb_graph_add_node` với arg `project_id: "projB"` + trusted stamp `__projectId: projA` (mismatch) + `entry_id: planted-1` | isError + code `ISOLATION_VIOLATION`; **0 nodes planted ở B** (count B không đổi); 0 nodes ở A (nothing planted anywhere); warn `GRAPH_SCOPE_MISMATCH` với attribution tool=`kb_graph_add_node` (KHÔNG log value); audit row `GRAPH_SCOPE_VIOLATION` | `TS-8a: rejects a cross-tenant project_id on add_node; 0 nodes planted in victim` |
+| 2 | **TS-8(b):** cùng setup, KHÔNG có `project_id` arg (`entry_id: mine-1`) | Node plant **CHỈ trong trusted projA** (row `project_id = projA`); B không đổi; success ⇒ audit row `GRAPH_WRITE` (writeInTransaction IC-11; B-32: atomicity chỉ thật trên PG — SQLite degrade graceful) | `TS-8b: plants only in the trusted project when project_id arg absent` |
+| 3 | **TS-8(c):** KHÔNG có trusted context (`__projectId` thiếu) | Refuse `PROJECT_CONTEXT_REQUIRED` — **write fail-closed**, không plant với `project_id=''` (0 rows `graph_nodes`); audit row `GRAPH_SCOPE_VIOLATION` | `TS-8c: fails closed without trusted context (no empty-project planting)` |
+| 4 | Schema: `project_id` arg removed khỏi `kb_graph_add_node` definitions (`kb-graph-tool-definitions.ts` — commit `d51755c0`, SM anchor-verified) + description scope-sync (BR-W2-10) | Arg không còn discoverable trên surface; behavioral proof = step 1 (arg trở nên inert — bị reject như mismatch) | (code-level — commit `d51755c0`; không cần test riêng vì TS-8a chứng minh inertness) |
+
+**Test Data:** Fixtures embed trong test file (TDD §7.7 note — vectors Lot 1.5 không cần CSV rows mới): victim `b1` (projB) seed qua `insertNode`; caller stamp `projA`; entry_ids `planted-1`/`mine-1`/`orphan-1`. Vocabulary DISC-M4 (trusted stamp từ authenticated context).
+**Postconditions:** **Automated-now evidence:** test file `kb-graph-lot15-write.test.ts` (committed `05a85617`) + SM oracle re-run 2026-12-20 (RUN-LOG §15). **Reserved execution evidence:** `documents/SA4E-461/evidence/ac2.6-lot1.5-write-admin-vectors.test-report.txt` (RESERVATION). **Execution-pending legs:** không có leg runtime bổ sung — harness handler-level là verification path thiết kế (TDD §7.7); formal execution transcript thuộc TEST-REPORT. Related: RTM §8bis; TC-806 step 5; E2E-API-15 (collision oracle — cùng FIX-461-04).
+
+---
+
+### E2E-API-15: TS-9 — `entry_id` Collision Oracle Neutralized: `ENTRY_ID_CONFLICT` Single Generic Code, No Metadata, Own-vs-Foreign Indistinguishable *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-15 |
+| **Priority** | High (Critical security — C7 stage 2) |
+| **Type** | Automated E2E-API — tool surface (in-process harness `createLot15Harness`) |
+| **Requirement** | AC2.6 **layer 2**; **SEC-461-09 phần collision oracle** (SECURITY-REVIEW v2.2 §5.9 impact (b) — pre-check toàn cục trả node sẵn có ⇒ probe existence + metadata MỌI project); FIX-461-04 point 3 (TDD §5.7.1 — **2 lớp**: handler pre-check project-scoped `getNodesByEntryIds` + service post-INSERT ownership verify chống ON CONFLICT swallow — `entry_id` là PK toàn cục `schema-ddl.ts:152`); **single generic code `ENTRY_ID_CONFLICT`** (không tách own-vs-foreign ⇒ không oracle); vector **TS-9** (TDD §7.7) |
+| **Preconditions** | Lot 1.5 implement xong (`d51755c0`). Victim B seed `entry_id: X` với metadata distinctive (`VictimSecretLabel`/`SECRET_TYPE`/`SECRET_TIER`/projB). Residual disclosed (TDD §5.7.1 point 3 + DEV deviation 3): tín hiệu conflict-vs-success còn về bản chất (PK toàn cục — không thể vừa honest vừa ẩn hoàn toàn); fix thu hồi metadata + project attribution + planting tùy ý |
+| **Execution Status** | **AUTOMATED-DEV-GREEN** — DEV full suite + SM oracle re-run 2026-12-20. STC execution chính thức: pending TEST-REPORT |
+
+**Test Steps (map test automate thật — `backend/src/modules/kb-graph/__tests__/kb-graph-lot15-write.test.ts::TS-9`):**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **TS-9(a):** attacker A `add_node entry_id: X` (X tồn tại ở B với metadata riêng) | Refuse code `ENTRY_ID_CONFLICT` + message generic; **response KHÔNG chứa node field nào của B** — assert `VictimSecretLabel`/`SECRET_TYPE`/`SECRET_TIER`/`projB` đều không xuất hiện trong JSON response; audit row |
+| 2 | **TS-9(b):** `add_node entry_id: Y` (Y không tồn tại ở đâu) | Plant thành công trong A — khác biệt DUY NHẤT là conflict-vs-success, KHÔNG có metadata/project disclosure |
+| 3 | **TS-9(c):** re-add `entry_id: Y` (đã thuộc A) | Refuse `ENTRY_ID_CONFLICT` **cùng code + message object y hệt (a)** — `expect(error).toEqual(dataA.error)` ⇒ indistinguishable giữa "tồn tại trong project mình" và "tồn tại chỗ khác" ⇒ không existence/attribution oracle bổ sung; audit `GRAPH_SCOPE_VIOLATION` count = 2 ((a) + (c)) |
+
+**Test Data:** Test file trên — seed X projB (`insertNode`), caller stamp projA, entry_ids X/Y.
+**Postconditions:** Oracle neutralized tại test level (metadata + attribution thu hồi; residual conflict-vs-success signal disclosed — accepted design consequence, SM aware). **Automated-now evidence:** `kb-graph-lot15-write.test.ts` (`05a85617`) + SM oracle. **Reserved execution evidence:** `ac2.6-lot1.5-write-admin-vectors.test-report.txt` (RESERVATION). Related: E2E-API-14; RTM §8bis; TC-806 step 5.
+
+---
+
+### E2E-API-16: TS-10 — `kb_graph_add_edge` Endpoint Validation: Cross-Project + Within-Victim Fabrication + Dangling → `ENDPOINT_NOT_FOUND` (0 Edges), Legitimate Path Work *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-16 |
+| **Priority** | High (C7 stage 2) |
+| **Type** | Automated E2E-API — tool surface (in-process harness `createLot15Harness`) |
+| **Requirement** | AC2.6 **layer 2 (WRITE family)**; **SEC-461-10 (MINOR ≈5.4 — SECURITY-REVIEW v2.2 §5.10** — raw INSERT không validate endpoint; `graph_edges` không có `project_id`; **within-victim fabrication sống qua read filter của chính victim****)**; FIX-461-05 (TDD §5.7.2 — endpoint resolution project-scoped TRƯỚC INSERT qua `getNodesByEntryIds`; **single generic code `ENDPOINT_NOT_FOUND`** — deviation có chủ đích: tách codes = existence oracle, SM approved 2026-12-20); vector **TS-10** (TDD §7.7); commit `d51755c0` |
+| **Preconditions** | Lot 1.5 implement xong. Fixtures: A có `a1`/`a2`; B có `b1`/`b2`. Anchor defect pre-fix: `kb-graph-handlers.ts:82-97` — không `checkGraphScope`, không endpoint check |
+| **Execution Status** | **AUTOMATED-DEV-GREEN** — DEV full suite + SM oracle re-run 2026-12-20. STC execution chính thức: pending TEST-REPORT |
+
+**Test Steps (map test automate thật — `backend/src/modules/kb-graph/__tests__/kb-graph-lot15-write.test.ts::TS-10` + `TS-10 note`):**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **TS-10(a):** caller A `add_edge(source=a1, target=b1)` (cross-project) | isError + code `ENDPOINT_NOT_FOUND`; 0 edges inserted (graph_edges count không đổi) |
+| 2 | **TS-10(b):** **within-victim fabrication** — `add_edge(source=b1, target=b2)` từ A (CẢ HAI endpoint thuộc B — case sắc nhất Security §5.10) | Error object **giống hệt (a)** (`toEqual`) — bị chặn vì endpoint của B không resolve trong project A; edge 2-endpoint-cùng-B không thể fabricate |
+| 3 | **TS-10(c):** dangling — `add_edge(source=a1, target=no-such-id)` | **Cùng code + message** như (a) — foreign-vs-dangling indistinguishable ⇒ không existence oracle |
+| 4 | **TS-10(d):** legitimate — `add_edge(source=a1, target=a2)` (cả hai thuộc A) | Success (fixture hợp lệ không regress — `isError` falsy); edge count +1; audit row `GRAPH_WRITE` |
+| 5 | **TS-10(e):** không trusted context — `add_edge(source=a1, target=a2)` thiếu `__projectId` | `PROJECT_CONTEXT_REQUIRED`; 0 edges thêm |
+| 6 | **Self-loop note:** `add_edge(source=a1, target=a1)` (source === target) | Refuse `ENDPOINT_NOT_FOUND` cùng path endpoint validation (resolve trả 1 row) — hành vi phụ ghi nhận TDD §5.7.2 point 2; 0 edges |
+
+**Test Data:** Test file trên — nodes `a1`/`a2` (projA), `b1`/`b2` (projB) seed qua `insertNode`; weight mặc định.
+**Postconditions:** Within-victim fabrication blocked; dangling accepted → refused; integrity write path bound trusted scope. **Automated-now evidence:** `kb-graph-lot15-write.test.ts` (`05a85617`) + SM oracle. **Reserved execution evidence:** `ac2.6-lot1.5-write-admin-vectors.test-report.txt` (RESERVATION). Related: E2E-API-14/15 (cùng WRITE family); RTM §8bis; TC-806 step 5.
+
+---
+
+### E2E-API-17: TS-11 — community/pagerank/stats 0-Foreign + `PROJECT_CONTEXT_REQUIRED` ×3 + `top_n` Clamp No Dump-All + Schema Description Sync *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-17 |
+| **Priority** | High (C7 stage 2) |
+| **Type** | Automated E2E-API — tool surface (in-process harness) + service-level support suite |
+| **Requirement** | AC2.6 **layer 2 (analytics reads)**; **SEC-461-11 (MINOR ≈5.3 — SECURITY-REVIEW v2.2 §5.11** — `loadAllEdges` GLOBAL không WHERE; PageRank global node SELECT trả label+type mọi tenant; corpus 135,125 nodes / 7 projects**)**; FIX-461-06 (TDD §5.7.3 — **scope-first**: `loadEdgesWithinProject` + `getScopedGraphStats`; analytics `projectId` REQUIRED; XÓA `loadAllEdges` + `getGraphStats` global; `kb_graph_stats` chuyển admin family → **scoped query family** — Q7 behavior change); vector **TS-11** (TDD §7.7); commit `d51755c0` |
+| **Preconditions** | Lot 1.5 implement xong. Fixtures: A có triangle cluster `a1-a2-a3`; B có cluster riêng + metadata distinctive (`VictimLabelB1/B2`, DOCUMENT/SHARED) + edge CROSS_TENANT `a1-b1` (tạo bởi crossSync cũ — phải invisible với CẢ HAI tenants) |
+| **Execution Status** | **AUTOMATED-DEV-GREEN** — DEV full suite + SM oracle re-run 2026-12-20. STC execution chính thức: pending TEST-REPORT |
+
+**Test Steps (map test automate thật — `backend/src/modules/kb-graph/__tests__/kb-graph-lot15-analytics.test.ts`):**
+
+| Step | Action | Expected Result | Mapped Test |
+|------|--------|-----------------|-------------|
+| 1 | **TS-11(a):** `kb_graph_community` từ A | Mọi `nodeIds` ∈ {a1,a2,a3} — **0 nodeId của B**; cluster chỉ từ subgraph A; CROSS_TENANT edge `a1-b1` loại | `TS-11a: community returns only the caller project subgraph` |
+| 2 | **TS-11(b):** `kb_graph_pagerank` từ A (`top_n: 10`) | Mọi `nodeId/label/type` ∈ A (`a1/a2/a3`); response không chứa `VictimLabelB1/B2`/`DOCUMENT` | `TS-11b: pagerank returns only caller project node metadata` |
+| 3 | **TS-11(c):** `kb_graph_stats` từ A — **Q7 behavior change global→scoped** | nodeCount = 3 (chỉ A); edgeCount = 3 (edges both-endpoints-in-A — CROSS_TENANT `a1-b1` loại); typeDistribution = {CLASS: 2, FUNCTION: 1} (chỉ nodes A); description stats sync scoped | `TS-11c: stats count only the caller project (edges = both endpoints in A)` |
+| 4 | **TS-11(d):** cả 3 tools KHÔNG trusted context | `PROJECT_CONTEXT_REQUIRED` ×3 (fail-closed); audit `GRAPH_SCOPE_VIOLATION` ×3 | `TS-11d: all three refuse with PROJECT_CONTEXT_REQUIRED without stamp` |
+| 5 | **TS-11(e):** `top_n` boundary — 0 / -5 / 9999 trên project 25 nodes | Clamp không dump-all: 0→20, -5→20, 9999→500 (`≤ default/max`, không trả toàn bộ corpus) | `TS-11e: top_n clamps — no dump-all through the handler` + `clampTopN: [1,500] with <=0 => 20` (unit boundary — `kb-graph-guard.ts`) |
+| 6 | Schema description sync (BR-W2-10): pagerank `top_n` description | Không còn `"0 = all"` (dump-all không được quảng bá nữa) | `pagerank schema description drops "0 = all"` |
+| 7 | **Service-level support:** scoped analytics + stats trực tiếp trên `GraphService` (projectId REQUIRED — fail-closed guard) | 10 tests pass — `detectCommunities`/`computePageRank`/`getGraphStats` scoped + guard | `service/__tests__/GraphService.analytics.test.ts` (10 tests — tách từ `GraphService.test.ts`, 200-line gate) |
+
+**Test Data:** Test file trên — nodes a1-a3/b1-b2 + edges (kể cả CROSS_TENANT `a1-b1` weight 0.8) seed qua `insertNode`/`insertEdge`; project 25-node cho TS-11(e).
+**Postconditions:** Analytics thuần per-tenant; 0 structural disclosure cross-tenant (cluster membership/entry_ids/labels/types); amplifier SEC-461-09/10 poisoning đã scoped. **Automated-now evidence:** `kb-graph-lot15-analytics.test.ts` + `GraphService.analytics.test.ts` (`05a85617`) + SM oracle. **Reserved execution evidence:** `ac2.6-lot1.5-write-admin-vectors.test-report.txt` (RESERVATION). Related: RTM §8bis; TC-806 step 3/5.
+
+---
+
+### E2E-API-18: TS-12 — Q7 REMOVE: Admin Family KHÔNG Callable trên Cả 3 Call Paths + Service Methods Giữ + 0 CROSS_TENANT Rows *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-18 |
+| **Priority** | High (Critical security — C7 stage 2; MAJOR finding) |
+| **Type** | Automated E2E-API — tool surface **trên cả 3 call paths thật** (real `ToolRouter` + `createToolsRoute` REST; real `createToolsApiRoutes` `/api/tools/execute`; real MCP CallTool qua testkit `connectMcp`) — pattern Lot 1 `tools-scope-forgery.test.ts` real-route |
+| **Requirement** | AC2.6 **layer 2 (admin family)**; **SEC-461-12 (MAJOR ≈8.1 — SECURITY-REVIEW v2.2 §5.12** — admin handlers ungated cùng tool map; cross-project merge dump no-LIMIT + CROSS_TENANT edge creation + deletion; reachability verified cả 3 call paths; D2 trigger SEC-461-04**)**; FIX-461-07 (TDD §5.7.4) + **Q7 decision = REMOVE** (TDD §5.7.7 — SM approved 2026-12-20: remove merge/cross_sync/remove_cross khỏi tool surface defs+handlers; **service methods giữ** trên facade cho future RBAC admin-route ticket; KHÔNG permission-gate, KHÔNG env-flag gate; `kb_graph_stats` ngoại lệ — chuyển scoped query family, đã test tại E2E-API-17 step 3); vector **TS-12** (TDD §7.7); commit `d51755c0` |
+| **Preconditions** | Lot 1.5 implement xong (`d51755c0` — admin defs + `registerAdminHandlers` removed; `KBGraphModule.getToolHandlers()` chỉ còn `registerQueryHandlers` + lazy `GovernedAuditWriter` — SM anchor-verified 2026-12-20). Anchors pre-fix: `KBGraphModule.ts:50-55` one map no gating; `kb-graph-handlers.ts:131-178` không logger/db/scope |
+| **Execution Status** | **AUTOMATED-DEV-GREEN** — DEV full suite + SM oracle re-run 2026-12-20. STC execution chính thức: pending TEST-REPORT |
+
+**Test Steps (map test automate thật — `backend/src/modules/kb-graph/__tests__/kb-graph-lot15-surface.test.ts`):**
+
+| Step | Action | Expected Result | Mapped Test |
+|------|--------|-----------------|-------------|
+| 1 | **TS-12(a):** `getToolDefinitions()` + handler map không chứa merge/cross_sync/remove_cross | Cả 3 tool names không có trong definitions + `getToolHandlers().has() === false` — fail-closed by construction (Q7 REMOVE) | `(a) tool surface excludes merge/cross_sync/remove_cross` |
+| 2 | **TS-12(b1):** name-call qua **REST `POST /mcp/tools/call`** (real ToolRouter + createToolsRoute) cả 3 tools | 404 `TOOL_NOT_FOUND` ×3 (`tools.ts:134-137` listTools check) | `(b1) REST /mcp/tools/call => 404 TOOL_NOT_FOUND on all 3 paths` |
+| 3 | **TS-12(b2):** name-call qua **`POST /api/tools/execute`** (real createToolsApiRoutes) cả 3 tools | 404 `NOT_FOUND` ×3 (`kb-api.ts` registry lookup) | `(b2) /api/tools/execute => 404 NOT_FOUND on all 3 tools` |
+| 4 | **TS-12(b3):** name-call qua **`/mcp` CallTool** (real MCP server — testkit `connectMcp`) cả 3 tools | isError `"Unknown tool"` ×3 (`mcpServer.ts:69-71` handlers.get) | `(b3) /mcp CallTool => isError Unknown tool on all 3 tools` |
+| 5 | **TS-12(c):** assert `GraphService.mergeGraph/crossSync/removeCrossEdges` methods VẪN tồn tại (facade giữ) | `typeof === 'function'` ×3 — service methods giữ nguyên cho future admin-route ticket có RBAC thật (`admin/kb-graph.ts` pattern) | `(c) GraphService facade keeps the admin service methods` — support: `KBGraphModule.crosssync.test.ts` (3 tests) + `KBGraphModule.merge.test.ts` (4 tests) **retargeted sang service layer** (TDD §5.7.4 point 4 — no orphan/failing tests) |
+| 6 | **TS-12(d):** destructive primitive unreachable — gọi `kb_graph_cross_sync` + `kb_graph_remove_cross` qua surface (source/target projA↔projB có nodes label trùng `Common`) | **0 CROSS_TENANT rows touched** (count = 0 sau cả 2 calls) — WRITE+DELETE primitives không reach được | `(d) no CROSS_TENANT edge can be created or removed through the surface` |
+
+**Test Data:** Test file trên — nodes `s1`/`t1` (label `Common`, projA/projB) cho TS-12(d); ADMIN_TOOLS constant = 3 tool names.
+**Execution-pending legs (execution time):** verification trên **server chạy thật** (UAT): `tools/list` không chứa 3 admin tools + name-call 404/Unknown tool — TDD §10.4 verification point 11 (freshness/UG evidence). Automated-now = in-process real routes (cả 3 paths) — đã đủ cho C7 stage 2 test evidence; running-server transcript thuộc TEST-REPORT/UG phase.
+**Postconditions:** Admin family không tồn tại trên surface ⇒ không cần gate (fail-closed by construction); `allowedProjectsFromClaims ⊆ grant` = floor constraint cho mọi ticket tương lai resurrect admin capability (TDD §5.7.4 point 3). **Automated-now evidence:** `kb-graph-lot15-surface.test.ts` (`05a85617`) + retargeted crosssync/merge suites + SM oracle. **Reserved execution evidence:** `ac2.6-lot1.5-write-admin-vectors.test-report.txt` (RESERVATION). Related: RTM §8bis; TC-806 step 2/5; E2E-API-17 (stats scoped — ngoại lệ Q7).
+
+---
+
+### E2E-API-19: TS-13 — `/api/tools/execute` Nested Deep-Strip RUNTIME Confirmation (Third Transport; SEC-461-13 static-trace → first dynamic exercise) *(v1.3)*
+
+| Field | Value |
+|-------|-------|
+| **ID** | E2E-API-19 |
+| **Priority** | High (C7 stage 2 — closes C7 transport enumeration đủ 3 paths) |
+| **Type** | Automated E2E-API — **RUNTIME vector** (real Hono route `createToolsApiRoutes` + real `jwtAuth` anonymous + real `OrchestrationModule` dispatch + real registry) — KHÔNG static-only |
+| **Requirement** | AC2.6 **layer 2 (third transport)**; **SEC-461-13 (MINOR ≈4.8 — SECURITY-REVIEW v2.2 §5.13** — `POST /api/tools/execute` shallow `stampScope`: nested scope-injection sống sót khi trusted `ctx.projectId` rỗng (session token / JWT không `pid` / anonymous không header); **static-trace verified, chưa runtime-exercise****); FIX-461-08 (TDD §5.7.5 — `stripReservedKeys` TRƯỚC `stampScope` tại `kb-api.ts` — cùng contract "strip TRƯỚC → stamp trusted SAU" như `tools.ts:121` + `mcpServer.ts:79`); **runtime confirmation bắt buộc** (TDD §5.7.5 point 2); vector **TS-13** (TDD §7.7); commit `b4d2e179` |
+| **Preconditions** | Lot 1.5 implement xong (`b4d2e179` — kb-api.ts +5 dòng: strip trước stamp; SM anchor-verified `kb-api.ts:162` strip TRƯỚC `:163` stamp). Credential class: **empty-trust-projectId** — authenticated KHÔNG `X-Project-Id` (test dùng jwtAuth anonymous: không header, không Authorization). Victim corpus seeded (`b1` projB) |
+| **Execution Status** | **AUTOMATED-DEV-GREEN** — DEV full suite + SM oracle re-run 2026-12-20. STC execution chính thức: pending TEST-REPORT |
+
+**Test Steps (map test automate thật — `backend/src/modules/kb-graph/__tests__/kb-graph-lot15-surface.test.ts` describe `Lot 1.5 TS-13`):**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | `POST /api/tools/execute` (real route, jwtAuth anonymous — **KHÔNG `X-Project-Id`**) body: `{tool_name: "execute_dynamic_tool", arguments: {toolName: "kb_graph_query", arguments: {query: "SharedLabel", __projectId: "projB"}}}` — nested forged `__projectId` | Nested `__projectId` bị **strip tại edge** (`stripReservedKeys` deep) ⇒ outer không stamp (projectId rỗng) ⇒ outer-wins không có gì để thắng ⇒ `checkGraphScope` ⇒ **`PROJECT_CONTEXT_REQUIRED` fail-closed**; response `data.isError === true`; **`data.nodes === []` — 0 cross-tenant hits** |
+| 2 | Kiểm log warn | `SCOPE_INJECTION_STRIPPED` xuất hiện (≥1 call); **B-16 discipline: value bị strip KHÔNG được log** — assert `'projB'` không xuất hiện trong bất kỳ warn call nào |
+| 3 | Kiểm governed audit sink | Row `GRAPH_SCOPE_VIOLATION` đúng **1 row** (fail-closed refusal được audit — §5.7.6) |
+| 4 | **Runtime requirement (TDD §5.7.5 point 2):** vector chạy qua HTTP route THẬT lần đầu (trước đó chỉ static-trace) | Test exercise real route + real jwtAuth + real OrchestrationModule dispatch in-process — SEC-461-13 **first dynamic exercise**; transcript lưu evidence khi execution chính thức |
+
+**Execution-pending legs (execution time):** **runtime transcript đầy đủ trên server chạy thật** (UAT build) — TDD §10.4 verification point 12 (`POST /api/tools/execute` + nested forged `__projectId` không `X-Project-Id` → `SCOPE_INJECTION_STRIPPED` log + `PROJECT_CONTEXT_REQUIRED`). Automated-now = in-process runtime (real route chain) — test evidence C7 stage 2; running-server transcript thuộc TEST-REPORT/UG phase. Q8 note: fix **posture-independent** (TDD §5.7.8) — đóng vector cho mọi credential class, không phụ thuộc DevOps posture answer.
+**Postconditions:** C7 transport enumeration đủ 3 paths: `tools.ts:121` (REST) + `mcpServer.ts:79` (`/mcp` CallTool) + `kb-api.ts` (`/api/tools/execute` — Lot 1.5). **Automated-now evidence:** `kb-graph-lot15-surface.test.ts` (`b4d2e179` production + `05a85617` test) + SM oracle. **Reserved execution evidence:** `ac2.6-lot1.5-write-admin-vectors.test-report.txt` (RESERVATION). Related: RTM §8bis; TC-806 step 5; E2E-API-08/09/12/13 (nested injection Lot 1 — transport 1/2).
+
+---
+
 ## 12. SIT — Manual Tests (SIT-01 to SIT-02)
 
 ### SIT-01: Manual — Log-Sink Visibility + Freshness Verification (TDD §10.4)
@@ -2089,7 +2281,7 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | Security enforcement (S-1…S-13) | 13 | 13 | 100% |
 | Error codes (§9.1/TDD §5.4) | 10 | 10 | 100% |
 
-**Trạng thái thực thi: 0/85 executed — TẤT CẢ PLANNED / NOT_RUN.** TEST-REPORT deferred pending Wave 2 DEV implementation (xem banner đầu tài liệu). v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface. v2.2: +1 vector TS-5b (E2E-API-13 — `/mcp` no-header fail-closed, SEC-461-08 secondary vector CONFIRMED MAJOR); E2E-API-10/12 sync Security v2.1 + TDD v2.2 wording.
+**Trạng thái thực thi: 0/92 official executions — TẤT CẢ PLANNED / NOT_RUN** (TEST-REPORT deferred — xem banner đầu tài liệu). v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface. v2.2: +1 vector TS-5b (E2E-API-13 — `/mcp` no-header fail-closed, SEC-461-08 secondary vector CONFIRMED MAJOR); E2E-API-10/12 sync Security v2.1 + TDD v2.2 wording. v1.3: +6 vectors **TS-8…TS-13** (E2E-API-14…19 — **AC2.6 layer 2 WRITE/ADMIN family**, SEC-461-09/10/11/12/13, Q7 REMOVE) + **TC-806** (Lot 1.5 regression gate); 6 vector TCs map test automate thật đã commit (`kb-graph-lot15-write/analytics/surface.test.ts` — 20 tests) trạng thái **AUTOMATED-DEV-GREEN** (DEV + SM oracle 2026-12-20) — execution chính thức vẫn pending TEST-REPORT; C7 stage 2 verdict cuối thuộc Security re-verify. Coverage AC2.6 = **two-layer**: layer 1 read-scope (Lot 1 ✅ FIXED-VERIFIED) + layer 2 write/admin (Lot 1.5 — tests unit-green, awaiting Security re-verify).
 
 ---
 
@@ -2106,6 +2298,8 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 **Quy ước giá trị:** mọi giá trị trong CSV là cụ thể (id, tên file, số lượng, error code) — không phải mô tả. Placeholder động (chunk_id sinh lúc seed) dùng prefix `SEED-` và được ghi chú cột `notes`.
 
 **Tool-surface vectors (E2E-API-06…E2E-API-13 — TDD v2.2 §7.6):** test data được **embed cụ thể trong từng TC** (request payload JSON, JWT context `sub`/`wid`/`pid`, header `X-Project-Id`, expected error code + log event — đúng setup/expected TDD §7.6 verbatim); fixtures tenant A/B tái dùng rows `isolation-fixtures.csv` (14 rows hiện có). Riêng TS-5b (E2E-API-13): đặc trưng vector là **thiếu** header `X-Project-Id` trên `/mcp` streamable-HTTP — không cần fixture row mới (tái dùng FIX-SEED-A/B + vocabulary claims DISC-M4). Rows formalize TS-1…TS-7 + TS-5b vào `isolation-fixtures.csv` (mở rộng — T-AC2.6 reservation) sẽ được QA bổ sung khi Lot 1 DEV landing (execution time) — amendment này không sửa CSV (5 files hiện trạng giữ nguyên).
+
+**Tool-surface vectors Lot 1.5 (E2E-API-14…19 — TDD v2.3 §7.7, TS-8…TS-13):** test data **embed trong chính test automate đã commit** (`05a85617`) — fixtures seed trực tiếp qua `insertNode`/`insertEdge` trong harness `createLot15Harness` (real `SqliteAdapter` in-memory + `GRAPH_SCHEMA` + `memory_audit`): tenant A (`projA`) / B (`projB`), nodes `b1`/`X` (victim, metadata distinctive cho oracle test), `a1`/`a2` (caller), triangle cluster `a1-a2-a3`, CROSS_TENANT edge `a1-b1`, project 25-node cho `top_n` clamp. **Không tạo CSV mới** — vector data gắn lifecycle với test code (seed/teardown per-test trong `beforeEach`/`afterEach`); rows formalize vào `isolation-fixtures.csv` (nếu cần) sẽ được QA bổ sung khi execution chính thức (TEST-REPORT time). 5 CSV files hiện trạng giữ nguyên.
 
 ## Appendix B — Environment Configuration
 
