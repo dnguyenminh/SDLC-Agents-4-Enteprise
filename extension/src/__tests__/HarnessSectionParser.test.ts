@@ -35,23 +35,17 @@ describe("HarnessSectionParser", () => {
 
   describe("TC-UT-06: Nested sections (2 levels)", () => {
     it("should flatten controls from nested pySections", () => {
-      const harnessJson = {
-        pyContentSection: {
-          pyControls: [
-            { pyFieldName: "pyTopLevel1", pyControlType: "pxTextInput" },
-            { pyFieldName: "pyTopLevel2", pyControlType: "pxNumber" },
-          ],
-          pySections: [
-            {
-              pyControls: [
-                { pyFieldName: "pyNested1", pyControlType: "pxCheckbox" },
-                { pyFieldName: "pyNested2", pyControlType: "pxTextArea" },
-                { pyFieldName: "pyNested3", pyControlType: "pxDateTime" },
-              ],
-            },
-          ],
-        },
-      };
+      const harnessJson = { pyContentSection: {
+        pyControls: [
+          { pyFieldName: "pyTopLevel1", pyControlType: "pxTextInput" },
+          { pyFieldName: "pyTopLevel2", pyControlType: "pxNumber" },
+        ],
+        pySections: [{ pyControls: [
+          { pyFieldName: "pyNested1", pyControlType: "pxCheckbox" },
+          { pyFieldName: "pyNested2", pyControlType: "pxTextArea" },
+          { pyFieldName: "pyNested3", pyControlType: "pxDateTime" },
+        ] }],
+      } };
       const result = parser.extractControls(harnessJson);
       expect(result).toHaveLength(5);
       const fieldNames = result.map(c => c.fieldName);
@@ -63,24 +57,10 @@ describe("HarnessSectionParser", () => {
     });
 
     it("should flatten controls from deeply nested pyLayouts", () => {
-      const harnessJson = {
-        pyContentSection: {
-          pyLayouts: [
-            {
-              pyControls: [
-                { pyFieldName: "pyLayoutField", pyControlType: "pxTextInput" },
-              ],
-              pyLayouts: [
-                {
-                  pyControls: [
-                    { pyFieldName: "pyDeepField", pyControlType: "pxInteger" },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      };
+      const harnessJson = { pyContentSection: { pyLayouts: [{
+        pyControls: [{ pyFieldName: "pyLayoutField", pyControlType: "pxTextInput" }],
+        pyLayouts: [{ pyControls: [{ pyFieldName: "pyDeepField", pyControlType: "pxInteger" }] }],
+      }] } };
       const result = parser.extractControls(harnessJson);
       const fieldNames = result.map(c => c.fieldName);
       expect(fieldNames).toContain("pyLayoutField");
