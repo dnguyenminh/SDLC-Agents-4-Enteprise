@@ -17,7 +17,10 @@ import {
 } from '../010-add-knowledge-chunk-ddl.js';
 import { CHUNK_VECTOR_PROJECT_VERSION } from '../020-add-knowledge-chunk-project-id-ddl.js';
 import { computeChunkSchemaChecksum, type ChunkSchemaLedgerRow } from './ChunkSchemaLedger.js';
+import { buildVersion20State } from './ChunkVersion20State.js';
 import { CLI_ERROR_CODES } from './cli-error-codes.js';
+
+export { buildVersion20State }; // public surface preserved — SA4E-461 extract
 
 /** The verdict of the reconciliation. */
 export type ChunkSchemaVerdict = 'PASS' | 'FAIL' | 'ABSENT';
@@ -119,23 +122,6 @@ function buildReconciliationBase(
     version20: null,
     ledgerVersion20: null,
   };
-}
-
-/**
- * SA4E-461 Wave 2 — the pure version-20 verdict (TDD §4.4).
- *
- * ABSENT-tolerant by design: version 20 is a CONTROLLED-ONLY migration that
- * is NOT installed on every environment yet — `ABSENT` (neither the ledger
- * row nor the column) keeps the boot healthy; exactly ONE of the two is
- * drift (`MISMATCH` => KB_CHUNK_SCHEMA_MISMATCH, HTTP 503).
- */
-export function buildVersion20State(
-  ledger20: ChunkSchemaLedgerRow | null,
-  columnPresent: boolean,
-): 'APPLIED' | 'ABSENT' | 'MISMATCH' {
-  if (ledger20 && columnPresent) return 'APPLIED';
-  if (!ledger20 && !columnPresent) return 'ABSENT';
-  return 'MISMATCH';
 }
 
 /** The chunk schema was never installed — NOT a mismatch. */

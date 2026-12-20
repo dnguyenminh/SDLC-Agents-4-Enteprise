@@ -5,6 +5,9 @@ import { GraphTraverser } from '../graph/traverser.js';
 import { QueryLayer } from '../query/query-layer.js';
 import { AllocatedResult } from './budget-allocator.js';
 import { ContextSection, ContextItem } from './types.js';
+import { miniRRF } from './mini-rrf.js';
+
+export { miniRRF }; // public surface preserved — SA4E-461 extract
 
 const logger = pino({ name: 'curated-helpers' });
 
@@ -145,29 +148,6 @@ export async function expandGraph(topSymbols: any[], traverser: GraphTraverser):
   }
 
   return { source: 'graph', results: expanded };
-}
-
-export function miniRRF(listA: any[], listB: any[]): any[] {
-  const k = 60;
-  const scores = new Map<string, { score: number; item: any }>();
-
-  for (let i = 0; i < listA.length; i++) {
-    const key = listA[i].name + ':' + (listA[i].file || '');
-    scores.set(key, { score: 1 / (k + i), item: listA[i] });
-  }
-
-  for (let i = 0; i < listB.length; i++) {
-    const key = listB[i].name + ':' + (listB[i].file || '');
-    if (scores.has(key)) {
-      scores.get(key)!.score += 1 / (k + i);
-    } else {
-      scores.set(key, { score: 1 / (k + i), item: listB[i] });
-    }
-  }
-
-  return Array.from(scores.values())
-    .sort((a, b) => b.score - a.score)
-    .map(e => e.item);
 }
 
 export function formatSections(allocated: AllocatedResult[]): ContextSection[] {

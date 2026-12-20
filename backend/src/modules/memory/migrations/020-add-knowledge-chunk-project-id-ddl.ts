@@ -78,3 +78,12 @@ export function buildVersion20Statements(engine: ChunkMigrationEngine): readonly
 export function buildCanonicalVersion20Statements(engine: ChunkMigrationEngine): readonly string[] {
   return buildVersion20Statements(engine);
 }
+
+/**
+ * Parse `ALTER TABLE <t> ADD COLUMN <c> ...` — `null` for other statements.
+ * (SA4E-461 size gate: moved here from the apply module — same regex/semantics.)
+ */
+export function parseAlterColumn(statement: string): { table: string; column: string } | null {
+  const match = /^ALTER TABLE\s+(\w+)\s+ADD COLUMN\s+(\w+)/i.exec(statement.trim());
+  return match ? { table: match[1], column: match[2] } : null;
+}

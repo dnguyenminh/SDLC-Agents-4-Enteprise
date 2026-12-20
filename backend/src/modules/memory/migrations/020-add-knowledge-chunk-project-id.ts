@@ -20,7 +20,8 @@ import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter
 import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
 import {
   CHUNK_VECTOR_PROJECT_VERSION, CHUNK_VECTOR_PROJECT_NAME,
-  buildCanonicalVersion20Statements, type ChunkMigrationEngine,
+  buildCanonicalVersion20Statements, parseAlterColumn,
+  type ChunkMigrationEngine,
 } from './020-add-knowledge-chunk-project-id-ddl.js';
 import {
   buildVersionedLedgerRow, type ChunkSchemaLedgerRow,
@@ -193,10 +194,4 @@ async function filterExistingColumns(
     if (!parsed || !columns.has(parsed.column)) executable.push(statement);
   }
   return executable;
-}
-
-/** Parse `ALTER TABLE <t> ADD COLUMN <c> ...` — `null` for other statements. */
-function parseAlterColumn(statement: string): { table: string; column: string } | null {
-  const match = /^ALTER TABLE\s+(\w+)\s+ADD COLUMN\s+(\w+)/i.exec(statement.trim());
-  return match ? { table: match[1], column: match[2] } : null;
 }

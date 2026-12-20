@@ -7,6 +7,7 @@
  * - crud.ts                     — CRUD + graph operations (base)
  * - MemoryEngineSessionsAudit.ts — sessions + audit trail
  * - MemoryEngineScopeTools.ts   — scope transitions + tool usage
+ * - composite-scoring.ts        — composite scoring of FTS rows (SA4E-461 extract)
  */
 
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
@@ -20,6 +21,7 @@ import { searchPegaSymbols, mergeDedupResults } from './pega-search.js';
 import { MemoryEngineScopeTools } from './MemoryEngineScopeTools.js';
 import type { SearchFilters } from '../search-filters.js';
 import { buildFilterSql, reportFtsError, type SearchFilterOptions } from './search-filter-sql.js';
+import { scoreFtsRows, ftsFallbackRows } from './composite-scoring.js';
 
 export class MemoryEngine extends MemoryEngineScopeTools {
   private compositeScorer: CompositeScorer;
@@ -153,29 +155,10 @@ export class MemoryEngine extends MemoryEngineScopeTools {
   private applyCompositeScoring(rows: any[]): SearchResult[] {
     try {
       const options = this.readScoringOptionsSync();
-      const scored = rows.map(row => {
-        const { rank, ...entry } = row;
-        const ftsRank = -rank;
-        const { score, breakdown } = this.compositeScorer.computeCompositeScore(
-          entry as KnowledgeEntry,
-          ftsRank,
-          options,
-        );
-        return {
-          entry: entry as KnowledgeEntry,
-          score,
-          matchType: 'composite',
-          breakdown,
-        };
-      });
-      scored.sort((a, b) => b.score - a.score);
-      return scored;
+      return scoreFtsRows(rows, this.compositeScorer, options);
     } catch (e) {
       console.warn('[MemoryEngine] applyCompositeScoring failed', e);
-      return rows.map(row => {
-        const { rank, ...entry } = row;
-        return { entry: entry as KnowledgeEntry, score: -rank, matchType: 'fts' };
-      });
+      return ftsFallbackRows(rows);
     }
   }
 
