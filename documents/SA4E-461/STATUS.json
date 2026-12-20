@@ -11,7 +11,14 @@
     "version": "1.56.0 (GIỮ NGUYÊN — không bump/tag/merge/push/VSIX)",
     "prodDb": "sa4e_db ZERO-WRITE về dữ liệu vector/KB tới khi User duyệt Deploy Prod cuối",
     "uatDb": "sa4e_db_uat là môi trường duy nhất được ghi (migrate/test/verify)",
-    "forbiddenCommands": ["docker compose down -v", "docker compose down --volumes", "docker volume rm", "docker volume prune", "docker system prune", "docker rm -f sa4e-postgres"],
+    "forbiddenCommands": [
+      "docker compose down -v",
+      "docker compose down --volumes",
+      "docker volume rm",
+      "docker volume prune",
+      "docker system prune",
+      "docker rm -f sa4e-postgres"
+    ],
     "gitRules": "commit pathspec tường minh (-- <paths>); cấm add -A / commit -a / reset / stash / restore / checkout -- . / worktree remove"
   },
   "incidentLog": [
@@ -33,36 +40,141 @@
     }
   ],
   "deliverables": {
-    "BRD.md": { "status": "APPROVED v2.0", "commit": "d37a791b", "audit": "SM machine-check PASS 2026-12-19: 11/11 AC2.x verbatim exact-match vs jira-SA4E-461-verbatim.md; 30 AC1.x occurrences đều trong audit/mapping context; template structure đủ; KB 659880 (v1.2) → v2.0 ingest pending id (async index)" },
-    "FSD.md": { "status": "APPROVED v2.1", "commit": "f3072bbd", "audit": "SM verify PASS 2026-12-19: DISC-M4 sửa thật (X-Project-Id ×35, claims sub/wid/pid + jwt-auth.ts:9/92/147 anchors); 8 DISCREPANCY resolved; scope intact 11 AC2.x / 55 IC / 19 TC / 13 S / 0 CJK / 1613 dòng; KB 660005. LƯU Ý: alarm đầu của SM (grep 'X-Project-Id':0) là FALSE POSITIVE do bug PowerShell .Matches.Count thiếu -AllMatches — Python recheck xác nhận 35" },
-    "TDD.md": { "status": "APPROVED v2.1", "commit": "c603aa4d", "base": "v2.0 (f99ce872) — 11/11 AC2.x traceability, migration 020", "audit": "SM verify PASS 2026-12-19: commit sạch 1 file (316+/29−); §5.6 fix design SEC-461-01/02/03 (FIX-461-01 bind trusted stamp __projectId + reject mismatch ISOLATION_VIOLATION + fail-closed PROJECT_CONTEXT_REQUIRED; FIX-461-02 BOTH: reserved-list mở rộng _projectContext + deep stripRecursive + propagateScope outer-wins; FIX-461-03 required projectId + getNodesByEntryIds); §5.6.4 Direction A lot sequencing; §6.7.1 C7 gate + §6.7.2 C8; §7.6 7 tool-surface vectors TS-1..TS-7 + regression suite 6 files. SM re-grep anchors code thật: kb-graph-handlers.ts:16 ✓, OrchestrationModule.ts:172 propagateScope ✓, tools.ts:120 stripReservedKeys ✓, graph-fallback.ts:90/136-148 ✓ (kèm correctness bug global-scan-then-filter), graph-queries.ts:9-12/29-31 ✓", "v2_2": { "status": "APPROVED v2.2", "commit": "99402e50", "audit": "SM verify PASS 2026-12-19: commit sạch 1 file (66+/18−), 1195 dòng; §5.6.2 point 4 edge-strip mcpServer.ts:79 TRƯỚC nhánh projectContext (2 hành vi: có header → trusted overwrite; thiếu header → strip → fail-closed); §6.1 '2 entry edges'; §7.6 +TS-5b + TS-7 wording 'scope keys at any depth do not influence a scope decision'; §5.6.5 Q6 answer (code fix độc lập posture, C8 = compensating control chính, KHÔNG blocker Lot 1); §9 SEC-461-04 disposition v2.2 (deferral CONFIRMED + D1–D3); S8 + mcpServer.ts vào Lot 1" }, "v2_3": { "status": "APPROVED v2.3", "commit": "c2c030af", "audit": "SM verify PASS 2026-12-20: Lot 1.5 formalized — §5.7 FIX-461-04 (add_node checkGraphScope + collision 2 lớp + ENTRY_ID_CONFLICT generic) / 05 (add_edge endpoint validation + ENDPOINT_NOT_FOUND single anti-oracle code) / 06 (scope-first analytics loadEdgesWithinProject + stats scoped + xóa loadAllEdges/getGraphStats global + top_n clamp) / 07 (Q7 REMOVE 3 admin tools defs+handlers, service methods giữ, stats scoped + description sync) / 08 (kb-api stripReservedKeys TRƯỚC stampScope) + §5.7.6 audit wiring (GRAPH_WRITE/GRAPH_SCOPE_VIOLATION, GovernedAuditWriter via KBGraphModule.db, B-32 PG-only atomicity, retrofit kb_graph_query mismatch đóng deviation-3, parameterize checkGraphScope toolName). §7.7 TS-8…TS-13. ~90-110 SLOC/11 files, không migration" } },
-    "DISCREPANCY.md": { "status": "CREATED v2.0", "commit": "f99ce872", "note": "8 findings hybrid scope (DISC-H1/H2, M1-M4, L1/L2) + legacy DISC-1/DISC-2 superseded. SM verify 4 quan trọng TRUE. FSD v2.1 đã resolve" },
-    "STP.md": { "status": "APPROVED v1.4 (planning)", "commit": "d9feb5de", "note": "SM verify PASS 2026-12-20: references TDD v2.4; §5.1 UAT official-run procedure (preconditions 5 mục + 6 steps + SEED-A rationale + expected counts entries+8/chunks+16/vectors+16 + stats vector_rows_missing_project=0); R16 mới (Project-B credentials dependency); error codes 10→13 sync; §10.3 threshold KHÔNG đổi (0.80/0.60/+0.40/≤4). TEST-REPORT DEFERRED banner giữ" },
-    "STC.md": { "status": "APPROVED v1.4 (planning)", "commit": "d9feb5de", "note": "SM verify PASS 2026-12-20: **94 TC** (70 TC-numbered + 3 PBT + 19 E2E-API + 2 SIT; automated 92 ≈98%) — recount headings thực tế. TC-315 steps 1-2 LANDED + step 3 = doc presence §5.8.2 + BR16-IT-4 mapping; TC-704 step 6 stamp-alignment (note F3: UAT 0 rows ⇒ backfill no-op, correctness verify test stack); **+TC-708** (BR16-IT-1/2 stamp 2 engines + fail-closed, automated pending DEV 2b) + **+TC-709** (BR16-IT-3 UAT official run 7 steps guarded); TC-705 += SEED-A. QA expansion disclosed (error code RTM §7 + STP §11 inconsistency 10-vs-12 có sẵn) = SM chuẩn y" },
-    "RTM.md": { "status": "APPROVED v1.4 (planning)", "commit": "d9feb5de", "note": "SM verify PASS: BR-W2-16 row → design v2.4 §5.8 + BR16-IT-1…4 + TC-315/704/708/709 (+705); AC2.6 += TC-708/§5.8.1, AC2.11 += TC-709/§5.8.3; Note 11 (reindex full pipeline = ticket riêng ngoài Wave 2; conditional orphan backfill = SM quyết theo PLAN); error codes 12→13 (KB_CHUNK_PROJECT_ID_MISSING §5.8.1); Summary Overall recount **130** (100%); banner PLANNING ONLY 0/94" },
-    "TEST-REPORT.md": { "status": "DEFERRED", "note": "KHÔNG tạo / KHÔNG simulate — Wave 2 DEV chưa implement; execution chạy sau DEV (STP milestone S3)" },
-    "DPG.md": { "status": "APPROVED (planning)", "commit": "50a1750c", "audit": "SM verify PASS 2026-12-19: 635 dòng; migration 020 runbook forward-only (guards exit codes verify từ cli-error-codes.ts) + §3.1 C8 posture procedure 5 bước + §3.3 3 Go-Live blockers + §4.4 B-28 (2 options chờ User) + §4.5 B-29 recovery + §4.6 F-7 backfill TRONG transaction theo TDD §4.2 (fail LOUD, 300s guard, post-check COUNT WHERE project_id IS NULL=0) + §5 Direction A/C7 lot sequencing + §5.3 H6 non-exposure + §8 rollback forward-fix only (db:rollback KHÔNG tồn tại — SM verify 0 matches). Commands verified register; [UNVERIFIED]: registry image, docker shapes. Discrepancy trung thực: Wave 1 container name sa4e-backend không khớp compose thật sdlc-agent-4-enterprise:48721" },
-    "RLN.md": { "status": "APPROVED (planning)", "commit": "50a1750c", "audit": "166 dòng — version 1.56.0 GIỮ NGUYÊN; §3 breaking changes (kb_graph_query PROJECT_CONTEXT_REQUIRED); §5 known issues (B-28 residual, B-12 ngoài scope, SEC-461-04 deferred); §6 grandfathered-legacy placeholder B-28 chờ User chọn A/B" },
-    "SECURITY-REVIEW.md": { "status": "APPROVED v2.3", "commit": "725f27b8", "history": "v2.0 b31406f6 (7 findings) → v2.1 11561ac2 (+SEC-461-08 MAJOR, SM verify) → v2.2 d2843e3b (+5 findings kb-graph family: 09 MAJOR/10/11/12 MAJOR/13; D2 TRIGGERED; C7 two-stage) → v2.3 725f27b8", "audit": "SM verify PASS 2026-12-20: commit sạch 2 file (112+/50−); §8.4 verdict C7 stage 2 PASS; 5 findings Lot 1.5 FIXED-VERIFIED (anchors committed code); TS-13 non-vacuous (real Hono+jwtAuth+OrchestrationModule harness); 6 deviations CONFIRM (single-code ENDPOINT_NOT_FOUND security-superior, audit inline instantiate cần thiết cho fixtures, kb-graph-guard.ts precedent, residual conflict signal accepted, B-32 prod-safe PG atomic, kb-cache degradation = hành vi bảo vệ); envelope SEC-461-04 RESTORED family-scoped; Security tự re-run oracle 22 files/132 PASS" },
-    "SECURITY-ASSESSMENT.md": { "status": "APPROVED v2.3", "commit": "725f27b8", "audit": "13 findings — 9 FIXED-VERIFIED / 4 open (04 conditional D1-D3 / 05 Lot 2 / 06 / 07-C8). Risk MEDIUM unchanged (drivers revised: C8 posture + vector leg + D1 RBAC tracking). C7 FULLY CLOSED cả 2 stages → Lot 2 gate RELEASED. AC2.6 PARTIAL — driver còn lại: vector leg (Lot 2 dormant) + full two-project test + reviewer ký. C4 OPEN unchanged (vector predicate = Lot 2)" },
-    "STATUS.json": { "status": "THIS FILE" },
-    "RUN-LOG.md": { "status": "CREATED 2026-12-19" },
+    "BRD.md": {
+      "status": "APPROVED v2.0",
+      "commit": "d37a791b",
+      "audit": "SM machine-check PASS 2026-12-19: 11/11 AC2.x verbatim exact-match vs jira-SA4E-461-verbatim.md; 30 AC1.x occurrences đều trong audit/mapping context; template structure đủ; KB 659880 (v1.2) → v2.0 ingest pending id (async index)"
+    },
+    "FSD.md": {
+      "status": "APPROVED v2.1",
+      "commit": "f3072bbd",
+      "audit": "SM verify PASS 2026-12-19: DISC-M4 sửa thật (X-Project-Id ×35, claims sub/wid/pid + jwt-auth.ts:9/92/147 anchors); 8 DISCREPANCY resolved; scope intact 11 AC2.x / 55 IC / 19 TC / 13 S / 0 CJK / 1613 dòng; KB 660005. LƯU Ý: alarm đầu của SM (grep 'X-Project-Id':0) là FALSE POSITIVE do bug PowerShell .Matches.Count thiếu -AllMatches — Python recheck xác nhận 35"
+    },
+    "TDD.md": {
+      "status": "APPROVED v2.1",
+      "commit": "c603aa4d",
+      "base": "v2.0 (f99ce872) — 11/11 AC2.x traceability, migration 020",
+      "audit": "SM verify PASS 2026-12-19: commit sạch 1 file (316+/29−); §5.6 fix design SEC-461-01/02/03 (FIX-461-01 bind trusted stamp __projectId + reject mismatch ISOLATION_VIOLATION + fail-closed PROJECT_CONTEXT_REQUIRED; FIX-461-02 BOTH: reserved-list mở rộng _projectContext + deep stripRecursive + propagateScope outer-wins; FIX-461-03 required projectId + getNodesByEntryIds); §5.6.4 Direction A lot sequencing; §6.7.1 C7 gate + §6.7.2 C8; §7.6 7 tool-surface vectors TS-1..TS-7 + regression suite 6 files. SM re-grep anchors code thật: kb-graph-handlers.ts:16 ✓, OrchestrationModule.ts:172 propagateScope ✓, tools.ts:120 stripReservedKeys ✓, graph-fallback.ts:90/136-148 ✓ (kèm correctness bug global-scan-then-filter), graph-queries.ts:9-12/29-31 ✓",
+      "v2_2": {
+        "status": "APPROVED v2.2",
+        "commit": "99402e50",
+        "audit": "SM verify PASS 2026-12-19: commit sạch 1 file (66+/18−), 1195 dòng; §5.6.2 point 4 edge-strip mcpServer.ts:79 TRƯỚC nhánh projectContext (2 hành vi: có header → trusted overwrite; thiếu header → strip → fail-closed); §6.1 '2 entry edges'; §7.6 +TS-5b + TS-7 wording 'scope keys at any depth do not influence a scope decision'; §5.6.5 Q6 answer (code fix độc lập posture, C8 = compensating control chính, KHÔNG blocker Lot 1); §9 SEC-461-04 disposition v2.2 (deferral CONFIRMED + D1–D3); S8 + mcpServer.ts vào Lot 1"
+      },
+      "v2_3": {
+        "status": "APPROVED v2.3",
+        "commit": "c2c030af",
+        "audit": "SM verify PASS 2026-12-20: Lot 1.5 formalized — §5.7 FIX-461-04 (add_node checkGraphScope + collision 2 lớp + ENTRY_ID_CONFLICT generic) / 05 (add_edge endpoint validation + ENDPOINT_NOT_FOUND single anti-oracle code) / 06 (scope-first analytics loadEdgesWithinProject + stats scoped + xóa loadAllEdges/getGraphStats global + top_n clamp) / 07 (Q7 REMOVE 3 admin tools defs+handlers, service methods giữ, stats scoped + description sync) / 08 (kb-api stripReservedKeys TRƯỚC stampScope) + §5.7.6 audit wiring (GRAPH_WRITE/GRAPH_SCOPE_VIOLATION, GovernedAuditWriter via KBGraphModule.db, B-32 PG-only atomicity, retrofit kb_graph_query mismatch đóng deviation-3, parameterize checkGraphScope toolName). §7.7 TS-8…TS-13. ~90-110 SLOC/11 files, không migration"
+      }
+    },
+    "DISCREPANCY.md": {
+      "status": "CREATED v2.0",
+      "commit": "f99ce872",
+      "note": "8 findings hybrid scope (DISC-H1/H2, M1-M4, L1/L2) + legacy DISC-1/DISC-2 superseded. SM verify 4 quan trọng TRUE. FSD v2.1 đã resolve"
+    },
+    "STP.md": {
+      "status": "APPROVED v1.4 (planning)",
+      "commit": "d9feb5de",
+      "note": "SM verify PASS 2026-12-20: references TDD v2.4; §5.1 UAT official-run procedure (preconditions 5 mục + 6 steps + SEED-A rationale + expected counts entries+8/chunks+16/vectors+16 + stats vector_rows_missing_project=0); R16 mới (Project-B credentials dependency); error codes 10→13 sync; §10.3 threshold KHÔNG đổi (0.80/0.60/+0.40/≤4). TEST-REPORT DEFERRED banner giữ"
+    },
+    "STC.md": {
+      "status": "APPROVED v1.4 (planning)",
+      "commit": "d9feb5de",
+      "note": "SM verify PASS 2026-12-20: **94 TC** (70 TC-numbered + 3 PBT + 19 E2E-API + 2 SIT; automated 92 ≈98%) — recount headings thực tế. TC-315 steps 1-2 LANDED + step 3 = doc presence §5.8.2 + BR16-IT-4 mapping; TC-704 step 6 stamp-alignment (note F3: UAT 0 rows ⇒ backfill no-op, correctness verify test stack); **+TC-708** (BR16-IT-1/2 stamp 2 engines + fail-closed, automated pending DEV 2b) + **+TC-709** (BR16-IT-3 UAT official run 7 steps guarded); TC-705 += SEED-A. QA expansion disclosed (error code RTM §7 + STP §11 inconsistency 10-vs-12 có sẵn) = SM chuẩn y"
+    },
+    "RTM.md": {
+      "status": "APPROVED v1.4 (planning)",
+      "commit": "d9feb5de",
+      "note": "SM verify PASS: BR-W2-16 row → design v2.4 §5.8 + BR16-IT-1…4 + TC-315/704/708/709 (+705); AC2.6 += TC-708/§5.8.1, AC2.11 += TC-709/§5.8.3; Note 11 (reindex full pipeline = ticket riêng ngoài Wave 2; conditional orphan backfill = SM quyết theo PLAN); error codes 12→13 (KB_CHUNK_PROJECT_ID_MISSING §5.8.1); Summary Overall recount **130** (100%); banner PLANNING ONLY 0/94"
+    },
+    "TEST-REPORT.md": {
+      "status": "DEFERRED",
+      "note": "KHÔNG tạo / KHÔNG simulate — Wave 2 DEV chưa implement; execution chạy sau DEV (STP milestone S3)"
+    },
+    "DPG.md": {
+      "status": "APPROVED (planning)",
+      "commit": "50a1750c",
+      "audit": "SM verify PASS 2026-12-19: 635 dòng; migration 020 runbook forward-only (guards exit codes verify từ cli-error-codes.ts) + §3.1 C8 posture procedure 5 bước + §3.3 3 Go-Live blockers + §4.4 B-28 (2 options chờ User) + §4.5 B-29 recovery + §4.6 F-7 backfill TRONG transaction theo TDD §4.2 (fail LOUD, 300s guard, post-check COUNT WHERE project_id IS NULL=0) + §5 Direction A/C7 lot sequencing + §5.3 H6 non-exposure + §8 rollback forward-fix only (db:rollback KHÔNG tồn tại — SM verify 0 matches). Commands verified register; [UNVERIFIED]: registry image, docker shapes. Discrepancy trung thực: Wave 1 container name sa4e-backend không khớp compose thật sdlc-agent-4-enterprise:48721"
+    },
+    "RLN.md": {
+      "status": "APPROVED (planning)",
+      "commit": "50a1750c",
+      "audit": "166 dòng — version 1.56.0 GIỮ NGUYÊN; §3 breaking changes (kb_graph_query PROJECT_CONTEXT_REQUIRED); §5 known issues (B-28 residual, B-12 ngoài scope, SEC-461-04 deferred); §6 grandfathered-legacy placeholder B-28 chờ User chọn A/B"
+    },
+    "SECURITY-REVIEW.md": {
+      "status": "APPROVED v2.3",
+      "commit": "725f27b8",
+      "history": "v2.0 b31406f6 (7 findings) → v2.1 11561ac2 (+SEC-461-08 MAJOR, SM verify) → v2.2 d2843e3b (+5 findings kb-graph family: 09 MAJOR/10/11/12 MAJOR/13; D2 TRIGGERED; C7 two-stage) → v2.3 725f27b8",
+      "audit": "SM verify PASS 2026-12-20: commit sạch 2 file (112+/50−); §8.4 verdict C7 stage 2 PASS; 5 findings Lot 1.5 FIXED-VERIFIED (anchors committed code); TS-13 non-vacuous (real Hono+jwtAuth+OrchestrationModule harness); 6 deviations CONFIRM (single-code ENDPOINT_NOT_FOUND security-superior, audit inline instantiate cần thiết cho fixtures, kb-graph-guard.ts precedent, residual conflict signal accepted, B-32 prod-safe PG atomic, kb-cache degradation = hành vi bảo vệ); envelope SEC-461-04 RESTORED family-scoped; Security tự re-run oracle 22 files/132 PASS"
+    },
+    "SECURITY-ASSESSMENT.md": {
+      "status": "APPROVED v2.3",
+      "commit": "725f27b8",
+      "audit": "13 findings — 9 FIXED-VERIFIED / 4 open (04 conditional D1-D3 / 05 Lot 2 / 06 / 07-C8). Risk MEDIUM unchanged (drivers revised: C8 posture + vector leg + D1 RBAC tracking). C7 FULLY CLOSED cả 2 stages → Lot 2 gate RELEASED. AC2.6 PARTIAL — driver còn lại: vector leg (Lot 2 dormant) + full two-project test + reviewer ký. C4 OPEN unchanged (vector predicate = Lot 2)"
+    },
+    "STATUS.json": {
+      "status": "THIS FILE"
+    },
+    "RUN-LOG.md": {
+      "status": "CREATED 2026-12-19"
+    },
     "diagrams": {
-      "committed": ["predicate-iscovery.drawio/.png (AC2.6 isolation sub-flow)", "jwt-auth-flow.drawio/.png (route auth constraint)", "two-project-isolation-test.drawio/.png (AC2.6/AC2.9 test methodology)", "wave2-data-model-erd.drawio/.png (401206 B, FSD §4.1 ERD)", "hybrid-rrf-fusion-flow.drawio/.png (305917 B, FSD §B.4)", "context-packaging-flow.drawio/.png (182269 B, FSD §B.5)"],
+      "committed": [
+        "predicate-iscovery.drawio/.png (AC2.6 isolation sub-flow)",
+        "jwt-auth-flow.drawio/.png (route auth constraint)",
+        "two-project-isolation-test.drawio/.png (AC2.6/AC2.9 test methodology)",
+        "wave2-data-model-erd.drawio/.png (401206 B, FSD §4.1 ERD)",
+        "hybrid-rrf-fusion-flow.drawio/.png (305917 B, FSD §B.4)",
+        "context-packaging-flow.drawio/.png (182269 B, FSD §B.5)"
+      ],
       "pending": [],
       "inventory": "BRD v2.0 §10.3 wave-level inventory + FSD v2.0 §B: 6 diagram committed"
     },
-    "traceabilityMatrix": { "status": "PARTIAL", "note": "BRD v2.0 §10.1 (11 row AC2.x + reserved test IDs + evidence paths OPEN); FSD §A remap đang chạy; ma trận AC→doc→test→evidence đầy đủ khi QA xong STP/STC/RTM" }
+    "traceabilityMatrix": {
+      "status": "PARTIAL",
+      "note": "BRD v2.0 §10.1 (11 row AC2.x + reserved test IDs + evidence paths OPEN); FSD §A remap đang chạy; ma trận AC→doc→test→evidence đầy đủ khi QA xong STP/STC/RTM"
+    }
   },
   "conditions": {
-    "C4": { "desc": "SEC-467-04 project/scope predicate trên vector read path", "disposition": "OPEN — closure plan qua AC2.6 ĐÃ DUYỆT CÓ ĐIỀU CHỈNH (Security b31406f6): predicate design sound (IsolationLayer fail-closed shipped; migration 020 đúng pattern 010) NHƯNG scope đóng phải bao gồm SEC-461-01/02/03 + two-project test thêm 2 tool-surface vectors. AC2.6 = PARTIAL (vector ✅/BM25 ✅/graph ❌/tool-surface ❌)", "status": "OPEN" },
-    "C5": { "desc": "SEC-467-07 auth-exempt /api/v1/enrich", "disposition": "CARRY (B-21) — không regression (exemption HttpRouteRegistrar-middleware.ts:27-28 không đổi, Wave 2 không thêm route exempt); owner DEV+SA, ticket enrich backlog", "status": "CARRIED" },
-    "C7": { "desc": "fix SEC-461-01/02/03/08 (stage 1 = Lot 1) + SEC-461-09/10/11/12/13 (stage 2 = Lot 1.5) TRƯỚC khi expose hybrid surface", "disposition": "🟢 FULLY CLOSED CẢ 2 STAGES — stage 1 Security v2.2 PASS (§8.2, SEC-461-01/02/03/08 FIXED-VERIFIED); stage 2 Security v2.3 PASS (§8.4, 725f27b8, SEC-461-09…13 FIXED-VERIFIED, 6 deviations CONFIRM, TS-13 non-vacuous, envelope SEC-461-04 restored family-scoped). Lot 2 gate RELEASED. Exposure hybrid vẫn gated trên C8 + Lot 2 + QA execution (H6)", "status": "CLOSED" },
-    "SEC-461-08": { "desc": "= SEC-W2-NEW-01 (SA phát hiện, SM verify TRUE, Security v2.1 CONFIRMED MAJOR ~CVSS 8.1): top-level _projectContext forgery. Chain 6 anchors verify: tools-scope.ts:13 (thiếu key) → tools.ts:120 (shallow strip) → ToolRouter.ts:58 (verbatim) → MemoryModule.ts:154-167 (withScopeContext) → ToolHandlerDecorators.ts:47-49 (preferred) → search.ts:24 (gate chỉ cần projectId). IMPACT RỘNG HƠN READ-ONLY: cùng forgery reach mem_ingest (poisoning) + mem_crud (delete) qua dispatcher.ts:73/77 → bắt buộc trong C7, không defer được. Vector thêm: /mcp streamable-HTTP thiếu X-Project-Id (mcp-endpoint.ts:20-21 → mcpServer.ts:86 raw-args branch — không strip không stamp; SM verify TRUE). Diff scan SCOPE_KEYS−RESERVED_SCOPE_KEYS = đúng 1 key _projectContext (không forgery key khác). Latent gap (không phải finding live): 3 route /api/v1/memory/* (kb-api.ts:45/59/73) không strip __projectId/__userId từ body — hardening recommendation", "disposition": "SECURITY docs v2.1 DONE (11561ac2). FIX-461-02 REST path đóng; LOOPHOLE còn sót: mcpServer.ts CallTool không gọi stripReservedKeys → SA đang amend TDD v2.2 (edge-strip thứ 2 tại mcpServer.ts:79 + vector TS-5b + TS-7 wording). QA sẽ bổ sung TS-5b vào STC sau khi TDD v2.2 land", "status": "CONFIRMED_MAJOR_FIX_DESIGNING" },
-    "SEC-461-04": { "desc": "call-path RBAC (tools.ts) — Security v2.1 CONFIRMED DEFERRAL với điều kiện D1–D3 (REVIEW §5.4): D1 backlog item có owner (SM mirror — ghi tại đây, Jira ticket chờ User orient); D2 revisit ngay khi có tool high-privilege/mutation qua call path; D3 compensating controls SEC-12 auth + C7 scope binding + B-22 audit", "disposition": "DEFERRED (Security confirmed) — không nằm trong lot C7; isolation predicates sau fix vẫn bound data", "status": "DEFERRED_D1_D3" },
-    "C8": { "desc": "MỚI (Security đề xuất): verify prod auth posture (CODE_INTEL_REQUIRE_AUTH / KB_TOKEN_SECRET / CODE_INTEL_API_KEY)", "disposition": "SEC-461-07 (LOW) — anonymous mode jwt-auth.ts:103-106 tin X-Project-Id không auth; KB family backstop jwtAuthStrict. Không verify được từ repo (không .env, container không chạy) → DevOps/User verify khi deploy", "status": "OPEN" },
-    "B-20": { "desc": "vector read path chưa có predicate", "disposition": "= C4, đóng qua AC2.6 (+ C7 fixes)", "status": "OPEN" },
-    "B-21": { "desc": "/api/v1/enrich auth-exempt", "disposition": "= C5 carry", "status": "CARRIED" }
+    "C4": {
+      "desc": "SEC-467-04 project/scope predicate trên vector read path",
+      "disposition": "OPEN — closure plan qua AC2.6 ĐÃ DUYỆT CÓ ĐIỀU CHỈNH (Security b31406f6): predicate design sound (IsolationLayer fail-closed shipped; migration 020 đúng pattern 010) NHƯNG scope đóng phải bao gồm SEC-461-01/02/03 + two-project test thêm 2 tool-surface vectors. AC2.6 = PARTIAL (vector ✅/BM25 ✅/graph ❌/tool-surface ❌)",
+      "status": "OPEN"
+    },
+    "C5": {
+      "desc": "SEC-467-07 auth-exempt /api/v1/enrich",
+      "disposition": "CARRY (B-21) — không regression (exemption HttpRouteRegistrar-middleware.ts:27-28 không đổi, Wave 2 không thêm route exempt); owner DEV+SA, ticket enrich backlog",
+      "status": "CARRIED"
+    },
+    "C7": {
+      "desc": "fix SEC-461-01/02/03/08 (stage 1 = Lot 1) + SEC-461-09/10/11/12/13 (stage 2 = Lot 1.5) TRƯỚC khi expose hybrid surface",
+      "disposition": "🟢 FULLY CLOSED CẢ 2 STAGES — stage 1 Security v2.2 PASS (§8.2, SEC-461-01/02/03/08 FIXED-VERIFIED); stage 2 Security v2.3 PASS (§8.4, 725f27b8, SEC-461-09…13 FIXED-VERIFIED, 6 deviations CONFIRM, TS-13 non-vacuous, envelope SEC-461-04 restored family-scoped). Lot 2 gate RELEASED. Exposure hybrid vẫn gated trên C8 + Lot 2 + QA execution (H6)",
+      "status": "CLOSED"
+    },
+    "SEC-461-08": {
+      "desc": "= SEC-W2-NEW-01 (SA phát hiện, SM verify TRUE, Security v2.1 CONFIRMED MAJOR ~CVSS 8.1): top-level _projectContext forgery. Chain 6 anchors verify: tools-scope.ts:13 (thiếu key) → tools.ts:120 (shallow strip) → ToolRouter.ts:58 (verbatim) → MemoryModule.ts:154-167 (withScopeContext) → ToolHandlerDecorators.ts:47-49 (preferred) → search.ts:24 (gate chỉ cần projectId). IMPACT RỘNG HƠN READ-ONLY: cùng forgery reach mem_ingest (poisoning) + mem_crud (delete) qua dispatcher.ts:73/77 → bắt buộc trong C7, không defer được. Vector thêm: /mcp streamable-HTTP thiếu X-Project-Id (mcp-endpoint.ts:20-21 → mcpServer.ts:86 raw-args branch — không strip không stamp; SM verify TRUE). Diff scan SCOPE_KEYS−RESERVED_SCOPE_KEYS = đúng 1 key _projectContext (không forgery key khác). Latent gap (không phải finding live): 3 route /api/v1/memory/* (kb-api.ts:45/59/73) không strip __projectId/__userId từ body — hardening recommendation",
+      "disposition": "SECURITY docs v2.1 DONE (11561ac2). FIX-461-02 REST path đóng; LOOPHOLE còn sót: mcpServer.ts CallTool không gọi stripReservedKeys → SA đang amend TDD v2.2 (edge-strip thứ 2 tại mcpServer.ts:79 + vector TS-5b + TS-7 wording). QA sẽ bổ sung TS-5b vào STC sau khi TDD v2.2 land",
+      "status": "CONFIRMED_MAJOR_FIX_DESIGNING"
+    },
+    "SEC-461-04": {
+      "desc": "call-path RBAC (tools.ts) — Security v2.1 CONFIRMED DEFERRAL với điều kiện D1–D3 (REVIEW §5.4): D1 backlog item có owner (SM mirror — ghi tại đây, Jira ticket chờ User orient); D2 revisit ngay khi có tool high-privilege/mutation qua call path; D3 compensating controls SEC-12 auth + C7 scope binding + B-22 audit",
+      "disposition": "DEFERRED (Security confirmed) — không nằm trong lot C7; isolation predicates sau fix vẫn bound data",
+      "status": "DEFERRED_D1_D3"
+    },
+    "C8": {
+      "desc": "MỚI (Security đề xuất): verify prod auth posture (CODE_INTEL_REQUIRE_AUTH / KB_TOKEN_SECRET / CODE_INTEL_API_KEY)",
+      "disposition": "SEC-461-07 (LOW) — anonymous mode jwt-auth.ts:103-106 tin X-Project-Id không auth; KB family backstop jwtAuthStrict. Không verify được từ repo (không .env, container không chạy) → DevOps/User verify khi deploy",
+      "status": "OPEN"
+    },
+    "B-20": {
+      "desc": "vector read path chưa có predicate",
+      "disposition": "= C4, đóng qua AC2.6 (+ C7 fixes)",
+      "status": "OPEN"
+    },
+    "B-21": {
+      "desc": "/api/v1/enrich auth-exempt",
+      "disposition": "= C5 carry",
+      "status": "CARRIED"
+    }
   },
   "smDecisions2026_12_19": {
     "recallThreshold": "APPROVE (giải阻塞 AC2.11): recall@10 ≥ 0.80 · recall@5 ≥ 0.60 · delta vs FTS-only baseline ≥ +0.40 · ≤4 misses (QA đề xuất STP §10.3; SM chốt — cần QA ghi vào STP khi update STC)",
@@ -73,12 +185,26 @@
     "q7Remove": "APPROVE Q7 = REMOVE 3 admin tools (merge/cross_sync/remove_cross) khỏi tool surface — defs + handlers; service methods giữ; restoration future = admin HTTP route có RBAC thật + floor allowedProjectsFromClaims (jwt-auth.ts:193-200, SM verify có thật). Rationale SA sound: không consumer thật, không RBAC mechanism trên tool path, fail-closed by construction (404 cả 3 call paths — SM verify 2/2 anchors)",
     "endpointNotFoundSingleCode": "APPROVE deviation: ENDPOINT_NOT_FOUND single generic code thay vì 2 codes Security §5.10 recommend — tách codes = existence oracle cross-project. Security confirm tại re-verify Lot 1.5",
     "kbCacheClientDegradation": "APPROVE degradation: kb-cache-client.ts:80-92 (Jira cache, gửi project_id) sẽ không plant được node sau FIX-461-04 trừ khi authenticated context khớp — fire-and-forget an toàn, KHÔNG sửa client trong Lot 1.5; nếu cần restore tính năng → carry-over ticket riêng (consumer phải gửi authenticated context hoặc đi admin route)",
-    "auditInLot15": "APPROVE kéo audit wiring (§5.7.6) vào Lot 1.5 (thay vì defer Lot 2 như condition Security) — đóng deviation-3 ngay, governed GRAPH_WRITE + retrofit kb_graph_query mismatch"
+    "auditInLot15": "APPROVE kéo audit wiring (§5.7.6) vào Lot 1.5 (thay vì defer Lot 2 như condition Security) — đóng deviation-3 ngay, governed GRAPH_WRITE + retrofit kb_graph_query mismatch",
+    "goLiveBlockersUser2026_12_21": {
+      "blocker1_prodWriteApprove": "RESOLVED — user duyệt ✅",
+      "blocker2_B28_OptionA_vs_B": "RESOLVED — chọn Option A (prod-write approved) ✅",
+      "blocker3_C8_postureVerify": "NOT RESOLVED — chờ DevOps/user verify env vars trên prod host. Cần action."
+    }
   },
-  "devProgress": { "status": "ALL_LOTS_VERIFIED_QA_EXECUTION_RUNNING", "note": "Wave 2 DEV HOÀN TẤT + SM verify toàn bộ: Lot 1 ✅ (C7 stage 1) · Lot 1.5 ✅ (C7 stage 2, Security v2.3 PASS) · Lot 2 ✅ (8 commits hybrid + migration 020; fix size-gate cbf3ee91; SM final oracle 53/356 PASS; gate chính chủ PASSED 65 files) · Lot 2b ✅ (BR-W2-16 stamp + seed + recall runner; SM oracle 39/219 PASS + 1 skip live-UAT-leg; UAT không bị ghi trái phép). DB: UAT ledger 20 APPLIED + prod zero-write chứng minh bằng chứng cứ. QA EXECUTION PHASE đang chạy (UAT official seed → recall gate → two-project → TEST-REPORT). Còn lại: Deploy (3 Go-Live blockers User)" },
-  "newVectors2026_12_20": { "desc": "SM phát hiện ĐỘC LẬP khi verify Lot 1 → Security v2.2 (d2843e3b) verify + severify: SEC-461-09 MAJOR≈7.8 (add_node cross-tenant WRITE + entry_id collision oracle nodes.ts:118-121); SEC-461-10 MINOR≈5.4 (add_edge no validation — raw INSERT index.ts:111-116, fabrication-within-victim-project); SEC-461-11 MINOR≈5.3 (community/pagerank/stats global reads — analytics.ts:9/129 SELECT không WHERE, SM verify TRUE; kb_graph_stats fold-in defs L118 SM verify có thật); SEC-461-12 MAJOR≈8.1 (admin family NO-GATE — reachability VERIFIED trên 3 call paths; SM verify CORE_TOOLS.ts KHÔNG có kb_graph_* nào = unlisted-nhưng-callable, comment CoreTools 'model can never call it' là aspirational sai với call path); SEC-461-13 MINOR≈4.8 (kb-api.ts:180-194 shallow stampScope — static-trace, cần runtime vector)", "disposition": "Security v2.2 DONE + SM verify PASS (commit sạch 2 file +318/−63; anchors spot-check khớp). D2 TRIGGERED → SEC-461-04 partially unfrozen. C7 TWO-STAGE: Lot 1.5 (5 fixes) BẮT BUỘC trước Lot 2 + hybrid exposure. AC2.6 = PARTIAL thêm lớp (read FIXED-VERIFIED / write+admin OPEN). C4 OPEN. Verdict CONDITIONAL PASS không đổi", "status": "SECURITY_V22_DONE" },
+  "devProgress": {
+    "status": "ALL_LOTS_VERIFIED_QA_EXECUTION_RUNNING",
+    "note": "Wave 2 DEV HOÀN TẤT + SM verify toàn bộ: Lot 1 ✅ (C7 stage 1) · Lot 1.5 ✅ (C7 stage 2, Security v2.3 PASS) · Lot 2 ✅ (8 commits hybrid + migration 020; fix size-gate cbf3ee91; SM final oracle 53/356 PASS; gate chính chủ PASSED 65 files) · Lot 2b ✅ (BR-W2-16 stamp + seed + recall runner; SM oracle 39/219 PASS + 1 skip live-UAT-leg; UAT không bị ghi trái phép). DB: UAT ledger 20 APPLIED + prod zero-write chứng minh bằng chứng cứ. QA EXECUTION PHASE đang chạy (UAT official seed → recall gate → two-project → TEST-REPORT). Còn lại: Deploy (3 Go-Live blockers User)"
+  },
+  "newVectors2026_12_20": {
+    "desc": "SM phát hiện ĐỘC LẬP khi verify Lot 1 → Security v2.2 (d2843e3b) verify + severify: SEC-461-09 MAJOR≈7.8 (add_node cross-tenant WRITE + entry_id collision oracle nodes.ts:118-121); SEC-461-10 MINOR≈5.4 (add_edge no validation — raw INSERT index.ts:111-116, fabrication-within-victim-project); SEC-461-11 MINOR≈5.3 (community/pagerank/stats global reads — analytics.ts:9/129 SELECT không WHERE, SM verify TRUE; kb_graph_stats fold-in defs L118 SM verify có thật); SEC-461-12 MAJOR≈8.1 (admin family NO-GATE — reachability VERIFIED trên 3 call paths; SM verify CORE_TOOLS.ts KHÔNG có kb_graph_* nào = unlisted-nhưng-callable, comment CoreTools 'model can never call it' là aspirational sai với call path); SEC-461-13 MINOR≈4.8 (kb-api.ts:180-194 shallow stampScope — static-trace, cần runtime vector)",
+    "disposition": "Security v2.2 DONE + SM verify PASS (commit sạch 2 file +318/−63; anchors spot-check khớp). D2 TRIGGERED → SEC-461-04 partially unfrozen. C7 TWO-STAGE: Lot 1.5 (5 fixes) BẮT BUỘC trước Lot 2 + hybrid exposure. AC2.6 = PARTIAL thêm lớp (read FIXED-VERIFIED / write+admin OPEN). C4 OPEN. Verdict CONDITIONAL PASS không đổi",
+    "status": "SECURITY_V22_DONE"
+  },
   "lot1_c7_verdict": "PASS (Security §8.2, đọc code committed không dựa self-report): SEC-461-01/02/03/08 → FIXED-VERIFIED. 4 deviations DEV disposition: (1) runtime-guard searchNodes CHẤP NHẬN + condition Lot 2 harden compile-time; (2) graph-scope-queries.ts CHẤP NHẬN outright; (3) audit warn-level CHẤP NHẬN + condition Lot 2 wire governed row (SM mirror backlog pattern D1); (4) description scope-only CHẤP NHẬN outright",
-  "blockers": { "F-12": "CLOSED 2026-12-20 — verified-findings-store.ts đã được session chủ sở hữu commit (676b622c 'feat(memory): B1 Phase 2 verified-findings KB store...'), tracked + clean; repo-wide tsc exit 0 (DEV Lot 1 xác nhận không tái hiện 5 errors)" },
+  "blockers": {
+    "F-12": "CLOSED 2026-12-20 — verified-findings-store.ts đã được session chủ sở hữu commit (676b622c 'feat(memory): B1 Phase 2 verified-findings KB store...'), tracked + clean; repo-wide tsc exit 0 (DEV Lot 1 xác nhận không tái hiện 5 errors)"
+  },
   "openGates": [
     "✅ BRD v2.0 (d37a791b) + FSD v2.1 (f3072bbd) + TDD v2.0 (f99ce872) + DISCREPANCY — bộ tài liệu Wave 2 nhất quán, neo code thật",
     "✅ SECURITY-REVIEW + SECURITY-ASSESSMENT v2.0 (b31406f6) — SM verify 2 MAJOR THẬT; verdict CONDITIONAL PASS C1–C8; C7+C8 mới",
