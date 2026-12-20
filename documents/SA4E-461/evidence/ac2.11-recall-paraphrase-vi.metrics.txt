@@ -1,0 +1,12 @@
+[SA4E-461 AC2.11 — OFFICIAL recall gate runner report (QA decides the gate)]
+  run at:             2026-12-20T07:22:04.386Z
+  database/project:   sa4e_db_uat / proj-sa4e461-a
+  questions:          22 (official set: paraphrase-questions.csv)
+  manifest:           seed-manifest-uat.json (seededAt 2026-12-20T07:21:34.145Z)
+  hybrid recall@10: 1.000 (STP §10.3 >= 0.8 — REFERENCE, QA decides)
+  hybrid recall@5:  0.864 (STP §10.3 >= 0.6 — REFERENCE, QA decides)
+  baseline recall@10 (FTS-only): 0.000
+  delta@10:         +1.000 (STP §10.3 >= +0.4 — REFERENCE, QA decides)
+  misses@10:        0 (STP §10.3 <= 4 — REFERENCE, QA decides)
+  miss questions:   (none)
+  NOTE: the runner reports only — the PASS/FAIL verdict belongs to QA (TC-705).

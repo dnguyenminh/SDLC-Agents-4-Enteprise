@@ -1,0 +1,8 @@
+[SA4E-461 QA EXECUTION — UAT backup evidence (TC-709 precondition 2 / STP §5.1)]
+run at:        2026-12-20 12:40:41 +07:00
+command:       npm run db:uat:backup (backend/)
+archive:       backend/backups/sa4e_db_uat_2026-12-20-12-31-43.dump
+bytes:         3366977774 (3.37 GB)
+toc entries:   896 (pg_restore --list)
+result:        OK — KB_CHUNK_BACKUP_VERIFIED=1 satisfied for the seed run
+guardrail:     SA4E-335 — backup BEFORE any UAT mutation; prod sa4e_db untouched (zero-write)

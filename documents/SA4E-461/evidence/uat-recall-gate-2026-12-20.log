@@ -1,0 +1,29 @@
+[SA4E-461 QA EXECUTION - TC-709 steps 3-4: OFFICIAL recall gate runner (AC2.11 / TC-705)]
+run at:     2026-12-20 14:22:00 +07:00
+git HEAD:   adde964ab85b1fe06f15c5af15e436aa76c49553
+command:    npm run kb:recall:uat   (workdir: backend/)
+inputs:     documents/SA4E-461/test-data/paraphrase-questions.csv (22 official questions) + documents/SA4E-461/evidence/seed-manifest-uat.json
+target:     sa4e_db_uat (READ ONLY - only write is the metrics file)
+metrics:    documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:recall:uat
+> tsx scripts/kb-chunk-store/recall-gate-uat.mjs
+
+{"level":30,"time":1797751322482,"pid":29580,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+[kb-recall] {"recallAt10":1,"recallAt5":0.8636363636363636,"deltaAt10":1,"misses":0,"metrics":"documents\\SA4E-461\\evidence\\ac2.11-recall-paraphrase-vi.metrics.txt"}
+[SA4E-461 AC2.11 — OFFICIAL recall gate runner report (QA decides the gate)]
+  run at:             2026-12-20T07:22:04.386Z
+  database/project:   sa4e_db_uat / proj-sa4e461-a
+  questions:          22 (official set: paraphrase-questions.csv)
+  manifest:           seed-manifest-uat.json (seededAt 2026-12-20T07:21:34.145Z)
+  hybrid recall@10: 1.000 (STP §10.3 >= 0.8 — REFERENCE, QA decides)
+  hybrid recall@5:  0.864 (STP §10.3 >= 0.6 — REFERENCE, QA decides)
+  baseline recall@10 (FTS-only): 0.000
+  delta@10:         +1.000 (STP §10.3 >= +0.4 — REFERENCE, QA decides)
+  misses@10:        0 (STP §10.3 <= 4 — REFERENCE, QA decides)
+  miss questions:   (none)
+  NOTE: the runner reports only — the PASS/FAIL verdict belongs to QA (TC-705).
+
+
+exit code: 0
