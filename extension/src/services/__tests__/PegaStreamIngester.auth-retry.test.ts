@@ -102,16 +102,12 @@ describe("PegaStreamIngester refresh-on-401 — SA4E-362", () => {
 
   // STC: UT-04 — submitJob stream replay: makeBody 2 lần, 2 stream instance, duplex:'half' cả 2
   it("UT-04: submitJob rebuilds the stream per attempt with duplex:'half' on both sends", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse("", 401))
-      .mockResolvedValueOnce(jsonResponse('{"data":{"jobId":"job-1"}}', 202));
+    fetchMock.mockResolvedValueOnce(jsonResponse("", 401)).mockResolvedValueOnce(jsonResponse('{"data":{"jobId":"job-1"}}', 202));
     const auth = makeProvider();
     const ing = new PegaStreamIngester(URL_BASE, auth);
-
     const jobId = await (ing as any).submitJob(
       [{ pzInsKey: "R1" }], "proj-1", {}, {}, [], `${URL_BASE}/api/v1/pega/ingest-stream`, () => {},
     );
-
     expect(jobId).toBe("job-1");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const inits = fetchMock.mock.calls.map((c: unknown[]) => c[1] as RequestInit);
@@ -129,25 +125,18 @@ describe("PegaStreamIngester refresh-on-401 — SA4E-362", () => {
   // STC: UT-05 — poll 401 giữa loop → per-request refresh, fake timers (POLL_INTERVAL_MS=3000)
   it("UT-05: pollUntilComplete rebuilds headers per request and survives a 401 mid-poll", async () => {
     vi.useFakeTimers();
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse("", 401))
-      .mockResolvedValueOnce(
-        jsonResponse('{"data":{"status":"done","progress":{"processed":3,"total":3},"result":{"stored":3},"error":null}}', 200),
-      );
+    fetchMock.mockResolvedValueOnce(jsonResponse("", 401)).mockResolvedValueOnce(
+      jsonResponse('{"data":{"status":"done","progress":{"processed":3,"total":3},"result":{"stored":3},"error":null}}', 200));
     const auth = makeProvider();
     const ing = new PegaStreamIngester(URL_BASE, auth);
     const log = vi.fn();
-
     const pollPromise = (ing as any).pollUntilComplete("job-1", "proj-1", log);
     await vi.advanceTimersByTimeAsync(3000);
     const result = await pollPromise;
-
     expect(result).toEqual({ stored: 3 }); // polling hoàn tất — KHÔNG treo
     expect(auth.refreshToken).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const [h1, h2] = fetchMock.mock.calls.map(
-      (c: unknown[]) => (c[1] as RequestInit).headers as Record<string, string>,
-    );
+    const [h1, h2] = fetchMock.mock.calls.map((c: unknown[]) => (c[1] as RequestInit).headers as Record<string, string>);
     expect(h1["Authorization"]).toBe("Bearer stale-token"); // call #1 stale
     expect(h2["Authorization"]).toBe("Bearer fresh-token"); // headers rebuild per-request
     // BR-6: log không chứa giá trị token
