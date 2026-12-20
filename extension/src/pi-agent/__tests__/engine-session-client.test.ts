@@ -7,13 +7,29 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 const PIN = { sessionId: 'sess-1', repositoryId: 'repo-1', commitId: 'c-1', indexSnapshotId: 'snap-1', runId: 'run-1' };
 
+type EngineCallLog = Array<{ url: string; method?: string; auth?: string; body?: string }>;
+
+/** Appends url/method/auth/body of the request to the call log and returns the URL. */
+function recordCall(calls: EngineCallLog, input: RequestInfo | URL, init?: RequestInit): string {
+  const headers = (init?.headers ?? {}) as Record<string, string>;
+  calls.push({ url: String(input), method: init?.method, auth: headers.Authorization, body: init?.body as string | undefined });
+  return String(input);
+}
+
+/** Every engine call carries the Bearer token and targets the engine API base path. */
+function expectAllCallsForwardAuth(calls: EngineCallLog): void {
+  expect(calls).toHaveLength(4);
+  for (const c of calls) {
+    expect(c.auth).toBe('Bearer jwt-secret-token');
+    expect(c.url.startsWith('http://127.0.0.1:48721/api/engine/')).toBe(true);
+  }
+}
+
 describe('EngineSessionClient (SA4E-411 Wave 2)', () => {
   it('createEngineSession / createEngineRun / resumeEngineRun / fetchRepoMap succeed and forward Bearer token', async () => {
     const calls: Array<{ url: string; method?: string; auth?: string; body?: string }> = [];
     const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const headers = (init?.headers ?? {}) as Record<string, string>;
-      calls.push({ url, method: init?.method, auth: headers.Authorization, body: init?.body as string | undefined });
+      const url = recordCall(calls, input, init);
       if (url.endsWith('/api/engine/sessions')) return jsonResponse({ data: { sessionId: 'sess-1', repositoryId: 'repo-1', commitId: 'c-1', indexSnapshotId: 'snap-1' }, error: null }, 201);
       if (url.endsWith('/api/engine/runs')) return jsonResponse({ data: { runId: 'run-1', sessionId: 'sess-1', status: 'RUNNING' }, error: null }, 201);
       if (url.endsWith('/api/engine/runs/run-1/resume')) return jsonResponse({ data: { state: { run: { id: 'run-1' } }, summary: { runStatus: 'RUNNING' } }, error: null }, 200);
@@ -28,8 +44,7 @@ describe('EngineSessionClient (SA4E-411 Wave 2)', () => {
     expect(resumed).toEqual({ state: { run: { id: 'run-1' } }, summary: { runStatus: 'RUNNING' } });
     const repoMap = await fetchRepoMap(cfg, { sessionId: 'sess-1', indexSnapshotId: 'snap-1' }, { query: 'auth', tokenBudget: 1500 });
     expect(repoMap).toEqual({ map: '[REPOSITORY_MAP]\\nsrc/app.ts', tokenCount: 120, fileCount: 1, truncated: false });
-    expect(calls).toHaveLength(4);
-    for (const c of calls) { expect(c.auth).toBe('Bearer jwt-secret-token'); expect(c.url.startsWith('http://127.0.0.1:48721/api/engine/')).toBe(true); }
+    expectAllCallsForwardAuth(calls);
   });
 
   it('fails open (returns undefined) on 404 NO_READY_SNAPSHOT, 401, and 500 responses', async () => {

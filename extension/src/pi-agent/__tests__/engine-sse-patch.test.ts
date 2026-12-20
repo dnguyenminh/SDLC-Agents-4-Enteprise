@@ -22,6 +22,24 @@ async function waitUntil(pred: () => boolean, maxMs = 5000): Promise<void> {
 const PIN: EngineSessionPin = { sessionId: 'sess-1', repositoryId: 'repo-1', commitId: 'c-1', indexSnapshotId: 'snap-1', runId: 'run-1' };
 const patchInput: any = { filePath: 'src/app.ts', originalContentHash: 'aaa', diff: '@@ -1 +1 @@\n-a\n+b', expectedNewHash: 'bbb' };
 
+/** Starts an SSE client on the mocked fetch, resolves after `count` events, then disposes. */
+async function collectEvents(count: number, fetchFn: typeof fetch, received: EngineSseEvent[]): Promise<EngineSseClient> {
+  const client = new EngineSseClient({ config: { baseUrl: 'http://127.0.0.1:48721', getAuthToken: async () => 'tok-1', fetchFn }, runId: 'run-42', onEvent: (evt) => received.push(evt), reconnectBaseMs: 10, reconnectMaxMs: 20, maxReconnects: 2 });
+  client.start();
+  await waitUntil(() => received.length === count);
+  client.dispose();
+  return client;
+}
+
+/** First connect has no Last-Event-ID; the reconnect re-opens with `Last-Event-ID: 2`. */
+function expectConnectAndReconnectHeaders(seenHeaders: Array<Record<string, string>>): void {
+  expect(seenHeaders[0].Authorization).toBe('Bearer tok-1');
+  expect(seenHeaders[0]['X-SSE-Follow']).toBe('1');
+  expect(seenHeaders[0]['Last-Event-ID']).toBeUndefined();
+  expect(seenHeaders[1]['X-SSE-Follow']).toBe('1');
+  expect(seenHeaders[1]['Last-Event-ID']).toBe('2');
+}
+
 describe('EngineSseClient (SA4E-411 Wave 5)', () => {
   it('delivers 2 frames, reconnects with Last-Event-ID: 2, and receives frame 3 with 0 dup / 0 miss', async () => {
     const received: EngineSseEvent[] = [];
@@ -36,17 +54,10 @@ describe('EngineSseClient (SA4E-411 Wave 5)', () => {
       if (call === 2) return sseStreamResponse(['id: 2\nevent: APPROVAL_REQUESTED\ndata: {"approvalId":"ap-1"}\n\n', 'id: 3\nevent: PATCH_APPLIED\ndata: {"changeSetId":"cs-1"}\n\n']);
       return sseStreamResponse([]);
     }) as unknown as typeof fetch;
-    const client = new EngineSseClient({ config: { baseUrl: 'http://127.0.0.1:48721', getAuthToken: async () => 'tok-1', fetchFn }, runId: 'run-42', onEvent: (evt) => received.push(evt), reconnectBaseMs: 10, reconnectMaxMs: 20, maxReconnects: 2 });
-    client.start();
-    await waitUntil(() => received.length === 3);
-    client.dispose();
+    const client = await collectEvents(3, fetchFn, received);
     expect(received.map((e) => [e.id, e.event])).toEqual([[1, 'RUN_STARTED'], [2, 'APPROVAL_REQUESTED'], [3, 'PATCH_APPLIED']]);
     expect(seenUrls[0]).toBe('http://127.0.0.1:48721/api/engine/runs/run-42/events?follow=1');
-    expect(seenHeaders[0].Authorization).toBe('Bearer tok-1');
-    expect(seenHeaders[0]['X-SSE-Follow']).toBe('1');
-    expect(seenHeaders[0]['Last-Event-ID']).toBeUndefined();
-    expect(seenHeaders[1]['X-SSE-Follow']).toBe('1');
-    expect(seenHeaders[1]['Last-Event-ID']).toBe('2');
+    expectConnectAndReconnectHeaders(seenHeaders);
     expect(client.getLastEventId()).toBe(3);
   });
 
