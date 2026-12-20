@@ -66,34 +66,33 @@ describe('SA4E-358 Origin Gate (T1..T14)', () => {
   });
 
   // ── T3 / IT-03: native no-Origin session — pass-through, zero regression ──
+
+  /** POST /mcp without Origin; body JSON-parsed only when present (202 = empty). */
+  async function nativeSession(body: string) {
+    const res = await requestWithHeaders(port, {
+      method: 'POST', path: '/mcp',
+      headers: { Host: `127.0.0.1:${port}`, 'Content-Type': 'application/json' },
+      body,
+    });
+    // requestWithHeaders returns the RAW body string (helper spec).
+    return { ...res, body: res.body ? JSON.parse(res.body) : res.body };
+  }
+
   it('T3 (IT-03): full native session (no Origin) → current behavior + zero CORS (AC-4)', async () => {
     const before = deniedLogs().length;
-    const session = async (body: string) => {
-      const res = await requestWithHeaders(port, {
-        method: 'POST', path: '/mcp',
-        headers: { Host: `127.0.0.1:${port}`, 'Content-Type': 'application/json' },
-        body,
-      });
-      // requestWithHeaders returns the RAW body string (helper spec) — 202 has
-      // an empty body; parse only when present.
-      return { ...res, body: res.body ? JSON.parse(res.body) : res.body };
-    };
-    const init = await session(rpc(20, 'initialize', { protocolVersion: '2024-11-05', capabilities: {} }));
+    const init = await nativeSession(rpc(20, 'initialize', { protocolVersion: '2024-11-05', capabilities: {} }));
     expect(init.status).toBe(200);
     expect(init.body.result.protocolVersion).toBe('2024-11-05');
     assertNoAccessControlHeaders(init.headers); // zero CORS for native (G-5, no ACAO assert)
-
-    const notif = await session(rpc(0, 'notifications/initialized'));
+    const notif = await nativeSession(rpc(0, 'notifications/initialized'));
     expect(notif.status).toBe(202);
     assertNoAccessControlHeaders(notif.headers);
-
-    const list = await session(rpc(21, 'tools/list', {}));
+    const list = await nativeSession(rpc(21, 'tools/list', {}));
     expect(list.status).toBe(200);
     expect(Array.isArray(list.body.result.tools)).toBe(true);
     assertNoAccessControlHeaders(list.headers);
-
     for (let i = 0; i < 3; i++) {
-      const call = await session(rpc(22 + i, 'tools/call', { name: 'mem_search', arguments: { query: `q${i}` } }));
+      const call = await nativeSession(rpc(22 + i, 'tools/call', { name: 'mem_search', arguments: { query: `q${i}` } }));
       expect(call.status).toBe(200);
       assertNoAccessControlHeaders(call.headers);
     }
