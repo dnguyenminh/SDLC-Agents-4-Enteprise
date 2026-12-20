@@ -77,9 +77,7 @@ describe('IT-HYD-01 — REQUEST_SYNC_STATE → SYNC_CHAT_HISTORY', () => {
       { id: 'm-3', role: 'user', content: 'Continue', timestamp: '2026-01-01T00:00:10.000Z' },
     ];
     vi.mocked(sessionManager.getSessionMessages).mockResolvedValue({ threadId: 'tid-001', messages });
-
     await handlers.get('REQUEST_SYNC_STATE')!({});
-
     expect(posted).toHaveLength(1);
     const msg = posted[0];
     expect(msg.type).toBe('SYNC_CHAT_HISTORY');
