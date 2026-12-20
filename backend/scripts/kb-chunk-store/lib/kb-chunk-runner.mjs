@@ -75,7 +75,12 @@ async function assertVersion20Prerequisite(client) {
 
 /** The read-only plan — the drift + the statement list of the version. */
 async function reportPlan(plan, verdict) {
-  print('plan', { ...plan, verdict: verdict.verdict, reconciled: verdict.reconciled });
+  // SA4E-461: the plan reports the version-20 state too (DPG §4.3 step 2 —
+  // "verdict shows version 20 ABSENT" before the Wave 2 apply).
+  print('plan', {
+    ...plan, verdict: verdict.verdict, reconciled: verdict.reconciled,
+    version20: verdict.version20, ledgerVersion20: verdict.ledgerVersion20,
+  });
   return { exitCode: 0, payload: { ...plan, verdict: verdict.verdict } };
 }
 
