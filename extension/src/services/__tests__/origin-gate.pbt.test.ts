@@ -73,23 +73,17 @@ describe('OriginGate PBT-01..04 (fast-check)', () => {
   it('PBT-04: no-Origin inputs classify into exactly 3 monotonic classes (I-8)', () => {
     // STC: PBT-04 (seed 388914) — BR-06, FR-02a, FR-04, SEC-358-01, I-8
     const hostCorpus = fc.constantFrom(
-      undefined, // no Host at all (HTTP/1.0 carve-out)
-      '', // empty Host = absent after trim
+      undefined, // no Host at all (HTTP/1.0 carve-out); empty Host = absent after trim
       '127.0.0.1:9181', 'localhost:9181', 'LOCALHOST:9181', '127.0.0.1:09181',
       'attacker.com:9181', '[::1]:9181', '127.0.0.1:abc', 'evil.com:9181', '0.0.0.0:9181', '127.1:9181',
     );
-    const port = fc.integer({ min: 0, max: 65535 });
+    const loopbackOk = ['127.0.0.1:9181', 'localhost:9181', 'LOCALHOST:9181', '127.0.0.1:09181'];
     fc.assert(
-      fc.property(hostCorpus, port, (hostVal, listenPort) => {
+      fc.property(hostCorpus, fc.integer({ min: 0, max: 65535 }), (hostVal, listenPort) => {
         const headers = hostVal === undefined ? [] : H(['Host', hostVal]);
         const r = evaluateOriginGate(headers, listenPort);
-        if (hostVal === undefined || hostVal === '') {
-          expect(r).toEqual({ ok: true, echoOrigin: null }); // class (a)
-        } else if (
-          ['127.0.0.1:9181', 'localhost:9181', 'LOCALHOST:9181', '127.0.0.1:09181'].includes(hostVal)
-          && listenPort === 9181
-        ) {
-          expect(r).toEqual({ ok: true, echoOrigin: null }); // class (b)
+        if (hostVal === undefined || hostVal === '' || (loopbackOk.includes(hostVal) && listenPort === 9181)) {
+          expect(r).toEqual({ ok: true, echoOrigin: null }); // classes (a)/(b)
         } else {
           expect(r.ok).toBe(false); // class (c)
           if (!r.ok) expect(r.reason).toBe('host-mismatch');

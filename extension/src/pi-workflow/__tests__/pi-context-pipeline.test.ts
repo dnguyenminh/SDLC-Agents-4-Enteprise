@@ -48,18 +48,11 @@ describe('PiContextPipeline (SA4E-334 auto-compression)', () => {
     const provider = new PiProvider();
     const seen: string[][] = [];
     vi.spyOn(provider, 'run').mockImplementation(async (input) => ({
-      text: 'ok',
-      toolCalls: [],
-      chunks: [{ type: 'done' }],
-      messages: [{ role: 'user', content: input.prompt }],
+      text: 'ok', toolCalls: [], chunks: [{ type: 'done' }], messages: [{ role: 'user', content: input.prompt }],
     }));
     const engine = new PiWorkflowEngine({ provider });
     await engine.initialize('HTTP');
-    const state = {
-      ticketKey: 'SA4E-1',
-      piSessionId: 's1',
-      chatHistory: [{ role: 'user', content: 'old' }],
-    } as never;
+    const state = { ticketKey: 'SA4E-1', piSessionId: 's1', chatHistory: [{ role: 'user', content: 'old' }] } as never;
     const runner = async (msgs: Array<{ role: string; content: string }>) => {
       seen.push(msgs.map((m) => m.content));
       return [...msgs, { role: 'user', content: 'nudge' }];

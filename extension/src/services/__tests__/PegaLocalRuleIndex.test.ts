@@ -73,24 +73,15 @@ describe("PegaLocalRuleIndex", () => {
   });
 
   it("backfills from rules/ downloaded by earlier runs", () => {
-    const rule = {
-      pzInsKey: INS_KEY,
-      pxUpdateDateTime: "20260101T000000.000 GMT",
-      pxSaveDateTime: "20260101T000000.000 GMT",
-    };
+    const rule = { pzInsKey: INS_KEY, pxUpdateDateTime: "20260101T000000.000 GMT", pxSaveDateTime: "20260101T000000.000 GMT" };
     const file = path.join(root, "rules", "Rule-Obj-Activity", "Main.pega.json");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(rule), "utf-8");
-
     const idx = new PegaLocalRuleIndex(root);
     expect(idx.backfill()).toBe(1);
     expect(idx.size).toBe(1);
     // The recorded checksum must equal the one a fresh run computes (NT-2).
-    const expected = computePegaChecksum({
-      pzInsKey: INS_KEY,
-      pxUpdateDateTime: rule.pxUpdateDateTime,
-      pxSaveDateTime: rule.pxSaveDateTime,
-    });
+    const expected = computePegaChecksum({ pzInsKey: INS_KEY, pxUpdateDateTime: rule.pxUpdateDateTime, pxSaveDateTime: rule.pxSaveDateTime });
     expect(idx.isUnchanged(INS_KEY, expected)).toBe(true);
     expect(idx.isUnchanged(INS_KEY, "c".repeat(64))).toBe(false);
     // Persisted → a second instance sees it without rescanning.

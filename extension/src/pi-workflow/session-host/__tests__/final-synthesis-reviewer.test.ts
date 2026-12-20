@@ -18,27 +18,11 @@ describe('FinalSynthesisReviewer', () => {
 
   it('formats populated evidence records with locations and snippets', () => {
     const records: EvidenceRecord[] = [
-      {
-        id: 'ev-1',
-        category: 'compiler_error',
-        title: 'TS2304 Cannot find name',
-        description: 'Missing type declaration',
-        filePath: 'src/app.ts',
-        lineNumber: 10,
-        snippet: 'const x: MissingType = 123;',
-        timestamp: Date.now(),
-      },
-      {
-        id: 'ev-2',
-        category: 'architectural_violation',
-        title: 'Bypassing repository',
-        description: 'Direct SQL query in controller',
-        filePath: 'src/controllers/order.ts',
-        lineNumber: 55,
-        timestamp: Date.now(),
-      },
+      { id: 'ev-1', category: 'compiler_error', title: 'TS2304 Cannot find name', description: 'Missing type declaration',
+        filePath: 'src/app.ts', lineNumber: 10, snippet: 'const x: MissingType = 123;', timestamp: Date.now() },
+      { id: 'ev-2', category: 'architectural_violation', title: 'Bypassing repository', description: 'Direct SQL query in controller',
+        filePath: 'src/controllers/order.ts', lineNumber: 55, timestamp: Date.now() },
     ];
-
     const formatted = formatEvidenceList(records);
     expect(formatted).toContain('1. **[COMPILER_ERROR]** TS2304 Cannot find name tại `src/app.ts:10`');
     expect(formatted).toContain('const x: MissingType = 123;');
