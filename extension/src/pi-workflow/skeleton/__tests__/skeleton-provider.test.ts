@@ -95,34 +95,22 @@ describe('UT-13 — fallback ladder across four fixture files', () => {
 describe('UT-35 — F-1: fallback REGEX rung redacts secrets (SEC-360-01)', () => {
   it('grammar-less file with a secret constant renders [REDACTED], never the secret', async () => {
     const SECRET = 'sk-live-abcdefgh1234567890';
-    const locator = fakeLocator(
-      CORPUS_APP,
-      vi.fn(async (files: Array<{ path: string }>) =>
-        files
-          .filter((f) => f.path.includes('Component.svelte'))
-          .flatMap((f) => [
-            // Raw code_extract_signatures output — the regex extractor emits the
-            // full source line as the signature, NOT redacted (backend side).
-            sym('API_KEY', 'constant', f.path, 2, `const API_KEY = '${SECRET}';`),
-            // Non-secret control candidate — must survive rendering intact (F-1b).
-            sym('load', 'function', f.path, 3, 'export function load(input: string): string'),
-          ])
-      )
-    );
+    const locator = fakeLocator(CORPUS_APP, vi.fn(async (files: Array<{ path: string }>) =>
+      files.filter((f) => f.path.includes('Component.svelte')).flatMap((f) => [
+        // Raw code_extract_signatures output — regex emits full source line, NOT redacted (backend).
+        sym('API_KEY', 'constant', f.path, 2, `const API_KEY = '${SECRET}';`),
+        sym('load', 'function', f.path, 3, 'export function load(input: string): string'), // non-secret control (F-1b)
+      ])));
     const { skeleton } = await makeProvider(locator).getSections(root, 19668, []);
-    // Sanitized render: marker in place of the assignment value, zero leak.
+    // Sanitized render: marker replaces the secret value, zero leak.
     expect(skeleton.skeletonContent).toContain(`constant API_KEY const ${REDACTED_MARKER};`);
     expect(skeleton.skeletonContent).not.toContain(SECRET);
     expect(skeleton.skeletonContent).toContain('function load export function load(input: string): string');
-    // Pin the leak vector: the REGEX_SIGNATURES rung for this file (not grammar/
-    // RAW_HEAD). The shared events array accumulates across tests in this file,
-    // so assert presence rather than an exact count.
-    const regexRung = events.filter(
-      (e) =>
-        e.event === 'PI_SKELETON_FALLBACK' &&
-        (e.payload as { filePath?: string }).filePath === 'src/Component.svelte' &&
-        (e.payload as { fallbackMode?: string }).fallbackMode === 'REGEX_SIGNATURES'
-    );
+    // Pin the leak vector: REGEX_SIGNATURES rung (not grammar/RAW_HEAD); events
+    // accumulate across tests, so assert presence not exact count.
+    const regexRung = events.filter((e) => e.event === 'PI_SKELETON_FALLBACK'
+      && (e.payload as { filePath?: string }).filePath === 'src/Component.svelte'
+      && (e.payload as { fallbackMode?: string }).fallbackMode === 'REGEX_SIGNATURES');
     expect(regexRung.length).toBeGreaterThan(0);
     // Hygiene never blocks the session (BR-360-03).
     expect(skeleton.gateDecision).not.toBe('REJECT');

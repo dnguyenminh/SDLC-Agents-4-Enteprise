@@ -46,6 +46,37 @@ function fakeTokenizeFetch(requests: Array<{ url: string; content: string }>): t
   }) as unknown as typeof fetch;
 }
 
+/** Tokenizer contract: llama.cpp root /tokenize (never /v1), text-derived counts, schemas really sent. */
+function assertTokenizerContract(
+  requests: Array<{ url: string; content: string }>, promptText: string, schemaText: string,
+  promptTokens: number, toolSchemaTokens: number,
+) {
+  if (!LIVE_BASE_URL) {
+    // derived from the text, not a constant, and sent to the llama.cpp root /tokenize
+    expect(promptTokens).toBe((promptText.match(/\w+|[^\s\w]/g) ?? []).length);
+    expect(toolSchemaTokens).toBe((schemaText.match(/\w+|[^\s\w]/g) ?? []).length);
+    expect(requests.map((r) => r.url)).toEqual(['http://127.0.0.1:8080/tokenize', 'http://127.0.0.1:8080/tokenize']);
+    expect(requests[1].content).toBe(schemaText); // schemas really went through the tokenizer
+  }
+  // real count differs from chars/4 estimate, otherwise "real counting" proves nothing
+  const estimate = TOOLS.reduce((sum, t) => sum + estimateToolSchemaTokens(t), 0);
+  expect(toolSchemaTokens).not.toBe(estimate);
+}
+
+/** Static assembly + budget gate decision with the real tokenizer counts. */
+function assertBudgetGate(promptText: string, promptTokens: number, toolSchemaTokens: number) {
+  const basePromptTokens = measureStaticAssembly({ contextFiles: [], compress: false, workspacePrompt: '', toolSchemaTokens: 0 }).staticTokens;
+  const budget = resolveContextBudget({ modelId: 'qwen', nCtxDetected: 32768 });
+  const result = runSessionBudgetGate(budget, {
+    loadFiles: () => [{ content: promptText }], workspacePrompt: 'p',
+    toolSchemaTokens, minToolSchemaTokens: 10, shouldCompress: false, runtimeStaticCount: promptTokens,
+  });
+  expect(result.outcome.staticTokens).toBe(promptTokens + basePromptTokens + toolSchemaTokens);
+  expect(result.outcome.staticTokens).toBeLessThanOrEqual(budget.staticBudget);
+  expect(result.outcome.escalations).toHaveLength(0);
+  expect(result.outcome.decision).toBe('ALLOW');
+}
+
 describe('SA4E-427 AC-17 runtime tokenizer budget', () => {
   it('AC-17: prompt and tool schemas are counted through the tokenize endpoint and drive the budget decision', async () => {
     const requests: Array<{ url: string; content: string }> = [];
@@ -53,38 +84,12 @@ describe('SA4E-427 AC-17 runtime tokenizer budget', () => {
     const baseUrl = LIVE_BASE_URL ?? 'http://127.0.0.1:8080/v1';
     const promptText = 'Workspace prompt: refactor AuthService.login() and keep the retry loop; context files follow.';
     const schemaText = JSON.stringify(TOOLS);
-
     const promptTokens = await tryRuntimeTokenCount(promptText, { baseUrl, fetchFn });
     const toolSchemaTokens = await tryRuntimeTokenCount(schemaText, { baseUrl, fetchFn });
     expect(promptTokens).toBeGreaterThan(0);
     expect(toolSchemaTokens).toBeGreaterThan(0);
-    if (!LIVE_BASE_URL) {
-      // derived from the text, not a constant, and sent to the llama.cpp root /tokenize (never /v1/tokenize)
-      expect(promptTokens).toBe((promptText.match(/\w+|[^\s\w]/g) ?? []).length);
-      expect(toolSchemaTokens).toBe((schemaText.match(/\w+|[^\s\w]/g) ?? []).length);
-      expect(requests.map((r) => r.url)).toEqual(['http://127.0.0.1:8080/tokenize', 'http://127.0.0.1:8080/tokenize']);
-      expect(requests[1].content).toBe(schemaText); // the tool schemas really went through the tokenizer
-    }
-    // the real count differs from the chars/4 estimate, otherwise "real counting" would prove nothing
-    const estimate = TOOLS.reduce((sum, t) => sum + estimateToolSchemaTokens(t), 0);
-    expect(toolSchemaTokens).not.toBe(estimate);
-
-    const basePromptTokens = measureStaticAssembly({
-      contextFiles: [], compress: false, workspacePrompt: '', toolSchemaTokens: 0,
-    }).staticTokens;
-    const budget = resolveContextBudget({ modelId: 'qwen', nCtxDetected: 32768 });
-    const result = runSessionBudgetGate(budget, {
-      loadFiles: () => [{ content: promptText }],
-      workspacePrompt: 'p',
-      toolSchemaTokens: toolSchemaTokens!,
-      minToolSchemaTokens: 10,
-      shouldCompress: false,
-      runtimeStaticCount: promptTokens!,
-    });
-    expect(result.outcome.staticTokens).toBe(promptTokens! + basePromptTokens + toolSchemaTokens!);
-    expect(result.outcome.staticTokens).toBeLessThanOrEqual(budget.staticBudget);
-    expect(result.outcome.escalations).toHaveLength(0);
-    expect(result.outcome.decision).toBe('ALLOW');
+    assertTokenizerContract(requests, promptText, schemaText, promptTokens!, toolSchemaTokens!);
+    assertBudgetGate(promptText, promptTokens!, toolSchemaTokens!);
   });
 
   it('AC-17: a schema set that really exceeds the budget escalates (decision follows the measured count)', async () => {
