@@ -20,31 +20,18 @@ import {
 
 const NOW = new Date('2026-10-17T14:03:05');
 
-/** One full tab: user → assistant (thinking) → tool → error → assistant. */
 const fullTab = {
   id: 'tab-1',
-  name: 'Review t\u1ea5t c\u1ea3 c\u00e1c file',
+  name: 'Review tất cả các file',
   messages: [
-    { role: 'user', content: 'review t\u1ea5t c\u1ea3 c\u00e1c file', timestamp: '2026-10-17T14:02:11.000Z' },
+    { role: 'user', content: 'review tất cả các file', timestamp: '2026-10-17T14:02:11.000Z' },
+    { role: 'assistant', content: 'Tôi sẽ đọc từng folder.', nodeId: 'chat',
+      thinking: 'nên bắt đầu từ backend/src', timestamp: '2026-10-17T14:02:20.000Z' },
     {
-      role: 'assistant',
-      content: 'Tôi sẽ đọc từng folder.',
-      nodeId: 'chat',
-      thinking: 'nên bắt đầu từ backend/src',
-      timestamp: '2026-10-17T14:02:20.000Z',
-    },
-    {
-      role: 'tool',
-      content: '',
-      toolData: {
-        id: 'tc-1',
-        name: 'read',
-        args: { file_path: 'src/a.ts', offset: 100 },
-        status: 'completed',
-        result: 'export function a() { return 1; }',
-        duration: 182,
-        timestamp: '2026-10-17T14:02:25.000Z',
-      },
+      role: 'tool', content: '',
+      toolData: { id: 'tc-1', name: 'read', args: { file_path: 'src/a.ts', offset: 100 },
+        status: 'completed', result: 'export function a() { return 1; }', duration: 182,
+        timestamp: '2026-10-17T14:02:25.000Z' },
     },
     { role: 'error', content: 'Tool failed:ENOENT', timestamp: '2026-10-17T14:02:30.000Z' },
     { role: 'assistant', content: 'Đã đọc xong.', timestamp: '2026-10-17T14:03:00.000Z' },
@@ -77,9 +64,11 @@ describe('buildConversationExport — normalization of the webview tab model', (
   });
 
   it('keeps the tool ERROR text when the call failed', () => {
-    const cx = buildConversationExport({
-      messages: [{ role: 'tool', toolData: { id: 'x', name: 'bash', args: { command: 'dir /b' }, status: 'failed', error: 'dir: cannot access' } }],
-    });
+    const cx = buildConversationExport(
+      { messages: [{ role: 'tool', toolData: { id: 'x', name: 'bash', args: { command: 'dir /b' },
+        status: 'failed', error: 'dir: cannot access' } }] },
+      {},
+    );
     const tool = cx.entries[0] as Extract<ExportEntry, { kind: 'tool' }>;
     expect(tool.error).toBe('dir: cannot access');
   });
@@ -87,9 +76,9 @@ describe('buildConversationExport — normalization of the webview tab model', (
   it('tolerates junk: missing tab, non-object messages, unknown roles', () => {
     const cx = buildConversationExport(
       { messages: [{ role: 'mystery-role', content: 'x' }, null, 42] as never },
-      {}
+      {},
     );
-    expect(cx.entries).toHaveLength(1); // only the one real object survives
+    expect(cx.entries).toHaveLength(1);
     expect(cx.entries.every((e) => e.kind === 'assistant')).toBe(true);
     expect(cx.toolCallCount).toBe(0);
     const empty = buildConversationExport({}, {});
@@ -143,18 +132,13 @@ describe('renderConversationMarkdown — the AI-readable format', () => {
       messages: [
         {
           role: 'tool',
-          toolData: {
-            name: 'bash',
-            args: { command: 'cat x.md' },
-            status: 'completed',
-            result: 'before\n```\ninner fence\n```\nafter',
-          },
+          toolData: { name: 'bash', args: { command: 'cat x.md' }, status: 'completed',
+            result: 'before\n```\ninner fence\n```\nafter' },
         },
       ],
     });
     const md = renderConversationMarkdown(tricky);
     expect(md).toContain('inner fence');
-    // The wrapping fence must be LONGER than the ``` inside the result.
     expect(md).toMatch(/````\nbefore\n```\ninner fence\n```\nafter\n````/);
   });
 });
@@ -162,9 +146,7 @@ describe('renderConversationMarkdown — the AI-readable format', () => {
 describe('renderEntryMarkdown — per-message copy format', () => {
   it('renders a user message with its clock timestamp', () => {
     const md = renderEntryMarkdown({
-      kind: 'user',
-      content: 'hello',
-      timestamp: '2026-10-17T14:02:11.000Z',
+      kind: 'user', content: 'hello', timestamp: '2026-10-17T14:02:11.000Z',
     });
     expect(md).toContain('👤 User');
     expect(md).toContain('hello');
@@ -172,11 +154,8 @@ describe('renderEntryMarkdown — per-message copy format', () => {
 
   it('renders a failed tool with the Response (error) label', () => {
     const md = renderEntryMarkdown({
-      kind: 'tool',
-      name: 'bash',
-      status: 'failed',
-      error: 'dir: cannot access /b',
-      args: { command: 'dir /b' },
+      kind: 'tool', name: 'bash', status: 'failed',
+      error: 'dir: cannot access /b', args: { command: 'dir /b' },
     });
     expect(md).toContain('Tool: bash — failed');
     expect(md).toContain('**Response (error)**');
