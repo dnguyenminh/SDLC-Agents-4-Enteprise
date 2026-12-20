@@ -16,8 +16,27 @@ import { storeWorkerFindings } from './worker-findings-store.js';
 import { verifiedFindingsCount } from './verified-findings-store.js';
 import type { PeerBus } from './bus.js';
 import type { ParallelWorkerResult } from './types.js';
-import type { WorkerSpec } from './delegation-types.js';
+import type { WorkerSpec, RoundContext } from './delegation-types.js';
 import type { DelegationMode } from './delegation-spawn.js';
+
+/**
+ * SA4E-454 — re-attach the worker's STILL-ALIVE tab to a RETRY spec (not just a
+ * recreate). A `fulfilled` worker whose report was thin (clean 0 / true GAP /
+ * unstructured) keeps its tab + read files; retrying on the SAME tab reuses that
+ * context instead of opening a fresh one (live `4da173fa`: the `(retry)` round
+ * opened a NEW tab and lost everything the worker had read). The Verifier is
+ * NEVER recalled here — a Checker must stay a fresh-context independent tab.
+ */
+export function withRecallIfAlive(retrySpec: WorkerSpec, res: ParallelWorkerResult, ctx: RoundContext): WorkerSpec {
+  const tabId = res.tabId ?? res.workerId;
+  if (!tabId || tabId === 'skipped') return retrySpec;
+  if (ctx.isTabAlive && !ctx.isTabAlive(tabId)) return retrySpec;
+  const registry = ctx.registry ?? getAgentRuns();
+  const run = typeof registry.getByTab === 'function' ? registry.getByTab(tabId) : undefined;
+  // A fulfilled worker's run is 'finished' (recallable while its tab lives); 'dead' recalls too.
+  if (!run || (run.state !== 'finished' && run.state !== 'dead')) return retrySpec;
+  return { ...retrySpec, recallTabId: tabId };
+}
 
 /**
  * SA4E-454 — the follow-up that RECALLS a dead worker into its own session.
@@ -26,12 +45,16 @@ import type { DelegationMode } from './delegation-spawn.js';
 function recallMessage(spec: WorkerSpec, priorError: string | undefined): string {
   const scope = spec.scope ? ` "${spec.scope}"` : '';
   const err = priorError ? ` It stopped because: ${priorError}.` : '';
-  return (
-    '[RECALL — continue, do not start over]' + err +
-    ' Your session and the files you already read are preserved; do NOT re-read them from scratch.' +
-    ` Continue reviewing your scope${scope} and submit your verified findings with submit_finding.` +
-    ' If your context was compacted, resume from Next Move.'
-  );
+  const preserved = '[RECALL — continue, do not start over]' + err +
+    ' Your session and the files you already read are preserved; do NOT re-read them from scratch.';
+  // SA4E-454: a `(retry)` recall (thin report — missing citations / GAP / unread
+  // files, NOT a death) must RE-REPORT with a verifiable `FINDING: <file>:<line>`.
+  if (spec.title && spec.title.includes('(retry)')) {
+    return preserved + ` Your last report for scope${scope} was too thin to verify. Re-report ONLY ` +
+      'verifiable findings as `FINDING: <file>:<line>` via submit_finding; if truly clean, submit `FINDINGS: 0` naming the files you verified.';
+  }
+  return preserved + ` Continue reviewing your scope${scope} and submit your verified findings with submit_finding.` +
+    ' If your context was compacted, resume from Next Move.';
 }
 
 /** Map a blocking `bus.send` result onto the worker-result shape. */
@@ -78,7 +101,11 @@ function recallTabGone(spec: WorkerSpec, tabId: string, run: AgentRun | undefine
   return rejectedRecall(spec, tabId, 'recall failed: the worker tab no longer exists');
 }
 
-/** Re-open the dead run for the recalled turn so a SECOND death still counts. */
+/**
+ * Re-open a run for a recalled turn (a retry). Accepts BOTH a `finished` run
+ * (a fulfilled worker retried for a thin report) AND a `dead` run (a recreate),
+ * resetting it to `running` so a further death still counts.
+ */
 function reopenRecalledRun(run: AgentRun | undefined, spec: WorkerSpec): void {
   if (!run) return;
   getAgentRuns().update(run.runId, { state: 'running', endedAt: undefined, attempt: spec.attempt ?? run.attempt, error: undefined });

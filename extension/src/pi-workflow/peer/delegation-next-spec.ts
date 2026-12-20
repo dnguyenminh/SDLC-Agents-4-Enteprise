@@ -1,8 +1,7 @@
 /**
  * SA4E-445 JJ27 — next spec selection for ONE round result.
  *
- * Extracted from delegation-round-policy.ts to keep each file ≤200 lines
- * and each function ≤20 lines.
+ * Extracted from delegation-round-policy.ts to keep each file ≤200 lines / function ≤20 lines.
  *
  * JJ27 rules:
  *   - Clean FINDINGS: 0 with ≥1 verified file read → NO "FAILED" label
@@ -19,6 +18,7 @@ import { isQuoteMatchedScope, unwrapOutput } from './delegation-quote-matched.js
 import { quoteMatchedVerifierSpec } from './delegation-quote-matched-spec.js';
 import { isVerifiableReply } from './delegation-verifiable-reply.js';
 import { strictSpotCheckSpec } from './delegation-strict-spotcheck.js';
+import { withRecallIfAlive } from './delegation-recall.js';
 import type { RoundContext, WorkerSpec } from './delegation-types.js';
 import type { ParallelWorkerResult } from './types.js';
 
@@ -103,11 +103,13 @@ function handleCleanZero(
   sctx: ScopeDecisionCtx,
   spec: WorkerSpec,
   round: number,
+  res: ParallelWorkerResult,
+  ctx: RoundContext,
 ): WorkerSpec | undefined {
   if (sctx.signal !== 'zero' || !sctx.hasVerifiedReads) return undefined;
   if (sctx.scopeExhausted) return undefined;
   return round === 1
-    ? buildNeutralRetrySpec(spec, { filesCovered: Array.from(sctx.coveredFiles) })
+    ? withRecallIfAlive(buildNeutralRetrySpec(spec, { filesCovered: Array.from(sctx.coveredFiles) }), res, ctx)
     : undefined;
 }
 
@@ -116,10 +118,12 @@ function handleTrueGap(
   sctx: ScopeDecisionCtx,
   spec: WorkerSpec,
   round: number,
+  res: ParallelWorkerResult,
+  ctx: RoundContext,
 ): WorkerSpec | undefined {
   if (sctx.signal === 'zero' && sctx.hasVerifiedReads) return undefined;
   if (hasRealFindings(sctx.body)) return undefined;
-  return round === 1 ? gapRetrySpec(spec, { registry: getAgentRuns() } as RoundContext) : undefined;
+  return round === 1 ? withRecallIfAlive(gapRetrySpec(spec, { registry: getAgentRuns() } as RoundContext), res, ctx) : undefined;
 }
 
 /** Handle unstructured reply → unstructuredRetrySpec. Skip clean FINDINGS: 0 with verified reads. */
@@ -127,10 +131,12 @@ function handleUnstructured(
   sctx: ScopeDecisionCtx,
   spec: WorkerSpec,
   round: number,
+  res: ParallelWorkerResult,
+  ctx: RoundContext,
 ): WorkerSpec | undefined {
   if (sctx.signal === 'zero' && sctx.hasVerifiedReads) return undefined;
   if (isVerifiableReply(sctx.body)) return undefined;
-  return round === 1 ? unstructuredRetrySpec(spec, { registry: getAgentRuns() } as RoundContext) : undefined;
+  return round === 1 ? withRecallIfAlive(unstructuredRetrySpec(spec, { registry: getAgentRuns() } as RoundContext), res, ctx) : undefined;
 }
 
 /** Handle findings → verifier. Skip clean FINDINGS: 0 (handled by handleCleanZero/handleTrueGap). */
@@ -178,16 +184,16 @@ export function nextSpecFor(
 
   const sctx = buildScopeCtx(spec, res, round, ctx);
 
-  const cleanZero = handleCleanZero(sctx, spec, round);
+  const cleanZero = handleCleanZero(sctx, spec, round, res, ctx);
   if (cleanZero) return cleanZero;
 
   const spotCheck = strictSpotCheckFor(sctx, spec, round, ctx);
   if (spotCheck) return spotCheck;
 
-  const trueGap = handleTrueGap(sctx, spec, round);
+  const trueGap = handleTrueGap(sctx, spec, round, res, ctx);
   if (trueGap) return trueGap;
 
-  const unstructured = handleUnstructured(sctx, spec, round);
+  const unstructured = handleUnstructured(sctx, spec, round, res, ctx);
   if (unstructured) return unstructured;
 
   return handleFindings(sctx, spec);
