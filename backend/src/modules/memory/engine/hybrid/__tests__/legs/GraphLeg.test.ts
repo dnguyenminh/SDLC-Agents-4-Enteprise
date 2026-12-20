@@ -10,7 +10,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { SqliteAdapter } from '../../../../../../database/adapters/SqliteAdapter.js';
 import { GRAPH_SCHEMA, insertNode } from '../../../../../kb-graph/__tests__/KBGraphModule.fixtures.js';
-import { GraphLeg, rankNodes, toEntryId } from '../../legs/GraphLeg.js';
+import { rankNodes } from '../../../../../kb-graph/service/graph-ranking.js';
+import { GraphLeg, toEntryId } from '../../legs/GraphLeg.js';
 
 const PROA = 'proj-graph-a';
 const PROB = 'proj-graph-b';
