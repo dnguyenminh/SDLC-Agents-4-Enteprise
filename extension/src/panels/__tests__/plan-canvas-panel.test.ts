@@ -71,18 +71,7 @@ describe("PlanCanvasPanel — Phase Icons and Names", () => {
 });
 
 describe("PlanCanvasPanel — HTML Generation", () => {
-  const mockPipeline: PipelineStatus = {
-    ticket: "SA4E-132",
-    currentPhase: "implementation",
-    phases: {
-      requirements: { status: "done", file: "BRD.md", completedAt: "2025-01-01" },
-      specification: { status: "done", file: "FSD.md", completedAt: "2025-01-02" },
-      design: { status: "done", file: "TDD.md", completedAt: "2025-01-03" },
-      implementation: { status: "in_progress", startedAt: "2025-01-04" },
-      testing: { status: "not_started" },
-      deployment: { status: "blocked" },
-    },
-  };
+  const mockPipeline: PipelineStatus = { ticket: "SA4E-132", currentPhase: "implementation", phases: { requirements: { status: "done", file: "BRD.md", completedAt: "2025-01-01" }, specification: { status: "done", file: "FSD.md", completedAt: "2025-01-02" }, design: { status: "done", file: "TDD.md", completedAt: "2025-01-03" }, implementation: { status: "in_progress", startedAt: "2025-01-04" }, testing: { status: "not_started" }, deployment: { status: "blocked" } } };
 
   it("includes all phases from STATUS.json in HTML", () => {
     const html = renderCanvasBody([mockPipeline]);
@@ -129,11 +118,7 @@ describe("PlanCanvasPanel — HTML Generation", () => {
   });
 
   it("renders multiple pipelines", () => {
-    const second: PipelineStatus = {
-      ticket: "SA4E-100",
-      currentPhase: "testing",
-      phases: { requirements: { status: "done" }, testing: { status: "in_progress" } },
-    };
+    const second: PipelineStatus = { ticket: "SA4E-100", currentPhase: "testing", phases: { requirements: { status: "done" }, testing: { status: "in_progress" } } };
     const html = renderCanvasBody([mockPipeline, second]);
     expect(html).toContain("SA4E-132");
     expect(html).toContain("SA4E-100");

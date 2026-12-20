@@ -112,18 +112,10 @@ describe("OpenAIProvider — chatWithTools", () => {
     const fetchMock = stubFetch(async (url: string, init: any) => {
       expect(url).toBe(CHAT_URL);
       const body = JSON.parse(init.body);
-      expect(body.tools).toEqual([
-        { type: "function", function: { name: "search", description: "Search", parameters: { type: "object" } } },
-      ]);
+      expect(body.tools).toEqual([{ type: "function", function: { name: "search", description: "Search", parameters: { type: "object" } } }]);
       expect(body.messages).toEqual([{ role: "user", content: "find docs" }]);
-      return jsonResponse({
-        choices: [{
-          message: {
-            content: null,
-            tool_calls: [{ id: "call_1", type: "function", function: { name: "search", arguments: "{\"q\":\"docs\"}" } }],
-          },
-        }],
-      });
+      const toolCall = { id: "call_1", type: "function", function: { name: "search", arguments: "{\"q\":\"docs\"}" } };
+      return jsonResponse({ choices: [{ message: { content: null, tool_calls: [toolCall] } }] });
     });
 
     const provider = new OpenAIProvider(() => Promise.resolve("k"));
@@ -140,7 +132,7 @@ describe("OpenAIProvider — chatWithTools", () => {
   it("survives malformed tool call arguments with empty args and a warning", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     stubFetch(async () => jsonResponse({
-      choices: [{ message: { tool_calls: [{ id: "c", function: { name: "f", arguments: "{oops" } }] } }],
+      choices: [{ message: { tool_calls: [{ id: "c", function: { name: "f", arguments: "{oops" } }] } } ],
     }));
 
     const provider = new OpenAIProvider(() => Promise.resolve("k"));

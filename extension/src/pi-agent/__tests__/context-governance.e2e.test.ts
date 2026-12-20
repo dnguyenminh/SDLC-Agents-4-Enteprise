@@ -87,46 +87,32 @@ function oversizedStatic(): void {
   mocks.contextFiles.push({ path: '/ws/guide.md', content: [prose, comment, fenced, tips].join('\n') });
 }
 
+function makeCreateSessionMock(baseUrl: string) {
+  return async () => ({
+    session: {
+      subscribe: (listener: (e: unknown) => void) => { mocks.listeners.push(listener); return () => undefined; },
+      prompt: async (text: string) => {
+        await fetch(`${baseUrl}/v1/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'qwen', prompt: text }) });
+        for (const emit of mocks.listeners.splice(0)) {
+          emit({ type: 'tool_execution_start', toolCallId: 'call_1', toolName: 'read', args: {} });
+          emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'review ok' } });
+        }
+      },
+      dispose: () => undefined,
+    },
+  });
+}
+
 describe('Context governance E2E-API (SA4E-355 Task 7)', () => {
   beforeAll(async () => {
     server = createServer(async (req, res) => {
-      if (req.url === '/v1/models') {
-        const meta = sim.nCtx === undefined ? {} : { meta: { n_ctx: sim.nCtx } };
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ data: [{ id: 'qwen', ...meta }] }));
-        return;
-      }
-      if (req.url === '/v1/chat/completions' && req.method === 'POST') {
-        const raw = await readBody(req);
-        sim.chatCalls.push({ promptChars: raw.length, raw });
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ choices: [{ message: { content: 'review ok' } }] }));
-        return;
-      }
-      res.writeHead(404);
-      res.end();
+      if (req.url === '/v1/models') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ data: [{ id: 'qwen', ...(sim.nCtx === undefined ? {} : { meta: { n_ctx: sim.nCtx } }) }] })); return; }
+      if (req.url === '/v1/chat/completions' && req.method === 'POST') { const raw = await readBody(req); sim.chatCalls.push({ promptChars: raw.length, raw }); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ choices: [{ message: { content: 'review ok' } }] })); return; }
+      res.writeHead(404); res.end();
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
-    mocks.createSession.mockImplementation(async () => ({
-      session: {
-        subscribe: (listener: (e: unknown) => void) => {
-          mocks.listeners.push(listener);
-          return () => undefined;
-        },
-        prompt: async (text: string) => {
-          await fetch(`${baseUrl}/v1/chat/completions`, {
-            method: 'POST', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ model: 'qwen', prompt: text }),
-          });
-          for (const emit of mocks.listeners.splice(0)) {
-            emit({ type: 'tool_execution_start', toolCallId: 'call_1', toolName: 'read', args: {} });
-            emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'review ok' } });
-          }
-        },
-        dispose: () => undefined,
-      },
-    }));
+    mocks.createSession.mockImplementation(makeCreateSessionMock(baseUrl));
   });
 
   afterAll(async () => {
