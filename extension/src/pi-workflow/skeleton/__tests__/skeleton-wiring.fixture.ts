@@ -29,18 +29,27 @@ const { mocks } = vi.hoisted(() => {
     },
     dispose: vi.fn(),
   };
-  return {
-    listener,
-    mocks: {
-      session,
-      createAgentSession: vi.fn(async (opts: unknown) => {
-        sessionCalls.createAgentSession++;
-        callOrder.push('createAgentSession');
-        void opts;
-        return { session };
-      }),
-    },
-  };
+  const createAgentSession = vi.fn(async (opts: unknown) => {
+    sessionCalls.createAgentSession++;
+    callOrder.push('createAgentSession');
+    void opts;
+    return { session };
+  });
+  return { listener, mocks: { session, createAgentSession } };
+});
+
+/** SDK fake: resource loader capturing agentsFilesOverride for wiring probes. */
+const { DefaultResourceLoader } = vi.hoisted(() => {
+  class DefaultResourceLoader {
+    constructor(opts: { agentsFilesOverride?: (base: never) => unknown }) {
+      // Assigned without a declared field: useDefineForClassFields would
+      // define-then-undefine a declared property in some transforms.
+      (this as unknown as { overrides: Record<string, (base: never) => unknown> }).overrides = {
+        agentsFilesOverride: opts.agentsFilesOverride as never,
+      };
+    }
+  }
+  return { DefaultResourceLoader };
 });
 
 vi.mock('@earendil-works/pi-coding-agent', () => ({
@@ -55,15 +64,7 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
   },
   SettingsManager: { create: () => ({}) },
   SessionManager: { create: () => ({ getSessionFile: () => '/tmp/s.jsonl' }) },
-  DefaultResourceLoader: class {
-    constructor(opts: { agentsFilesOverride?: (base: never) => unknown }) {
-      // Assigned without a declared field: useDefineForClassFields would
-      // define-then-undefine a declared property in some transforms.
-      (this as unknown as { overrides: Record<string, (base: never) => unknown> }).overrides = {
-        agentsFilesOverride: opts.agentsFilesOverride as never,
-      };
-    }
-  },
+  DefaultResourceLoader,
   createAgentSession: mocks.createAgentSession,
   createEventBus: () => ({}),
 }));

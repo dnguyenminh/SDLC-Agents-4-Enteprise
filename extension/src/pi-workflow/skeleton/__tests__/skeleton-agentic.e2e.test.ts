@@ -26,12 +26,19 @@ const { mocks } = vi.hoisted(() => {
   };
   return {
     listener,
-    mocks: {
-      prompts,
-      session,
-      createAgentSession: vi.fn(async () => ({ session })),
-    },
+    mocks: { prompts, session, createAgentSession: vi.fn(async () => ({ session })) },
   };
+});
+
+/** SDK fake: resource loader capturing the constructor opts for assertions. */
+const { DefaultResourceLoader } = vi.hoisted(() => {
+  class DefaultResourceLoader {
+    captured: Record<string, unknown>;
+    constructor(opts: Record<string, unknown>) {
+      this.captured = opts;
+    }
+  }
+  return { DefaultResourceLoader };
 });
 
 vi.mock('@earendil-works/pi-coding-agent', () => ({
@@ -46,12 +53,7 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
   },
   SettingsManager: { create: () => ({}) },
   SessionManager: { create: () => ({ getSessionFile: () => '/tmp/s.jsonl' }) },
-  DefaultResourceLoader: class {
-    captured: Record<string, unknown>;
-    constructor(opts: Record<string, unknown>) {
-      this.captured = opts;
-    }
-  },
+  DefaultResourceLoader,
   createAgentSession: mocks.createAgentSession,
   createEventBus: () => ({}),
 }));
@@ -94,18 +96,23 @@ beforeEach(() => {
 
 afterAll(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 
+/** Session-host opts for the agentic E2E (scripted 32k provider). */
+function agenticHostOpts(tabId: string) {
+  return {
+    tabId,
+    workspaceRoot: ROOT,
+    providerId: 'anthropic',
+    apiKey: 'k',
+    configuredModelId: 'qwen',
+    nCtxDetected: 32768,
+    mcpBridge: fakeBridge(),
+  };
+}
+
 // STC T9 / TC-360-01 — happy path @32k: skeleton injected, 0 exceed errors
 describe('TC-360-01: skeleton session happy path @32k', () => {
   it('injects the measured skeleton and completes a turn without exceed errors', async () => {
-    const host = await ensureSessionHost({
-      tabId: 'tab-1',
-      workspaceRoot: ROOT,
-      providerId: 'anthropic',
-      apiKey: 'k',
-      configuredModelId: 'qwen',
-      nCtxDetected: 32768,
-      mcpBridge: fakeBridge(),
-    });
+    const host = await ensureSessionHost(agenticHostOpts('tab-1'));
     const result = await host.promptTurn('review the workspace');
     expect(result.text).toContain('review done');
     // The session was created with the virtual skeleton context file injected.
@@ -128,15 +135,7 @@ describe('TC-360-20: intra-turn growth absorbed by gate #3', () => {
     // The shipped governIntraTurnRequest is exercised over a read_method-style
     // transcript in read-method-chain IT-05; here we assert the SESSION turns
     // complete (no exceed_context_size_error surfacing) across growth.
-    const host = await ensureSessionHost({
-      tabId: 'tab-2',
-      workspaceRoot: ROOT,
-      providerId: 'anthropic',
-      apiKey: 'k',
-      configuredModelId: 'qwen',
-      nCtxDetected: 32768,
-      mcpBridge: fakeBridge(),
-    });
+    const host = await ensureSessionHost(agenticHostOpts('tab-2'));
     for (const turn of ['turn one', 'turn two with a longer prompt to grow history']) {
       const result = await host.promptTurn(turn);
       expect(result.text).toContain('review done');

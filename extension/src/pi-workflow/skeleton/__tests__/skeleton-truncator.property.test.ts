@@ -135,6 +135,30 @@ function productionDeps() {
 }
 
 // STC PBT-10 — global incremental budget bound + O(parts) accounting (SEC-360-02)
+
+/** PBT-10 property: boundary budget respected + O(parts) measure accounting. */
+function pbt10Property(fileCount: number, cap: number, perFileSymbols: number): void {
+  const files: CorpusFile[] = Array.from({ length: fileCount }, (_, i) => ({
+    filePath: `src/f${i}.ts`,
+    module: MODULE_POOL[i % MODULE_POOL.length],
+    symbols: Array.from({ length: perFileSymbols }, (_, j) => ({
+      name: `sym${i}_${j}`,
+      kind: 'method',
+      signature: `sym${i}_${j}(a, b)`,
+      source: 'code_search' as const,
+    })),
+  }));
+  const { deps, callCount } = productionDeps();
+  const res = renderCorpusWithGlobalBudget(files, cap, deps);
+  // Every measured file boundary stayed within the remaining-global budget.
+  for (const part of res.parts) {
+    expect(res.boundaryTokens.get(part.filePath) ?? 0).toBeLessThanOrEqual(cap);
+  }
+  expect(estimateTokenCount(res.content)).toBeLessThanOrEqual(cap + Math.ceil(res.parts.length / 4));
+  // O(parts): one measure per rendered file + at most one final join measure.
+  expect(callCount()).toBeLessThanOrEqual(2 * fileCount + 1);
+}
+
 describe('PBT-10: global incremental budget + O(parts) accounting (SEC-360-02)', () => {
   it('measuredSoFar never exceeds cap at any file boundary; measure calls stay O(parts)', () => {
     fc.assert(
@@ -142,27 +166,7 @@ describe('PBT-10: global incremental budget + O(parts) accounting (SEC-360-02)',
         fc.integer({ min: 1, max: 300 }),
         fc.integer({ min: 500, max: 13_767 }),
         fc.integer({ min: 0, max: 40 }),
-        (fileCount, cap, perFileSymbols) => {
-          const files: CorpusFile[] = Array.from({ length: fileCount }, (_, i) => ({
-            filePath: `src/f${i}.ts`,
-            module: MODULE_POOL[i % MODULE_POOL.length],
-            symbols: Array.from({ length: perFileSymbols }, (_, j) => ({
-              name: `sym${i}_${j}`,
-              kind: 'method',
-              signature: `sym${i}_${j}(a, b)`,
-              source: 'code_search' as const,
-            })),
-          }));
-          const { deps, callCount } = productionDeps();
-          const res = renderCorpusWithGlobalBudget(files, cap, deps);
-          // Every measured file boundary stayed within the remaining-global budget.
-          for (const part of res.parts) {
-            expect(res.boundaryTokens.get(part.filePath) ?? 0).toBeLessThanOrEqual(cap);
-          }
-          expect(estimateTokenCount(res.content)).toBeLessThanOrEqual(cap + Math.ceil(res.parts.length / 4));
-          // O(parts): one measure per rendered file + at most one final join measure.
-          expect(callCount()).toBeLessThanOrEqual(2 * fileCount + 1);
-        }
+        pbt10Property
       ),
       { numRuns: 40 }
     );
