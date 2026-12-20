@@ -33,26 +33,14 @@ describe("PegaSchemaIndexer Authorization + refresh-on-401 — SA4E-362 UT-13", 
   });
 
   it("sends Authorization on call #1 (root-cause fix) and refreshes once on 401", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(jsonResponse("Unauthorized", 401))
-      .mockResolvedValueOnce(jsonResponse('{"schema":{"type":"object","properties":{}}}', 200));
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse("Unauthorized", 401)).mockResolvedValueOnce(jsonResponse('{"schema":{"type":"object","properties":{}}}', 200));
     vi.stubGlobal("fetch", fetchMock);
-
-    const auth: IngestAuthProvider & { refreshToken: ReturnType<typeof vi.fn> } = {
-      getTokenSync: () => "stale",
-      refreshToken: vi.fn(async () => "fresh"),
-    } as never;
-    const indexer = new PegaSchemaIndexer(
-      { getBaseUrl: () => "http://localhost:48721" } as never,
-      () => {},
-      auth,
-    );
+    const auth = { getTokenSync: () => "stale", refreshToken: vi.fn(async () => "fresh") } as never;
+    const indexer = new PegaSchemaIndexer({ getBaseUrl: () => "http://localhost:48721" } as never, () => {}, auth);
     const pegaClient = { getRuleByInsKey: vi.fn(async () => ({ pzInsKey: "H1", pxRuleReferences: [] })) } as never;
-
     const schema = await (indexer as unknown as {
       generateForHarness(c: unknown, h: unknown, t: string): Promise<{ type: string }>;
     }).generateForHarness(pegaClient, { pzInsKey: "H1" }, "Rule-Form");
-
     expect(schema.type).toBe("object"); // retry thành công, không throw
     expect(auth.refreshToken).toHaveBeenCalledTimes(1); // refresh-on-401 đúng 1 lần
     expect(fetchMock).toHaveBeenCalledTimes(2);

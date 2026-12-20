@@ -93,20 +93,13 @@ describe('IndexerHttpClient error propagation', () => {
     const source = (IndexerHttpClient as any).batchWriteOutcome(
       { written: 17, rejectedReasons: [{ file: 'f.ts', code: 'EACCES', message: 'x' }] }, 20,
     );
-    expect(source).toEqual({
-      written: 17,
-      failed: 3,
-      rejectedReasons: [{ file: 'f.ts', code: 'EACCES', message: 'x' }],
-    });
-
+    expect(source).toEqual({ written: 17, failed: 3, rejectedReasons: [{ file: 'f.ts', code: 'EACCES', message: 'x' }] });
     const docs = (IndexerHttpClient as any).batchWriteOutcome({ indexed: 5 }, 6);
     expect(docs.written).toBe(5);
     expect(docs.failed).toBe(1);
     expect(docs.rejectedReasons).toEqual([]);
-
     const legacy = (IndexerHttpClient as any).batchWriteOutcome(undefined, 20);
     expect(legacy).toEqual({ written: 20, failed: 0, rejectedReasons: [] });
-
     // defensive: server must never report MORE writes than files sent
     const overclaim = (IndexerHttpClient as any).batchWriteOutcome({ written: 99 }, 20);
     expect(overclaim.written).toBe(20);
