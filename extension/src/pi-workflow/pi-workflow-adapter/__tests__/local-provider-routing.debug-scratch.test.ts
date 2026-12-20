@@ -36,6 +36,7 @@ vi.mock('vscode', () => ({}));
 vi.mock('../../../debug-logger', () => ({ debugLog: (m?: unknown) => console.log('[DBG]', m), debugError: (m?: unknown) => console.log('[ERR]', m) }));
 
 import { AdapterLegacyTurns } from '../adapter-legacy-turns.js';
+import { TurnAbortRegistry } from '../adapter-turn-abort.js';
 
 /**
  * Builds a bare adapter WITHOUT the real constructor (which spins MCP/skeleton
@@ -46,6 +47,7 @@ import { AdapterLegacyTurns } from '../adapter-legacy-turns.js';
 function makeAdapter() {
   const onEvent = vi.fn();
   const adapter = Object.create(AdapterLegacyTurns.prototype) as Record<string, unknown>;
+  adapter.turnAbort = new TurnAbortRegistry(); // SA4E-454: harness bypasses the ctor, seed the abort scope
   adapter.onEvent = onEvent;
   adapter.workspaceRoot = '/ws';
   adapter.secrets = undefined;

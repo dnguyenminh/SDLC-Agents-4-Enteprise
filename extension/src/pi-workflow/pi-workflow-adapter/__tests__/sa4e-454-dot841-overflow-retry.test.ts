@@ -51,6 +51,7 @@ vi.mock('vscode', () => ({}));
 vi.mock('../../../debug-logger', () => ({ debugLog: vi.fn(), debugError: vi.fn() }));
 
 import { AdapterLegacyTurns } from '../adapter-legacy-turns.js';
+import { TurnAbortRegistry } from '../adapter-turn-abort.js';
 
 const OVERFLOW_ERR = new Error(
   '400 exceed_context_size_error: This model\'s maximum context length is 17664 tokens. However, your request consumed 18542 tokens',
@@ -58,6 +59,7 @@ const OVERFLOW_ERR = new Error(
 
 function makeAdapter() {
   const adapter = Object.create(AdapterLegacyTurns.prototype) as Record<string, unknown>;
+  adapter.turnAbort = new TurnAbortRegistry(); // SA4E-454: harness bypasses the ctor, seed the abort scope
   adapter.onEvent = vi.fn();
   adapter.workspaceRoot = '/ws';
   adapter.secrets = undefined;
