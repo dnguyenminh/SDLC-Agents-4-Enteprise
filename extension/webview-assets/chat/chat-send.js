@@ -60,6 +60,16 @@
         timestamp: new Date().toISOString(),
       });
     }
+    // SA4E-454: mark the tab RUNNING before setWorking — otherwise the next
+    // refreshWorkingBar() (tab switch / any event) sees tabRunning=false and
+    // HIDES #stop-btn + the Working bar while the turn is still planning.
+    if (S.activeTabId) {
+      S.tabRunning = S.tabRunning || {};
+      S.tabRunning[S.activeTabId] = true;
+      S.tabLabel = S.tabLabel || {};
+      S.tabLabel[S.activeTabId] = "Planning…";
+    }
+    if (S.updateTabRunningBadge) S.updateTabRunningBadge(S.activeTabId);
     S.setWorking(true);
 
     var attachments = S.pastedAttachments.map(function (att) {
@@ -119,6 +129,12 @@
   // Called only by chat:workingStatus message — marks graph as truly done
   S.setGraphDone = function () {
     graphDone = true;
+    // SA4E-454: the turn ended — clear the running mark so refreshWorkingBar()
+    // does NOT resurrect a stale #stop-btn on the next event.
+    if (S.activeTabId && S.tabRunning) {
+      S.tabRunning[S.activeTabId] = false;
+      if (S.updateTabRunningBadge) S.updateTabRunningBadge(S.activeTabId);
+    }
     S.setWorking(false);
   };
 

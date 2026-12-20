@@ -28,7 +28,7 @@ vi.mock('../../peer/session-gateway-state.js', () => ({
 }));
 
 import {
-  COOLDOWN_429_MS, MAX_429_RETRIES, clear429State, handle429Error, record429Hit,
+  MAX_429_RETRIES, clear429State, handle429Error, record429Hit,
 } from '../adapter-session-429.js';
 import { handleTurnError } from '../adapter-session-turn-errors.js';
 import { SessionPromptError } from '../../session-host/prompt-error.js';
@@ -68,18 +68,18 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe('SA4E-454 1D-2 — handle429Error cooldown → same-model retry', () => {
-  it('emits the retry event, waits 30s, retries — with NO endTurn(FAILED) first', async () => {
+  it('emits the retry event with the exponential backoff, retries — NO endTurn(FAILED) first', async () => {
     vi.useFakeTimers();
     const tabId = `tab-429-${++tabSeq}`;
     const { ctx, onEvent, endTurn, emitRetry, retryTurn } = makeCtx();
     const p = handle429Error(ctx, makeArgs(tabId), {} as never, Date.now(), 'HTTP 429 Too Many Requests');
-    await vi.advanceTimersByTimeAsync(COOLDOWN_429_MS + 1);
+    await vi.advanceTimersByTimeAsync(2001); // attempt 1 backoff ∈ [1s, 2s]
     const handled = await p;
-
     expect(handled).toBe(true);
-    expect(emitRetry).toHaveBeenCalledWith('pi-agent', 1, MAX_429_RETRIES, COOLDOWN_429_MS, 'Rate limited (429)', 'stream-1', true);
+    expect(emitRetry.mock.calls[0][3]).toBeGreaterThanOrEqual(1000); // exponential …
+    expect(emitRetry.mock.calls[0][3]).toBeLessThanOrEqual(2000);
+    expect(emitRetry.mock.calls[0][4]).toBe('Rate limited (429)'); // not DEGRADED → 429 label
     expect(retryTurn).toHaveBeenCalledTimes(1);
-    expect(retryTurn.mock.calls[0][0]).toEqual({ overrideModelId: undefined, fallbackIndex: undefined });
     expect(endTurn).not.toHaveBeenCalled(); // ⛔ never FAILED before a retry
     expect(onEvent).not.toHaveBeenCalled();
     clear429State(tabId);
@@ -157,7 +157,7 @@ describe('SA4E-454 1D-2 — handleTurnError routes 429 BEFORE the terminal lifec
     const tabId = `tab-route-${++tabSeq}`;
     const { ctx, endTurn, retryTurn } = makeCtx();
     const p = handleTurnError(ctx, makeArgs(tabId), {} as never, Date.now(), new Error('HTTP 429 Too Many Requests'));
-    await vi.advanceTimersByTimeAsync(COOLDOWN_429_MS + 1);
+    await vi.advanceTimersByTimeAsync(2001); // attempt 1 backoff ∈ [1s, 2s]
     const handled = await p;
 
     expect(handled).toBe(true);

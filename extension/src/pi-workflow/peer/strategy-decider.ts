@@ -101,6 +101,14 @@ export function shouldAskStrategy(opts: {
   return needsDelegationCheck(opts.task ?? '');
 }
 
+/** SA4E-454 — optional decider controls (both optional ⇒ 100% backward compatible
+ *  with the 3-arg callers). `signal` = user Stop cancels backoff; `onProgress` =
+ *  each wait becomes a Working-bar line (Stop visible). */
+export interface DeciderOpts {
+  signal?: AbortSignal;
+  onProgress?: (label: string) => void;
+}
+
 /**
  * Ask the running model (same LlmProvider) to pick a delegation strategy.
  * Fail-open: any error/timeout/invalid JSON → DIRECT (never block the turn).
@@ -113,6 +121,7 @@ export async function decideStrategy(
   provider: LlmProvider,
   task: string,
   workspaceShape: string,
+  opts?: DeciderOpts,
 ): Promise<StrategyDecision> {
   const direct: StrategyDecision = { strategy: 'direct', reason: 'fail-open', scopes: [], mode: 'blocking', roles: [] };
   try {
@@ -121,12 +130,12 @@ export async function decideStrategy(
     if (!available) return direct;
     const messages = buildStrategyMessages(task, workspaceShape);
     const initialBudget = initialDecisionMaxTokens(provider);
-    let text = await askDeciderWithTransientRetry(provider, messages, initialBudget);
+    let text = await askDeciderWithTransientRetry(provider, messages, initialBudget, opts);
     // SA4E-454 hotfix: a REASONING model can spend the ENTIRE budget on hidden reasoning (reply "").
     // Retry ONCE with the large-window budget when EMPTY; a non-empty unparseable reply keeps 1 call.
     if (!text.trim() && initialBudget < LARGE_WINDOW_DECISION_MAX_TOKENS) {
       debugLog('[StrategyDecider] empty reply — retrying with maxTokens=4096');
-      text = await askDeciderWithTransientRetry(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS);
+      text = await askDeciderWithTransientRetry(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS, opts);
     }
     return finalizeDecision(text, direct);
   } catch (err) {
@@ -141,8 +150,8 @@ export async function decideStrategy(
  * drop its `<think>` block and answer in ~400ms; a cloud provider ignores the
  * flag safely (`applyDisableThinking` never sends it upstream).
  */
-async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxTokens: number): Promise<string> {
-  return provider.chat(messages, { temperature: 0, maxTokens, disableThinking: true });
+async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxTokens: number, signal?: AbortSignal): Promise<string> {
+  return provider.chat(messages, { temperature: 0, maxTokens, disableThinking: true, signal });
 }
 
 /**
@@ -156,17 +165,32 @@ async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxToke
 const DECIDER_429_RETRIES = 10;
 
 async function askDeciderWithTransientRetry(
-  provider: LlmProvider, messages: LlmMessage[], maxTokens: number,
+  provider: LlmProvider, messages: LlmMessage[], maxTokens: number, opts?: DeciderOpts,
 ): Promise<string> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await askDecider(provider, messages, maxTokens);
+      return await askDecider(provider, messages, maxTokens, opts?.signal);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (!isTransientText(msg) || attempt >= DECIDER_429_RETRIES) throw err;
+      if (opts?.signal?.aborted) throw err; // user pressed Stop — never start another retry
       const delayMs = peer429DelayMs(msg, attempt);
+      opts?.onProgress?.(`⏳ Planning — transient provider error, retrying ${attempt + 1}/${DECIDER_429_RETRIES} in ${Math.round(delayMs / 1000)}s…`);
       debugLog(`[StrategyDecider] transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${DECIDER_429_RETRIES}`);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await sleepAbortable(delayMs, opts?.signal);
     }
+  }
+}
+
+/** SA4E-454 — sleep in 250ms chunks so a user Stop (abort) escapes a long backoff
+ *  promptly (the old single `setTimeout` froze the decider for up to ~148s). */
+async function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) { await new Promise((resolve) => setTimeout(resolve, ms)); return; }
+  let left = ms;
+  while (left > 0) {
+    if (signal.aborted) throw new Error('Aborted');
+    const step = Math.min(250, left);
+    await new Promise((resolve) => setTimeout(resolve, step));
+    left -= step;
   }
 }

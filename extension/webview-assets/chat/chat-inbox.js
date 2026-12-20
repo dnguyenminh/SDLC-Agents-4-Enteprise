@@ -45,7 +45,14 @@
         // the tab on screen — a background tab's error must not stop the active
         // tab's spinner.
         S.renderError(msg);
-        if (S.getMessageTargetTabId(msg) === S.activeTabId) S.setWorking(false);
+        // SA4E-454: the turn ended in error — clear the running mark for THAT tab
+        // so a stale #stop-btn / Working bar does not resurrect on refresh.
+        var errTabId = S.getMessageTargetTabId(msg);
+        if (errTabId && S.tabRunning) {
+          S.tabRunning[errTabId] = false;
+          if (S.updateTabRunningBadge) S.updateTabRunningBadge(errTabId);
+        }
+        if (errTabId === S.activeTabId) S.setWorking(false);
         break;
       case "chat:peerInbound":
         // SA4E-369 AC4: a peer task arrived in tab msg.tabId — badge + prefix row.

@@ -12,6 +12,10 @@
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 import { SessionPromptError } from '../session-host/prompt-error.js';
 import { readTurnProviderConfig } from './adapter-session-turn-host.js';
+// SA4E-454: the coordinator's backoff is the SAME formula as the workers' —
+// peer429DelayMs is the single source of truth (Retry-After wins, else
+// exponential 2s·2^n CAPPED at 180s, then Equal Jitter over [half, cap]).
+import { peer429DelayMs } from '../peer/peer-transient-policy.js';
 import type { SessionTurnArgs, SessionTurnCtx, TurnState } from './adapter-session-turn-types.js';
 
 /**
@@ -60,20 +64,21 @@ export function parseRetryAfter(errMessage: string): number | undefined {
 const rateLimitState = new Map<string, { attempt: number; last429: number }>();
 
 /**
- * The 429 cooldown when the server sends no Retry-After.
- * SA4E-454 dot 8.7.11: 30s → 10s so 10 retries spend ≈ the same ~100s total
- * OpenCode spends (its gaps cap at 10s); a server Retry-After still wins.
+ * LEGACY fixed 429 cooldown (10s). SA4E-454: the coordinator now uses
+ * `peer429DelayMs` (exponential + Equal Jitter, 180s cap) so its backoff curve
+ * matches the workers' 100%; this constant is kept ONLY for backward compat with
+ * old tests/imports (it is no longer the delay `record429Hit` returns).
  */
 export const COOLDOWN_429_MS = 10000;
 
-/** Record one 429 hit; returns the attempt number + the default backoff (ms). */
-export function record429Hit(tabId: string): { attempt: number; delayMs: number } {
+/** Record one retryable-provider hit; returns the attempt + the `peer429DelayMs` backoff. */
+export function record429Hit(tabId: string, errMessage?: string): { attempt: number; delayMs: number } {
   const now = Date.now();
   const state = rateLimitState.get(tabId) ?? { attempt: 0, last429: 0 };
   state.attempt += 1;
   state.last429 = now;
   rateLimitState.set(tabId, state);
-  return { attempt: state.attempt, delayMs: COOLDOWN_429_MS };
+  return { attempt: state.attempt, delayMs: peer429DelayMs(errMessage ?? '', state.attempt - 1) };
 }
 
 /** Clear the 429 state of a tab (success or terminal give-up). */
@@ -119,12 +124,13 @@ export function firstFallbackIndex(fallbackModelIds: readonly string[], currentM
   return at >= 0 ? at + 1 : 0;
 }
 
-/** Emit the retry event + the working-status line for one 429 cooldown. */
-function emit429Retry(ctx: SessionTurnCtx, args: SessionTurnArgs, attempt: number, delayMs: number): void {
+/** Emit the retry event + working-status line for one cooldown (DEGRADED shows an honest label). */
+function emit429Retry(ctx: SessionTurnCtx, args: SessionTurnArgs, attempt: number, delayMs: number, errMessage: string): void {
   ctx.streamHandler.setOriginTabId(args.originTabId);
-  ctx.streamHandler.emitRetry(
-    'pi-agent', attempt, MAX_429_RETRIES, delayMs, 'Rate limited (429)', args.turnStreamId, true,
-  );
+  const label = isDegradedFunctionError(errMessage)
+    ? `Provider overloaded (DEGRADED) — chờ ${Math.round(delayMs / 1000)}s rồi thử lại (lần ${attempt}/${MAX_429_RETRIES})…`
+    : 'Rate limited (429)';
+  ctx.streamHandler.emitRetry('pi-agent', attempt, MAX_429_RETRIES, delayMs, label, args.turnStreamId, true);
 }
 
 /** Terminal branch: no fallback left — claim the turn with a retryable error. */
@@ -171,14 +177,13 @@ function emit429Cancelled(ctx: SessionTurnCtx, args: SessionTurnArgs): boolean {
 export async function handle429Error(
   ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, turnStart: number, errMessage: string,
 ): Promise<boolean> {
-  const { attempt, delayMs: defaultDelayMs } = record429Hit(args.originTabId);
+  // SA4E-454: record429Hit → peer429DelayMs already honors Retry-After (capped)
+  // AND applies the exponential + Equal Jitter backoff — the workers' exact curve.
+  const { attempt, delayMs } = record429Hit(args.originTabId, errMessage);
   if (attempt > MAX_429_RETRIES) {
     return tryFallbackModels(ctx, args, state, turnStart, errMessage);
   }
-  // SA4E-454 1D-2: honor Retry-After when the server sends it, else 30s.
-  const retryAfterSec = parseRetryAfter(errMessage);
-  const delayMs = retryAfterSec ? retryAfterSec * 1000 : defaultDelayMs;
-  emit429Retry(ctx, args, attempt, delayMs);
+  emit429Retry(ctx, args, attempt, delayMs, errMessage);
   try {
     await waitWithAbort(delayMs, args.abortSignal);
   } catch {

@@ -28,6 +28,8 @@ export interface AutoDelegateCtx {
   autoDelegatedTabs: Set<string>;
   emitPlan(text: string): void;
   onEvent(msg: ChatExtToWebviewMessage): void;
+  /** SA4E-454: the turn's abort signal — a user Stop cancels the decider's retry backoff. */
+  abortSignal?: AbortSignal;
 }
 
 /** The delegation plan of ONE turn (roles + mode + scopes). */
@@ -59,9 +61,14 @@ function shouldDelegate(ctx: AutoDelegateCtx, tabId: string, chatInput: string, 
 }
 
 /** Ask the model for the delegation strategy (fail-open → direct). */
-async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatInput: string): Promise<DelegationPlan | undefined> {
+async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatInput: string, tabId: string): Promise<DelegationPlan | undefined> {
   const workspaceShape = describeWorkspaceShape(ctx.workspaceRoot);
-  const decision = await decideStrategy(provider, chatInput, workspaceShape);
+  // SA4E-454: surface the Working bar + Stop button WHILE the decider runs — it
+  // retries a transient provider error (429 / DEGRADED) for up to minutes and
+  // used to do so silently (live `84d8ef4a`: 10 min of invisible retrying).
+  const working = (label: string) => ctx.onEvent({ type: 'chat:workingStatus', working: true, label, tabId } as ChatExtToWebviewMessage);
+  working('⏳ Planning delegation…');
+  const decision = await decideStrategy(provider, chatInput, workspaceShape, { signal: ctx.abortSignal, onProgress: working });
   if (decision.strategy === 'direct') return undefined;
   return {
     roles: decision.roles.length > 0 ? decision.roles : undefined,
@@ -114,7 +121,7 @@ function emitDelegationStatus(ctx: AutoDelegateCtx, tabId: string, plan: Delegat
 async function executeDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput: string, nCtx: number | undefined): Promise<string | undefined> {
   const provider = ctx.llmProvider;
   if (!provider) return undefined;
-  const plan = await planDelegation(ctx, provider, chatInput);
+  const plan = await planDelegation(ctx, provider, chatInput, tabId);
   if (!plan) return undefined;
   const result = await runDelegation(ctx, tabId, chatInput, plan, nCtx);
   if (result) emitDelegationStatus(ctx, tabId, plan, result);

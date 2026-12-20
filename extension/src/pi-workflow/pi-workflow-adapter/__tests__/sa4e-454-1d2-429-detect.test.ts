@@ -39,14 +39,20 @@ describe('SA4E-454 1D-2 — 429 detection + Retry-After', () => {
     expect(parseRetryAfter('HTTP 429 plain')).toBeUndefined();
   });
 
-  it('the cooldown is 10s (dot 8.7.11, aligned with OpenCode) on every attempt', () => {
+  it('record429Hit backoff GROWS exponentially (Equal Jitter, 180s cap) — not a flat 10s', () => {
     const tabId = 'tab-cooldown';
-    expect(record429Hit(tabId)).toEqual({ attempt: 1, delayMs: COOLDOWN_429_MS });
-    expect(record429Hit(tabId).delayMs).toBe(COOLDOWN_429_MS);
-    expect(record429Hit(tabId)).toEqual({ attempt: 3, delayMs: COOLDOWN_429_MS });
     clear429State(tabId);
-    expect(record429Hit(tabId).attempt).toBe(1);
-    expect(MAX_429_RETRIES).toBe(10); // dot 8.7.11 — aligned with OpenCode
+    const delays: number[] = [];
+    for (let i = 0; i < 12; i++) delays.push(record429Hit(tabId, 'HTTP 429 Too Many Requests').delayMs);
+    clear429State(tabId);
+    // attempt 1: base 2s → Equal Jitter [1s, 2s]. attempt 10: capped 180s → [90s, 180s].
+    expect(delays[0]).toBeGreaterThanOrEqual(1000);
+    expect(delays[0]).toBeLessThanOrEqual(2000);
+    expect(delays[9]).toBeGreaterThanOrEqual(90000);
+    expect(delays[9]).toBeLessThanOrEqual(180000);
+    expect(delays[11]).toBeLessThanOrEqual(180000); // never above the 180s cap
+    expect(delays[0]).toBeLessThan(COOLDOWN_429_MS); // no longer the flat 10s
+    expect(MAX_429_RETRIES).toBe(10);
   });
 
   it('firstFallbackIndex starts after the current model when listed', () => {

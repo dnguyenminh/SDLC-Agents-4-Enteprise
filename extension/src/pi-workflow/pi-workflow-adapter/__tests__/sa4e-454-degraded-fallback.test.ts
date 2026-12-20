@@ -31,7 +31,7 @@ vi.mock('../../session-host/coordinator-fallback-delivery.js', () => ({
   deliverFallbackCoordinatorReport: (...a: unknown[]) => fallbackMocks.deliverFallback(...a),
 }));
 
-import { COOLDOWN_429_MS, clear429State } from '../adapter-session-429.js';
+import { COOLDOWN_429_MS, clear429State, handle429Error } from '../adapter-session-429.js';
 import { handleTurnError } from '../adapter-session-turn-errors.js';
 
 let tabSeq = 0;
@@ -39,16 +39,17 @@ function makeCtx() {
   const endTurn = vi.fn(async () => undefined);
   const emitToken = vi.fn();
   const emitComplete = vi.fn();
+  const emitRetry = vi.fn();
   const retryTurn = vi.fn(async () => true);
   const ctx = {
-    streamHandler: { setOriginTabId: vi.fn(), emitComplete, emitRetry: vi.fn(), emitToken },
+    streamHandler: { setOriginTabId: vi.fn(), emitComplete, emitRetry, emitToken },
     onEvent: vi.fn(),
     engineLifecycle: { endTurn },
     retryTurn,
     contextProbeState: { probeDone: false, detectedWindow: undefined },
     workspaceRoot: '/ws',
   };
-  return { ctx: ctx as never, endTurn, emitToken, emitComplete, retryTurn };
+  return { ctx: ctx as never, endTurn, emitToken, emitComplete, emitRetry, retryTurn };
 }
 
 function makeArgs(tabId: string) {
@@ -80,6 +81,19 @@ describe('SA4E-454 4b — DEGRADED-function overload is retryable', () => {
     expect(handled).toBe(true);
     expect(retryTurn).toHaveBeenCalledTimes(1); // cooldown → same-model retry
     expect(endTurn).not.toHaveBeenCalled(); // ⛔ never FAILED for a retryable overload
+    clear429State(tabId);
+  });
+
+  it('shows the Provider-overloaded (DEGRADED) label, NOT "Rate limited (429)"', async () => {
+    vi.useFakeTimers();
+    const tabId = `tab-deglabel-${++tabSeq}`;
+    const { ctx, emitRetry } = makeCtx();
+    const p = handle429Error(ctx, makeArgs(tabId), {} as never, Date.now(), 'HTTP 400 {"detail":"DEGRADED function cannot be invoked"}');
+    await vi.advanceTimersByTimeAsync(2001); // attempt 1 backoff ∈ [1s, 2s]
+    await p;
+    const label = emitRetry.mock.calls[0][4] as string;
+    expect(label).toContain('Provider overloaded (DEGRADED)');
+    expect(label).not.toBe('Rate limited (429)');
     clear429State(tabId);
   });
 });

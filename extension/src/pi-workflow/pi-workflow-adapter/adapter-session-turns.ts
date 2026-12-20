@@ -94,6 +94,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       autoDelegatedTabs: this.autoDelegatedTabs,
       emitPlan: (t) => { this.streamHandler.emitToken('pi', `${t}\n\n`, streamId); this.streamHandler.flush(); },
       onEvent: (msg) => this.onEvent(msg),
+      abortSignal: this.turnAbortController?.signal, // SA4E-454: user Stop cancels the decider's retry backoff
     }, tabId, chatInput);
   }
 
