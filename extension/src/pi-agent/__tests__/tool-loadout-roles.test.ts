@@ -34,21 +34,10 @@ function options(o: Partial<LoadoutOptions> & { mcpTools?: Array<{ name: string;
 
 describe('buildSessionToolLoadout — role mapping (UC-04 / Task 4)', () => {
   it('STC-009: BA keeps core + discovery, never git/build/deploy/pipeline tools', () => {
-    const res = buildSessionToolLoadout(
-      options({
-        role: 'BA',
-        phase: 'specification',
-        mcpTools: [
-          tool('git_diff', 100),
-          tool('build_project', 100),
-          tool('deploy_stack', 100),
-          tool('pipeline_run', 100),
-          tool('docs_write_spec', 100),
-          tool('mem_search', 100),
-          tool('jira_get_issue', 100),
-        ],
-      })
-    );
+    const res = buildSessionToolLoadout(options({ role: 'BA', phase: 'specification', mcpTools: [
+      tool('git_diff', 100), tool('build_project', 100), tool('deploy_stack', 100), tool('pipeline_run', 100),
+      tool('docs_write_spec', 100), tool('mem_search', 100), tool('jira_get_issue', 100),
+    ] }));
     expect(res.loadout).toEqual(expect.arrayContaining(REQUIRED_9));
     for (const banned of ['git_diff', 'build_project', 'deploy_stack', 'pipeline_run']) {
       expect(res.loadout).not.toContain(banned);
