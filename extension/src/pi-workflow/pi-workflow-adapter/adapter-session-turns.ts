@@ -16,13 +16,14 @@ import { runTurn, type TurnArgs, type TurnRunnerCtx } from './adapter-turn-runne
 import { runSessionTurn, type SessionTurnArgs, type SessionTurnCtx } from './adapter-session-turn-stream.js';
 import type { SessionTurnRetry } from './adapter-session-turn-types.js';
 import { buildRetryArgs } from './adapter-session-turn-retry.js';
+import { TurnAbortRegistry } from './adapter-turn-abort.js';
 
 export abstract class AdapterSessionTurns extends AdapterCore {
   /** SA4E-445 — tabs that already auto-delegated this user turn (once per turn). */
   protected readonly autoDelegatedTabs = new Set<string>();
 
-  /** SA4E-454 1D-2: AbortController for 429 cooldown abort on user Stop. */
-  protected turnAbortController?: AbortController;
+  /** SA4E-454 1D-2 + cancel-tab isolation: per-turn abort scope tagged by tab. */
+  protected readonly turnAbort = new TurnAbortRegistry();
 
   /** Implemented by the legacy-path level (./adapter-legacy-turns.ts). */
   protected abstract runTurnOnce(
@@ -94,7 +95,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       autoDelegatedTabs: this.autoDelegatedTabs,
       emitPlan: (t) => { this.streamHandler.emitToken('pi', `${t}\n\n`, streamId); this.streamHandler.flush(); },
       onEvent: (msg) => this.onEvent(msg),
-      abortSignal: this.turnAbortController?.signal, // SA4E-454: user Stop cancels the decider's retry backoff
+      abortSignal: this.turnAbort.signal, // SA4E-454: user Stop cancels the decider's retry backoff
     }, tabId, chatInput);
   }
 
@@ -108,8 +109,8 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       set pendingTurnImages(v: TurnImage[] | undefined) { self.pendingTurnImages = v; },
       get turnCancelReject() { return self.turnCancelReject; },
       set turnCancelReject(v: ((reason: Error) => void) | undefined) { self.turnCancelReject = v; },
-      get abortController() { return self.turnAbortController; }, // SA4E-454 1D-2: 429 cooldown abort
-      set abortController(v: AbortController | undefined) { self.turnAbortController = v; },
+      get abortController() { return self.turnAbort.value; }, // SA4E-454 1D-2: 429 cooldown abort
+      set abortController(v: AbortController | undefined) { self.turnAbort.value = v; },
       autoDelegatedTabs: this.autoDelegatedTabs,
       streamHandler: this.streamHandler,
       onEvent: (msg) => this.onEvent(msg),
@@ -127,14 +128,13 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     originTabId: string = this.store.activeTab || 'CHAT',
     token?: UserTurnToken
   ): Promise<void> {
-    // SA4E-454 review fix: a FRESH AbortController per turn (the old ??= reused
-    // one across turns, so a cancelled turn's signal stayed alive into the next).
-    const turnAbort = this.turnAbortController = new AbortController();
+    // SA4E-454: FRESH per-turn AbortController, tagged with its origin tab.
+    const turnAbort = this.turnAbort.begin(originTabId);
     const args: TurnArgs = { state, chatInput, ticketKey, images, delegationOnly, originTabId, token, abortSignal: turnAbort.signal };
     try {
       return await runTurn(this.turnRunnerCtx(), args);
     } finally {
-      if (this.turnAbortController === turnAbort) this.turnAbortController = undefined;
+      this.turnAbort.clearIf(turnAbort);
     }
   }
 
@@ -181,7 +181,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     timeoutMs = 0, turnStreamId: string, originTabId: string, isRetry = false, retry?: SessionTurnRetry,
   ): Promise<boolean> {
     // SA4E-454 1D-2: the REAL abort signal of the running turn (never a fresh one per retry).
-    const args = buildRetryArgs({ state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId }, isRetry, retry, this.turnAbortController?.signal);
+    const args = buildRetryArgs({ state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId }, isRetry, retry, this.turnAbort.signal);
     return runSessionTurn(this.sessionTurnCtx(args), args);
   }
 
@@ -190,10 +190,9 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     return this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true, retry);
   }
 
-  /** SA4E-454 1D-2: abort the 429 cooldown controller, then the parent cancel. */
+  /** SA4E-454 1D-2 + cancel-tab isolation: abort only the OWNING tab's turn. */
   cancel(tabId?: string): void {
-    this.turnAbortController?.abort();
-    this.turnAbortController = undefined;
+    this.turnAbort.cancel(tabId);
     super.cancel(tabId);
   }
 }

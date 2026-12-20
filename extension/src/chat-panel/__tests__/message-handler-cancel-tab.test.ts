@@ -32,4 +32,16 @@ describe('MessageHandler — cancel is tab-scoped', () => {
     await h.handle({ type: 'chat:cancelStream', tabId: 'tab-9' } as any);
     expect(sent.find((m) => m.type === 'chat:workingStatus')).toMatchObject({ working: false, tabId: 'tab-9' });
   });
+
+  it('pins the streamComplete banner to originTabId so it lands on the cancelled tab', async () => {
+    const { h, sent } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream', tabId: 'w-old' } as any);
+    expect(sent.find((m) => m.type === 'chat:streamComplete')).toMatchObject({ streamId: 'cancelled', originTabId: 'w-old' });
+  });
+
+  it('omits originTabId when cancel targets the active tab (no tabId supplied)', async () => {
+    const { h, sent } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream' } as any);
+    expect(sent.find((m) => m.type === 'chat:streamComplete')).not.toHaveProperty('originTabId');
+  });
 });

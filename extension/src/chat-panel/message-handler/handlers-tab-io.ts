@@ -85,7 +85,7 @@ function cancelStreamCase(h: HandlerCtx, tabId: string | undefined): void {
   if (tabId) markPeerCancelled(tabId); // so the coordinator sees CANCELLED, not UNKNOWN
   h.getEngine().cancel(tabId);
   h.sendToWebview({ type: "chat:workingStatus", working: false, tabId });
-  h.sendToWebview({ type: "chat:streamComplete", streamId: "cancelled", nodeId: "user", finalContent: "Cancelled by user", metadata: {} } as any);
+  h.sendToWebview({ type: "chat:streamComplete", streamId: "cancelled", nodeId: "user", finalContent: "Cancelled by user", metadata: {}, ...(tabId ? { originTabId: tabId } : {}) } as any);
 }
 
 /** chat:resumePipeline — spinner up, resume, spinner down (finally). */
