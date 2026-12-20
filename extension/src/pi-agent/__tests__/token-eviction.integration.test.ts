@@ -46,16 +46,12 @@ describe('SA4E-428 token budget across model tiers (real resolver + tokenizer)',
   ])('$nCtx → $tier: real count fits staticBudget, no overflow', async ({ nCtx, tier }) => {
     const budget = resolveContextBudget({ modelId: 'qwen', nCtxDetected: nCtx });
     expect(resolveSessionTier(budget.nCtx)).toBe(tier);
-    expect(budget.staticBudget + budget.historyBudget)
-      .toBe(budget.nCtx - budget.reserveOutput - budget.safetyMargin);
-    const counted = await tryRuntimeTokenCount('real prompt text', {
-      baseUrl: 'http://127.0.0.1:8080/v1', fetchFn: tokenizerFetch(700),
-    });
+    expect(budget.staticBudget + budget.historyBudget).toBe(budget.nCtx - budget.reserveOutput - budget.safetyMargin);
+    const counted = await tryRuntimeTokenCount('real prompt text', { baseUrl: 'http://127.0.0.1:8080/v1', fetchFn: tokenizerFetch(700) });
     expect(counted).toBe(700);
     const result = runSessionBudgetGate(budget, {
       loadFiles: () => [{ content: 'p'.repeat(2800) }], workspacePrompt: 'w',
-      toolSchemaTokens: 200, minToolSchemaTokens: 50, shouldCompress: false,
-      runtimeStaticCount: counted!,
+      toolSchemaTokens: 200, minToolSchemaTokens: 50, shouldCompress: false, runtimeStaticCount: counted!,
     });
     expect(result.outcome.staticTokens).toBe(700 + BASE_PROMPT + 200);
     expect(result.outcome.staticTokens).toBeLessThanOrEqual(budget.staticBudget);
