@@ -54,26 +54,8 @@ export async function getEdgesForNodeIds(
   return rows.map(r => ({ source: r.source, target: r.target, weight: r.weight, type: r.rel_type }));
 }
 
-export async function getGraphStats(db: DatabaseAdapter): Promise<{
-  nodeCount: number; edgeCount: number; density: number;
-  typeDistribution: Record<string, number>;
-}> {
-  const nodeRow = await db.getAsync<{ cnt: number }>('SELECT COUNT(*) as cnt FROM graph_nodes');
-  const edgeRow = await db.getAsync<{ cnt: number }>('SELECT COUNT(*) as cnt FROM graph_edges');
-  const nodeCount = nodeRow?.cnt ?? 0;
-  const edgeCount = edgeRow?.cnt ?? 0;
-  const density = nodeCount > 1
-    ? Math.round((edgeCount / (nodeCount * (nodeCount - 1) / 2)) * 100000) / 100000
-    : 0;
-
-  const typeRows = await db.allAsync<{ type: string; cnt: number }>(
-    'SELECT type, COUNT(*) as cnt FROM graph_nodes GROUP BY type ORDER BY cnt DESC',
-  );
-  const typeDistribution: Record<string, number> = {};
-  for (const r of typeRows) typeDistribution[r.type] = r.cnt;
-
-  return { nodeCount, edgeCount, density, typeDistribution };
-}
+// SA4E-461 FIX-461-06: global getGraphStats REMOVED (cross-tenant structural
+// disclosure) — scoped replacement: getScopedGraphStats in graph-scope-queries.ts.
 
 /**
  * Multi-agent graph merge — combine nodes/edges from multiple projects.

@@ -20,11 +20,9 @@ import * as nodes from './nodes.js';
 import * as sync from './sync.js';
 import * as spatial from './spatial.js';
 import { detectCommunities, computePageRank } from './analytics.js';
-import {
-  searchNodes as searchNodesImpl, getEdgesForNodeIds as getEdgesImpl,
-  getGraphStats as getStatsImpl, mergeGraph as mergeGraphImpl,
-  crossSync as crossSyncImpl, removeCrossEdges as removeCrossEdgesImpl,
-} from './graph-queries.js';
+import { getScopedGraphStats } from './graph-scope-queries.js'; // FIX-461-06 scoped stats
+import { searchNodes as searchNodesImpl, getEdgesForNodeIds as getEdgesImpl, mergeGraph as mergeGraphImpl,
+  crossSync as crossSyncImpl, removeCrossEdges as removeCrossEdgesImpl } from './graph-queries.js';
 
 /**
  * Facade over KB Graph helpers — all writes go through the injected adapter.
@@ -172,26 +170,26 @@ export class GraphService {
     return getEdgesImpl(this.db, ids, limit);
   }
 
-  /** Community detection via label propagation — see analytics.ts. */
+  /** Community detection via label propagation — see analytics.ts (project-scoped). */
   async detectCommunities(
-    maxIterations = 20, minClusterSize = 2,
+    projectId: string, maxIterations = 20, minClusterSize = 2,
   ): Promise<Array<{ community: string; nodeCount: number; nodeIds: string[]; avgWeight: number }>> {
-    return detectCommunities(this.db, maxIterations, minClusterSize);
+    return detectCommunities(this.db, projectId, maxIterations, minClusterSize);
   }
 
-  /** Simplified PageRank — see analytics.ts. */
+  /** Simplified PageRank — see analytics.ts (project-scoped). */
   async computePageRank(
-    dampingFactor = 0.85, maxIterations = 20, convergence = 0.001, topN = 20,
+    projectId: string, dampingFactor = 0.85, maxIterations = 20, convergence = 0.001, topN = 20,
   ): Promise<Array<{ nodeId: string; rank: number; label: string; type: string }>> {
-    return computePageRank(this.db, dampingFactor, maxIterations, convergence, topN);
+    return computePageRank(this.db, projectId, dampingFactor, maxIterations, convergence, topN);
   }
 
-  /** Get graph summary statistics. */
-  async getGraphStats(): Promise<{
+  /** Get graph summary statistics — SA4E-461 FIX-461-06: scoped to projectId. */
+  async getGraphStats(projectId: string): Promise<{
     nodeCount: number; edgeCount: number; density: number;
     typeDistribution: Record<string, number>;
   }> {
-    return getStatsImpl(this.db);
+    return getScopedGraphStats(this.db, projectId);
   }
 
   /** Multi-agent graph merge — see graph-queries.ts. */

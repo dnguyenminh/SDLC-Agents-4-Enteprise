@@ -13,7 +13,8 @@ import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js
 import { getDbAdapter } from '../../admin/db/core.js';
 import { GraphService } from './service/index.js';
 import { getKbGraphToolDefinitions } from './kb-graph-tool-definitions.js';
-import { registerQueryHandlers, registerAdminHandlers } from './kb-graph-handlers.js';
+import { registerQueryHandlers } from './kb-graph-handlers.js';
+import { GovernedAuditWriter } from '../memory/security/GovernedAuditWriter.js';
 
 export class KBGraphModule implements IModule {
   readonly name = 'kbGraph';
@@ -49,8 +50,9 @@ export class KBGraphModule implements IModule {
 
   getToolHandlers(): Map<string, ToolHandler> {
     const handlers = new Map<string, ToolHandler>();
-    registerQueryHandlers(handlers, this.graphService, this.logger, this.db);
-    registerAdminHandlers(handlers, this.graphService);
+    // SA4E-461 §5.7.6: governed audit wired lazily so test fixtures that swap
+    // this.db AFTER construction (KBGraphModule.fixtures.ts) are respected.
+    registerQueryHandlers(handlers, this.graphService, this.logger, this.db, new GovernedAuditWriter(this.db));
     return handlers;
   }
 

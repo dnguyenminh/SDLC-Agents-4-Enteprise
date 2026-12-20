@@ -1,26 +1,29 @@
 /**
  * KB graph analytics — community detection + PageRank (BR-18 extraction).
  * Pure algorithms over edges loaded from the injected adapter.
+ * SA4E-461 FIX-461-06 (SEC-461-11): projectId is REQUIRED — analytics load
+ * ONLY the caller project's subgraph (loadEdgesWithinProject); the global
+ * loadAllEdges was deleted (full-corpus analytics = cross-tenant structural
+ * disclosure, TDD §5.7.3).
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
-
-async function loadAllEdges(db: DatabaseAdapter): Promise<Array<{ source: string; target: string; weight: number }>> {
-  return db.allAsync<any>(
-    'SELECT source, target, weight FROM graph_edges', [],
-  ).then(rows => rows.map(r => ({ source: r.source, target: r.target, weight: r.weight })));
-}
+import { loadEdgesWithinProject } from './graph-scope-queries.js';
+import pino from 'pino';
+const scopeLogger = pino({ name: 'graph-analytics' });
 
 /**
  * Community detection via label propagation.
  * Returns clusters (community -> node IDs) sorted by size descending.
+ * @param projectId - REQUIRED project scope (fail-closed guard when absent)
  * @param maxIterations - Max label propagation passes (default 20)
  * @param minClusterSize - Minimum nodes per cluster in output (default 2)
  */
 export async function detectCommunities(
-  db: DatabaseAdapter,
+  db: DatabaseAdapter, projectId: string,
   maxIterations = 20, minClusterSize = 2,
 ): Promise<Array<{ community: string; nodeCount: number; nodeIds: string[]; avgWeight: number }>> {
-  const edges = await loadAllEdges(db);
+  if (!projectId) { scopeLogger.warn('detectCommunities called without projectId — refusing (fail-closed)'); return []; }
+  const edges = await loadEdgesWithinProject(db, projectId);
   if (edges.length === 0) return [];
 
   const { adjacency, nodeLabels } = buildAdjacency(edges);
@@ -110,23 +113,27 @@ function accumulateWeights(
 
 /**
  * Simplified PageRank — iterative rank propagation over graph edges.
+ * SA4E-461 FIX-461-06: node metadata SELECT is project-scoped (the global
+ * variant returned the most important labels+types of EVERY tenant).
+ * @param projectId - REQUIRED project scope (fail-closed guard when absent)
  * @param dampingFactor - Probability of following an edge vs teleporting (default 0.85)
  * @param maxIterations - Max iterations (default 20)
  * @param convergence - Stop when max rank change < this (default 0.001)
- * @param topN - Return only top-N nodes (default 20, 0 = all)
+ * @param topN - Return only top-N nodes (default 20; handler clamps to [1,500])
  */
 export async function computePageRank(
-  db: DatabaseAdapter,
+  db: DatabaseAdapter, projectId: string,
   dampingFactor = 0.85, maxIterations = 20, convergence = 0.001, topN = 20,
 ): Promise<Array<{ nodeId: string; rank: number; label: string; type: string }>> {
-  const edges = await loadAllEdges(db);
+  if (!projectId) { scopeLogger.warn('computePageRank called without projectId — refusing (fail-closed)'); return []; }
+  const edges = await loadEdgesWithinProject(db, projectId);
   if (edges.length === 0) return [];
 
   const { nodeSet, outDegree, inLinks } = buildLinkMaps(edges);
   const rank = iteratePageRank(Array.from(nodeSet), outDegree, inLinks, dampingFactor, maxIterations, convergence);
 
   const nodeRows = await db.allAsync<any>(
-    'SELECT entry_id, label, type FROM graph_nodes', [],
+    'SELECT entry_id, label, type FROM graph_nodes WHERE project_id = ?', [projectId],
   );
   const nodeMeta = new Map<string, { label: string; type: string }>();
   for (const r of nodeRows) nodeMeta.set(r.entry_id, { label: r.label, type: r.type });

@@ -108,23 +108,47 @@ export async function getNodeCount(db: DatabaseAdapter, projectId?: string): Pro
 }
 
 /**
- * Insert a new node (or return existing) and auto-create type/tier edges.
+ * SA4E-461 FIX-461-04 (SEC-461-09): entry_id is a GLOBAL primary key
+ * (schema-ddl.ts:152,156) and the INSERT uses ON CONFLICT DO NOTHING — a
+ * cross-project collision would be swallowed silently. A collision must NEVER
+ * return the existing node (existence/metadata oracle) nor no-op pretending
+ * success. ONE error for own-vs-foreign (indistinguishable — no oracle);
+ * the handler maps it to a structured refusal + governed audit (TDD §5.7.1 pt 3).
+ */
+export class EntryIdConflictError extends Error {
+  constructor() { super('entry_id already exists in the graph'); }
+}
+
+/**
+ * Insert a new node and auto-create type/tier edges.
  * SA4E-53: async for PostgreSQL compatibility.
+ * SA4E-461 FIX-461-04: collision layers — (a) pre-check scoped to the CALLER
+ * project; (b) post-INSERT ownership verify (the PK is global, so ON CONFLICT
+ * DO NOTHING hides foreign collisions). Throws EntryIdConflictError either way.
  */
 export async function addNode(
   entryId: string, label: string, type: string, tier: string,
   db: DatabaseAdapter, logger: Logger, projectId = '',
 ): Promise<GraphNode> {
+  // Layer 2a: pre-check scoped to the caller's project — a hit here means the
+  // caller already owns this entry_id (foreign hits are caught by layer 2b).
   const existing = await db.getAsync<{ entry_id: string }>(
-    'SELECT entry_id FROM graph_nodes WHERE entry_id = ?', [entryId],
+    'SELECT entry_id FROM graph_nodes WHERE entry_id = ? AND project_id = ?', [entryId, projectId],
   );
-  if (existing) return (await getNode(entryId, db, logger))!;
+  if (existing) throw new EntryIdConflictError();
   const count = await getNodeCount(db);
   const pos = await computePosition(count, type, db);
   await db.runAsync(
     'INSERT INTO graph_nodes (entry_id, label, type, tier, project_id, x, y, z, level, cluster_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (entry_id) DO NOTHING',
     [entryId, label.substring(0, 50), type.toUpperCase(), tier, projectId, pos.x, pos.y, pos.z, pos.level, pos.clusterId],
   );
+  // Layer 2b: post-INSERT ownership verify — if the global PK swallowed the
+  // INSERT (row exists with another project_id), refuse instead of a silent
+  // no-op that pretends success. The response carries NO foreign metadata.
+  const owner = await db.getAsync<{ project_id: string }>(
+    'SELECT project_id FROM graph_nodes WHERE entry_id = ?', [entryId],
+  );
+  if (!owner || owner.project_id !== projectId) throw new EntryIdConflictError();
   await autoCreateEdges(entryId, type.toUpperCase(), tier, db, projectId);
   return { id: entryId, label, type: type.toUpperCase(), tier, ...pos };
 }

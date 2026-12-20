@@ -9,7 +9,7 @@
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { GraphNode } from './constants.js';
-import { rowToNode } from './nodes.js';
+import { rowToNode, getNodeCount } from './nodes.js';
 
 /** Edge view shape shared with getEdgesForNodeIds (graph-queries.ts). */
 export interface GraphEdgeView {
@@ -51,4 +51,49 @@ export async function edgesWithinProject(
   );
   const members = new Set(rows.map(r => r.entry_id));
   return edges.filter(e => members.has(e.source) && members.has(e.target));
+}
+
+/**
+ * FIX-461-06 (SEC-461-11): load edges with BOTH endpoints inside projectId —
+ * the scoped replacement for the deleted global `loadAllEdges` (analytics.ts).
+ * Standard-SQL subquery on both endpoint columns (dual-engine: SQLite + PG);
+ * cross-project edges (incl. CROSS_TENANT from crossSync) drop automatically —
+ * same semantics as edgesWithinProject. Fail-closed when projectId is absent.
+ */
+export async function loadEdgesWithinProject(
+  db: DatabaseAdapter, projectId: string,
+): Promise<Array<{ source: string; target: string; weight: number }>> {
+  if (!projectId) return [];
+  const rows = await db.allAsync<any>(
+    `SELECT e.source, e.target, e.weight FROM graph_edges e
+      WHERE e.source IN (SELECT entry_id FROM graph_nodes WHERE project_id = ?)
+        AND e.target IN (SELECT entry_id FROM graph_nodes WHERE project_id = ?)`,
+    [projectId, projectId],
+  );
+  return rows.map(r => ({ source: r.source, target: r.target, weight: r.weight }));
+}
+
+/**
+ * FIX-461-06: project-scoped graph statistics — replaces the deleted global
+ * getGraphStats (graph-queries.ts). nodeCount reuses the already-scoped
+ * getNodeCount (nodes.ts:99); edgeCount/density via loadEdgesWithinProject;
+ * typeDistribution filtered by project_id.
+ */
+export async function getScopedGraphStats(
+  db: DatabaseAdapter, projectId: string,
+): Promise<{ nodeCount: number; edgeCount: number; density: number; typeDistribution: Record<string, number> }> {
+  if (!projectId) return { nodeCount: 0, edgeCount: 0, density: 0, typeDistribution: {} };
+  const nodeCount = await getNodeCount(db, projectId);
+  const edges = await loadEdgesWithinProject(db, projectId);
+  const edgeCount = edges.length;
+  const density = nodeCount > 1
+    ? Math.round((edgeCount / (nodeCount * (nodeCount - 1) / 2)) * 100000) / 100000
+    : 0;
+  const typeRows = await db.allAsync<{ type: string; cnt: number }>(
+    'SELECT type, COUNT(*) as cnt FROM graph_nodes WHERE project_id = ? GROUP BY type ORDER BY cnt DESC',
+    [projectId],
+  );
+  const typeDistribution: Record<string, number> = {};
+  for (const r of typeRows) typeDistribution[r.type] = r.cnt;
+  return { nodeCount, edgeCount, density, typeDistribution };
 }

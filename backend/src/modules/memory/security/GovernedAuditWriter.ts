@@ -15,10 +15,11 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { Actor } from './ActorResolver.js';
 
-/** The governed operations (TDD §7.3). */
+/** The governed operations (TDD §7.3 + SA4E-461 §5.7.6 pt 1 — kb-graph family). */
 export type GovernedAuditOperation =
   | 'INGEST' | 'INGEST_FILE' | 'SEARCH' | 'CONTEXT_BUILD' | 'ANSWER' | 'CITATION'
-  | 'QUARANTINE' | 'PROMOTE' | 'DISMISS' | 'BLOCK' | 'REINDEX';
+  | 'QUARANTINE' | 'PROMOTE' | 'DISMISS' | 'BLOCK' | 'REINDEX'
+  | 'GRAPH_WRITE' | 'GRAPH_SCOPE_VIOLATION';
 
 export interface GovernedAuditEvent {
   operation: GovernedAuditOperation;
