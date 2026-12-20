@@ -261,7 +261,7 @@
           "type": "string",
           "enum": ["auto", "always", "off"],
           "default": "auto",
-          "markdownDescription": "Auto-delegation mode of the Harness v2 (Doer → Checker).\n\n- `auto`: activates the multi-worker Doer/Checker whenever the task carries a coordination / review / audit / multi-scope intent — at **every** context window (`nCtx`), including 32K / 64K / 128K.\n- `always`: always enables auto-delegation (the strategy decider then picks DIRECT vs DELEGATE) — at **every** `nCtx`.\n- `off`: disables auto-delegation (the model can still call `peer_spawn_parallel` itself)."
+          "markdownDescription": "Auto-delegation mode of the Harness v2 (Doer → Checker).\n\n- `auto`: the LLM strategy decider is consulted for every non-trivial task — at **every** context window (`nCtx`), including 32K / 64K / 128K. The model itself picks DIRECT vs DELEGATE and the agent roles (SA4E-454: no regex/text intent guessing).\n- `always`: consults the decider too (identical to `auto` since SA4E-454) — kept for backward compatibility.\n- `off`: disables auto-delegation (the model can still call `peer_spawn_parallel` itself)."
         },
         "sdlcAgents.harness.verificationMode": {
           "type": "string",

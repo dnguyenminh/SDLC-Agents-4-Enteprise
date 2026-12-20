@@ -26,7 +26,6 @@ import { withReasoningHeadroom } from './llm-output-budget.js';
 import { buildStrategyMessages } from './strategy-decider-prompt.js';
 import { finalizeDecision } from './strategy-decider-parse.js';
 import type { StrategyDecision } from './strategy-decider-types.js';
-import { needsDelegationCheck } from './delegation-intent-gate.js';
 import { isTransientText, peer429DelayMs } from './peer-429-retry.js';
 
 export { ROLE_SCOPE_MATCHING_RULE, KNOWN_AGENT_ROLES } from './strategy-decider-constants.js';
@@ -58,24 +57,16 @@ function initialDecisionMaxTokens(provider: LlmProvider): number {
 }
 
 /**
- * Physical guardrails only — no heuristics. A real session on the small tier,
- * a non-trivial message, and no prior delegation this turn are all that is
- * needed before asking the model. Anything else fails open to `direct`.
+ * Physical guardrails only — no heuristics, NO text/regex intent guessing.
  *
- * SA4E-454 — the 16384 cliff is GONE. The auto-delegation is no longer
- * switched off above the small tier; it is FILTERED by the deterministic
- * intent gate instead:
- *   - `off`    → never ask (the user disabled the auto-delegation);
- *   - `always` → always ask, at EVERY `nCtx` (the decider decides DIRECT vs
- *     DELEGATE — a ~500-token call);
- *   - `auto`   → below/at the small tier the OLD guardrails apply unchanged;
- *     above it the task must carry a coordination / review / audit /
- *     multi-scope intent (`needsDelegationCheck`, 0 ms, no LLM) — a plain Q&A
- *     goes straight to Direct Mode with ZERO overhead.
+ * SA4E-454: the deterministic `needsDelegationCheck` intent gate and the
+ * 16384/32768 cliffs are REMOVED. 100% of the direct/delegate + agent-role
+ * decisions belong to the LLM `decideStrategy` — a real session, a non-trivial
+ * message and no prior delegation this turn are all that stand between a task
+ * and the model (a ~500-token call; `off` remains the only user opt-out).
  *
- * BACKWARD COMPATIBLE: a call-site that passes neither `autoDelegateMode` nor
- * `task` keeps the OLD behaviour byte-for-byte (no task ⇒ no intent ⇒ false
- * above the small tier).
+ * `nCtx` / `smallTierThreshold` / `task` stay in the signature for backward
+ * compatibility with the call-sites — they no longer influence the answer.
  */
 export function shouldAskStrategy(opts: {
   isRealSession: boolean;
@@ -89,16 +80,8 @@ export function shouldAskStrategy(opts: {
   if (!opts.isRealSession) return false;
   if (opts.alreadyDelegated) return false;
   if (opts.taskLength < 5) return false; // "Hi", "ok", "yes" — not a task
-  const mode = opts.autoDelegateMode ?? 'auto';
-  if (mode === 'off') return false;
-  if (mode === 'always') return true;
-  // SA4E-454 dogfood: a provider whose nCtx was never probed (undefined) must
-  // NOT kill auto-delegation — run the same deterministic intent gate as the
-  // above-threshold branch. Empty task ⇒ needsDelegationCheck('') === false,
-  // so legacy call-sites without `task` keep the old byte-exact behaviour.
-  if (opts.nCtx === undefined) return needsDelegationCheck(opts.task ?? '');
-  if (opts.nCtx <= opts.smallTierThreshold) return true;
-  return needsDelegationCheck(opts.task ?? '');
+  if ((opts.autoDelegateMode ?? 'auto') === 'off') return false;
+  return true; // the LLM decideStrategy is ALWAYS consulted
 }
 
 /** SA4E-454 — optional decider controls (both optional ⇒ 100% backward compatible
