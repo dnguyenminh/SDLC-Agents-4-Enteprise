@@ -52,13 +52,8 @@ describe("PegaCodeIntelDiscovery", () => {
   });
 
   it("POSTs to /api/v1/pega/discover and returns a summary", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: vi.fn(async () => ({
-        data: { servicePackages: 1, methods: 12, totalLinks: 12, accessGroups: ["HRAppsV2:Administrators"] },
-        error: null,
-      })),
+    fetchMock.mockResolvedValue({ ok: true, status: 200,
+      json: vi.fn(async () => ({ data: { servicePackages: 1, methods: 12, totalLinks: 12, accessGroups: ["HRAppsV2:Administrators"] }, error: null })),
     } as unknown as Response);
 
     const disc = new PegaCodeIntelDiscovery(client);

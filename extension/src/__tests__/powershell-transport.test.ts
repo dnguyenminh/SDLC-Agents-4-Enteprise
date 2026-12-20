@@ -19,6 +19,12 @@ import { execFile } from "child_process";
 
 const mockExecFile = vi.mocked(execFile);
 
+/** Builds a raw PowerShell transport frame (status/text/headers/body markers). */
+function pwshFrame(status: string, statusText: string, headers: string[], body: string): string {
+  return ["---PWSH_STATUS---", status, "---PWSH_STATUS_TEXT---", statusText,
+    "---PWSH_HEADERS---", ...headers, "---PWSH_BODY---", body].join("\n");
+}
+
 describe("PowerShellTransport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -26,17 +32,7 @@ describe("PowerShellTransport", () => {
 
   describe("parseOutput", () => {
     it("parses successful response with status, headers, body", async () => {
-      const mockOutput = [
-        "---PWSH_STATUS---",
-        "200",
-        "---PWSH_STATUS_TEXT---",
-        "OK",
-        "---PWSH_HEADERS---",
-        "content-type: application/json",
-        "x-request-id: abc123",
-        "---PWSH_BODY---",
-        '{"result":"success"}',
-      ].join("\n");
+      const mockOutput = pwshFrame("200", "OK", ["content-type: application/json", "x-request-id: abc123"], '{"result":"success"}');
 
       mockExecFile.mockResolvedValueOnce({ stdout: mockOutput, stderr: "" } as never);
 
@@ -52,16 +48,7 @@ describe("PowerShellTransport", () => {
     });
 
     it("parses error response (404)", async () => {
-      const mockOutput = [
-        "---PWSH_STATUS---",
-        "404",
-        "---PWSH_STATUS_TEXT---",
-        "Not Found",
-        "---PWSH_HEADERS---",
-        "",
-        "---PWSH_BODY---",
-        "Resource not found",
-      ].join("\n");
+      const mockOutput = pwshFrame("404", "Not Found", [], "Resource not found");
 
       mockExecFile.mockResolvedValueOnce({ stdout: mockOutput, stderr: "" } as never);
 
@@ -74,16 +61,7 @@ describe("PowerShellTransport", () => {
     });
 
     it("parses response with empty body", async () => {
-      const mockOutput = [
-        "---PWSH_STATUS---",
-        "204",
-        "---PWSH_STATUS_TEXT---",
-        "No Content",
-        "---PWSH_HEADERS---",
-        "",
-        "---PWSH_BODY---",
-        "",
-      ].join("\n");
+      const mockOutput = pwshFrame("204", "No Content", [], "");
 
       mockExecFile.mockResolvedValueOnce({ stdout: mockOutput, stderr: "" } as never);
 

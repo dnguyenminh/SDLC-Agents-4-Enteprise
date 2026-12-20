@@ -22,13 +22,18 @@ const budget: ContextBudget = {
 /** Deterministic microtask boundary so the chain can start a queued turn. */
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
+/** Await n microtask boundaries so the chain can start queued turns. */
+async function ticks(n = 2): Promise<void> {
+  for (let i = 0; i < n; i++) await tick();
+}
+
 /**
  * Fake AgentSession: one in-flight gate per prompt — the test releases
  * `promptOrder[0]`-style turns manually. Records concurrency + prompt order.
+ * prompt() emits the mapped reply text so the turn's collector resolves.
  */
 function makeFakeSession(replyFor: (text: string) => string, failNomination?: string) {
-  let running = 0;
-  let maxConcurrent = 0;
+  let running = 0, maxConcurrent = 0;
   const promptOrder: string[] = [];
   let listener: ((e: unknown) => void) | undefined;
   const waiters: Array<{ text: string; resolve: (ok: boolean) => void }> = [];
@@ -38,15 +43,10 @@ function makeFakeSession(replyFor: (text: string) => string, failNomination?: st
       for (const w of waiters.splice(0, waiters.length)) w.resolve(ok || w.text !== failNomination);
     },
     // biome-ignore lint: same duck-typed AgentSession surface the real host uses.
-    subscribe(l: (e: unknown) => void): () => void {
-      listener = l;
-      return () => { listener = undefined; };
-    },
+    subscribe(l: (e: unknown) => void): () => void { listener = l; return () => { listener = undefined; }; },
     async prompt(text: string): Promise<void> {
       promptOrder.push(text);
-      running++;
-      maxConcurrent = Math.max(maxConcurrent, running);
-      // Emit the mapped reply text so the turn's collector resolves with text.
+      running++; maxConcurrent = Math.max(maxConcurrent, running);
       listener?.({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: replyFor(text) } });
       const ok = await new Promise<boolean>((resolve) => waiters.push({ text, resolve }));
       running--;
@@ -65,21 +65,15 @@ describe('SA4E-369 S-03 — single-flight lock per session host', () => {
 
     const p1 = turn('peer-prompt', undefined, undefined, undefined, { turnOrigin: 'peer' });
     const p2 = turn('user-prompt'); // user turn joins WHILE p1 is still open
-    await tick();
-    await tick();
-
+    await ticks();
     // The re-tag bug would have set current:'user' the moment p2 STARTED.
     expect(tracker.current).toBe('peer'); // NOT re-tagged mid-turn (fail-closed kept)
     expect(session.stats.promptOrder).toEqual(['peer-prompt']); // p2 not started
     session.releaseAll();
-
-    await tick();
-    await tick();
+    await ticks();
     expect(session.stats.promptOrder).toEqual(['peer-prompt', 'user-prompt']); // strictly FIFO
     session.releaseAll();
-
-    const r1 = await p1;
-    const r2 = await p2;
+    const r1 = await p1, r2 = await p2;
     expect(r1).toMatchObject({ text: 'peer-prompt' });
     expect(r2).toMatchObject({ text: 'user-prompt' });
     expect(session.stats.maxConcurrent).toBe(1); // never interleaved
