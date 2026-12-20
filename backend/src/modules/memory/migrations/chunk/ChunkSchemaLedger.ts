@@ -42,9 +42,20 @@ export interface ChunkLedgerOptions {
 
 /** Build the ledger row of version 010. */
 export function buildChunkLedgerRow(options: ChunkLedgerOptions): ChunkSchemaLedgerRow {
+  return buildVersionedLedgerRow(options, CHUNK_MIGRATION_VERSION, CHUNK_MIGRATION_NAME);
+}
+
+/**
+ * Build the ledger row of ANY controlled version — SA4E-461 Wave 2 (TDD §4.4:
+ * version 20 `add_knowledge_chunk_project_id` rides the same ledger contract:
+ * one row per version, checksum = sha256 of the ordered statement list).
+ */
+export function buildVersionedLedgerRow(
+  options: ChunkLedgerOptions, version: number, name: string,
+): ChunkSchemaLedgerRow {
   return {
-    version: CHUNK_MIGRATION_VERSION,
-    name: CHUNK_MIGRATION_NAME,
+    version,
+    name,
     applied_at: options.appliedAt ?? new Date().toISOString(),
     applied_by: options.appliedBy,
     backup_ref: options.backupRef,

@@ -136,7 +136,12 @@ function createStubClient({ tables, ledger }: { tables: string[]; ledger: Return
         return { rows: tables.includes(String(params?.[0])) ? [{ ok: 1 }] : [] };
       }
       if (sql.includes('FROM kb_schema_ledger')) {
-        return { rows: ledger ? [ledger] : [] };
+        // SA4E-461: the stub is VERSION-AWARE like the real DB — the ledger
+        // SELECT is `WHERE version = $1`, so a row of another version is
+        // never returned (the version-20 reconciler check reads version 20).
+        const requested = Number(params?.[0]);
+        const match = ledger && ledger.version === requested ? [ledger] : [];
+        return { rows: match };
       }
       return { rows: [], rowCount: 0 };
     },

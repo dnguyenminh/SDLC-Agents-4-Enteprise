@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { ChunkSchemaReconciler } from '../../../src/modules/memory/migrations/chunk/ChunkSchemaReconciler.ts';
 import { checkBootPathReadOnly } from '../../../src/modules/memory/migrations/chunk/cli-contract.ts';
 import { buildCanonicalVersion10Statements } from '../../../src/modules/memory/migrations/010-add-knowledge-chunk-ddl.ts';
+import { buildCanonicalVersion20Statements } from '../../../src/modules/memory/migrations/020-add-knowledge-chunk-project-id-ddl.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,6 +32,14 @@ const SCAN_EXEMPT_ENTRIES = ['migrations', 'MigrationRunner.ts'];
 /** The canonical ordered statement list of version 010 (PostgreSQL). */
 export function canonicalPostgresStatements() {
   return buildCanonicalVersion10Statements('postgresql');
+}
+
+/**
+ * The canonical ordered statement list of version 020 (PostgreSQL) —
+ * SA4E-461 Wave 2 (`add_knowledge_chunk_project_id`, TDD §4.2).
+ */
+export function canonicalVersion20Statements() {
+  return buildCanonicalVersion20Statements('postgresql');
 }
 
 /** The source of the boot path — the static guard of the controlled apply. */
@@ -86,7 +95,22 @@ export function createPgSchemaReader(client) {
   return {
     tableExists: (table) => pgTableExists(client, table),
     readLedgerRow: (version) => pgReadLedgerRow(client, version),
+    // SA4E-461 Wave 2 — version-20 drift detection (TDD §4.4).
+    columnExists: (table, column) => pgColumnExists(client, table, column),
   };
+}
+
+/** Does the named column exist in the CURRENT schema? (READ ONLY) */
+export async function pgColumnExists(client, table, column) {
+  try {
+    const res = await client.query(
+      'SELECT 1 AS ok FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2',
+      [table, column],
+    );
+    return res.rows.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Does the named table exist in the CURRENT schema? */
@@ -145,4 +169,25 @@ export async function hasVectorExtension(client) {
 export async function reconcileChunkSchema(client) {
   const reader = createPgSchemaReader(client);
   return new ChunkSchemaReconciler(reader, 'postgresql').reconcile();
+}
+
+/**
+ * SA4E-461 Wave 2 — the backfill completeness probe (DPG §4.6, MANDATORY
+ * post-apply check): `COUNT(*) FROM knowledge_chunk_vector WHERE project_id
+ * IS NULL` MUST be 0 after a successful version-20 apply.
+ */
+export async function countNullProjectRows(client) {
+  const res = await client.query(
+    'SELECT COUNT(*) AS cnt FROM knowledge_chunk_vector WHERE project_id IS NULL',
+  );
+  return Number(res.rows[0]?.cnt ?? 0);
+}
+
+/**
+ * SA4E-461 Wave 2 — the prerequisite probe of version 020 (B-27 pattern):
+ * the `knowledge_chunk_vector` table of version 010 must exist before the
+ * project_id column can be added. READ ONLY.
+ */
+export async function chunkVectorTableExists(client) {
+  return pgTableExists(client, 'knowledge_chunk_vector');
 }

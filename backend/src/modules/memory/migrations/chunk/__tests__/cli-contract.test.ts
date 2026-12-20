@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  PROD_DATABASE, UAT_DATABASE, appliedBy, backupRef,
+  PROD_DATABASE, TEST_DATABASE, UAT_DATABASE, appliedBy, backupRef,
   checkBootPathReadOnly, checkTargetDatabase, checkWriteGuards,
   resolveMode, targetDatabase,
 } from '../cli-contract.js';
@@ -44,6 +44,14 @@ describe('SA4E-460 UT — the chunk CLI contract (C2)', () => {
   it('UT-CLI-04: the target guard accepts the UAT default', () => {
     expect(targetDatabase({})).toBe(UAT_DATABASE);
     expect(checkTargetDatabase({}, UAT_DATABASE).ok).toBe(true);
+  });
+
+  // SA4E-461 Wave 2 — the test-stack database joins the allow-list so DEV can
+  // verify migration 020 against the `sa4e-test` compose project.
+  it('UT-CLI-04b: the target guard accepts the test-stack database (sa4e_db_test)', () => {
+    expect(checkTargetDatabase({ KB_CHUNK_TARGET_DB: TEST_DATABASE }, TEST_DATABASE).ok).toBe(true);
+    // …but it is NOT the default target and still needs the write guards.
+    expect(targetDatabase({})).toBe(UAT_DATABASE);
   });
 
   it('UT-CLI-05: prod requires KB_CHUNK_ALLOW_PROD=1', () => {
@@ -97,6 +105,19 @@ describe('SA4E-460 UT — the chunk CLI contract (C2)', () => {
       "import { addColumnStatements } from './migrations/009-pending-task-backlog-ddl.js';",
     );
     expect(backlogDdl.ok).toBe(true);
+  });
+
+  // SA4E-461 Wave 2 — version 20 is CONTROLLED-ONLY like 009/010 (TDD §4.4).
+  it('UT-CLI-07e: the guard detects the controlled 020 import; its DDL helper is allowed', () => {
+    const controlled = checkBootPathReadOnly(
+      "import { applyChunkMigration020 } from './migrations/020-add-knowledge-chunk-project-id.js';",
+    );
+    expect(controlled.ok).toBe(false);
+    expect(controlled.code).toBe('KB_CHUNK_BOOT_AUTO_APPLY_DETECTED');
+    const ddl = checkBootPathReadOnly(
+      "import { buildCanonicalVersion20Statements } from './migrations/020-add-knowledge-chunk-project-id-ddl.js';",
+    );
+    expect(ddl.ok).toBe(true);
   });
 
   it('UT-CLI-08: the REAL boot path never applies 009/010', () => {

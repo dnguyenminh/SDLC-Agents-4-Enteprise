@@ -4,16 +4,23 @@
  * SA4E-460 / C2 (TDD §3.6). The three npm aliases share this runner and
  * select a FIXED mode. Exit codes: 0 = success/reconciled, 1 = the gate ran
  * but the reconciliation failed, 2 = a guard refusal (ZERO writes).
+ *
+ * SA4E-461 Wave 2 (TDD §4, DPG §4): the target version is selected with
+ * `KB_CHUNK_TARGET_VERSION` (default 10; `20` = `add_knowledge_chunk_project_id`).
+ * Version 20 adds a prerequisite probe (the 010 table must exist) and the
+ * MANDATORY post-apply backfill completeness check (DPG §4.6).
  */
 import {
   appliedBy, backupRef, checkWriteGuards, targetDatabase,
 } from '../../../src/modules/memory/migrations/chunk/cli-contract.ts';
 import { computeChunkSchemaChecksum } from '../../../src/modules/memory/migrations/chunk/ChunkSchemaLedger.ts';
+import { resolveTargetVersion } from '../../../src/modules/memory/migrations/chunk/cli-target-version.ts';
 import { applyChunkSchema } from './kb-chunk-apply.mjs';
 import { connectChunkDatabase, preflightChunk } from './kb-chunk-db.mjs';
 import { ChunkMigrationFailure, RefusalError } from './kb-chunk-errors.mjs';
 import {
-  canonicalPostgresStatements, checkMemoryModuleReadOnly, reconcileChunkSchema,
+  canonicalPostgresStatements, canonicalVersion20Statements, chunkVectorTableExists,
+  checkMemoryModuleReadOnly, countNullProjectRows, reconcileChunkSchema,
 } from './kb-chunk-schema.mjs';
 
 /** The entry of the CLI — guard, connect, pre-flight, dispatch. */
@@ -44,11 +51,26 @@ export async function runChunkMode({ mode, env, client, measuredDatabase, bootSo
   if (!bootGuard.ok) {
     throw new RefusalError(bootGuard.code, `${bootGuard.reason} (${bootGuard.file})`);
   }
-  const statements = canonicalPostgresStatements();
-  const plan = buildPlan({ mode, env, measuredDatabase, statements, bootGuard });
+  const versionGuard = resolveTargetVersion(env);
+  if (!versionGuard.ok) {
+    throw new RefusalError(versionGuard.code, versionGuard.reason);
+  }
+  const { version, name } = versionGuard;
+  const statements = version === 20 ? canonicalVersion20Statements() : canonicalPostgresStatements();
+  if (version === 20) await assertVersion20Prerequisite(client);
+  const plan = buildPlan({ mode, env, measuredDatabase, statements, bootGuard, version, name });
   if (mode === 'PLAN') return reportPlan(plan, await reconcileChunkSchema(client));
   if (mode === 'VERIFY') return reportVerify(plan, await reconcileChunkSchema(client));
-  return runApply({ env, client, statements, plan });
+  return runApply({ env, client, statements, plan, version, name });
+}
+
+/** The version-20 prerequisite — the 010 table must exist (B-27 pattern). */
+async function assertVersion20Prerequisite(client) {
+  if (await chunkVectorTableExists(client)) return;
+  throw new RefusalError(
+    'KB_CHUNK_PREREQUISITE_MISSING',
+    'knowledge_chunk_vector is missing — apply version 010 before version 20',
+  );
 }
 
 /** The read-only plan — the drift + the statement list of the version. */
@@ -70,12 +92,15 @@ async function reportVerify(plan, verdict) {
 }
 
 /** The controlled apply — one transaction for the DDL and the ledger row. */
-async function runApply({ env, client, statements, plan }) {
+async function runApply({ env, client, statements, plan, version, name }) {
   const ledger = await applyChunkSchema(client, {
     statements,
     appliedBy: appliedBy(env),
     backupRef: backupRef(env),
+    version,
+    name,
   });
+  if (version === 20) await assertBackfillComplete(client);
   const verdict = await reconcileChunkSchema(client);
   print('apply', { ...plan, ledger, verdict: verdict.verdict });
   if (verdict.verdict !== 'PASS') {
@@ -87,14 +112,28 @@ async function runApply({ env, client, statements, plan }) {
   return { exitCode: 0, payload: verdict };
 }
 
+/**
+ * The MANDATORY post-apply completeness check (DPG §4.6, F-7 pattern):
+ * zero NULL `project_id` rows after version 20 — a leftover is a failure,
+ * never a silent pass.
+ */
+async function assertBackfillComplete(client) {
+  const nullRows = await countNullProjectRows(client);
+  if (nullRows === 0) return;
+  throw new ChunkMigrationFailure(
+    'KB_CHUNK_BACKFILL_INCOMPLETE',
+    `the backfill is incomplete: ${nullRows} row(s) still have project_id IS NULL`,
+  );
+}
+
 /** The measured plan of the version. */
-function buildPlan({ mode, env, measuredDatabase, statements, bootGuard }) {
+function buildPlan({ mode, env, measuredDatabase, statements, bootGuard, version, name }) {
   return {
     mode,
     target: targetDatabase(env),
     measured_database: measuredDatabase,
-    version: 10,
-    name: 'add_knowledge_chunk',
+    version,
+    name,
     statement_count: statements.length,
     checksum: computeChunkSchemaChecksum(statements),
     boot_path_is_read_only: bootGuard.ok,

@@ -22,6 +22,13 @@ export const UAT_DATABASE = 'sa4e_db_uat';
 /** The prod database — writable only with `KB_CHUNK_ALLOW_PROD=1`. */
 export const PROD_DATABASE = 'sa4e_db';
 
+/**
+ * The test-stack database (SA4E-461 Wave 2 — `docker-compose.test.yml`,
+ * compose project `sa4e-test`, port 5433). DEV migration verification runs
+ * here; it is NOT a production target (the write guards still apply).
+ */
+export const TEST_DATABASE = 'sa4e_db_test';
+
 /** The environment variables the contract reads. */
 export const CONTRACT_ENV_VARS = [
   'KB_CHUNK_MODE',
@@ -118,7 +125,9 @@ export function checkTargetDatabase(
     return fail(CLI_ERROR_CODES.WRONG_DATABASE,
       `wrong database: expected ${target}, connected to ${measuredDb}`);
   }
-  if (measuredDb !== UAT_DATABASE && measuredDb !== PROD_DATABASE) {
+  // SA4E-461 Wave 2: the test-stack database joins the allow-list so DEV can
+  // verify migration 020 against `sa4e-test` (the write guards still apply).
+  if (measuredDb !== UAT_DATABASE && measuredDb !== PROD_DATABASE && measuredDb !== TEST_DATABASE) {
     return fail(CLI_ERROR_CODES.WRONG_DATABASE,
       `unexpected database '${measuredDb}' — it is not in the allow-list`);
   }
@@ -164,6 +173,10 @@ export function checkBootPathReadOnly(source: string): GuardResult {
 const FORBIDDEN_CONTROLLED_IMPORTS = [
   /['"][^'"]*009-pending-task-backlog\.js['"]/,
   /['"][^'"]*010-add-knowledge-chunk\.js['"]/,
+  // SA4E-461 Wave 2 — version 20 is CONTROLLED-ONLY like 009/010 (TDD §4.4).
+  // The DDL helper (`...-project-id-ddl.js`) stays importable: the boot path
+  // reconciles it READ-ONLY.
+  /['"][^'"]*020-add-knowledge-chunk-project-id\.js['"]/,
   /\brunControlledMigration\b/,
 ];
 

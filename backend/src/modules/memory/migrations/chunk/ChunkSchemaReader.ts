@@ -32,6 +32,8 @@ export function createAdapterSchemaReader(db: DatabaseAdapter): ChunkSchemaReade
   return {
     tableExists: (table: string) => tableExists(db, dialect, table),
     readLedgerRow: (version: number) => readLedgerRow(db, version),
+    // SA4E-461 Wave 2 — version-20 drift detection (TDD §4.4).
+    columnExists: (table: string, column: string) => columnExists(db, dialect, table, column),
   };
 }
 
@@ -51,6 +53,22 @@ async function tableExists(
 ): Promise<boolean> {
   const rows = await db.allAsync<{ name?: string; table_name?: string }>(dialect.tableExistsQuery(table));
   return rows.length > 0;
+}
+
+/**
+ * Does the named column exist in the CURRENT schema? (SA4E-461 Wave 2 —
+ * the version-20 `knowledge_chunk_vector.project_id` drift probe.)
+ * A failing probe reports ABSENT (fail-closed toward the drift verdict).
+ */
+async function columnExists(
+  db: DatabaseAdapter, dialect: DialectHelper, table: string, column: string,
+): Promise<boolean> {
+  try {
+    const rows = await db.allAsync<{ name?: string; column_name?: string }>(dialect.columnExistsQuery(table));
+    return rows.some((row) => (row.name ?? row.column_name) === column);
+  } catch {
+    return false;
+  }
 }
 
 /** The ledger row of the version — `null` when the table or the row is absent. */

@@ -15,6 +15,7 @@ import {
   CHUNK_MIGRATION_VERSION, CHUNK_SCHEMA_TABLES,
   buildCanonicalVersion10Statements, type ChunkMigrationEngine,
 } from '../010-add-knowledge-chunk-ddl.js';
+import { CHUNK_VECTOR_PROJECT_VERSION } from '../020-add-knowledge-chunk-project-id-ddl.js';
 import { computeChunkSchemaChecksum, type ChunkSchemaLedgerRow } from './ChunkSchemaLedger.js';
 import { CLI_ERROR_CODES } from './cli-error-codes.js';
 
@@ -27,6 +28,11 @@ export interface ChunkSchemaReader {
   tableExists(table: string): Promise<boolean>;
   /** The ledger row of the version — `null` when it does not exist. */
   readLedgerRow(version: number): Promise<ChunkSchemaLedgerRow | null>;
+  /**
+   * SA4E-461 Wave 2 — does the named column exist in the CURRENT schema?
+   * (version-20 drift detection: `knowledge_chunk_vector.project_id`).
+   */
+  columnExists?(table: string, column: string): Promise<boolean>;
 }
 
 /** The measured state of the four chunk tables. */
@@ -48,6 +54,16 @@ export interface ChunkSchemaReconciliation {
   readonly missingTables: readonly string[];
   readonly expectedChecksum: string;
   readonly ledgerChecksum: string | null;
+  /**
+   * SA4E-461 Wave 2 — the version-20 state (TDD §4.4): `APPLIED` (ledger row
+   * 20 + the `project_id` column), `ABSENT` (neither — the version was never
+   * installed; NOT a mismatch, the vector predicate simply stays off) or
+   * `MISMATCH` (exactly one of the two — drift, KB_CHUNK_SCHEMA_MISMATCH).
+   * `null` when the version-20 check did not run (verdict not PASS, or the
+   * reader cannot probe columns).
+   */
+  readonly version20: 'APPLIED' | 'ABSENT' | 'MISMATCH' | null;
+  readonly ledgerVersion20: number | null;
 }
 
 /** Measure which of the four chunk tables exist. */
@@ -100,7 +116,26 @@ function buildReconciliationBase(
     missingTables: tables.missing,
     expectedChecksum: computeChunkSchemaChecksum(buildCanonicalVersion10Statements(engine)),
     ledgerChecksum: ledger?.checksum ?? null,
+    version20: null,
+    ledgerVersion20: null,
   };
+}
+
+/**
+ * SA4E-461 Wave 2 — the pure version-20 verdict (TDD §4.4).
+ *
+ * ABSENT-tolerant by design: version 20 is a CONTROLLED-ONLY migration that
+ * is NOT installed on every environment yet — `ABSENT` (neither the ledger
+ * row nor the column) keeps the boot healthy; exactly ONE of the two is
+ * drift (`MISMATCH` => KB_CHUNK_SCHEMA_MISMATCH, HTTP 503).
+ */
+export function buildVersion20State(
+  ledger20: ChunkSchemaLedgerRow | null,
+  columnPresent: boolean,
+): 'APPLIED' | 'ABSENT' | 'MISMATCH' {
+  if (ledger20 && columnPresent) return 'APPLIED';
+  if (!ledger20 && !columnPresent) return 'ABSENT';
+  return 'MISMATCH';
 }
 
 /** The chunk schema was never installed — NOT a mismatch. */
@@ -142,6 +177,25 @@ export class ChunkSchemaReconciler {
   async reconcile(): Promise<ChunkSchemaReconciliation> {
     const tables = await readChunkTableState(this.reader);
     const ledger = await this.reader.readLedgerRow(CHUNK_MIGRATION_VERSION);
-    return buildChunkReconciliation(tables, ledger, this.engine);
+    const result = buildChunkReconciliation(tables, ledger, this.engine);
+    // SA4E-461 Wave 2 (TDD §4.4): the version-20 check runs ONLY on a PASSing
+    // version-10 baseline — ABSENT/FAIL keep their verdict untouched.
+    if (result.verdict !== 'PASS' || !this.reader.columnExists) return result;
+    const ledger20 = await this.reader.readLedgerRow(CHUNK_VECTOR_PROJECT_VERSION);
+    const columnPresent = await this.reader.columnExists('knowledge_chunk_vector', 'project_id');
+    const version20 = buildVersion20State(ledger20, columnPresent);
+    if (version20 === 'MISMATCH') {
+      const drifted = ledger20
+        ? 'the version-20 ledger row exists without the project_id column'
+        : 'the project_id column exists without its version-20 ledger row';
+      return {
+        ...result,
+        verdict: 'FAIL', reconciled: false, status: 'unhealthy', httpStatus: 503,
+        reasonCode: CLI_ERROR_CODES.SCHEMA_MISMATCH,
+        reason: `version 20 drift: ${drifted}`,
+        version20, ledgerVersion20: ledger20?.version ?? null,
+      };
+    }
+    return { ...result, version20, ledgerVersion20: ledger20?.version ?? null };
   }
 }
