@@ -14,6 +14,8 @@ import { killWorkerRun, finishWorkerRun } from './agent-run-claim.js';
 import { recordWorkerFiles } from './agent-run-files.js';
 import { storeWorkerFindings } from './worker-findings-store.js';
 import { verifiedFindingsCount } from './verified-findings-store.js';
+import { emitReplyEnvelope } from './reply-envelope-emitter.js';
+import { logger } from '../../logger.js';
 import type { PeerBus } from './bus.js';
 import type { ParallelWorkerResult } from './types.js';
 import type { WorkerSpec, RoundContext } from './delegation-types.js';
@@ -136,10 +138,31 @@ async function storeRecalledFindings(
   const wsRoot = bus.deps?.registry?.getEntry(tabId)?.workspaceRoot;
   if (!wsRoot) return;
   recordWorkerFiles(run.runId, tabId, wsRoot, mapped.output);
-  await storeWorkerFindings(callerTabId, wsRoot, {
+  const entry = await storeWorkerFindings(callerTabId, wsRoot, {
     round, isVerifier: spec.verifier === true, taskKbId: run.taskKbId ?? null,
     verifiedCount: verifiedFindingsCount(callerTabId, wsRoot, tabId),
   }, spec.role, spec.title, mapped.output, tabId);
+  // SA4E-454: emit the envelope so the coordinator chat shows the green reply:#ID
+  // card for the resumed tab (the same bookkeeping delegation-settle.ts does).
+  await emitReplyEnvelope({
+    bus, parentTabId: callerTabId, workerTabId: tabId, taskId: mapped.taskId ?? '',
+    runId: run.runId, status: 'completed', entry, workspaceRoot: wsRoot, text: mapped.output,
+  });
+}
+
+/**
+ * SA4E-454 — a KB-write failure AFTER a successful recall must NOT flip it to
+ * dead. The old code awaited `storeRecalledFindings` INSIDE the bus.send `try`,
+ * so a KB error fell into the `catch` → `killWorkerRun`, turning a recovered
+ * recall into `dead`. Isolated here: fail-open (logger.warn), result already set.
+ */
+async function storeFindingsSafely(
+  callerTabId: string, bus: PeerBus, spec: WorkerSpec, tabId: string,
+  run: AgentRun | undefined, mapped: ParallelWorkerResult, round: number,
+): Promise<void> {
+  try { await storeRecalledFindings(callerTabId, bus, spec, tabId, run, mapped, round); } catch (storeErr) {
+    logger.warn('[Recall] findings store failed after a successful recall', { tabId, error: recallErrorText(storeErr) });
+  }
 }
 
 /**
@@ -151,15 +174,16 @@ export async function recallWorker(
 ): Promise<ParallelWorkerResult> {
   const tabId = spec.recallTabId!;
   const run = getAgentRuns().getByTab(tabId);
+  const priorError = run?.error; // read BEFORE reopenRecalledRun clears the run error
   // P0: only a CONFIRMED-absent registry entry means "tab gone"; an absent
   // `bus.deps` (test harness) must NOT masquerade as a closed tab.
   if (bus.deps?.registry && !bus.deps.registry.getEntry(tabId)) return recallTabGone(spec, tabId, run);
   reopenRecalledRun(run, spec);
   try {
-    const result = await bus.send(callerTabId, tabId, recallMessage(spec, run?.error), mode === 'async' ? 'async' : 'blocking', 'agent');
+    const result = await bus.send(callerTabId, tabId, recallMessage(spec, priorError), mode === 'async' ? 'async' : 'blocking', 'agent');
     const mapped = mapRecallResult(spec, tabId, result as { state?: string; reply?: string; error?: unknown });
     closeRecalledRun(run, mapped);
-    await storeRecalledFindings(callerTabId, bus, spec, tabId, run, mapped, round);
+    await storeFindingsSafely(callerTabId, bus, spec, tabId, run, mapped, round);
     return mapped;
   } catch (err) {
     const errMsg = recallErrorText(err);

@@ -131,11 +131,11 @@ async function handleTurnTimeout(ctx: SessionTurnCtx, args: SessionTurnArgs, sta
 
 /** SA4E-454 — a `stop=length` synthesis (truncated mid-table, live `01a290d2`:
  *  cut at `| F`) gets the deterministic fallback as a NEW `-fallback` bubble. */
-async function deliverTruncatedSynthesisFallback(ctx: SessionTurnCtx, args: SessionTurnArgs, turnStart: number): Promise<void> {
+async function deliverTruncatedSynthesisFallback(ctx: SessionTurnCtx, args: SessionTurnArgs, turnStart: number, finalStreamId: string): Promise<void> {
   const fallback = await deliverFallbackCoordinatorReport(ctx.workspaceRoot, args.originTabId, args.chatInput);
   if (!fallback) return;
   const note = 'Báo cáo trước bị cắt do chạm trần token (`stop=length`) — đính kèm đầy đủ kết quả host-verified bên dưới.\n\n';
-  const fallbackStreamId = `${args.turnStreamId}-fallback`;
+  const fallbackStreamId = `${finalStreamId}-fallback`;
   ctx.streamHandler.setOriginTabId(args.originTabId);
   ctx.streamHandler.emitToken('pi', note + fallback, fallbackStreamId);
   ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, fallbackStreamId);
@@ -161,7 +161,7 @@ export async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnAr
   // deterministic fallback so the user never receives a cut `| F` table alone.
   if (isTruncatedSynthesis(res, state, args, finalText)) {
     debugLog('[TruncatedSynthesis] stop=length on an [AUTO-DELEGATION] turn — appending the host-verified fallback report');
-    await deliverTruncatedSynthesisFallback(ctx, args, turnStart);
+    await deliverTruncatedSynthesisFallback(ctx, args, turnStart, finalStreamId);
   }
   mirrorTurnHistory(ctx, args, args.state, continuationPrompts, finalText);
   if (res?.sessionFile) logSessionTurn(ctx, res, finalText, outcome);

@@ -20,16 +20,20 @@ import type { WorkerSpec } from '../delegation-types.js';
 vi.mock('../tab-tools.js', () => ({
   executeSpawnParallel: vi.fn(async () => ({ details: { results: [] } })),
 }));
+// SA4E-454 final hardening: control `storeWorkerFindings` to prove a KB-write
+// failure AFTER a successful recall does NOT flip the run to dead (fail-open).
+const { storeMocks } = vi.hoisted(() => ({ storeMocks: { storeWorkerFindings: vi.fn(async (): Promise<null> => null) } }));
+vi.mock('../worker-findings-store.js', () => ({ storeWorkerFindings: (...a: unknown[]) => storeMocks.storeWorkerFindings(...a) }));
 
 const mockSpawn = vi.mocked(executeSpawnParallel);
 
 /** A bus whose send() records the call; deps.registry lets recall verify the tab. */
-function fakeBus(reply = 'verified report', throwErr?: unknown): { bus: PeerBus; send: ReturnType<typeof vi.fn> } {
+function fakeBus(reply = 'verified report', throwErr?: unknown, wsRoot = ''): { bus: PeerBus; send: ReturnType<typeof vi.fn> } {
   const send = vi.fn(async () => {
     if (throwErr !== undefined) throw throwErr;
     return { taskId: 't-recall', state: 'completed', reply };
   });
-  const bus = { send, deps: { registry: { getEntry: (tabId: string) => ({ tabId, workspaceRoot: '' }) } } } as unknown as PeerBus;
+  const bus = { send, deps: { registry: { getEntry: (tabId: string) => ({ tabId, workspaceRoot: wsRoot }) } } } as unknown as PeerBus;
   return { bus, send };
 }
 
@@ -130,5 +134,26 @@ describe('SA4E-454 P0 — index alignment + error honesty + tab retention', () =
 describe('SA4E-454 P0 — NVIDIA NIM DEGRADED function is transient', () => {
   it('isTransientText accepts the 400 DEGRADED-function tool-router state', () => {
     expect(isTransientText('400 {"detail":"Function id ntr: DEGRADED function cannot be invoked"}')).toBe(true);
+  });
+});
+
+describe('SA4E-454 final hardening — recall safety', () => {
+  beforeEach(() => { resetAgentRuns(); mockSpawn.mockClear(); });
+
+  it('a KB-write failure AFTER a successful recall does NOT flip the run to dead', async () => {
+    deadRunFor('e2e/src', 'tab-w', 'r1');
+    storeMocks.storeWorkerFindings.mockRejectedValueOnce(new Error('KB write failed'));
+    const { bus } = fakeBus('verified report', undefined, '/fake-ws'); // non-empty wsRoot → storeRecalledFindings runs
+    const results = await spawnRound('tab-parent', bus, [recallSpec('e2e/src', 'tab-w')], 'blocking', undefined, 2);
+    expect(results[0]!.status).toBe('fulfilled'); // the recall SUCCEEDED …
+    expect(getAgentRuns().getByTab('tab-w')?.state).toBe('finished'); // … and is NOT flipped to dead
+  });
+
+  it('preserves the prior error in the recall message (read before reopen clears it)', async () => {
+    deadRunFor('e2e/src', 'tab-w', 'r1'); // run.error = 'provider transient error'
+    const { bus, send } = fakeBus();
+    await spawnRound('tab-parent', bus, [recallSpec('e2e/src', 'tab-w')], 'blocking', undefined, 2);
+    const message = (send.mock.calls[0] as [string, string, string, string])[2];
+    expect(message).toContain('provider transient error'); // priorError survives reopenRecalledRun
   });
 });
