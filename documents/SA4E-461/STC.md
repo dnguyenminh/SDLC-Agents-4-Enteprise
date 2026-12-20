@@ -15,6 +15,8 @@
 > **Lưu ý đánh số:** `TC-NNN` (3 chữ số) trong STC này là ID test case của STC. `TC-NN` (2 chữ số) trong FSD §10.1 là **test scenario ID của FSD** — mapping giữa hai hệ nằm trong trường **Requirement** của từng TC và trong RTM.md.
 >
 > **Vocabulary isolation (DISC-M4):** Mọi test liên quan project context dùng đúng cách code thật trích context — header `X-Project-Id` / claim `pid` → `ProjectContext`; scope = scope clauses WORKSPACE/PROJECT/SHARED của `IsolationLayer.buildReadFilter`. KHÔNG dùng "JWT claim `project_id`/`scope`/`role`" (không tồn tại — DISC-M2/M4). Admin cross-project exception KHÔNG được test (không implement Wave 2 — TDD §6.5).
+>
+> **v1.4 — sync TDD v2.4 §5.8 (BR-W2-16 — QA-execution prerequisite):** Lot 2 DEV vẫn pending; **DEV lot 2b đang implement song song** (write-path stamp §5.8.1 fail-closed `KB_CHUNK_PROJECT_ID_MISSING` + UAT seed script `kb:chunk:seed:uat` + recall runner `kb:recall:uat` + tests BR16-IT-1…4). TC-315/TC-704 aligned §5.8.4; **+TC-708** (BR16-IT-1/2 — stamp correctness + fail-closed — **AUTOMATED pending DEV lot 2b land**) + **+TC-709** (BR16-IT-3 — **UAT official run procedure có guard: backup UAT trước + `KB_CHUNK_ALLOW_WRITE=1` + `KB_CHUNK_BACKUP_VERIFIED=1` + Project-B credentials xác nhận tồn tại cho two-project leg — SA disclose #2.iv**). Official UAT seed = QA chạy guarded script (không probe/ghi DB ngoài procedure này). **KHÔNG có TS-14** (§5.8.4 — stamp là thuộc tính ingest path). Thresholds STP §10.3 KHÔNG đổi (A16 closed — SEED-A corpus purpose-built khớp đúng question set + gold labels đã approved).
 
 ---
 
@@ -25,12 +27,12 @@
 | Jira Ticket | `SA4E-461` (issue id 14349, Epic SA4E-459) |
 | Title | Wave 2 — Test Cases for KB Semantic Search: Hybrid RRF + Context Packaging + Tenant Isolation |
 | Author | QA Agent |
-| Version | 1.3 |
+| Version | 1.4 |
 | Date | 2026-12-20 |
-| Status | Draft — PLANNING ONLY (all cases NOT_RUN officially; Lot 1.5 vectors unit-green DEV/SM oracle + Security v2.3 re-verify PASS `725f27b8` — TEST-REPORT deferred) |
-| Related STP | `documents/SA4E-461/STP.md` v1.3 |
+| Status | Draft — PLANNING ONLY (all cases NOT_RUN officially; Lot 1.5 vectors unit-green DEV/SM oracle + Security v2.3 re-verify PASS `725f27b8`; v1.4 sync TDD v2.4 §5.8 BR-W2-16 — TEST-REPORT deferred) |
+| Related STP | `documents/SA4E-461/STP.md` v1.4 |
 | Related FSD | `documents/SA4E-461/FSD.md` v2.1 (ICT IC-01…IC-55; §10.1 TC-01…TC-19) |
-| Related TDD | `documents/SA4E-461/TDD.md` v2.3 (§5.6 security-fix lot C7 stage 1 — v2.2 point 4 `/mcp` edge strip; **§5.7 Lot 1.5 (C7 stage 2) — FIX-461-04…08 kb-graph WRITE/ADMIN family + §5.7.6 governed-audit wiring + §5.7.7 Q7 REMOVE decision**, §6.1 AC2.6 3 legs + tool surface (two-layer), §6.7.1 C7 two-stage gate, §7.6 vectors TS-1…TS-7 + TS-5b, **§7.7 vectors TS-8…TS-13**) |
+| Related TDD | `documents/SA4E-461/TDD.md` v2.4 (§5.6 security-fix lot C7 stage 1 — v2.2 point 4 `/mcp` edge strip; §5.7 Lot 1.5 (C7 stage 2) — FIX-461-04…08 kb-graph WRITE/ADMIN family + §5.7.6 governed-audit wiring + §5.7.7 Q7 REMOVE decision, §6.1 AC2.6 3 legs + tool surface (two-layer), §6.7.1 C7 two-stage gate, §7.6 vectors TS-1…TS-7 + TS-5b, §7.7 vectors TS-8…TS-13, **§5.8 BR-W2-16 (v2.4 — QA-execution prerequisite: §5.8.1 write-path stamp `project_id` fail-closed `KB_CHUNK_PROJECT_ID_MISSING` + §5.8.2 reindex path documented + §5.8.3 UAT corpus SEED-A ingest + §5.8.4 TC-315/TC-704 alignment), §7.8 BR16-IT-1…4 test requirements**) |
 | Related RTM | `documents/SA4E-461/RTM.md` |
 | Test Data | `documents/SA4E-461/test-data/` — 5 CSV files (xem Appendix A) |
 
@@ -45,6 +47,7 @@
 | 1.2 | 2026-12-19 | QA Agent | Sync per **Security v2.1** (`11561ac2`) + **TDD v2.2** (`99402e50`) — (1) E2E-API-10 note "pending Security v2.1 confirmation" → **SEC-461-08 CONFIRMED MAJOR (~CVSS 8.1, write-capable: `mem_ingest` poisoning + `mem_crud` delete qua `dispatcher.ts:73/77`)**; expected result bổ sung **0 cross-tenant WRITE/DELETE** (không chỉ read) — step 2 mở rộng thêm `mem_ingest`. (2) +1 tool-surface vector **TS-5b** → **E2E-API-13**: `/mcp` streamable-HTTP CallTool KHÔNG gửi `X-Project-Id` (`mcp-endpoint.ts:20-21` ⇒ `mcpServer.ts:86` raw-args branch) + forged `_projectContext` top-level + nested ⇒ sau fix (edge strip thứ 2 tại `mcpServer.ts:79` TRƯỚC nhánh `projectContext` — TDD v2.2 §5.6.2 point 4): scope rỗng ⇒ fail-closed, 0 cross-tenant read/write. (3) E2E-API-12 (TS-7) wording theo Security §5.8: **"scope keys at any depth do not influence a scope decision"** (depth-cap-12 residual INERT — không assert strip ở mọi depth) + regression assertion không handler nào đọc nested scope keys. (4) TC-805 giữ nguyên 6 suite (mcpServer.calltool.it.test.ts đã có — suite 5). Tổng 84 → **85 TC** (13 E2E-API). All cases PLANNED / NOT_RUN — TEST-REPORT vẫn DEFERRED pending Wave 2 DEV Lot 1. |
 | 1.3 | 2026-12-20 | QA Agent | Sync per **TDD v2.3** (`c2c030af`) + **Security v2.2** (`d2843e3b` — SEC-461-09/10/11/12/13 §5.9–§5.13) + **DEV Lot 1.5 landed** (`d51755c0`/`b4d2e179`/`05a85617`): +6 tool-surface vectors **E2E-API-14…19** (TS-8…TS-13 — §7.7) map vào test automate ĐÃ commit (`kb-graph-lot15-write/analytics/surface.test.ts` — 20 tests, harness `createLot15Harness`: real SqliteAdapter + real handlers + real GovernedAuditWriter) + **TC-806** Lot 1.5 regression gate. Coverage AC2.6 mở rộng **layer 2 (WRITE/ADMIN family)** — two-layer verdict; Q7 REMOVE verify: admin tools not-found trên cả 3 call paths + service methods giữ + stats scoped behavior change. Trạng thái các TC mới: **AUTOMATED-DEV-GREEN** (unit/IT đã chạy xanh trong DEV + SM oracle re-run 20 files/144 tests PASS 2026-12-20) — execution chính thức vẫn thuộc TEST-REPORT sau; C7 stage 2 verdict cuối thuộc Security re-verify. Tổng 85 → **92 TC** (19 E2E-API). KHÔNG tạo TEST-REPORT; không simulate execution results. |
 | 1.3 (cont.) | 2026-12-20 | QA Agent | Status update theo **Security v2.3 (`725f27b8` — REVIEW+ASSESSMENT, commit landed ngay sau bản v1.3)**: C7 stage 2 re-verify **verdict PASS** — SEC-461-09/10/11/12/13 → **FIXED-VERIFIED** (REVIEW §8.4); Security oracle re-run ĐỘC LẬP 22 files/132 tests PASS; TS-13 non-vacuous + runtime-confirmed; governed-audit wiring verified (deviation-3 condition CLOSED); 6 SM-approved DEV deviations dispositioned all CONFIRMED; **C7 FULLY CLOSED (stage 1 + stage 2) — Lot 2 start gate RELEASED**; SEC-461-04 envelope RESTORED cho kb-graph family (D2 condition (a) satisfied — deferral STANDS conditional: D1 open + D2 standing trigger). AC2.6 layer 2 → FIXED-VERIFIED (overall AC2.6 vẫn PARTIAL — vector leg pending Lot 2 + full two-project test + sign-off; C4 OPEN). Các TC E2E-API-14…19/TC-806 giữ trạng thái **AUTOMATED-DEV-GREEN** + ghi chú Security PASS; execution chính thức STC vẫn pending TEST-REPORT. Không đổi nội dung TC — chỉ sync status/verdict references. |
+| 1.4 | 2026-12-20 | QA Agent | Sync per **TDD v2.4 (`2253c2f8` — §5.8 BR-W2-16 + §7.8)** — QA-execution prerequisite cho official recall gate: (1) **TC-315 aligned §5.8.4** — step 1 (ledger row 20 + DISC-L1) + step 2 (boot read-only) đã landed/verify; step 3 = verify **documentation presence reindex path trong TDD §5.8.2** (trigger + primitives + governance + blast radius + scope decision) + mapping **BR16-IT-4** (primitive regression `VectorLeg.test.ts` UT-VL-05 needs_reindex exclusion); note: **full reindex pipeline (driver CLI plan/apply/verify + audit union REINDEX + health refinement) = ticket riêng — ngoài Wave 2 scope**; conditional orphan backfill (`scope=missing`) = SM quyết nếu PLAN phát hiện `chunks_without_vector > 0`. (2) **TC-704 step 6 aligned §5.8.4** — stamp §5.8.1 làm predicate hoạt động đầy đủ cho rows **mới**; backfill 020 cover rows cũ (UAT = 0 vector rows — F3 ⇒ backfill UAT no-op; correctness verify trên test stack fixtures). (3) **+TC-708** (Integration) = mapping **BR16-IT-1/BR16-IT-2** — write-path stamp correctness (2 engines) + fail-closed `KB_CHUNK_PROJECT_ID_MISSING` — trạng thái **AUTOMATED pending DEV lot 2b land** (DEV đang implement song song; evidence dự kiến: test report trong evidence/AC2.6 suite hiện có — TDD §7.8). (4) **+TC-709** (Integration + Metrics) = mapping **BR16-IT-3** — **UAT official run procedure** (SEED-A corpus seed guarded → verify counts → recall runner → thresholds §10.3 → two-project full run) — **execution-pending với procedure guard** (backup UAT trước `npm run db:uat:backup` + `KB_CHUNK_ALLOW_WRITE=1` + `KB_CHUNK_BACKUP_VERIFIED=1` + **Project-B credentials trên UAT xác nhận tồn tại** trước two-project leg — SA disclose #2.iv); thresholds KHÔNG đổi (STP §10.3 — A16 closed). (5) **TC-705** += note procedure UAT official (TC-709) — nội dung/ngưỡng giữ nguyên. **QA scheme decision (TDD §7.8 — QA sở hữu ID scheme):** BR16-IT-1/2 → TC-708 · BR16-IT-3 → TC-709 (+ TC-705 thresholds) · BR16-IT-4 → TC-315 step 3. **KHÔNG có TS-14** — stamp là thuộc tính ingest path, không phải tool-surface hole (§5.8.4). Tổng 92 → **94 TC** (recount: 70 TC-numbered + 3 PBT + 19 E2E-API + 2 SIT). KHÔNG tạo TEST-REPORT; không simulate execution results. |
 
 ---
 
@@ -59,17 +62,19 @@
 | **Boundary & Negative Testing** | TC-401 to TC-406 | 6 | Medium | ✅ Automated (vitest UT) | PLANNED — NOT RUN |
 | **UI/UX Testing** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 (TDD §10.3) |
 | **Non-Functional (Performance, Security)** | TC-601 to TC-606 | 6 | Medium | ✅ Automated + 1 manual log check | PLANNED — NOT RUN |
-| **Integration Testing** | TC-701 to TC-707 | 7 | High | ✅ Automated (vitest, 2 engines) | PLANNED — NOT RUN |
+| **Integration Testing** | TC-701 to TC-709 | 9 | High | ✅ Automated (vitest, 2 engines) | PLANNED — NOT RUN (TC-708: **AUTOMATED pending DEV lot 2b land** — tests BR16-IT-1/2; TC-709: **execution-pending — UAT guarded procedure** BR16-IT-3) |
 | **Regression Testing** | TC-801 to TC-806 | 6 | Medium (TC-805/TC-806: High — blocking gates) | ✅ Automated (vitest) | PLANNED — NOT RUN |
 | **PBT (Property-Based)** | PBT-01 to PBT-03 | 3 | High | ✅ Automated (fast-check) | PLANNED — NOT RUN |
 | **E2E-API (tool surface)** | E2E-API-01 to E2E-API-19 | 19 | High | ✅ Automated (vitest) | PLANNED — NOT RUN (E2E-API-14…19: **AUTOMATED-DEV-GREEN** — unit/IT xanh DEV+SM oracle 2026-12-20 + **Security v2.3 re-verify PASS `725f27b8`**; execution chính thức pending) |
 | **E2E-UI** | — | 0 | — | — | ⛔ N/A — no UI in Wave 2 |
 | **SIT (Manual)** | SIT-01 to SIT-02 | 2 | Medium | ❌ Manual | PLANNED — NOT RUN |
-| **Total** | — | **92** | — | **90 automated (98%), 2 manual (2%)** | **0 official executions — TEST-REPORT DEFERRED** |
+| **Total** | — | **94** | — | **92 automated (98%), 2 manual (2%)** | **0 official executions — TEST-REPORT DEFERRED** |
 
 > **v2.2 (TDD §7.6/C7 — sync Security v2.1 `11561ac2` + TDD v2.2 `99402e50`):** E2E-API-06…E2E-API-13 = 8 **tool-surface test vectors TS-1…TS-7 + TS-5b** (security-fix verification — FIX-461-01/02/03 + **SEC-461-08 CONFIRMED MAJOR** = SEC-W2-NEW-01; write-capable — `mem_ingest` poisoning + `mem_crud` delete). TS-5b (E2E-API-13) = vector `/mcp` streamable-HTTP **thiếu `X-Project-Id`** (raw-args branch `mcpServer.ts:86`) — đóng bởi edge strip thứ 2 tại `mcpServer.ts` (TDD v2.2 §5.6.2 point 4). TC-805 = **Lot 1 regression gate** — 6 suite hiện có phải xanh trước khi Lot 2 (hybrid search) bắt đầu (TDD §5.6.4: FIX-461-02 chạm shared scope chain; suite 5 `mcpServer.calltool.it.test.ts` đã có sẵn).
 >
 > **v1.3 (TDD v2.3 §7.7/C7 stage 2 — Lot 1.5 landed `d51755c0`/`b4d2e179`/`05a85617`):** E2E-API-14…E2E-API-19 = 6 **tool-surface test vectors TS-8…TS-13** (kb-graph WRITE/ADMIN family — SEC-461-09/10/11/12/13; FIX-461-04…08 + **Q7 REMOVE**). Test automate thật đã commit: `kb-graph-lot15-write.test.ts` (TS-8/9/10 — 6 tests) · `kb-graph-lot15-analytics.test.ts` (TS-11 — 7 tests) · `kb-graph-lot15-surface.test.ts` (TS-12/13 — 7 tests; TS-13 chạy runtime thật qua Hono route in-process + jwtAuth anonymous + OrchestrationModule dispatch). Harness `createLot15Harness` (real SqliteAdapter + GRAPH_SCHEMA + memory_audit + real GraphService + real GovernedAuditWriter). TC-806 = **Lot 1.5 regression gate** — suites cập nhật (trusted `__projectId`, retarget crosssync/merge sang service layer, analytics tách file) + Lot 1 suites không regress; phải xanh trước Lot 2 (TDD §5.6.4/§7.7). **Recount (bài học 83-vs-76):** 68 TC-numbered (67 + TC-806) + 3 PBT + 19 E2E-API (13 + 6) + 2 SIT = **92 TC**; automated = 68 + 3 + 19 = 90 (97.8% ≈ 98%), manual = 2.
+>
+> **v1.4 recount (TDD v2.4 §5.8/§7.8 — recount từ headings thực tế của tài liệu, verify bằng grep `^### TC-`/`^### PBT-`/`^### E2E-API-`/`^### SIT-`):** 70 TC-numbered (68 + **TC-708/TC-709** — BR16-IT mapping) + 3 PBT + 19 E2E-API + 2 SIT = **94 TC**; automated = 70 + 3 + 19 = 92 (97.9% ≈ 98%), manual = 2. TC-708 = automated vitest (pending DEV lot 2b land). TC-709 = script automate (`kb:chunk:seed:uat` + `kb:recall:uat` — alias DEV lot 2b) nhưng **execution = QA chạy guarded trên UAT** (backup trước + env guards) — đếm vào automated vì không có bước manual judgment ngoài quyết định pass/fail theo thresholds in sẵn.
 
 **Phân bổ theo AC (11/11 coverage):**
 
@@ -80,12 +85,12 @@
 | AC2.3 RRF + filters fail-closed | TC-003, TC-004, TC-205 | TC-302, TC-303, TC-304, TC-404, PBT-02 |
 | AC2.4 Filter-before-paging | TC-005, TC-401, TC-402 | TC-305, PBT-03 |
 | AC2.5 Context packaging + labels | TC-006, TC-102, TC-206 | TC-306 |
-| AC2.6 Tenant isolation **3 legs + TOOL SURFACE — TWO-LAYER** (v1.3: layer 1 read-scope Lot 1 ✅ FIXED-VERIFIED; **layer 2 WRITE/ADMIN family Lot 1.5** — SEC-461-09/10/11/12/13) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-13 (TS-1…TS-7 + TS-5b — layer 1)**, **E2E-API-14…E2E-API-19 (TS-8…TS-13 — layer 2 write/admin)**, **TC-805 (Lot 1 gate)**, **TC-806 (Lot 1.5 gate)** |
+| AC2.6 Tenant isolation **3 legs + TOOL SURFACE — TWO-LAYER** (v1.3: layer 1 read-scope Lot 1 ✅ FIXED-VERIFIED; **layer 2 WRITE/ADMIN family Lot 1.5** — SEC-461-09/10/11/12/13) | TC-007, TC-008, TC-207, TC-208, TC-704 | TC-307, TC-308, TC-405, TC-602, E2E-API-05, **E2E-API-06…E2E-API-13 (TS-1…TS-7 + TS-5b — layer 1)**, **E2E-API-14…E2E-API-19 (TS-8…TS-13 — layer 2 write/admin)**, **TC-805 (Lot 1 gate)**, **TC-806 (Lot 1.5 gate)**, **TC-708 (BR16-IT-1/2 — write-path stamp `project_id` — v2.4 §5.8.1 — enabler predicate end-to-end rows mới)** |
 | AC2.7 Tool-description sync | TC-009, TC-310 | E2E-API-03, E2E-API-04 |
 | AC2.8 Explicit zero-result | TC-209, TC-101 | TC-309, E2E-API-02 |
 | AC2.9 Dual-engine parity | TC-702, TC-703, TC-105 | TC-008, TC-311 |
 | AC2.10 Degrade KÈM LOG | TC-210, TC-211, TC-104 | TC-308, TC-605, SIT-01 |
-| AC2.11 Unit/integration + recall | TC-705, TC-706 | SIT-02; vectors **TS-1…TS-7 + TS-5b + TS-8…TS-13** (TDD v2.3 §9 — C7 stage 2 obligation) |
+| AC2.11 Unit/integration + recall | TC-705, TC-706, **TC-709 (BR16-IT-3 — UAT official recall gate run — v2.4 §5.8.3)** | SIT-02; vectors **TS-1…TS-7 + TS-5b + TS-8…TS-13** (TDD v2.3 §9 — C7 stage 2 obligation) |
 
 ---
 
@@ -1066,18 +1071,23 @@
 | **ID** | TC-315 |
 | **Priority** | Medium |
 | **Type** | Business Rule (IT + documentation check) |
-| **Requirement** | BR-W2-16 (BRD §2.4 — design decision); IC-17; TDD §3.2/§4.1 (DISC-L1); COM-3 |
-| **Preconditions** | Migration 020 orchestrator tồn tại; ledger `kb_schema_ledger` sẵn sàng |
+| **Requirement** | BR-W2-16 (BRD §2.4 — design decision); IC-17; TDD §3.2/§4.1 (DISC-L1); **TDD v2.4 §5.8.2 (reindex path documented) + §5.8.4 (alignment) + §7.8 (BR16-IT-4)**; COM-3 |
+| **Preconditions** | Migration 020 orchestrator tồn tại; ledger `kb_schema_ledger` sẵn sàng; **TDD v2.4 landed (`2253c2f8`)** |
 
-**Test Steps:**
+**Test Steps (aligned TDD v2.4 §5.8.4):**
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Verify migration 020 ghi ledger version 20 với `name` rõ ràng; DEV confirm 011–019 unreserved trước khi apply | DISC-L1 resolved — không trùng ledger key |
-| 2 | Verify boot path 009/010/020 read-only (không auto-apply); mutation chỉ qua controlled CLI | IC-17 — `KB_CHUNK_BOOT_AUTO_APPLY_DETECTED` nếu boot detect mutation |
-| 3 | Verify tài liệu ghi nhận reindex path cho schema change embedding tương lai | SA ownership documented |
+| 1 | Verify migration 020 ghi ledger version 20 với `name` rõ ràng; DEV confirm 011–019 unreserved trước khi apply | DISC-L1 resolved — không trùng ledger key. **Trạng thái v2.4: LANDED** — 020 landed + UAT ledger row 20 verified (RUN-LOG §18); DISC-L1 đã resolve lúc DEV apply. QA vẫn verify ledger tại execution |
+| 2 | Verify boot path 009/010/020 read-only (không auto-apply); mutation chỉ qua controlled CLI | IC-17 — `KB_CHUNK_BOOT_AUTO_APPLY_DETECTED` nếu boot detect mutation. **Trạng thái v2.4: pattern đã có** (§4.4 — `kb-chunk-boot-scan.test.ts`) |
+| 3 | **Verify documentation presence** — reindex path cho schema change embedding tương lai được ghi nhận trong **TDD v2.4 §5.8.2** (đủ 4 thành phần: trigger BRD L355 + primitives tái dụng `needs_reindex`/`ModelSpaceGuard`/UPSERT + governance 6 bước PLAN→INVALIDATE→RE-EMBED→VERIFY→ledger?→blast radius + scope decision Wave 2) | **Step đóng bởi §5.8.2** (SA ownership documented — §5.8.4); QA verify documentation presence tại execution. **BR16-IT-4 mapping:** documentation check này + primitive regression hiện có xanh — `VectorLeg.test.ts` **UT-VL-05** (needs_reindex exclusion) |
 
-**Test Data:** Ledger fixture; boot scan test hiện có (`kb-chunk-boot-scan.test.ts`).
+**Test Data:** Ledger fixture; boot scan test hiện có (`kb-chunk-boot-scan.test.ts`); TDD v2.4 §5.8.2 (documentation check); `VectorLeg.test.ts` UT-VL-05.
+
+> **Notes v1.4 (TDD v2.4 §5.8.2 scope decision):**
+> - Wave 2 deliverable BR-W2-16 = **procedure documented (§5.8.2)** + primitives đã verify tồn tại (F5) + write-path stamp (§5.8.1 — TC-708/BR16-IT-1/2) + UAT corpus ingest (§5.8.3 — TC-709/BR16-IT-3). **KHÔNG build driver CLI trong Wave 2** (không có contract change nào được plan; build automation không dùng = vi phạm minimal-diff).
+> - **Full reindex pipeline** (driver CLI plan/apply/verify + audit union REINDEX + health refinement + batch/budget/resume) = **propose ticket riêng** (vd "KB chunk reindex pipeline") — **ngoài Wave 2 scope**; RTM Note theo dõi.
+> - **Conditional orphan backfill:** nếu read-only PLAN của seed script phát hiện orphan chunks trên UAT (`chunks_without_vector > 0` tại seed project) → minimal scoped backfill (`scope=missing`, một pass, cùng guards) vào lot 2b — **SM quyết theo output PLAN** (TDD §5.8.2).
 
 ---
 
@@ -1356,7 +1366,7 @@
 
 ---
 
-## 8. Integration Testing (TC-701 to TC-707)
+## 8. Integration Testing (TC-701 to TC-709)
 
 ### TC-701: Paraphrase Before/After — 2 Transcripts Lưu Evidence
 
@@ -1437,10 +1447,10 @@
 | **ID** | TC-704 |
 | **Priority** | High |
 | **Type** | Integration (IT) |
-| **Requirement** | AC2.6 enabler; FSD IC-15/IC-29, §3.3; TDD §4 (§4.2 PG DDL, §4.3 SQLite, §4.5 execution UAT-only); COM-3; DISC-L1; DISC-H1 (KHÔNG thêm cột vào `knowledge_entries`) |
+| **Requirement** | AC2.6 enabler; FSD IC-15/IC-29, §3.3; TDD §4 (§4.2 PG DDL, §4.3 SQLite, §4.5 execution UAT-only); **TDD v2.4 §5.8.1 (write-path stamp — predicate end-to-end) + §5.8.4 (alignment step 6)**; COM-3; DISC-L1; DISC-H1 (KHÔNG thêm cột vào `knowledge_entries`) |
 | **Preconditions** | Migration 020 files tồn tại (`020-add-knowledge-chunk-project-id.ts` + `-ddl.ts`); UAT/test stack sẵn sàng; corpus Wave 1 có chunks vectors |
 
-**Test Steps:**
+**Test Steps (aligned TDD v2.4 §5.8.4 — steps 1–5, 7: 020 landed, QA chạy theo STC):**
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
@@ -1449,11 +1459,15 @@
 | 3 | Idempotency: apply 020 lần 2 | Schema không đổi (COM-3); không lỗi |
 | 4 | Verify ledger: version 20 ghi với name rõ ràng; 011–019 unreserved (DISC-L1) | Ledger đúng |
 | 5 | Verify `knowledge_entries` KHÔNG bị thêm cột `project` (DISC-H1 — cột thật là `project_id` đã có sẵn) | Schema sạch — không ô nhiễm |
-| 6 | Verify predicate inject được: query `WHERE project_id = ?` chạy efficient (index có) | AC2.6 enabler sẵn sàng |
+| 6 | Verify predicate inject được: query `WHERE project_id = ?` chạy efficient (index `idx_kcv_project_id` có) **và predicate hoạt động đầy đủ end-to-end**: write-path stamp (§5.8.1 — TC-708/BR16-IT-1) đảm bảo rows **mới** luôn có `project_id`; backfill 020 cover rows **cũ** | AC2.6 enabler sẵn sàng đầy đủ: rows cũ (backfill) + rows mới (stamp) đều match predicate — VectorLeg `WHERE kcv.project_id = ?` không còn bỏ sót rows (blind spot) sau 020 |
 | 7 | Verify boot path KHÔNG auto-apply 020 (IC-17) | Boot read-only; `KB_CHUNK_BOOT_AUTO_APPLY_DETECTED` nếu vi phạm |
 
-**Test Data:** Corpus Wave 1 hiện có trên UAT (chunks + vectors); ledger fixture.
+**Test Data:** Corpus Wave 1 hiện có trên UAT (chunks + vectors); ledger fixture; UAT corpus SEED-A sau seed (§5.8.3 — TC-709) nếu chạy sau official run.
 **Postconditions:** Schema 2 engines sẵn sàng cho isolation/hybrid; evidence schema verification.
+
+> **Notes v1.4 (TDD v2.4 §5.8.4 + facts F1/F3):**
+> - **F3:** UAT `knowledge_chunk_vector` = **0 rows** (chưa ingest corpus tại thời điểm design) ⇒ backfill trên UAT = **no-op** (`COUNT WHERE project_id IS NULL = 0` hiển nhiên). Correctness của backfill verify trên **test stack fixtures** (corpus Wave 1 / isolation fixtures có vectors); trên UAT, predicate được chứng minh end-to-end sau official seed TC-709 (16 vector rows stamped).
+> - **F1 (gap đã design đóng):** write-path production trước v2.4 KHÔNG stamp `project_id` cho vector rows mới ⇒ stamp §5.8.1 (TC-708) là phần còn thiếu để predicate hoạt động đầy đủ cho data mới; step 6 gộp cả 2 nửa (backfill cũ + stamp mới) thành verdict enabler duy nhất.
 
 ---
 
@@ -1464,8 +1478,8 @@
 | **ID** | TC-705 |
 | **Priority** | High |
 | **Type** | Integration + Metrics (IT) |
-| **Requirement** | AC2.11; BRD §8 M2; FSD §10.1 TC-13, §8.3 M5; TDD §7.3; A16 (closed); BRD WR-1 |
-| **Preconditions** | **Ngưỡng recall đã SM approve 2026-12-19 (A16 closed — STP §10.3):** recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta vs baseline FTS-only ≥ +0.40, ≤ 4 misses; corpus seed UAT; question set 22 câu + gold labels |
+| **Requirement** | AC2.11; BRD §8 M2; FSD §10.1 TC-13, §8.3 M5; TDD §7.3; **TDD v2.4 §5.8.3 (UAT corpus SEED-A) + §7.8 (BR16-IT-3)**; A16 (closed); BRD WR-1 |
+| **Preconditions** | **Ngưỡng recall đã SM approve 2026-12-19 (A16 closed — STP §10.3):** recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta vs baseline FTS-only ≥ +0.40, ≤ 4 misses; **corpus UAT = SEED-A purpose-built (8 docs × 2 sections = 16 chunks / 8 entries dưới `proj-sa4e461-a`) đã seed qua procedure guard TC-709** (TDD v2.4 §5.8.3 — thay assumption "corpus seed UAT" chung chung trước v2.4); question set 22 câu + gold labels (`paraphrase-questions.csv` — chính thức, KHÔNG phải `RECALL_QUESTIONS` fixtures DEV preliminary) |
 
 **Test Steps:**
 
@@ -1476,8 +1490,10 @@
 | 3 | Với mỗi query miss: ghi analysis (gold label sai? corpus thiếu? ranking?) | ≤ 4 misses (approved); mỗi miss có nguyên nhân |
 | 4 | Xuất metrics file | `documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt` (RESERVATION) — recall@k, precision, per-query hits/misses |
 
-**Test Data:** `paraphrase-questions.csv` (22 câu, gold labels, doc_key_terms).
+**Test Data:** `paraphrase-questions.csv` (22 câu, gold labels, doc_key_terms); seed manifest `seed-manifest-uat.json` (gold chunk label → entryId/chunkId thật — bridge cho runner).
 **Postconditions:** Metrics file + ngưỡng đã sign-off (SIT-02 — ceremony sign-off). ✅ Điều kiện "SM/QA chốt ngưỡng trước khi chạy" (A16) đã satisfied — SM approve 2026-12-19.
+
+> **Note v1.4 (TDD v2.4 §5.8.3 — BR16-IT-3):** execution chính thức trên UAT theo **procedure TC-709** (SEED-A corpus seed guarded → verify counts → recall runner `kb:recall:uat` đọc CSV chính thức + manifest → thresholds STP §10.3 in ra, QA quyết pass/fail → two-project full run). **Regression proof stamp (BR16-IT-3):** trước khi có stamped rows, VectorLeg cho project `proj-sa4e461-a` trả 0 (predicate không match — F4) ⇒ gate không chạy được nghĩa lý; sau seed + stamp (§5.8.1) VectorLeg non-empty — TC-709 ghi nhận cả 2 trạng thái làm evidence.
 
 ---
 
@@ -1522,6 +1538,65 @@
 | 2 | Verify test chạy được trong CI hàng ngày (không flaky timing) | Stability đủ cho regression run |
 
 **Acceptance Criteria:** PF-4 < 60s.
+
+---
+
+### TC-708: BR-W2-16 — Write-Path Stamp `project_id` — Correctness + Fail-Closed (BR16-IT-1/BR16-IT-2)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-708 |
+| **Priority** | High |
+| **Type** | Integration (IT — 2 engines) + Unit (UT fail-closed) |
+| **Requirement** | BR-W2-16 (BRD §2.4); AC2.6 enabler (predicate end-to-end cho rows mới); **TDD v2.4 §5.8.1 (design — stamp từ trusted ScopeContext) + §5.8.4 + §7.8 (BR16-IT-1/BR16-IT-2)** |
+| **Preconditions** | **DEV lot 2b đã land** (§5.8.1: `ChunkVectorRow.projectId` + `validate()` fail-closed + `upsert()` INSERT += cột `project_id` + `publishVectors()` mapping + health counter `vector_rows_missing_project`); test stack 2 engines (SQLite `makeTempDb` + PG test stack) sẵn sàng |
+| **Status** | **AUTOMATED pending DEV lot 2b land** — DEV đang implement tests BR16-IT-1/2 song song (TDD v2.4 §7.8); QA verify implementation + chạy execution chính thức trong lượt TEST-REPORT |
+
+**Test Steps:**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **BR16-IT-1** — governed ingest (`GovernedChunkIngest`) trên **SQLite + PostgreSQL**, 1 entry / 2 chunks, `projectId` từ trusted ScopeContext (env/header — không phải caller args) | Mọi vector row có `project_id` = input.projectId; kb-chunk-stats: `vector_rows_missing_project=0` ∧ `chunk_vectors=2` — cả 2 engines; value nhất quán với `knowledge_chunk.project_id` cùng transaction |
+| 2 | **BR16-IT-1 mở rộng (QA)** — re-ingest cùng `chunk_id` (UPSERT refresh path) | `ON CONFLICT(chunk_id) DO UPDATE SET project_id = excluded.project_id` — row refresh nhất quán stamp mới, không giữ `project_id` cũ stale (§5.8.1 point 3) |
+| 3 | **BR16-IT-2 (UT)** — direct `ChunkVectorWriter.writeBatch` với `projectId=''` (rỗng/whitespace) | Throw `KbChunkVectorError('KB_CHUNK_PROJECT_ID_MISSING')` — **fail-closed, KHÔNG skip-có-log** (error code inline pattern `KB_CHUNK_DIMENSION_MISMATCH` — KHÔNG trong `CLI_ERROR_CODES`) |
+| 4 | **BR16-IT-2 (IT)** — ingest thiếu projectId upstream qua `publishVectors` (transaction) | Throw → transaction rollback: **0 chunk rows + 0 vector rows** (atomicity B-32; SQLite idempotent-converge); error log ("the entry keeps no chunk (fail closed)"); entry KHÔNG được ingest — **skip-có-log = FAIL** (mất dữ liệu search im lặng tệ hơn refusal LOUD) |
+| 5 | Regression bắt buộc (TDD §7.8): `GovernedChunkIngest.test.ts` · `020-add-knowledge-chunk-project-id.test.ts` · `VectorLeg.test.ts` · two-project isolation fixtures (stamp `project_id` trực tiếp — không qua writer change) | 100% pass — không regress suite hiện có |
+
+**Test Data:** Isolation fixtures 2 projects (A: `proj-sa4e461-a` / B: `proj-sa4e461-b`); 1 entry / 2 chunks mỗi ingest; case `projectId=''` cho fail-closed.
+**Evidence dự kiến:** test report trong evidence/AC2.6 suite hiện có — `documents/SA4E-461/evidence/ac2.6-tenant-isolation-3legs.test-report.txt` (QA quyết gộp/tách — TDD §7.8). Health counter `vector_rows_missing_project` = drift detector (SQLite không enforce được NOT NULL — §5.8.1 point 5).
+**Postconditions:** Predicate 020 hoạt động đầy đủ cho rows MỚI (cùng backfill TC-704 cho rows cũ ⇒ enabler AC2.6 end-to-end); UAT official seed (TC-709) ride stamp này qua governed path.
+
+---
+
+### TC-709: BR-W2-16 — UAT Official Recall Gate Run — SEED-A Corpus + Recall Runner + Two-Project Full Run (BR16-IT-3)
+
+| Field | Value |
+|-------|-------|
+| **ID** | TC-709 |
+| **Priority** | High |
+| **Type** | Integration + Metrics (IT) — QA execution trên UAT qua guarded scripts |
+| **Requirement** | AC2.11 + AC2.1 (official gate); BR-W2-16 (QA-execution prerequisite); **TDD v2.4 §5.8.3 (corpus SEED-A + procedure) + §7.8 (BR16-IT-3)**; STP §10.3 (thresholds — KHÔNG đổi); A16 (closed) |
+| **Preconditions** | (1) **DEV lot 2b đã land** — seed script `kb:chunk:seed:uat` (`scripts/kb-chunk-store/chunk-seed-uat.mjs` + fixture `fixtures/seed-a-corpus.mjs`) + runner `kb:recall:uat` (`scripts/kb-chunk-store/recall-gate-uat.mjs`) + tests BR16-IT-1…4 (alias `package.json` — planned tới lot 2b). (2) **Backup UAT trước** — `npm run db:uat:backup` (guardrail SA4E-335) → set `KB_CHUNK_BACKUP_VERIFIED=1`. (3) **Env guards** — `KB_CHUNK_ALLOW_WRITE=1` (write permission explicit — primitive `checkWriteGuards` `cli-contract.ts`); target assertion `sa4e_db_uat` (`KB_CHUNK_WRONG_DATABASE` — refuse prod `sa4e_db` ZERO-WRITE). (4) **ONNX model hoạt động** — skip-guard probe modelId ≠ `HASH_BACKEND_MODEL` (hash space would poison the corpus + QueryEmbedGuard refuse queries). (5) **Project-B credentials trên UAT xác nhận tồn tại** (SA disclose #2.iv) — **bắt buộc trước two-project leg (step 6)**; recall gate single-project (steps 2–5) KHÔNG phụ thuộc |
+| **Status** | **Execution-pending với procedure guard** — official UAT seed = QA chạy guarded script (⛔ không probe/ghi DB ngoài procedure này); Lot 2 DEV pending |
+
+**Test Steps (official procedure — TDD v2.4 §5.8.3):**
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | **Seed:** `npm run db:uat:backup` → `KB_CHUNK_ALLOW_WRITE=1 KB_CHUNK_BACKUP_VERIFIED=1 npm run kb:chunk:seed:uat -- --corpus recall` (thêm profile `--corpus isolation` nếu chạy two-project UAT ở step 6) | Seed chạy qua **governed path** (`GovernedChunkIngest.ingest` — sourceKind `project_file`, `insideAllowedRoot: true`, projectId từ env, actor = seed operator): 8 docs (SEED-A-DOC01..DOC08) × đúng 2 heading sections; contract assertion mỗi doc `held=false` ∧ `chunksCreated=2` ∧ `vectorsWritten=2` — lệch ⇒ **abort LOUD** (fail-closed — chunking-contract drift không được im lặng đi qua); result held/quarantined ⇒ abort. Manifest `seed-manifest-uat.json` → `documents/SA4E-461/evidence/` (stable labels `SEED-A-DOC01-CH01` → entryId/chunkId thật + counts before/after — DPG §309); timeout guard 300s |
+| 2 | **Verify counts (project `proj-sa4e461-a`):** kb-chunk-stats (project-scoped) + `GET /api/v1/kb/vector/health` | Delta: `knowledge_entries` **+8** · `knowledge_chunk` **+16** · `knowledge_chunk_vector` **+16** — toàn bộ `project_id='proj-sa4e461-a'` (stamped — ride §5.8.1), `needs_reindex=0`, model `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, `dimensions=384`, `backend_kind='onnx'`; stats: `chunks=16 · chunk_vectors=16 · entries_with_chunks=8 · distinct_models=1 · dimension_mismatches=0 · needs_reindex=0 · orphan_vectors=0 · missing_metadata_fields=0` + health **`vector_rows_missing_project=0`**. Health corpus-wide (`chunks_without_vector`/`vectors_without_chunk` không filter project) ⇒ verify bằng **delta before/after của seed project**, không phải absolute |
+| 3 | **Recall runner:** `npm run kb:recall:uat` — đọc `paraphrase-questions.csv` (22 câu chính thức — KHÔNG phải `RECALL_QUESTIONS` fixtures DEV preliminary) + seed manifest (gold chunk label → entryId; CH01/CH02 cùng doc → cùng entry — semantics entry-level của `computeRecall`); hybrid qua `HybridSearchService` + `MemoryEngine` shipped trên UAT adapter + baseline FTS-only (`MemoryEngine.search` — AC2.1 before/after) | Tính recall@10/@5 + delta + misses; ghi `documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt` (reserved path — §9). **Regression proof BR16-IT-3:** VectorLeg pre-stamp = 0 cho project (F4 — predicate không match rows thiếu project_id) → non-empty sau seed |
+| 4 | **Thresholds (STP §10.3 — SM approved 2026-12-19, KHÔNG đổi):** runner in thresholds; **QA quyết pass/fail** | recall@10 ≥ 0.80 (≥ 18/22) ∧ recall@5 ≥ 0.60 (≥ 14/22) ∧ delta vs baseline ≥ +0.40 ∧ ≤ 4 misses; mỗi miss có analysis (gold label sai? corpus thiếu? ranking?) trong metrics file |
+| 5 | Optional transport spot-check: `mem_search` qua backend UAT đang chạy (`KB_HYBRID_SEARCH_ENABLED=1` — `hybrid-config.ts:14` + `dispatchers/search.ts:46` — + header `X-Project-Id: proj-sa4e461-a`) | Vector leg non-empty, `degraded=false` — evidence tool-surface thật |
+| 6 | **Two-project full run:** suite K10 (test stack — có sẵn, 2 engines) + leg UAT: `mem_search` context A → chỉ A; context B → disjoint (Project-B isolation seed 50+50 markers MAT-A/MAT-B theo `isolation-fixtures.csv` — `--corpus isolation`); vectors TS-1…TS-13 không đổi (§7.6/§7.7) | **Isolation evidence trên data thật đầu tiên** (corpus UAT giờ non-empty — AC2.6 leg UAT); ⚠️ precondition (5) Project-B credentials phải xác nhận tồn tại TRƯỚC step này |
+| 7 | **Rollback/cleanup decision:** seeded rows **additive** (không schema change, không ghi đè data có sẵn) | Cleanup = `--cleanup` theo manifest IDs (thứ tự entry→chunk→vector, cùng guards) HOẶC **giữ corpus (recommended — recall corpus bền vững cho QA re-runs; UAT là môi trường writable duy nhất); quyết định ghi vào TEST-REPORT**. Full restore = backup (nặng — ưu tiên targeted cleanup) |
+
+**Test Data:** `paraphrase-questions.csv` (22 câu chính thức + gold labels `SEED-A-DOC01-CH01..DOC08-CH02` + `doc_key_terms` + `notes` + `target_source_file` — content spec của corpus); `isolation-fixtures.csv` (Project-B 50+50 — chỉ two-project leg); seed manifest `seed-manifest-uat.json` (bridge gold-label→id thật).
+
+> **SEED-A rationale (A16 stays CLOSED — TDD v2.4 §5.8.3):** corpus purpose-built **khớp đúng question set + gold labels đã approved** — content fully specified bởi CSV hiện có (không cần dữ liệu mới từ ngoài), nhỏ (16 embeddings — phút), ingest qua governed path ⇒ đồng thời là production verification của stamp §5.8.1 + predicate 020 end-to-end trên UAT ⇒ **giữ A16 closed (thresholds không đổi)**. Candidates bị REJECT (bảng so sánh TDD §5.8.3): `memory_audit` 70.991 (audit-log table — semantic pollution + không gold labels) · Wave 1 canonical 14.835 (SAI table — `knowledge_vectors` vs `knowledge_chunk_vector`; metric QS-B 0.7335 thuộc ANN benchmark) · `knowledge_entries` existing 34.629 (không gold labels cho question set approved ⇒ phải re-author ⇒ **reopen A16** + ingest cost lớn). Expanding "real corpus" sau này = backlog note, không phải gate Wave 2.
+
+**Evidence dự kiến:** `documents/SA4E-461/evidence/seed-manifest-uat.json` + `documents/SA4E-461/evidence/ac2.11-recall-paraphrase-vi.metrics.txt` (BR16-IT-3 — TDD §7.8).
+**Postconditions:** Official recall gate chạy được trên UAT corpus thật (preconditions TC-705 satisfied); AC2.11 evidence + isolation evidence trên data thật đầu tiên; quyết định giữ/xoá corpus ghi vào TEST-REPORT.
 
 ---
 
@@ -2275,14 +2350,14 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | Category | Total | Covered | Coverage |
 |----------|-------|---------|----------|
 | Acceptance Criteria (AC2.1–AC2.11) | 11 | **11** — mỗi AC ≥ 3 TC | **100%** |
-| Business Rules (BR-W2-01–16) | 16 | 16 (TC-301…TC-315) | 100% |
+| Business Rules (BR-W2-01–16) | 16 | 16 (TC-301…TC-315; BR-W2-16 += TC-704/**TC-708/TC-709** + TC-705 gate — design TDD v2.4 §5.8) | 100% |
 | User Stories (UC-W2-01–05) | 5 | 5 | 100% |
 | FSD test scenarios (§10.1 TC-01…TC-19) | 19 | 17 mapped (TC-07 CARRY → enrich backlog; TC-09 → regression TC-802) | 100% applicability |
 | ICT rows (IC-01…IC-55) | 55 | 55 (grouped mapping trong RTM.md) | 100% |
 | Security enforcement (S-1…S-13) | 13 | 13 | 100% |
-| Error codes (§9.1/TDD §5.4) | 10 | 10 | 100% |
+| Error codes (§9.1/TDD §5.4/§5.8.1) | 13 | 13 (10 baseline + `ENTRY_ID_CONFLICT`/`ENDPOINT_NOT_FOUND` Lot 1.5 + `KB_CHUNK_PROJECT_ID_MISSING` v2.4 — TC-708/BR16-IT-2) | 100% |
 
-**Trạng thái thực thi: 0/92 official executions — TẤT CẢ PLANNED / NOT_RUN** (TEST-REPORT deferred — xem banner đầu tài liệu). v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface. v2.2: +1 vector TS-5b (E2E-API-13 — `/mcp` no-header fail-closed, SEC-461-08 secondary vector CONFIRMED MAJOR); E2E-API-10/12 sync Security v2.1 + TDD v2.2 wording. v1.3: +6 vectors **TS-8…TS-13** (E2E-API-14…19 — **AC2.6 layer 2 WRITE/ADMIN family**, SEC-461-09/10/11/12/13, Q7 REMOVE) + **TC-806** (Lot 1.5 regression gate); 6 vector TCs map test automate thật đã commit (`kb-graph-lot15-write/analytics/surface.test.ts` — 20 tests) trạng thái **AUTOMATED-DEV-GREEN** (DEV + SM oracle 2026-12-20 + **Security v2.3 re-verify PASS `725f27b8`**) — execution chính thức vẫn pending TEST-REPORT; **C7 FULLY CLOSED (stage 1 + stage 2) — Lot 2 start gate RELEASED**. Coverage AC2.6 = **two-layer**: layer 1 read-scope (Lot 1 ✅ FIXED-VERIFIED) + layer 2 write/admin (Lot 1.5 ✅ FIXED-VERIFIED — Security v2.3 §8.4; overall AC2.6 vẫn PARTIAL cho tới vector leg Lot 2 + full two-project test + sign-off; C4 OPEN).
+**Trạng thái thực thi: 0/94 official executions — TẤT CẢ PLANNED / NOT_RUN** (TEST-REPORT deferred — xem banner đầu tài liệu). v1.4: BR16-IT mapping + TC-708 (**AUTOMATED pending DEV lot 2b land**) + TC-709 (**execution-pending — UAT guarded procedure**: backup trước + env guards + Project-B credentials cho two-project leg — SA disclose #2.iv); TC-315/TC-704 aligned TDD v2.4 §5.8.4. v2.1: +7 tool-surface vectors (E2E-API-06…12 — C7) + TC-805 (Lot 1 regression gate); coverage AC2.6 = 3 legs + tool surface. v2.2: +1 vector TS-5b (E2E-API-13 — `/mcp` no-header fail-closed, SEC-461-08 secondary vector CONFIRMED MAJOR); E2E-API-10/12 sync Security v2.1 + TDD v2.2 wording. v1.3: +6 vectors **TS-8…TS-13** (E2E-API-14…19 — **AC2.6 layer 2 WRITE/ADMIN family**, SEC-461-09/10/11/12/13, Q7 REMOVE) + **TC-806** (Lot 1.5 regression gate); 6 vector TCs map test automate thật đã commit (`kb-graph-lot15-write/analytics/surface.test.ts` — 20 tests) trạng thái **AUTOMATED-DEV-GREEN** (DEV + SM oracle 2026-12-20 + **Security v2.3 re-verify PASS `725f27b8`**) — execution chính thức vẫn pending TEST-REPORT; **C7 FULLY CLOSED (stage 1 + stage 2) — Lot 2 start gate RELEASED**. Coverage AC2.6 = **two-layer**: layer 1 read-scope (Lot 1 ✅ FIXED-VERIFIED) + layer 2 write/admin (Lot 1.5 ✅ FIXED-VERIFIED — Security v2.3 §8.4; overall AC2.6 vẫn PARTIAL cho tới vector leg Lot 2 + full two-project test + sign-off; C4 OPEN).
 
 ---
 
@@ -2290,8 +2365,8 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 
 | # | File | Rows (data) | Mô tả | TCs sử dụng |
 |---|------|-------------|-------|-------------|
-| 1 | `paraphrase-questions.csv` | 22 | Bộ câu hỏi tiếng Việt paraphrase + gold labels + doc_key_terms audit | TC-001, TC-010, TC-701, TC-705, E2E-API-01, SIT-02 |
-| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05, E2E-API-06…E2E-API-13 (vectors TS-1…TS-7 + TS-5b — fixtures chung FIX-SEED-A/B, FIX-*-GRAPH, FIX-NOCTX-TOOL, FIX-CROSS-TOOL, FIX-BODY-OVERRIDE) |
+| 1 | `paraphrase-questions.csv` | 22 | Bộ câu hỏi tiếng Việt paraphrase + gold labels + doc_key_terms audit; **v2.4: đồng thời là content spec của UAT corpus SEED-A** (`doc_key_terms` + `notes` + `target_source_file` — TDD §5.8.3) | TC-001, TC-010, TC-701, TC-705, **TC-709**, E2E-API-01, SIT-02 |
+| 2 | `isolation-fixtures.csv` | 14 | Fixture 2 projects × 3 legs × 2 engines + no-context + cross-project + scope cases | TC-007, TC-008, TC-207, TC-208, TC-304, TC-307, TC-405, TC-406, E2E-API-05, E2E-API-06…E2E-API-13 (vectors TS-1…TS-7 + TS-5b — fixtures chung FIX-SEED-A/B, FIX-*-GRAPH, FIX-NOCTX-TOOL, FIX-CROSS-TOOL, FIX-BODY-OVERRIDE), **TC-708 (stamp 2 projects), TC-709 (Project-B 50+50 MAT-A/MAT-B — two-project leg)** |
 | 3 | `model-mismatch-cases.csv` | 8 | Case lệch model/dimension/hash-fallback/backend-kind + corrupt vector | TC-002, TC-106, TC-201…TC-204, TC-301, TC-403, PBT-01 |
 | 4 | `filter-cases.csv` | 15 | 9 loại filter + anti-starvation + malformed + override attempt + boundary | TC-004, TC-005, TC-205, TC-305, TC-401, TC-402, TC-404, PBT-02, PBT-03 |
 | 5 | `degrade-cases.csv` | 7 | Inject lỗi vector/BM25/all legs + isolation-when-degraded + double-event | TC-104, TC-105, TC-210, TC-211, TC-308, TC-605, SIT-01 |
@@ -2302,6 +2377,8 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 
 **Tool-surface vectors Lot 1.5 (E2E-API-14…19 — TDD v2.3 §7.7, TS-8…TS-13):** test data **embed trong chính test automate đã commit** (`05a85617`) — fixtures seed trực tiếp qua `insertNode`/`insertEdge` trong harness `createLot15Harness` (real `SqliteAdapter` in-memory + `GRAPH_SCHEMA` + `memory_audit`): tenant A (`projA`) / B (`projB`), nodes `b1`/`X` (victim, metadata distinctive cho oracle test), `a1`/`a2` (caller), triangle cluster `a1-a2-a3`, CROSS_TENANT edge `a1-b1`, project 25-node cho `top_n` clamp. **Không tạo CSV mới** — vector data gắn lifecycle với test code (seed/teardown per-test trong `beforeEach`/`afterEach`); rows formalize vào `isolation-fixtures.csv` (nếu cần) sẽ được QA bổ sung khi execution chính thức (TEST-REPORT time). 5 CSV files hiện trạng giữ nguyên.
 
+**BR-W2-16 / BR16-IT (TC-708/TC-709 — TDD v2.4 §5.8/§7.8):** TC-708 (stamp) dùng fixtures ingest hiện có (2 projects `proj-sa4e461-a`/`proj-sa4e461-b`; case `projectId=''`) — test data gắn lifecycle với test automate DEV lot 2b, không cần CSV mới. TC-709 (UAT official run) dùng **chính 2 CSV hiện có làm nguồn corpus + questions**: `paraphrase-questions.csv` (content spec SEED-A + 22 câu chính thức + gold labels) và `isolation-fixtures.csv` (Project-B 50+50 MAT-A/MAT-B — two-project leg); artifact runtime = `seed-manifest-uat.json` (bridge gold-label→entryId/chunkId thật — output seed script, lưu `evidence/`). 5 CSV files hiện trạng giữ nguyên — không amendment.
+
 ## Appendix B — Environment Configuration
 
 | Item | Value |
@@ -2310,6 +2387,8 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | Test stack PG | `backend/docker-compose.test.yml` — `npm run db:test:up`/`db:test:down`; project `sa4e-test`; ⛔ KHÔNG `down -v`/`volume rm`/`prune`/`rm -f` (guardrail SA4E-335) |
 | SQLite test | `sa4e-testkit` `makeTempDb` (shipped) |
 | Migration 020 | `npm run kb:chunk:migrate:plan|apply|verify` — UAT-only, guards (`KB_CHUNK_ALLOW_PROD` unset mặc định) |
+| UAT corpus seed (v2.4 — DEV lot 2b) | `npm run kb:chunk:seed:uat` (`scripts/kb-chunk-store/chunk-seed-uat.mjs` + fixture `fixtures/seed-a-corpus.mjs`) — profile `--corpus recall` (SEED-A 8 docs, project A — bắt buộc cho gate) / `--corpus isolation` (A+B 50+50) / `--cleanup`; guards: `KB_CHUNK_ALLOW_WRITE=1` + `KB_CHUNK_BACKUP_VERIFIED=1` (backup trước qua `npm run db:uat:backup`) + target assertion `sa4e_db_uat` (`KB_CHUNK_WRONG_DATABASE` refuse prod) + ONNX skip-guard; timeout 300s |
+| Recall gate runner (v2.4 — DEV lot 2b) | `npm run kb:recall:uat` (`scripts/kb-chunk-store/recall-gate-uat.mjs`) — đọc `paraphrase-questions.csv` + `seed-manifest-uat.json`; thresholds STP §10.3 in ra, QA quyết pass/fail; metrics → `evidence/ac2.11-recall-paraphrase-vi.metrics.txt` |
 | Embedding | `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, 384-dim, ONNX; `EMBEDDING_DIMENSIONS=384` |
 | Auth | `KB_TOKEN_SECRET`, `CODE_INTEL_REQUIRE_AUTH`; JWT claims `sub`/`wid`/`pid` + header `X-Project-Id` (DISC-M4) |
 | Version | `1.56.0` (không bump) |
