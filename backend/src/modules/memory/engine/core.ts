@@ -19,7 +19,7 @@ import { CompositeScorer } from '../evolution/CompositeScorer.js';
 import { searchPegaSymbols, mergeDedupResults } from './pega-search.js';
 import { MemoryEngineScopeTools } from './MemoryEngineScopeTools.js';
 import type { SearchFilters } from '../search-filters.js';
-import { buildFilterSql, type SearchFilterOptions } from './search-filter-sql.js';
+import { buildFilterSql, reportFtsError, type SearchFilterOptions } from './search-filter-sql.js';
 
 export class MemoryEngine extends MemoryEngineScopeTools {
   private compositeScorer: CompositeScorer;
@@ -69,9 +69,10 @@ export class MemoryEngine extends MemoryEngineScopeTools {
       params.push(...this.buildScopeParams(scopeCtx));
     }
 
-    const legacyResults = await this.searchByEngine(query, clauses, params, limit, tier, type, scopeCtx, filters);
-    // Pega symbols are not knowledge entries — skip them for narrowed searches.
-    if (type || filters?.sourcePrefix || filters?.tags?.length) return legacyResults;
+    const legacyResults = await this.searchByEngine(query, clauses, params, limit, tier, type, scopeCtx, filters, options);
+    // Pega symbols are not knowledge entries — skip them for narrowed searches
+    // (and for the hybrid BM25 leg, SA4E-461: different id space — GraphLeg rides Pega).
+    if (options?.skipPegaDualRead || type || filters?.sourcePrefix || filters?.tags?.length) return legacyResults;
 
     // SA4E-171: Dual-read — also search symbols_fts for Pega rules
     const pegaResults = await searchPegaSymbols(this.adapter, query, limit, scopeCtx);
@@ -82,15 +83,17 @@ export class MemoryEngine extends MemoryEngineScopeTools {
   private async searchByEngine(
     query: string, clauses: string[], params: unknown[], limit: number,
     tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters,
+    options?: SearchFilterOptions,
   ): Promise<SearchResult[]> {
     const engine = this.adapter.getEngine();
-    if (engine === 'sqlite') return this.searchSqlite(query, clauses, params, limit);
-    if (engine === 'postgresql') return this.searchPostgres(query, clauses, params, limit, tier, type, scopeCtx, filters);
-    return this.searchMysql(query, clauses, params, limit);
+    if (engine === 'sqlite') return this.searchSqlite(query, clauses, params, limit, options);
+    if (engine === 'postgresql') return this.searchPostgres(query, clauses, params, limit, tier, type, scopeCtx, filters, options);
+    return this.searchMysql(query, clauses, params, limit, options);
   }
 
   private async searchSqlite(
     query: string, clauses: string[], params: unknown[], limit: number,
+    options?: SearchFilterOptions,
   ): Promise<SearchResult[]> {
     const ftsQuery = query.replace(/[^\w\s*":.]/g, ' ').trim() || '*';
     const sql = `SELECT ke.*, f.rank FROM
@@ -102,7 +105,7 @@ export class MemoryEngine extends MemoryEngineScopeTools {
       const rows = await this.adapter.allAsync<any>(sql, [ftsQuery, ...params, limit]);
       return this.applyCompositeScoring(rows);
     } catch (e) {
-      console.warn('[MemoryEngine] search sqlite fts failed', e);
+      reportFtsError(options?.onFtsError, e, 'sqlite');
       return [];
     }
   }
@@ -110,6 +113,7 @@ export class MemoryEngine extends MemoryEngineScopeTools {
   private async searchPostgres(
     query: string, clauses: string[], params: unknown[], limit: number,
     tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters,
+    options?: SearchFilterOptions,
   ): Promise<SearchResult[]> {
     const sanitized = query.replace(/[^\w\s*":.]/g, ' ').trim();
     if (!sanitized) {
@@ -124,13 +128,14 @@ export class MemoryEngine extends MemoryEngineScopeTools {
       const rows = await this.adapter.allAsync<any>(sql, [sanitized, sanitized, ...params, limit]);
       return this.applyCompositeScoring(rows);
     } catch (e) {
-      console.warn('[MemoryEngine] search pg fts failed', e);
+      reportFtsError(options?.onFtsError, e, 'pg');
       return [];
     }
   }
 
   private async searchMysql(
     query: string, clauses: string[], params: unknown[], limit: number,
+    options?: SearchFilterOptions,
   ): Promise<SearchResult[]> {
     const sql = `SELECT ke.*, MATCH(ke.content, ke.summary) AGAINST(? IN NATURAL LANGUAGE MODE) as rank
       FROM knowledge_entries ke
@@ -140,7 +145,7 @@ export class MemoryEngine extends MemoryEngineScopeTools {
       const rows = await this.adapter.allAsync<any>(sql, [query, query, ...params, limit]);
       return this.applyCompositeScoring(rows);
     } catch (e) {
-      console.warn('[MemoryEngine] search mysql fts failed', e);
+      reportFtsError(options?.onFtsError, e, 'mysql');
       return [];
     }
   }

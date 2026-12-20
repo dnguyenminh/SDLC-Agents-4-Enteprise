@@ -20,6 +20,34 @@ export interface SearchFilterOptions {
    * `filters.sourcePrefix`. WORKER_TASK stays excluded always.
    */
   includeWorkerFindings?: boolean;
+  /**
+   * SA4E-461 Wave 2 — skip the Pega symbols dual-read (IC-43). The hybrid
+   * BM25 leg fuses on `knowledge_entries.id`; symbols live in a DIFFERENT id
+   * space (collision risk) and Pega knowledge rides the dedicated GraphLeg.
+   * The legacy `mem_search` behaviour (flag off) is unchanged.
+   */
+  skipPegaDualRead?: boolean;
+  /**
+   * SA4E-461 Wave 2 — the FTS-error hook (IC-43 "lỗi không bị nuốt"). When
+   * provided it REPLACES the legacy `console.warn` swallow: the caller
+   * (Bm25Leg) surfaces the error instead of an empty silent result.
+   */
+  onFtsError?: (err: Error) => void;
+}
+
+/**
+ * SA4E-461 Wave 2 — report an FTS failure (IC-43). With the hybrid hook the
+ * error is surfaced to the caller; without it the legacy console.warn
+ * behaviour is preserved bit-for-bit.
+ */
+export function reportFtsError(
+  hook: ((err: Error) => void) | undefined, err: unknown, engineName: string,
+): void {
+  if (hook) {
+    hook(err instanceof Error ? err : new Error(String(err)));
+    return;
+  }
+  console.warn(`[MemoryEngine] search ${engineName} fts failed`, err);
 }
 
 /** Escape LIKE wildcards with '!' (paired with ESCAPE '!'). */
