@@ -24,6 +24,8 @@ import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-type
 import { createTurnHost, providerKeyMissing, readTurnProviderConfig } from './adapter-session-turn-host.js';
 import { emitFinalText, logSessionTurn, mirrorTurnHistory } from './adapter-session-turn-result.js';
 import { handleTurnError, note429TurnSuccess } from './adapter-session-turn-errors.js';
+import { deliverFallbackCoordinatorReport } from '../session-host/coordinator-fallback-delivery.js';
+import { debugLog } from '../../debug-logger';
 import type {
   DoneOutcome, SessionTurnArgs, SessionTurnCtx, TurnPlan, TurnState,
 } from './adapter-session-turn-types.js';
@@ -127,8 +129,27 @@ async function handleTurnTimeout(ctx: SessionTurnCtx, args: SessionTurnArgs, sta
   return true;
 }
 
-/** Close the turn: the final text + the history mirror. */
-async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, tabId: string, turnStart: number, outcome: DoneOutcome): Promise<boolean> {
+/** SA4E-454 — a `stop=length` synthesis (truncated mid-table, live `01a290d2`:
+ *  cut at `| F`) gets the deterministic fallback as a NEW `-fallback` bubble. */
+async function deliverTruncatedSynthesisFallback(ctx: SessionTurnCtx, args: SessionTurnArgs, turnStart: number): Promise<void> {
+  const fallback = await deliverFallbackCoordinatorReport(ctx.workspaceRoot, args.originTabId, args.chatInput);
+  if (!fallback) return;
+  const note = 'Báo cáo trước bị cắt do chạm trần token (`stop=length`) — đính kèm đầy đủ kết quả host-verified bên dưới.\n\n';
+  const fallbackStreamId = `${args.turnStreamId}-fallback`;
+  ctx.streamHandler.setOriginTabId(args.originTabId);
+  ctx.streamHandler.emitToken('pi', note + fallback, fallbackStreamId);
+  ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, fallbackStreamId);
+}
+
+/** A truncated [AUTO-DELEGATION] synthesis (stop=length) is NOT a complete report. */
+function isTruncatedSynthesis(res: SessionTurnResult | undefined, state: TurnState, args: SessionTurnArgs, finalText: string): boolean {
+  return res?.stopReason === 'length'
+    && Boolean(state.autoDelegation || args.preservedAutoDelegation)
+    && finalText.trim().length > 0;
+}
+
+/** Close the turn: the final text + the history mirror. Exported for the stop=length fallback test. */
+export async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, tabId: string, turnStart: number, outcome: DoneOutcome): Promise<boolean> {
   const { res, sawToken, finalStreamId, continuationPrompts } = outcome;
   const finalText = res && typeof res.text === 'string' ? res.text : '';
   await ctx.engineLifecycle?.endTurn(state.engineStep, 'DONE', finalText.slice(0, 200));
@@ -136,6 +157,12 @@ async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnArgs, sta
   // otherwise a recovered rate limit would keep downgrading later turns.
   note429TurnSuccess(tabId);
   emitFinalText(ctx, res, sawToken, finalStreamId, turnStart, finalText);
+  // SA4E-454: a truncated synthesis is NOT a complete report — append the
+  // deterministic fallback so the user never receives a cut `| F` table alone.
+  if (isTruncatedSynthesis(res, state, args, finalText)) {
+    debugLog('[TruncatedSynthesis] stop=length on an [AUTO-DELEGATION] turn — appending the host-verified fallback report');
+    await deliverTruncatedSynthesisFallback(ctx, args, turnStart);
+  }
   mirrorTurnHistory(ctx, args, args.state, continuationPrompts, finalText);
   if (res?.sessionFile) logSessionTurn(ctx, res, finalText, outcome);
   return true;
