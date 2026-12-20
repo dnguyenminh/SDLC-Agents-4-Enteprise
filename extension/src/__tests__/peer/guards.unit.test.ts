@@ -114,15 +114,19 @@ describe('AntiLoopGuards (SA4E-369)', () => {
     expect(guards.rateWindow(TAB_B)).toHaveLength(1);
   });
 
-  it('TC-410/TC-605 (I-6a): prune happens even on rejection; window never exceeds 10', () => {
-    const { guards, advance, clock } = harness();
-    // Seed 10 stamps, let them age out, then trip the cap check.
+  /** Seeds RATE_LIMIT_MAX commits on A→B (BR-8 isolated: pair chain reset each step). */
+  function saturateRateWindow(guards: AntiLoopGuards) {
     for (let i = 0; i < RATE_LIMIT_MAX; i++) {
       const verdict = guards.evaluate(TAB_A, TAB_B, 'agent');
       if (verdict.pass) verdict.commit();
-      // BR-8 isolated: pair chain reset — BR-7 coverage riêng ở TC-302/TC-203.
       guards.resetPairsInvolving(TAB_B);
     }
+  }
+
+  it('TC-410/TC-605 (I-6a): prune happens even on rejection; window never exceeds 10', () => {
+    const { guards, advance, clock } = harness();
+    // Seed 10 stamps, let them age out, then trip the cap check.
+    saturateRateWindow(guards);
     advance(RATE_WINDOW_MS + 1_000);
     const verdict = guards.evaluate(TAB_A, TAB_B, 'agent'); // would-be 11th
     expect(guards.rateWindow(TAB_B)).toHaveLength(0); // aged entries pruned on evaluate
