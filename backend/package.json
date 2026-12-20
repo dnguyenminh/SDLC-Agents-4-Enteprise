@@ -57,6 +57,8 @@
     "kb:chunk:migrate:plan": "tsx scripts/kb-chunk-store/chunk-migrate.mjs --plan",
     "kb:chunk:migrate:apply": "tsx scripts/kb-chunk-store/chunk-migrate.mjs --apply",
     "kb:chunk:migrate:verify": "tsx scripts/kb-chunk-store/chunk-migrate.mjs --verify",
+    "kb:chunk:seed:uat": "tsx scripts/kb-chunk-store/chunk-seed-uat.mjs",
+    "kb:recall:uat": "tsx scripts/kb-chunk-store/recall-gate-uat.mjs",
     "kb:vector:benchmark": "tsx scripts/kb-vector-store/benchmark-ann.mjs",
     "kb:vector:benchmark:plan": "tsx scripts/kb-vector-store/benchmark-ann.mjs --dry-run",
     "kb:vector:benchmark:apply": "tsx scripts/kb-vector-store/benchmark-ann.mjs --apply",
