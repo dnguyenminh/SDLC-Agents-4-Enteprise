@@ -12,6 +12,7 @@ import { applyChunkMigration } from '../../../migrations/010-add-knowledge-chunk
 import { applyChunkMigration020 } from '../../../migrations/020-add-knowledge-chunk-project-id.js';
 import { EMBEDDING_DIMENSIONS } from '../../../vector/bytea-to-vector.js';
 import { DEFAULT_ACTIVE_MODEL } from '../../../vector/provenance.js';
+import { GRAPH_SCHEMA } from '../../../../kb-graph/__tests__/KBGraphModule.fixtures.js';
 
 /** The fixture options of the controlled migrations. */
 export const MIGRATION_OPTS = { appliedBy: 'hybrid-test', backupRef: 'hybrid-test-backup' };
@@ -31,11 +32,14 @@ export interface SeededProject {
   readonly chunkIds: readonly number[];
 }
 
-/** Build the full schema chain (MEMORY_SCHEMA + 010 + 020) in memory. */
+/** Build the full schema chain (MEMORY_SCHEMA + graph + 010 + 020) in memory. */
 export async function makeHybridDb(): Promise<SqliteAdapter> {
   const db = new SqliteAdapter(':memory:');
   await db.connect();
   await db.exec(MEMORY_SCHEMA);
+  // The graph leg reads graph_nodes/graph_edges — the Lot 1.5 fixture schema
+  // (CREATE IF NOT EXISTS throughout; memory_audit is already in MEMORY_SCHEMA).
+  await db.exec(GRAPH_SCHEMA);
   await applyChunkMigration(db, MIGRATION_OPTS);
   await applyChunkMigration020(db, MIGRATION_OPTS);
   return db;

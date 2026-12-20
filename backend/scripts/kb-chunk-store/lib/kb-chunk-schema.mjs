@@ -26,8 +26,12 @@ export const MEMORY_MODULE_DIR = path.resolve(HERE, '../../../src/modules/memory
  *
  * `migrations/` holds the controlled migrations themselves (and their tests);
  * `MigrationRunner.ts` is the controlled-only registry that may import them.
+ * SA4E-461 Wave 2: `__tests__/` directories are exempt too — test fixtures
+ * legitimately exercise the controlled migrations (the guard protects the
+ * BOOT path; a test file is never imported by it). The production files of
+ * the memory module (including `memory-db-bootstrap.ts`) stay fully scanned.
  */
-const SCAN_EXEMPT_ENTRIES = ['migrations', 'MigrationRunner.ts'];
+const SCAN_EXEMPT_ENTRIES = ['migrations', 'MigrationRunner.ts', '__tests__'];
 
 /** The canonical ordered statement list of version 010 (PostgreSQL). */
 export function canonicalPostgresStatements() {

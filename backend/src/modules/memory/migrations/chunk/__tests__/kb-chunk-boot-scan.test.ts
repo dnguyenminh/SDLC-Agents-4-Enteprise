@@ -58,4 +58,14 @@ describe('SA4E-460 UT — the broadened boot-path scan (F-4)', () => {
     expect(bootstrap?.source).toContain('ChunkSchemaReconciler');
     expect(new Set(sources.map((entry) => entry.file)).size).toBe(sources.length);
   });
+
+  // SA4E-461 Wave 2 — test fixtures legitimately exercise the controlled
+  // migrations; the guard protects the BOOT path (a test file is never
+  // imported by it). Production files stay fully scanned (UT-SCAN-01).
+  it('UT-SCAN-06: __tests__ directories are exempt; production files are scanned', () => {
+    const files = listScannedMemoryFiles().map((file) => file.replaceAll('\\', '/'));
+    expect(files.some((file) => file.includes('/__tests__/'))).toBe(false);
+    expect(files.some((file) => file.endsWith('/memory-db-bootstrap.ts'))).toBe(true);
+    expect(files.some((file) => file.endsWith('/dispatchers/search.ts'))).toBe(true);
+  });
 });
