@@ -10,6 +10,7 @@ import type { ModuleRegistry } from '../../modules/ModuleRegistry.js';
 import { jwtAuth } from '../middleware/jwt-auth.js';
 import { resolveCoreToolNames } from '../../config/CoreTools.js';
 import { resolveLegacyPinDeps, tryPinnedLegacySearch, type LegacyPinDeps } from '../../engine/api/legacy-pin-guard.js';
+import { stripReservedKeys, type Args } from './tools-scope.js';
 
 type KBEnv = { Variables: { projectContext: any } };
 
@@ -155,6 +156,10 @@ export function createToolsApiRoutes(registry: ModuleRegistry, logger: Logger): 
     const handler = registry.getToolHandlers().get(toolName);
     if (!handler) return c.json({ data: null, error: { code: 'NOT_FOUND', message: `Tool ${toolName} not found` } }, 404);
     try {
+      // SA4E-461 FIX-461-08 (SEC-461-13): deep-strip reserved scope keys at EVERY
+      // nesting level BEFORE stamping trusted ones — same strip-before-stamp
+      // contract as the other two transports (tools.ts:121, mcpServer.ts:79).
+      stripReservedKeys(args as Args, logger, toolName);
       const result = await handler(stampScope(args, ctx));
       return c.json({ data: result, error: null });
     } catch (e: any) {
