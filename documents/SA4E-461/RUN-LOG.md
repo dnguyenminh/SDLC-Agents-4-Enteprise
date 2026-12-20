@@ -223,3 +223,14 @@
 - **SM dispatch DEV Lot 2** (lot lớn nhất Wave 2): hybrid retrieval (BM25+vector+graph RRF) + **migration 020** (test-stack only; UAT chỉ nếu TDD yêu cầu + backup trước; prod ZERO-WRITE) + context packaging + tool-description sync + recall harness AC2.11 + **carry-over**: compile-time hardening searchNodes (nếu tách facade được trong size-gate) + obligation không chạm default `projectId=''`. Ràng buộc: regression Lot 1/1.5 không regress; H6 non-exposure; pathspec; không đụng STC/STP/RTM (QA đang chạy).
 - **QA sync vẫn chạy** (STC/STP/RTM TS-8…TS-13 + Q7 REMOVE TCs).
 - **Security residuals ghi nhận (không blocker)**: (a) governed row assert query-mismatch → QA Lot 2 update; (b) service defaults `projectId=''` internal-only; (c) envelope family-scoped; (d) deployment gate ngoài repo cùng class C8.
+
+---
+
+## 17. 2026-12-20 (cont.5): QA sync v1.3 verified — STC 92 TC, RTM recount 129; chỉ còn DEV Lot 2 chạy
+
+- **QA sync DONE** — 2 commits: `7e372c31` (STC +224/STP +53/RTM +65 — sync chính với TDD v2.3 + Lot 1.5) + `d72200b6` (status sync verdict Security v2.3 PASS land ngay sau commit đầu — QA chủ động sync thay vì để "awaiting re-verify" stale; revision rows giữ audit trail). SM verify PASS: đúng 3 file mỗi commit; E2E-API-14…19 + TC-806 present; banner "PLANNING ONLY 0/92" đúng.
+- **STC v1.3: 92 TC** (68 TC-numbered + 3 PBT + 19 E2E-API + 2 SIT; automated 90/92 ≈98%) — recount TRỰC TIẾP từ headings (áp dụng bài học 83-vs-76). 7 TC mới map test automate THẬT (`kb-graph-lot15-write/analytics/surface` + suites cập nhật, harness `createLot15Harness` real components). Automated-now ≠ execution chính thức — pending legs ghi rõ: TS-12 running-server (TDD §10.4 pt 11) + TS-13 full transcript (pt 12) + two-project test đầy đủ (AC2.6 overall PARTIAL, C4 OPEN).
+- **STP v1.3**: sequencing 3-lot (Lot 1 ✅ → Lot 1.5 ✅ PASS → Lot 2 gate RELEASED); **R15 Critical→Low** (mitigated — Security PASS); §10.3 threshold không đổi.
+- **RTM v1.3**: §8bis C7 TWO-STAGE FULLY CLOSED + 5 rows SEC-461-09…13 FIXED-VERIFIED (commits Lot 1.5 = evidence); error codes 10→12; Note 10 envelope RESTORED.
+- **QA disclose trung thực đáng ghi nhận**: phát hiện **sai số học CÓ SẲN từ bản trước** trong RTM Summary ("Overall 122" ≠ tổng hàng 127) → recount **129** (+2 error codes Lot 1.5) + ghi chú minh bạch ngay dưới bảng. Đây là behavior đúng: recount từ nguồn, không tin số ghi trong docs cũ.
+- **Trạng thái SM**: chỉ còn **DEV Lot 2** chạy (agent duy nhất). Sau Lot 2: SM verify → QA execution + TEST-REPORT (recall gate AC2.11) → Deploy (3 Go-Live blockers User).
