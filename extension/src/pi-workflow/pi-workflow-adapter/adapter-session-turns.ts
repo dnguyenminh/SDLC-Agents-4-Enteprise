@@ -87,12 +87,9 @@ export abstract class AdapterSessionTurns extends AdapterCore {
 
   /** SA4E-445 — auto-delegate a large task to headless workers (fails open). */
   private async maybeAutoDelegate(tabId: string, chatInput: string, streamId: string): Promise<string | undefined> {
-    // SA4E-454: lấy toàn bộ lịch sử chat của tabId chính xác - không fallback sang tab khác
     const history = this.store.get(tabId)?.chatHistory ?? [];
     return maybeAutoDelegate({
-      mcpBridge: this.mcpBridge,
-      llmProvider: this.llmProvider,
-      workspaceRoot: this.workspaceRoot,
+      mcpBridge: this.mcpBridge, llmProvider: this.llmProvider, workspaceRoot: this.workspaceRoot,
       getDetectedContextWindow: () => this.getDetectedContextWindow(),
       autoDelegatedTabs: this.autoDelegatedTabs,
       emitPlan: (t) => { this.streamHandler.emitToken('pi', `${t}\n\n`, streamId); this.streamHandler.flush(); },

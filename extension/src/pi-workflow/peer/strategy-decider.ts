@@ -98,10 +98,6 @@ export interface DeciderOpts {
 /**
  * Ask the running model (same LlmProvider) to pick a delegation strategy.
  * Fail-open: any error/timeout/invalid JSON → DIRECT (never block the turn).
- *
- * Budget: ~300 token system + ~100 task + ~50 workspace shape, ~150 output.
- * Keep the prompt terse — the model is on a small window and every token
- * costs context.
  */
 export async function decideStrategy(
   provider: LlmProvider,
@@ -133,22 +129,9 @@ export async function decideStrategy(
 }
 
 /**
- * The single decision call — terse output budget for the JSON answer.
- * `disableThinking: true` lets a LOCAL reasoning server (LM Studio `qwen-text`)
- * drop its `<think>` block and answer in ~400ms; a cloud provider ignores the
- * flag safely (`applyDisableThinking` never sends it upstream).
- */
-async function askDecider(provider: LlmProvider, messages: LlmMessage[], maxTokens: number, signal?: AbortSignal): Promise<string> {
-  return provider.chat(messages, { temperature: 0, maxTokens, disableThinking: true, signal });
-}
-
-/**
  * SA4E-454 dot 8.7.9 + 8.7.10 — the decision call retries a TRANSIENT
  * provider error (429 / timeout / network / 5xx) instead of failing open to
- * DIRECT on the first hit. Live evidence (session `d1f5e6c7`, 17:49): the
- * decider is the FIRST model call of the turn — a 429 there silently killed
- * auto-delegation (0 subagents; the coordinator did the whole review itself).
- * An intentional abort (user cancel / watchdog) still fails open immediately.
+ * DIRECT on the first hit. An intentional abort (user Stop) throws immediately.
  */
 const DECIDER_429_RETRIES = 10;
 
@@ -157,11 +140,11 @@ async function askDeciderWithTransientRetry(
 ): Promise<string> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await askDecider(provider, messages, maxTokens, opts?.signal);
+      return await provider.chat(messages, { temperature: 0, maxTokens, disableThinking: true, signal: opts?.signal });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (!isTransientText(msg) || attempt >= DECIDER_429_RETRIES) throw err;
-      if (opts?.signal?.aborted) throw err; // user pressed Stop — never start another retry
+      if (opts?.signal?.aborted) throw err;
       const delayMs = peer429DelayMs(msg, attempt);
       opts?.onProgress?.(`⏳ Planning — transient provider error, retrying ${attempt + 1}/${DECIDER_429_RETRIES} in ${Math.round(delayMs / 1000)}s…`);
       debugLog(`[StrategyDecider] transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${DECIDER_429_RETRIES}`);
@@ -170,8 +153,7 @@ async function askDeciderWithTransientRetry(
   }
 }
 
-/** SA4E-454 — sleep in 250ms chunks so a user Stop (abort) escapes a long backoff
- *  promptly (the old single `setTimeout` froze the decider for up to ~148s). */
+/** SA4E-454 — sleep in 250ms chunks so a user Stop (abort) escapes a long backoff promptly. */
 async function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
   if (!signal) { await new Promise((resolve) => setTimeout(resolve, ms)); return; }
   let left = ms;

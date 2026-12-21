@@ -1,5 +1,5 @@
 /**
- * SA4E-454 v2.2 — the terse router prompt of the strategy decider.
+ * SA4E-454 v2.3 — the terse router prompt of the strategy decider.
  * Budget: ~300 token system + ~100 task + ~50 workspace shape, ~150 output.
  * Keep the prompt terse — the model is on a small window and every token
  * costs context.
@@ -54,7 +54,7 @@ function buildUserPrompt(
   // SA4E-454: calculate available tokens for history
   // Fallback: if nCtx is 0/undefined, use a reasonable default (16K context)
   const effectiveNctx: number = (nCtx ?? 0) > 0 ? (nCtx as number) : 16384;
-  const availableForHistory = availableHistoryTokens(effectiveNctx, providerType);
+  const availableForHistory = calculateAvailableHistoryTokens(effectiveNctx, providerType);
   
   // Format history section (will be empty if no history)
   let historySection = '';
@@ -66,7 +66,7 @@ function buildUserPrompt(
       // Full history fits in budget - include 100% (no truncation)
       historySection = historyText;
     } else if (availableForHistory > 100) {
-      // History exceeds budget - use compaction
+      // History exceeds budget - use budget-based compaction (no keyword filtering)
       const compacted = compactHistory(history, availableForHistory);
       if (compacted.length > 0) {
         historySection = `Conversation history (compacted): ${compacted}\n`;
@@ -83,9 +83,8 @@ function buildUserPrompt(
   );
 }
 
-/** Calculate available tokens for history based on context window and provider type */
-function availableHistoryTokens(nCtx: number, providerType?: string): number {
-  // Reserve tokens for: system prompt (~300), task (~100), workspace shape (~50), output (~150), safety margin
+/** Calculate available tokens for history after reserving for system+task+workspace+output+safety */
+function calculateAvailableHistoryTokens(nCtx: number, providerType?: string): number {
   const reserve = providerType?.includes('openai') ? 500 : 300;
   const outputReserve = 200;
   const safetyMargin = 200;
@@ -102,7 +101,7 @@ function formatHistoryForPrompt(history: ReadonlyArray<{ role: string; content: 
   return `Conversation history (${history.length} entries):\n${entries}\n`;
 }
 
-/** Compact history to fit budget - keeps newest messages within token budget */
+/** Compact history to fit budget - keeps newest messages within token budget (no keyword filtering) */
 function compactHistory(history: ReadonlyArray<{ role: string; content: string }>, budgetTokens: number): string {
   if (!history || history.length === 0) return '';
   if (budgetTokens <= 0) return '';

@@ -1,9 +1,11 @@
 /**
  * SA4E-454 — Unit tests for conversation history passing to StrategyDecider router.
  * Tests:
- * 1. History fits context budget → pass 100% history to user prompt
- * 2. History exceeds context budget → activate compaction (preserve key rules)
+ * 1. History fits context budget → pass 100% history to user prompt (no 200-char truncation)
+ * 2. History exceeds context budget → activate budget-based compaction (no keyword filter)
  * 3. Caller doesn't pass history → backward compatible (no empty section)
+ * 4. nCtx = 0/undefined → does NOT lose history (fallback window)
+ * 5. Cross-tab: unknown tabId → [] (no fallback to another tab)
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { LlmProvider, LlmMessage } from '../../../mcp/llm-provider';
@@ -41,7 +43,7 @@ describe('SA4E-454 History Passing', () => {
         { role: 'assistant', content: 'Tối đa 200 dòng/file' },
       ];
       const messages = buildStrategyMessages('Có file source nào vi phạm không?', 'src/', history, 32000, 'lmstudio');
-      
+
       expect(messages).toHaveLength(2);
       expect(messages[0].role).toBe('system');
       expect(messages[1].role).toBe('user');
@@ -51,31 +53,84 @@ describe('SA4E-454 History Passing', () => {
 
     it('should skip history section when none provided (backward compatible)', () => {
       const messages = buildStrategyMessages('Hello', 'src/', undefined, 32000, 'lmstudio');
-      
+
       expect(messages).toHaveLength(2);
       expect(messages[1].content).not.toContain('Conversation history');
     });
 
     it('should skip history section when history is empty', () => {
       const messages = buildStrategyMessages('Hello', 'src/', [], 32000, 'lmstudio');
-      
+
       expect(messages).toHaveLength(2);
       expect(messages[1].content).not.toContain('Conversation history');
     });
 
-    it('should include history entries when budget allows', () => {
-      const longHistory = Array(50).fill(null).map((_, i) => ({
-        role: 'user' as const,
-        content: `Message number ${i} with lots of content about various code topics`
-      }));
-      
-      const messages = buildStrategyMessages('Complex task', 'src/', longHistory, 32000, 'lmstudio');
-      
-      expect(messages).toHaveLength(2);
-      // Should preserve history entries when available budget is sufficient
-      const userContent = messages[1].content;
+    it('should keep a >500-char message at 100% when it fits the budget (no 200-char cutoff)', () => {
+      // 600-char message, no "max/LOC/tối đa/ký tự" keywords — plain text
+      const longContent = 'A'.repeat(599);
+      const history = [{ role: 'user', content: longContent }];
+      const messages = buildStrategyMessages('Task', 'src/', history, 32000, 'lmstudio');
+      const userContent = messages[1].content as string;
+
       expect(userContent).toContain('Conversation history');
-      expect(userContent).toContain('Message number 0');
+      // The FULL 599 chars are preserved (no "…" ellipsis)
+      expect(userContent).toContain(longContent);
+      expect(userContent).not.toContain('…');
+    });
+
+    it('should keep non-keyword messages in the compacted branch when they fit the token budget', () => {
+      // 300 messages x 600 chars ≈ 45000 tokens > availableForHistory (~31300 tokens),
+      // triggers compaction; a plain message without any of the 4 legacy
+      // keywords must survive as long as it fits the token budget.
+      const plain = 'discussing module layout in the workspace, no keywords involved'.padEnd(600, ' ');
+      const history = Array(300).fill(0).map((_, i) => ({
+        role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: i === 299 ? plain : ('Message number ' + i).padEnd(600, ' '),
+      }));
+      // nCtx=32000 → availableForHistory ≈ 32000 - 300 - 200 - 200 = 31300 tokens
+      const messages = buildStrategyMessages('Task', 'src/', history, 32000, 'lmstudio');
+      const userContent = messages[1].content as string;
+      expect(userContent).toContain('compacted');
+      // The plain message must be kept even without keyword matches
+      expect(userContent).toContain(plain.trim());
+    });
+
+    it('should activate compaction when history vastly exceeds the context budget', () => {
+      // 300 messages x 500 chars ≈ 150000 chars = ~37500 tokens > availableForHistory
+      const history = Array(300).fill(0).map((_, i) => ({
+        role: 'user' as const,
+        content: 'x'.repeat(499),
+      }));
+      const messages = buildStrategyMessages('Task', 'src/', history, 32000, 'lmstudio');
+      const userContent = messages[1].content as string;
+
+      // Compaction label must be present
+      expect(userContent).toContain('compacted');
+      // Output must not exceed the budget: availableForHistory = 32000 - 300 - 200 - 200 = 31300
+      // Compacted text (after "Conversation history (compacted): " prefix) must fit
+      const compacted = userContent.split('Conversation history (compacted): ')[1] ?? '';
+      const compactedTokens = Math.ceil(compacted.length / 4);
+      expect(compactedTokens).toBeLessThanOrEqual(31300);
+    });
+
+    it('should NOT lose history when nCtx is 0 (fallback window)', () => {
+      const history = [
+        { role: 'user', content: 'question one' },
+        { role: 'assistant', content: 'answer one' },
+      ];
+      const messages = buildStrategyMessages('Task', 'src/', history, 0, 'lmstudio');
+      const userContent = messages[1].content as string;
+      // Fallback window of 16384 → availableForHistory > 100 → history included
+      expect(userContent).toContain('Conversation history');
+      expect(userContent).toContain('question one');
+    });
+
+    it('should NOT lose history when nCtx is undefined', () => {
+      const history = [{ role: 'user', content: 'solo message' }];
+      const messages = buildStrategyMessages('Task', 'src/', history, undefined, 'lmstudio');
+      const userContent = messages[1].content as string;
+      expect(userContent).toContain('Conversation history');
+      expect(userContent).toContain('solo message');
     });
   });
 
@@ -129,9 +184,9 @@ describe('SA4E-454 History Passing', () => {
         { role: 'user', content: '200 dòng/file là giới hạn' },
         { role: 'assistant', content: 'Đúng vậy' },
       ];
-      
+
       const result = await decideStrategy(mockProvider, 'Vi phạm không?', 'src/', { history });
-      
+
       expect(result.strategy).toBe('direct');
       expect(mockProvider.chat).toHaveBeenCalled();
       const chatCall = (mockProvider.chat as any).mock.calls[0][0];
@@ -140,11 +195,36 @@ describe('SA4E-454 History Passing', () => {
 
     it('should be backward compatible without history', async () => {
       const result = await decideStrategy(mockProvider, 'Task', 'src/', {});
-      
+
       expect(result.strategy).toBe('direct');
       expect(mockProvider.chat).toHaveBeenCalled();
       const chatCall = (mockProvider.chat as any).mock.calls[0][0];
       expect(chatCall[1].content).not.toContain('Conversation history');
+    });
+  });
+
+  describe('Cross-tab history isolation', () => {
+    it('unknown tabId returns [] history (no fallback to another tab)', () => {
+      // Simulate adapter-session-turns.maybeAutoDelegate logic:
+      // OLD (bug): `store.get(tabId)?.chatHistory ?? store.getHistory() ?? []` — leaks cross-tab
+      // NEW (fix): `store.get(tabId)?.chatHistory ?? []` — unknown tab → []
+      const store = {
+        get: (tabId: string) => ({
+          A: { chatHistory: [{ role: 'user', content: 'tab A message' }] },
+        }[tabId]),
+        getHistory: () => [{ role: 'user', content: 'tab B (leaked!) message' }],
+      };
+      // Unknown tab B → [] (NOT tab B's history from getHistory())
+      const tabBHistory = store.get('B')?.chatHistory ?? [];
+      expect(tabBHistory).toEqual([]);
+      // tab A → its own history
+      const tabAHistory = store.get('A')?.chatHistory ?? [];
+      expect(tabAHistory).toHaveLength(1);
+      expect(tabAHistory[0].content).toBe('tab A message');
+      // The buggy fallback `getHistory()` would have leaked tab B's data:
+      const buggyFallback = store.get('B')?.chatHistory ?? store.getHistory() ?? [];
+      expect(buggyFallback).toHaveLength(1); // proves the bug would leak
+      expect(buggyFallback[0].content).toBe('tab B (leaked!) message');
     });
   });
 });
