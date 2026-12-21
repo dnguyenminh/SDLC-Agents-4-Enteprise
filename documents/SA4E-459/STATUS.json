@@ -1,0 +1,96 @@
+{
+  "ticket": "SA4E-459",
+  "title": "KB Vector Store v2 and Enrichment Backlog Wave 0",
+  "phase": "7. Deployment",
+  "status": "DEPLOY_FAILED_BLOCKED",
+  "deployInfo": {
+    "wave": "Wave 2 SA4E-459",
+    "target": "PROD",
+    "database": "sa4e_db",
+    "postgresContainer": "sa4e-postgres",
+    "postgresStatus": "running",
+    "vectorCount": 244,
+    "knowledgeEntriesCount": 35136,
+    "contentHashBackfill": {
+      "hashed": 69443,
+      "total": 109532
+    },
+    "migration009Applied": true,
+    "zeroWriteInvariant": "NOT MAINTAINED - 244 vectors already exist in knowledge_vectors",
+    "notes": "WARNING: Production database already contains 244 vector entries in knowledge_vectors. This deviates from DPG.md zero-write expectation. Pending_tasks schema verified (20 columns + 6 indexes including 3 from migration 009)."
+  },
+  "prerequisites": {
+    "prodPostgresRunning": true,
+    "prodPostgresVerified": true,
+    "volumeIntact": true,
+    "volumeName": "sa4e_postgres_data",
+    "imageBuilt": false,
+    "buildTimedOut": true,
+    "buildTimeoutSeconds": 300,
+    "ciPipelineTriggered": false,
+    "imagePullFailed": true,
+    "reason": "Docker build timed out after 300 seconds. Image v1.56.0 not published to GHCR. CI pipeline requires production secrets and release approval."
+  },
+  "verification": {
+    "databaseHealth": {
+      "status": "pass",
+      "checks": [
+        "PostgreSQL 16.13 running on sa4e-postgres",
+        "pgvector extension loaded",
+        "sa4e_db accessible",
+        "pending_tasks schema verified (20 columns + 6 indexes)",
+        "migration-009 indexes present: idx_pending_tasks_dedupe, idx_pending_tasks_error_class, idx_pending_tasks_next_attempt"
+      ],
+      "measuredAt": "2026-12-21T00:00:00Z"
+    },
+    "knowledgeVectors": {
+      "status": "warning",
+      "row_count": 244,
+      "zero_write_deviation": true,
+      "notes": "knowledge_vectors already contains 244 rows. Zero-write invariant per DPG.md Section 9.4 not satisfied."
+    },
+    "backendContainer": {
+      "status": "not_deployed",
+      "reason": "Image not available. CI pipeline has not executed. Build background job started."
+    }
+  },
+  "deploymentSteps": [
+    {
+      "step": 1,
+      "action": "Verify prod containers",
+      "status": "completed",
+      "timestamp": "2026-12-21T00:00:00Z",
+      "details": "sa4e-postgres container running on port 5432, PostgreSQL 16.13 + pgvector, volume sa4e_postgres_data intact"
+    },
+    {
+      "step": 2,
+      "action": "Deploy docker images",
+      "status": "blocked",
+      "timestamp": "2026-12-21T00:00:00Z",
+      "details": "Production image v1.56.0 not published to registry. CI workflow requires release approval. Docker build initiated (background, PID: 51192)."
+    },
+    {
+      "step": 3,
+      "action": "Verify health endpoints",
+      "status": "skipped",
+      "details": "Cannot verify until backend container deployed"
+    }
+  ],
+  "blockingIssues": [
+    "CI pipeline has not executed for version 1.56.0 - image not available",
+    "Production secrets (database_url, postgres_password) not available in development environment",
+    "Workspace mounts not configured for PRIMARY_WORKSPACE and ORCA_WORKSPACE_1",
+    "Zero-write invariant NOT maintained: 244 vector entries already exist in knowledge_vectors",
+    "User approval for prod-write received, but infrastructure not available"
+  ],
+  "requiredActions": [
+    "Execute CI workflow: gh workflow run SA4E-335 --ref main",
+    "Pull published image: docker pull ghcr.io/dnguyenminh/sdlc-agents-4-enterprise/backend@sha256:<digest>",
+    "Configure production Docker secrets: database_url, postgres_password",
+    "Mount workspace volumes for MCP operations",
+    "Deploy backend container: docker run --name sdlc-agent-4-enterprise -d -p 48721:48721 ...",
+    "Verify health endpoints: GET /health, GET /api/v1/kb/vector/stats"
+  ],
+  "createdAt": "2026-12-21T00:00:00Z",
+  "updatedAt": "2026-12-21T00:00:00Z"
+}

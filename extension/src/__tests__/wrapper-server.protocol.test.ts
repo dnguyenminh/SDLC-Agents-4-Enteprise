@@ -68,10 +68,8 @@ describe('WrapperServer IT + E2E-API (TC-22 to TC-31)', () => {
     const { server: capped } = createTestServer({ maxBodyBytes: 1024 * 1024 });
     await capped.start(0);
     try {
-      // 1 MB + 1 byte — pre-fix: readBody() called req.destroy() → ECONNRESET
-      // (the bug). requestWithHeaders REJECTS on a transport error, so a socket
-      // reset fails this test outright: "the client actually reads the 413" is
-      // structural here, not just asserted (AC-2).
+      // 1 MB + 1 byte — pre-fix: readBody() req.destroy() → ECONNRESET; requestWithHeaders
+      // rejects on a transport error, so a reset fails the test (AC-2, structural).
       const res = await requestWithHeaders(capped.listeningPort!, {
         method: 'POST', path: '/mcp',
         headers: { 'Content-Type': 'application/json' },
@@ -80,8 +78,7 @@ describe('WrapperServer IT + E2E-API (TC-22 to TC-31)', () => {
       expect(res.status).toBe(413); // not 400 (sendError status param) / not 500 (sentinel escaped)
       expect(res.headers.connection?.toLowerCase()).toBe('close'); // no keep-alive reuse
       expect(JSON.parse(res.body)).toEqual({
-        jsonrpc: '2.0',
-        id: null, // protocol-legal — the body was never parsed
+        jsonrpc: '2.0', id: null, // protocol-legal — the body was never parsed
         error: { code: -32600, message: expect.stringContaining('body too large') },
       });
     } finally { await capped.stop(); }
@@ -114,7 +111,6 @@ describe('WrapperServer IT + E2E-API (TC-22 to TC-31)', () => {
       jsonrpc: '2.0', id: 14, method: 'tools/call',
       params: { name: 'export_diagram_backend', arguments: { file_path: relName } },
     });
-
     expect(res.status).toBe(200);
     const call = deps.restCallToolMock.calls[0];
     expect(call.name).toBe('export_diagram_backend');

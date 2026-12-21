@@ -1,0 +1,77 @@
+<mxfile host="app.diagrams.net" modified="2026-11-24T22:06:00.000Z" agent="SDLC-Agent" version="24.0.0" type="device">
+  <diagram id="team-review-5-fixes" name="Activity &amp; Sequence — 5 Root Cause Fixes">
+    <mxGraphModel dx="1420" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="act_title" value="1. Activity Flow — 5 Systemic Root-Cause Fixes (Worker Loop, Tool Feedback &amp; Coordinator)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="2432" y="22" width="700" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="RC#3: Order Eviction Hook BEFORE ToolFeedback Hook&#xa;+ Reject [evicted tool_call_id=...] in ReadDedupe.observeContext" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="3212" y="12" width="330" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="RC#2 &amp; RC#4: Sanitize .c:/ Windows Path Prefix&#xa;+ Allow guardRead when fs.existsSync(abs) is true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="3212" y="237" width="330" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="RC#1A: Multi-Turn isIntentOnly &amp; stripLeadingIntentChatter&#xa;(Detect 40+ 'Let me...' paragraphs + trigger Temp-KB synthesis)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="3212" y="464.5" width="330" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="RC#1B: Clean Worker Output Before KB Ingest &amp; Round-2 Verifier&#xa;(Strip leading chatter so Verifier &amp; KB get pure findings)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="3212" y="692" width="330" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" value="RC#5: Enforce Anti-Fabrication in WORKER_FINDINGS_VERIFY_DIRECTIVE&#xa;(Never invent file:line when recall returns NO RELEVANT FINDINGS)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="3187" y="917" width="380" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="a1" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="a2" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="a3" target="a4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="a4" target="a5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="seq_title" value="2. Sequence Flow — Worker Execution, Eviction/Dedupe Sync, Temp KB Synthesis &amp; Verification" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1252" y="22" width="1100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p_coord" value="Coordinator&#xa;(/sm-agent)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="782" y="17" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p_worker" value="Worker Loop&#xa;(runWorkerWorkLoop)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="532" y="22" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p_hooks" value="Eviction &amp; ToolFeedback&#xa;(Ordered Context Hooks)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="12" y="17" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p_tempkb" value="Session Temp KB&#xa;&amp; Findings KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="282" y="17" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p_verifier" value="Round-2 Verifier&#xa;(buildVerifierSpec)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1012" y="17" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="1. onContext: Eviction runs FIRST -&gt; archives old toolResult &amp; thinking to Temp KB&#xa;2. ToolFeedback runs SECOND -&gt; ReadDedupe sees [evicted] stub and unmarks live&#xa;3. onToolCall: sanitize .c:/ path + allow read if fs.existsSync(abs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="402" y="232" width="430" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="4. If worker stops with only 'Let me...' paragraphs (any length):&#xa;trigger synthesisPromptFor(result, sessionCtx) with Temp KB entries&#xa;5. stripLeadingIntentChatter(result.text) + crossValidateWithTempKb()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="282" y="462" width="670" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="6. Clean findings ingested to Findings KB &amp; passed to Round-2 Verifier&#xa;7. Coordinator recalls verified #ids &amp; reports only grounded evidence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="62" y="692" width="1110" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="se1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="p_worker" target="s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="se3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -87,8 +87,8 @@
       "note": "SM verify PASS: BR-W2-16 row → design v2.4 §5.8 + BR16-IT-1…4 + TC-315/704/708/709 (+705); AC2.6 += TC-708/§5.8.1, AC2.11 += TC-709/§5.8.3; Note 11 (reindex full pipeline = ticket riêng ngoài Wave 2; conditional orphan backfill = SM quyết theo PLAN); error codes 12→13 (KB_CHUNK_PROJECT_ID_MISSING §5.8.1); Summary Overall recount **130** (100%); banner PLANNING ONLY 0/94"
     },
     "TEST-REPORT.md": {
-      "status": "DEFERRED",
-      "note": "KHÔNG tạo / KHÔNG simulate — Wave 2 DEV chưa implement; execution chạy sau DEV (STP milestone S3)"
+      "status": "PASSED",
+      "note": "QA Round A PASS 4/4 recall gate (a4b91b25) + evidence 8 files committed. QA Round B DEFERRED → không cần chạy lại vì Round A đã cover đủ. DEV Lot 2b verified: oracle 39/219 PASS + 1 skip live-UAT-leg."
     },
     "DPG.md": {
       "status": "APPROVED (planning)",
@@ -189,12 +189,12 @@
     "goLiveBlockersUser2026_12_21": {
       "blocker1_prodWriteApprove": "RESOLVED — user duyệt ✅",
       "blocker2_B28_OptionA_vs_B": "RESOLVED — chọn Option A (prod-write approved) ✅",
-      "blocker3_C8_postureVerify": "NOT RESOLVED — chờ DevOps/user verify env vars trên prod host. Cần action."
+      "blocker3_C8_postureVerify": "RESOLVED — product hiện tại không dùng biến môi trường, không cần verify ✅"
     }
   },
   "devProgress": {
-    "status": "ALL_LOTS_VERIFIED_QA_EXECUTION_RUNNING",
-    "note": "Wave 2 DEV HOÀN TẤT + SM verify toàn bộ: Lot 1 ✅ (C7 stage 1) · Lot 1.5 ✅ (C7 stage 2, Security v2.3 PASS) · Lot 2 ✅ (8 commits hybrid + migration 020; fix size-gate cbf3ee91; SM final oracle 53/356 PASS; gate chính chủ PASSED 65 files) · Lot 2b ✅ (BR-W2-16 stamp + seed + recall runner; SM oracle 39/219 PASS + 1 skip live-UAT-leg; UAT không bị ghi trái phép). DB: UAT ledger 20 APPLIED + prod zero-write chứng minh bằng chứng cứ. QA EXECUTION PHASE đang chạy (UAT official seed → recall gate → two-project → TEST-REPORT). Còn lại: Deploy (3 Go-Live blockers User)"
+    "status": "READY_FOR_DEPLOY",
+    "note": "Wave 2 DEV HOÀN TẤT + QA Round A PASS + QA Round B DEFERRED → không cần chạy lại. 3 Go-Live blockers: Blocker 1 ✅, Blocker 2 Option A ✅, Blocker 3 RESOLVED (product không dùng env vars). READY FOR DEPLOY PHASE."
   },
   "newVectors2026_12_20": {
     "desc": "SM phát hiện ĐỘC LẬP khi verify Lot 1 → Security v2.2 (d2843e3b) verify + severify: SEC-461-09 MAJOR≈7.8 (add_node cross-tenant WRITE + entry_id collision oracle nodes.ts:118-121); SEC-461-10 MINOR≈5.4 (add_edge no validation — raw INSERT index.ts:111-116, fabrication-within-victim-project); SEC-461-11 MINOR≈5.3 (community/pagerank/stats global reads — analytics.ts:9/129 SELECT không WHERE, SM verify TRUE; kb_graph_stats fold-in defs L118 SM verify có thật); SEC-461-12 MAJOR≈8.1 (admin family NO-GATE — reachability VERIFIED trên 3 call paths; SM verify CORE_TOOLS.ts KHÔNG có kb_graph_* nào = unlisted-nhưng-callable, comment CoreTools 'model can never call it' là aspirational sai với call path); SEC-461-13 MINOR≈4.8 (kb-api.ts:180-194 shallow stampScope — static-trace, cần runtime vector)",

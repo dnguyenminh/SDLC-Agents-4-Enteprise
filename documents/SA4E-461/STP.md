@@ -4,14 +4,19 @@
 
 ---
 
-> ## ⛔ TEST-REPORT: DEFERRED PENDING LOT 2 (HYBRID SEARCH) IMPLEMENTATION
+> ## ✅ EXECUTION STATUS (v1.5) — ROUND A DONE: RECALL GATE AC2.11 PASS 4/4 · TEST-REPORT v1.0 ĐÃ TẠO
 >
-> **Lot 2 (SA4E-461 hybrid search) DEV chưa implement** — hybrid retrieval pipeline (TDD v2.3 §5.3: `HybridSearchService`, `QueryEmbedGuard`, `VectorLeg`, `Bm25Leg`, `GraphLeg`, `ContextPackager`, `DegradeHandler`, migration 020) **chưa tồn tại trong codebase**. Lot này CHỈ là **test PLANNING**: STP + STC + RTM + 5 test-data CSVs. Thứ tự execution theo **TDD v2.3 §5.6.4 (sequencing 3 lot)**: **Lot 1 (C7 stage 1 — FIX-461-01/02/03 + vectors TS-1…TS-7 + TS-5b + regression gate) ✅ DONE+VERIFIED → Lot 1.5 (C7 stage 2 — FIX-461-04…08 kb-graph WRITE/ADMIN family + vectors TS-8…TS-13 + regression gate) ✅ implement + unit tests xanh (2026-12-20) + Security re-verify ✅ PASS (v2.3 `725f27b8`) → C7 FULLY CLOSED — Lot 2 (hybrid search) start gate RELEASED**.
+> **Round A (2026-12-20, HEAD `adde964a`, branch `SA4E-445`, v1.56.0 — evidence commit `a4b91b25`, SM verified):** QA đã execute chính thức phần gate cốt lõi của STP:
+> - **UAT official seed (TC-709 steps 1–3): PASS** — entries +8 / chunks +16 / vectors +16 (toàn bộ stamped `proj-sa4e461-a`, health no-drift, manifest 16 labels unique).
+> - **Official recall gate (TC-705/TC-709 step 4): PASS 4/4** — recall@10 1.000 ≥ 0.80 · recall@5 0.864 ≥ 0.60 · FTS baseline@10 0.000 (recorded) · delta +1.000 ≥ +0.40 · misses 0 ≤ 4.
+> - **K10 two-project test-stack (TC-007/TC-008): PASS 8/8** (3 legs × 2 engines, migration 020).
+> - **TS-12/TS-13 (E2E-API-18/19): PASS 7/7 in-process** (deployed-server transcript chưa sản xuất).
 >
-> - **KHÔNG có TEST-REPORT** trong lot này. **KHÔNG simulate / KHÔNG bịa kết quả thực thi** — mọi TC trong STC đều ở trạng thái **PLANNED (NOT_RUN)** đối với execution chính thức.
-> - **v1.3 — an toàn code (không phải kết quả execution):** security-fix lot đã land trước Lot 2: Lot 1 FIXED-VERIFIED (Security v2.2 re-verify PASS — SEC-461-01/02/03/08); **Lot 1.5 landed** — commits `d51755c0` (FIX-461-04/05/06/07 + governed-audit wiring) / `b4d2e179` (FIX-461-08 kb-api deep-strip) / `05a85617` (tests TS-8…TS-13 + suite updates); SM oracle re-run 2026-12-20: 20 files / 144 tests PASS 0 fail; full suite DEV claim 659 files / 5245 passed. **Security v2.3 re-verify (`725f27b8` — REVIEW §8.4): PASS — SEC-461-09/10/11/12/13 FIXED-VERIFIED; Security oracle ĐỘC LẬP 22 files / 132 tests PASS; TS-13 non-vacuous + runtime-confirmed; governed-audit wiring verified (deviation-3 CLOSED); 6 deviations dispositioned all CONFIRMED ⇒ C7 FULLY CLOSED (cả 2 stages) — Lot 2 start gate RELEASED; SEC-461-04 envelope RESTORED (D2 condition (a) satisfied — deferral STANDS conditional: D1 open + D2 standing trigger).** Các vector TC Lot 1.5 (E2E-API-14…19 + TC-806) ghi **AUTOMATED-DEV-GREEN** — execution chính thức của STC vẫn thuộc TEST-REPORT sau; hybrid exposure vẫn gated trên C8 + Lot 2 completion + full two-project test + sign-off (AC2.6 overall PARTIAL — C4 OPEN).
-> - Execution (vitest unit/integration, dual-engine parity, recall measurement) sẽ do QA chạy **sau khi Wave 2 DEV xong** (DEV Phase 5 theo TDD §5.3 — Lot 2).
-> - Evidence paths trong RTM là **RESERVATIONS** (BRD v2.0 §10.1) — path reserved mà không có file thật không tính là evidence. Riêng vector Lot 1.5 có automated-now evidence thật: test file committed `05a85617` + SM oracle re-run (RUN-LOG §15).
+> **Residual gaps (trung thực, không simulate):** **R16** two-project UAT leg NOT RUN (không UAT server listener + `.env.uat` không JWT secret + không token-mint script + Project-B corpus UAT = 0); **invocation quirk:** npm strips `--corpus` — isolation profile phải gọi trực tiếp `npx tsx scripts/kb-chunk-store/chunk-seed-uat.mjs --corpus isolation`; **corpus KEPT** trên UAT (cleanup: `npm run kb:chunk:seed:uat -- --cleanup`); C8 posture verify pending DevOps (STATUS.json `4f5fe30f` — Blocker 3).
+>
+> **88/94 TC còn lại: PLANNED/NOT_RUN chính thức** — unit/IT suites xanh ở mức SM oracle (Lot 2: 53 files/356 PASS · Lot 2b: 39 files/219 PASS + 1 skip = live-UAT leg · Lot 1.5: 20 files/144 PASS · Lot 1: 17 files/122 + 5/29 PASS) — provenance ghi trung thực trong TEST-REPORT §3.1, KHÔNG đếm vào official execution.
+>
+> **Chi tiết đầy đủ:** `documents/SA4E-461/TEST-REPORT.md` (verdict từng AC2.1–AC2.11: 1 PASS + 10 PARTIAL + 0 FAIL; residual gaps §7; Go/No-Go conditional §9). Thresholds §10.3 KHÔNG đổi (SM approved 2026-12-19 — A16 closed). Evidence paths trong RTM: các path Round A giờ là **evidence thật**; các path còn lại vẫn là RESERVATION (BRD v2.0 §10.1).
 
 ---
 
@@ -22,9 +27,9 @@
 | Jira Ticket | `SA4E-461` (issue id 14349, Epic SA4E-459) |
 | Title | Wave 2 — Test Plan for KB Semantic Search: Hybrid RRF (BM25 + vector + graph) + Context Packaging + Tenant Isolation 3 Legs |
 | Author | QA Agent |
-| Version | 1.4 |
-| Date | 2026-12-20 |
-| Status | Draft — PLANNING ONLY (TEST-REPORT deferred pending Lot 2; Lot 1.5 vectors unit-green DEV/SM oracle + Security v2.3 re-verify PASS `725f27b8`; v1.4 sync TDD v2.4 §5.8 BR-W2-16 — UAT official run procedure §5.1) |
+| Version | 1.5 |
+| Date | 2026-12-21 |
+| Status | **Execution Round A recorded — recall gate AC2.11 PASS 4/4; K10 8/8; TS-12/13 7/7 in-process; 6/94 TC executed (2 PASS + 4 PARTIAL); TEST-REPORT v1.0 đã tạo; residual: R16 + server transcript + C8** |
 | Related BRD | `documents/SA4E-461/BRD.md` v2.0 — 11 AC (AC2.1–AC2.11), 16 BR (BR-W2-01–16), 5 UC (UC-W2-01–05) |
 | Related FSD | `documents/SA4E-461/FSD.md` v2.1 — ICT 55 rows (IC-01…IC-40 predicate sub-design + IC-41…IC-55 hybrid), 19 test scenarios (TC-01…TC-19), security S-1…S-13 |
 | Related TDD | `documents/SA4E-461/TDD.md` v2.4 — §5.6 security-fix lot C7 stage 1 (v2.2 point 4: `/mcp` edge strip), §5.7 Lot 1.5 (C7 stage 2 — FIX-461-04…08 kb-graph WRITE/ADMIN family + §5.7.6 governed-audit wiring + §5.7.7 Q7 REMOVE), §6.1 AC2.6 (3 legs + tool surface — two-layer), §6.7.1 C7 two-stage gate, §7 Test Strategy + §7.6 vectors TS-1…TS-7 + TS-5b + §7.7 vectors TS-8…TS-13, **§5.8 BR-W2-16 (v2.4 — QA-execution prerequisite: §5.8.1 write-path stamp fail-closed `KB_CHUNK_PROJECT_ID_MISSING` + §5.8.2 reindex path documented + §5.8.3 UAT corpus SEED-A + §5.8.4 TC-315/TC-704 alignment), §7.8 BR16-IT-1…4**, §5.1 contracts, migration 020 |
@@ -55,6 +60,7 @@
 | 1.3 | 2026-12-20 | QA Agent | Sync per **TDD v2.3** (`c2c030af`) + **Security v2.2** (`d2843e3b`) + **DEV Lot 1.5 landed** (`d51755c0`/`b4d2e179`/`05a85617`): (1) references TDD v2.2 → **v2.3** (§5.7 Lot 1.5 + §7.7 TS-8…TS-13 + §6.7.1 C7 two-stage); (2) sequencing 2-lot → **3-lot** (§5.6.4: Lot 1 ✅ → Lot 1.5 ✅ implement + unit tests xanh → Security re-verify → Lot 2); (3) STC total 85 → **92 TC** (+6 vectors E2E-API-14…19 + TC-806 Lot 1.5 regression gate — recount từ tài liệu: 68 TC-numbered + 3 PBT + 19 E2E-API + 2 SIT); (4) AC2.6 = **two-layer** — layer 1 read-scope FIXED-VERIFIED; layer 2 WRITE/ADMIN family (SEC-461-09/10/11/12/13) tests unit-green, awaiting Security re-verify; (5) risk **R15 update** — holes layer 2 đã fix (Lot 1.5) — risk còn lại = Security re-verify verdict; (6) **§10.3 threshold KHÔNG đổi** (SM approved 2026-12-19 — giữ nguyên). KHÔNG tạo TEST-REPORT; không simulate execution. |
 | 1.3 (cont.) | 2026-12-20 | QA Agent | Status update theo **Security v2.3 (`725f27b8` — REVIEW+ASSESSMENT)**: C7 stage 2 re-verify **PASS** — SEC-461-09/10/11/12/13 FIXED-VERIFIED (REVIEW §8.4); Security oracle ĐỘC LẬP 22 files/132 tests PASS; TS-13 non-vacuous + runtime-confirmed; governed-audit wiring verified (deviation-3 CLOSED); 6 deviations dispositioned all CONFIRMED; **C7 FULLY CLOSED — Lot 2 start gate RELEASED**; SEC-461-04 envelope RESTORED (deferral STANDS conditional — D1 open + D2 standing trigger). R15: residual "awaiting Security re-verify" → **đã giải quyết bằng verdict PASS**; risk còn lại của R15 = exposure gate (C8 + Lot 2 + full two-project test). AC2.6 layer 2 → FIXED-VERIFIED (overall PARTIAL — C4 OPEN). Không đổi strategy/threshold — chỉ sync verdict references. |
 | 1.4 | 2026-12-20 | QA Agent | Sync per **TDD v2.4 (`2253c2f8` — §5.8 BR-W2-16 + §7.8)** — QA-execution prerequisite cho official recall gate: (1) **§5.1 mới — UAT official run procedure** (SEED-A corpus seed guarded `kb:chunk:seed:uat` + expected counts entries +8/chunks +16/vectors +16 + stats `chunks=16 · chunk_vectors=16 · vector_rows_missing_project=0` + recall runner `kb:recall:uat` + thresholds §10.3 in ra QA quyết pass/fail + two-project full run + cleanup decision); **SEED-A rationale** (A16 stays closed — corpus purpose-built khớp đúng question set + gold labels đã approved; reject memory_audit/canonical-14.835/knowledge_entries — TDD §5.8.3); (2) **dependency Project-B credentials trên UAT** (§4.4 — cần xác nhận tồn tại trước two-project UAT run — SA disclose #2.iv) + risk **R16**; (3) references TDD v2.3 → **v2.4** (§1.3 + Document Info); (4) STC total 92 → **94 TC** (+TC-708 BR16-IT-1/2 stamp — AUTOMATED pending DEV lot 2b; +TC-709 BR16-IT-3 UAT official run — execution-pending guarded; TC-315/TC-704 aligned §5.8.4); entry criteria IT += UAT SEED-A seed. **Threshold §10.3 KHÔNG đổi** (SM approved 2026-12-19 — A16 closed). KHÔNG tạo TEST-REPORT; không simulate execution. |
+| 1.5 | 2026-12-21 | QA Agent | **Execution Round A recorded** (2026-12-20, HEAD `adde964a`, evidence commit `a4b91b25` — SM verified; **TEST-REPORT v1.0 đã tạo**): (1) **banner planning-only thay bằng execution status** — recall gate AC2.11 **PASS 4/4** (recall@10 1.000 · recall@5 0.864 · delta +1.000 · 0 misses), UAT seed PASS (+8/+16/+16 stamped 100%), K10 test-stack 8/8, TS-12/13 in-process 7/7; **6/94 TC executed (2 PASS + 4 PARTIAL + 0 FAIL)**; 88 còn lại PLANNED/NOT_RUN (SM oracle provenance trung thực). (2) **§5.1 += execution outcome note** — **R16 residual outcome** (two-project UAT leg NOT RUN: không UAT server listener + `.env.uat` không JWT secret + không token-mint script + Project-B corpus UAT = 0; test-stack K10 8/8) + **invocation quirk** (npm strips `--corpus` — isolation profile gọi trực tiếp `npx tsx scripts/kb-chunk-store/chunk-seed-uat.mjs --corpus isolation`) + **corpus KEPT** (cleanup `npm run kb:chunk:seed:uat -- --cleanup`) + pre-existing 579 entries không project_id. (3) **§5 milestones — execution status DONE/PARTIAL với gap rõ** (không đổi nội dung planning/thresholds). KHÔNG đổi thresholds §10.3, KHÔNG đổi strategy/scope/risk nội dung — chỉ sync trạng thái. |
 
 ---
 
@@ -272,22 +278,22 @@ Test coverage đảm bảo **toàn bộ 11 acceptance criteria (AC2.1–AC2.11)*
 | **Recall threshold agreement (A16)** | 2026-12-19 | 2026-12-19 | 0.5 day | ✅ **DONE — SM approve 2026-12-19** (§10.3: recall@10 ≥ 0.80, recall@5 ≥ 0.60, delta ≥ +0.40, ≤ 4 misses). A16 closed |
 | **Lot 1.5 security fixes (C7 stage 2)** | 2026-12-20 | 2026-12-20 | 1 day | ✅ **DONE + VERIFIED** — DEV Lot 1.5 land: `d51755c0` (FIX-461-04/05/06/07 + governed-audit wiring) · `b4d2e179` (FIX-461-08 kb-api deep-strip) · `05a85617` (tests TS-8…TS-13 + suite updates); SM verify PASS: oracle re-run 20 files/144 tests PASS; **Security v2.3 re-verify ✅ PASS (`725f27b8` — REVIEW §8.4; oracle ĐỘC LẬP 22 files/132 tests; TS-13 runtime-confirmed; 6 deviations all CONFIRMED) ⇒ C7 FULLY CLOSED — Lot 2 gate RELEASED** |
 | **Wave 2 DEV completion (prerequisite — Lot 2)** | — | — | — | DEV Phase 5 (TDD §5.3 — Lot 2 hybrid search + migration 020 UAT-only + carry-over compile-time hardening searchNodes §5.7.9) — **C7 stage 2 PASS ✅ (Security v2.3 `725f27b8`) ⇒ start gate RELEASED** (TDD v2.3 §5.6.4 sequencing 3 lot) — PENDING |
-| **Test Data Prep** | T0 | T0+1 | 1 day | Seed corpus UAT (Project A/B + paraphrase gold labels) từ CSVs; UAT official corpus = **SEED-A** qua `kb:chunk:seed:uat` (§5.1) |
-| **UAT SEED-A seed + official recall gate run (TDD v2.4 §5.8.3)** | — | — | — | PENDING DEV lot 2b (stamp §5.8.1 + seed script + recall runner + tests BR16-IT) — **procedure §5.1 dưới đây** (TC-709/BR16-IT-3); dependency: **Project-B credentials trên UAT** cho two-project leg (SA disclose #2.iv — §4.4) |
-| **PBT + UT** | T0+1 | T0+3 | 3 days | QueryEmbedGuard/legs/fusion/filter/packager/degrade unit tests pass |
-| **IT (SQLite + PostgreSQL)** | T0+3 | T0+6 | 4 days | Two-project isolation 3 legs × 2 engines; dual-engine parity; migration 020; paraphrase before/after |
-| **E2E-API (tool surface)** | T0+6 | T0+8 | 3 days | mem_search/kb_graph_query/find_tools E2E; error codes; description sync |
-| **Recall measurement (AC2.11)** | T0+8 | T0+9 | 2 days | recall@10 + baseline transcript; metrics file |
-| **SIT (Manual)** | T0+9 | T0+10 | 2 days | Log-sink visibility; freshness TDD §10.4; threshold sign-off |
-| **Defect Fix & Retest** | T0+10 | T0+12 | 3 days | All Critical/Major fixed |
-| **Go/No-Go Phase 6 + TEST-REPORT** | T0+12 | T0+12 | 1 day | TEST-REPORT thật (KHÔNG simulate); DOCX + Jira attach |
+| **Test Data Prep** | T0 | T0+1 | 1 day | ✅ **DONE (Round A)** — SEED-A corpus seeded trên UAT (16 chunks/8 entries từ `paraphrase-questions.csv` content spec; manifest `seed-manifest-uat.json`); corpus KEPT |
+| **UAT SEED-A seed + official recall gate run (TDD v2.4 §5.8.3)** | 2026-12-20 | 2026-12-20 | — | ✅ **DONE — PASS** (Round A: seed +8/+16/+16 stamped 100% + health no-drift; gate **PASS 4/4** — recall@10 1.000 ≥ 0.80 · recall@5 0.864 ≥ 0.60 · delta +1.000 ≥ +0.40 · 0 misses ≤ 4; verdict `ac2.11-verdict-2026-12-20.md`). **Gap:** two-project UAT leg **NOT RUN — R16** (test-stack K10 8/8 PASS); step 5 transport spot-check NOT RUN (không UAT server listener) |
+| **PBT + UT** | T0+1 | T0+3 | 3 days | ⚠️ **PARTIAL** — suites xanh ở mức SM oracle (Lot 2: 53 files/356 PASS; Lot 2b: 39 files/219 PASS + 1 skip = live-UAT leg); PBT-01…03 execution chính thức chưa có evidence riêng |
+| **IT (SQLite + PostgreSQL)** | T0+3 | T0+6 | 4 days | ⚠️ **PARTIAL** — K10 two-project test-stack **8/8 PASS** (2 engines, migration 020 — `qa-oracle-k10` log); dual-engine parity + paraphrase before/after formal executions còn lại (SM oracle Lot 2 green) |
+| **E2E-API (tool surface)** | T0+6 | T0+8 | 3 days | ⚠️ **PARTIAL** — TS-12/TS-13 (E2E-API-18/19) in-process **7/7 PASS** (`qa-oracle-ts12-ts13` log); **gap:** deployed-server transcript (TDD §10.4 points 11–12) chưa sản xuất; E2E-API-01…17 formal executions còn lại (SM oracle Lot 1/1.5 green) |
+| **Recall measurement (AC2.11)** | 2026-12-20 | 2026-12-20 | — | ✅ **DONE — PASS 4/4** — metrics file `ac2.11-recall-paraphrase-vi.metrics.txt` (runner-generated unmodified) + QA verdict |
+| **SIT (Manual)** | T0+9 | T0+10 | 2 days | ⏳ **PENDING** — SIT-01 (log-sink visibility + freshness) + SIT-02 (formal threshold sign-off) chưa thực hiện; ngưỡng đã SM approve 2026-12-19, QA verdict ghi tại verdict file |
+| **Defect Fix & Retest** | — | — | — | ✅ **0 Critical/Major defects mới (Round A)** — residuals là GAP (R16, server transcript, C8) không phải defect chức năng |
+| **Go/No-Go Phase 6 + TEST-REPORT** | 2026-12-21 | 2026-12-21 | 1 day | ✅ **TEST-REPORT v1.0 đã tạo (Round B, 2026-12-21)** — verdict **CONDITIONAL** (GO cho phạm vi executed; close-out toàn phần chờ R16 + server transcript + C8 + BA/SM sign-off); DOCX/XLSX export + Jira attach thuộc SM |
 
 **Milestones:**
-- **S1**: STP + STC + RTM approved by SM + BA (lot này — 2026-12-19)
+- **S1**: ✅ STP + STC + RTM approved by SM + BA (lot planning — 2026-12-19)
 - **S2**: ✅ Recall threshold SM approve 2026-12-19 (§10.3) — A16 closed
-- **S3**: Wave 2 DEV xong (sequencing 3 lot — TDD v2.3 §5.6.4): Lot 1 ✅ FIXED-VERIFIED → **Lot 1.5 ✅ implement + tests unit-green (2026-12-20) + Security re-verify ✅ PASS (v2.3 `725f27b8`) — C7 FULLY CLOSED, Lot 2 gate RELEASED** → Lot 2 (hybrid) PENDING (entry cho mọi execution chính thức)
-- **S4**: Isolation 3 legs × 2 engines pass — C4/B-20 closure evidence
-- **S5**: Recall đạt ngưỡng + 11/11 AC evidence — GO/NO-GO Phase 6
+- **S3**: ✅ Wave 2 DEV xong (sequencing 3 lot — TDD v2.3 §5.6.4): Lot 1 ✅ FIXED-VERIFIED → **Lot 1.5 ✅ implement + tests unit-green (2026-12-20) + Security re-verify ✅ PASS (v2.3 `725f27b8`) — C7 FULLY CLOSED, Lot 2 gate RELEASED** → Lot 2 (hybrid) ✅ landed (SM oracle Lot 2: 53 files/356 PASS; Lot 2b: 39 files/219 PASS + 1 skip)
+- **S4**: ⚠️ **PARTIAL** — isolation 3 legs × 2 engines **test-stack PASS 8/8** (Round A); **gap: two-project UAT leg NOT RUN (R16)** + deployed-server transcript + C4 sign-off — C4 vẫn OPEN
+- **S5**: ✅/⚠️ **PARTIAL** — recall đạt ngưỡng **PASS 4/4** (Round A — AC2.11 evidence thật) + TEST-REPORT v1.0 tạo 2026-12-21; **gap: 10/11 AC còn PARTIAL (R16, server transcript, C8, formal executions còn lại)** — Go/No-Go verdict **CONDITIONAL** (TEST-REPORT §9)
 
 ### 5.1 UAT Official Run Procedure — SEED-A Corpus + Official Recall Gate (TDD v2.4 §5.8.3 — v1.4)
 
@@ -315,6 +321,13 @@ Test coverage đảm bảo **toàn bộ 11 acceptance criteria (AC2.1–AC2.11)*
 | 6 | **Cleanup decision:** seeded rows additive; `--cleanup` theo manifest IDs HOẶC giữ corpus (**recommended** — recall corpus bền vững cho QA re-runs; UAT writable duy nhất) | Quyết định ghi vào TEST-REPORT; full restore = backup (nặng — ưu tiên targeted cleanup) |
 
 Chi tiết đầy đủ + BR16-IT mapping + scheme decision: **STC TC-708/TC-709** (v1.4) + TC-315/TC-704 aligned §5.8.4.
+
+> **✅ Execution outcome (Round A 2026-12-20 — v1.5, trung thực; chi tiết `documents/SA4E-461/TEST-REPORT.md` + `evidence/ac2.11-verdict-2026-12-20.md`):**
+> - **Steps 1–4 PASS:** backup 3.37GB/896 toc (`uat-backup-2026-12-20.txt`) → seed +8/+16/+16 toàn bộ stamped `proj-sa4e461-a`, health before==after no-drift, manifest 16/16 labels unique (`uat-seed-recall-2026-12-20.log` + `seed-manifest-uat.json`) → recall gate **PASS 4/4** (recall@10 1.000 · recall@5 0.864 · baseline FTS-only 0.000 · delta +1.000 · 0 misses — `ac2.11-recall-paraphrase-vi.metrics.txt`; verdict QA: `ac2.11-verdict-2026-12-20.md`).
+> - **Step 6 (two-project full run): PARTIAL — R16 residual.** Test-stack half (K10, 3 legs × 2 engines) **8/8 PASS**; UAT-level `mem_search` leg **NOT RUN** — không UAT-backed server listener (port 3000); `.env.uat` chỉ có `DATABASE_URL`/`DATABASE_ADAPTER`/`NODE_ENV`/`CODE_INTEL_PORT`/`CODE_INTEL_DATA_DIR` — **không JWT secret**; không token-mint script dưới `backend/scripts`; Project-B corpus UAT = 0/0/0. Không simulate. Quyết định provision-vs-accept thuộc SM/Deploy phase.
+> - **Invocation quirk (quan trọng cho re-runs):** npm strips `--corpus` (seed log: `"recall" is being parsed as a normal command line argument` / `Unknown cli config "--corpus"`) — lệnh thực thi thật là `tsx scripts/kb-chunk-store/chunk-seed-uat.mjs recall` (default profile `recall` — run Round A đúng). **Isolation profile phải gọi trực tiếp:** `npx tsx scripts/kb-chunk-store/chunk-seed-uat.mjs --corpus isolation` (cùng guard chain); invocation qua npm sẽ fail-closed `KB_CHUNK_SEED_CONFLICT` (không corruption).
+> - **Step 7 (cleanup decision): corpus KEPT** trên UAT (16 chunks/8 entries stamped) — recall corpus bền vững cho QA re-runs; cleanup khi cần: `npm run kb:chunk:seed:uat -- --cleanup` (cùng guards).
+> - **Lưu ý health numbers:** pre-existing UAT **579 entries không `project_id`** (entries_total=34,638) — có sẵn từ trước, KHÔNG do seed; seed chỉ thêm 8 entries stamped.
 
 ---
 

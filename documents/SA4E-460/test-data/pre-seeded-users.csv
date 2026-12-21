@@ -1,0 +1,6 @@
+id,name,email,role,status,created_at,description
+user-001,QA Test User,qa-test@example.com,READER,ACTIVE,2026-12-19T00:00:00Z,Test user for chunking and embedding tests — primary test subject
+user-002,Admin User,admin@example.com,ADMINISTRATOR,ACTIVE,2026-12-19T00:00:00Z,Admin with full permissions — actor for all tests
+user-003,Security Reviewer,security@example.com,REVIEWER,ACTIVE,2026-12-19T00:00:00Z,Security agent reviewer for B-19/B-22/C2 gate verification
+user-004,Dev Test User,dev-test@example.com,WRITER,ACTIVE,2026-12-19T00:00:00Z,Developer test user for regression and parity tests
+user-005,PII Test User,pii-test@example.com,READER,ACTIVE,2026-12-19T00:00:00Z,User with PII/credentials in source data — B-19 masking tests

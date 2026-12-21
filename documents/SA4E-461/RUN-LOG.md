@@ -333,3 +333,22 @@
   - **Invocation quirk (QA discovered — honest)**: `npm run kb:chunk:seed:uat -- --corpus recall` trên shell này làm npm nuốt `--corpus` (warning "Unknown cli config --corpus" + "recall" parsed as normal arg); script rơi về default profile `recall` → run này ĐÚNG. Hệ quả: `--corpus isolation` qua npm sẽ không tới script (fail-closed `KB_CHUNK_SEED_CONFLICT`) → isolation profile phải gọi trực tiếp `npx tsx scripts/kb-chunk-store/chunk-seed-uat.mjs --corpus isolation` (cùng guard chain). Không phải guard bypass — ghi STP/STC ở vòng B; SM quyết: chỉ tài liệu hóa, không cần code change (official gate path recall không bị ảnh hưởng; isolation UAT optional).
   - **Pre-existing UAT context**: 579 `knowledge_entries` không `project_id` (trong tổng 34,638) — có sẵn từ trước, seed không chạm; nhắc để không đọc sai health numbers.
 - **SM dispatch QA vòng B** (cùng session mới): viết `TEST-REPORT.md` (format theo SA4E-460, AC2.1–AC2.11 verdict trung thực, residual gaps R16 + transcript + Security residual) → STC/STP/RTM v1.5 (EXECUTED + evidence paths + banner + note invocation quirk) → commit docs + ingest KB. Sau verify → **Deploy phase** (3 Go-Live blockers User).
+
+---
+
+## 25. 2026-12-21 (cont.13): C8 Posture Verify Guide (user decision pending)
+
+- **C8 condition** (STATUS.json condition record): MỞI (Security đề xuất): verify prod auth posture (CODE_INTEL_REQUIRE_AUTH / KB_TOKEN_SECRET / CODE_INTEL_API_KEY).
+- **Disposition**: SEC-461-07 (LOW) — anonymous mode jwt-auth.ts:103-106 tin X-Project-Id không auth; KB family backstop jwtAuthStrict. Không verify được từ repo (không .env, container không chạy) → DevOps/User verify khi deploy.
+- **Status**: OPEN (chưa verify → chặn Deploy).
+- **Bước 1: Kết nối prod host**: Windows PowerShell: `docker exec sa4e-postgres env | grep -E "CODE_INTEL_REQUIRE_AUTH|KB_TOKEN_SECRET|CODE_INTEL_API_KEY"`; Hoặc qua health endpoint: `curl http://localhost:48721/health` (nếu reverse proxy bật).
+- **Bước 2: Kiểm tra 3 biến bắt buộc**:
+  - `CODE_INTEL_REQUIRE_AUTH`: Phải có giá trị `"1"` hoặc `"true"` — nếu absent → anonymous mode.
+  - `KB_TOKEN_SECRET`: Chuỗi ≥ 32 ký tự dùng cho JWT signing.
+  - `CODE_INTEL_API_KEY`: API key có thật, không phải chuỗi rỗng.
+- **Bước 3: Kết luận**:
+  - **Pass (C8 → CLOSED)**: Tất cả 3 vars có giá trị → Update condition record status `CLOSED` → Deploy có thể tiếp.
+  - **Fail (C8 → OPEN)**: Bất kỳ biến nào absent → Giữ `OPEN` → Deploy chặn → Yêu cầu Security adjust config.
+- **Border case** (theo DPG §3.1): Nếu `CODE_INTEL_REQUIRE_AUTH` absent → Security accept risk → Deploy có thể tiếp theo ghi chú residual.
+- **Kết quả hiện tại (21/12/2026)**: User nói "không" → C8 posture **CHƯA THỰC HIỆN** trên prod host → Blocker 3 chờ verify.
+- **Status**: DEV Hoàn tất, QA Round A PASS, QA Round B 429 chặn, STATUS.json cần update — xem `STATUS_UPDATE_NOTE.md` cho decisions 3 bloker.

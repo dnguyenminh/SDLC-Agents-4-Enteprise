@@ -21,40 +21,6 @@ function fauxProvider(overrides: Partial<LlmProvider> & { contextWindowTokens?: 
   return base as unknown as LlmProvider;
 }
 
-/** Faux provider whose async detect resolves 131072 after a microtask. */
-function probingProvider() {
-  let windowTokens = 0; // Post-fix local shape: 0 = not-yet-detected.
-  const detect = vi.fn(async () => {
-    // Async probe (fetch /v1/models) resolving the real window.
-    await Promise.resolve();
-    windowTokens = 131072;
-  });
-  const provider = fauxProvider({
-    getContextWindow: () => windowTokens,
-    detectContextWindow: detect as unknown as LlmProvider["detectContextWindow"],
-  });
-  return { provider, detect };
-}
-
-/** T3 setup: provider whose detect always fails; runs 3 probe attempts. */
-async function probeFailingProvider(state: ContextProbeState): Promise<LlmProvider> {
-  const provider = fauxProvider({
-    // Post-fix local provider: 0 = not-yet-detected, sets nothing on failure.
-    contextWindowTokens: 0,
-    detectContextWindow: vi.fn(async () => undefined),
-  });
-  await detectContextWindowEarlyHelper(provider, state);
-  expect(state.probeDone).toBe(false);
-  expect(state.attempts).toBe(1);
-  await detectContextWindowEarlyHelper(provider, state);
-  expect(state.probeDone).toBe(false);
-  expect(state.attempts).toBe(2);
-  await detectContextWindowEarlyHelper(provider, state);
-  expect(state.probeDone).toBe(true);
-  expect(state.attempts).toBe(3);
-  return provider;
-}
-
 describe("pi-adapter-context-probe (SA4E-370)", () => {
   // T1 — pre-probe: getContextWindow fallback is NOT read or cached yet
   it("T1: returns undefined pre-probe and does not cache the placeholder window", () => {
@@ -67,7 +33,16 @@ describe("pi-adapter-context-probe (SA4E-370)", () => {
 
   // T2 — probe success: detected value cached, locked, no re-probe
   it("T2: caches the detected window and never re-probes after success", async () => {
-    const { provider, detect } = probingProvider();
+    let windowTokens = 0; // Post-fix local shape: 0 = not-yet-detected.
+    const detect = vi.fn(async () => {
+      // Async probe (fetch /v1/models) resolving the real window.
+      await Promise.resolve();
+      windowTokens = 131072;
+    });
+    const provider = fauxProvider({
+      getContextWindow: () => windowTokens,
+      detectContextWindow: detect as unknown as LlmProvider["detectContextWindow"],
+    });
     const state: ContextProbeState = { probeDone: false };
 
     await detectContextWindowEarlyHelper(provider, state);
@@ -85,8 +60,25 @@ describe("pi-adapter-context-probe (SA4E-370)", () => {
 
   // T3 — probe fail: retries up to 3 attempts, then locks permanently
   it("T3: failed probe stays open for retries and locks after 3 attempts", async () => {
+    const provider = fauxProvider({
+      // Post-fix local provider: 0 = not-yet-detected, sets nothing on failure.
+      contextWindowTokens: 0,
+      detectContextWindow: vi.fn(async () => undefined),
+    });
     const state: ContextProbeState = { probeDone: false };
-    const provider = await probeFailingProvider(state);
+
+    await detectContextWindowEarlyHelper(provider, state);
+    expect(state.probeDone).toBe(false);
+    expect(state.attempts).toBe(1);
+
+    await detectContextWindowEarlyHelper(provider, state);
+    expect(state.probeDone).toBe(false);
+    expect(state.attempts).toBe(2);
+
+    await detectContextWindowEarlyHelper(provider, state);
+    expect(state.probeDone).toBe(true);
+    expect(state.attempts).toBe(3);
+
     // Locked: further calls do nothing.
     await detectContextWindowEarlyHelper(provider, state);
     expect(state.attempts).toBe(3);

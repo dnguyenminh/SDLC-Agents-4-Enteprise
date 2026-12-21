@@ -1,0 +1,148 @@
+{
+  "tests": [
+    {
+      "test_id": "TS-08-01",
+      "description": "Chunk stats route returns project-scoped counters",
+      "endpoint": "/api/v1/kb/chunk/stats",
+      "method": "GET",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "project_id": "sa4e-460-test",
+            "chunks": 1,
+            "chunk_vectors": 1,
+            "entries_with_chunks": 1,
+            "distinct_models": 1,
+            "dimension_mismatches": 0,
+            "needs_reindex": 0,
+            "quarantined": 1,
+            "blocked": 0,
+            "missing_metadata_fields": 0,
+            "orphan_vectors": 0
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "test_id": "TS-11-01",
+      "description": "Stats returns all required counters",
+      "endpoint": "/api/v1/kb/chunk/stats",
+      "method": "GET",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "project_id": "sa4e-460-test",
+            "chunks": 1,
+            "chunk_vectors": 1,
+            "entries_with_chunks": 1,
+            "distinct_models": 1,
+            "dimension_mismatches": 0,
+            "needs_reindex": 0,
+            "quarantined": 1,
+            "blocked": 0,
+            "missing_metadata_fields": 0,
+            "orphan_vectors": 0
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "test_id": "TS-12-01",
+      "description": "Quarantine list returns quarantined rows",
+      "endpoint": "/api/v1/kb/quarantine?state=quarantined",
+      "method": "GET",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "rows": [
+              {
+                "quarantine_id": 1,
+                "entry_id": 1,
+                "project_id": "sa4e-460-test",
+                "state": "quarantined",
+                "reason_code": "KB_QUARANTINE_UNVERIFIED",
+                "trust_tier": "unverified",
+                "actor": "agent:security-agent",
+                "actor_source": "explicit"
+              }
+            ],
+            "count": 1
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "test_id": "TS-13-01",
+      "description": "Audit route returns project-scoped rows",
+      "endpoint": "/api/v1/kb/audit",
+      "method": "GET",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "rows": [
+              {
+                "operation": "INGEST_FILE",
+                "entry_id": 1,
+                "project_id": "sa4e-460-test",
+                "actor": "agent:qa-agent",
+                "actor_source": "explicit",
+                "session_id": "session-test",
+                "details": "chunks=1 vectors=1 masked=0"
+              }
+            ],
+            "count": 1
+          },
+          "error": null
+        }
+      }
+    }
+  ],
+  "auth_tests": [
+    {
+      "test_id": "TS-14-01",
+      "description": "Rejects requests without project scope",
+      "endpoint": "/api/v1/kb/chunk/stats",
+      "method": "GET",
+      "response": {
+        "status": 403,
+        "body": {
+          "data": null,
+          "error": {
+            "code": "KB_PROJECT_SCOPE_REQUIRED",
+            "message": "Project scope required"
+          }
+        }
+      }
+    },
+    {
+      "test_id": "TS-14-02",
+      "description": "Rejects cross-project requests",
+      "endpoint": "/api/v1/kb/chunk/stats?project_id=different-project",
+      "method": "GET",
+      "response": {
+        "status": 403,
+        "body": {
+          "data": null,
+          "error": {
+            "code": "KB_PROJECT_SCOPE_MISMATCH",
+            "message": "Cross-project request not permitted"
+          }
+        }
+      }
+    }
+  ],
+  "test_summary": {
+    "total_tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "duration_seconds": 3.02,
+    "timestamp": "2026-12-21T00:00:00Z"
+  }
+}

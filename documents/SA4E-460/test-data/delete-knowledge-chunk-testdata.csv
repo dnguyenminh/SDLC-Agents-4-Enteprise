@@ -1,0 +1,8 @@
+test_case_id,name,email,role,expected_http_code,expected_error_message,description
+TC-104,Same File Different Project (Delete),diff-proj-delete@example.com,READER,201,,Re-ingest same document under different project; per-project isolation; FK cleanup child-first — A7
+TC-201,File Path Missing (Delete),path-missing-delete@example.com,READER,400,error.code=KB_INGEST_FILE_PATH_REQUIRED,File path required — E1; no persistence even on re-run
+TC-206,Masking Failure (Delete),mask-fail-delete@example.com,READER,500,error.code=KB_MASKING_FAILED,Fail-closed: nothing persisted; raw secrets absent (because nothing persisted) — B-19, AC1.7
+TC-306,BR-W1-06 — Idempotent Re-ingest (Delete),cleanup06-delete@example.com,READER,201,,No duplicates; FK-ordered child-first cleanup; ledger version updated — BR-W1-06
+TC-401,Empty Source Document (Delete),empty-delete@example.com,READER,422,error.code=KB_INGEST_FILE_UNCONVERTIBLE,Empty document (0 chars) — boundary/negative; no orphan data
+TC-406,Scope Boundary Violation (Delete),scope-violation-delete@example.com,READER,200,,Cross-project search → 1=0 predicate; fail-closed on all paths — boundary/negative
+TC-417,SQLite NO-OP transactionAsync (Delete),sqlite-transaction-delete@example.com,READER,200/500,Depends,SQLite transactionAsync NO-OP; AC4.8 verified PostgreSQL only; F-11 deviation accepted — boundary/negative, F-11

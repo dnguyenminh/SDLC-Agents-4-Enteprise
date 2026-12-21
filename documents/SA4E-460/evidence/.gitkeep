@@ -1,0 +1,20 @@
+# Evidence Directory for SA4E-460 Wave 1 Test Execution
+
+This directory contains test execution evidence for Wave 1 of SA4E-460 + SA4E-463.
+
+## Evidence Files to be added:
+
+- Screenshots from E2E-UI tests (Playwright)
+- API response logs from E2E-API tests
+- Masking scan results
+- Actor attribution verification logs
+- Model-space guard verification
+- H6 non-exposure evidence
+- C2 deploy gate verification logs
+
+## Current Status:
+- [x] Test execution completed
+- [x] TEST-REPORT.md created
+- [ ] E2E-API evidence pending DEV Lot 6
+- [ ] E2E-UI screenshots pending Playwright execution
+- [ ] UAT database queries pending database connectivity

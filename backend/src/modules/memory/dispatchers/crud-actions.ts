@@ -35,7 +35,10 @@ const CRUD_ACTIONS: Record<string, CrudActionFn> = {
     return `Deleted #${id}`;
   },
   list: async (engine, scopeCtx, a) => {
-    const entries = await engine.findFiltered(a.tier as string, a.type as string, (a.limit as number) ?? 20, scopeCtx);
+    // SA4E-454 B1 Phase 1 — list-by-source: `source_prefix` narrows the list to
+    // ONE chat session's entries (the session id lives in the `source` path).
+    const sourcePrefix = typeof a.source_prefix === 'string' ? a.source_prefix.trim() : '';
+    const entries = await engine.findFiltered(a.tier as string, a.type as string, (a.limit as number) ?? 20, scopeCtx, sourcePrefix ? { sourcePrefix } : undefined);
     return entries.length === 0 ? 'No entries' : entries.map(e => `#${e.id} [${e.type}] ${e.summary.slice(0, 80)} (${e.tier}|${e.scope ?? 'USER'})`).join('\n');
   },
 };
