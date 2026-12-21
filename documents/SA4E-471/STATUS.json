@@ -31,7 +31,7 @@
     }
   ],
   "documentSet": {
-    "BRD": { "path": "documents/SA4E-471/BRD.md", "owner": "ba-agent", "status": "DRAFT v1.0 (2026-12-22)", "kb": null },
+    "BRD": { "path": "documents/SA4E-471/BRD.md", "owner": "ba-agent", "status": "DRAFT v1.0 (2026-12-22, commit 8e01f1e6)", "kb": "ingested 2026-12-22 via mem_ingest_file (entries=1)" },
     "FSD": { "path": null, "owner": "ta-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
     "TDD": { "path": null, "owner": "sa-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
     "STP": { "path": null, "owner": "qa-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
