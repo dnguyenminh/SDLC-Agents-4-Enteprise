@@ -1,0 +1,93 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-473 — Multimodal KB Ingest — Use Case Diagram" style="text;html=1;fontSize=16;fontStyle=1;align=center;" vertex="1" parent="1">
+      <mxGeometry x="280" y="10" width="620" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="actor-kw" value="Knowledge Worker / Agent" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+      <mxGeometry x="70" y="230" width="30" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="actor-sec" value="Security Reviewer / Auditor" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="100" width="30" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="actor-ocr" value="OCR / VLM Conversion Service" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="330" width="30" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="sys" value="Multimodal KB Ingest (SA4E-473)" style="swimlane;html=1;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="220" y="60" width="840" height="470" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc1" value="UC1 — Ingest binary document (.pdf / .png / .docx / .pptx / .xlsx)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys">
+      <mxGeometry x="40" y="50" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc2" value="UC2 — Ingest .drawio diagram (XML to node/edge text)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys">
+      <mxGeometry x="40" y="150" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc3" value="UC3 — OCR scanned PDF pages (LiteParse)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys">
+      <mxGeometry x="40" y="250" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc4" value="UC4 — VLM description fallback" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys">
+      <mxGeometry x="40" y="350" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc5" value="UC5 — Quarantine &amp; sanitize (SA4E-463)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="sys">
+      <mxGeometry x="430" y="50" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc6" value="UC6 — Record provenance + audit trail" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="sys">
+      <mxGeometry x="430" y="150" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc7" value="UC7 — Reject unsupported / oversized input" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="sys">
+      <mxGeometry x="430" y="250" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="uc8" value="UC8 — Search &amp; cite multimodal entry" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="sys">
+      <mxGeometry x="430" y="350" width="330" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="e1" edge="1" parent="1" source="actor-kw" target="uc1" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" edge="1" parent="1" source="actor-kw" target="uc2" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" edge="1" parent="1" source="actor-kw" target="uc3" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" edge="1" parent="1" source="actor-kw" target="uc8" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" edge="1" parent="1" source="actor-sec" target="uc5" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" edge="1" parent="1" source="actor-sec" target="uc6" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e7" edge="1" parent="1" source="actor-sec" target="uc7" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e8" edge="1" parent="1" source="actor-ocr" target="uc3" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e9" edge="1" parent="1" source="actor-ocr" target="uc4" style="endArrow=none;html=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e10" value="«include»" edge="1" parent="1" source="uc1" target="uc5" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e11" value="«include»" edge="1" parent="1" source="uc2" target="uc5" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e12" value="«include»" edge="1" parent="1" source="uc1" target="uc6" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e13" value="«include»" edge="1" parent="1" source="uc2" target="uc6" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e14" value="«include»" edge="1" parent="1" source="uc3" target="uc6" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e15" value="«extend»" edge="1" parent="1" source="uc4" target="uc3" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e16" value="«include»" edge="1" parent="1" source="uc8" target="uc6" style="endArrow=open;dashed=1;html=1;fontSize=10;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
