@@ -1,0 +1,62 @@
+{
+  "ticket": "SA4E-471",
+  "title": "[P1] KB Doc-Graph: Backfill knowledge_graph_edges + Edge Lifecycle Sync + Multi-hop Expansion",
+  "epic": "SA4E-459",
+  "epicStatus": "In Progress",
+  "wave": "3",
+  "wavePeers": ["SA4E-469", "SA4E-470"],
+  "jiraStatus": "To Do",
+  "jiraPriority": "High",
+  "jiraAssignee": null,
+  "jiraReporter": "Duc Nguyen Minh",
+  "component": "backend",
+  "coordinator": "sm-agent",
+  "updatedAt": "2026-12-21T22:45:47Z",
+  "phase": "Phase 1 - Requirements (BRD)",
+  "phaseStatus": "BRD_DRAFT_CREATED",
+  "gatePolicy": "D44 (User, 2026-12-18): 1 document set = 1 WAVE; story BRD feeds the Wave 3 set shared with SA4E-469 + SA4E-470",
+  "acGroups": ["AC-E.1", "AC-E.2", "AC-E.3", "AC-E.4", "AC-E.5", "AC-E.6", "AC-E.7", "AC-E.8", "AC-E.9"],
+  "dependencies": [
+    {
+      "key": "SA4E-460",
+      "reason": "chunk + chunk_id for chunk-level edges (AC-E.6); entry-level backfill can proceed first",
+      "jiraStatus": "In Progress",
+      "blocking": "partial"
+    },
+    {
+      "key": "SA4E-461",
+      "reason": "hybrid retrieval consumes multi-hop output; no hard gate",
+      "jiraStatus": "To Do",
+      "blocking": false
+    }
+  ],
+  "documentSet": {
+    "BRD": { "path": "documents/SA4E-471/BRD.md", "owner": "ba-agent", "status": "DRAFT v1.0 (2026-12-22)", "kb": null },
+    "FSD": { "path": null, "owner": "ta-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
+    "TDD": { "path": null, "owner": "sa-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
+    "STP": { "path": null, "owner": "qa-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
+    "STC": { "path": null, "owner": "qa-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
+    "TEST-REPORT": { "path": null, "owner": "qa-agent", "status": "NOT STARTED" },
+    "SECURITY-REVIEW": { "path": null, "owner": "security-agent", "status": "NOT STARTED" },
+    "DPG": { "path": null, "owner": "devops-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
+    "RLN": { "path": null, "owner": "devops-agent", "status": "NOT STARTED (Wave 3 set, D44)" },
+    "UG": { "status": "NOT APPLICABLE (backend-only story, assumption A5)" }
+  },
+  "evidence": {
+    "plannedFolder": "documents/KB-RAG-PIPELINE/evidence/phase-1-doc-graph/",
+    "status": "NOT STARTED"
+  },
+  "saNotes": [
+    "F9: canonical schema lacks UNIQUE(source_id, target_id, relation) - exists only in test fixture; AC-E.2 requires adding the unique index (both dialects); reserve migration number (K7: next free = 011)",
+    "F5: entry-update path does not sync edges - SA must define the edge-refresh contract for every update path",
+    "Edge-relation vocabulary inconsistent (reference vs SUPERSEDES vs RELATES_TO) - SA must define canonical relation set for S5",
+    "chunk_id column design for AC-E.6 (additive, nullable until SA4E-460)",
+    "documents/ARCHITECTURE.md L246 schema is stale vs live schema (schema/tables.ts:70-80)"
+  ],
+  "nextSteps": [
+    "SM reviews BRD",
+    "SA: TDD for Wave 3 (resolve BRD section 3.5 notes)",
+    "DEV: implementation after TDD approval",
+    "QA + Security: Wave 3 verification"
+  ]
+}
