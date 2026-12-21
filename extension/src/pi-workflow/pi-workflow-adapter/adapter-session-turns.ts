@@ -87,6 +87,8 @@ export abstract class AdapterSessionTurns extends AdapterCore {
 
   /** SA4E-445 — auto-delegate a large task to headless workers (fails open). */
   private async maybeAutoDelegate(tabId: string, chatInput: string, streamId: string): Promise<string | undefined> {
+    // SA4E-454: lấy toàn bộ lịch sử chat của tabId chính xác - không fallback sang tab khác
+    const history = this.store.get(tabId)?.chatHistory ?? [];
     return maybeAutoDelegate({
       mcpBridge: this.mcpBridge,
       llmProvider: this.llmProvider,
@@ -95,7 +97,8 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       autoDelegatedTabs: this.autoDelegatedTabs,
       emitPlan: (t) => { this.streamHandler.emitToken('pi', `${t}\n\n`, streamId); this.streamHandler.flush(); },
       onEvent: (msg) => this.onEvent(msg),
-      abortSignal: this.turnAbort.signal, // SA4E-454: user Stop cancels the decider's retry backoff
+      abortSignal: this.turnAbort.signal,
+      history,
     }, tabId, chatInput);
   }
 

@@ -1,11 +1,11 @@
 {
-  "calls": 12350,
-  "input": 48612759,
-  "output": 4098632,
-  "cacheRead": 119999803,
+  "calls": 12432,
+  "input": 48849521,
+  "output": 4150266,
+  "cacheRead": 120743895,
   "cacheWrite": 0,
-  "totalTokens": 172742160.4,
-  "effectiveTokens": 81136865.69999793,
+  "totalTokens": 173774648.4,
+  "effectiveTokens": 81706206.89999792,
   "overheadEffectiveTokens": 30966.399999999998,
   "usd": 0
 }

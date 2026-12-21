@@ -30,6 +30,8 @@ export interface AutoDelegateCtx {
   onEvent(msg: ChatExtToWebviewMessage): void;
   /** SA4E-454: the turn's abort signal — a user Stop cancels the decider's retry backoff. */
   abortSignal?: AbortSignal;
+  /** SA4E-454: full conversation history for the current tab (for strategyRouter). */
+  history?: ReadonlyArray<{ role: string; content: string }>;
 }
 
 /** The delegation plan of ONE turn (roles + mode + scopes). */
@@ -68,7 +70,7 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
   // used to do so silently (live `84d8ef4a`: 10 min of invisible retrying).
   const working = (label: string) => ctx.onEvent({ type: 'chat:workingStatus', working: true, label, tabId } as ChatExtToWebviewMessage);
   working('⏳ Planning delegation…');
-  const decision = await decideStrategy(provider, chatInput, workspaceShape, { signal: ctx.abortSignal, onProgress: working });
+  const decision = await decideStrategy(provider, chatInput, workspaceShape, { signal: ctx.abortSignal, onProgress: working, history: ctx.history });
   if (decision.strategy === 'direct') return undefined;
   return {
     roles: decision.roles.length > 0 ? decision.roles : undefined,

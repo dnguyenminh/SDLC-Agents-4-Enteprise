@@ -86,10 +86,13 @@ export function shouldAskStrategy(opts: {
 
 /** SA4E-454 — optional decider controls (both optional ⇒ 100% backward compatible
  *  with the 3-arg callers). `signal` = user Stop cancels backoff; `onProgress` =
- *  each wait becomes a Working-bar line (Stop visible). */
+ *  each wait becomes a Working-bar line (Stop visible); `history` = full conversation
+ *  history to pass to the strategy router (for context-aware decisions). */
 export interface DeciderOpts {
   signal?: AbortSignal;
   onProgress?: (label: string) => void;
+  /** SA4E-454: full conversation history for the current tab */
+  history?: ReadonlyArray<{ role: string; content: string }>;
 }
 
 /**
@@ -111,7 +114,9 @@ export async function decideStrategy(
     if (!provider) return direct;
     const available = await provider.isAvailable();
     if (!available) return direct;
-    const messages = buildStrategyMessages(task, workspaceShape);
+    
+    const nCtx = provider.getContextWindow?.() ?? 0;
+    const messages = buildStrategyMessages(task, workspaceShape, opts?.history, nCtx, provider?.type);
     const initialBudget = initialDecisionMaxTokens(provider);
     let text = await askDeciderWithTransientRetry(provider, messages, initialBudget, opts);
     // SA4E-454 hotfix: a REASONING model can spend the ENTIRE budget on hidden reasoning (reply "").

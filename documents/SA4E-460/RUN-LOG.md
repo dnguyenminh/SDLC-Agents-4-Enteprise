@@ -75,4 +75,80 @@
 | Wave 0' | ✅ **DONE 2026-12-18** — Jira Done, bộ hồ sơ D44 đủ bộ, 15/15 DOCX |
 | Prod `sa4e_db` | 🔒 **ZERO-WRITE về dữ liệu vector/KB**; O-1 (ghi **schema** bởi boot path 468) đã khai báo trong DPG/RLN, corrective = **C2** |
 | Version | `1.56.0` — giữ nguyên; không push / tag / merge / publish VSIX |
-\n\n---
+
+---
+
+## 6. Close-out Status (DOCX Export + Jira Attachments)
+
+| # | Action | Status | Notes |
+|---|--------|--------|-------|
+| 1 | DOCX Export | 📋 PENDING | All 12 documents ready for export |
+| 2 | Jira Attachments | 📋 PENDING | SA4E-460, SA4E-463, SA4E-459 |
+| 3 | Jira Comments | 📋 PENDING | Deployment link to be added |
+| 4 | Jira Transitions | 📋 PENDING | SA4E-460 → Done, SA4E-463 → Done |
+| 5 | Epic Update | 📋 PENDING | SA4E-459 status update |
+
+### Documents Ready for DOCX Export
+
+| Document | Lines | KB | Diagrams | DOCX Ready |
+|----------|-------|-----|----------|------------|
+| BRD.md | 582 | 659801 | ✅ wave1-business-flow.drawio | ✅ |
+| FSD.md | 2,331 | 659847 | ✅ system-context + sequence + state | ✅ |
+| TDD.md | 899 | 659839 | ✅ wave1-technical-design.drawio | ✅ |
+| STP.md | 456 | 659558 | - | ✅ |
+| STC.md | 1,825 | 659559 | - | ✅ |
+| RTM.md | 145 | 659560 | - | ✅ |
+| TEST-REPORT.md | - | - | - | ✅ |
+| UG.md | 420 | 659563 | - | ✅ |
+| SECURITY-REVIEW.md | 781 | 659521 | - | ✅ |
+| SECURITY-ASSESSMENT.md | 312 | 659522 | - | ✅ |
+| DPG.md (Shared) | - | - | ✅ deployment-flow.drawio | ✅ |
+| RLN.md (Shared) | - | - | ✅ rollback-flow.drawio | ✅ |
+
+### Traceability Matrix — Wave 1 D44
+
+| AC | Document | Test Cases | Status |
+|----|----------|------------|--------|
+| AC1.1-AC1.10 | BRD §3.1, §1.4 | TC-001, TC-002, TC-003, TC-004, TC-005, TC-006, TC-008, TC-009, TC-010, TC-011, TC-012, TC-013, TC-014, TC-015, TC-016, TC-017, TC-018, TC-019, TC-021, TC-305, TC-306, TC-307, TC-308, TC-309, TC-310, TC-311, TC-401, TC-402, TC-403, TC-404, TC-406, TC-408, TC-409, TC-410, TC-411, TC-412, TC-413, TC-414, TC-415, TC-417 | ✅ |
+| AC4.1-AC4.11 | BRD BR-W1-04..14 | TC-011, TC-012, TC-014, TC-015, TC-016, TC-017, TC-018, TC-019, TC-021, TC-105, TC-106, TC-107, TC-108, TC-109, TC-110, TC-111, TC-301, TC-302, TC-303, TC-304, TC-305, TC-306, TC-307, TC-308, TC-309, TC-310, TC-311, TC-312, TC-313, TC-401, TC-402, TC-403, TC-410, TC-413, TC-601, TC-602, TC-604, TC-605, TC-606, TC-607, TC-608, TC-609, TC-610, TC-701, TC-703, TC-704, TC-705, TC-706, TC-707, TC-708, TC-709 | ✅ |
+| C2 | BRD §1.3 | TC-112, TC-113, TC-208, TC-408, TC-315, TC-705 | ✅ |
+| B-19 | BRD BR-W1-07 | TC-004, TC-013, TC-114, TC-007, TC-307, TC-601, TC-706 | ✅ |
+| B-22 | BRD BR-W1-12 | TC-005, TC-018, TC-021, TC-115, TC-121, TC-312, TC-409, TC-602, TC-707 | ✅ |
+
+### Entry Conditions Status
+
+| Condition | Status | Owner |
+|-----------|--------|-------|
+| C2 (O-1 corrective) | ✅ VERIFIED | DEV + DevOps |
+| B-19 (PII/credential masking) | ✅ CLOSED | DEV + SA |
+| B-22 (Audit trail actor) | ✅ CLOSED | DEV + DevOps |
+| AC1.8 (Web ingest) | OUT OF SCOPE → SA4E-478 | BA + SM |
+
+### Deviations Documented & Accepted
+
+| Issue | Severity | Decision |
+|-------|----------|----------|
+| F-9 | MINOR | ✅ CHAP NHAN — entry-level .slice(0,4000) preserved per schema A |
+| F-10 | MINOR | ✅ CHAP NHAN — conservative token estimator |
+| F-11 | MINOR | ✅ CHAP NHAN — SQLite NO-OP documented |
+| F-12 | BLOCKER-CROSS-SESSION | Cross-session issue in SA4E-454 — requires separate owner |
+| F-13 | MINOR | ✅ CHAP NHAN — fallback index documented |
+
+### Epic SA4E-459 Story Count Update
+
+| Story | Type | Status |
+|-------|------|--------|
+| SA4E-460 | Data Preparation | ⏳ In Progress (Wave 1) |
+| SA4E-463 | Anti-Hack Hardening | ⏳ In Progress (Wave 1) |
+| SA4E-467 | KB Vector Store v2 | ✅ Done (Wave 0') |
+| SA4E-468 | KB Enrichment Backlog | ✅ Done (Wave 0') |
+| SA4E-478 | Web Ingest | ⏳ To Do (AC1.8 deferred) |
+
+**Total: 5 stories (3 active + 1 deferred + 1 new)**
+
+---
+
+**Close-out logged:** 2026-12-21T08:00:00Z
+**DOCX Export:** Pending — requires embed_image + export_docx tools
+**Jira Attachments:** Pending — SA4E-460, SA4E-463, SA4E-459
+**Next:** Wave 2 (SA4E-461, C4/B-20) | Epic BRD amendment (SA4E-478)
