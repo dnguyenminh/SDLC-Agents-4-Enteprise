@@ -121,7 +121,9 @@ export async function decideStrategy(
       debugLog('[StrategyDecider] empty reply — retrying with maxTokens=4096');
       text = await askDeciderWithTransientRetry(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS, opts);
     }
-    return finalizeDecision(text, direct);
+    let result = finalizeDecision(text, direct);
+    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, nCtx=${nCtx}, strategy=${result.strategy}, roles=${result.roles?.length}, reason=${result.reason})`);
+    return result;
   } catch (err) {
     debugLog(`[StrategyDecider] error — failing open to direct: ${(err as Error)?.message ?? err}`);
     return direct;

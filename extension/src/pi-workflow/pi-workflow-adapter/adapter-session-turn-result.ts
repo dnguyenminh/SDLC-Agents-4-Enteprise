@@ -20,11 +20,11 @@ export function emitFinalText(ctx: SessionTurnCtx, res: SessionTurnResult | unde
 
 /** Mirror the turn into the lightweight store (context usage + coherence). */
 export function mirrorTurnHistory(ctx: SessionTurnCtx, args: SessionTurnArgs, state: PipelineState, continuationPrompts: string[], finalText: string): void {
-  const history = [...(ctx.store.getHistory() || state.chatHistory || [])];
+  const history = [...(ctx.store.getHistory(args.originTabId) || state.chatHistory || [])];
   history.push({ role: 'user', content: args.chatInput } as never);
   for (const cp of continuationPrompts) history.push({ role: 'user', content: cp } as never);
   if (finalText) history.push({ role: 'assistant', content: finalText } as never);
-  ctx.store.setHistory(history as never);
+  ctx.store.setHistory(history as never, args.originTabId);
   ctx.store.save(args.ticketKey, { ...state, chatHistory: history } as PipelineState);
 }
 

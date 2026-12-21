@@ -19,7 +19,7 @@ import type * as vscode from 'vscode';
 
 /** The store surface the session turn needs (the history mirror + the save). */
 export interface SessionTurnStore {
-  getHistory(): any[] | undefined;
+  getHistory(tabId?: string): any[] | undefined;
   setHistory(history: any[], tabId?: string): void;
   save(ticketKey: string, state: PipelineState): void;
 }

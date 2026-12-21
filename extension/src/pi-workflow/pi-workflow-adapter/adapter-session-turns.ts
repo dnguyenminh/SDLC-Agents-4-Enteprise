@@ -85,9 +85,10 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     return tryAgentSwitchPrefix(input, (agentId) => this.selectAgent(agentId));
   }
 
-  /** SA4E-445 — auto-delegate a large task to headless workers (fails open). */
+  /** SA4E-454 — auto-delegate a large task to headless workers (fails open). */
   private async maybeAutoDelegate(tabId: string, chatInput: string, streamId: string): Promise<string | undefined> {
-    const history = this.store.get(tabId)?.chatHistory ?? [];
+    // PiStateStore.histories is keyed by tabId, NOT ticketKey.
+    const history = this.store.getHistory(tabId);
     return maybeAutoDelegate({
       mcpBridge: this.mcpBridge, llmProvider: this.llmProvider, workspaceRoot: this.workspaceRoot,
       getDetectedContextWindow: () => this.getDetectedContextWindow(),
