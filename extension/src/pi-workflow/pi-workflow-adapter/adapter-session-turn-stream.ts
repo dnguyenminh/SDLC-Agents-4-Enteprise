@@ -1,17 +1,4 @@
-/**
- * SA4E-445 — the session-first turn body (SA4E-334 Option A).
- *
- * Routes one turn through a real AgentSession. Returns true when the session
- * handled the turn; any failure returns false and the caller uses the legacy
- * engine path.
- *
- * The body is split across the sibling modules so every helper stays under
- * the repo standard (200 lines/file, 20 logical SLOC/function):
- *   - adapter-session-turn-types.ts  (the explicit context + the contracts)
- *   - adapter-session-turn-host.ts    (the credentials + the session host)
- *   - adapter-session-turn-result.ts  (the final text + the history mirror)
- *   - adapter-session-turn-errors.ts  (the overflow retry + the chat:error)
- */
+/** SA4E-445 — session-first turn body (Option A), split across sibling modules. */
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 import type { SessionHost, SessionTurnResult } from '../session-host/types.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
@@ -23,6 +10,7 @@ import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-types.js';
 import { createTurnHost, providerKeyMissing, readTurnProviderConfig } from './adapter-session-turn-host.js';
 import { emitFinalText, logSessionTurn, mirrorTurnHistory, fireAgentStopHooks } from './adapter-session-turn-result.js';
+import { getTurnAccessMode } from './adapter-auto-delegate.js';
 import { handleTurnError, note429TurnSuccess } from './adapter-session-turn-errors.js';
 import { deliverFallbackCoordinatorReport } from '../session-host/coordinator-fallback-delivery.js';
 import { debugLog } from '../../debug-logger';
@@ -189,7 +177,14 @@ export async function runSessionTurn(ctx: SessionTurnCtx, args: SessionTurnArgs)
     // SA4E-445 X7: after a blocking autoDelegation the coordinator is in its
     // SYNTHESIS phase — lock find/ls/read/grep/code_search at the SDK layer.
     if (plan.autoDelegation) host.setCoordinatorGate?.(true);
-    const outcome = await runTurnLoop(ctx, args, host, tabId, plan);
+    const isReadOnly = getTurnAccessMode(tabId) === 'read-only';
+    host.setReadOnlyAccess?.(isReadOnly);
+    let outcome: StreamLoopOutcome<SessionTurnResult>;
+    try {
+      outcome = await runTurnLoop(ctx, args, host, tabId, plan);
+    } finally {
+      if (isReadOnly) host.setReadOnlyAccess?.(false);
+    }
     if (outcome.kind === 'timeout') return await handleTurnTimeout(ctx, args, state, tabId, turnStart, outcome.interruptedStreamId);
     return await handleTurnSuccess(ctx, args, state, tabId, turnStart, outcome);
   } catch (err) {

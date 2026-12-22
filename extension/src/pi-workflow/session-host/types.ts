@@ -165,6 +165,8 @@ export interface SessionHost {
   /** SA4E-445 coordinator gate: shrink/restore the ACTIVE tool set of the tab
    * while it awaits its spawned children (best-effort, SDK-side). */
   setCoordinatorGate?(closed: boolean): void;
+  /** SA4E-454: lock/restore write & edit on the main session when accessMode === 'read-only'. */
+  setReadOnlyAccess?(readOnly: boolean): void;
   /** SA4E-454 1D-2: session-scoped model switch (`setModel(..., {persist:false})`, never global). */
   setModelId?(modelId: string): Promise<boolean>;
   /**

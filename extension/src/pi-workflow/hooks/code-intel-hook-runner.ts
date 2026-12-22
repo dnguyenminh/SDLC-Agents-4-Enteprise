@@ -151,9 +151,13 @@ export async function runHooksForEvent(
       if (hook.then.type === 'runCommand' && hook.then.command) {
         await runCommandWithTimeout(hook.then.command, ctx.workspaceRoot, 5000);
         debugLog(`[Hooks] ${hook.name}: command executed`);
-      } else if (hook.then.type === 'askAgent' && hook.then.prompt && ctx.onAskAgent) {
-        await ctx.onAskAgent(hook, hook.then.prompt);
-        debugLog(`[Hooks] ${hook.name}: askAgent dispatched`);
+      } else if (hook.then.type === 'askAgent' && hook.then.prompt) {
+        if (ctx.onAskAgent) {
+          await ctx.onAskAgent(hook, hook.then.prompt);
+          debugLog(`[Hooks] ${hook.name}: askAgent dispatched`);
+        } else {
+          debugLog(`[Hooks] [dry-run] askAgent skipped (no background runner wired): ${hook.name}`);
+        }
       }
     } catch (err) {
       debugLog(`[Hooks] ${hook.name} failed: ${(err as Error).message} (fail-open)`);

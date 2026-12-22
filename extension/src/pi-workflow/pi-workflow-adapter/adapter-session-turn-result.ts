@@ -11,11 +11,41 @@ import { getExtensionVersion } from '../pi-provider-config-bridge.js';
 import { debugLog } from '../../debug-logger';
 import type { DoneOutcome, SessionTurnArgs, SessionTurnCtx } from './adapter-session-turn-types.js';
 import { runHooksForEvent } from '../hooks/code-intel-hook-runner';
+import { crossValidateWithTempKb } from '../session-host/temp-kb-validator.js';
+
+/**
+ * SA4E-454: reconcile the main session's final answer against any offloaded
+ * Temp-KB entries saved during compaction (reuses the worker validator).
+ * Appends the reconciliation block only when Temp-KB holds offloaded entries
+ * that were compacted out of the active window and either recovered findings
+ * or flagged dead-ends were detected (keeps clean turns uncluttered).
+ */
+export function reconcileWithTempKb(
+  ctx: SessionTurnCtx,
+  tabId: string,
+  finalText: string,
+): string {
+  if (!tabId || !finalText.trim()) return finalText;
+  try {
+    const v = crossValidateWithTempKb(tabId, finalText, ctx.workspaceRoot);
+    if (v.totalTempKbEntries === 0) return finalText;
+    debugLog(`[TempKB] main-turn cross-validate: entries=${v.totalTempKbEntries}, confirmed=${v.confirmedRefs.length}, recovered=${v.recoveredFindings.length}, deadEnds=${v.flaggedDeadEnds.length}`);
+    if (v.recoveredFindings.length === 0 && v.flaggedDeadEnds.length === 0) return finalText;
+    return `${finalText}\n\n---\n${v.validationBlock}`;
+  } catch {
+    return finalText; // fail-open — never break turn completion
+  }
+}
 
 /** Emit the final text + close the stream bubble. */
 export function emitFinalText(ctx: SessionTurnCtx, res: SessionTurnResult | undefined, sawToken: boolean, finalStreamId: string, turnStart: number, finalText: string): void {
-  const finalTextForUi = res?.finalStepText && res.finalStepText.trim().length > 0 ? res.finalStepText : finalText;
-  if (!sawToken && finalText.length > 0) ctx.streamHandler.emitToken('pi', finalText, finalStreamId);
+  const baseText = res?.finalStepText && res.finalStepText.trim().length > 0 ? res.finalStepText : finalText;
+  const tabId = ctx.streamHandler.getOriginTabId() ?? '';
+  const finalTextForUi = reconcileWithTempKb(ctx, tabId, baseText);
+  if (!sawToken && finalTextForUi.length > 0) ctx.streamHandler.emitToken('pi', finalTextForUi, finalStreamId);
+  else if (sawToken && finalTextForUi.length > baseText.length) {
+    ctx.streamHandler.emitToken('pi', finalTextForUi.slice(baseText.length), finalStreamId);
+  }
   ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, finalStreamId, res?.stopReason, finalTextForUi);
 }
 
@@ -37,14 +67,6 @@ export function logSessionTurn(ctx: SessionTurnCtx, res: SessionTurnResult, fina
 /** Fire agentStop hooks after the turn completes (fire-and-forget, fail-open). */
 export async function fireAgentStopHooks(ctx: SessionTurnCtx): Promise<void> {
   try {
-    await runHooksForEvent('agentStop', {
-      workspaceRoot: ctx.workspaceRoot,
-      onAskAgent: async (hook, prompt) => {
-        debugLog(`[Hooks] agentStop → ${hook.name}: would ask agent with prompt (${prompt.length} chars)`);
-        // The actual agent invocation is handled by the caller's LLM pipeline;
-        // here we just log that the hook fired. Full integration would
-        // queue this for the next turn or background processing.
-      },
-    });
+    await runHooksForEvent('agentStop', { workspaceRoot: ctx.workspaceRoot });
   } catch { /* fail-open */ }
 }

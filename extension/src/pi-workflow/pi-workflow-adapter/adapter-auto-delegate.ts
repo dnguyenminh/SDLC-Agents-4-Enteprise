@@ -19,6 +19,19 @@ import { decideStrategy, shouldAskStrategy } from '../peer/strategy-decider.js';
 import type { DelegationMode } from '../peer/delegation-spawn.js';
 import { describeWorkspaceShape } from './adapter-workspace-shape.js';
 
+/** SA4E-454: per-tab accessMode from the latest StrategyDecider decision (default 'write'). */
+const turnAccessModes = new Map<string, 'read-only' | 'write'>();
+
+/** Read the resolved accessMode for a tab's current turn (fail-open 'write'). */
+export function getTurnAccessMode(tabId: string): 'read-only' | 'write' {
+  return turnAccessModes.get(tabId) ?? 'write';
+}
+
+/** Record the accessMode for a tab's current turn (also reset at turn start). */
+export function setTurnAccessMode(tabId: string, mode: 'read-only' | 'write'): void {
+  turnAccessModes.set(tabId, mode);
+}
+
 /** The explicit context of the auto-delegation guardrails. */
 export interface AutoDelegateCtx {
   mcpBridge: McpBridge;
@@ -80,6 +93,8 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
     source: tabId,
     workspaceRoot: ctx.workspaceRoot,
   });
+  // Record accessMode for the main session too (even when strategy === 'direct').
+  setTurnAccessMode(tabId, decision.accessMode ?? 'write');
   if (decision.strategy === 'direct') return undefined;
   return {
     roles: decision.roles.length > 0 ? decision.roles : undefined,
@@ -157,6 +172,7 @@ async function executeDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput:
  */
 export async function maybeAutoDelegate(ctx: AutoDelegateCtx, tabId: string, chatInput: string): Promise<string | undefined> {
   try {
+    setTurnAccessMode(tabId, 'write');
     // SA4E-445 Vòng 2.5: the ORIGINAL USER REQUEST is known HERE ⇒ the report
     // language of this coordinator is noted before any delegation happens (the
     // summary is built later, in the background path).

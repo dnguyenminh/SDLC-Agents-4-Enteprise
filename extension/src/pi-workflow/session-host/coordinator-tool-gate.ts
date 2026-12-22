@@ -34,6 +34,20 @@ export function isHighWindowContext(nCtx: number | undefined): boolean {
 export interface CoordinatorGateState {
   closed: boolean;
   allowlist: readonly string[];
+  /** SA4E-454: true on a read-only turn — blocks write/edit on the main session too. */
+  readOnly?: boolean;
+}
+
+/** Mutating file tools blocked when a turn runs in `accessMode: 'read-only'`. */
+export const READ_ONLY_BLOCKED_TOOLS: ReadonlySet<string> = new Set(['write', 'edit']);
+
+/** Strip write/edit from an allowlist when a turn runs in `read-only` accessMode. */
+export function filterToolsForAccessMode(
+  allowlist: readonly string[],
+  accessMode?: 'read-only' | 'write',
+): string[] {
+  if (accessMode !== 'read-only') return [...allowlist];
+  return allowlist.filter((name) => !READ_ONLY_BLOCKED_TOOLS.has(name));
 }
 
 /** Create the shared coordinator-gate state of one host. */
@@ -45,6 +59,12 @@ export function createCoordinatorGateState(allowlist: readonly string[]): Coordi
 export function coordinatorGateToolCallOutcome(
   state: CoordinatorGateState, toolName: string,
 ): { block: true; reason: string } | undefined {
+  if (state.readOnly && READ_ONLY_BLOCKED_TOOLS.has(toolName)) {
+    return {
+      block: true,
+      reason: `Turn accessMode is 'read-only' — '${toolName}' is disabled for this turn. Answer in chat without modifying files.`,
+    };
+  }
   if (!state.closed) return undefined;
   if (coordinatorActiveTools(state.allowlist, true).includes(toolName)) return undefined;
   return {

@@ -11,7 +11,7 @@
 import { executeStagedPatch } from '../../pi-agent/engine-patch-bridge.js';
 import { createSessionPromptTurn } from './turn-executor.js';
 import { createCoordinatorGate, createToolLock, type ToolLockState } from './session-tool-lock.js';
-import type { CoordinatorGateState } from './coordinator-tool-gate.js';
+import { filterToolsForAccessMode, type CoordinatorGateState } from './coordinator-tool-gate.js';
 import type { PeerSessionWiring } from './peer-approval.js';
 import type { SessionHost, SessionHostOptions } from './types.js';
 import type { EngineSessionPin } from './types.js';
@@ -146,6 +146,13 @@ function surfaceBaseOf(input: HostSurfaceInput): Omit<SessionHost, "promptTurn" 
     // SA4E-454 1B-D: at nCtx>16384 the tool array stays immutable and the
     // tool_call hook enforces the gate instead.
     setCoordinatorGate: createCoordinatorGate(session, allowlist, input.budget.nCtx, input.coordinatorGateState),
+    setReadOnlyAccess: (readOnly: boolean) => {
+      if (input.coordinatorGateState) input.coordinatorGateState.readOnly = readOnly;
+      const setter = (session as { setActiveToolsByName?: (names: string[]) => void })?.setActiveToolsByName;
+      if (typeof setter === 'function' && !input.coordinatorGateState?.closed) {
+        try { setter.call(session, filterToolsForAccessMode(allowlist, readOnly ? 'read-only' : 'write')); } catch { /* best-effort */ }
+      }
+    },
     // SA4E-445 PHẦN 9 (CC4): the fail-open LLM of the compaction digest.
     compactLlm: peer.compactLlm,
     dispose: () => {

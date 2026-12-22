@@ -22,17 +22,27 @@ let tmpDir: string;
 beforeEach(() => { tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-catalog-test-')); });
 afterEach(() => { fs.rmSync(tmpDir, { recursive: true, force: true }); });
 
-describe('loadAgentCatalog — fallback (stub)', () => {
-  it('returns KNOWN_AGENT_ROLES when no cache exists', () => {
+describe('loadAgentCatalog — real Kiro frontmatter', () => {
+  it('returns KNOWN_AGENT_ROLES when no agents dir exists', () => {
     expect(loadAgentCatalog(tmpDir).map(e => e.name)).toEqual(KNOWN_AGENT_ROLES.map(e => e.name));
   });
   it('returns KNOWN_AGENT_ROLES for non-existent root', () => {
     expect(loadAgentCatalog('/nonexistent/xyz').length).toBe(KNOWN_AGENT_ROLES.length);
   });
-  it('returns fallback even when agent files exist (stub)', () => {
-    fs.mkdirSync(path.join(tmpDir, '.code-intel', 'agents'), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, '.code-intel', 'agents', 'dev.md'), '---\nname: dev-agent\n---\n');
-    expect(loadAgentCatalog(tmpDir).map(e => e.name)).toEqual(KNOWN_AGENT_ROLES.map(e => e.name));
+  it('parses real YAML frontmatter from agent .md files (including advertise + capabilities)', () => {
+    const dir = path.join(tmpDir, '.code-intel', 'agents');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'dev-agent.md'), '---\r\nname: dev-agent\r\nlabel: Developer\r\nphase: implementation\r\ncapabilities: [coding, bugfix]\r\nadvertise: "Writes and fixes code."\r\n---\r\nBody\r\n');
+    const entries = loadAgentCatalog(tmpDir);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual(expect.objectContaining({ id: 'dev-agent', name: 'dev-agent', label: 'Developer', phase: 'implementation', capabilities: ['coding', 'bugfix'], advertise: 'Writes and fixes code.' }));
+  });
+  it('loads all 9/9 real agents from repo .code-intel/agents/', () => {
+    const repoRoot = path.resolve(__dirname, '../../../../..');
+    const entries = loadAgentCatalog(repoRoot);
+    expect(entries).toHaveLength(9);
+    expect(entries.map(e => e.id).sort()).toEqual(['ba-agent', 'dev-agent', 'devops-agent', 'qa-agent', 'sa-agent', 'security-agent', 'sm-agent', 'ta-agent', 'ui-agent']);
+    for (const entry of entries) expect(entry.capabilities.length).toBeGreaterThan(0);
   });
 });
 
