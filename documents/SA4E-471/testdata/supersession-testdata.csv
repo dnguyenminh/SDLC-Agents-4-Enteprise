@@ -1,0 +1,7 @@
+test_case_id,operation,old_entry_id,new_entry_id,content,expected_relation,expected_weight,expected_direction,description
+TC-019,CREATE_SUPERSESSION,23,24,"New version superseding old. References SA4E-600.",SUPERSEDES,0.8,"new->old","Supersession dispatcher creates SUPERSEDES from new to old"
+TC-707,UPDATE_SUPERSESSION,23,24,"Updated supersession content SA4E-601.",SUPERSEDES,0.8,"new->old","Update on supersession entry refreshes edge"
+TC-707,DELETE_OLD,23,,,,,,,"Delete old entry removes SUPERSEDES edge"
+TC-707,DELETE_NEW,24,,,,,,,"Delete new entry removes SUPERSEDES edge"
+TC-312,LIFECYCLE_COVERAGE,23,24,,,,,,,"Supersession edges covered by lifecycle (ingest/update/delete)"
+TC-020,ADMIN_POPULATE,23,24,,SUPERSEDES,0.8,"new->old","Admin populate-edges also creates SUPERSEDES"

@@ -33,3 +33,12 @@
 4. **Evidence drift** — ticket viện dẫn line numbers trước refactor Wave 1; BRD §1.3 thay bằng bảng evidence đã re-verify 2026-12-22 (R9 ghi nhận rủi ro wiring nhầm cấu trúc cũ).
 5. **D44** — BRD này là phần `SA4E-473` trong bộ hồ sơ Wave 5; vị trí hợp nhất bộ hồ sơ Wave 5 (một thư mục cho 472+473+474) thuộc quyết định của SM.
 6. **Không tự chuyển trạng thái Jira** — SM điều phối transitions; BA chỉ bàn giao tài liệu.
+
+## SM Close-out Run — 2026-12-23
+
+| Date | Agent | Action | Files |
+|------|-------|--------|-------|
+| 2026-12-23 | SM | Exported 6 PNG missing (activity-ingestion, deployment, er-diagram, sequence-ingestion, test-execution-flow; test-coverage fail — delegate qa-agent) | diagrams/*.png |
+| 2026-12-23 | SM | Fixed drawio XML syntax: er-diagram (unwrapped nested audit2 cell), test-execution-flow (raw & → &amp;) — mechanical repair, content unchanged | diagrams/er-diagram.drawio, diagrams/test-execution-flow.drawio |
+| 2026-12-23 | qa-agent | Regenerated test-coverage.drawio (46 cells, export-blocker fix) + PNG 133KB valid; KB ingested | diagrams/test-coverage.* |
+| 2026-12-23 | SM | Exported DOCX FSD/STP/STC/RTM/UG v1.0 (STP re-export sau regen); attached 7 DOCX + 9 drawio lên Jira; transition To Do → Done (41) + close-out comment | Jira, *.docx |

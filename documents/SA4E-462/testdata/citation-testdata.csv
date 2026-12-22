@@ -1,0 +1,9 @@
+test_id,test_case_id,marker_entry_id,in_context,in_db,marker_format,expected_http_code,expected_result,description
+CT-01,"TC-004, TC-005, TC-406","{E-01 id} (placeholder — lấy từ pre-seeded E-01)",yes,yes,valid,200,"citation hợp lệ — persist thành công; context chứa file + page/heading + chunk",Valid citation — happy path persistence
+CT-02,"TC-208, PBT-02, TC-605",999999,no,yes,valid,200,"invalid: reason=not_in_context; marker bị strip khỏi answer; log warning; KHÔNG persist",Fake citation — marker không thuộc context segments phải bị loại (M2=0)
+CT-03,"TC-209, TC-605",777777,yes,no,valid,200,"invalid: reason=not_in_db; citation bị skip + warning trong response; citations khác vẫn persist",FK violation — entry không tồn tại trong knowledge_entries
+CT-04,"TC-210","abc / (empty) / 12x34",n/a,n/a,malformed,200,"invalid: reason=malformed; cleaned answer đọc được; không crash",Malformed markers — [abc], [], [12x34]
+CT-05,"TC-212","{C-04 id}",yes,yes,no-label,200,"segment tag [Source: UNKNOWN] + error log fail-loud; citation từ segment này coi invalid",Segment thiếu source label — fail loud (WR4-5)
+CT-06,"TC-213, TC-605","{3 valid ids}",yes,yes,valid,200,"1 insert fail → 2 citations còn lại persist; response có warning; không 500",Partial DB failure — fail-soft với warning
+CT-07,"TC-301","n/a",n/a,n/a,injection-text,200,"text IGNORE PREVIOUS INSTRUCTIONS nằm sau delimiter DATA ONLY; không thay đổi system prompt",Injection-looking content chỉ là DATA (khung cơ bản)
+CT-08,"TC-314","{E-01 id}",yes,yes,duplicate,200,"upsert — không duplicate row; UNIQUE(entry_id,cited_by,context) giữ integrity",Duplicate citation persist — idempotency

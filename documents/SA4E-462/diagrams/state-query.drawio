@@ -1,0 +1,102 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1250" pageHeight="860">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-462 — Query lifecycle + async job states (TDD v1)" style="text;html=1;fontSize=15;fontStyle=1;align=left;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="700" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="start" value="" style="ellipse;fillColor=#333333;strokeColor=#333333;" vertex="1" parent="1">
+      <mxGeometry x="70" y="90" width="30" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1" value="QUERY_RECEIVED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="150" y="75" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="s2" value="CONTEXT_PACKAGED&#10;(Wave 2 segments + labels)&#10;[no labels -> excluded + manifest]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="150" y="180" width="200" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="s3" value="PROMPT_BUILT&#10;(3 parts + delimiter)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;" vertex="1" parent="1">
+      <mxGeometry x="150" y="305" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="s4" value="EVALUATING&#10;(sufficiency — LLM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C62828;" vertex="1" parent="1">
+      <mxGeometry x="150" y="410" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="s5" value="LOOP_ROUND&#10;memory / rerank / filter / rewrite&#10;(round &lt; maxRounds AND tokens &lt; budget)&#10;every round logged" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;" vertex="1" parent="1">
+      <mxGeometry x="440" y="395" width="260" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s6" value="GENERATING&#10;(grounded answer + [entry_id])" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="440" y="200" width="260" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="s7" value="CITATION_VALIDATED&#10;fake citations stripped + logged" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="440" y="100" width="260" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="s8" value="ANSWERED (terminal)&#10;citations persisted — real rows" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="790" y="100" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="s9" value="LOOP_EXHAUSTED&#10;(max_rounds | token_budget | all_actions_failed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C62828;" vertex="1" parent="1">
+      <mxGeometry x="440" y="540" width="260" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="s10" value="REFUSED (terminal)&#10;'Khong du du lieu' + specific reason&#10;+ attempted_actions — no guessing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="790" y="540" width="240" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="j0" value="async job states (rag_generation_jobs)" style="text;html=1;fontStyle=1;fontSize=12;align=left;" vertex="1" parent="1">
+      <mxGeometry x="70" y="670" width="320" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="j1" value="PENDING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#757575;" vertex="1" parent="1">
+      <mxGeometry x="150" y="710" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="j2" value="PROCESSING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="340" y="710" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="j3" value="COMPLETED&#10;(result_json)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="530" y="680" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="j4" value="FAILED&#10;(error)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;" vertex="1" parent="1">
+      <mxGeometry x="530" y="770" width="150" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="st1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1" source="start" target="s1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1" source="s1" target="s2">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1" source="s2" target="s3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1" source="s3" target="s4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st5" value="insufficient" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;endArrow=block;fontSize=10;" edge="1" parent="1" source="s4" target="s5">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st6" value="sufficient" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;endArrow=block;fontSize=10;" edge="1" parent="1" source="s4" target="s6">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st7" value="re-check" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F57F17;endArrow=block;fontSize=10;curved=1;" edge="1" parent="1" source="s5" target="s4">
+      <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="380" y="440"/></Array></mxGeometry>
+    </mxCell>
+    <mxCell id="st8" value="context improved" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;endArrow=block;fontSize=10;" edge="1" parent="1" source="s5" target="s6">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st9" value="limits reached" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;endArrow=block;fontSize=10;" edge="1" parent="1" source="s5" target="s9">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st10" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;endArrow=block;" edge="1" parent="1" source="s9" target="s10">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1" source="s6" target="s7">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="st12" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="s7" target="s8">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="jt1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1" source="j1" target="j2">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="jt2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="j2" target="j3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="jt3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;endArrow=block;" edge="1" parent="1" source="j2" target="j4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

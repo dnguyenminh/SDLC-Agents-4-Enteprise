@@ -1,0 +1,206 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<!-- Entities -->
+<mxCell id="entity_search" value="SearchRequest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="50" y="50" width="200" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="attr_s1" value="query: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_search">
+<mxGeometry x="10" y="30" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_s2" value="projectId: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_search">
+<mxGeometry x="10" y="55" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_s3" value="maxResults: int" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_search">
+<mxGeometry x="10" y="80" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_s4" value="includeMetadata: bool" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_search">
+<mxGeometry x="10" y="105" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_s5" value="timestamp: ISO8601" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_search">
+<mxGeometry x="10" y="130" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_s6" value="actor: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_search">
+<mxGeometry x="10" y="155" width="180" height="20" as="geometry"/>
+</mxCell>
+
+<mxCell id="entity_eval" value="EvaluatorDecision" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="300" y="50" width="220" height="200" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e1" value="requestId: string (FK)" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="30" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e2" value="score: float (0-1)" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="55" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e3" value="verdict: PASS/FAIL" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="80" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e4" value="threshold: float" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="105" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e5" value="mode: heuristic/llm" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="130" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e6" value="resultCount: int" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="155" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_e7" value="queryHash: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_eval">
+<mxGeometry x="10" y="180" width="200" height="20" as="geometry"/>
+</mxCell>
+
+<mxCell id="entity_rewrite" value="RewriteRound" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="580" y="50" width="220" height="220" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r1" value="requestId: string (FK)" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="30" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r2" value="round: int (1-based)" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="55" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r3" value="originalQueryHash: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="80" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r4" value="rewrittenQueryHash: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="105" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r5" value="tokenCost: int" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="130" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r6" value="strategy: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="155" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r7" value="evaluatorScore: float" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="180" width="200" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_r8" value="exhausted: bool" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_rewrite">
+<mxGeometry x="10" y="205" width="200" height="20" as="geometry"/>
+</mxCell>
+
+<mxCell id="entity_fallback" value="FallbackLeg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="850" y="50" width="200" height="200" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f1" value="requestId: string (FK)" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="30" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f2" value="leg: enum" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="55" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f3" value="attempted: bool" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="80" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f4" value="resultsFound: int" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="105" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f5" value="sourceUsed: bool" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="130" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f6" value="error: bool" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="155" width="180" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_f7" value="matchType: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_fallback">
+<mxGeometry x="10" y="180" width="180" height="20" as="geometry"/>
+</mxCell>
+
+<mxCell id="entity_refusal" value="StructuredRefusal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="50" y="300" width="300" height="200" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf1" value="requestId: string (FK)" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="30" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf2" value="reason: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="55" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf3" value="sourcesTried: string[]" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="80" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf4" value="evaluatorScore: float" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="105" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf5" value="threshold: float" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="130" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf6" value="rewriteRounds: int" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="155" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_rf7" value="fallbackLegsAttempted: int" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_refusal">
+<mxGeometry x="10" y="180" width="280" height="20" as="geometry"/>
+</mxCell>
+
+<mxCell id="entity_result" value="SearchResult (Extended)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="400" y="300" width="300" height="220" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res1" value="id: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="30" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res2" value="content: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="55" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res3" value="score: float" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="80" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res4" value="compositeScore: float" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="105" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res5" value="matchType: enum" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="130" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res6" value="contributing: string[]" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="155" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res7" value="projectId: string" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="180" width="280" height="20" as="geometry"/>
+</mxCell>
+<mxCell id="attr_res8" value="cragTrace: object" style="whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="entity_result">
+<mxGeometry x="10" y="205" width="280" height="20" as="geometry"/>
+</mxCell>
+
+<!-- Relationships -->
+<mxCell id="rel1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="entity_search" target="entity_eval">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;dashed=1;" edge="1" parent="1" source="entity_eval" target="entity_rewrite">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="520" y="150" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="rel3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;dashed=1;" edge="1" parent="1" source="entity_rewrite" target="entity_fallback">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;dashed=1;" edge="1" parent="1" source="entity_fallback" target="entity_refusal">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="entity_eval" target="entity_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="entity_fallback" target="entity_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<!-- Labels -->
+<mxCell id="lbl1" value="1:1" style="fontSize=9;fillColor=white;strokeColor=none;" vertex="1" parent="rel1">
+<mxGeometry x="0.5" y="-10" width="30" height="20" as="geometry" relative="1"/>
+</mxCell>
+<mxCell id="lbl2" value="0..N (on FAIL)" style="fontSize=9;fillColor=white;strokeColor=none;" vertex="1" parent="rel2">
+<mxGeometry x="0.5" y="-10" width="80" height="20" as="geometry" relative="1"/>
+</mxCell>
+<mxCell id="lbl3" value="0..3 (ordered)" style="fontSize=9;fillColor=white;strokeColor=none;" vertex="1" parent="rel3">
+<mxGeometry x="0.5" y="-10" width="80" height="20" as="geometry" relative="1"/>
+</mxCell>
+<mxCell id="lbl4" value="1 (on all FAIL)" style="fontSize=9;fillColor=white;strokeColor=none;" vertex="1" parent="rel4">
+<mxGeometry x="0.5" y="-10" width="80" height="20" as="geometry" relative="1"/>
+</mxCell>
+<mxCell id="lbl5" value="1..N (on PASS)" style="fontSize=9;fillColor=white;strokeColor=none;" vertex="1" parent="rel5">
+<mxGeometry x="0.5" y="-10" width="80" height="20" as="geometry" relative="1"/>
+</mxCell>
+<mxCell id="lbl6" value="1..N (fallback win)" style="fontSize=9;fillColor=white;strokeColor=none;" vertex="1" parent="rel6">
+<mxGeometry x="0.5" y="-10" width="80" height="20" as="geometry" relative="1"/>
+</mxCell>
+
+<!-- Legend -->
+<mxCell id="legend" value="Legend:&#10;🔵 Blue = Search Request (input)&#10;🟠 Orange = CRAG Decision Entities (audit trail)&#10;🔴 Red = Terminal Refusal (no results)&#10;🟢 Green = Search Result (extended with CRAG trace)&#10;━ Solid = Primary flow&#10;┅ Dashed = Corrective path (on FAIL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#9E9E9E;fontSize=10;" vertex="1" parent="1">
+<mxGeometry x="50" y="550" width="300" height="120" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

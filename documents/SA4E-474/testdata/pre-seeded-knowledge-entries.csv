@@ -1,0 +1,36 @@
+id,title,content,scope,access_count,quality_score,archived,created_at,description
+1001,Test Entry 1,Content about hybrid retrieval,USER,12,,0,2026-12-20T10:00:00Z,Standard entry for citation/quality tests
+1002,Test Entry 2,Content about vector search,USER,8,,0,2026-12-19T10:00:00Z,Standard entry for quality scoring
+1003,Test Entry 3,High quality entry with many citations,USER,12,78,0,2026-12-20T10:00:00Z,Meets 3 promotion criteria (citations=3, access=12, quality=78)
+1004,Test Entry 4,Entry for reject test,USER,10,75,0,2026-12-21T10:00:00Z,Meets 2 criteria (access=10, quality=75)
+1005,Test Entry 5,Entry for outcome feedback test,USER,15,70,0,2026-12-18T10:00:00Z,Baseline quality=70 for feedback loop
+1006,Test Entry 6,Contact user@example.com for info,USER,5,,0,2026-12-21T10:00:00Z,Contains email for PII masking test
+1007,Test Entry 7,API key sk-1234567890abcdef here,USER,3,,0,2026-12-21T10:00:00Z,Contains API key for secret masking test
+1008,Test Entry 8,Phone 555-123-4567 in content,USER,6,,0,2026-12-21T10:00:00Z,Contains phone for PII masking test
+1009,Test Entry 9,SSN 123-45-6789 for admin,USER,7,,0,2026-12-21T10:00:00Z,Contains SSN for PII masking test
+1010,Test Entry 10,Entry for async citation test,USER,20,,0,2026-12-15T10:00:00Z,High access for performance test
+1011,Test Entry 11,High faithfulness answer matches citations,USER,5,,0,2026-12-21T10:00:00Z,Faithfulness test - high
+1012,Test Entry 12,Low faithfulness answer diverges,USER,5,,0,2026-12-21T10:00:00Z,Faithfulness test - low
+1013,Test Entry 13,Confidence calculation test,USER,5,,0,2026-12-21T10:00:00Z,Confidence weight test
+1014,Test Entry 14,Weight verification test,USER,5,,0,2026-12-21T10:00:00Z,Quality weight test
+1015,Test Entry 15,Empty evidence IDs test,USER,5,,0,2026-12-21T10:00:00Z,Alternative flow test
+1016,Test Entry 16,Partial unmapped evidence test,USER,5,,0,2026-12-21T10:00:00Z,Alternative flow test
+1017,Test Entry 17,Chunk validation fail test,USER,5,,0,2026-12-21T10:00:00Z,Alternative flow test
+1018,Test Entry 18,First scoring test,USER,5,,0,2026-12-21T10:00:00Z,Alternative flow test
+1019,Test Entry 19,Outcome before scoring test,USER,5,,0,2026-12-21T10:00:00Z,Alternative flow test
+1020,Test Entry 20,Existing pending test,USER,5,,0,2026-12-21T10:00:00Z,Alternative flow test
+1021,Test Entry 21,Archived entry test,USER,5,,1,2026-12-21T10:00:00Z,Archived entry for approve test
+1022,Test Entry 22,Masking failure fallback test,USER,5,,0,2026-12-21T10:00:00Z,Exception flow test
+1023,Test Entry 23,Embedding failure fallback test,USER,5,,0,2026-12-21T10:00:00Z,Exception flow test
+1024,Test Entry 24,DB retry test,USER,5,,0,2026-12-21T10:00:00Z,Exception flow test
+1025,Test Entry 25,Duplicate citation test,USER,5,,0,2026-12-21T10:00:00Z,Exception flow test
+1026,Test Entry 26,Invalid outcome test,USER,5,,0,2026-12-21T10:00:00Z,Exception flow test
+1027,Test Entry 27,Max evidence IDs test,USER,5,,0,2026-12-21T10:00:00Z,Boundary test
+1028,Test Entry 28,Max answer text test,USER,5,,0,2026-12-21T10:00:00Z,Boundary test
+1029,Test Entry 29,Retrieval scores boundary test,USER,5,,0,2026-12-21T10:00:00Z,Boundary test
+1030,Test Entry 30,Generation confidence boundary test,USER,5,,0,2026-12-21T10:00:00Z,Boundary test
+1031,Test Entry 31,Outcome enum validation test,USER,5,,0,2026-12-21T10:00:00Z,Boundary test
+1032,Test Entry 32,Null cited_by test,USER,5,,0,2026-12-21T10:00:00Z,Negative test
+1033,Test Entry 33,Null answer text test,USER,5,,0,2026-12-21T10:00:00Z,Negative test
+1034,Test Entry 34,Empty citations quality test,USER,5,,0,2026-12-21T10:00:00Z,Negative test
+1035,Test Entry 35,Large answer performance test,USER,5,,0,2026-12-21T10:00:00Z,Performance test

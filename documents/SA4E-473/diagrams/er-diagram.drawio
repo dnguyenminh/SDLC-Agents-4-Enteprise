@@ -1,0 +1,103 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22T14:00:00.000Z" agent="5.0 (Windows)" etag="SA4E-473-er" version="24.7.3" type="device">
+  <diagram name="ER Diagram - Multimodal KB Ingest" id="er-1">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- KbEntry (existing, extended) -->
+        <mxCell id="kb_entry" value="knowledge_entries&#xa;----------------&#xa;+ id: INTEGER (PK)&#xa;+ project_id: TEXT (FK)&#xa;+ source: TEXT&#xa;+ content: TEXT&#xa;+ content_hash: TEXT&#xa;+ chunk_count: INTEGER&#xa;+ vector_dim: INTEGER&#xa;+ created_at: TIMESTAMP&#xa;+ updated_at: TIMESTAMP&#xa;+ type: TEXT&#xa;+ tier: TEXT&#xa;+ scope: TEXT&#xa;+ user_id: TEXT&#xa;+ tags: TEXT&#xa;+ summary: TEXT&#xa;+ structured_map: TEXT" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="320" height="260" as="geometry" />
+        </mxCell>
+        <!-- MultimodalProvenance (NEW) -->
+        <mxCell id="provenance" value="multimodal_provenance (NEW)&#xa;----------------&#xa;+ id: INTEGER (PK)&#xa;+ kb_entry_id: INTEGER (FK, UNIQUE)&#xa;+ source: TEXT&#xa;+ media_type: ENUM&#xa;+ extraction_method: ENUM&#xa;+ extraction_result_ref: TEXT&#xa;+ fetched_at: TIMESTAMP&#xa;+ content_hash: TEXT&#xa;+ actor: TEXT&#xa;+ project_id: TEXT&#xa;+ tool_versions: JSONB&#xa;+ diagram_nodes: INTEGER&#xa;+ diagram_edges: INTEGER&#xa;+ diagram_groups: INTEGER&#xa;+ has_embedded_images: BOOLEAN&#xa;+ ocr_confidence: NUMERIC&#xa;+ ocr_language: TEXT&#xa;+ vlm_model: TEXT&#xa;+ vlm_prompt_hash: TEXT&#xa;+ page_count: INTEGER" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="350" width="320" height="320" as="geometry" />
+        </mxCell>
+        <!-- QuarantineRecord (Wave 1) -->
+        <mxCell id="quarantine" value="knowledge_quarantine&#xa;----------------&#xa;+ id: INTEGER (PK)&#xa;+ entry_id: INTEGER (FK)&#xa;+ chunk_id: INTEGER (FK)&#xa;+ project_id: TEXT&#xa;+ state: ENUM (quarantined, blocked)&#xa;+ reason_code: TEXT&#xa;+ reason_detail: TEXT&#xa;+ trust_tier: ENUM&#xa;+ actor: TEXT&#xa;+ actor_source: ENUM&#xa;+ created_at: TIMESTAMP&#xa;+ reviewed_by: TEXT&#xa;+ reviewed_at: TIMESTAMP&#xa;+ resolution: ENUM (promoted, dismissed)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="50" width="320" height="240" as="geometry" />
+        </mxCell>
+        <!-- MaskingRecord (Wave 1 - implicit in knowledge_chunk) -->
+        <mxCell id="masking" value="Masking (B-19) - in knowledge_chunk&#xa;----------------&#xa;+ masked: BOOLEAN (NOT NULL DEFAULT TRUE)&#xa;+ trust_tier: ENUM&#xa;+ quarantine_state: ENUM&#xa;+ Findings stored in audit/logs" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="320" width="320" height="140" as="geometry" />
+        </mxCell>
+        <!-- AuditRecord (Wave 1 B-22) -->
+        <mxCell id="audit" value="memory_audit&#xa;----------------&#xa;+ id: INTEGER (PK)&#xa;+ entry_id: INTEGER (FK)&#xa;+ project_id: TEXT&#xa;+ actor: TEXT&#xa;+ action: ENUM&#xa;+ result: ENUM&#xa;+ details: JSONB&#xa;+ timestamp: TIMESTAMP" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="490" width="320" height="140" as="geometry" />
+        </mxCell>
+        <!-- KbChunk (Wave 1) -->
+        <mxCell id="chunk" value="knowledge_chunk&#xa;----------------&#xa;+ id: INTEGER (PK)&#xa;+ entry_id: INTEGER (FK)&#xa;+ source_file_path: TEXT&#xa;+ chunk_index: INTEGER&#xa;+ token_count: INTEGER&#xa;+ content_hash: TEXT&#xa;+ ingested_at: TIMESTAMP&#xa;+ type: TEXT&#xa;+ tier: TEXT&#xa;+ scope: TEXT&#xa;+ project_id: TEXT&#xa;+ actor: TEXT&#xa;+ actor_source: ENUM&#xa;+ trust_tier: ENUM&#xa;+ quarantine_state: ENUM&#xa;+ masked: BOOLEAN&#xa;+ body: TEXT" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="50" width="320" height="280" as="geometry" />
+        </mxCell>
+        <!-- KbChunkVector (Wave 1) -->
+        <mxCell id="chunk_vector" value="knowledge_chunk_vector&#xa;----------------&#xa;+ chunk_id: INTEGER (PK, FK)&#xa;+ embedding: VECTOR(384) / BLOB&#xa;+ model: TEXT&#xa;+ dimensions: INTEGER (384)&#xa;+ content_hash: TEXT&#xa;+ backend_kind: TEXT (onnx)&#xa;+ needs_reindex: BOOLEAN&#xa;+ provenance_source: ENUM&#xa;+ provenance_confidence: ENUM&#xa;+ embedded_at: TIMESTAMP&#xa;+ actor: TEXT&#xa;+ actor_source: ENUM" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="360" width="320" height="240" as="geometry" />
+        </mxCell>
+        <!-- Project (existing) -->
+        <mxCell id="project" value="projects&#xa;----------------&#xa;+ id: UUID (PK)&#xa;+ name: TEXT&#xa;+ scope: ENUM&#xa;+ created_at: TIMESTAMP" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="50" width="220" height="120" as="geometry" />
+        </mxCell>
+        <!-- Relationships -->
+        <mxCell id="rel1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="kb_entry" target="provenance">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="370" y="450" as="sourcePoint" />
+            <mxPoint x="370" y="350" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel1_label" value="1:1" style="shape=connector;html=1;fontSize=10;strokeColor=#0D47A1;" vertex="1" parent="1">
+          <mxGeometry x="350" y="420" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="kb_entry" target="quarantine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2_label" value="1:1 (entry-level)" style="shape=connector;html=1;fontSize=10;strokeColor=#BF360C;" vertex="1" parent="1">
+          <mxGeometry x="400" y="150" width="80" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="kb_entry" target="audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3_label" value="1:N" style="shape=connector;html=1;fontSize=10;strokeColor=#BF360C;" vertex="1" parent="1">
+          <mxGeometry x="400" y="300" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1B5E20;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="kb_entry" target="chunk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4_label" value="1:N" style="shape=connector;html=1;fontSize=10;strokeColor=#1B5E20;" vertex="1" parent="1">
+          <mxGeometry x="720" y="150" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="chunk" target="chunk_vector">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1170" y="330" as="sourcePoint" />
+            <mxPoint x="1170" y="360" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel5_label" value="1:1" style="shape=connector;html=1;fontSize=10;strokeColor=#283593;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="330" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="chunk" target="quarantine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel6_label" value="chunk-level hold" style="shape=connector;html=1;fontSize=10;strokeColor=#BF360C;" vertex="1" parent="1">
+          <mxGeometry x="720" y="300" width="80" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="kb_entry" target="project">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel7_label" value="N:1" style="shape=connector;html=1;fontSize=10;strokeColor=#6A1B9A;" vertex="1" parent="1">
+          <mxGeometry x="800" y="80" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="quarantine" target="project">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="audit" target="project">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="provenance" target="project">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="chunk" target="project">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

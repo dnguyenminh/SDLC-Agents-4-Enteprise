@@ -1,0 +1,14 @@
+test_case_id,file_path,ocr_confidence_min,ocr_language,expected_extraction_method,fallback_used,expected_http_code,expected_error_code,description
+TC-007,test/fixtures/multimodal/scanned.pdf,0.6,vi,ocr-liteparse,false,200,,Good quality scan - OCR succeeds
+TC-008,test/fixtures/multimodal/poor-scan.pdf,0.3,vi,vlm-description,true,200,,Poor quality scan - VLM fallback
+TC-011,test/fixtures/multimodal/text-image.png,0.7,en,ocr-liteparse,false,200,,PNG image with clear text - OCR
+TC-106,test/fixtures/multimodal/scanned.pdf,,,vlm-description,true,200,,LiteParse down - direct VLM fallback
+TC-107,test/fixtures/multimodal/poor-scan.pdf,,,,false,400,EMPTY_EXTRACTION,Both OCR and VLM return empty
+TC-208,test/fixtures/multimodal/slow-scan.pdf,,,vlm-description,true,200,,OCR timeout - VLM fallback
+TC-209,test/fixtures/multimodal/poor-scan.pdf,,,,false,408,VLM_TIMEOUT,VLM timeout after 60s
+TC-210,test/fixtures/multimodal/mixed-content.pdf,0.8,en,ocr-liteparse,false,200,,Mixed text + scanned pages PDF
+TC-213,test/fixtures/multimodal/scanned.pdf,,,vlm-description,true,200,,OCR service unavailable - VLM fallback
+TC-214,test/fixtures/multimodal/scanned.pdf,0.8,en,ocr-liteparse,false,200,,OCR sufficient - VLM not needed
+TC-215,test/fixtures/multimodal/poor-scan.pdf,,,,false,400,EXTRACTION_FAILED,Both OCR and VLM fail
+TC-216,test/fixtures/multimodal/slow-scan.pdf,,,vlm-description,true,200,,OCR timeout - fallback or error
+TC-217,test/fixtures/multimodal/poor-scan.pdf,,,,false,408,VLM_TIMEOUT,VLM timeout - no fallback

@@ -1,0 +1,13 @@
+test_case_id,scenario,model_available,model_load_succeeds,scoring_succeeds,timeout_ms,expected_degrade_reason,expected_http_status,expected_result_count,expected_degraded_flag,description
+TC-100,model_missing,false,true,true,500,RERANK_MODEL_UNAVAILABLE,200,10,true,Model not in cache → fallback
+TC-101,model_corrupted,true,false,true,500,RERANK_MODEL_UNAVAILABLE,200,10,true,Corrupted model file → fallback
+TC-102,scoring_timeout,true,true,false,500,RERANK_TIMEOUT,200,10,true,Scoring batch timeout → fallback
+TC-103,partial_batch_timeout,true,true,false,500,RERANK_TIMEOUT,200,10,true,Timeout on 3rd batch → full fallback
+TC-020,model_load_timeout,true,false,true,500,RERANK_TIMEOUT,200,10,true,Model load exceeds timeout → fallback
+TC-200,corrupted_model_file,true,false,true,500,RERANK_MODEL_UNAVAILABLE,200,10,true,ONNX file corrupted → graceful degradation
+TC-201,onnx_runtime_error,true,true,false,500,RERANK_INFERENCE_ERROR,200,10,true,ONNX runtime error during inference → fallback
+TC-202,oom_during_scoring,true,true,false,500,RERANK_INFERENCE_ERROR,200,10,true,OOM during batch scoring → fallback
+TC-104,candidate_count_1,true,true,true,500,RERANK_DISABLED,200,1,true,Single candidate → no-op (degraded)
+TC-216,rerank_disabled_config,true,true,true,500,RERANK_DISABLED,200,10,true,Config rerankEnabled=false → disabled mode
+TC-217,noop_single_candidate,true,true,true,500,RERANK_DISABLED,200,1,true,<2 candidates → no-op with proxy score
+TC-218,unexpected_error,true,true,false,500,RERANK_INFERENCE_ERROR,200,10,true,Generic unexpected error → caught and degraded

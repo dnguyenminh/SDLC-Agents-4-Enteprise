@@ -1,0 +1,50 @@
+test_case_id,url,source_id,metadata,expected_http_code,expected_error_code,expected_chunks_min,description
+TC-001,https://example.com/page1,,,201,,1,Happy path - allowlisted URL full ingest
+TC-002,https://docs.github.com/en/actions,,,201,,1,Allowlisted domain passes gate
+TC-003,https://example.com/page1,,,201,,1,Provenance contract - all fields non-null
+TC-004,https://example.com/structured,,,201,,1,HTML to markdown conversion
+TC-005,https://example.com/page1,,,201,,0,Idempotent re-fetch same content (unchanged)
+TC-006,https://example.com/page1,,,201,,1,Idempotent re-fetch changed content (superseded)
+TC-100,https://a.example.com/start,,,201,,1,Redirect chain 3 hops within limit
+TC-101,https://example.com/redirect,,,201,,1,Redirect to different allowlisted domain
+TC-102,https://example.com/retry-503,,,201,,1,Fetch retry on 503 then success
+TC-103,https://example.com/retry-timeout,,,201,,1,Fetch retry on timeout then success
+TC-104,https://example.com/page,manual-override,,201,,1,Optional source_id override
+TC-105,https://example.com/page,,"{""campaign"": ""winter-2026"", ""tags"": [""news"", ""tech""]}",201,,1,Optional metadata passed through
+TC-106,https://test.example.com/page,,,201,,1,Subdomain with different priority
+TC-110,https://example.com/artefact-test,,,201,,1,Artefact retention - raw HTML stored
+TC-200,https://evil.com/page,,,403,WEB_INGEST_DOMAIN_NOT_ALLOWED,0,Non-allowlisted domain rejected before fetch
+TC-201,https://sub.example.com/page,,,403,WEB_INGEST_DOMAIN_NOT_ALLOWED,0,Non-allowlisted subdomain rejected
+TC-202,ftp://example.com/file.txt,,,403,WEB_INGEST_SSRF_BLOCKED,0,Scheme not allowed - FTP
+TC-203,file:///etc/passwd,,,403,WEB_INGEST_SSRF_BLOCKED,0,Scheme not allowed - file
+TC-204,http://10.0.0.1/admin,,,403,WEB_INGEST_SSRF_BLOCKED,0,Private IP blocked pre-DNS (10.0.0.0/8)
+TC-205,http://192.168.1.1/config,,,403,WEB_INGEST_SSRF_BLOCKED,0,Private IP blocked pre-DNS (192.168.0.0/16)
+TC-206,http://172.16.0.1/internal,,,403,WEB_INGEST_SSRF_BLOCKED,0,Private IP blocked pre-DNS (172.16.0.0/12)
+TC-207,http://127.0.0.1:8080/admin,,,403,WEB_INGEST_SSRF_BLOCKED,0,Loopback blocked pre-DNS
+TC-208,http://169.254.0.1/meta,,,403,WEB_INGEST_SSRF_BLOCKED,0,Link-local blocked pre-DNS
+TC-209,http://169.254.169.254/latest/meta-data/,,,403,WEB_INGEST_SSRF_BLOCKED,0,Metadata IP blocked pre-DNS
+TC-210,http://224.0.0.1/,,,403,WEB_INGEST_SSRF_BLOCKED,0,Multicast blocked pre-DNS
+TC-211,http://240.0.0.1/,,,403,WEB_INGEST_SSRF_BLOCKED,0,Reserved blocked pre-DNS
+TC-212,http://internal.example.com/,,,403,WEB_INGEST_SSRF_BLOCKED,0,Private IP blocked post-DNS
+TC-213,http://metadata.example.com/,,,403,WEB_INGEST_SSRF_BLOCKED,0,Metadata IP blocked post-DNS
+TC-214,http://rebind.example.com/,,,403,WEB_INGEST_DNS_REBINDING,0,DNS rebinding protection
+TC-215,https://example.com/redirect6/1,,,400,WEB_INGEST_REDIRECT_CHAIN_EXCEEDED,0,Redirect chain exceeded (6 hops)
+TC-216,https://example.com/redirect-to-evil,,,403,WEB_INGEST_REDIRECT_DOMAIN_BLOCKED,0,Redirect to non-allowlisted domain
+TC-217,https://example.com/redirect-to-private,,,403,WEB_INGEST_SSRF_BLOCKED,0,Redirect to private IP blocked per-hop
+TC-218,https://example.com/timeout-connect,,,408,WEB_INGEST_TIMEOUT,0,Connect timeout
+TC-219,https://example.com/timeout-read,,,408,WEB_INGEST_TIMEOUT,0,Read timeout
+TC-220,https://example.com/large-11mb,,,413,WEB_INGEST_RESPONSE_TOO_LARGE,0,Response too large (11 MB > 10 MB)
+TC-221,https://example.com/json-response,,,415,WEB_INGEST_UNSUPPORTED_CONTENT_TYPE,0,Unsupported content type - application/json
+TC-222,https://example.com/image-png,,,415,WEB_INGEST_UNSUPPORTED_CONTENT_TYPE,0,Unsupported content type - image/png
+TC-223,https://example.com/bad-charset,,,400,WEB_INGEST_ENCODING_ERROR,0,Encoding error - invalid charset
+TC-224,https://example.com/500-error,,,502,WEB_INGEST_FETCH_FAILED,0,Fetch failed - 500 after retries
+TC-225,https://example.com/502-error,,,502,WEB_INGEST_FETCH_FAILED,0,Fetch failed - 502 after retries
+TC-226,https://example.com/spa-shell,,,422,WEB_INGEST_JS_REQUIRED,0,JS-required page explicit failure
+TC-227,https://example.com/malformed-html,,,500,WEB_INGEST_CONVERSION_FAILED,0,Conversion failed - malformed HTML
+TC-228,https://example.com/only-stripped,,,500,WEB_INGEST_CONVERSION_FAILED,0,Conversion failed - empty after strip
+TC-229,https://example.com/pii-detector-fail,,,500,WEB_INGEST_HARDENING_FAILED,0,Hardening failed - PiiDetector throws
+TC-230,https://example.com/quarantine-fail,,,500,WEB_INGEST_HARDENING_FAILED,0,Hardening failed - Quarantine throws
+TC-231,https://example.com/isolation-fail,,,500,WEB_INGEST_HARDENING_FAILED,0,Hardening failed - Isolation throws
+TC-232,https://example.com/page,,,403,,0,Cross-project token rejected (proj-999 token for proj-001)
+TC-234,not-a-url,,,400,,0,Invalid URL format
+TC-235,,,,400,,0,Missing URL field

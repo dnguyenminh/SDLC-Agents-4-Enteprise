@@ -1,0 +1,101 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Start -->
+    <mxCell id="start" value="POST /api/projects/:id/web-ingest&#10;{url, project_id, actor}" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <!-- Step 1: Allowlist Check -->
+    <mxCell id="step1" value="1. AllowlistGate.check(url)&#10;&#8594; domain in allowlist?" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="300" y="50" width="200" height="80" as="geometry"/>
+    </mxCell>
+    <!-- Reject Path -->
+    <mxCell id="reject" value="REJECT&#10;WEB_INGEST_DOMAIN_NOT_ALLOWED&#10;Audit: web_ingest_rejected" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="300" y="180" width="200" height="80" as="geometry"/>
+    </mxCell>
+    <!-- Step 2: Safe Fetch -->
+    <mxCell id="step2" value="2. SafeFetcher.fetch(url)&#10;&#8226; Scheme allowlist (http/https)&#10;&#8226; Private IP block (pre/post DNS)&#10;&#8226; Redirect chain &#8804;5, per-hop validate&#10;&#8226; DNS rebinding protection&#10;&#8226; Timeout/Size/Content-Type limits&#10;&#8226; Retry 2x (1s, 2s) on 5xx" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="550" y="50" width="280" height="180" as="geometry"/>
+    </mxCell>
+    <!-- Fetch Error -->
+    <mxCell id="fetch_err" value="FETCH ERROR&#10;SSRF/Redirect/Timeout/Size/Type&#10;Audit: web_ingest_fetch_failed" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="550" y="280" width="280" height="80" as="geometry"/>
+    </mxCell>
+    <!-- Step 3: HTML &#8594; Markdown -->
+    <mxCell id="step3" value="3. HtmlToMarkdown.convert(html)&#10;&#8226; Strip scripts, styles, iframes&#10;&#8226; Preserve semantic structure" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="880" y="50" width="220" height="80" as="geometry"/>
+    </mxCell>
+    <!-- Step 4: Hardening (Wave 1) -->
+    <mxCell id="step4" value="4. Wave 1 Hardening (SA4E-463)&#10;&#8226; B-19: PiiDetector + CredentialDetector&#10;&#8226; AC4.4: Quarantine + trust_tier='web'&#10;&#8226; B-22: AuditLogger with actor&#10;&#8226; AC4.6: IsolationLayer (project scope)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="880" y="180" width="220" height="180" as="geometry"/>
+    </mxCell>
+    <!-- Step 5: Chunk + Embed -->
+    <mxCell id="step5" value="5. ChunkingService.chunk()&#10;   &#8594; EmbeddingService.embed()&#10;   (SA4E-460 pipeline)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="50" y="300" width="220" height="100" as="geometry"/>
+    </mxCell>
+    <!-- Step 6: Provenance Upsert -->
+    <mxCell id="step6" value="6. ProvenanceManager.upsert()&#10;&#8226; content_hash = SHA-256(raw_bytes)&#10;&#8226; Unique index on (url, project_id) WHERE source_type='web'&#10;&#8226; Idempotent: unchanged &#8594; return existing&#10;&#8226; Changed &#8594; supersede old, create new&#10;&#8226; FK cleanup: chunks&#8594;vectors&#8594;entry&#8594;provenance" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="300" y="300" width="280" height="160" as="geometry"/>
+    </mxCell>
+    <!-- Step 7: Vector Store -->
+    <mxCell id="step7" value="7. PgVectorStore.upsert(vectors)&#10;kb_chunks.embedding (384-dim)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="620" y="300" width="220" height="80" as="geometry"/>
+    </mxCell>
+    <!-- Step 8: Mass Insert Detection -->
+    <mxCell id="step8" value="8. Mass-Insert Detection (async)&#10;&#8226; Threshold: &gt;50 entries/source/5min&#10;&#8226; Audit: mass_insert_detected&#10;&#8226; Non-blocking (observability)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="880" y="300" width="220" height="100" as="geometry"/>
+    </mxCell>
+    <!-- Success End -->
+    <mxCell id="success" value="SUCCESS&#10;{entry_id, chunks_created, provenance}&#10;Audit: web_ingest_completed" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="50" y="500" width="200" height="80" as="geometry"/>
+    </mxCell>
+    <!-- DB Tables -->
+    <mxCell id="db" value="Database Tables&#10;&#8226; web_ingest_allowlist&#10;&#8226; kb_provenance (extended)&#10;&#8226; kb_entries (status: superseded)&#10;&#8226; kb_chunks&#10;&#8226; audit_log" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#37474F;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="900" y="450" width="200" height="150" as="geometry"/>
+    </mxCell>
+    <!-- Edges -->
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;" edge="1" parent="1" source="start" target="step1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;strokeWidth=2;" edge="1" parent="1" source="step1" target="reject">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;" edge="1" parent="1" source="step1" target="step2">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;strokeWidth=2;" edge="1" parent="1" source="step2" target="fetch_err">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;" edge="1" parent="1" source="step2" target="step3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;" edge="1" parent="1" source="step3" target="step4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=2;" edge="1" parent="1" source="step4" target="step5">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;" edge="1" parent="1" source="step5" target="step6">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="step6" target="step7">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=2;dashed=1;" edge="1" parent="1" source="step6" target="step8">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="step7" target="success">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="step1" target="db">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="step6" target="db">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="step7" target="db">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

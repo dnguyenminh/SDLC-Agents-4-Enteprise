@@ -1,0 +1,11 @@
+test_case_id,query_text,log_captured,query_hash_present,rerank_latency_present,cache_hit_present,score_before_present,score_after_present,sensitive_content_found,description
+TC-010,"user@example.com password123 tìm kiếm KB",true,true,true,true,true,true,false,PII in query - log hygiene scan
+TC-010,"credit card 4111-1111-1111-1111 search",true,true,true,true,true,true,false,Credit card in query - log hygiene scan
+TC-010,"api key sk-abc123def456 search KB",true,true,true,true,true,true,false,API key in query - log hygiene scan
+TC-010,"token Bearer xyz789 search",true,true,true,true,true,true,false,Bearer token in query - log hygiene scan
+TC-010,"normal query without PII",true,true,true,true,true,true,false,Normal query - baseline
+TC-507,"multiple queries with PII",true,true,true,true,true,true,false,Automated log hygiene scan - zero findings
+TC-508,"sensitive query",true,true,true,true,true,true,false,Cache key hygiene - no raw query in keys
+TC-509,"model load query",true,true,true,true,true,true,false,allowLocalModels=false verified
+TC-510,"offline test query",true,true,true,true,true,true,false,Network monitor - zero calls
+TC-305,"PII query",true,true,true,true,true,true,false,Log hygiene - scores and time only

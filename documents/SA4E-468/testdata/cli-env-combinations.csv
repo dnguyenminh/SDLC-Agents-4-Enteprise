@@ -1,0 +1,29 @@
+test_case_id,command,mode_flag,target_flag,allow_prod,backup_verified,allow_write,allow_context_overflow,expected_exit_code,expected_output_contains,description
+UT-36,"kb:backlog:drain",,uat,,,,0,MODE=PLAN,Default mode = PLAN
+UT-36,"kb:backlog:drain","--mode plan",uat,,,,0,MODE=PLAN,Explicit PLAN mode
+UT-36,"kb:backlog:drain","--mode apply",uat,,,,2,ModeConflictError,APPLY without conditions
+UT-37,"kb:backlog:drain","--mode apply",uat,1,1,1,,0,MODE=APPLY,APPLY with 3 conditions (UAT)
+UT-37,"kb:backlog:drain","--mode apply",uat,1,1,0,,2,KB_BACKLOG_ALLOW_WRITE=1,Missing ALLOW_WRITE
+UT-37,"kb:backlog:drain","--mode apply",uat,1,0,1,,2,KB_BACKLOG_BACKUP_VERIFIED=1,Missing BACKUP_VERIFIED
+UT-37,"kb:backlog:drain","--mode apply",uat,0,1,1,,2,KB_BACKLOG_ALLOW_PROD=1,Missing ALLOW_PROD (but UAT target)
+UT-38,"kb:backlog:drain","--mode apply",prod,,,,2,KB_BACKLOG_ALLOW_PROD=1,Prod without any conditions
+UT-38,"kb:backlog:drain","--mode apply",prod,1,,,,2,KB_BACKLOG_BACKUP_VERIFIED=1,Prod with only ALLOW_PROD
+UT-38,"kb:backlog:drain","--mode apply",prod,1,1,,,2,KB_BACKLOG_ALLOW_WRITE=1,Prod with ALLOW_PROD + BACKUP
+UT-38,"kb:backlog:drain","--mode apply",prod,1,1,1,,0,MODE=APPLY,Prod with all 3 (policy: prod ZERO-WRITE)
+UT-39,"kb:backlog:drain","--mode apply",uat,,,1,,0,MODE=APPLY,UAT default target allowed
+UT-39,"kb:backlog:metrics",,uat,,,,0,MODE=PLAN (read-only fixed),Metrics always read-only
+UT-39,"kb:backlog:metrics","--mode apply",uat,,,,2,ModeConflictError,Metrics read-only fixed
+IT-25,"kb:backlog:drain",,uat,,,,0,MODE=PLAN,CLI contract: default PLAN
+IT-26,"kb:backlog:drain","--mode apply",prod,,,,2,KB_BACKLOG_ALLOW_PROD=1,CLI contract: prod guard
+IT-26,"kb:backlog:drain","--mode apply",prod,1,1,1,,0,MODE=APPLY,CLI contract: all 3 conditions
+IT-27,"kb:backlog:metrics","--mode apply",uat,,,,2,ModeConflictError,CLI contract: metrics fixed mode
+E2E-API-07,"kb:backlog:drain:apply",,uat,,1,1,,0,MODE=APPLY,E2E: UAT apply with conditions
+E2E-API-08,"kb:backlog:drain:apply",,prod,,,,2,KB_BACKLOG_ALLOW_PROD=1,E2E: prod refused
+E2E-API-08,"kb:backlog:drain:apply",,prod,1,1,1,,0,MODE=APPLY,E2E: prod all 3 conditions
+SIT-06,"kb:backlog:drain:plan",,uat,,,,0,MODE=PLAN TARGET=sa4e_db_uat,SIT: mode header PLAN
+SIT-06,"kb:backlog:drain:apply",,uat,,1,1,,0,MODE=APPLY TARGET=sa4e_db_uat,SIT: mode header APPLY
+SIT-06,"kb:backlog:metrics",,uat,,,,0,MODE=PLAN (read-only fixed) TARGET=sa4e_db_uat,SIT: metrics header
+SIT-07,"kb:backlog:drain:apply",,prod,,,,2,KB_BACKLOG_ALLOW_PROD=1,SIT: prod guard
+SIT-07,"kb:backlog:drain:apply",,prod,1,,,,2,KB_BACKLOG_BACKUP_VERIFIED=1,SIT: prod partial
+SIT-07,"kb:backlog:drain:apply",,prod,1,1,,,2,KB_BACKLOG_ALLOW_WRITE=1,SIT: prod partial
+SIT-07,"kb:backlog:drain:apply",,prod,1,1,1,,0,MODE=APPLY,SIT: prod all 3

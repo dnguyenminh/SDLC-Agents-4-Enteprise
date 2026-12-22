@@ -1,0 +1,84 @@
+<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <!-- Lifelines -->
+    <mxCell id="mcp" value="MCP Client\n(mem_outcome)" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#E0F2F1;strokeColor=#00695C;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="140" height="800" as="geometry" />
+    </mxCell>
+    <mxCell id="dispatcher" value="Dispatcher\n(analytics)" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="220" y="50" width="140" height="800" as="geometry" />
+    </mxCell>
+    <mxCell id="quality" value="QualityScorer" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="390" y="50" width="160" height="800" as="geometry" />
+    </mxCell>
+    <mxCell id="db" value="Database" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#616161;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="580" y="50" width="120" height="800" as="geometry" />
+    </mxCell>
+    <mxCell id="eventbus" value="Event Bus" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="50" width="120" height="800" as="geometry" />
+    </mxCell>
+    <mxCell id="composite" value="CompositeScorer\n(+ QualityFactorStrategy)" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="880" y="50" width="180" height="800" as="geometry" />
+    </mxCell>
+    <mxCell id="retrieval" value="Hybrid Retrieval\n(SA4E-461)" style="shape=umlLifeline;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1090" y="50" width="160" height="800" as="geometry" />
+    </mxCell>
+    <!-- Messages -->
+    <mxCell id="m1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;" value="mem_outcome(entry_id, outcome=success, note)" edge="1" parent="1" source="mcp" target="dispatcher">
+      <mxGeometry y="80" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="updateOutcome(entry_id, outcome)" edge="1" parent="1" source="dispatcher" target="quality">
+      <mxGeometry y="120" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="SELECT * FROM quality_scores\nWHERE entry_id = ?" edge="1" parent="1" source="quality" target="db">
+      <mxGeometry y="160" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="existing dimensions + score" edge="1" parent="1" source="db" target="quality">
+      <mxGeometry y="180" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="outcome dimension: success=100\npartial=50, fail=0" edge="1" parent="1" source="quality" target="quality">
+      <mxGeometry y="200" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="recompute total_score\n(faithfulness*0.3 + coverage*0.25 + outcome*0.25 + confidence*0.2)" edge="1" parent="1" source="quality" target="quality">
+      <mxGeometry y="220" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="UPSERT quality_scores\nUPDATE knowledge_entries.quality_score" edge="1" parent="1" source="quality" target="db">
+      <mxGeometry y="240" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="updated total_score + dimensions" edge="1" parent="1" source="quality" target="dispatcher">
+      <mxGeometry y="260" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="emit quality.updated(entry_id, total_score)" edge="1" parent="1" source="quality" target="eventbus">
+      <mxGeometry y="280" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="on next retrieval:\nread updated quality_score" edge="1" parent="1" source="composite" target="db">
+      <mxGeometry y="320" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="quality_score (e.g. 60 → 85)" edge="1" parent="1" source="db" target="composite">
+      <mxGeometry y="340" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="QualityFactorStrategy.apply()\nquality_factor = (quality_score/100)*0.5 + 0.5\nconfidence *= quality_factor" edge="1" parent="1" source="composite" target="composite">
+      <mxGeometry y="360" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="composite = fts_rank × temporal × confidence × outcome × superseded × quality_factor" edge="1" parent="1" source="composite" target="composite">
+      <mxGeometry y="380" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="rank entries by composite score\nentry position improves" edge="1" parent="1" source="composite" target="retrieval">
+      <mxGeometry y="400" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="User asks question" edge="1" parent="1" source="mcp" target="retrieval">
+      <mxGeometry y="440" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="search with updated ranking\nentry appears higher" edge="1" parent="1" source="retrieval" target="retrieval">
+      <mxGeometry y="480" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="m17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;" value="Answer with improved relevance" edge="1" parent="1" source="retrieval" target="mcp">
+      <mxGeometry y="520" relative="1" as="geometry" />
+    </mxCell>
+    <!-- Before/After Note -->
+    <mxCell id="note" value="BEFORE/AFTER TEST PROOF (AC-H.5):\n1. Entry quality_score = 60 → composite = X\n2. mem_outcome(entry_id, success)\n3. quality_score = 85 → composite = X * 1.175\n4. Retrieval rank improves (position delta > 0)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="1090" y="50" width="280" height="160" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

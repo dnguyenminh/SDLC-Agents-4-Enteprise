@@ -1,0 +1,142 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22T14:00:00.000Z" agent="5.0 (Windows)" etag="SA4E-473-architecture" version="24.7.3" type="device">
+  <diagram name="System Architecture" id="arch-1">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- External Actors -->
+        <mxCell id="actor_user" value="Knowledge Worker / Agent" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="50" y="100" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_agent" value="AI Agent (SDLC Pipeline)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="50" y="200" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_security" value="Security Reviewer / Auditor" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="50" y="300" width="180" height="60" as="geometry" />
+        </mxCell>
+        <!-- Core System -->
+        <mxCell id="system" value="SA4E-473 Multimodal KB Ingest" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=16;fontStyle=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="80" width="700" height="550" as="geometry" />
+        </mxCell>
+        <!-- Internal Components -->
+        <mxCell id="ingest_api" value="mem_ingest_file Tool" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="20" y="40" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="format_classifier" value="FormatClassifier" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="20" y="150" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="converter_resolver" value="ConvertToolResolver\n.pdf .png .docx .pptx .xlsx" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="260" y="40" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="drawio_parser" value="DrawIOParser\n.drawio → XML → Text" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="260" y="170" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="ocr_vlm" value="OcrVlmService\nOCR → VLM Fallback" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="260" y="300" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="quarantine" value="QuarantineService\nSA4E-463" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="500" y="40" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="masking" value="GovernedMasker B-19\nPII/Credential Masking" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="500" y="190" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="chunk_embed" value="IngestFilePipeline\nchunk + embed + index" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="500" y="340" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="audit" value="GovernedAudit B-22" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=12;rounded=1;" vertex="1" parent="system">
+          <mxGeometry x="500" y="490" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="provenance" value="MultimodalProvenance Table\nNEW" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=12;" vertex="1" parent="system">
+          <mxGeometry x="720" y="150" width="180" height="150" as="geometry" />
+        </mxCell>
+        <!-- External Systems -->
+        <mxCell id="liteparse" value="LiteParse FastAPI Service\nOCR" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=12;rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="40" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="drawio_tooling" value="Draw.io CLI / Tooling\nXML Export" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=12;rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="170" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp" value="MCP Tool Orchestration\nDynamic Tool Discovery" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=12;rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="300" width="200" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="vlm" value="VLM Provider\nDescription Fallback" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=12;rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="450" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="vector_store" value="KB Vector Store\nONNX 384-dim" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="580" width="200" height="150" as="geometry" />
+        </mxCell>
+        <!-- Data Files -->
+        <mxCell id="files" value="Files: .drawio, .png, .pdf,\n.docx, .pptx, .xlsx" style="shape=document;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#455A64;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="400" width="180" height="80" as="geometry" />
+        </mxCell>
+        <!-- Connections -->
+        <mxCell id="edge1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="actor_user" target="ingest_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="actor_agent" target="ingest_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="actor_security" target="audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="ingest_api" target="format_classifier">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="format_classifier" target="converter_resolver">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="format_classifier" target="drawio_parser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="format_classifier" target="ocr_vlm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="converter_resolver" target="liteparse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="drawio_parser" target="drawio_tooling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="ocr_vlm" target="liteparse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="ocr_vlm" target="mcp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="drawio_parser" target="mcp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="converter_resolver" target="quarantine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="drawio_parser" target="quarantine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="ocr_vlm" target="quarantine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="quarantine" target="masking">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1B5E20;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="masking" target="chunk_embed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="chunk_embed" target="vector_store">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="chunk_embed" target="provenance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="chunk_embed" target="audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="files" target="ingest_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="ocr_vlm" target="vlm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

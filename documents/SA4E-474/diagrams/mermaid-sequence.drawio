@@ -1,0 +1,219 @@
+<mxGraphModel dx="1800" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1320" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="p1" value="User / KB Consumer" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p2" value="Generation Service (SA4E-462)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="200" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p3" value="Hybrid Retrieval (SA4E-461)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="380" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p4" value="Dispatcher (search-tags)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="560" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p5" value="CitationRecorder" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="740" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p6" value="QualityScorer" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="920" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p7" value="Database" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="1100" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p8" value="Masking Pipeline" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="1280" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p9" value="CompositeScorer" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="1460" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="p10" value="Hybrid Retrieval (next query)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="1640" y="40" width="160" height="45" as="geometry" />
+    </mxCell>
+    <mxCell id="L1" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="99" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L2" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="279" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L3" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="459" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L4" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="639" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L5" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="819" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L6" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="999" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L7" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="1179" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L8" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="1359" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L9" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="1539" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="L10" value="" style="rounded=0;html=1;fillColor=#999999;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="1719" y="85" width="2" height="1175" as="geometry" />
+    </mxCell>
+    <mxCell id="m1" value="1: Question" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="100" y="120" as="sourcePoint" />
+        <mxPoint x="280" y="120" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m2" value="2: retrieve(query)" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="280" y="155" as="sourcePoint" />
+        <mxPoint x="460" y="155" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m3" value="3: evidenceIds + snippets" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="460" y="190" as="sourcePoint" />
+        <mxPoint x="280" y="190" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m4" value="4: write retrieval_evidence" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="460" y="225" as="sourcePoint" />
+        <mxPoint x="1180" y="225" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m5" value="5: generate(answer, evidenceIds)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="1">
+      <mxGeometry x="200" y="245" width="200" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="m6" value="6: answer + evidenceIds + entry_id + session_id" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="280" y="295" as="sourcePoint" />
+        <mxPoint x="640" y="295" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m7" value="7: recordCitations(entry_id, cited_by, evidenceIds, answer_text)" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="640" y="330" as="sourcePoint" />
+        <mxPoint x="820" y="330" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="loopFrame" value="loop  [for each evidenceId]" style="rounded=0;html=1;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontSize=11;fontStyle=1;fillColor=none;strokeColor=#666666;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+      <mxGeometry x="770" y="370" width="450" height="235" as="geometry" />
+    </mxCell>
+    <mxCell id="m8" value="8: lookup retrieval_evidence" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="820" y="410" as="sourcePoint" />
+        <mxPoint x="1180" y="410" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m9" value="9: chunk/file/page + snippet" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1180" y="445" as="sourcePoint" />
+        <mxPoint x="820" y="445" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m10" value="10: validate chunk exists" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="820" y="480" as="sourcePoint" />
+        <mxPoint x="1180" y="480" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m11" value="11: build context + mask" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="820" y="515" as="sourcePoint" />
+        <mxPoint x="1360" y="515" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m12" value="12: masked_context" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1360" y="550" as="sourcePoint" />
+        <mxPoint x="820" y="550" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m13" value="13: INSERT citations" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="820" y="585" as="sourcePoint" />
+        <mxPoint x="1180" y="585" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m14" value="14: recorded/skipped count" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="820" y="630" as="sourcePoint" />
+        <mxPoint x="640" y="630" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m15" value="15: scoreInitial(entry_id, answer, citations, retrieval_scores, gen_confidence)" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="640" y="665" as="sourcePoint" />
+        <mxPoint x="1000" y="665" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m16" value="16: compute faithfulness (embedding similarity)&#10;compute token_coverage&#10;compute confidence&#10;outcome = 50 (neutral)&#10;total_score = weighted sum" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=6;spacingTop=2;" vertex="1" parent="1">
+      <mxGeometry x="860" y="690" width="280" height="110" as="geometry" />
+    </mxCell>
+    <mxCell id="m17" value="17: mask dimensions (defense-in-depth)" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1000" y="820" as="sourcePoint" />
+        <mxPoint x="1360" y="820" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m18" value="18: UPSERT quality_scores" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1000" y="855" as="sourcePoint" />
+        <mxPoint x="1180" y="855" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m19" value="19: UPDATE knowledge_entries.quality_score" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1000" y="890" as="sourcePoint" />
+        <mxPoint x="1180" y="890" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m20" value="20: emit quality.updated(event)" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1000" y="925" as="sourcePoint" />
+        <mxPoint x="640" y="925" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m21" value="21: async continue (non-blocking)" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="640" y="960" as="sourcePoint" />
+        <mxPoint x="280" y="960" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m22" value="22: Answer + Citations" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="280" y="995" as="sourcePoint" />
+        <mxPoint x="100" y="995" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="noteNext" value="Note: Next retrieval cycle" style="rounded=0;html=1;dashed=1;verticalAlign=middle;align=center;fontSize=10;fontStyle=1;fillColor=none;strokeColor=#666666;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+      <mxGeometry x="1470" y="1020" width="330" height="28" as="geometry" />
+    </mxCell>
+    <mxCell id="m23" value="23: read updated quality_score" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1540" y="1070" as="sourcePoint" />
+        <mxPoint x="1180" y="1070" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m24" value="24: QualityFactorStrategy.apply()&#10;quality_factor = (score/100)*0.5 + 0.5&#10;composite = fts &#215; temporal &#215; confidence &#215; outcome &#215; superseded &#215; quality_factor" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=6;spacingTop=2;" vertex="1" parent="1">
+      <mxGeometry x="1420" y="1095" width="320" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="m25" value="25: rank by composite score" style="html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1540" y="1185" as="sourcePoint" />
+        <mxPoint x="1720" y="1185" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m26" value="26: Improved relevance" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1720" y="1220" as="sourcePoint" />
+        <mxPoint x="100" y="1220" as="targetPoint" />
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

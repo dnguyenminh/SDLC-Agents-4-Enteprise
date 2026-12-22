@@ -1,0 +1,23 @@
+﻿test_case_id,query,expected_decision,expected_gate_score_min,expected_gate_score_max,description
+TC-001,hello,SKIP_RETRIEVE,0,0.3,Greeting query should skip retrieval
+TC-002,write a function to sort an array,SKIP_RETRIEVE,0,0.3,Pure coding task should skip retrieval
+TC-003,read file package.json,SKIP_RETRIEVE,0,0.3,Local file operation should skip retrieval
+TC-004,how to configure TypeScript strict mode,RETRIEVE,0.5,1.0,Documentation query should retrieve
+TC-005,what is the ContextRetriever class,RETRIEVE,0.5,1.0,Code fact-seeking query should retrieve
+TC-006,explain the retrieval grader node,RETRIEVE_THEN_RETRY,0.5,1.0,Query triggering retry with rewrite
+TC-100,obscure topic not in KB,RETRIEVE,0.5,1.0,Retrieval returns zero segments
+TC-103,thanks write a hello world function,SKIP_RETRIEVE,0,0.3,Mixed intent negative dominates
+TC-104,what is the ContextRetriever class and how to use it,RETRIEVE,0.5,1.0,Mixed intent positive dominates
+TC-207,,ERROR,0,0,Empty query string validation
+TC-207,   ,ERROR,0,0,Whitespace only query validation
+TC-400,query_scoring_exactly_0.5,RETRIEVE,0.5,0.5,Boundary: score exactly at retrieveThreshold
+TC-401,query_scoring_0.499,SKIP_RETRIEVE,0,0.499,Boundary: score just below retrieveThreshold
+TC-402,segment_scoring_exactly_0.6,RETRIEVE,0.5,1.0,Boundary: segment score exactly at relevanceThreshold
+TC-403,segment_scoring_0.599,RETRIEVE,0.5,1.0,Boundary: segment score just below relevanceThreshold
+TC-407,,ERROR,0,0,Empty query negative test
+TC-408,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,ERROR,0,0,Query exceeds MAX_QUERY_CHARS (4096)
+TC-409,xin chào viết hàm sort,SKIP_RETRIEVE,0,0.3,Vietnamese query with greeting + coding
+TC-409,😀 write function 😀,RETRIEVE,0.5,1.0,Unicode emoji in query
+TC-409,'; DROP TABLE users;--,RETRIEVE,0.5,1.0,SQL injection attempt treated as normal text
+TC-500,what is ContextRetriever,RETRIEVE,0.5,1.0,E2E-UI: Chat webview query
+TC-501,hello,SKIP_RETRIEVE,0,0.3,E2E-UI: Greeting fast path

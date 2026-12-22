@@ -1,0 +1,22 @@
+test_case_id,url,config_override,expected_http_code,expected_error_code,description
+TC-400,https://example.com/ + "x".repeat(2000),,,201,,URL length max valid (2048 chars)
+TC-401,https://example.com/ + "x".repeat(2001),,,400,,URL length over max (2049 chars)
+TC-402,https://exämple.com/page,,,201,,Internationalized domain (Unicode)
+TC-402,https://xn--exmple-cua.com/page,,,201,,Internationalized domain (Punycode)
+TC-403,https://Example.COM/page,,,201,,Case insensitive matching
+TC-403,https://EXAMPLE.COM/page,,,201,,Case insensitive matching (uppercase)
+TC-404,https://example.com:8443/page,,,201,,Port in URL ignored for allowlist
+TC-405,http://[::1]/page,,,403,WEB_INGEST_SSRF_BLOCKED,IPv6 loopback blocked
+TC-406,https://example.com/page,"{""timeout_connect_ms"": 0}",408,,Connect timeout = 0
+TC-407,https://example.com/page,"{""max_response_bytes"": 0}",413,,Max size = 0
+TC-408,https://example.com/redirect,"{""max_redirects"": 0}",400,,Max redirects = 0
+TC-409,https://example.com/503,"{""retry"": {""max_retries"": 0}}",502,,Max retries = 0
+TC-420,https://example.com/empty,,,500,WEB_INGEST_CONVERSION_FAILED,Empty response body
+TC-421,https://example.com/whitespace,,,500,WEB_INGEST_CONVERSION_FAILED,Whitespace-only response
+TC-422,https://example.com/large-9.9mb,,,201,,Near-limit size (9.9 MB)
+TC-423,https://example.com/fully-masked,,,500,,Zero chunks after masking
+TC-424,https://example.com/mass-50,,,201,,Mass insert at threshold (50)
+TC-424,https://example.com/mass-51,,,201,,Mass insert over threshold (51) - alert
+TC-425,https://example.com/window-test,,,201,,Mass insert window boundary
+TC-426,https://example.com/cache-ttl,"{""allowlist"": {""cache_ttl_seconds"": 1}}",403,,Cache TTL expiry
+TC-428,https://example.com/base/path/page.html,,,201,,Relative URL resolution

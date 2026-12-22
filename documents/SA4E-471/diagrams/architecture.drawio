@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="System Architecture - KB Doc-Graph" id="arch-1">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        
+        <!-- External Actors -->
+        <mxCell id="actor_user" value="User / Agent" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="100" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor_sm" value="SM Agent" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="200" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor_devops" value="DevOps" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="300" width="120" height="60" as="geometry"/>
+        </mxCell>
+        
+        <!-- System Boundary -->
+        <mxCell id="sys_boundary" value="KB Doc-Graph System (SA4E-471)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=2;dashed=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="250" y="50" width="700" height="600" as="geometry"/>
+        </mxCell>
+        
+        <!-- Internal Components -->
+        <mxCell id="comp_backfill" value="Backfill Engine&#xa;(extractAndInsertIngestEdges)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="300" y="100" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp_lifecycle" value="Edge Lifecycle Manager&#xa;(ingest/create, update/refresh, delete/remove)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="300" y="220" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp_multihop" value="Multi-Hop Traversal&#xa;(bfsGraph, depth=2 ceiling=3, node cap)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="300" y="340" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp_strategies" value="Edge Strategies&#xa;TicketRef, FilePathRef, ClassNameRef, BelongsTo" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="550" y="100" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp_chunk" value="Chunk-Level Edge Support&#xa;(entry_id + chunk_id, gated on SA4E-460)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="550" y="220" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp_cost" value="Cost Control&#xa;(edge cap/entry, batch size=1000, logging)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="550" y="340" width="200" height="80" as="geometry"/>
+        </mxCell>
+        
+        <!-- Data Stores -->
+        <mxCell id="db_kb" value="knowledge_entries&#xa;(34,564 entries)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="100" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="db_edges" value="knowledge_graph_edges&#xa;(0 rows → target: >0)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="220" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="db_chunks" value="knowledge_chunks&#xa;(SA4E-460)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="340" width="150" height="80" as="geometry"/>
+        </mxCell>
+        
+        <!-- External Systems -->
+        <mxCell id="ext_codegraph" value="Code Graph&#xa;(133K nodes, 117K edges)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="480" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_sa4e460" value="SA4E-460 Chunking" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="550" y="480" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_sa4e461" value="SA4E-461 Hybrid Retrieval&#xa;(consumer of multi-hop)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="480" width="200" height="60" as="geometry"/>
+        </mxCell>
+        
+        <!-- Edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="actor_user" target="comp_backfill">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="actor_sm" target="comp_backfill">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="actor_devops" target="comp_backfill">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_backfill" target="comp_strategies">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_strategies" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_lifecycle" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_lifecycle" target="db_kb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_multihop" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_multihop" target="ext_sa4e461">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_chunk" target="db_chunks">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_chunk" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;fontSize=10;dashed=1;" edge="1" parent="1" source="ext_sa4e460" target="comp_chunk">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_cost" target="comp_backfill">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#333;fontSize=10;" edge="1" parent="1" source="comp_cost" target="comp_multihop">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

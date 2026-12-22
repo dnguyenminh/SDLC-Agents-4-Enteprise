@@ -1,0 +1,225 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22T14:00:00.000Z" agent="5.0 (Windows)" etag="SA4E-473-activity" version="24.7.3" type="device">
+  <diagram name="Activity Diagram - Multimodal Ingestion Pipeline" id="act-1">
+    <mxGraphModel dx="1400" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Start -->
+        <mxCell id="start" value="Start: mem_ingest_file(path)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="200" height="40" as="geometry" />
+        </mxCell>
+        <!-- Validate -->
+        <mxCell id="validate" value="Validate Path &amp; Size\n(isPathSafe, resolveWithinWorkspace,\nfs.stat ≤ maxFileSizeBytes)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="120" width="200" height="80" as="geometry" />
+        </mxCell>
+        <!-- Classify -->
+        <mxCell id="classify" value="FormatClassifier.classify()\n→ markdown | text | binary" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="230" width="200" height="60" as="geometry" />
+        </mxCell>
+        <!-- Decision: Classification -->
+        <mxCell id="decide_class" value="Classification?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="50" y="320" width="200" height="60" as="geometry" />
+        </mxCell>
+        <!-- Markdown/Text Path -->
+        <mxCell id="direct_read" value="Direct Read\n(markdown/text)\nfs.readFile(resolved, 'utf-8')" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="320" width="220" height="80" as="geometry" />
+        </mxCell>
+        <!-- Binary Paths -->
+        <mxCell id="binary_box" value="Binary → Detect Extension" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="410" width="200" height="60" as="geometry" />
+        </mxCell>
+        <!-- ConvertToolResolver -->
+        <mxCell id="convert" value="ConvertToolResolver\n(.pdf, .png, .docx, .pptx, .xlsx)\nfind_tools → execute_dynamic_tool\n→ markdown" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="410" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- DrawIOParser -->
+        <mxCell id="drawio" value="DrawIOParser\n(.drawio → XML → Text)\nfind_tools(\"drawio export xml\")\nParse mxCell: nodes, edges, groups\nFormat as markdown" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="410" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- OCR/VLM -->
+        <mxCell id="ocr_vlm" value="OcrVlmService\n(Scanned .pdf, .png)\n1. LiteParse OCR\n2. Quality gate (len≥50, conf≥0.6)\n3. VLM fallback if insufficient" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="410" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- Build Provenance -->
+        <mxCell id="provenance" value="Build Provenance Object\nsource, media_type, extraction_method,\nfetched_at, content_hash (SHA-256),\nactor, project_id, tool_versions,\n+ diagram/OCR/VLM specifics" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="550" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- Idempotency Check -->
+        <mxCell id="idem" value="Idempotency Check\nProvenanceRepository.findBySourceAndHash\n(source, project_id, content_hash)\n→ existing entry_id | null" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="550" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- Decision: Idempotent -->
+        <mxCell id="decide_idem" value="Idempotent?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="560" y="680" width="220" height="60" as="geometry" />
+        </mxCell>
+        <!-- Return existing (idempotent) -->
+        <mxCell id="return_idem" value="Return Existing Entry\nlog reingest audit\nsuccessResult(entryId, provenance)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="770" width="220" height="60" as="geometry" />
+        </mxCell>
+        <!-- Quarantine -->
+        <mxCell id="quarantine" value="QuarantineService.quarantine()\nTrustTierClassifier → GovernedMasker\n→ QuarantineHoldResult {status}" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="680" width="220" height="80" as="geometry" />
+        </mxCell>
+        <!-- Decision: Quarantine -->
+        <mxCell id="decide_qs" value="Rejected?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="790" width="220" height="60" as="geometry" />
+        </mxCell>
+        <!-- Error: Quarantine Rejected -->
+        <mxCell id="err_qs" value="Return Error\nQUARANTINE_REJECTED\nlog audit" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#B71C1C;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="100" y="880" width="200" height="60" as="geometry" />
+        </mxCell>
+        <!-- Masking -->
+        <mxCell id="masking" value="GovernedMasker.mask() (B-19)\nPiiDetector + CredentialDetector\n→ ContentMasker (FAIL CLOSED)\n→ MaskResult {maskedText, findings}" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="880" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- Decision: Masking Fail Closed -->
+        <mxCell id="decide_mask" value="Fail Closed?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="1010" width="220" height="60" as="geometry" />
+        </mxCell>
+        <!-- Error: Masking Failed -->
+        <mxCell id="err_mask" value="Return Error\nMASKING_FAILED\nlog audit" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#B71C1C;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="100" y="1100" width="200" height="60" as="geometry" />
+        </mxCell>
+        <!-- Chunk + Embed -->
+        <mxCell id="chunk" value="Chunk + Embed (Wave 1 Pipeline)\nGovernedChunkIngest → Chunker → ONNX 384-dim\n→ knowledge_chunk + knowledge_chunk_vector\n→ Graph nodes/edges" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="1100" width="220" height="100" as="geometry" />
+        </mxCell>
+        <!-- Audit -->
+        <mxCell id="audit" value="GovernedAudit.log() (B-22)\nActorResolver → GovernedAuditWriter\n→ memory_audit row" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="1100" width="220" height="80" as="geometry" />
+        </mxCell>
+        <!-- Create Provenance Record -->
+        <mxCell id="create_prov" value="ProvenanceRepository.create()\nINSERT multimodal_provenance\n→ provenance_id" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="680" width="220" height="80" as="geometry" />
+        </mxCell>
+        <!-- End -->
+        <mxCell id="end" value="Return Entry ID + Provenance\nsuccessResult(entryId, provenance)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="300" y="1230" width="220" height="40" as="geometry" />
+        </mxCell>
+        <!-- Error End -->
+        <mxCell id="error" value="Return Error (explicit code)\nPATH_UNSAFE, FILE_TOO_LARGE,\nUNSUPPORTED_FORMAT, NO_CONVERTER_TOOL,\nCONVERT_TIMEOUT, NO_DRAWIO_TOOL,\nDRAWIO_PARSE_FAILED, OCR_TIMEOUT,\nVLM_UNAVAILABLE, VLM_TIMEOUT,\nEXTRACTION_FAILED, EMPTY_EXTRACTION,\nQUARANTINE_REJECTED, MASKING_FAILED,\nINDEXING_FAILED" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#B71C1C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="820" y="900" width="250" height="200" as="geometry" />
+        </mxCell>
+        <!-- Connections -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="start" target="validate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="validate" target="classify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="classify" target="decide_class">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="decide_class" target="direct_read">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="250" y="350" as="sourcePoint" />
+            <mxPoint x="300" y="350" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="decide_class" target="binary_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="binary_box" target="convert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="binary_box" target="drawio">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="binary_box" target="ocr_vlm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="direct_read" target="provenance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="convert" target="provenance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="drawio" target="provenance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="ocr_vlm" target="provenance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="provenance" target="idem">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="idem" target="return_idem">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="670" y="710" as="sourcePoint" />
+            <mxPoint x="670" y="770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="idem" target="quarantine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="quarantine" target="decide_qs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="decide_qs" target="err_qs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="decide_qs" target="masking">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="masking" target="decide_mask">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="decide_mask" target="err_mask">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1B5E20;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="decide_mask" target="chunk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1B5E20;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="chunk" target="audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="audit" target="create_prov">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="create_prov" target="end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="validate" target="error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="convert" target="error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="drawio" target="error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="ocr_vlm" target="error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B71C1C;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="chunk" target="error">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Labels on decision edges -->
+        <mxCell id="label1" value="markdown/text" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="200" y="330" width="80" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label2" value="binary" style="shape=connector;html=1;fontSize=9;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="100" y="380" width="60" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_idem_yes" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="670" y="700" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_idem_no" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="560" y="710" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_qs_yes" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#B71C1C;" vertex="1" parent="1">
+          <mxGeometry x="370" y="820" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_qs_no" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#BF360C;" vertex="1" parent="1">
+          <mxGeometry x="300" y="840" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_mask_yes" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#B71C1C;" vertex="1" parent="1">
+          <mxGeometry x="370" y="1040" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_mask_no" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#BF360C;" vertex="1" parent="1">
+          <mxGeometry x="300" y="1060" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

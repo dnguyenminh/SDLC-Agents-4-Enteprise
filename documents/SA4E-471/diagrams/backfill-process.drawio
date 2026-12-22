@@ -1,0 +1,38 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="BA Agent" version="1.0">
+  <diagram name="Backfill Process Flow" id="backfill-1">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="start" value="Start" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1"><mxGeometry x="350" y="30" width="100" height="40" as="geometry"/></mxCell>
+        <mxCell id="validate" value="Validate Args&#xa;&amp; Unique Index Exists" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="300" y="100" width="200" height="50" as="geometry"/></mxCell>
+        <mxCell id="plan" value="PLAN Mode&#xa;Count Entries&#xa;Estimate Edges" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="300" y="180" width="200" height="50" as="geometry"/></mxCell>
+        <mxCell id="gate" value="SM Gate&#xa;PLAN &rarr; APPLY" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;" vertex="1" parent="1"><mxGeometry x="300" y="260" width="200" height="50" as="geometry"/></mxCell>
+        <mxCell id="apply" value="APPLY Mode" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="300" y="340" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="loop_start" value="For Each Batch&#xa;(page_size=1000)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1"><mxGeometry x="100" y="410" width="200" height="50" as="geometry"/></mxCell>
+        <mxCell id="fetch" value="Fetch Entries&#xa;LIMIT/OFFSET" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="350" y="410" width="180" height="50" as="geometry"/></mxCell>
+        <mxCell id="extract" value="Extract Edges&#xa;4 Strategies" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="580" y="410" width="180" height="50" as="geometry"/></mxCell>
+        <mxCell id="insert" value="Bulk Insert&#xa;Idempotent" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="350" y="490" width="180" height="50" as="geometry"/></mxCell>
+        <mxCell id="log" value="Log Progress&#xa;Per-Strategy Counts" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="580" y="490" width="180" height="50" as="geometry"/></mxCell>
+        <mxCell id="more" value="More Entries?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;" vertex="1" parent="1"><mxGeometry x="350" y="570" width="180" height="50" as="geometry"/></mxCell>
+        <mxCell id="report" value="Output Final&#xa;JSON Report" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1"><mxGeometry x="580" y="570" width="180" height="50" as="geometry"/></mxCell>
+        <mxCell id="end" value="End" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#EF9A9A;strokeColor=#C62828;fontSize=11;" vertex="1" parent="1"><mxGeometry x="580" y="650" width="180" height="40" as="geometry"/></mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="start" target="validate"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="validate" target="plan"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="plan" target="gate"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="gate" target="apply"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="400" y="310"/><mxPoint x="400" y="340"/></Array></mxGeometry></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="apply" target="loop_start"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="loop_start" target="fetch"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="fetch" target="extract"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="extract" target="insert"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="670" y="460"/><mxPoint x="670" y="490"/><mxPoint x="440" y="490"/></Array></mxGeometry></mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="insert" target="log"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="log" target="more"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="670" y="540"/><mxPoint x="670" y="570"/><mxPoint x="440" y="570"/></Array></mxGeometry></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="more" target="fetch"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="350" y="620"/><mxPoint x="350" y="650"/><mxPoint x="150" y="650"/><mxPoint x="150" y="460"/><mxPoint x="350" y="460"/></Array></mxGeometry></mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="more" target="report"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="440" y="595"/><mxPoint x="580" y="595"/></Array></mxGeometry></mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="report" target="end"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,212 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Title -->
+    <mxCell id="title" value="Test Coverage Matrix — SA4E-468" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="20" y="10" width="1100" height="40" as="geometry"/>
+    </mxCell>
+    <!-- Subtitle -->
+    <mxCell id="subtitle" value="Requirements (rows) × Test Levels (columns)  |  Green = Covered  |  Yellow = Partial  |  Red = Not Covered" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fillColor=none;strokeColor=none;fontColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="20" y="50" width="1100" height="25" as="geometry"/>
+    </mxCell>
+    <!-- Table Header Row -->
+    <mxCell id="hdr-req" value="Requirement" style="swimlane;html=1;fillColor=#1B5E20;strokeColor=#1B5E20;fontColor=white;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="90" width="300" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="hdr-pbt" value="PBT" style="swimlane;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontColor=#1B5E20;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+      <mxGeometry x="320" y="90" width="100" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="hdr-ut" value="UT" style="swimlane;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontColor=#0D47A1;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+      <mxGeometry x="420" y="90" width="100" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="hdr-it" value="IT" style="swimlane;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontColor=#BF360C;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+      <mxGeometry x="520" y="90" width="100" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="hdr-e2e" value="E2E-API" style="swimlane;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontColor=#880E4F;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+      <mxGeometry x="620" y="90" width="120" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="hdr-sit" value="SIT" style="swimlane;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontColor=#4A148C;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+      <mxGeometry x="740" y="90" width="100" height="35" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-01 -->
+    <mxCell id="fr1" value="FR-468-01&lt;br/&gt;Error Classification" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="125" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr1-pbt" value="PBT-07" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="320" y="125" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr1-ut" value="UT-01..05" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="125" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr1-it" value="IT-01,22" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="125" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr1-e2e" value="E2E-API-13" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="125" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr1-sit" value="—" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontColor=#999999;" vertex="1" parent="1">
+      <mxGeometry x="740" y="125" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-02 -->
+    <mxCell id="fr2" value="FR-468-02&lt;br/&gt;Context Overflow Fix" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="155" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr2-pbt" value="PBT-01..03" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="320" y="155" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr2-ut" value="UT-16..22" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="155" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr2-it" value="IT-02" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="155" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr2-e2e" value="E2E-API-12" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="155" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr2-sit" value="SIT-04†" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFF9C4;strokeColor=#F57C00;" vertex="1" parent="1">
+      <mxGeometry x="740" y="155" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-03 -->
+    <mxCell id="fr3" value="FR-468-03&lt;br/&gt;Dead-Letter Semantics" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="185" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr3-pbt" value="—" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontColor=#999999;" vertex="1" parent="1">
+      <mxGeometry x="320" y="185" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr3-ut" value="UT-27,28,46" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="185" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr3-it" value="IT-03,04" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="185" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr3-e2e" value="—" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontColor=#999999;" vertex="1" parent="1">
+      <mxGeometry x="620" y="185" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr3-sit" value="SIT-02,03" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="185" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-04 -->
+    <mxCell id="fr4" value="FR-468-04&lt;br/&gt;Real Dedupe" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="215" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr4-pbt" value="PBT-06,08" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="320" y="215" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr4-ut" value="UT-23..25,45" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="215" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr4-it" value="IT-05..08" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="215" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr4-e2e" value="E2E-API-10,11" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="215" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr4-sit" value="SIT-03" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="215" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-05 -->
+    <mxCell id="fr5" value="FR-468-05&lt;br/&gt;Backoff + Metrics" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="245" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr5-pbt" value="PBT-04,05" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="320" y="245" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr5-ut" value="UT-06,07,47" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="245" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr5-it" value="IT-09,10" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="245" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr5-e2e" value="—" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontColor=#999999;" vertex="1" parent="1">
+      <mxGeometry x="620" y="245" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr5-sit" value="SIT-02" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="245" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-06 -->
+    <mxCell id="fr6" value="FR-468-06&lt;br/&gt;Bounded Drain Runner" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="275" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr6-pbt" value="—" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontColor=#999999;" vertex="1" parent="1">
+      <mxGeometry x="320" y="275" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr6-ut" value="UT-29..32,36..39" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="275" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr6-it" value="IT-11..15,25..28" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="275" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr6-e2e" value="E2E-API-06..09,15..18" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="275" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr6-sit" value="SIT-02,06,07" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="275" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-07 -->
+    <mxCell id="fr7" value="FR-468-07&lt;br/&gt;Corpus Visibility Flag" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="305" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr7-pbt" value="PBT-07" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="320" y="305" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr7-ut" value="UT-09..15,48,49" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="305" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr7-it" value="IT-16..20" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="305" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr7-e2e" value="E2E-API-01..04" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="305" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr7-sit" value="SIT-05,09" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="305" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- FR-468-08 -->
+    <mxCell id="fr8" value="FR-468-08&lt;br/&gt;Metrics CLI" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
+      <mxGeometry x="20" y="335" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr8-pbt" value="—" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontColor=#999999;" vertex="1" parent="1">
+      <mxGeometry x="320" y="335" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr8-ut" value="UT-33..35,50" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="335" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr8-it" value="IT-21,22" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="335" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr8-e2e" value="E2E-API-05,13,14" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="335" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="fr8-sit" value="SIT-09,10" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="335" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- AC-B.13 (TDD Extension) -->
+    <mxCell id="ac13" value="AC-B.13&lt;br/&gt;Dedupe Real (23505)" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fillColor=#FFF3E0;strokeColor=#E65100;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="365" width="300" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="ac13-pbt" value="PBT-06,08" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="320" y="365" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="ac13-ut" value="UT-45,46" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#BBDEFB;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="420" y="365" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="ac13-it" value="IT-05..08" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#FFE0B2;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="520" y="365" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="ac13-e2e" value="E2E-API-10,11" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="620" y="365" width="120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="ac13-sit" value="SIT-03" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fillColor=#D1C4E9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+      <mxGeometry x="740" y="365" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <!-- Legend -->
+    <mxCell id="legend" value="Legend:  † = Mechanism level only / Deferred  |  Green = Full coverage  |  Yellow = Partial  |  Red = Not covered" style="text;html=1;align=left;fontSize=10;fillColor=none;strokeColor=none;fontColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="20" y="410" width="820" height="25" as="geometry"/>
+    </mxCell>
+    <!-- Coverage Summary -->
+    <mxCell id="summary" value="Coverage Summary:  FRs 8/8 (100%)  |  BRs 10/10 (100%)  |  UCs 8/8 (100%)  |  ACs 10/12 (83%) + AC-B.13  |  Overall 95.5%" style="text;html=1;align=left;fontSize=11;fontStyle=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="20" y="440" width="820" height="30" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

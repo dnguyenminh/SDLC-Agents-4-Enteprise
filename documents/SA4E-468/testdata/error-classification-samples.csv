@@ -1,0 +1,23 @@
+test_case_id,error_text,expected_class,expected_verdict,expected_action,description
+UT-01,"context_overflow: prompt too long",context_overflow,terminal,dead_letter,Prod sample 1 - exact match
+UT-01,"CONTEXT_OVERFLOW: maximum context length exceeded",context_overflow,terminal,dead_letter,Case insensitive match
+UT-01,"Error: context_overflow - prompt exceeds 32768 tokens",context_overflow,terminal,dead_letter,Substring match
+UT-01,"OpenAI API error: 400 context_overflow: This model's maximum context length is 32768 tokens",context_overflow,terminal,dead_letter,Full API error message
+UT-01,"context_overflow: Requested tokens 31969 > limit 32768",context_overflow,terminal,dead_letter,Token count in message
+UT-02,"symbol not found: MyClass.myMethod",symbol_not_found,terminal,dead_letter,Prod sample - symbol missing
+UT-02,"Symbol 'xyz' not found in workspace",symbol_not_found,terminal,dead_letter,Alternative phrasing
+UT-02,"Error: symbol_not_found for identifier 'MissingClass'",symbol_not_found,terminal,dead_letter,Error code in message
+UT-03,"network error: ECONNREFUSED",network,retryable,retry_with_backoff,Prod sample - connection refused
+UT-03,"network error: ETIMEDOUT",network,retryable,retry_with_backoff,Timeout variant
+UT-03,"FetchError: request to https://api.openai.com failed, reason: connect ECONNREFUSED",network,retryable,retry_with_backoff,Full fetch error
+UT-03,"provider_5xx: 502 Bad Gateway",provider_5xx,retryable,retry_with_backoff,Provider 502
+UT-03,"provider_5xx: 503 Service Unavailable",provider_5xx,retryable,retry_with_backoff,Provider 503
+UT-03,"provider_5xx: 504 Gateway Timeout",provider_5xx,retryable,retry_with_backoff,Provider 504
+UT-03,"timeout: request timed out after 120000ms",timeout,retryable,retry_with_backoff,Explicit timeout
+UT-03,"Request timeout: exceeded 120s limit",timeout,retryable,retry_with_backoff,Alternative timeout phrasing
+UT-04,"invalid utf-8 sequence",invalid_utf8,terminal,dead_letter,Prod sample - invalid encoding
+UT-04,"Invalid UTF-8 in source file",invalid_utf8,terminal,dead_letter,Alternative phrasing
+UT-04,"Unicode decode error: invalid continuation byte",invalid_utf8,terminal,dead_letter,Technical error message
+UT-05,"some completely new error signature",unclassified,terminal,dead_letter,Unknown error - catch-all
+UT-05,null,unclassified,terminal,dead_letter,NULL error - treated as unknown (EF-1)
+UT-05,"",unclassified,terminal,dead_letter,Empty string - treated as unknown

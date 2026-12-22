@@ -1,0 +1,13 @@
+test_case_id,cache_enabled,cache_ttl_ms,cache_max_entries,query,first_run_cache_hit,second_run_cache_hit,expected_latency_first_ms,expected_latency_second_ms,expected_cache_size_after,description
+TC-006,true,300000,1000,"Làm thế nào để tìm kiếm tài liệu trong KB?",false,true,500,5,1,Cache hit returns cached order
+TC-007,true,300000,1000,"Tìm kiếm văn bản trong knowledge base như thế nào",false,false,500,500,1,Cache miss computes and stores
+TC-008,true,300000,1000,"Cache TTL test query",false,false,500,500,1,"TTL expiry: advance time >5min, second run cache miss"
+TC-009,true,300000,1000,"LRU eviction query {n}",false,false,500,500,1000,"LRU eviction at maxEntries=1000"
+TC-010,true,300000,1000,"user@example.com password123 tìm kiếm KB",false,false,500,500,1,"Log hygiene: query with PII, cache key is hash only"
+TC-105,true,300000,1000,"Cache hit test query",false,true,500,5,1,Cache hit path verified
+TC-106,true,300000,1000,"Config change test",false,false,500,500,1,"Config change (topK) → configHash mismatch → cache miss"
+TC-107,true,300000,1000,"Model version change test",false,false,500,500,1,"Model version change → modelVersion mismatch → cache miss"
+TC-108,true,300000,1000,"Manual invalidation test",false,false,500,500,0,"cache.invalidate() → entry removed"
+TC-109,false,300000,1000,"Cache disabled test",false,false,500,500,0,"rerankCacheEnabled=false → no cache"
+TC-409,true,0,1000,"Zero TTL test",false,false,500,500,0,"TTL=0 → immediate expiry, no caching"
+TC-410,true,300000,1,"MaxEntries=1 test",false,false,500,500,1,"maxEntries=1 → LRU eviction each query"

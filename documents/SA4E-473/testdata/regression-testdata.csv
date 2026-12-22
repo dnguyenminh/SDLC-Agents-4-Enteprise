@@ -1,0 +1,9 @@
+test_case_id,file_path,format_classifier_result,expected_extraction_method,description
+TC-800,test/fixtures/multimodal/existing-doc.md,markdown,direct,Existing markdown file - direct path
+TC-800,test/fixtures/multimodal/existing-doc.txt,text,direct,Existing text file - direct path
+TC-801,test/fixtures/multimodal/pii-text.txt,text,direct,Text file with PII - masking still works
+TC-802,test/fixtures/multimodal/test.md,markdown,direct,Markdown classification
+TC-802,test/fixtures/multimodal/test.txt,text,direct,Text classification
+TC-802,test/fixtures/multimodal/test.pdf,binary,convert-tool,PDF classification
+TC-802,test/fixtures/multimodal/test.drawio,binary,drawio-parse,Drawio classification
+TC-802,test/fixtures/multimodal/test.xyz,binary,convert-tool,Unknown extension -> binary

@@ -1,0 +1,21 @@
+test_case_id,entry_id,scope,access_count,quality_score,citations,cross_agent_cites,archived,age_hours,expected_queued,expected_criteria_met,expected_score,description
+TC-003,1003,USER,12,78,3,1,0,48,1,3,100,Happy path: meets 3 criteria (citations, access, quality)
+TC-105,1001,USER,8,60,1,0,0,48,0,0,0,AF-1: No candidates meet criteria (quality=60 < 70)
+TC-106,1020,USER,10,80,2,2,0,36,0,0,0,AF-2: Already has PENDING entry
+TC-311,1003,USER,12,80,3,3,0,48,1,4,100,Criteria: all 4 met (citations=3, access=12, quality=80, cross=3)
+TC-311b,1002,USER,3,60,1,0,0,48,0,0,0,Criteria: 0 met (quality=60 < 70, citations=1 < 2, access=3 < 5)
+TC-312,1004,USER,10,75,1,0,0,36,1,2,55,minCriteriaMet=2: meets access+quality (2 criteria)
+TC-312b,1001,USER,8,60,1,0,0,48,0,1,0,minCriteriaMet=2: only 1 criterion (access=8)
+TC-313,1005,USER,15,70,2,1,0,60,1,2,55,minQualityScore=70: quality=70 meets threshold
+TC-313b,1005,USER,15,69,2,1,0,60,0,1,30,minQualityScore=70: quality=69 fails threshold
+TC-314,1001,USER,12,80,3,1,0,12,0,0,0,minAgeHours=24: age=12h excluded
+TC-314b,1001,USER,12,80,3,1,0,36,1,3,100,minAgeHours=24: age=36h included
+TC-315,1003,USER,12,80,3,1,0,48,1,3,100,autoApproveToProject=false: status=PENDING not APPROVED
+TC-316,1004,USER,10,75,2,1,0,36,0,0,0,Cooldown: rejected with future cooldown_until
+TC-316b,1004,USER,10,75,2,1,0,36,1,2,55,Cooldown expired: cooldown_until in past
+TC-317,1020,USER,10,80,2,2,0,36,0,0,0,PENDING excluded from scan
+TC-317b,1003,USER,12,78,3,1,0,48,0,0,0,APPROVED excluded from scan
+TC-317c,1004,USER,10,75,2,1,0,36,1,2,55,REJECTED with expired cooldown included
+TC-603,1001,USER,12,80,3,1,0,48,1,3,100,Performance: 34K entries scan < 30s
+TC-603b,1002,USER,8,60,1,0,0,48,0,0,0,Performance: 34K entries scan < 30s
+TC-603c,1003,USER,12,78,3,1,0,48,1,3,100,Performance: 34K entries scan < 30s

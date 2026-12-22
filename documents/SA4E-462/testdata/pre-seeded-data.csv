@@ -1,0 +1,15 @@
+entity_type,ref_id,title_or_role,content_ref,source_label,project_id,session_id,actor,test_case_id,expected_result,description
+entry,E-01,KB Chunking Process,documents/F1-memory-kb/BRD.md#2,"chunk 3/12",proj-alpha,,,"PC-2, TC-001, TC-005, GQ-01",entry tồn tại trong knowledge_entries,Entry về quy trình chunking KB — corpus chính cho câu hỏi answerable
+entry,E-02,Epic Deploy Approval,documents/F1-memory-kb/BRD.md#5,"chunk 1/8",proj-alpha,,,"PC-2, TC-002, GQ-02",entry tồn tại,Entry về phê duyệt deploy production epic RAG — answerable single-fact
+entry,E-03,Citations Table Schema,documents/F1-memory-kb/TECH-REF.md#4,"chunk 2/10",proj-alpha,,,"PC-2, TC-004, GQ-03",entry tồn tại,Entry về UNIQUE constraint bảng citations — answerable tiếng Anh
+entry,E-04,Chunk Metadata Fields,documents/F1-memory-kb/FSD.md#3,"chunk 5/16",proj-alpha,,,"PC-2, GQ-04",entry tồn tại,Entry về metadata mỗi chunk — paraphrase domain Q1
+entry,E-05,Epic Goals RAG,documents/F1-memory-kb/BRD.md#1,"chunk 1/12",proj-alpha,,,"PC-2, GQ-07",entry tồn tại,Entry mục tiêu epic RAG — phục vụ follow-up hội thoại
+entry,E-06,Project Scope Wave 2,documents/F1-memory-kb/STATUS.md#2,"chunk 7/16",proj-alpha,,,"PC-2, GQ-08",entry tồn tại,Entry scope Wave 2 — thin-context question cần loop refinement
+entry,E-07,Pricing (NOT PRESENT),,,"proj-alpha",,,"GQ-05",KHÔNG tồn tại — corpus không có pricing,Guard entry: đảm bảo câu pricing không có dữ liệu thật trong corpus
+entry,E-08,SA4E-999 (NOT PRESENT),,,"proj-alpha",,,"GQ-06",KHÔNG tồn tại — không có SA4E-999 trong corpus,Guard entry: đảm bảo câu SA4E-999 phải refusal
+chunk,C-01,chunk E-01,documents/F1-memory-kb/BRD.md#2,"chunk 3/12",proj-alpha,,,"PC-2, TC-001",chunk identity đầy đủ,Chunk đại diện Wave 1 identity cho citation mapping
+chunk,C-02,chunk E-03,documents/F1-memory-kb/TECH-REF.md#4,"chunk 2/10",proj-alpha,,,"PC-2, TC-004",chunk identity đầy đủ,Chunk schema citations
+chunk,C-03,chunk E-06,documents/F1-memory-kb/STATUS.md#2,"chunk 7/16",proj-alpha,,,"PC-2, GQ-08",chunk identity đầy đủ,Chunk scope Wave 2
+chunk,C-04,chunk-no-label,,,,"proj-alpha",,,"TC-212, CT-05",thiếu pageHeading/chunkId,Chunk cố tình thiếu nhãn nguồn — test [Source: UNKNOWN]
+session_turn,S-01,user turn 1,,,"proj-alpha",sess-001,jwt-admin,"TC-009, TC-312, GQ-07",turn lưu trong KnowledgeService threads/messages,Turn hội thoại: user hỏi về epic RAG
+session_turn,S-02,assistant turn 2,,,"proj-alpha",sess-001,jwt-admin,"TC-009, TC-312, GQ-07",turn lưu trong KnowledgeService,Turn trả lời: epic mục tiêu grounding — follow-up GQ-07 dùng được

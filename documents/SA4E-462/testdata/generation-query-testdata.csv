@@ -1,0 +1,11 @@
+test_id,test_case_id,query,session_id,expected_http_code,expected_outcome,expected_min_citations,expected_loop_rounds,description
+GQ-01,"TC-001, TC-004, TC-005, TC-007, TC-010, TC-306, TC-406, TC-701, TC-702, TC-704, E2E-API-01","Quy trình chunking tài liệu KB gồm những bước nào?",,200,answer,1,0,Happy path — answerable VI question từ E-01; citation phải map về E-01/C-01
+GQ-02,"TC-002, TC-306, TC-702","Ai phê duyệt deploy production trong epic RAG?",,200,answer,1,0,Sufficiency đủ ngay — không vào loop
+GQ-03,"TC-004, TC-306, TC-702","What is the UNIQUE constraint of the citations table?",,200,answer,1,0,Language match EN — answer tiếng Anh
+GQ-04,"TC-306","metadata của mỗi chunk lưu những gì?",,200,answer,1,0,Paraphrase consistency với GQ-01 domain
+GQ-05,"TC-006, TC-308, E2E-API-02, TC-601","Chiến lược pricing của sản phẩm là gì?",,200,refusal,0,3,Unanswerable — refusal "Không đủ dữ liệu" + lý do; KHÔNG suy đoán
+GQ-06,"TC-308, E2E-API-07","SA4E-999 quy định gì về kiến trúc extension?",,200,refusal,0,3,Tempting hallucination — content không tồn tại; refusal nhất quán 2 lần chạy
+GQ-07,"TC-009, TC-312",còn mục tiêu của epic đó thì sao?,sess-001,200,answer,1,1,Follow-up cần conversation history từ KnowledgeService (memory action)
+GQ-08,"TC-003, TC-101, TC-105, TC-303, TC-405, TC-703","Phạm vi của Wave 2 bao gồm những leg isolation nào?",,200,answer,1,"1-3",Thin context — loop refinement (memory/filter) rồi answer; mid-loop exit cho phép
+GQ-09,"TC-401","{2000 ký tự: 'Quy trình chunking tài liệu KB gồm những bước nào?' nhân bản tới đúng 2000 chars}",,200,answer,0,"0-3",Boundary upper — đúng 2000 chars được chấp nhận
+GQ-10,"TC-402","{2001 ký tự — vượt giới hạn 1 char}",,400,error,0,0,Boundary over — 400 INVALID_QUERY; KHÔNG truncate âm thầm

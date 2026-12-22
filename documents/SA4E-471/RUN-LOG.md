@@ -14,3 +14,11 @@ Epic `SA4E-459` · Wave 3 (peers: SA4E-469, SA4E-470) · Coordinator: sm-agent �
 | — | Diagrams: deferred to the Wave 3 document set (D44); epic canonical diagrams live in `documents/SA4E-459/diagrams/`. No Mermaid used (project rule: Draw.io only) | NOTED |
 
 **Next (SM):** review BRD → dispatch SA (TDD, resolve §3.5 notes) → DEV → QA + Security. Entry-level backfill may start before SA4E-460 completes (assumption A1); chunk-level edges (AC-E.6) are gated on SA4E-460.
+
+## SM Close-out Run — 2026-12-23
+
+| Date | Agent | Action | Files |
+|------|-------|--------|-------|
+| 2026-12-23 | SM | Reconciled STATUS.json (stale NOT STARTED/NOT APPLICABLE → DONE; UG.md v1.0 exists) | STATUS.json |
+| 2026-12-23 | SM | Exported DOCX all 7 docs v1.0; attached 7 DOCX + 12 drawio lên Jira | Jira |
+| 2026-12-23 | SM | Jira transition To Do → Done (41) + close-out comment | Jira |

@@ -1,0 +1,111 @@
+<mxGraphModel dx="1400" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1250" pageHeight="900">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-462 — Component / File Plan (TDD v1): NEW / REWRITE / MODIFY / KEEP / DELETE" style="text;html=1;fontSize=15;fontStyle=1;align=left;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="900" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="legend" value="LEGEND: orange = NEW | thick orange = REWRITE | blue = MODIFY | grey = KEEP | red dashed = DELETE | purple = MIGRATION | green = TEST" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9E9E9E;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="1">
+      <mxGeometry x="40" y="46" width="1150" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="ragbox" value="backend/src/rag/ — Generation module" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#F57F17;verticalAlign=top;fontStyle=1;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="100" width="560" height="560" as="geometry"/>
+    </mxCell>
+    <mxCell id="gs" value="generation-service.ts [NEW] — orchestrator" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="140" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="pb" value="prompt-builder.ts [NEW] — 3-part prompt (FR-W4-01)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="196" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="se" value="sufficiency-evaluator.ts [NEW] (FR-W4-02)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="252" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="lc" value="loop-controller.ts [NEW] — bounded loop (FR-W4-03)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="308" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="ca" value="citation-assembler.ts [NEW] — extract/validate/persist (FR-W4-04/06)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="364" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="rf" value="refusal.ts [NEW] — refusal payload (FR-W4-05)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="420" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="js" value="job-store.ts [NEW] — rag_generation_jobs (replaces AsyncQueueMock)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="476" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="cfg2" value="config.ts + types.ts [NEW] — env-driven loop config, shared types" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="532" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="keep2" value="semantic-cache.ts [KEEP — real, tested SA4E-445/B1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#757575;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="330" y="140" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="keep3" value="query-router.ts [KEEP — real, tested]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#757575;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="330" y="196" width="250" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="del1" value="summary-tree.ts + __tests__ [DELETE]&#10;mock — real ingest is Wave 1 chunk-store" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;dashed=1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="330" y="252" width="250" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="del2" value="async-queue.ts + __tests__ [DELETE]&#10;AsyncQueueMock replaced by job-store.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;dashed=1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="330" y="324" width="250" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="routesbox" value="backend/src/routes/ + server/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;verticalAlign=top;fontStyle=1;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="640" y="100" width="560" height="200" as="geometry"/>
+    </mxCell>
+    <mxCell id="rr" value="routes/rag.ts [REWRITE] — real handlers, zod schema extended (query_text kept)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;strokeWidth=2;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="140" width="520" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="reg2" value="server/HttpRouteRegistrar-routes.ts [MODIFY] — mount createRagRoutes at &quot;/&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="196" width="520" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="test1" value="routes/__tests__/rag.auth.test.ts [TEST-UPGRADE] — assert real behavior (answer + citations + status), not only JWT (AC3.7)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="252" width="520" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="membox" value="backend/src/modules/memory/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#3F51B5;verticalAlign=top;fontStyle=1;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="640" y="330" width="560" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="st" value="dispatchers/search-tags.ts [MODIFY] — handleCitations: record reads/writes citations table; most_cited aggregates real rows" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="366" width="520" height="56" as="geometry"/>
+    </mxCell>
+    <mxCell id="an" value="dispatchers/analytics.ts [MODIFY] — handleConversation: real reads/writes conversation_turns (loop memory uses KnowledgeService per BR-W4-11)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="434" width="520" height="56" as="geometry"/>
+    </mxCell>
+    <mxCell id="mig" value="modules/memory/migrations/021-add-citations-chunk-columns.ts (+ -ddl.ts) [MIGRATION]&#10;citations.chunk_id INTEGER NULL FK knowledge_chunk(id) | citations.page_heading TEXT NULL | dual-engine SQLite + PostgreSQL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="690" width="700" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="reusebox" value="REUSED primitives (AC3.8 / FR-W4-08 — ZERO new wrappers)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;verticalAlign=top;fontStyle=1;dashed=1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="780" y="530" width="420" height="230" as="geometry"/>
+    </mxCell>
+    <mxCell id="u1" value="LLMService + chunked-reduce (modules/memory/llm/)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="800" y="570" width="380" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="u2" value="TokenBudgetManager + BudgetAllocator (engine/context/)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="800" y="612" width="380" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="u3" value="KnowledgeService (knowledge/) — getMessages/getCheckpoint" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="800" y="654" width="380" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="u4" value="HybridSearchService + ContextPackager (engine/hybrid — Wave 2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="800" y="696" width="380" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="u5" value="evidence-ids (tool-context.ts) + retrieval_evidence (agent-persistence.ts)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="800" y="738" width="380" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;" edge="1" parent="1" source="rr" target="gs">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;" edge="1" parent="1" source="reg2" target="rr">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e23" value="delegates" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333333;fontSize=10;" edge="1" parent="1" source="st" target="ca">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e24" value="loop memory" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;dashed=1;fontSize=10;" edge="1" parent="1" source="lc" target="u3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e25" value="persist" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7B1FA2;fontSize=10;" edge="1" parent="1" source="ca" target="mig">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e26" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;dashed=1;" edge="1" parent="1" source="gs" target="u4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

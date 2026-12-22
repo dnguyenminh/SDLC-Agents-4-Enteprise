@@ -1,0 +1,29 @@
+test_case_id,task_type,status,error_text,error_class,retry_count,max_retries,entry_id,payload,description
+IT-01,CODE_ENRICHMENT,FAILED,context_overflow: prompt too long,context_overflow,5,5,entry-1,{"symbol":"foo"},Context overflow - 96.9% of failures
+IT-01,CODE_ENRICHMENT,FAILED,symbol not found: MyClass,symbol_not_found,5,5,entry-2,{"symbol":"bar"},Symbol not found - 1.9%
+IT-01,CODE_ENRICHMENT,FAILED,network error: ECONNREFUSED,network,3,5,entry-3,{"symbol":"baz"},Network error - 0.6%
+IT-01,CODE_ENRICHMENT,FAILED,provider_5xx: 502 Bad Gateway,provider_5xx,2,5,entry-4,{"symbol":"qux"},Provider 5xx - 0.3%
+IT-01,CODE_ENRICHMENT,FAILED,timeout: request timed out,timeout,4,5,entry-5,{"symbol":"quux"},Timeout - 0.3%
+IT-01,CODE_ENRICHMENT,FAILED,invalid utf-8 sequence,invalid_utf8,5,5,entry-6,{"symbol":"corge"},Invalid UTF-8 - 0.0%
+IT-03,CODE_ENRICHMENT,FAILED,context_overflow: maximum context length exceeded,context_overflow,5,5,dl-entry-1,{"symbol":"large-file"},Dead-letter test: context_overflow terminal
+IT-03,CODE_ENRICHMENT,FAILED,symbol not found: MissingClass,symbol_not_found,5,5,dl-entry-2,{"symbol":"missing"},Dead-letter test: symbol_not_found terminal
+IT-03,CODE_ENRICHMENT,FAILED,network error: ETIMEDOUT,network,3,5,dl-entry-3,{"symbol":"retry-me"},Dead-letter test: network retryable
+IT-05,CODE_ENRICHMENT,PENDING,,,,0,5,dup-entry-1,{"symbol":"dup"},Dedupe test: first of duplicate group
+IT-05,CODE_ENRICHMENT,PENDING,,,,0,5,dup-entry-1,{"symbol":"dup"},Dedupe test: second duplicate (should return same ID)
+IT-05,CODE_ENRICHMENT,RUNNING,,,,0,5,dup-entry-1,{"symbol":"dup"},Dedupe test: third duplicate (RUNNING status)
+IT-07,CODE_ENRICHMENT,PENDING,,,,0,5,hash-entry-1,{"symbol":"hash-test-1"},R7 batch: live row without hash
+IT-07,CODE_ENRICHMENT,PENDING,,,,0,5,hash-entry-2,{"symbol":"hash-test-2"},R7 batch: live row without hash
+IT-07,CODE_ENRICHMENT,RUNNING,,,,0,5,hash-entry-3,{"symbol":"hash-test-3"},R7 batch: running row without hash
+IT-08,CODE_ENRICHMENT,PENDING,,,,0,5,dup-live-1,{"symbol":"duplicate"},R7 batch: duplicate-live group 1 (oldest)
+IT-08,CODE_ENRICHMENT,PENDING,,,,0,5,dup-live-1,{"symbol":"duplicate"},R7 batch: duplicate-live group 1 (middle)
+IT-08,CODE_ENRICHMENT,PENDING,,,,0,5,dup-live-1,{"symbol":"duplicate"},R7 batch: duplicate-live group 1 (newest)
+IT-08,CODE_ENRICHMENT,PENDING,,,,0,5,dup-live-2,{"symbol":"another-dup"},R7 batch: duplicate-live group 2 (oldest)
+IT-08,CODE_ENRICHMENT,PENDING,,,,0,5,dup-live-2,{"symbol":"another-dup"},R7 batch: duplicate-live group 2 (newest)
+IT-09,CODE_ENRICHMENT,FAILED,network error: ECONNREFUSED,network,1,5,backoff-entry-1,{"symbol":"backoff-test"},Backoff test: retryable with next_attempt_at future
+IT-11,TAG_ENRICHMENT,PENDING,,,,0,5,tag-entry-1,{"tag":"test-tag"},Drain test: TAG_ENRICHMENT pending
+IT-11,CODE_ENRICHMENT,PENDING,,,,0,5,code-entry-1,{"symbol":"drain-test"},Drain test: CODE_ENRICHMENT pending
+IT-11,CODE_ENRICHMENT,FAILED,context_overflow: prompt too long,context_overflow,5,5,drain-fail-1,{"symbol":"overflow"},Drain test: terminal overflow
+IT-11,CODE_ENRICHMENT,FAILED,network error: ECONNREFUSED,network,2,5,drain-fail-2,{"symbol":"retryable"},Drain test: retryable network
+IT-13,CODE_ENRICHMENT,FAILED,context_overflow: prompt too long,context_overflow,5,5,knob-off-1,{"symbol":"knob-test"},Knob OFF test: should dead-letter
+IT-15,VECTOR_EMBEDDING,PENDING,,,,0,5,vec-entry-1,{"text":"vector test"},Drain test: VECTOR_EMBEDDING (should be excluded)
+IT-15,VECTOR_EMBEDDING,PENDING,,,,0,5,vec-entry-2,{"text":"vector test 2"},Drain test: VECTOR_EMBEDDING (should be excluded)

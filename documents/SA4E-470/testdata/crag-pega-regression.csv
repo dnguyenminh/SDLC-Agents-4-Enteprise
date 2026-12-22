@@ -1,0 +1,16 @@
+test_case_id,query,expected_http_code,expected_result_ids,should_trigger_graph_fallback,description
+PEGA-001,Rule-Obj-Flow definition,200,eval-001,true,Pega pattern: Rule-Obj-
+PEGA-002,Work- class hierarchy,200,eval-009,true,Pega pattern: Work-
+PEGA-003,Data- class inheritance,200,eval-010,true,Pega pattern: Data-
+PEGA-004,RuleObjFlow creation,200,eval-021,true,Pega pattern: PascalCase RuleObj
+PEGA-005,pega flow best practices,200,eval-005,true,Pega pattern: pega (lowercase)
+PEGA-006,pyWorkPage property,200,eval-011,true,Pega pattern: .py[A-Z]
+PEGA-007,Rule-Obj-Activity parameters,200,eval-003,true,Pega pattern: Rule-Obj-
+PEGA-008,Rule-Obj-DecisionTable config,200,eval-004,true,Pega pattern: Rule-Obj-
+PEGA-009,Rule-Obj-ReportDefinition columns,200,eval-007,true,Pega pattern: Rule-Obj-
+PEGA-010,Rule-Obj-FlowAction submit,200,eval-013,true,Pega pattern: Rule-Obj-
+PEGA-011,Rule-Obj-When condition,200,eval-011,true,Pega pattern: Rule-Obj-
+PEGA-012,Rule-Obj-Validate rule,200,eval-018,true,Pega pattern: Rule-Obj-
+PEGA-013,Rule-Obj-FieldValue list,200,eval-020,true,Pega pattern: Rule-Obj-
+PEGA-014,Rule-Obj-Constraint check,200,eval-019,true,Pega pattern: Rule-Obj-
+PEGA-015,Rule-Obj-DeclareIndex purpose,200,eval-012,true,Pega pattern: Rule-Obj-

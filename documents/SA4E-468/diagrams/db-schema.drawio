@@ -1,0 +1,153 @@
+<mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- pending_tasks -->
+    <mxCell id="2" value="pending_tasks" style="swimlane;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="350" height="450" as="geometry"/>
+    </mxCell>
+    <mxCell id="3" value="id (PK, UUID)" style="text;html=1;strokeColor=#1565C0;fontStyle=1;" vertex="1" parent="2">
+      <mxGeometry x="10" y="30" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="4" value="entry_id (FK → knowledge_entries.id)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="55" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="5" value="task_type (ENUM: TAG_ENRICHMENT, CODE_ENRICHMENT, VECTOR_EMBEDDING)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="80" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="6" value="payload (JSONB)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="105" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="7" value="content_hash (CHAR(64), partial index key) [SA4E-468]" style="text;html=1;strokeColor=#1565C0;fillColor=#FFF9C4;" vertex="1" parent="2">
+      <mxGeometry x="10" y="130" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="8" value="status (ENUM: PENDING, RUNNING, FAILED, COMPLETED)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="155" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="9" value="retry_count (INTEGER, default 0)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="180" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="10" value="max_retries (INTEGER, default 5)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="205" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="11" value="error (TEXT, raw provider error)" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="230" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="12" value="error_class (TEXT, classified group) [SA4E-468]" style="text;html=1;strokeColor=#1565C0;fillColor=#FFF9C4;" vertex="1" parent="2">
+      <mxGeometry x="10" y="255" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="13" value="next_attempt_at (TIMESTAMPTZ, backoff gate) [SA4E-468]" style="text;html=1;strokeColor=#1565C0;fillColor=#FFF9C4;" vertex="1" parent="2">
+      <mxGeometry x="10" y="280" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="14" value="dead_lettered_at (TIMESTAMPTZ, marker)" style="text;html=1;strokeColor=#1565C0;fillColor=#FFF9C4;" vertex="1" parent="2">
+      <mxGeometry x="10" y="305" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="15" value="created_at / updated_at" style="text;html=1;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="10" y="330" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="16" value="INDEX idx_pending_tasks_dedupe [SA4E-468]\n(entry_id, task_type, content_hash) WHERE content_hash &lt;&gt; ''" style="text;html=1;strokeColor=#1565C0;fillColor=#C8E6C9;" vertex="1" parent="2">
+      <mxGeometry x="10" y="355" width="330" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="17" value="INDEX idx_pending_tasks_next_attempt ★\n(next_attempt_at) WHERE status IN ('PENDING','FAILED')" style="text;html=1;strokeColor=#1565C0;fillColor=#C8E6C9;" vertex="1" parent="2">
+      <mxGeometry x="10" y="395" width="330" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="18" value="INDEX idx_pending_tasks_entry_type_status\n(entry_id, task_type, status)" style="text;html=1;strokeColor=#1565C0;fillColor=#C8E6C9;" vertex="1" parent="2">
+      <mxGeometry x="10" y="435" width="330" height="25" as="geometry"/>
+    </mxCell>
+    
+    <!-- knowledge_entries -->
+    <mxCell id="19" value="knowledge_entries" style="swimlane;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="450" y="50" width="350" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="20" value="id (PK, UUID)" style="text;html=1;strokeColor=#2E7D32;fontStyle=1;" vertex="1" parent="19">
+      <mxGeometry x="10" y="30" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="21" value="project_id (TEXT)" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="55" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="22" value="source (TEXT, session-prefixed)" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="80" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="23" value="entry_type (ENUM: TEMP_KB, WORKER_FINDING, WORKER_VERDICT, WORKER_TASK)" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="105" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="24" value="content (TEXT)" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="130" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="25" value="metadata (JSONB)" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="155" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="26" value="vector (VECTOR, legacy column)" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="180" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="27" value="created_at / updated_at" style="text;html=1;strokeColor=#2E7D32;" vertex="1" parent="19">
+      <mxGeometry x="10" y="205" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="28" value="INDEX idx_knowledge_entries_source_type\n(source, entry_type)" style="text;html=1;strokeColor=#2E7D32;fillColor=#C8E6C9;" vertex="1" parent="19">
+      <mxGeometry x="10" y="230" width="330" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="29" value="INDEX idx_knowledge_entries_project_type\n(project_id, entry_type)" style="text;html=1;strokeColor=#2E7D32;fillColor=#C8E6C9;" vertex="1" parent="19">
+      <mxGeometry x="10" y="255" width="330" height="25" as="geometry"/>
+    </mxCell>
+    
+    <!-- knowledge_vectors (SA4E-467) -->
+    <mxCell id="30" value="knowledge_vectors (SA4E-467 Owned)" style="swimlane;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="850" y="50" width="300" height="250" as="geometry"/>
+    </mxCell>
+    <mxCell id="31" value="entry_id (FK → knowledge_entries.id, PK)" style="text;html=1;strokeColor=#E65100;fontStyle=1;" vertex="1" parent="30">
+      <mxGeometry x="10" y="30" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="32" value="embedding (VECTOR, pgvector)" style="text;html=1;strokeColor=#E65100;" vertex="1" parent="30">
+      <mxGeometry x="10" y="55" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="33" value="model (TEXT)" style="text;html=1;strokeColor=#E65100;" vertex="1" parent="30">
+      <mxGeometry x="10" y="80" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="34" value="dimensions (INTEGER)" style="text;html=1;strokeColor=#E65100;" vertex="1" parent="30">
+      <mxGeometry x="10" y="105" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="35" value="created_at (TIMESTAMPTZ)" style="text;html=1;strokeColor=#E65100;" vertex="1" parent="30">
+      <mxGeometry x="10" y="130" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="36" value="HNSW INDEX (SA4E-467 scope)" style="text;html=1;strokeColor=#E65100;fillColor=#FFE0B2;" vertex="1" parent="30">
+      <mxGeometry x="10" y="155" width="280" height="25" as="geometry"/>
+    </mxCell>
+    
+    <!-- Relationships -->
+    <mxCell id="37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="2" target="19">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="400" y="250" as="sourcePoint"/>
+        <mxPoint x="450" y="250" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="38" value="entry_id (FK)" style="text;html=1;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="37">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" edge="1" parent="1" source="30" target="19">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="850" y="150" as="sourcePoint"/>
+        <mxPoint x="800" y="150" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="40" value="entry_id (FK)" style="text;html=1;strokeColor=#E65100;fontSize=11;" vertex="1" parent="39">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- Legend -->
+    <mxCell id="41" value="Legend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#757575;strokeWidth=2;" vertex="1" parent="1">
+      <mxGeometry x="850" y="330" width="300" height="150" as="geometry"/>
+    </mxCell>
+    <mxCell id="42" value="★ = Added by SA4E-468 (Migration 009)" style="text;html=1;strokeColor=#E65100;fontSize=12;fontStyle=1;" vertex="1" parent="41">
+      <mxGeometry x="10" y="30" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="43" value="Yellow = New columns (468)" style="text;html=1;strokeColor=#1565C0;fillColor=#FFF9C4;fontSize=11;" vertex="1" parent="41">
+      <mxGeometry x="10" y="60" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="44" value="Green = Indexes (468 + existing)" style="text;html=1;strokeColor=#2E7D32;fillColor=#C8E6C9;fontSize=11;" vertex="1" parent="41">
+      <mxGeometry x="10" y="90" width="280" height="25" as="geometry"/>
+    </mxCell>
+    <mxCell id="45" value="Orange = SA4E-467 owned" style="text;html=1;strokeColor=#E65100;fillColor=#FFE0B2;fontSize=11;" vertex="1" parent="41">
+      <mxGeometry x="10" y="120" width="280" height="25" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -1,0 +1,45 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="title" value="CRAG Data Model - In-Memory Trace + Audit Log Schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#9E9E9E;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="50" y="20" width="900" height="40" as="geometry"/>
+</mxCell>
+<!-- In-Memory Entities -->
+<mxCell id="inmem_box" value="In-Memory / Response Payload (Not Persisted)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;strokeWidth=2;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="50" y="80" width="900" height="280" as="geometry"/>
+</mxCell>
+<mxCell id="search_req" value="SearchRequest&#10;query, projectId, limit, includeMetadata, timestamp, actor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="inmem_box">
+<mxGeometry x="20" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="eval_dec" value="EvaluatorDecision&#10;requestId, score, verdict, threshold, mode, resultCount, queryHash" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="inmem_box">
+<mxGeometry x="250" y="20" width="220" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="rewrite_round" value="RewriteRound&#10;requestId, round, originalQueryHash, rewrittenQueryHash, tokenCost, strategy, evaluatorScore, exhausted" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="inmem_box">
+<mxGeometry x="500" y="20" width="220" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="fallback_leg" value="FallbackLeg&#10;requestId, leg, attempted, resultsFound, sourceUsed, error, matchType" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="inmem_box">
+<mxGeometry x="750" y="20" width="200" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="struct_refusal" value="StructuredRefusal&#10;requestId, reason, sourcesTried[], evaluatorScore, threshold, rewriteRounds, fallbackLegsAttempted" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=10;" vertex="1" parent="inmem_box">
+<mxGeometry x="20" y="150" width="300" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="search_result" value="SearchResult (Extended)&#10;id, content, score, compositeScore, matchType, contributing[], projectId, cragTrace" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="inmem_box">
+<mxGeometry x="350" y="150" width="300" height="100" as="geometry"/>
+</mxCell>
+<!-- Audit Log Schema -->
+<mxCell id="audit_box" value="Persisted: memory_audit Table (Existing - Wave 1 B-22)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=2;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="50" y="390" width="900" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="audit_table" value="memory_audit&#10;id, operation (SEARCH|CRAG_EVALUATOR|CRAG_REWRITE|CRAG_FALLBACK|CRAG_REFUSAL), project_id, scope, actor_type, actor_id, session_id, details (JSON), created_at" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="audit_box">
+<mxGeometry x="20" y="20" width="420" height="140" as="geometry"/>
+</mxCell>
+<mxCell id="audit_index" value="Index: idx_memory_audit_crag&#10;ON memory_audit(operation, project_id, created_at) WHERE operation IN ('CRAG_EVALUATOR','CRAG_REWRITE','CRAG_FALLBACK','CRAG_REFUSAL')" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="audit_box">
+<mxGeometry x="460" y="20" width="420" height="140" as="geometry"/>
+</mxCell>
+<!-- Legend -->
+<mxCell id="legend" value="Legend: Blue=Input, Orange=CRAG Decisions, Red=Refusal, Green=Results. Solid=Primary, Dashed=Corrective path" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#9E9E9E;fontSize=10;" vertex="1" parent="1">
+<mxGeometry x="50" y="590" width="400" height="60" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

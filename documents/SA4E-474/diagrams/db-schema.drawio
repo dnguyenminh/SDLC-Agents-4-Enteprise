@@ -1,0 +1,163 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <!-- knowledge_entries -->
+    <mxCell id="ke" value="knowledge_entries" style="shape=table;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="50" y="100" width="280" height="340" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_id" value="id PK" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="24" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_content" value="content TEXT" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="48" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_summary" value="summary TEXT" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="72" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_type" value="type TEXT" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="96" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_tier" value="tier TEXT DEFAULT 'WORKING'" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="120" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_scope" value="scope: USER|PROJECT|SHARED" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="144" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_quality" value="quality_score: INTEGER NULL" style="shape=tableRow;html=1;fillColor=#FFF9C4;" vertex="1" parent="ke">
+      <mxGeometry y="168" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_access" value="access_count: INTEGER" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="192" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_archived" value="archived: BOOLEAN" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="216" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_created" value="created_at: TIMESTAMP" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="240" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_updated" value="updated_at: TIMESTAMP" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="264" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_agent" value="agent_name: TEXT" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="288" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_other" value="... (other cols)" style="shape=tableRow;html=1;" vertex="1" parent="ke">
+      <mxGeometry y="312" width="280" height="24" as="geometry" />
+    </mxCell>
+    <!-- citations -->
+    <mxCell id="cit" value="citations" style="shape=table;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="400" y="100" width="280" height="200" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_id" value="id PK AUTOINCREMENT" style="shape=tableRow;html=1;" vertex="1" parent="cit">
+      <mxGeometry y="24" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_entry" value="entry_id FK → knowledge_entries.id" style="shape=tableRow;html=1;" vertex="1" parent="cit">
+      <mxGeometry y="48" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_by" value="cited_by: TEXT" style="shape=tableRow;html=1;" vertex="1" parent="cit">
+      <mxGeometry y="72" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_ctx" value="context: TEXT NULL\n(masked snippet + chunk/file/page)" style="shape=tableRow;html=1;" vertex="1" parent="cit">
+      <mxGeometry y="96" width="280" height="48" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_created" value="created_at: TIMESTAMP" style="shape=tableRow;html=1;" vertex="1" parent="cit">
+      <mxGeometry y="144" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_unique" value="UNIQUE(entry_id, cited_by, context)" style="shape=tableRow;html=1;fillColor=#FFF9C4;" vertex="1" parent="cit">
+      <mxGeometry y="168" width="280" height="24" as="geometry" />
+    </mxCell>
+    <!-- quality_scores -->
+    <mxCell id="qs" value="quality_scores" style="shape=table;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="400" y="350" width="280" height="200" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_entry" value="entry_id PK FK → knowledge_entries.id" style="shape=tableRow;html=1;" vertex="1" parent="qs">
+      <mxGeometry y="24" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_total" value="total_score: INTEGER (0-100)" style="shape=tableRow;html=1;" vertex="1" parent="qs">
+      <mxGeometry y="48" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_dims" value="dimensions: JSON\n{faithfulness, token_coverage, outcome, confidence}" style="shape=tableRow;html=1;" vertex="1" parent="qs">
+      <mxGeometry y="72" width="280" height="48" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_scored" value="scored_at: TIMESTAMP" style="shape=tableRow;html=1;" vertex="1" parent="qs">
+      <mxGeometry y="120" width="280" height="24" as="geometry" />
+    </mxCell>
+    <!-- kb_promotion_queue -->
+    <mxCell id="pq" value="kb_promotion_queue" style="shape=table;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="750" y="100" width="320" height="360" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_id" value="promotion_id PK (promo-{ts}-{rand})" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="24" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_entry" value="entry_id FK → knowledge_entries.id (CASCADE)" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="48" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_source" value="source_tier: TEXT (e.g. USER)" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="72" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_target" value="target_tier: TEXT (e.g. PROJECT)" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="96" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_reason" value="reason: TEXT (criteria met, PII-free)" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="120" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_score" value="score: REAL (criteria score)" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="144" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_status" value="status: PENDING|APPROVED|REJECTED" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="168" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_review" value="review_comment, reviewed_by, reviewed_at: TEXT NULL" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="192" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_cooldown" value="cooldown_until: TIMESTAMP NULL (set on REJECT)" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="216" width="320" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_created" value="created_at: TIMESTAMP" style="shape=tableRow;html=1;" vertex="1" parent="pq">
+      <mxGeometry y="240" width="320" height="24" as="geometry" />
+    </mxCell>
+    <!-- retrieval_evidence -->
+    <mxCell id="re" value="retrieval_evidence\n(agent-persistence module)" style="shape=table;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="50" y="500" width="280" height="180" as="geometry" />
+    </mxCell>
+    <mxCell id="re_id" value="id PK (UUID)" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="24" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="re_project" value="project_id: TEXT" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="48" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="re_run" value="agent_run_id: TEXT FK" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="72" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="re_snap" value="snapshot_id: TEXT FK" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="96" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="re_query" value="query: TEXT" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="120" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="re_refs" value="result_refs: TEXT (JSON array)" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="144" width="280" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="re_score" value="score: REAL" style="shape=tableRow;html=1;" vertex="1" parent="re">
+      <mxGeometry y="168" width="280" height="24" as="geometry" />
+    </mxCell>
+    <!-- Relationships -->
+    <mxCell id="r1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="1:N" edge="1" parent="1" source="ke" target="cit">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="1:1" edge="1" parent="1" source="ke" target="qs">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" value="1:N" edge="1" parent="1" source="ke" target="pq">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;startArrow=none;dashed=1;" value="evidenceIds →\nresult_refs (bridge needed)" edge="1" parent="1" source="re" target="cit">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <!-- Indexes Note -->
+    <mxCell id="idx_note" value="KEY INDEXES:\n• idx_citations_entry ON citations(entry_id)\n• idx_kpq_status ON kb_promotion_queue(status)\n• idx_kpq_entry ON kb_promotion_queue(entry_id)\n• idx_kpq_cooldown ON kb_promotion_queue(cooldown_until)\n• idx_kpq_cooldown_status ON kb_promotion_queue(cooldown_until, status)\n• idx_quality_scores_scored_at ON quality_scores(scored_at)\n• idx_ke_promotion_scan ON knowledge_entries(scope, archived, created_at, access_count)\n  WHERE scope='USER' AND archived=0\n• idx_ke_quality ON knowledge_entries(quality_score)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="750" y="500" width="350" height="250" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

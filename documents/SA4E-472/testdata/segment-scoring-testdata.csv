@@ -1,0 +1,18 @@
+test_case_id,segment_id,segment_content,source_label_filePath,source_label_page,source_label_headingPath,source_label_chunkId,source_label_contentHash,faithfulness_score,expected_included,description
+TC-007,seg-1,"export class ContextRetriever { retrieve() {...} }","src/context-retriever.ts",1,"Class ContextRetriever","chunk-1","hash1",0.9,true,High relevance segment included
+TC-007,seg-2,"Hybrid search combines BM25, Vector, Graph with RRF","src/context-retriever.ts",2,"Method retrieve","chunk-2","hash2",0.85,true,High relevance segment included
+TC-007,seg-3,"The retrieve method returns ContextSegment[]","src/context-retriever.ts",3,"Method retrieve","chunk-3","hash3",0.8,true,High relevance segment included
+TC-007,seg-4,"RRF fusion uses k=60 with weights .5/.3/.2","src/context-retriever.ts",4,"RRF Fusion","chunk-4","hash4",0.75,true,High relevance segment included
+TC-007,seg-5,"Token budget enforced per session","src/session-budget-gate.ts",1,"Class SessionBudgetGate","chunk-5","hash5",0.7,true,High relevance segment included
+TC-008,seg-1,"export class ContextRetriever { retrieve() {...} }","src/context-retriever.ts",1,"Class ContextRetriever","chunk-1","hash1",0.9,true,High relevance segment included
+TC-008,seg-2,"Hybrid search combines BM25, Vector, Graph with RRF","src/context-retriever.ts",2,"Method retrieve","chunk-2","hash2",0.7,true,Medium relevance segment included
+TC-008,seg-3,"Unrelated content about file system ops","src/file-system.ts",1,"File Operations","chunk-3","hash6",0.4,false,Low relevance segment excluded
+TC-008,seg-4,"Another unrelated segment about UI","src/ui-components.ts",1,"UI Components","chunk-4","hash7",0.3,false,Low relevance segment excluded
+TC-009,seg-1,"export class ContextRetriever { retrieve() {...} }","src/context-retriever.ts",1,"Class ContextRetriever","chunk-1","hash1",0.9,true,Source label preserved: filePath + page + heading + chunkId
+TC-009,seg-2,"Hybrid search combines BM25, Vector, Graph with RRF","src/context-retriever.ts",2,"Method retrieve","chunk-2","hash2",0.85,true,Source label preserved: filePath + page + heading + chunkId
+TC-402,seg-1,"Segment with score exactly at threshold","src/test.ts",1,"Test","chunk-1","hash8",0.6,true,Boundary: score exactly 0.6 included
+TC-403,seg-1,"Segment with score just below threshold","src/test.ts",1,"Test","chunk-2","hash9",0.599,false,Boundary: score 0.599 excluded
+TC-201,seg-1,"Segment with invalid high score","src/test.ts",1,"Test","chunk-3","hash10",1.5,true,Invalid score 1.5 clamped to 1.0
+TC-201,seg-2,"Segment with invalid low score","src/test.ts",1,"Test","chunk-4","hash11",-0.2,false,Invalid score -0.2 clamped to 0.0
+TC-412,seg-1,"All segments score zero","src/test.ts",1,"Test","chunk-5","hash12",0,false,All zero scores excluded
+TC-412,seg-2,"Another zero score segment","src/test.ts",1,"Test","chunk-6","hash13",0,false,All zero scores excluded

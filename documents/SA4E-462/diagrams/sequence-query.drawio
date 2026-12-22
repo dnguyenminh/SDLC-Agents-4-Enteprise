@@ -1,0 +1,99 @@
+<mxGraphModel dx="1500" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="980">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-462 — Sequence: POST /api/rag/query (sufficiency loop + citations)" style="text;html=1;fontSize=15;fontStyle=1;align=left;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="800" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="l1" value="Client" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E3F2FD;strokeColor=#1565C0;size=40;" vertex="1" parent="1">
+      <mxGeometry x="80" y="50" width="120" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l2" value="RagRoutes" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FFF3E0;strokeColor=#E65100;size=40;" vertex="1" parent="1">
+      <mxGeometry x="250" y="50" width="120" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l3" value="GenerationService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FFF3E0;strokeColor=#E65100;size=40;" vertex="1" parent="1">
+      <mxGeometry x="430" y="50" width="140" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l4" value="HybridSearch&#10;(Wave 2)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F3E5F5;strokeColor=#7B1FA2;size=40;" vertex="1" parent="1">
+      <mxGeometry x="620" y="50" width="120" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l5" value="SufficiencyEvaluator" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FFF8E1;strokeColor=#F57F17;size=40;" vertex="1" parent="1">
+      <mxGeometry x="790" y="50" width="150" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l6" value="LLMService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E3F2FD;strokeColor=#1565C0;size=40;" vertex="1" parent="1">
+      <mxGeometry x="990" y="50" width="120" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l7" value="CitationAssembler" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FFF8E1;strokeColor=#F57F17;size=40;" vertex="1" parent="1">
+      <mxGeometry x="1160" y="50" width="140" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="l8" value="DB (SQLite|PG)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F5E9;strokeColor=#2E7D32;size=40;" vertex="1" parent="1">
+      <mxGeometry x="1330" y="50" width="120" height="900" as="geometry"/>
+    </mxCell>
+    <mxCell id="m1" value="POST /api/rag/query { query_text, thread_id?, options? } + Bearer JWT" style="edgeStyle=none;html=1;strokeColor=#333333;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="140" y="120" as="sourcePoint"/><mxPoint x="310" y="120" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m2" value="401 {data:null,error:AUTH_FAILED} if invalid — else bind projectContext" style="edgeStyle=none;html=1;strokeColor=#2E7D32;dashed=1;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="100" as="sourcePoint"/><mxPoint x="310" y="105" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m3" value="generate({query, scopeCtx, threadId, options})" style="edgeStyle=none;html=1;strokeColor=#E65100;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="150" as="sourcePoint"/><mxPoint x="500" y="150" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m4" value="search({query, scopeCtx, budgetTokens: ctx_budget})" style="edgeStyle=none;html=1;strokeColor=#7B1FA2;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="190" as="sourcePoint"/><mxPoint x="680" y="190" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m5" value="PackagedContext { segments + source labels, manifest }" style="edgeStyle=none;html=1;strokeColor=#7B1FA2;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="680" y="220" as="sourcePoint"/><mxPoint x="500" y="220" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m6" value="evaluate(query, segments)" style="edgeStyle=none;html=1;strokeColor=#F57F17;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="260" as="sourcePoint"/><mxPoint x="865" y="260" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m7" value="complete(sufficiency messages)" style="edgeStyle=none;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="865" y="300" as="sourcePoint"/><mxPoint x="1050" y="300" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m8" value="{ sufficient, reason, missing_info }" style="edgeStyle=none;html=1;strokeColor=#1565C0;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="1050" y="330" as="sourcePoint"/><mxPoint x="865" y="330" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="alt" value="alt [ insufficient — bounded loop (FR-W4-03) ]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=180;height=30;fillColor=#FFF8E1;strokeColor=#F57F17;" vertex="1" parent="1">
+      <mxGeometry x="420" y="360" width="1020" height="220" as="geometry"/>
+    </mxCell>
+    <mxCell id="m9" value="round 1..maxRounds: action = memory | rerank | filter | rewrite" style="edgeStyle=none;html=1;strokeColor=#F57F17;endArrow=block;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="410" as="sourcePoint"/><mxPoint x="680" y="410" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m10" value="re-retrieve / getMessages(thread) / rewrite query" style="edgeStyle=none;html=1;strokeColor=#7B1FA2;endArrow=block;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="680" y="450" as="sourcePoint"/><mxPoint x="1330" y="450" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m11" value="re-evaluate (logged per round: round, action, reason, tokens)" style="edgeStyle=none;html=1;strokeColor=#F57F17;endArrow=block;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="680" y="490" as="sourcePoint"/><mxPoint x="865" y="490" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m12" value="LoopResult { finalContext, exhausted, terminationReason, log }" style="edgeStyle=none;html=1;strokeColor=#F57F17;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="680" y="540" as="sourcePoint"/><mxPoint x="500" y="540" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m13" value="[sufficient] buildGenerationPrompt(query, finalContext)" style="edgeStyle=none;html=1;strokeColor=#F57F17;endArrow=block;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="620" as="sourcePoint"/><mxPoint x="500" y="625" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m14" value="complete(generation prompt)" style="edgeStyle=none;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="650" as="sourcePoint"/><mxPoint x="1050" y="650" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m15" value="answer + [entry_id] citation markers" style="edgeStyle=none;html=1;strokeColor=#1565C0;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="1050" y="680" as="sourcePoint"/><mxPoint x="500" y="680" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m16" value="extractAndValidate(answer, context) — fake citations stripped + logged" style="edgeStyle=none;html=1;strokeColor=#F57F17;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="720" as="sourcePoint"/><mxPoint x="1230" y="720" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m17" value="INSERT citations (entry_id, chunk_id, cited_by='answer:{uuid}', context, page_heading) — single tx" style="edgeStyle=none;html=1;strokeColor=#2E7D32;endArrow=block;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="760" as="sourcePoint"/><mxPoint x="1390" y="760" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m18" value="citation ids (invalid FK → skipped + warning)" style="edgeStyle=none;html=1;strokeColor=#2E7D32;dashed=1;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="1390" y="790" as="sourcePoint"/><mxPoint x="1230" y="790" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m19" value="GenerationResponse { answer, refusal, citations, loop_log, answer_id }" style="edgeStyle=none;html=1;strokeColor=#E65100;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="830" as="sourcePoint"/><mxPoint x="310" y="830" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m20" value="200 { data: { answer, citations, loop_log, answer_id, refusal? } , error: null }" style="edgeStyle=none;html=1;strokeColor=#333333;dashed=1;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="870" as="sourcePoint"/><mxPoint x="140" y="870" as="targetPoint"/></mxGeometry>
+    </mxCell>
+    <mxCell id="m21" value="[loop exhausted] refusal: 'Khong du du lieu' + reason + attempted_actions (200)" style="edgeStyle=none;html=1;strokeColor=#C62828;dashed=1;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="910" as="sourcePoint"/><mxPoint x="140" y="910" as="targetPoint"/></mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

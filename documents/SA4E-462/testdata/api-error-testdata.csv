@@ -1,0 +1,8 @@
+test_id,test_case_id,auth_header,query_body,expected_http_code,expected_error_code,description
+AE-01,"TC-201, TC-313, E2E-API-03",(none — missing Authorization),"{""query"": ""Quy trình chunking tài liệu KB gồm những bước nào?""}",401,AUTH_FAILED,No JWT — route phải chặn trước generation
+AE-01b,E2E-API-03,"Bearer invalid-token-xyz","{""query"": ""test""}",401,AUTH_FAILED,Invalid JWT — token giả/hết hạn bị từ chối
+AE-02,"TC-202, TC-402, E2E-API-04","Bearer {valid-jwt-admin}","{""query"": """"}",400,INVALID_QUERY,Empty query — validation trước khi tốn LLM call
+AE-03,TC-202,"Bearer {valid-jwt-admin}","{} (missing query field)",400,INVALID_QUERY,Missing query field
+AE-04,"TC-203, TC-402, E2E-API-04","Bearer {valid-jwt-admin}","{""query"": ""{2001 chars}""}",400,INVALID_QUERY,Query vượt 2000 chars — từ chối rõ ràng
+AE-05,"TC-204, E2E-API-04","Bearer {valid-jwt-admin}","{invalid json",400,INVALID_QUERY,Malformed JSON body — không 500 thô
+AE-06,TC-205,"Bearer {valid-jwt-admin}","{""query"": ""Quy trình chunking tài liệu KB gồm những bước nào?""} + LLM provider DOWN",500,RAG_GENERATION_FAILED,LLM unavailable — lỗi surfaced rõ ràng; KHÔNG stub answer; KHÔNG silent

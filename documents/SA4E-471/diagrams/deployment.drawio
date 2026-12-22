@@ -1,0 +1,132 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="Deployment Diagram - KB Doc-Graph" id="deploy-1">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        
+        <!-- Local Development -->
+        <mxCell id="local_env" value="Local Development" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;strokeWidth=2;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="320" height="600" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="local_sqlite" value="SQLite Database&#xa;:memory: or file&#xa;better-sqlite3 (WAL, 0600)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="local_env">
+          <mxGeometry x="50" y="80" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="local_cli" value="CLI: kb-graph:backfill&#xa;- Mode: PLAN (default)&#xa;- npm run cli -- kb-graph:backfill&#xa;- Uses SqliteAdapter" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="local_env">
+          <mxGeometry x="50" y="210" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="local_tests" value="vitest&#xa;- Unit tests (edge-on-ingest, crud)&#xa;- Integration tests (SQLite)&#xa;- Migration v11 test" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="local_env">
+          <mxGeometry x="50" y="340" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="local_server" value="Hono Server (dev)&#xa;- npm run dev&#xa;- Port 3000&#xa;- Admin API: /api/admin/kb/graph/*" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="local_env">
+          <mxGeometry x="50" y="470" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <!-- UAT / sa4e-test -->
+        <mxCell id="uat_env" value="UAT / sa4e-test&#xa;(Docker Compose: sa4e-test project)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=2;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="380" y="30" width="340" height="600" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="uat_pg" value="PostgreSQL + pgvector&#xa;sa4e_db_uat&#xa;Docker volume: sa4e-test_postgres_data" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="uat_env">
+          <mxGeometry x="400" y="80" width="300" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="uat_cli" value="CLI: kb-graph:backfill --apply&#xa;- Mode: APPLY (requires KB_GRAPH_ALLOW_WRITE=1)&#xa;- KB_GRAPH_BACKUP_VERIFIED=1&#xa;- Uses PgAdapter" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="uat_env">
+          <mxGeometry x="400" y="210" width="300" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="uat_tests" value="vitest (Parity Suite)&#xa;- Integration tests on PostgreSQL&#xa;- AC-E.8: Identical assertions on both engines&#xa;- Migration v11 + v12 test" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="uat_env">
+          <mxGeometry x="400" y="340" width="300" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="uat_server" value="Hono Server (UAT)&#xa;- Deployed backend&#xa;- Admin API: /api/admin/kb/graph/backfill&#xa;- Health: GET /health" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="uat_env">
+          <mxGeometry x="400" y="470" width="300" height="100" as="geometry"/>
+        </mxCell>
+        
+        <!-- Production (ZERO-WRITE) -->
+        <mxCell id="prod_env" value="Production (ZERO-WRITE per K1)&#xa;sa4e_db — Read-only for KB/vector" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;strokeWidth=2;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="750" y="30" width="320" height="600" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="prod_pg" value="PostgreSQL + pgvector&#xa;sa4e_db (prod)&#xa;Docker volume: sa4e-postgres_data&#xa;⛔ NO docker compose down -v" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="prod_env">
+          <mxGeometry x="770" y="80" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="prod_monitor" value="Read-Only Monitoring&#xa;- Health checks only&#xa;- No backfill APPLY allowed&#xa;- KB_GRAPH_ALLOW_PROD=0" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E65100;fontSize=10;" vertex="1" parent="prod_env">
+          <mxGeometry x="770" y="210" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="prod_backup" value="Automated Backup&#xa;- npm run db:backup (pg_dump + sqlite)&#xa;- Retention: 7 backups in backend/backups/&#xa;- Task Scheduler: SA4E-PG-Backup (02:00 daily)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E65100;fontSize=10;" vertex="1" parent="prod_env">
+          <mxGeometry x="770" y="340" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="prod_gate" value="Production Deploy Gate&#xa;- User approval required (K1)&#xa;- No version bump (K2, stays 1.56.0)&#xa;- SM approval for any write" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#E65100;fontSize=10;" vertex="1" parent="prod_env">
+          <mxGeometry x="770" y="470" width="280" height="100" as="geometry"/>
+        </mxCell>
+        
+        <!-- CI/CD Pipeline -->
+        <mxCell id="cicd" value="CI/CD Pipeline (GitHub Actions)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=2;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="650" width="1040" height="80" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="cicd_steps" value="1. Lint & Type Check → 2. Unit Tests (SQLite) → 3. Build → 4. Deploy to UAT (sa4e-test) → 5. Integration Tests (PG) → 6. Parity Check → 7. Manual Gate (SM) → 8. Production Deploy (Read-Only)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="cicd">
+          <mxGeometry x="40" y="660" width="1020" height="60" as="geometry"/>
+        </mxCell>
+        
+        <!-- Edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="local_cli" target="local_sqlite">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="local_tests" target="local_sqlite">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="local_server" target="local_sqlite">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;fontSize=10;endArrow=block;" edge="1" parent="1" source="uat_cli" target="uat_pg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;fontSize=10;endArrow=block;" edge="1" parent="1" source="uat_tests" target="uat_pg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;fontSize=10;endArrow=block;" edge="1" parent="1" source="uat_server" target="uat_pg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="prod_monitor" target="prod_pg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;fontSize=10;endArrow=block;" edge="1" parent="1" source="prod_backup" target="prod_pg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        
+        <!-- Promotion flows -->
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;" edge="1" parent="1" source="local_env" target="uat_env">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="350" y="300"/>
+            <mxPoint as="targetPoint" x="380" y="300"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;" edge="1" parent="1" source="uat_env" target="prod_env">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="720" y="300"/>
+            <mxPoint as="targetPoint" x="750" y="300"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Labels -->
+        <mxCell id="lbl1" value="Promote&#xa;(PR + CI)" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+          <mxGeometry x="350" y="280" width="60" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl2" value="User Approval&#xa;(K1) + SM Gate" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+          <mxGeometry x="720" y="280" width="80" height="40" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

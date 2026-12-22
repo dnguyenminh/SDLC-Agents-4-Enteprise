@@ -1,0 +1,151 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Sequence" id="sequence">
+    <mxGraphModel dx="1200" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Participants -->
+        <mxCell id="2" value="Consumer" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="30" width="60" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="HybridSearchService" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="200" y="30" width="160" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="RrfFusionStage" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="450" y="30" width="140" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="RerankStage" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#FCE4EC;strokeColor=#880E4F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="30" width="140" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="RerankerService" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#F8BBD0;strokeColor=#880E4F;" vertex="1" parent="1">
+          <mxGeometry x="950" y="30" width="140" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="RerankCacheService" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#FFF9C4;strokeColor=#F57F17;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="30" width="140" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="CrossEncoderModel" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#F48FB1;strokeColor=#880E4F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="950" y="30" width="140" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="AuditLogger" style="shape=umlActor;verticalAlign=top;html=1;fillColor=#DCEDC8;strokeColor=#33691E;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="30" width="140" height="100" as="geometry" />
+        </mxCell>
+        <!-- Lifelines -->
+        <mxCell id="10" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="2" target="2">
+          <mxGeometry y="130" width="60" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="130" width="160" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="12" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="4" target="4">
+          <mxGeometry y="130" width="140" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="13" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="5" target="5">
+          <mxGeometry y="130" width="140" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="14" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="6" target="6">
+          <mxGeometry y="130" width="140" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="15" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="7" target="7">
+          <mxGeometry y="130" width="140" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="16" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="8" target="8">
+          <mxGeometry y="130" width="140" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="17" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#999;strokeWidth=1;strokeDasharray=2 2;" edge="1" parent="1" source="9" target="9">
+          <mxGeometry y="130" width="140" height="1450" as="geometry" relative="1" />
+        </mxCell>
+        <!-- Messages -->
+        <mxCell id="18" value="search(query, scopeCtx, options)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;fontSize=11;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry y="150" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="19" value="PROJECT_CONTEXT_REQUIRED gate" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;fontSize=11;dashed=1;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="200" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="20" value="Query embedding + guard" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;fontSize=11;dashed=1;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="250" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="21" value="Parallel: BM25 / Vector / Graph Legs" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4A148C;fontSize=11;dashed=1;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="300" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="22" value="DegradeHandler.resolveLegResults()" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;fontSize=11;dashed=1;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="350" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="23" value="RrfFusionStage.fuse(legs)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;fontSize=11;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry y="400" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="24" value="RRF fusion + CompositeScorer" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;fontSize=11;dashed=1;" edge="1" parent="1" source="4" target="4">
+          <mxGeometry y="450" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="25" value="ranked candidates (fusedScore × compositeScore)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;fontSize=11;" edge="1" parent="1" source="4" target="3">
+          <mxGeometry y="500" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="26" value="applyRerankIfEnabled(query, fusedCandidates)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;fontStyle=1;" edge="1" parent="1" source="3" target="5">
+          <mxGeometry y="550" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="27" value="RerankCacheService.get(queryHash)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F57F17;fontSize=11;" edge="1" parent="1" source="5" target="7">
+          <mxGeometry y="600" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="28" value="[Cache Hit]" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F57F17;fontSize=11;dashed=1;" edge="1" parent="1" source="7" target="5">
+          <mxGeometry y="650" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="29" value="cached rerankedIds + scores" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F57F17;fontSize=11;" edge="1" parent="1" source="7" target="5">
+          <mxGeometry y="650" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="30" value="log(cacheHit=true, latency=0)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#33691E;fontSize=11;" edge="1" parent="1" source="5" target="9">
+          <mxGeometry y="700" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="31" value="[Cache Miss]" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;dashed=1;" edge="1" parent="1" source="7" target="5">
+          <mxGeometry y="650" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="32" value="RerankerService.rerank(query, top50Candidates)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;fontStyle=1;" edge="1" parent="1" source="5" target="6">
+          <mxGeometry y="750" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="33" value="loadOnce() (memoized)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;dashed=1;" edge="1" parent="1" source="6" target="6">
+          <mxGeometry y="800" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="34" value="CrossEncoderPipeline (ONNX)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;fontStyle=1;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry y="850" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="35" value="loop Batch scoring (batchSize=16)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;dashed=1;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry y="900" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="36" value="extractor([query, passage])\nrelevance scores (0-1)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry y="950" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="37" value="RerankResult (top-10, scores, latency, degraded=false)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;" edge="1" parent="1" source="6" target="5">
+          <mxGeometry y="1000" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="38" value="RerankCacheService.set(queryHash, rerankedIds, scores)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F57F17;fontSize=11;" edge="1" parent="1" source="5" target="7">
+          <mxGeometry y="1050" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="39" value="log(queryHash, latency, scores, cacheHit=false)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#33691E;fontSize=11;" edge="1" parent="1" source="5" target="9">
+          <mxGeometry y="1100" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="40" value="Merge reranked top-10 + remaining candidates" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;dashed=1;" edge="1" parent="1" source="5" target="5">
+          <mxGeometry y="1150" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="41" value="[Rerank Disabled or Degraded]" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;fontSize=11;dashed=1;" edge="1" parent="1" source="5" target="5">
+          <mxGeometry y="1150" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="42" value="log(degraded=true, degradeReason)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;fontSize=11;" edge="1" parent="1" source="5" target="9">
+          <mxGeometry y="1200" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="43" value="Return original RRF order with degraded flags" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;fontSize=11;" edge="1" parent="1" source="5" target="5">
+          <mxGeometry y="1250" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="44" value="final candidates" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#880E4F;fontSize=11;" edge="1" parent="1" source="5" target="3">
+          <mxGeometry y="1300" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="45" value="HybridFilterPipeline.apply filters" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;fontSize=11;dashed=1;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="1350" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="46" value="Paging (limit=10)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;fontSize=11;dashed=1;" edge="1" parent="1" source="3" target="3">
+          <mxGeometry y="1400" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="47" value="HybridSearchResult (with rerank metadata)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="3" target="2">
+          <mxGeometry y="1450" as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,101 @@
+<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- External Actor: SM/Admin -->
+    <mxCell id="actor-sm" value="SM / Admin&#10;(Allowlist Management)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="50" y="100" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <!-- External Actor: User/Agent -->
+    <mxCell id="actor-user" value="User / Agent&#10;(Web Ingest Request)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="50" y="250" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <!-- System: Web Ingest Service -->
+    <mxCell id="sys-web-ingest" value="SA4E-478 Web Ingest Service&#10;(New Module)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="300" y="80" width="350" height="400" as="geometry"/>
+    </mxCell>
+    <!-- Internal: Allowlist Gate -->
+    <mxCell id="comp-allowlist" value="AllowlistGate&#10;(FR-01, FR-09)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="sys-web-ingest">
+      <mxGeometry x="20" y="40" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <!-- Internal: SafeFetcher -->
+    <mxCell id="comp-fetcher" value="SafeFetcher&#10;(FR-04, FR-05)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="sys-web-ingest">
+      <mxGeometry x="20" y="120" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <!-- Internal: HTML->MD Converter -->
+    <mxCell id="comp-converter" value="HtmlToMarkdown&#10;Converter" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="sys-web-ingest">
+      <mxGeometry x="20" y="200" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <!-- Internal: Provenance Manager -->
+    <mxCell id="comp-provenance" value="ProvenanceManager&#10;(FR-03, FR-08)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="sys-web-ingest">
+      <mxGeometry x="20" y="280" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <!-- Internal: Mass Insert Detector -->
+    <mxCell id="comp-mass" value="MassInsertDetector&#10;(FR-07)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="sys-web-ingest">
+      <mxGeometry x="20" y="360" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <!-- External: Web Sources -->
+    <mxCell id="ext-web" value="Allowlisted&#10;Web Sources" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="700" y="200" width="150" height="80" as="geometry"/>
+    </mxCell>
+    <!-- External: KB Store (Wave 1) -->
+    <mxCell id="ext-kb" value="KB Store&#10;(pgvector/HNSW)&#10;SA4E-467" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="700" y="350" width="150" height="80" as="geometry"/>
+    </mxCell>
+    <!-- External: Wave 1 Hardening -->
+    <mxCell id="ext-hardening" value="Wave 1 Hardening&#10;(B-19, AC4.4, B-22, AC4.6)&#10;SA4E-463" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="520" y="220" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <!-- External: Audit Log -->
+    <mxCell id="ext-audit" value="Audit Log&#10;(B-22)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#37474F;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="520" y="350" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <!-- New Tables -->
+    <mxCell id="new-tables" value="SA4E-478 New Tables&#10;web_ingest_allowlist&#10;web_ingest_artefacts" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="900" y="200" width="200" height="100" as="geometry"/>
+    </mxCell>
+    <!-- Edges -->
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-sm" target="comp-allowlist">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;" edge="1" parent="1" source="actor-user" target="comp-allowlist">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-allowlist" target="comp-fetcher">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-fetcher" target="ext-web">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-fetcher" target="comp-converter">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-converter" target="ext-hardening">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="ext-hardening" target="comp-provenance">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-provenance" target="ext-kb">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="comp-allowlist" target="ext-audit">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="comp-fetcher" target="ext-audit">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="comp-provenance" target="ext-audit">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;" edge="1" parent="1" source="comp-provenance" target="new-tables">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-fetcher" target="new-tables">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F9A825;strokeWidth=2;" edge="1" parent="1" source="comp-mass" target="ext-audit">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

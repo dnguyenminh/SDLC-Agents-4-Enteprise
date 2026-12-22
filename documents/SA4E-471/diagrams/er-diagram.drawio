@@ -1,0 +1,54 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="BA Agent" version="1.0">
+  <diagram name="ER Diagram - KB Doc-Graph" id="er-1">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- knowledge_entries -->
+        <mxCell id="ent_entries" value="knowledge_entries" style="shape=table;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1"><mxGeometry x="50" y="50" width="250" height="280" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_id" value="id (PK) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="30" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_proj" value="project : TEXT" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="55" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_title" value="title : TEXT" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="80" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_content" value="content : TEXT" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="105" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_tags" value="tags : TEXT[]" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="130" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_created" value="created_at : DATETIME" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="155" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_entries_updated" value="updated_at : DATETIME" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries"><mxGeometry y="180" width="250" height="25" as="geometry"/></mxCell>
+
+        <!-- knowledge_graph_edges -->
+        <mxCell id="ent_edges" value="knowledge_graph_edges" style="shape=table;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1"><mxGeometry x="350" y="50" width="300" height="330" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_id" value="id (PK) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="30" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_source" value="source_id (FK) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="55" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_target" value="target_id (FK) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="80" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_source_chunk" value="source_chunk_id (FK, nullable) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="105" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_target_chunk" value="target_chunk_id (FK, nullable) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="130" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_relation" value="relation : TEXT" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="155" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_weight" value="weight : REAL" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="180" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_created" value="created_at : DATETIME" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="205" width="300" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_edges_unique" value="UNIQUE(source_id, target_id, relation)" style="shape=partialRectangle;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;fontStyle=1;connectable=0;" vertex="1" parent="ent_edges"><mxGeometry y="230" width="300" height="25" as="geometry"/></mxCell>
+
+        <!-- knowledge_chunks (SA4E-460) -->
+        <mxCell id="ent_chunks" value="knowledge_chunks (SA4E-460)" style="shape=table;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1"><mxGeometry x="700" y="50" width="250" height="230" as="geometry"/></mxCell>
+        <mxCell id="ent_chunks_id" value="chunk_id (PK) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks"><mxGeometry y="30" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_chunks_entry" value="entry_id (FK) : INTEGER" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks"><mxGeometry y="55" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_chunks_content" value="content : TEXT" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks"><mxGeometry y="80" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_chunks_embedding" value="embedding : VECTOR" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks"><mxGeometry y="105" width="250" height="25" as="geometry"/></mxCell>
+        <mxCell id="ent_chunks_index" value="chunk_index : INTEGER" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks"><mxGeometry y="130" width="250" height="25" as="geometry"/></mxCell>
+
+        <!-- Relationships -->
+        <mxCell id="rel1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="ent_entries_id" target="ent_edges_source"><mxGeometry relative="1" as="geometry"><mxPoint as="sourcePoint" x="300" y="87"/><mxPoint as="targetPoint" x="350" y="67"/></mxGeometry></mxCell>
+        <mxCell id="rel2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="ent_entries_id" target="ent_edges_target"><mxGeometry relative="1" as="geometry"><mxPoint as="sourcePoint" x="300" y="112"/><mxPoint as="targetPoint" x="350" y="92"/></mxGeometry></mxCell>
+        <mxCell id="rel3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="ent_chunks_id" target="ent_edges_source_chunk"><mxGeometry relative="1" as="geometry"><mxPoint as="sourcePoint" x="700" y="67"/><mxPoint as="targetPoint" x="650" y="117"/></mxGeometry></mxCell>
+        <mxCell id="rel4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="ent_chunks_id" target="ent_edges_target_chunk"><mxGeometry relative="1" as="geometry"><mxPoint as="sourcePoint" x="700" y="92"/><mxPoint as="targetPoint" x="650" y="142"/></mxGeometry></mxCell>
+        <mxCell id="rel5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;" edge="1" parent="1" source="ent_entries_id" target="ent_chunks_entry"><mxGeometry relative="1" as="geometry"><mxPoint as="sourcePoint" x="300" y="167"/><mxPoint as="targetPoint" x="700" y="67"/></mxGeometry></mxCell>
+
+        <!-- Labels -->
+        <mxCell id="lbl1" value="1:N" style="shape=connector;html=1;fontSize=9;strokeColor=#333;" vertex="1" parent="1"><mxGeometry x="300" y="70" width="50" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl2" value="1:N" style="shape=connector;html=1;fontSize=9;strokeColor=#333;" vertex="1" parent="1"><mxGeometry x="300" y="95" width="50" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl3" value="1:N (SA4E-460)" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1"><mxGeometry x="450" y="110" width="80" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl4" value="1:N (SA4E-460)" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1"><mxGeometry x="450" y="135" width="80" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl5" value="1:N" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1"><mxGeometry x="500" y="155" width="50" height="20" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

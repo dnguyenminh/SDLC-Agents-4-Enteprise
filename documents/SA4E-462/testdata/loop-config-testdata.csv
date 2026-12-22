@@ -1,0 +1,14 @@
+test_id,test_case_id,max_rounds,token_budget,min_segments,enabled_actions,expected_termination_reason,expected_max_loop_rounds,description
+L-01,"TC-003, TC-101, TC-105, TC-206, TC-214, TC-403-base, TC-601, PBT-01",3,4000,1,"memory,rerank,filter,rewrite","sufficient|max_rounds",3,Config mặc định FSD §2.3 — baseline mọi loop test
+L-02,"TC-102",3,4000,1,"memory,rerank","sufficient|all_actions_failed",3,Rerank fail-soft — action lỗi không abort response
+L-03,"TC-103",3,4000,1,"memory,filter","sufficient|max_rounds",3,Filter action — siết metadata rồi re-retrieve; không mở lỏng isolation
+L-04,"TC-104",3,4000,1,"rewrite","sufficient",3,Rewrite action qua LLMService + chunked-reduce
+L-05,"TC-211, TC-305, TC-602",3,300,1,"memory,rerank,filter,rewrite","token_budget",3,Budget hẹp 300 tokens — truncate + budget enforce toàn pipeline
+L-06,"TC-215",3,150,1,"memory,rerank","token_budget|all_actions_failed",3,Budget cực hẹp — action vượt budget bị skip TRƯỚC khi execute
+L-07,"TC-304",1,4000,1,"memory,rerank,filter,rewrite","sufficient|max_rounds",1,max_rounds=1 — loop dừng sau 1 vòng
+L-08,"TC-304",5,4000,1,"memory,rerank,filter,rewrite","sufficient|max_rounds",5,max_rounds=5 — config override cho phép tới 5 vòng (chứng minh không hardcode)
+L-09,"TC-403",0,4000,1,"memory,rerank,filter,rewrite","max_rounds",0,max_rounds=0 — exhaust ngay → refusal; KHÔNG vô hạn
+L-10,"TC-403",-1,4000,1,"memory,rerank","validation_error|max_rounds",0,max_rounds=-1 — config validation từ chối hoặc clamp=0 có log; không crash
+L-11,"TC-404",3,0,1,"memory,rerank,filter,rewrite","token_budget",0,token_budget=0 — 0 action thực thi; dừng ngay
+L-12,"TC-404",3,4000,0,"memory,rerank","sufficient|max_rounds",3,min_segments=0 — edge config; xử lý an toàn theo validation
+L-13,"TC-405",999,4000,1,"memory,rerank","capped_per_policy|max_rounds","{cap theo policy TDD}",options.max_rounds=999 từ request — accept hoặc cap có document; không vô hạn

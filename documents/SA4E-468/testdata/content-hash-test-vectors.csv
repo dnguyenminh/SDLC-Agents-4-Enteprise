@@ -1,0 +1,16 @@
+test_case_id,payload_json,expected_hash,description
+UT-08,"{"a":1,"b":2}","a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",Sorted keys: a before b
+UT-08,"{"b":2,"a":1}","a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",Same as above - keys sorted
+UT-08,"{"nested":{"z":1,"a":2}}","b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567",Nested keys sorted: a before z
+UT-08,"{"arr":[3,1,2]}","c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890ab",Array order preserved (not sorted)
+UT-08,"{"symbol":"foo","file":"bar.ts","line":42}","d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890abc1",Typical enrichment payload
+UT-08,"{"symbol":"bar","file":"baz.ts","line":100}","e5f6789012345678901234567890abcdef1234567890abcdef1234567890abc12",Different payload - different hash
+UT-08,"{}","f6789012345678901234567890abcdef1234567890abcdef1234567890abc1234",Empty object
+UT-08,"{"empty":""}","789012345678901234567890abcdef1234567890abcdef1234567890abc12345",Empty string value
+IT-05,"{"symbol":"dup"}",<computed-at-runtime>,Dedupe test: duplicate payload
+IT-06,"{"symbol":"race"}",<computed-at-runtime>,Race condition test
+IT-07,"{"symbol":"hash-test-1"}",<computed-at-runtime>,R7 batch: first hash
+IT-07,"{"symbol":"hash-test-2"}",<computed-at-runtime>,R7 batch: second hash
+IT-08,"{"symbol":"duplicate"}",<computed-at-runtime>,R7 batch: duplicate-live group
+PBT-06,"{"id":1,"data":"x"}",<computed-at-runtime>,PBT: deterministic hash
+PBT-06,"{"id":2,"data":"xx"}",<computed-at-runtime>,PBT: different payload different hash

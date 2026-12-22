@@ -1,0 +1,12 @@
+test_case_id,config_parameter,config_value,test_file,expected_behavior,description
+TC-412,maxFileSizeBytes,10485760,test/fixtures/multimodal/15mb.pdf,REJECTED,10MB limit rejects 15MB
+TC-412,maxFileSizeBytes,10485760,test/fixtures/multimodal/5mb.pdf,ACCEPTED,10MB limit accepts 5MB
+TC-601,ocrTimeoutMs,30000,test/fixtures/multimodal/scanned.pdf,WITHIN_LIMIT,OCR completes within 30s
+TC-602,vlmTimeoutMs,60000,test/fixtures/multimodal/poor-scan.pdf,WITHIN_LIMIT,VLM completes within 60s
+TC-603,convertTimeoutMs,30000,documents/SA4E-473/diagrams/business-flow.drawio,WITHIN_LIMIT,Drawio parsing within 30s
+TC-302,minOcrConfidence,0.6,test/fixtures/multimodal/scanned.pdf,OCR_USED,Good scan confidence > 0.6
+TC-302,minOcrConfidence,0.6,test/fixtures/multimodal/poor-scan.pdf,VLM_FALLBACK,Poor scan confidence < 0.6
+TC-302,minOcrChars,50,test/fixtures/multimodal/scanned.pdf,OCR_USED,Good scan chars > 50
+TC-302,minOcrChars,50,test/fixtures/multimodal/poor-scan.pdf,VLM_FALLBACK,Poor scan chars < 50
+TC-607,quarantineEnabled,true,test/fixtures/multimodal/injection.pdf,REJECTED,Quarantine enabled blocks injection
+TC-608,maskingFailClosed,true,test/fixtures/multimodal/unmaskable-pii.pdf,FAIL_CLOSED,Masking fail-closed triggers

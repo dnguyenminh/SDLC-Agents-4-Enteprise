@@ -1,0 +1,21 @@
+test_case_id,file_path,expected_media_type,expected_extraction_method,expected_http_code,expected_error_code,description
+TC-001,test/fixtures/multimodal/sample-text.pdf,pdf-text,convert-tool,200,,Valid text PDF ingestion - happy path
+TC-002,test/fixtures/multimodal/diagram.png,image,convert-tool,200,,Valid PNG image ingestion - happy path
+TC-003,test/fixtures/multimodal/report.docx,office-doc,convert-tool,200,,Valid DOCX ingestion - happy path
+TC-004,test/fixtures/multimodal/slides.pptx,office-doc,convert-tool,200,,Valid PPTX ingestion - happy path
+TC-005,test/fixtures/multimodal/data.xlsx,spreadsheet,convert-tool,200,,Valid XLSX ingestion - happy path
+TC-007,test/fixtures/multimodal/scanned.pdf,pdf-scan,ocr-liteparse,200,,Scanned PDF with good OCR - happy path
+TC-011,test/fixtures/multimodal/text-image.png,image,ocr-liteparse,200,,PNG with text OCR - happy path
+TC-100,test/fixtures/multimodal/blank.pdf,,,400,EMPTY_EXTRACTION,Blank PDF returns empty extraction
+TC-101,test/fixtures/multimodal/large-timeout.pdf,,,408,CONVERT_TIMEOUT,Large PDF causes converter timeout
+TC-102,test/fixtures/multimodal/unsupported.bin,,,400,UNSUPPORTED_FORMAT,Unsupported binary format
+TC-201,test/fixtures/multimodal/over-50mb.pdf,,,413,FILE_TOO_LARGE,File exceeds 50MB limit
+TC-202,test/fixtures/multimodal/no-converter.pdf,,,400,NO_CONVERTER_TOOL,Converter tool not available (mocked)
+TC-212,test/fixtures/multimodal/archive.zip,,,400,UNSUPPORTED_FORMAT,ZIP file not supported
+TC-400,test/fixtures/multimodal/exact-50mb.pdf,pdf-text,convert-tool,200,,File exactly at 50MB limit - accepted
+TC-401,test/fixtures/multimodal/over-50mb-1byte.pdf,,,413,FILE_TOO_LARGE,File 1 byte over 50MB limit - rejected
+TC-402,test/fixtures/multimodal/empty.pdf,,,400,EMPTY_EXTRACTION,Empty file (0 bytes)
+TC-403,test/fixtures/multimodal/weird filename (1).pdf,pdf-text,convert-tool,200,,Filename with spaces and special chars
+TC-406,test/fixtures/multimodal/large-500pages.pdf,pdf-text,convert-tool,200,,Large PDF with 500 pages - performance
+TC-407,test/fixtures/multimodal/corrupted.pdf,,,400,CONVERT_FAILED,Corrupted PDF structure
+TC-408,test/fixtures/multimodal/protected.pdf,,,400,CONVERT_FAILED,Password-protected PDF

@@ -1,0 +1,58 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="TA Agent" version="1.0">
+  <diagram name="Use Case Diagram" id="use-case">
+    <mxGraphModel dx="1000" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="actor-consumer" value="KB Consumer" style="shape=umlActor;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="150" width="60" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-operator" value="Platform Operator" style="shape=umlActor;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="50" y="350" width="60" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor-dev" value="Developer" style="shape=umlActor;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="50" y="500" width="60" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="boundary" value="Generation Service (SA4E-462)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#757575;strokeWidth=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="180" y="50" width="800" height="550" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc1" value="UC-W4-01&#10;Grounded Answer&#10;+ Real Citations" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="250" y="100" width="160" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc2" value="UC-W4-02&#10;Honest Refusal&#10;When Insufficient" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;" vertex="1" parent="1">
+          <mxGeometry x="450" y="100" width="160" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc3" value="UC-W4-03&#10;Bounded Loop&#10;(memory/rerank/filter/rewrite)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;" vertex="1" parent="1">
+          <mxGeometry x="650" y="100" width="160" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc4" value="UC-W4-04&#10;Scaffold Cleanup&#10;/api/rag/*" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="250" y="280" width="160" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="uc5" value="UC-W4-05&#10;Primitive Reuse&#10;(no duplication)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="450" y="280" width="160" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="r1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;" edge="1" parent="1" source="actor-consumer" target="uc1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;" edge="1" parent="1" source="actor-consumer" target="uc2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;" edge="1" parent="1" source="actor-consumer" target="uc3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;" edge="1" parent="1" source="actor-operator" target="uc4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;" edge="1" parent="1" source="actor-dev" target="uc5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="inc1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;dashed=1;endArrow=open;" value="&lt;&lt;include&gt;&gt;" edge="1" parent="1" source="uc1" target="uc3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="inc2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#333;dashed=1;endArrow=open;" value="&lt;&lt;include&gt;&gt;" edge="1" parent="1" source="uc2" target="uc3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

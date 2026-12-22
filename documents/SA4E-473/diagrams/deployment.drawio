@@ -1,0 +1,133 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22T14:00:00.000Z" agent="5.0 (Windows)" etag="SA4E-473-deployment" version="24.7.3" type="device">
+  <diagram name="Deployment Architecture" id="dep-1">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Production Environment -->
+        <mxCell id="prod_env" value="Production Environment\n(sa4e_db — Zero-write on vector/KB)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=14;fontStyle=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="600" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="pg_prod" value="PostgreSQL + pgvector\n(sa4e_db)\n- knowledge_entries\n- multimodal_provenance\n- knowledge_chunk\n- knowledge_chunk_vector\n- knowledge_quarantine\n- memory_audit\n- HNSW ANN Index" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=11;" vertex="1" parent="prod_env">
+          <mxGeometry x="30" y="30" width="250" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="be_prod" value="Backend Hono Server\n:3000 /api/v1\n- mem_ingest_file MCP tool\n- DrawIOParser\n- OcrVlmService\n- ConvertToolResolver\n- QuarantineService\n- GovernedMasker\n- IngestFilePipeline\n- GovernedAudit" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="prod_env">
+          <mxGeometry x="300" y="30" width="250" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="fastapi_prod" value="LiteParse FastAPI\n:8000\n- /ocr endpoint\n- @llamaindex/liteparse\n- Node.js runner" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="prod_env">
+          <mxGeometry x="30" y="350" width="250" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp_prod" value="MCP Orchestration Server\n:9181\n- find_tools\n- execute_dynamic_tool\n- Converter tools\n- Draw.io tooling\n- VLM tools" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="prod_env">
+          <mxGeometry x="300" y="350" width="250" height="80" as="geometry" />
+        </mxCell>
+        <!-- UAT Environment -->
+        <mxCell id="uat_env" value="UAT Environment\n(sa4e_db_uat — Full Read/Write for verification)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=14;fontStyle=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="50" width="600" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="pg_uat" value="PostgreSQL + pgvector\n(sa4e_db_uat)\n- All tables (same as prod)\n- Test data fixtures\n- Migration 021 applied" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="uat_env">
+          <mxGeometry x="30" y="30" width="250" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="be_uat" value="Backend Hono Server\n:3001 /api/v1\n- Same components as prod\n- Test configuration\n- Feature flags enabled" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="uat_env">
+          <mxGeometry x="300" y="30" width="250" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="fastapi_uat" value="LiteParse FastAPI\n:8001\n- UAT instance\n- Health check: /health" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="uat_env">
+          <mxGeometry x="30" y="350" width="250" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp_uat" value="MCP Orchestration\n:9182\n- UAT tool registry\n- Test tools registered" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="uat_env">
+          <mxGeometry x="300" y="350" width="250" height="80" as="geometry" />
+        </mxCell>
+        <!-- Development / Test Environment -->
+        <mxCell id="dev_env" value="Development / Test Environment" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=14;fontStyle=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="500" width="1250" height="350" as="geometry" />
+        </mxCell>
+        <mxCell id="sqlite_dev" value="SQLite / WASM SQLite\n(.code-intel/knowledge.db)\n- In-memory vector store\n- Same schema (SQLite DDL)\n- Fast test execution" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="dev_env">
+          <mxGeometry x="30" y="30" width="250" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="be_dev" value="Backend Hono Server\n:3002 /api/v1 (vitest)\n- All components\n- Mocked external services\n- Testcontainers for PG" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#0D47A1;fontSize=11;rounded=1;" vertex="1" parent="dev_env">
+          <mxGeometry x="300" y="30" width="250" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="fastapi_dev" value="LiteParse FastAPI (Mock)\n- Mock service for unit tests\n- Testcontainers for integration\n- Fixed test responses" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="dev_env">
+          <mxGeometry x="570" y="30" width="250" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp_dev" value="MCP Orchestration (Test)\n- In-memory tool registry\n- Mock find_tools / execute_dynamic_tool\n- Registered test tools" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="dev_env">
+          <mxGeometry x="840" y="30" width="250" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="ci" value="CI Pipeline\n- npm run build\n- npm run test:unit\n- npm run test:integration\n- npm run lint:lines\n- Evidence collection" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;rounded=1;" vertex="1" parent="dev_env">
+          <mxGeometry x="1110" y="30" width="200" height="280" as="geometry" />
+        </mxCell>
+        <!-- External Tools -->
+        <mxCell id="ext_tools" value="External Tools & Services" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#455A64;fontSize=14;fontStyle=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="900" width="1250" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="drawio_cli" value="Draw.io CLI / Desktop\n- Export .drawio → XML\n- Version: 24.x\n- Discovered via find_tools" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="ext_tools">
+          <mxGeometry x="30" y="30" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="vlm_provider" value="VLM Provider\n- OpenAI GPT-4V / Anthropic Claude 3 / Local LLaVA\n- MCP tool wrapper\n- Discovered via find_tools" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="ext_tools">
+          <mxGeometry x="300" y="30" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="converter_tools" value="Converter Tools (markdown-exporter family)\n- pdf-to-markdown, docx-to-markdown, etc.\n- Dynamic tool discovery\n- Structured argv via sandbox" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;rounded=1;dashed=1;" vertex="1" parent="ext_tools">
+          <mxGeometry x="570" y="30" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="onnx_model" value="ONNX Embedding Model\n- multilingual MiniLM (384-dim)\n- Local file: models/minilm.onnx\n- No remote calls (local-first)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#1B5E20;fontSize=11;rounded=1;" vertex="1" parent="ext_tools">
+          <mxGeometry x="840" y="30" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="test_fixtures" value="Test Fixtures\n- Real .drawio files (repo)\n- Scanned PDF (QA provides)\n- Office docs (DOCX/PPTX/XLSX)\n- Stored in documents/KB-RAG-PIPELINE/evidence/" style="shape=document;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#455A64;fontSize=11;" vertex="1" parent="ext_tools">
+          <mxGeometry x="1110" y="30" width="200" height="100" as="geometry" />
+        </mxCell>
+        <!-- Connections -->
+        <mxCell id="c1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="be_prod" target="pg_prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_prod" target="fastapi_prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_prod" target="mcp_prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="be_uat" target="pg_uat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_uat" target="fastapi_uat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_uat" target="mcp_uat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="be_dev" target="sqlite_dev">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_dev" target="fastapi_dev">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_dev" target="mcp_dev">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_prod" target="drawio_cli">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_prod" target="vlm_provider">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_prod" target="converter_tools">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1B5E20;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="be_prod" target="onnx_model">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#455A64;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_uat" target="test_fixtures">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#455A64;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="be_dev" target="test_fixtures">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Zero-write label -->
+        <mxCell id="zero_write" value="⚠ ZERO-WRITE on vector/KB\ntill User deploy approval" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="680" y="460" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="zero_write_arrow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="zero_write" target="pg_prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,162 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Enrichment Engine -->
+    <mxCell id="2" value="Enrichment Engine" style="swimlane;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="500" height="300" as="geometry"/>
+    </mxCell>
+    <mxCell id="3" value="ConservativeTokenEstimator\n3.0 chars/token + 15% margin" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="30" y="40" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="4" value="BudgetGuard\nAuthoritative budget math" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="270" y="40" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="5" value="CodeEnrichmentPromptBuilder\nMap-reduce routing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="30" y="120" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="6" value="CodeEnrichmentHandler\nSingle-shot + re-budget" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="270" y="120" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="7" value="CodeEnrichmentTaskCreator\ncreateTask with dedupe" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="30" y="200" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="8" value="TOKEN_ESTIMATOR_VERSION\nsa4e-468/3.0/0.85" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F57C00;" vertex="1" parent="2">
+      <mxGeometry x="270" y="200" width="200" height="60" as="geometry"/>
+    </mxCell>
+    
+    <!-- Task Queue -->
+    <mxCell id="9" value="Task Queue Manager" style="swimlane;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="50" y="380" width="500" height="350" as="geometry"/>
+    </mxCell>
+    <mxCell id="10" value="TaskWorker\nBackground poller" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="30" y="40" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="11" value="PendingTaskRepository\nCRUD + claims + requeue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="270" y="40" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="12" value="Backoff\nExponential + jitter" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="30" y="120" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="13" value="DeadLetter\nmarkDeadLettered contract" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="270" y="120" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="14" value="ContentHash\nsha256 canonical" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="30" y="200" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="15" value="BacklogDrain\nPLAN/APPLY runner" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="270" y="200" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="16" value="BacklogMetrics\nRead-only snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="30" y="280" width="220" height="60" as="geometry"/>
+    </mxCell>
+    
+    <!-- Memory Module -->
+    <mxCell id="17" value="Memory Module" style="swimlane;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="580" y="50" width="500" height="300" as="geometry"/>
+    </mxCell>
+    <mxCell id="18" value="SearchFilters\nparse + validate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="17">
+      <mxGeometry x="30" y="40" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="19" value="SearchFilterSQL\nWHERE clauses" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="17">
+      <mxGeometry x="270" y="40" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="20" value="IncludeWorkerFindings\nOpt-in flag" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="17">
+      <mxGeometry x="30" y="120" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="21" value="MCP Tool Definitions\nmem_search / mem_ingest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="17">
+      <mxGeometry x="270" y="120" width="200" height="60" as="geometry"/>
+    </mxCell>
+    
+    <!-- CLI -->
+    <mxCell id="22" value="CLI Runner" style="swimlane;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="580" y="380" width="500" height="350" as="geometry"/>
+    </mxCell>
+    <mxCell id="23" value="kb:backlog:metrics\nRead-only snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="30" y="40" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="24" value="kb:backlog:drain:plan/apply\nBounded drain" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="270" y="40" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="25" value="kb:backlog:requeue:plan/apply\nRe-queue only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="30" y="120" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="26" value="kb:backlog:hash:plan/apply\nR7 batch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="270" y="120" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="27" value="CLI Guards\nMode + target + write" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="30" y="200" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="28" value="CLI Contract\nFacade re-exports" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="270" y="200" width="200" height="60" as="geometry"/>
+    </mxCell>
+    
+    <!-- Connections -->
+    <mxCell id="29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1" source="3" target="4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1" source="4" target="5">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1" source="5" target="6">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1" source="6" target="7">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1" source="6" target="10">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="10" target="11">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="11" target="12">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="11" target="13">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="11" target="14">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="38" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="15" target="11">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;endArrow=block;" edge="1" parent="1" source="16" target="11">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;endArrow=block;" edge="1" parent="1" source="18" target="19">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="41" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;endArrow=block;" edge="1" parent="1" source="19" target="20">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;endArrow=block;" edge="1" parent="1" source="20" target="21">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="23" target="16">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="24" target="15">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="25" target="15">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="26" target="14">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="47" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="27" target="24">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="27" target="25">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="49" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="27" target="26">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;endArrow=block;" edge="1" parent="1" source="28" target="23">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

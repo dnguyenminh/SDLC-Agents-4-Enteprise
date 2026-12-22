@@ -1,0 +1,13 @@
+test_case_id,query,expected_logged_query,has_secrets,expected_queryHash,expected_log_fields,description
+TC-306,my api_key=sk-1234567890,my api_key=[REDACTED],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,API key masked in logs
+TC-306,pwd=secret123,pwd=[REDACTED],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Password masked in logs
+TC-306,token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9,token=[SECRET],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,JWT token masked in logs
+TC-306,contact john@example.com,contact [EMAIL],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Email masked in logs
+TC-306,normal query without secrets,normal query without secrets,false,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Normal query logged as-is
+TC-306,secret123 AND password=abc,secret123 AND password=[REDACTED],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Multiple secrets in one query
+TC-604,api_key=sk-1234567890,api_key=[REDACTED],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Security: API key in decision log
+TC-604,bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9,bearer [SECRET],true,*,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Security: Bearer token in decision log
+TC-605,known query for hash test,known query for hash test,false,abc12345,decision,gateScore,segmentScores,retryCount,source,decisionReason,timestamp,sessionId,modelTier,Query hash for correlation
+TC-203,error during scoring,error during scoring,false,*,decision=RETRIEVE,gateScore=0,segmentScores=[],retryCount=0,source=fail-open,decisionReason=Grader error: Internal error. Fail-open to RETRIEVE,timestamp,sessionId,modelTier,Fail-open log entry
+TC-012,timeout query,timeout query,false,*,decision=RETRIEVE,gateScore=0,segmentScores=[],retryCount=0,source=fail-open,decisionReason=Grader timeout. Fail-open to RETRIEVE,timestamp,sessionId,modelTier,Timeout fail-open log entry
+TC-200,corrupted decision,corrupted decision,false,*,decision=RETRIEVE,gateScore=0,segmentScores=[],retryCount=0,source=fail-open,decisionReason=Invalid decision enum. Fail-open to RETRIEVE,timestamp,sessionId,modelTier,Invalid enum fail-open log entry

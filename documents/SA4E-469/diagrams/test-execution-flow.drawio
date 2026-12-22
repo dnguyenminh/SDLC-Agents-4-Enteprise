@@ -1,0 +1,162 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="2" value="Test Execution Flow — SA4E-469 KB Reranker" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#1B4F72;fontColor=#FFFFFF;strokeColor=#1B4F72;" vertex="1" parent="1">
+<mxGeometry x="20" y="20" width="1000" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="3" value="PBT (Property-Based Tests)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#2ECC71;fontColor=#FFFFFF;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="50" y="100" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="4" value="UT (Unit Tests)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#3498DB;fontColor=#FFFFFF;strokeColor=#2980B9;" vertex="1" parent="1">
+<mxGeometry x="300" y="100" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="5" value="IT (Integration Tests)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#9B59B6;fontColor=#FFFFFF;strokeColor=#8E44AD;" vertex="1" parent="1">
+<mxGeometry x="550" y="100" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="6" value="E2E-API (Benchmark)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#E67E22;fontColor=#FFFFFF;strokeColor=#D35400;" vertex="1" parent="1">
+<mxGeometry x="800" y="100" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="7" value="SIT (Manual)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#95A5A6;fontColor=#FFFFFF;strokeColor=#7F8C8D;" vertex="1" parent="1">
+<mxGeometry x="1050" y="100" width="150" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="8" value="Entry Criteria:\n- Code compiles\n- Dependencies installed\n- Model cached" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FEF9E7;strokeColor=#F39C12;" vertex="1" parent="1">
+<mxGeometry x="50" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="9" value="Entry Criteria:\n- PBT pass\n- Code compiles\n- Test DB ready" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FEF9E7;strokeColor=#F39C12;" vertex="1" parent="1">
+<mxGeometry x="300" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="10" value="Entry Criteria:\n- UT pass\n- Test DB ready\n- Model cached" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FEF9E7;strokeColor=#F39C12;" vertex="1" parent="1">
+<mxGeometry x="550" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="11" value="Entry Criteria:\n- IT pass\n- Fixture ≥30 Qs\n- Model cached" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FEF9E7;strokeColor=#F39C12;" vertex="1" parent="1">
+<mxGeometry x="800" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="12" value="Entry Criteria:\n- E2E-API pass\n- CLI accessible\n- Evidence dir ready" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FEF9E7;strokeColor=#F39C12;" vertex="1" parent="1">
+<mxGeometry x="1050" y="180" width="150" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="13" value="6 Property Tests\n- Cache TTL expiry\n- Config hash collision\n- Query hash determinism\n- Score range [0,1]\n- Stable tie-breaking\n- Batch size bounds" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#E8F8F5;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="50" y="280" width="200" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="14" value="22 Unit Tests\n- ONNX loader\n- Window sizing\n- Cache hit/miss/TTL\n- Batch scoring\n- Quantization\n- Log redaction\n- Config validation" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#EBF5FB;strokeColor=#2980B9;" vertex="1" parent="1">
+<mxGeometry x="300" y="280" width="200" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="15" value="18 Integration Tests\n- Rerank stage hook\n- Fallback: model missing\n- Fallback: load error\n- Fallback: timeout\n- Audit logging\n- Response schema\n- Disable flag\n- Pipeline order" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#F4ECF7;strokeColor=#8E44AD;" vertex="1" parent="1">
+<mxGeometry x="550" y="280" width="200" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="16" value="5 E2E-API Tests\n- Benchmark harness\n- NDCG@10 gate\n- recall@10 gate\n- p95 latency gate\n- Fallback verification\n- Regression suite\n- Log hygiene\n- Offline proof" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FDEBD0;strokeColor=#D35400;" vertex="1" parent="1">
+<mxGeometry x="800" y="280" width="200" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="17" value="3 Manual SIT Tests\n- CLI benchmark run\n- Evidence report review\n- Log hygiene visual check" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#F2F3F4;strokeColor=#7F8C8D;" vertex="1" parent="1">
+<mxGeometry x="1050" y="280" width="150" height="180" as="geometry"/>
+</mxCell>
+<mxCell id="18" value="Exit Criteria:\n- All 6 PBT pass\n- Coverage ≥80%" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#D5F5E3;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="50" y="480" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="19" value="Exit Criteria:\n- All 22 UT pass\n- Coverage ≥80%\n- Zero Critical defects" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#D5F5E3;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="300" y="480" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="20" value="Exit Criteria:\n- All 18 IT pass\n- All fallback paths verified\n- Zero Critical defects" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#D5F5E3;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="550" y="480" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="21" value="Exit Criteria:\n- All 8 AC gates verdict\n- Evidence reports generated\n- Zero Critical defects" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#D5F5E3;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="800" y="480" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="22" value="Exit Criteria:\n- Manual verification matches auto\n- Evidence reports signed off\n- No Critical defects" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#D5F5E3;strokeColor=#27AE60;" vertex="1" parent="1">
+<mxGeometry x="1050" y="480" width="150" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="23" value="Defect Feedback Loop" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#E74C3C;fontColor=#FFFFFF;strokeColor=#C0392B;" vertex="1" parent="1">
+<mxGeometry x="600" y="560" width="200" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="24" value="FAIL → Create Defect (Jira)\n→ Dev Fix → Retest at same level\n→ PASS → Continue" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#FADBD8;strokeColor=#E74C3C;" vertex="1" parent="1">
+<mxGeometry x="450" y="610" width="500" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="25" value="Evidence Output:\ndocuments/KB-RAG-PIPELINE/evidence/phase-1-reranker/" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#E8DAEF;strokeColor=#8E44AD;" vertex="1" parent="1">
+<mxGeometry x="50" y="690" width="1150" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="26" value="Gate Verdicts: AC-C.1..C.8 → TEST-REPORT.csv → BA Review → SM Sign-off" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#E8DAEF;strokeColor=#8E44AD;" vertex="1" parent="1">
+<mxGeometry x="50" y="740" width="1150" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="27" edge="1" parent="1" source="3" target="8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#27AE60;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="28" edge="1" parent="1" source="4" target="9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2980B9;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="29" edge="1" parent="1" source="5" target="10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8E44AD;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="30" edge="1" parent="1" source="6" target="11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D35400;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="31" edge="1" parent="1" source="7" target="12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7F8C8D;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="32" edge="1" parent="1" source="8" target="13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#27AE60;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="33" edge="1" parent="1" source="9" target="14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2980B9;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="34" edge="1" parent="1" source="10" target="15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8E44AD;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="35" edge="1" parent="1" source="11" target="16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D35400;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="36" edge="1" parent="1" source="12" target="17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7F8C8D;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="37" edge="1" parent="1" source="13" target="18" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#27AE60;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="38" edge="1" parent="1" source="14" target="19" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2980B9;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="39" edge="1" parent="1" source="15" target="20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8E44AD;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="40" edge="1" parent="1" source="16" target="21" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D35400;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="41" edge="1" parent="1" source="17" target="22" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7F8C8D;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="42" edge="1" parent="1" source="18" target="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#27AE60;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="43" edge="1" parent="1" source="19" target="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2980B9;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="44" edge="1" parent="1" source="20" target="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8E44AD;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="45" edge="1" parent="1" source="21" target="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D35400;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="46" edge="1" parent="1" source="22" target="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7F8C8D;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="47" edge="1" parent="1" source="23" target="3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E74C3C;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="48" edge="1" parent="1" source="23" target="4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E74C3C;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="49" edge="1" parent="1" source="23" target="5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E74C3C;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="50" edge="1" parent="1" source="23" target="6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E74C3C;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="51" edge="1" parent="1" source="23" target="7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E74C3C;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="52" edge="1" parent="1" source="21" target="25" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8E44AD;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="53" edge="1" parent="1" source="25" target="26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8E44AD;">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

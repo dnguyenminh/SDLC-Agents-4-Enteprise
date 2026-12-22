@@ -1,0 +1,33 @@
+fixture_id,path,method,status_code,headers,body,description
+valid,/valid,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><h1>Test Page</h1><p>Content here</p><a href=""/relative"">Link</a></body></html>",Valid HTML for happy path
+pii,/pii,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><p>Contact: john.doe@example.com, phone: 555-123-4567</p></body></html>",HTML with PII (email, phone)
+creds,/creds,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><code>api_key=\""sk-1234567890abcdef\""</code></body></html>",HTML with credentials
+redirect1,/redirect/1,GET,302,"Location: /redirect/2","",Redirect chain step 1
+redirect2,/redirect/2,GET,302,"Location: /redirect/3","",Redirect chain step 2
+redirect3,/redirect/3,GET,302,"Location: /final","",Redirect chain step 3
+final,/final,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><h1>Final</h1></body></html>",Final destination after redirects
+redirect6_1,/redirect6/1,GET,302,"Location: /redirect6/2","",6-hop redirect step 1
+redirect6_2,/redirect6/2,GET,302,"Location: /redirect6/3","",6-hop redirect step 2
+redirect6_3,/redirect6/3,GET,302,"Location: /redirect6/4","",6-hop redirect step 3
+redirect6_4,/redirect6/4,GET,302,"Location: /redirect6/5","",6-hop redirect step 4
+redirect6_5,/redirect6/5,GET,302,"Location: /redirect6/6","",6-hop redirect step 5
+redirect6_6,/redirect6/6,GET,302,"Location: /redirect6/7","",6-hop redirect step 6 (exceeds)
+redirect6_7,/redirect6/7,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><h1>Final 6</h1></body></html>",6-hop final (should not reach)
+large,/large,GET,200,"Content-Type: text/html; charset=utf-8","x".repeat(11534336),11 MB response (over 10 MB limit)
+json,/json,GET,200,"Content-Type: application/json","{}",JSON response (unsupported content type)
+image,/image,GET,200,"Content-Type: image/png","<binary>",PNG image (unsupported content type)
+spa,/spa,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><div id=\"root\"></div><script>app()</script></body></html>",JS-only SPA shell
+empty,/empty,GET,200,"Content-Type: text/html; charset=utf-8","",Empty response body
+malformed,/malformed,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><p>unclosed<div><span></body></html>",Malformed HTML
+stripped,/stripped,GET,200,"Content-Type: text/html; charset=utf-8","<html><head><style>body{}</style><script>x()</script></head><body><iframe src=\"x\"></iframe><form><input></form></body></html>",Only stripped elements
+retry503_1,/retry-503,GET,503,"Retry-After: 1","",First 503 for retry test
+retry503_2,/retry-503,GET,503,"Retry-After: 2","",Second 503 for retry test
+retry503_3,/retry-503,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><h1>Success after retry</h1></body></html>",Third attempt succeeds
+timeout_connect,/timeout-connect,GET,200,"","",Hangs on connect (timeout test)
+timeout_read,/timeout-read,GET,200,"Content-Type: text/html; charset=utf-8",slow stream (30s+),Slow response body (read timeout)
+bad_charset,/bad-charset,GET,200,"Content-Type: text/html; charset=invalid-charset","garbage bytes",Invalid charset
+error500,/500-error,GET,500,"Content-Type: text/html; charset=utf-8","<html><body>Internal Server Error</body></html>",Persistent 500
+error502,/502-error,GET,502,"Content-Type: text/html; charset=utf-8","<html><body>Bad Gateway</body></html>",Persistent 502
+redirect_to_evil,/redirect-to-evil,GET,302,"Location: https://evil.com/page","",Redirect to non-allowlisted domain
+redirect_to_private,/redirect-to-private,GET,302,"Location: http://10.0.0.1/admin","",Redirect to private IP
+relative_urls,/base/path/page.html,GET,200,"Content-Type: text/html; charset=utf-8","<html><body><a href=""/page\"">Link</a><img src=\"image.png\"></body></html>",Relative URLs for resolution test

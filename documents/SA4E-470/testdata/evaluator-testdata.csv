@@ -1,0 +1,16 @@
+test_case_id,query,cosine_similarity,rank_position,max_rank,unique_match_types,total_results,threshold,expected_score,expected_verdict,mode,description
+EVAL-001,high relevance query,0.85,1,5,3,5,0.65,0.76,PASS,heuristic,High cosine + good rank + good diversity
+EVAL-002,medium relevance query,0.65,2,5,2,5,0.65,0.57,FAIL,heuristic,Medium cosine + average rank
+EVAL-003,low relevance query,0.30,3,5,1,5,0.65,0.33,FAIL,heuristic,Low cosine + poor diversity
+EVAL-004,perfect match,1.00,1,5,3,5,0.65,0.86,PASS,heuristic,Perfect cosine similarity
+EVAL-005,threshold boundary pass,0.65,1,5,3,5,0.65,0.65,PASS,heuristic,Score exactly at threshold
+EVAL-006,threshold boundary fail,0.64,1,5,3,5,0.65,0.64,FAIL,heuristic,Score just below threshold
+EVAL-007,custom high threshold,0.75,1,5,3,5,0.80,0.71,FAIL,heuristic,Custom threshold 0.80
+EVAL-008,custom low threshold,0.40,1,5,3,5,0.40,0.55,PASS,heuristic,Custom threshold 0.40
+EVAL-009,empty results,,0,0,0,0,0.65,0.00,FAIL,heuristic-empty,Empty fused results
+EVAL-010,LLM grader pass,0.78,,,,,0.65,0.78,PASS,llm,LLM grader returns PASS
+EVAL-011,LLM grader fail,0.45,,,,,0.65,0.45,FAIL,llm,LLM grader returns FAIL
+EVAL-012,LLM timeout fallback,0.70,,,,,0.65,0.70,PASS,heuristic-fallback,LLM timeout → heuristic PASS
+EVAL-013,LLM error fallback,0.35,,,,,0.65,0.35,FAIL,heuristic-fallback,LLM error → heuristic FAIL
+EVAL-014,high diversity boost,0.60,3,5,5,5,0.65,0.61,FAIL,heuristic,Max diversity but low cosine
+EVAL-015,high rank bonus,0.60,1,10,2,10,0.65,0.60,FAIL,heuristic,Best rank but low cosine

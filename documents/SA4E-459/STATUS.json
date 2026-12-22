@@ -92,5 +92,32 @@
     "Verify health endpoints: GET /health, GET /api/v1/kb/vector/stats"
   ],
   "createdAt": "2026-12-21T00:00:00Z",
-  "updatedAt": "2026-12-21T00:00:00Z"
+  "updatedAt": "2026-12-23T00:00:00Z",
+  "waveStatus": {
+    "updatedBy": "sm-agent (L3 unattended close-out run 2026-12-23)",
+    "note": "Trạng thái 10 story tickets của Epic SA4E-459 (KB RAG Pipeline) — docs complete + packaged + Jira close-out 2026-12-23",
+    "tickets": {
+      "SA4E-460": { "wave": 1, "role": "shared dossier (D44)", "jiraStatus": "In Progress (parent session quản lý)", "docs": "COMPLETE — dossier tại documents/SA4E-460/" },
+      "SA4E-463": { "wave": 1, "role": "anti-hack hardening (gate Phase 5/6)", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE — INDEX/POINTER + shared dossier SA4E-460" },
+      "SA4E-462": { "wave": 4, "role": "Generation Service (Prompt + Enough-Context Loop + Citations)", "jiraStatus": "To Do → Docs Review (docs done; DEV implement sau)", "docs": "COMPLETE — BRD/FSD/TDD/STP/STC/RTM/UG v1.0; UG pre-implementation với [EVIDENCE REQUIRED]" },
+      "SA4E-468": { "wave": 2, "role": "Context Builder / ingestion", "jiraStatus": "Done (trước đó)", "docs": "COMPLETE" },
+      "SA4E-469": { "wave": 3, "role": "KB Reranker Cross-Encoder", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE + packaged" },
+      "SA4E-470": { "wave": 3, "role": "CRAG tổng quát", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE + packaged; DISCREPANCY documented, TDD re-anchor K10" },
+      "SA4E-471": { "wave": 3, "role": "KB Doc-Graph", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE + packaged" },
+      "SA4E-472": { "wave": 3, "role": "Retrieval Grader", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE + packaged" },
+      "SA4E-473": { "wave": 2, "role": "Multimodal KB Ingest", "jiraStatus": "Done (SM 2026-12-23, sau khi qa-agent regen test-coverage drawio)", "docs": "COMPLETE + packaged" },
+      "SA4E-474": { "wave": 3, "role": "Answer-to-Loop / Quality-to-Ranking", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE + packaged" },
+      "SA4E-478": { "wave": 3, "role": "Generation hardening", "jiraStatus": "Done (SM 2026-12-23)", "docs": "COMPLETE + packaged" }
+    },
+    "packaging": {
+      "docxExported": "44 DOCX mới (2026-12-23) + các DOCX có sẵn từ session trước",
+      "jiraAttachments": "~135 files (DOCX versioned + .drawio sources) trên 9 tickets",
+      "pngReExports": "SA4E-462: system-context/data-flow/sequence-query; SA4E-473: activity-ingestion/deployment/er-diagram/sequence-ingestion/test-execution-flow; SA4E-468: test-coverage (sau XML fix)"
+    },
+    "releaseConstraintsMaintained": {
+      "productVersion": "1.56.0 GIỮ NGUYÊN — không bump/tag/merge/push/VSIX",
+      "prodDb": "sa4e_db ZERO-WRITE — không có thao tác DB nào trong run này",
+      "gitRules": "commit pathspec tường minh"
+    }
+  }
 }

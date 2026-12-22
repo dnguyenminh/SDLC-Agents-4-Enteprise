@@ -1,0 +1,6 @@
+test_case_id,entry_id,content,edge_cap,expected_total_edges,expected_per_strategy_distribution,description
+TC-014,6,"See SA4E-001 SA4E-002 ... SA4E-040. Files: src/a.ts ... src/j.ts. Classes: ClassA ... ClassT.",50,50,"{DISCUSSES: ~13, REFERENCES: ~20, BELONGS_TO: ~17}","High density entry - cap at 50 distributes across strategies"
+TC-014,6,"See SA4E-001 ... SA4E-040. Files: src/a.ts ... src/j.ts. Classes: ClassA ... ClassT.",100,100,"{DISCUSSES: ~27, REFERENCES: ~40, BELONGS_TO: ~33}","Higher cap 100 - more edges allowed"
+TC-014,6,"See SA4E-001 ... SA4E-040. Files: src/a.ts ... src/j.ts. Classes: ClassA ... ClassT.",10,10,"{DISCUSSES: ~3, REFERENCES: ~4, BELONGS_TO: ~3}","Lower cap 10 - strict limit"
+TC-014,6,"See SA4E-001 ... SA4E-040. Files: src/a.ts ... src/j.ts. Classes: ClassA ... ClassT.",1,1,"{DISCUSSES: 1 or REFERENCES: 1 or BELONGS_TO: 1}","Cap 1 - only highest weight edge kept"
+TC-014,6,"See SA4E-001 ... SA4E-040. Files: src/a.ts ... src/j.ts. Classes: ClassA ... ClassT.",0,0,"{}","Cap 0 - no edges created"

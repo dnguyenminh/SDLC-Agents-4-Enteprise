@@ -1,0 +1,45 @@
+{
+  "ticket": "SA4E-472",
+  "title": "[P2] Self-RAG Gate: Retrieval Grader Node (cần retrieve không?) trước tool loop",
+  "currentPhase": "requirements",
+  "jiraStatus": "To Do",
+  "epic": "SA4E-459",
+  "epicName": "KB RAG Pipeline: Data Preparation → Retrieval → Generation + Anti-Hack Hardening",
+  "workstream": "KB-RAG-PIPELINE",
+  "wave": 5,
+  "phases": {
+    "requirements": {
+      "status": "completed",
+      "file": "BRD.md",
+      "version": "1.0",
+      "completedAt": "2026-12-22",
+      "review": "pending SM review",
+      "notes": "Retry session — previous attempt failed with content safety screening error after BRD + diagrams were written; BRD verified complete this session"
+    },
+    "specification": { "status": "not_started", "file": null },
+    "design": { "status": "not_started", "file": null },
+    "test_planning": { "status": "not_started", "file": null },
+    "implementation": { "status": "not_started", "file": null },
+    "user_guide": { "status": "not_started", "file": null },
+    "testing": { "status": "not_started", "file": null },
+    "deployment": { "status": "not_started", "file": null }
+  },
+  "dependencies": [
+    { "ticket": "SA4E-461", "type": "blocking", "wave": 2, "reason": "Hybrid retrieval — per-segment source labels required for relevance scoring" },
+    { "ticket": "SA4E-462", "type": "blocking", "wave": 4, "reason": "Generation service — context policy interaction" },
+    { "ticket": "SA4E-470", "type": "coordination", "wave": 3, "reason": "CRAG query rewrite — share rewrite function for RETRIEVE_THEN_RETRY" },
+    { "ticket": "SA4E-463", "type": "compliance", "wave": "1'", "reason": "Anti-hack hardening — decision log masking (no secrets/PII)" }
+  ],
+  "gatingNote": "Wave 5 — implementation cannot start before SA4E-461 (Wave 2) and SA4E-462 (Wave 4) deliver source-labelled context + context policy",
+  "artifacts": {
+    "brd": "BRD.md",
+    "diagrams": [
+      "diagrams/use-case.drawio",
+      "diagrams/use-case.png",
+      "diagrams/business-flow.drawio",
+      "diagrams/business-flow.png"
+    ]
+  },
+  "createdAt": "2026-12-22",
+  "lastUpdated": "2026-12-22T05:55:26+07:00"
+}

@@ -1,0 +1,21 @@
+test_case_id,promotion_id,entry_id,current_status,action,review_comment,cooldown_days,expected_status,expected_scope,expected_cooldown_until,description
+TC-004,promo-test-001,1003,PENDING,approve,"Approved — high quality entry with strong citations",,APPROVED,PROJECT,,Approve: scope updated USER→PROJECT
+TC-005,promo-test-002,1004,PENDING,reject,"Insufficient cross-agent citations",,REJECTED,USER,+30 days,Reject: default 30-day cooldown
+TC-107,promo-test-004,1021,PENDING,approve,"Entry archived test",,PENDING,USER,,AF-3: Archived entry cannot promote (409)
+TC-206,promo-test-005,1003,APPROVED,approve,"Already approved",,APPROVED,PROJECT,,EF: Not PENDING (409)
+TC-207,promo-test-006,1004,PENDING,reject,"Invalid cooldown 0",0,,,,EF: Cooldown 0 (400)
+TC-207b,promo-test-006,1004,PENDING,reject,"Invalid cooldown 366",366,,,,EF: Cooldown 366 (400)
+TC-207c,promo-test-006,1004,PENDING,reject,"Valid cooldown 14",14,REJECTED,USER,+14 days,EF: Valid custom cooldown
+TC-207d,promo-test-006,1004,PENDING,reject,"Valid cooldown 365",365,REJECTED,USER,+365 days,EF: Valid max cooldown
+TC-208,promo-test-007,1005,PENDING,approve,"A" x 1001,,,,,EF: Comment 1001 chars (400)
+TC-208b,promo-test-007,1005,PENDING,reject,"A" x 1001,14,,,,EF: Reject comment 1001 chars (400)
+TC-208c,promo-test-007,1005,PENDING,approve,"A" x 1000,,APPROVED,PROJECT,,Boundary: Comment 1000 chars (max)
+TC-208d,promo-test-007,1005,PENDING,reject,"A" x 1000,14,REJECTED,USER,+14 days,Boundary: Reject comment 1000 chars (max)
+TC-319,promo-test-008,1006,PENDING,reject,"Custom cooldown test",14,REJECTED,USER,+14 days,BR-PQ-09: Custom cooldown
+TC-319b,promo-test-009,1007,PENDING,reject,"Default cooldown test",,REJECTED,USER,+30 days,BR-PQ-09: Default 30-day cooldown
+TC-320,promo-test-010,1008,PENDING,approve,"Admin comment with user@example.com and 555-123-4567",,APPROVED,PROJECT,,BR-PQ-10: PII in approve comment masked
+TC-320b,promo-test-011,1009,PENDING,reject,"Admin comment with sk-1234567890abcdef",14,REJECTED,USER,+14 days,BR-PQ-10: Secret in reject comment masked
+TC-406,promo-test-012,1010,PENDING,reject,"Boundary cooldown 1",1,REJECTED,USER,+1 day,Boundary: Cooldown 1 day
+TC-406b,promo-test-013,1011,PENDING,reject,"Boundary cooldown 365",365,REJECTED,USER,+365 days,Boundary: Cooldown 365 days
+TC-406c,promo-test-014,1012,PENDING,reject,"Invalid cooldown 0",0,,,,Boundary: Cooldown 0 (fail)
+TC-406d,promo-test-015,1013,PENDING,reject,"Invalid cooldown 366",366,,,,Boundary: Cooldown 366 (fail)

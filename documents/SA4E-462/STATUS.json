@@ -1,0 +1,99 @@
+{
+  "ticket": "SA4E-462",
+  "title": "[Phase 3] Generation Service: Prompt + Enough-Context Loop + Citations",
+  "jira": {
+    "issueKey": "SA4E-462",
+    "issueId": 14350,
+    "epic": "SA4E-459",
+    "statusLastChecked": null,
+    "note": "Jira status not verified this session — re-check on next resume (Step 0 of SM workflow)."
+  },
+  "wave": 4,
+  "dependencies": [
+    { "ticket": "SA4E-461", "wave": 2, "relationship": "upstream — provides indexed context store consumed by Generation Service" },
+    { "ticket": "SA4E-463", "wave": 1, "relationship": "upstream — provides components Generation Service builds upon" }
+  ],
+  "currentPhase": "design",
+  "phases": {
+    "requirements": {
+      "status": "done",
+      "file": "BRD.md",
+      "version": 1,
+      "agent": "ba-agent",
+      "diagrams": ["business-flow", "use-case"],
+      "completedAt": "2026-12-22"
+    },
+    "specification": {
+      "status": "done",
+      "file": "FSD.md",
+      "version": 1,
+      "agent": "ta-agent",
+      "docxExport": "FSD-v1.0-SA4E-462.docx",
+      "diagrams": ["business-flow", "use-case", "system-context", "data-flow", "sequence-query"],
+      "completedAt": "2026-12-22"
+    },
+    "design": {
+      "status": "done",
+      "file": "TDD.md",
+      "version": 1,
+      "agent": "sa-agent",
+      "reconciled": "2026-12-23 — TDD.md exists on disk (TDD v1.0 resolved OI-01..OI-07, incl. OI-06 loopTokenBudget=2000); DOCX TDD-v1.0-SA4E-462.docx exported + attached to Jira",
+      "docxExport": "TDD-v1.0-SA4E-462.docx"
+    },
+    "test_planning": {
+      "status": "done",
+      "files": ["STP.md", "STC.md", "RTM"],
+      "agent": "qa-agent",
+      "reconciled": "2026-12-23 — STP/STC/RTM exist on disk; DOCX exported + attached to Jira. STP diagrams test-coverage/test-execution-flow being created by qa-agent (reconciliation run)",
+      "docxExport": ["STC-v1.0-SA4E-462.docx", "RTM-v1.0-SA4E-462.docx"]
+    },
+    "implementation": {
+      "status": "not_started",
+      "agent": "dev-agent"
+    },
+    "user_guide": {
+      "status": "done",
+      "file": "UG.md",
+      "version": 1,
+      "agent": "dev-agent",
+      "completedAt": "2026-12-23",
+      "note": "UG.md v1.0 (254 dòng, pre-implementation DRAFT với [EVIDENCE REQUIRED] markers — feature chưa implement). 7 error codes theo TDD §3.7. KB ingested.",
+      "docxExport": "UG-v1.0-SA4E-462.docx"
+    },
+    "testing": {
+      "status": "not_started",
+      "agent": "qa-agent"
+    },
+    "deployment": {
+      "status": "not_started",
+      "agent": "devops-agent"
+    }
+  },
+  "diagrams": {
+    "directory": "documents/SA4E-462/diagrams/",
+    "total": 9,
+    "inventory": [
+      { "name": "business-flow", "drawio": true, "png": true, "status": "exported", "usedIn": ["BRD.md", "FSD.md"] },
+      { "name": "use-case", "drawio": true, "png": true, "status": "exported", "usedIn": ["BRD.md", "FSD.md"] },
+      { "name": "system-context", "drawio": true, "png": true, "status": "exported (SM 2026-12-23)", "usedIn": ["FSD.md"] },
+      { "name": "data-flow", "drawio": true, "png": true, "status": "exported (SM 2026-12-23)", "usedIn": ["FSD.md"] },
+      { "name": "sequence-query", "drawio": true, "png": true, "status": "exported (SM 2026-12-23)", "usedIn": ["FSD.md"] },
+      { "name": "architecture", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] },
+      { "name": "component", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] },
+      { "name": "db-schema", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] },
+      { "name": "state-query", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] }
+    ],
+    "verifiedByScan": "2026-12-23",
+    "scanNote": "All 9 drawio have PNGs (SM re-exported system-context/data-flow/sequence-query 2026-12-23 via draw.io CLI). test-coverage/test-execution-flow being added by qa-agent for STP."
+  },
+  "openIssues": [
+    { "id": "OI-01", "title": "Generator boundary: extension agent vs standalone service", "owner": "sa-agent", "dueAt": "Before TDD complete (Entry E3)", "status": "open" },
+    { "id": "OI-02", "title": "Scaffold path: implement (A) vs remove (B) for /api/rag/*", "owner": "sa-agent", "dueAt": "At TDD", "status": "open" },
+    { "id": "OI-03", "title": "Citations schema extension for chunk_id/page_heading", "owner": "sa-agent", "dueAt": "At TDD (migration plan)", "status": "open" },
+    { "id": "OI-04", "title": "LLM provider on UAT for e2e tests", "owner": "platform-team", "dueAt": "At TDD (Entry E4)", "status": "open" },
+    { "id": "OI-05", "title": "Sample question set for verification", "owner": "qa-agent + sm", "dueAt": "Test Planning (Entry E6)", "status": "open" },
+    { "id": "OI-06", "title": "Loop config defaults (max_rounds=3, token_budget=4000) — confirm", "owner": "platform-team", "dueAt": "At TDD", "status": "open" },
+    { "id": "OI-07", "title": "Async generation needed? (job table + status route)", "owner": "sa-agent", "dueAt": "At TDD", "status": "open" }
+  ],
+  "lastUpdated": "2026-12-22T00:00:00Z"
+}

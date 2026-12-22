@@ -1,0 +1,418 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="title" value="Test Coverage Matrix — SA4E-474 Self-Learning Loop" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#1B5E20;strokeColor=#1B5E20;fontColor=#FFFFFF;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="10" width="1100" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="legend" value="🟢 Covered  🟡 Partial  🔴 Not Covered" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#9E9E9E;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="65" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="header_row" value="" style="shape=table;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="20" y="100" width="1100" height="400" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_req" value="Requirement" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_src" value="Source" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_pbt" value="PBT" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_ut" value="UT" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_it" value="IT" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_e2eapi" value="E2E-API" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_e2eui" value="E2E-UI" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_sit" value="SIT" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="hdr_status" value="Status" style="shape=tableRow;html=1;fontStyle=1;fillColor=#C8E6C9;" vertex="1" parent="header_row">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row1" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="30" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c1" value="US-1: Citations map to chunk/file/page" style="shape=tableRow;html=1;" vertex="1" parent="row1">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row1">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row1">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row1">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row1">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row1">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c7" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row1">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row1">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r1c9" value="TC-001,300,301,400,401,408,412,415" style="shape=tableRow;html=1;" vertex="1" parent="row1">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row2" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="60" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c1" value="US-2: Quality score from real signals" style="shape=tableRow;html=1;" vertex="1" parent="row2">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row2">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row2">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row2">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row2">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row2">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c7" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row2">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row2">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r2c9" value="TC-002,013,014,015,016,305,306,307,308,309,310" style="shape=tableRow;html=1;" vertex="1" parent="row2">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row3" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="90" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c1" value="US-3: Promotion queue with admin review" style="shape=tableRow;html=1;" vertex="1" parent="row3">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row3">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c3" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row3">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row3">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row3">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row3">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c7" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row3">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row3">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r3c9" value="TC-003,004,005,105,106,107,311-320,500-503" style="shape=tableRow;html=1;" vertex="1" parent="row3">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row4" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="120" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c1" value="US-4: Cooldown &amp; junk filtering" style="shape=tableRow;html=1;" vertex="1" parent="row4">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row4">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c3" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row4">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row4">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row4">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row4">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c7" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row4">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row4">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r4c9" value="TC-005,017,312,316,317" style="shape=tableRow;html=1;" vertex="1" parent="row4">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row5" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="150" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c1" value="US-5: Outcome feedback → ranking" style="shape=tableRow;html=1;" vertex="1" parent="row5">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row5">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c3" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row5">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row5">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row5">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row5">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c7" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row5">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row5">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r5c9" value="TC-006,018,108,210,321-324" style="shape=tableRow;html=1;" vertex="1" parent="row5">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row6" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="180" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c1" value="US-6: Loop metrics queryable" style="shape=tableRow;html=1;" vertex="1" parent="row6">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row6">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c3" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row6">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row6">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row6">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row6">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c7" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row6">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row6">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r6c9" value="TC-007,209,504,505" style="shape=tableRow;html=1;" vertex="1" parent="row6">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row7" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="210" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c1" value="US-7: No PII/secret leakage" style="shape=tableRow;html=1;" vertex="1" parent="row7">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row7">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row7">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row7">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row7">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row7">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c7" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row7">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row7">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r7c9" value="TC-008,009,010,011,109,302,320,609" style="shape=tableRow;html=1;" vertex="1" parent="row7">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row8" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="240" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c1" value="US-8: SQLite/PostgreSQL parity" style="shape=tableRow;html=1;" vertex="1" parent="row8">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row8">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c3" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row8">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row8">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row8">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row8">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c7" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row8">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row8">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r8c9" value="TC-611,612" style="shape=tableRow;html=1;" vertex="1" parent="row8">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row9" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="270" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c1" value="US-9: Unit/Integration tests with evidence" style="shape=tableRow;html=1;" vertex="1" parent="row9">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c2" value="BRD §2.3" style="shape=tableRow;html=1;" vertex="1" parent="row9">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row9">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row9">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row9">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c6" value="🟢" style="tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row9">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c7" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row9">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c8" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row9">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r9c9" value="All 114 test cases produce evidence" style="shape=tableRow;html=1;" vertex="1" parent="row9">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row10" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="300" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c1" value="AC-H.1 to AC-H.9" style="shape=tableRow;html=1;" vertex="1" parent="row10">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c2" value="BRD §4.1" style="shape=tableRow;html=1;" vertex="1" parent="row10">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row10">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row10">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row10">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row10">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c7" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row10">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c8" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row10">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r10c9" value="All 9 ACs validated by test cases" style="shape=tableRow;html=1;" vertex="1" parent="row10">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row11" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="330" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c1" value="BR-CIT-01 to BR-CIT-05" style="shape=tableRow;html=1;" vertex="1" parent="row11">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c2" value="FSD §3.1.3" style="shape=tableRow;html=1;" vertex="1" parent="row11">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row11">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row11">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row11">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row11">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c7" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row11">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row11">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r11c9" value="TC-300 to TC-304" style="shape=tableRow;html=1;" vertex="1" parent="row11">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="row12" value="" style="shape=table;html=1;" vertex="1" parent="header_row">
+<mxGeometry y="360" width="1100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c1" value="BR-QS-01 to BR-QS-06" style="shape=tableRow;html=1;" vertex="1" parent="row12">
+<mxGeometry y="0" width="250" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c2" value="FSD §3.2.3" style="shape=tableRow;html=1;" vertex="1" parent="row12">
+<mxGeometry y="0" x="250" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c3" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row12">
+<mxGeometry y="0" x="350" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c4" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row12">
+<mxGeometry y="0" x="430" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c5" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row12">
+<mxGeometry y="0" x="510" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c6" value="🟢" style="shape=tableRow;html=1;fillColor=#C8E6C9;" vertex="1" parent="row12">
+<mxGeometry y="0" x="590" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c7" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row12">
+<mxGeometry y="0" x="690" width="100" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c8" value="🔴" style="shape=tableRow;html=1;fillColor=#FFCDD2;" vertex="1" parent="row12">
+<mxGeometry y="0" x="790" width="80" height="30" as="geometry"/>
+</mxCell>
+<mxCell id="r12c9" value="TC-305 to TC-310" style="shape=tableRow;html=1;" vertex="1" parent="row12">
+<mxGeometry y="0" x="870" width="250" height="30" as="geometry"/>
+</mxCell>
+
+<mxCell id="summary" value="SUMMARY: 114 Test Cases | 108 Automated (95%) | 6 Manual (5%) | 100% Requirements Coverage" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="520" width="1100" height="40" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

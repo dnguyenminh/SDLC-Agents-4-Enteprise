@@ -1,0 +1,11 @@
+test_case_id,domain,source_id,priority,enabled,notes,expected_http_code,expected_error_code,actor_role,description
+TC-007,newsite.org,newsite,50,true,Test source,201,,admin,Create allowlist entry
+TC-008,allow-001-updated,updated-source,10,false,Updated entry,200,,admin,Update allowlist entry (disable)
+TC-009,allow-001-deleted,,,,,204,,admin,Delete allowlist entry
+TC-107,disabled.example.com,disabled,100,false,Disabled for testing,403,WEB_INGEST_DOMAIN_NOT_ALLOWED,project_member,Disabled entry rejects ingest
+TC-108,example.com,example,100,false,Cache invalidation test,403,WEB_INGEST_DOMAIN_NOT_ALLOWED,project_member,Cache invalidation on CRUD
+TC-410,,test,100,true,Empty domain,400,,admin,Empty domain rejected at create
+TC-411,example.com,duplicate,100,true,Duplicate domain,409,,admin,Duplicate domain rejected
+TC-412,new-negative.com,test,-1,true,Negative priority,200,,admin,Negative priority (may be valid)
+TC-418,non-existent-uuid,test,100,true,Non-existent,404,,admin,Update non-existent ID
+TC-419,non-existent-uuid,,,,,404,,admin,Delete non-existent ID

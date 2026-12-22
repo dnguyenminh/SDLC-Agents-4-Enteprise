@@ -1,0 +1,15 @@
+test_case_id,file_path,test_type,boundary_value,expected_result,description
+TC-400,test/fixtures/multimodal/exact-50mb.pdf,size_boundary,52428800,ACCEPTED,File exactly at 50MB limit
+TC-401,test/fixtures/multimodal/over-50mb-1byte.pdf,size_boundary,52428801,REJECTED,File 1 byte over limit
+TC-402,test/fixtures/multimodal/empty.pdf,size_boundary,0,REJECTED,Empty file (0 bytes)
+TC-403,test/fixtures/multimodal/weird filename (1).pdf,filename_special_chars,"spaces, parens, special",ACCEPTED,Special chars in filename
+TC-404,test/fixtures/multimodal/deep/nested/path/file.pdf,path_length,255_chars,ACCEPTED,Long path near OS limit
+TC-405,test/fixtures/multimodal/tài_liệu_tiếng_việt.pdf,unicode_content,Vietnamese/Unicode,ACCEPTED,Unicode filename and content
+TC-406,test/fixtures/multimodal/large-500pages.pdf,page_count,500,ACCEPTED_OR_TIMEOUT,Large PDF with 500 pages
+TC-407,test/fixtures/multimodal/corrupted.pdf,corruption,invalid_structure,REJECTED,Corrupted PDF
+TC-408,test/fixtures/multimodal/protected.pdf,encryption,password_protected,REJECTED,Password-protected PDF
+TC-409,test/fixtures/multimodal/complex-diagram.drawio,complexity,500_nodes_1000_edges,ACCEPTED,Complex drawio diagram
+TC-410,test/fixtures/multimodal/diagram-many-images.drawio,embedded_images,10_plus,ACCEPTED,Drawio with many embedded images
+TC-411,test/fixtures/multimodal/sample-text.pdf,concurrency,5_concurrent_calls,IDEMPOTENT,Concurrent ingestions same file
+TC-412,test/fixtures/multimodal/15mb.pdf,config_override,10MB_limit,REJECTED,Config override 10MB limit
+TC-412,test/fixtures/multimodal/5mb.pdf,config_override,10MB_limit,ACCEPTED,Config override 10MB limit

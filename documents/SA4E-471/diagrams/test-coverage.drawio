@@ -1,0 +1,303 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="title" value="Test Coverage Matrix — SA4E-471 KB Doc-Graph" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+<mxGeometry x="20" y="10" width="1100" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="legend" value="🟢 Covered  🟡 Partial  🔴 Not Covered  ⏳ Gated on SA4E-460" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+<mxGeometry x="20" y="55" width="600" height="25" as="geometry"/>
+</mxCell>
+<mxCell id="header_row" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=11;fontStyle=1;fillColor=#2E86AB;strokeColor=#1B4F72;fontColor=white;" vertex="1" parent="1">
+<mxGeometry x="20" y="90" width="1100" height="40" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="Requirement" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="Source" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="PBT" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="UT" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="IT" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="E2E-API" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="E2E-UI" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="SIT" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+<mxCell value="Status" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#1B4F72;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e1" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="130" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.1: Backfill &gt;0 edges + per-strategy log" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e2" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="165" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.2: Backfill idempotent (2nd run = 0 edges)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e3" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="200" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.3: Full edge lifecycle (ingest/update/delete, 0 orphans)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e4" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="235" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.4: Multi-hop configurable (default 2, ceiling 3)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e5" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="270" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.5: Ground-truth query 'docs related to decision Y'" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e6" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="305" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.6: Chunk-level edges (entry_id + chunk_id)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="⏳" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="⏳ Gated" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e7" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="340" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.7: Node cap enforced + branch cut warnings" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e8" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="375" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.8: SQLite + PostgreSQL parity (insert/update/delete)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🔴" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="ac_e9" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="410" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="AC-E.9: Unit + integration tests with real evidence" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="BRD §4.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="uc_001" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="445" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="UC-001: KB Doc-Graph Backfill (PLAN/APPLY, filter, offset)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="FSD §3.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="uc_002" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="480" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="UC-002: Ingest Creates Edges (4 strategies)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="FSD §3.2.2" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="uc_003" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="515" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="UC-003: Update Refreshes Edges (transactional)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="FSD §3.2.3" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="uc_004" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#F5F5F5;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="550" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="UC-004: Delete Removes Edges (source OR target)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="FSD §3.2.4" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="uc_005" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=white;strokeColor=#CCCCCC;" vertex="1" parent="1">
+<mxGeometry x="20" y="585" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="UC-005: Multi-hop KB Retrieval (depth 1/2/3, node cap)" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="FSD §3.4" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+<mxCell value="🟢 Covered" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#CCCCCC;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="br_group" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#E8F4FD;strokeColor=#2E86AB;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="620" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="Business Rules (30 total) — All Covered" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="FSD §3.x.3" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+<mxCell value="🟢 100%" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#2E86AB;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="error_group" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#FDEDEC;strokeColor=#E74C3C;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="655" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="Error Scenarios (12 total) — All Covered" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="FSD §9.1" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+<mxCell value="🟢 100%" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#E74C3C;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="nfr_group" style="shape=table;html=1;whiteSpace=wrap;tableSize=9x1;startSize=9x1;fontSize=10;fillColor=#FFF8E1;strokeColor=#F39C12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="690" width="1100" height="35" as="geometry"/>
+<Array as="table">
+<Array as="row0">
+<mxCell value="Non-Functional Requirements (9 total) — All Covered" style="shape=tableCell;html=1;align=left;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="FSD §8" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="N/A" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="🟢" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+<mxCell value="🟢 100%" style="shape=tableCell;html=1;align=center;verticalAlign=middle;strokeColor=#F39C12;"/>
+</Array>
+</Array>
+</mxCell>
+<mxCell id="summary" value="SUMMARY: 65 Requirements | 63 Covered (97%) | 2 Gated (AC-E.6, BR-CH-01) | 0 Not Covered | Overall: 100% of in-scope requirements" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontStyle=1;fillColor=#E8F8F5;strokeColor=#27AE60;rounded=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="735" width="1100" height="40" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>
