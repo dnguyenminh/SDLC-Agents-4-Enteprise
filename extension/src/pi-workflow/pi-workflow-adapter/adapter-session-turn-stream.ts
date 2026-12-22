@@ -11,6 +11,8 @@ import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-type
 import { createTurnHost, providerKeyMissing, readTurnProviderConfig } from './adapter-session-turn-host.js';
 import { emitFinalText, logSessionTurn, mirrorTurnHistory, fireAgentStopHooks } from './adapter-session-turn-result.js';
 import { getTurnAccessMode } from './adapter-auto-delegate.js';
+import { createCompactionEscalationHook } from '../peer/context-pressure-escalation.js';
+import { describeWorkspaceShape } from './adapter-workspace-shape.js';
 import { handleTurnError, note429TurnSuccess } from './adapter-session-turn-errors.js';
 import { deliverFallbackCoordinatorReport } from '../session-host/coordinator-fallback-delivery.js';
 import { debugLog } from '../../debug-logger';
@@ -29,15 +31,10 @@ function resolveMaxContinues(): number {
 
 /** Build the prompt plan (auto-delegation summary + the loop budget). */
 async function buildTurnPlan(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: string): Promise<TurnPlan> {
-  // SA4E-445 Vòng 2.5: the ORIGINAL USER REQUEST is known HERE (every turn of
-  // every path) ⇒ the report language of this coordinator is noted before any
-  // delegation happens. The consolidated summary reads it back later (the
-  // async path finalises the workers in a background task).
+  // SA4E-445 Vòng 2.5: record user request language before any delegation.
   noteCoordinatorLanguage(tabId, args.chatInput);
   const maxContinues = resolveMaxContinues();
-  // SA4E-454 dot 8.4.1 Muc 5: an overflow retry PRESERVES the summary of the
-  // original turn (the tab is already in `autoDelegatedTabs` — a re-delegation
-  // would return undefined and drop the 7.759-char worker summary).
+  // SA4E-454 8.4.1 Mục 5: overflow retry preserves original summary.
   const autoDelegation = args.preservedAutoDelegation
     ?? await ctx.maybeAutoDelegate(tabId, args.chatInput, args.turnStreamId);
   const effectivePrompt = autoDelegation ? `${args.chatInput}\n\n${autoDelegation}` : args.chatInput;
@@ -57,7 +54,17 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     streamHandler: ctx.streamHandler,
     initialPrompt: plan.effectivePrompt,
     firstStreamId: args.turnStreamId,
-    firstAttemptOpts: ctx.pendingTurnImages && ctx.pendingTurnImages.length > 0 ? { images: ctx.pendingTurnImages } : undefined,
+    firstAttemptOpts: {
+      ...(ctx.pendingTurnImages && ctx.pendingTurnImages.length > 0 ? { images: ctx.pendingTurnImages } : {}),
+      ...(!plan.autoDelegation && ctx.llmProvider ? {
+        onCompactionEnd: createCompactionEscalationHook({
+          provider: ctx.llmProvider, task: args.chatInput,
+          workspaceShape: describeWorkspaceShape(ctx.workspaceRoot),
+          deciderOpts: { signal: args.abortSignal, kb: ctx.mcpBridge, source: tabId, workspaceRoot: ctx.workspaceRoot },
+          onRecommendedDelegate: (d, s) => ctx.onEvent({ type: 'chat:workingStatus', working: true, label: `⚡ Context pressure (${s.compactionCount} compactions) — router recommends delegate [${d.roles.join(', ')}]`, tabId } as ChatExtToWebviewMessage),
+        }).onCompactionEnd,
+      } : {}),
+    },
     maxContinues: plan.maxContinues,
     timeoutMs: args.timeoutMs,
     onToolEvent: (e) => ctx.postToolLiveEvent(e as ToolLiveEvent),
@@ -65,8 +72,7 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     sessionId: tabId,
     workspaceRoot: ctx.workspaceRoot,
     nCtx,
-    // SA4E-454: the user override of the thinking ceiling is read ONCE per
-    // turn (the per-token loop must never touch the VS Code configuration).
+    // SA4E-454: read user override of thinking ceiling once per turn.
     thinkingCapChars: harnessThinkingCapOverride(),
     originalTask: args.chatInput,
   };
@@ -82,15 +88,8 @@ async function runTurnLoop(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Ses
   }
 }
 
-/**
- * Prepare the turn: credentials + the host + the engine step handle.
- *
- * SA4E-454 1D-2: a 429 fallback override is SESSION-SCOPED — it becomes the
- * host-creation model id AND is applied on the cached live session via
- * `setModelId` (persist:false). The global `llm.model` setting is NEVER
- * written. An unresolvable fallback model returns undefined so the 429
- * handler advances to the NEXT fallback instead of failing the turn.
- */
+/** Prepare the turn: credentials + host + engine step handle.
+ *  SA4E-454 1D-2: 429 fallback override is session-scoped (persist:false). */
 async function prepareTurn(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: string, state: TurnState): Promise<SessionHost | undefined> {
   const cfg = await readTurnProviderConfig(ctx);
   if (providerKeyMissing(cfg)) return undefined;

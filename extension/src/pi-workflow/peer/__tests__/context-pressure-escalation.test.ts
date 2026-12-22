@@ -10,12 +10,14 @@ import type { LlmProvider } from '../../../mcp/llm-provider';
 import { reconcileWithTempKb } from '../../pi-workflow-adapter/adapter-session-turn-result.js';
 import { clearTempKbStore, getOrCreateTempKbStore } from '../../session-host/temp-kb-compaction-store.js';
 import {
+  createCompactionEscalationHook,
   createContextPressureState,
   maybeEscalateForContextPressure,
   noteTurnCompaction,
   noteTurnToolCall,
   shouldEscalateForContextPressure,
 } from '../context-pressure-escalation.js';
+import { forwardCompactionEvents } from '../../session-host/turn-pump-compaction.js';
 import {
   coordinatorGateToolCallOutcome,
   createCoordinatorGateState,
@@ -80,6 +82,30 @@ describe('context-pressure-escalation', () => {
     const res = await maybeEscalateForContextPressure(state, provider, 'task', 'src/');
     expect(res.escalated).toBe(true);
     expect(res.decision?.strategy ?? 'direct').toBe('direct');
+  });
+
+  it('invokes live SDK compaction_end hook and fires escalation ONCE at >=2 compactions', async () => {
+    const onRecommended = vi.fn();
+    const provider = makeProvider(JSON.stringify({
+      strategy: 'delegate',
+      reason: 'context heavy',
+      scopes: ['extension/src'],
+      mode: 'blocking',
+      roles: ['dev-agent'],
+    }));
+    const { onCompactionEnd } = createCompactionEscalationHook({
+      provider,
+      task: 'audit repo',
+      workspaceShape: 'extension/src',
+      onRecommendedDelegate: onRecommended,
+    });
+    const pumpCtx = { session: {}, onCompactionEnd } as never;
+    forwardCompactionEvents({ type: 'compaction_end', aborted: false, result: { summary: 's1', tokensBefore: 24000, estimatedTokensAfter: 12000 } }, pumpCtx, {});
+    expect(provider.chat).not.toHaveBeenCalled();
+    forwardCompactionEvents({ type: 'compaction_end', aborted: false, result: { summary: 's2', tokensBefore: 24000, estimatedTokensAfter: 12000 } }, pumpCtx, {});
+    await vi.waitFor(() => expect(onRecommended).toHaveBeenCalledTimes(1));
+    forwardCompactionEvents({ type: 'compaction_end', aborted: false, result: { summary: 's3', tokensBefore: 24000, estimatedTokensAfter: 12000 } }, pumpCtx, {});
+    expect(provider.chat).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -50,7 +50,11 @@ function createTurnRuntime(state: TurnState, opts: SessionTurnOptions | undefine
   };
   const repetitiveGuard = opts?.repetitiveGuard
     ?? createRepetitiveToolCallGuard(state.session, guardHooks, guardOptions(state, opts, turnOriginTag, promptTokens));
-  return { hooks, turnCtx: { ...state.pumpCtx, repetitiveGuard }, repetitiveGuard };
+  return {
+    hooks,
+    turnCtx: { ...state.pumpCtx, repetitiveGuard, ...(opts?.onCompactionEnd ? { onCompactionEnd: opts.onCompactionEnd } : {}) },
+    repetitiveGuard,
+  };
 }
 
 /** ONE model call (the chunked path lives in turn-chunked.ts). */

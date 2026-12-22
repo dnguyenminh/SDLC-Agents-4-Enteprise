@@ -15,6 +15,7 @@ import type { McpBridge } from '../../mcp/mcp-bridge.js';
 import type { EngineRunLifecycleTracker, TurnStepHandle } from './engine-lifecycle.js';
 import type { ContextProbeState } from '../pi-adapter-context-probe.js';
 import type { StreamLoopOutcome } from './session-turn-types.js';
+import type { LlmProvider } from '../../mcp/llm-provider';
 import type * as vscode from 'vscode';
 
 /** The store surface the session turn needs (the history mirror + the save). */
@@ -48,6 +49,7 @@ export interface SessionTurnCtx {
   getModelContextWindow?: () => number | undefined;
   detectContextWindowEarly: () => Promise<void>;
   maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string) => Promise<string | undefined>;
+  llmProvider?: LlmProvider;
   postToolLiveEvent: (e: ToolLiveEvent) => void;
   retryTurn: (retry?: SessionTurnRetry) => Promise<boolean>;
 }

@@ -64,4 +64,5 @@ export function forwardCompactionEvents(event: unknown, ctx: TurnPumpContext, ho
   try { ctx.onWorkingStatus?.(false, ''); } catch { /* status only */ }
   if (e.aborted === true || !e.result) return;
   publishCompactionEnd(e.result, ctx, hooks);
+  try { ctx.onCompactionEnd?.(); } catch { /* escalation hook must never break the turn */ }
 }

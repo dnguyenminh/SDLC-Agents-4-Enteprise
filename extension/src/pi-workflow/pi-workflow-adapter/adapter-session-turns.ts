@@ -168,6 +168,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       getModelContextWindow: () => this.engine?.getProvider()?.getModelContextWindow?.(), // engine-guarded (dot 8.4)
       detectContextWindowEarly: () => this.detectContextWindowEarly(),
       maybeAutoDelegate: (tabId, chatInput, streamId) => this.maybeAutoDelegate(tabId, chatInput, streamId),
+      llmProvider: this.llmProvider,
       postToolLiveEvent: (e) => this.postToolLiveEvent(e),
       retryTurn: (retry?: SessionTurnRetry) => this.retryTurnWith(args, retry),
     };

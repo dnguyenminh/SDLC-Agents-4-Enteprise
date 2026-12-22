@@ -90,3 +90,28 @@ export async function maybeEscalateForContextPressure(
     return { escalated: true };
   }
 }
+
+/**
+ * Create a live `onCompactionEnd` callback for a `direct` turn. Fires
+ * `maybeEscalateForContextPressure` asynchronously (non-blocking, fail-open,
+ * max 1× per turn) and notifies the caller when the LLM recommends `delegate`.
+ */
+export function createCompactionEscalationHook(opts: {
+  provider: LlmProvider;
+  task: string;
+  workspaceShape: string;
+  deciderOpts?: DeciderOpts & { threshold?: number };
+  onRecommendedDelegate?: (decision: StrategyDecision, state: ContextPressureState) => void;
+}): { state: ContextPressureState; onCompactionEnd: () => void } {
+  const state = createContextPressureState();
+  const onCompactionEnd = (): void => {
+    noteTurnCompaction(state);
+    if (!shouldEscalateForContextPressure(state, opts.deciderOpts?.threshold)) return;
+    void maybeEscalateForContextPressure(state, opts.provider, opts.task, opts.workspaceShape, opts.deciderOpts)
+      .then((res) => {
+        if (res.decision?.strategy === 'delegate') opts.onRecommendedDelegate?.(res.decision, state);
+      })
+      .catch(() => { /* fail-open */ });
+  };
+  return { state, onCompactionEnd };
+}
