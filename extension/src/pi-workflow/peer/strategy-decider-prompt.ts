@@ -6,6 +6,7 @@
  */
 import type { LlmMessage } from '../../mcp/llm-provider';
 import { ROLE_SCOPE_MATCHING_RULE } from './strategy-decider-constants.js';
+import type { RoutingLesson } from './routing-kb-recall.js';
 
 /** Estimate tokens using 4:1 char:token ratio */
 function estimateTokens(text: string): number {
@@ -20,9 +21,10 @@ export function buildStrategyMessages(
   history?: ReadonlyArray<{ role: string; content: string }>,
   nCtx?: number,
   providerType?: string,
+  routingLessons?: RoutingLesson[],
 ): LlmMessage[] {
   const system = buildSystemPrompt();
-  const user = buildUserPrompt(task, workspaceShape, history ?? [], nCtx, providerType);
+  const user = buildUserPrompt(task, workspaceShape, history ?? [], nCtx, providerType, routingLessons ?? []);
   return [
     { role: 'system', content: system },
     { role: 'user', content: user },
@@ -39,7 +41,7 @@ function buildSystemPrompt(): string {
     'Mode (only when delegate): "blocking" = main WAITS for workers (use when the task is a broad review/audit with NO part the main can do itself, e.g. "review the whole project"); "async" = main works its OWN scope in PARALLEL with workers (use when the task has a part the main CAN do itself, e.g. "fix build backend + review extension", or when the main has other work to do).\n' +
     'Roles (only when delegate): pick 1-4 agent roles that MATCH the task from this list: ba-agent (requirements/business), ta-agent (API contract/spec), sa-agent (architecture/design), dev-agent (coding/bugfix/refactor), qa-agent (test/spec-review), security-agent (OWASP/vuln/auth audit), devops-agent (CI/CD/docker/deploy), ui-agent (UI/UX/wireframe). For a broad "review project to find bugs" pick security-agent + sa-agent + dev-agent + qa-agent (NOT just dev+qa). For "fix the build" pick dev-agent. For "audit auth" pick security-agent + ta-agent. SA4E-454 role diversity: when the Workspace shape shows UI/Webview (webview-assets, svelte, ui, chat-panel) INCLUDE ui-agent; when it shows API/Routes/MCP (routes, server, mcp) INCLUDE ta-agent; for a whole-workspace review always pick 3-4 DIFFERENT specialists (e.g. sa-agent + ta-agent/security-agent + ui-agent/dev-agent + qa-agent), NEVER collapse to just dev-agent + qa-agent.\n' +
     ROLE_SCOPE_MATCHING_RULE +
-    'Return JSON ONLY: {"strategy":"direct"|"delegate","reason":"<one line>","scopes":["<workspace-relative dir>",...],"mode":"blocking"|"async","roles":["<role>",...]} (scopes+roles required when delegate; mode default blocking; roles must be from the list above).'
+    'Return JSON ONLY: {"strategy":"direct"|"delegate","reason":"<one line>","scopes":["<workspace-relative dir>",...],"mode":"blocking"|"async","roles":["<role>",...],"confidence":"high"|"low"} (scopes+roles required when delegate; mode default blocking; roles must be from the list above; confidence is OPTIONAL — omit it (= high) and report "low" ONLY when the routing choice is truly ambiguous).'
   );
 }
 
@@ -50,6 +52,7 @@ function buildUserPrompt(
   history: ReadonlyArray<{ role: string; content: string }>,
   nCtx?: number,
   providerType?: string,
+  routingLessons: RoutingLesson[] = [],
 ): string {
   // SA4E-454: calculate available tokens for history
   // Fallback: if nCtx is 0/undefined, use a reasonable default (16K context)
@@ -75,7 +78,15 @@ function buildUserPrompt(
     // If availableForHistory <= 100, skip history section entirely
   }
   
+  // SA4E-454: Inject routing precedents from KB
+  let routingSection = '';
+  if (routingLessons.length > 0) {
+    const lessonsText = routingLessons.map(l => `- ${l.content}`).join('\n');
+    routingSection = `Routing precedents from KB:\n${lessonsText}\n`;
+  }
+  
   return (
+    `${routingSection}` +
     `${historySection}` +
     `User message: ${truncateForPrompt(task, 500)}\n\n` +
     `Workspace shape (top-level code roots):\n${workspaceShape}\n\n` +

@@ -58,7 +58,6 @@ function shouldDelegate(ctx: AutoDelegateCtx, tabId: string, chatInput: string, 
     alreadyDelegated: ctx.autoDelegatedTabs.has(tabId),
     taskLength: chatInput.trim().length,
     autoDelegateMode,
-    task: chatInput,
   });
 }
 
@@ -70,7 +69,15 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
   // used to do so silently (live `84d8ef4a`: 10 min of invisible retrying).
   const working = (label: string) => ctx.onEvent({ type: 'chat:workingStatus', working: true, label, tabId } as ChatExtToWebviewMessage);
   working('⏳ Planning delegation…');
-  const decision = await decideStrategy(provider, chatInput, workspaceShape, { signal: ctx.abortSignal, onProgress: working, history: ctx.history });
+  // SA4E-454: the McpBridge IS the WorkerFindingsKbPort (same callTool shape)
+  // and the tabId is the lesson source — routing lessons reach the REAL KB.
+  const decision = await decideStrategy(provider, chatInput, workspaceShape, {
+    signal: ctx.abortSignal,
+    onProgress: working,
+    history: ctx.history,
+    kb: ctx.mcpBridge,
+    source: tabId,
+  });
   if (decision.strategy === 'direct') return undefined;
   return {
     roles: decision.roles.length > 0 ? decision.roles : undefined,

@@ -67,14 +67,37 @@ function normalizeDecision(data: RawStrategyDecision): StrategyDecision {
   const reason = data.reason.slice(0, 200);
   const mode: 'blocking' | 'async' = rawMode === 'async' ? 'async' : 'blocking';
   const roles = normalizeRoles(data.roles);
+  // SA4E-454 fix: only an EXPLICIT "low" is uncertainty — everything else
+  // (missing field, legacy replies, junk) is high so no debate is forced.
+  const confidence: 'high' | 'low' = data.confidence === 'low' ? 'low' : 'high';
+  const lesson = normalizeLesson(data.lesson);
   // Delegate without scopes OR without roles is the old bug (workers get random
   // alphabetical dirs / default dev+qa). Re-decide as direct — the model should
   // have named scopes AND roles.
   if (strategy === 'delegate' && (scopes.length === 0 || roles.length === 0)) {
     debugLog('[StrategyDecider] delegate without scopes/roles — failing open to direct');
-    return { strategy: 'direct', reason: 'delegate without scopes/roles', scopes: [], mode, roles: [] };
+    return { strategy: 'direct', reason: 'delegate without scopes/roles', scopes: [], mode, roles: [], confidence, lesson };
   }
-  return { strategy, reason, scopes: scopes.slice(0, 4), mode, roles };
+  return { strategy, reason, scopes: scopes.slice(0, 4), mode, roles, confidence, lesson };
+}
+
+/**
+ * SA4E-454: validate the optional distilled lesson — keep it ONLY when every
+ * required field is a non-empty string and the confidence enum is valid.
+ */
+function normalizeLesson(raw: unknown): StrategyDecision['lesson'] {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const l = raw as Record<string, unknown>;
+  const str = (v: unknown) => typeof v === 'string' && v.trim().length > 0 ? v.trim() : undefined;
+  const situation = str(l.situation);
+  const wrongApproach = str(l.wrongApproach);
+  const betterApproach = str(l.betterApproach);
+  const evidence = str(l.evidence);
+  const confidence = l.confidence === 'high' || l.confidence === 'medium' || l.confidence === 'low'
+    ? l.confidence
+    : undefined;
+  if (!situation || !wrongApproach || !betterApproach || !evidence || !confidence) return undefined;
+  return { situation, wrongApproach, betterApproach, evidence, confidence };
 }
 
 /** Keep the non-empty trimmed scopes. */

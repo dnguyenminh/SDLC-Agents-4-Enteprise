@@ -1,23 +1,11 @@
 /**
- * SA4E-445 v2.2 — LLM strategy decider for auto-delegation.
+ * SA4E-454 v2.3 — LLM strategy decider for auto-delegation with Self-Learning.
  *
- * UAT lesson (17:10 "Hi" export + 19:28 "phối hợp team review" export):
- *   - Old heuristic `isTaskTooBig` (token-estimate) + `decomposeScopes`
- *     (alphabetical 8 items) spawned 4 workers for a greeting → false-positive.
- *   - P3.5 "IN PARALLEL" directive made the main agent work its own scope
- *     BEFORE spawning workers → token filled → circuit-breaker → no spawn.
- *
- * Fix: let the SAME model (qwen-text, ~500 token call, ~5s) decide:
- *   DIRECT   — the model answers / does the work itself (0 workers)
- *   DELEGATE — spawn workers on SPECIFIC scopes named by the model
- *
- * The decider ALSO picks the delegation MODE:
- *   blocking — main waits for workers (coordination-only, for team reviews)
- *   async    — main works its own scope in parallel with workers (P3.5)
- *
- * Physical guardrails (small tier only, once per turn, tiny messages,
- * fail-open on any error) live in adapter-session-turns.maybeAutoDelegate;
- * this module only decides strategy + mode.
+ * Features:
+ * 1. Recall routing lessons from KB before deciding strategy
+ * 2. Bounded debate (Proposer ↔ Critic) when confidence is low
+ * 3. Distill decisions to KB lessons with dedup/supersede
+ * 4. Fail-open: KB offline/timeout/parse error never breaks the turn
  */
 import type { LlmProvider, LlmMessage } from '../../mcp/llm-provider';
 import { debugLog } from '../../debug-logger.js';
@@ -27,47 +15,24 @@ import { buildStrategyMessages } from './strategy-decider-prompt.js';
 import { finalizeDecision } from './strategy-decider-parse.js';
 import type { StrategyDecision } from './strategy-decider-types.js';
 import { isTransientText, peer429DelayMs } from './peer-429-retry.js';
+import { recallRoutingLessons, type RoutingLesson } from './routing-kb-recall.js';
+import { runRoutingDebate } from './routing-debate.js';
+import { persistRoutingLesson } from './routing-kb-persist.js';
+import { tryWorkerFindingsKb, type WorkerFindingsKbPort } from './worker-findings-kb-port.js';
 
 export { ROLE_SCOPE_MATCHING_RULE, KNOWN_AGENT_ROLES } from './strategy-decider-constants.js';
 export type { StrategyDecision } from './strategy-decider-types.js';
 
-/** Visible-answer tokens of the decision JSON (strategy, reason, ≤4 scopes, ≤4 roles). */
 const DECISION_ANSWER_TOKENS = 200;
-
-/**
- * SA4E-454 hotfix (session `01a2843d`, `nvidia/nemotron-3-ultra-550b`): a cloud
- * REASONING model burns the whole `max_tokens` on hidden reasoning
- * (`finish_reason="length"`, `content=null` → reply `""`) and the decider fails
- * open to DIRECT (0 subagents) after 53s. A LARGE window gets a LARGER first-call
- * budget so the reasoning + the JSON both fit; `REASONING_HEADROOM_TOKENS` itself
- * is NEVER touched (it would perturb the 16K compaction budget).
- */
 const LARGE_WINDOW_THRESHOLD = 32768;
 const LARGE_WINDOW_DECISION_MAX_TOKENS = 4096;
 
-/**
- * The first-call decision budget: a cloud / large window (NVIDIA Nemotron,
- * DeepSeek-R1, …) gets `LARGE_WINDOW_DECISION_MAX_TOKENS`; the small tier and an
- * unknown window keep the reasoning-headroom contract (`strategy-decider-budget`).
- */
 function initialDecisionMaxTokens(provider: LlmProvider): number {
   const nCtx = provider.getContextWindow?.() ?? 0;
   if (nCtx > LARGE_WINDOW_THRESHOLD) return LARGE_WINDOW_DECISION_MAX_TOKENS;
   return withReasoningHeadroom(DECISION_ANSWER_TOKENS);
 }
 
-/**
- * Physical guardrails only — no heuristics, NO text/regex intent guessing.
- *
- * SA4E-454: the deterministic `needsDelegationCheck` intent gate and the
- * 16384/32768 cliffs are REMOVED. 100% of the direct/delegate + agent-role
- * decisions belong to the LLM `decideStrategy` — a real session, a non-trivial
- * message and no prior delegation this turn are all that stand between a task
- * and the model (a ~500-token call; `off` remains the only user opt-out).
- *
- * `nCtx` / `smallTierThreshold` / `task` stay in the signature for backward
- * compatibility with the call-sites — they no longer influence the answer.
- */
 export function shouldAskStrategy(opts: {
   isRealSession: boolean;
   nCtx: number | undefined;
@@ -75,30 +40,23 @@ export function shouldAskStrategy(opts: {
   alreadyDelegated: boolean;
   taskLength: number;
   autoDelegateMode?: AutoDelegateMode;
-  task?: string;
 }): boolean {
   if (!opts.isRealSession) return false;
   if (opts.alreadyDelegated) return false;
-  if (opts.taskLength < 5) return false; // "Hi", "ok", "yes" — not a task
+  if (opts.taskLength < 5) return false;
   if ((opts.autoDelegateMode ?? 'auto') === 'off') return false;
-  return true; // the LLM decideStrategy is ALWAYS consulted
+  return true;
 }
 
-/** SA4E-454 — optional decider controls (both optional ⇒ 100% backward compatible
- *  with the 3-arg callers). `signal` = user Stop cancels backoff; `onProgress` =
- *  each wait becomes a Working-bar line (Stop visible); `history` = full conversation
- *  history to pass to the strategy router (for context-aware decisions). */
 export interface DeciderOpts {
   signal?: AbortSignal;
   onProgress?: (label: string) => void;
-  /** SA4E-454: full conversation history for the current tab */
   history?: ReadonlyArray<{ role: string; content: string }>;
+  kb?: WorkerFindingsKbPort;
+  enableDebate?: boolean;
+  source?: string;
 }
 
-/**
- * Ask the running model (same LlmProvider) to pick a delegation strategy.
- * Fail-open: any error/timeout/invalid JSON → DIRECT (never block the turn).
- */
 export async function decideStrategy(
   provider: LlmProvider,
   task: string,
@@ -110,19 +68,40 @@ export async function decideStrategy(
     if (!provider) return direct;
     const available = await provider.isAvailable();
     if (!available) return direct;
-    
+
     const nCtx = provider.getContextWindow?.() ?? 0;
-    const messages = buildStrategyMessages(task, workspaceShape, opts?.history, nCtx, provider?.type);
-    const initialBudget = initialDecisionMaxTokens(provider);
-    let text = await askDeciderWithTransientRetry(provider, messages, initialBudget, opts);
-    // SA4E-454 hotfix: a REASONING model can spend the ENTIRE budget on hidden reasoning (reply "").
-    // Retry ONCE with the large-window budget when EMPTY; a non-empty unparseable reply keeps 1 call.
-    if (!text.trim() && initialBudget < LARGE_WINDOW_DECISION_MAX_TOKENS) {
+    const budgetTokens = initialDecisionMaxTokens(provider);
+
+    // SA4E-454: Recall routing lessons from KB before deciding. The caller may
+    // inject a port (tests / explicit bridge); otherwise use the adapter-
+    // registered backend KB (fail-open to undefined when never registered).
+    const kbPort: WorkerFindingsKbPort | undefined = opts?.kb ?? tryWorkerFindingsKb();
+    const lessons = await recallRoutingLessons(task, opts?.history, budgetTokens, kbPort);
+    const lessonsCount = lessons.length;
+
+    const messages = buildStrategyMessages(task, workspaceShape, opts?.history, nCtx, provider?.type, lessons);
+    let text = await askDeciderWithTransientRetry(provider, messages, budgetTokens, opts);
+
+    if (!text.trim() && budgetTokens < LARGE_WINDOW_DECISION_MAX_TOKENS) {
       debugLog('[StrategyDecider] empty reply — retrying with maxTokens=4096');
       text = await askDeciderWithTransientRetry(provider, messages, LARGE_WINDOW_DECISION_MAX_TOKENS, opts);
     }
+
     let result = finalizeDecision(text, direct);
-    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, nCtx=${nCtx}, strategy=${result.strategy}, roles=${result.roles?.length}, reason=${result.reason})`);
+
+    // SA4E-454: Run bounded debate ONLY on an explicit low confidence
+    const isUncertain = result.confidence === 'low';
+    if (isUncertain && opts?.enableDebate !== false) {
+      result = await runRoutingDebate(provider, result, task, workspaceShape, opts);
+    }
+
+    // SA4E-454: Persist the distilled lesson (fire-and-forget, fail-open) —
+    // only when the model distilled one AND a KB port is actually available.
+    if (result.lesson?.situation && kbPort && opts?.source) {
+      void persistRoutingLesson(result.lesson, opts.source, kbPort);
+    }
+
+    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, lessons=${lessonsCount}, debated=${isUncertain}, strategy=${result.strategy}, roles=${result.roles?.length}, reason=${result.reason})`);
     return result;
   } catch (err) {
     debugLog(`[StrategyDecider] error — failing open to direct: ${(err as Error)?.message ?? err}`);
@@ -130,11 +109,6 @@ export async function decideStrategy(
   }
 }
 
-/**
- * SA4E-454 dot 8.7.9 + 8.7.10 — the decision call retries a TRANSIENT
- * provider error (429 / timeout / network / 5xx) instead of failing open to
- * DIRECT on the first hit. An intentional abort (user Stop) throws immediately.
- */
 const DECIDER_429_RETRIES = 10;
 
 async function askDeciderWithTransientRetry(
@@ -148,14 +122,14 @@ async function askDeciderWithTransientRetry(
       if (!isTransientText(msg) || attempt >= DECIDER_429_RETRIES) throw err;
       if (opts?.signal?.aborted) throw err;
       const delayMs = peer429DelayMs(msg, attempt);
-      opts?.onProgress?.(`⏳ Planning — transient provider error, retrying ${attempt + 1}/${DECIDER_429_RETRIES} in ${Math.round(delayMs / 1000)}s…`);
+      const progressMsg = `\u23F1 Planning — transient provider error, retrying ${attempt + 1}/${DECIDER_429_RETRIES} in ${Math.round(delayMs / 1000)}s…`;
+      opts?.onProgress?.(progressMsg);
       debugLog(`[StrategyDecider] transient error — waiting ${delayMs}ms before retry ${attempt + 1}/${DECIDER_429_RETRIES}`);
       await sleepAbortable(delayMs, opts?.signal);
     }
   }
 }
 
-/** SA4E-454 — sleep in 250ms chunks so a user Stop (abort) escapes a long backoff promptly. */
 async function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
   if (!signal) { await new Promise((resolve) => setTimeout(resolve, ms)); return; }
   let left = ms;
