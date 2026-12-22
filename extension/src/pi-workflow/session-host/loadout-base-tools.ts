@@ -29,6 +29,7 @@ export interface LeafWorkerFlags {
   isPeerWorker?: boolean;
   isSmallTier?: boolean;
   readOnly?: boolean;
+  accessMode?: 'read-only' | 'write';
 }
 
 /**
@@ -39,7 +40,7 @@ export interface LeafWorkerFlags {
  * 14.372 chars of schemas on a window that has only ~2.000 free tokens.
  */
 export function isLeafReviewWorker(opts?: LeafWorkerFlags): boolean {
-  return Boolean(opts?.isPeerWorker && (opts?.isSmallTier || opts?.readOnly));
+  return Boolean(opts?.isPeerWorker && (opts?.isSmallTier || opts?.readOnly || opts?.accessMode === 'read-only'));
 }
 
 /** The code-intel tools of the host (the engine-gated set vs the client-side pair). */
@@ -87,19 +88,25 @@ function mutatingToolsOf(opts: { isPeerWorker?: boolean; readOnly?: boolean } | 
  * A single shell tool per platform avoids model confusion / dual shell.
  * SA4E-360 (C-360-R1): `read_method` joins the loadout as a core read-only
  * symbol-slice tool (delta ⑥).
+ * SA4E-454 Part 1: accessMode — 'read-only' strips write/edit tools.
  * @param _workspaceRoot workspace root (reserved; loadout is platform-driven)
  * @returns ordered tool-name allowlist including the orientation tool
  */
 export function getSessionToolLoadout(
   _workspaceRoot: string,
-  opts?: { engineSandboxActive?: boolean; enginePinned?: boolean; isSmallTier?: boolean; isPeerWorker?: boolean; readOnly?: boolean; depth?: number },
+  opts?: { engineSandboxActive?: boolean; enginePinned?: boolean; isSmallTier?: boolean; isPeerWorker?: boolean; readOnly?: boolean; depth?: number; accessMode?: 'read-only' | 'write' },
 ): string[] {
   // SA4E-445 Z1: the leaf review worker gets the minimal set and NOTHING else.
   if (isLeafReviewWorker(opts)) return [...LEAF_WORKER_TOOLS];
   const enginePinned = Boolean(opts?.enginePinned || opts?.engineSandboxActive);
   const shellTools = shellToolsOf(opts);
+  const mutatingTools = mutatingToolsOf(opts, shellTools);
+  // SA4E-454 Part 1: accessMode 'read-only' strips write/edit from mutating tools
+  const filteredMutatingTools = opts?.accessMode === 'read-only'
+    ? mutatingTools.filter((t) => t !== 'write' && t !== 'edit')
+    : mutatingTools;
   return [
-    'read', ...mutatingToolsOf(opts, shellTools), 'grep', 'find', 'ls',
+    'read', ...filteredMutatingTools, 'grep', 'find', 'ls',
     WORKSPACE_INFO_TOOL_NAME, ...codeIntelToolsOf(enginePinned), ...peerToolsOf(opts),
   ];
 }

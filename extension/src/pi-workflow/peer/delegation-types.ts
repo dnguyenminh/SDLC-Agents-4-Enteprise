@@ -31,6 +31,8 @@ export interface WorkerSpec {
    * context-overflow death is recallable. Absent = a normal new-tab spawn.
    */
   recallTabId?: string;
+  /** SA4E-454 Part 1: access mode — 'read-only' strips write/edit tools from worker loadout. */
+  accessMode?: 'read-only' | 'write';
 }
 
 export interface DelegationRound {

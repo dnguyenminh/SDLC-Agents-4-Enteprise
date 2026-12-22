@@ -20,7 +20,7 @@ export const ANCHOR_BUDGET_RATIO = 0.25;
 
 /** The lines that carry the IDENTITY of the task (they always survive). */
 const IDENTITY_LINE_RE =
-  /^\s*(\[AUTO-DELEGATION\]|Session date:|##\s*ROUND|YOUR NARROW SCOPE:|REAL FILES IN SCOPE:|YOUR TASK|SCOPE:|WORKER TASK|MISSION)/i;
+  /^\s*(\[AUTO-DELEGATION\]|Session date:|##\s*ROUND|YOUR NARROW SCOPE:|REAL FILES IN SCOPE:|YOUR TASK|SCOPE:|WORKER TASK|MISSION|Verified Files \(verbatim|Reply language:)/i;
 
 /** The marker appended when the anchor was compacted. */
 const ANCHOR_COMPACTED_MARKER = '[earlier anchor lines compacted]';

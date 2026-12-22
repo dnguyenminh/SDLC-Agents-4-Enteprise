@@ -116,7 +116,7 @@ export async function decideStrategy(
       void persistRoutingLesson(result.lesson, opts.source, kbPort);
     }
 
-    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, lessons=${lessonsCount}, catalogCount=${catalogCount}, debated=${isUncertain}, strategy=${result.strategy}, roles=[${(result.roles ?? []).join(',')}], reason=${result.reason})`);
+    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, lessons=${lessonsCount}, catalogCount=${catalogCount}, debated=${isUncertain}, strategy=${result.strategy}, accessMode=${result.accessMode}, roles=[${(result.roles ?? []).join(',')}], reason=${result.reason})`);
     return result;
   } catch (err) {
     debugLog(`[StrategyDecider] error — failing open to direct: ${(err as Error)?.message ?? err}`);

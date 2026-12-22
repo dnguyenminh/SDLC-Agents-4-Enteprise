@@ -16,6 +16,7 @@ import { trimGroundedAnchor } from './session-findings-anchor-trim.js';
 import { readVerifiedFindings } from '../peer/verified-findings-store.js';
 import { readUnscannedDirs } from '../peer/delegation-unscanned-dirs-store.js';
 import { scopeStatus } from '../peer/worker-findings-status.js';
+import { isVietnameseCoordinator } from '../peer/coordinator-language.js';
 import type { WorkerFindingIndexEntry } from './worker-findings-types.js';
 import type { VerifiedFindingRecord } from '../peer/models/structured-finding.js';
 
@@ -53,8 +54,13 @@ function acceptedRows(records: readonly VerifiedFindingRecord[]): string[] {
   return records.map((r) => `${r.id} ${r.file_path}:${r.start_line}-${r.end_line} [${r.severity}] ${r.symptom}`.slice(0, 180));
 }
 
-/** The grounded anchor of a session (the valid ids + the accepted findings). */
-export function compactSessionFindingsAnchor(sessionId: string, workspaceRoot: string): string {
+/** The grounded anchor of a session (the valid ids + the accepted findings + verified files + reply language). */
+export function compactSessionFindingsAnchor(
+  sessionId: string, 
+  workspaceRoot: string,
+  verifiedFiles: readonly string[] = [],
+  replyLanguage?: string,
+): string {
   if (!sessionId || !workspaceRoot) return '';
   const index = readWorkerFindingsIndex(sessionId, workspaceRoot);
   const ids = validIdRows(index);
@@ -64,5 +70,7 @@ export function compactSessionFindingsAnchor(sessionId: string, workspaceRoot: s
   const unscanned = readUnscannedDirs(workspaceRoot, sessionId);
   if (ids.length === 0 && accepted.length === 0 && unscanned.length === 0) return '';
   const dateLine = `Session date: ${realSessionDate()}`;
-  return trimGroundedAnchor(dateLine, ids, accepted, MAX_GROUNDED_FINDINGS_CHARS, unscanned);
+  // SA4E-445 Part 2+3: include verified files and reply language in anchor
+  const resolvedReplyLanguage = isVietnameseCoordinator(sessionId) ? 'Vietnamese' : replyLanguage;
+  return trimGroundedAnchor(dateLine, ids, accepted, MAX_GROUNDED_FINDINGS_CHARS, unscanned, verifiedFiles, replyLanguage);
 }

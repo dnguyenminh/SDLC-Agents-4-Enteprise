@@ -3,6 +3,10 @@
 const ITEM_SEPARATOR = ' | ';
 const IDS_LABEL = 'VALID KB IDS: ';
 const ACCEPTED_LABEL = 'ACCEPTED FINDINGS: ';
+/** SA4E-445 Part 2: Verified Files line (verbatim — never modify prefixes). */
+const VERIFIED_FILES_LABEL = 'Verified Files (verbatim): ';
+/** SA4E-445 Part 3: Reply language line (pinned through compaction). */
+const REPLY_LANGUAGE_LABEL = 'Reply language: ';
 /** SA4E-445 UAT-7e010c33 (U4): the REAL gaps (the LOWEST priority line). */
 const UNSCANNED_LABEL = 'UNSCANNED DIRS (real): ';
 /** The separator of the dir list (the dirs are a list, not KB ids). */
@@ -13,7 +17,7 @@ function itemLine(label: string, items: readonly string[]): string | undefined {
   return items.length > 0 ? `${label}${items.join(ITEM_SEPARATOR)}` : undefined;
 }
 
-/** Join present lines; an empty item list cannot leave a dangling label. */
+/** Join present lines with \n; an empty item list cannot leave a dangling label. */
 function joinLines(...lines: readonly (string | undefined)[]): string {
   return lines.filter((line): line is string => line !== undefined).join('\n');
 }
@@ -56,13 +60,16 @@ function unscannedLine(dirs: readonly string[]): string | undefined {
 }
 
 /**
- * Preserve the date and accepted findings first. Valid ids use only the space
+ * Preserve the date and pinned lines first. Valid ids use only the space
  * left by the complete accepted block; if that block itself needs trimming,
  * ids are omitted and at least one complete finding is retained.
  *
  * SA4E-445 UAT-7e010c33 (U4): the UNSCANNED DIRS line has the LOWEST
  * priority — it is the FIRST line dropped when the budget is tight (the real
  * gaps must never push the verified findings out of the anchor).
+ *
+ * SA4E-454 Part 2+3: Verified Files and Reply language are pinned — they are
+ * preserved even when trimming other lines.
  */
 export function trimGroundedAnchor(
   dateLine: string,
@@ -70,22 +77,86 @@ export function trimGroundedAnchor(
   acceptedRows: readonly string[],
   maxChars: number,
   unscannedDirs: readonly string[] = [],
+  verifiedFiles: readonly string[] = [],
+  replyLanguage?: string,
 ): string {
-  const idsLine = itemLine(IDS_LABEL, idRows);
-  const acceptedLine = itemLine(ACCEPTED_LABEL, acceptedRows);
-  const dirsLine = unscannedLine(unscannedDirs);
-  const fullText = joinLines(dateLine, idsLine, acceptedLine, dirsLine);
-  if (fullText.length <= maxChars) return fullText;
-  const withoutDirs = joinLines(dateLine, idsLine, acceptedLine);
-  if (withoutDirs.length <= maxChars) return withoutDirs;
-  if (acceptedRows.length === 0) {
-    const keptIds = fittingItems([dateLine], IDS_LABEL, idRows, maxChars);
-    return joinLines(dateLine, itemLine(IDS_LABEL, keptIds));
+  // Helper to build the full text with all lines in priority order
+  function buildText(
+    idsLine: string | undefined,
+    acceptedLine: string | undefined,
+    dirsLine: string | undefined,
+  ): string {
+    return joinLines(
+      dateLine,
+      itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+      replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+      itemLine(ACCEPTED_LABEL, acceptedRows),
+      itemLine(IDS_LABEL, idRows),
+      unscannedLine(unscannedDirs),
+    );
   }
-  const keptAccepted = fittingItems([dateLine], ACCEPTED_LABEL, acceptedRows, maxChars, 1);
-  if (keptAccepted.length < acceptedRows.length) {
-    return joinLines(dateLine, itemLine(ACCEPTED_LABEL, keptAccepted));
+
+  // 1. Try full text with all lines
+  let text = buildText(
+    itemLine(IDS_LABEL, idRows),
+    itemLine(ACCEPTED_LABEL, acceptedRows),
+    unscannedLine(unscannedDirs),
+  );
+  if (text.length <= maxChars) return text;
+
+  // 2. Drop unscanned dirs (lowest priority)
+  text = joinLines(
+    dateLine,
+    itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+    replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+    itemLine(ACCEPTED_LABEL, acceptedRows),
+    itemLine(IDS_LABEL, idRows),
+  );
+  if (text.length <= maxChars) return text;
+
+  // 3. Trim accepted rows if needed
+  if (acceptedRows.length > 0) {
+    const reservedLines: readonly string[] = [
+      dateLine,
+      itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+      replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+    ].filter(Boolean) as readonly string[];
+    const keptAccepted = fittingItems(reservedLines, ACCEPTED_LABEL, acceptedRows, maxChars, 1);
+    if (keptAccepted.length < acceptedRows.length) {
+      return joinLines(
+        dateLine,
+        itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+        replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+        itemLine(ACCEPTED_LABEL, keptAccepted),
+      );
+    }
   }
-  const keptIds = fittingItems([dateLine, acceptedLine!], IDS_LABEL, idRows, maxChars);
-  return joinLines(dateLine, itemLine(IDS_LABEL, keptIds), acceptedLine);
+
+  // 4. Trim ids if needed
+  if (idRows.length > 0) {
+    const reservedLines: readonly string[] = [
+      dateLine,
+      itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+      replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+      itemLine(ACCEPTED_LABEL, acceptedRows),
+    ].filter(Boolean) as readonly string[];
+    const keptIds = fittingItems(reservedLines, IDS_LABEL, idRows, maxChars);
+    if (keptIds.length < idRows.length) {
+      return joinLines(
+        dateLine,
+        itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+        replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+        itemLine(ACCEPTED_LABEL, acceptedRows),
+        itemLine(IDS_LABEL, keptIds),
+      );
+    }
+  }
+
+  // Fallback: return date + pinned lines + accepted (should fit by now)
+  return joinLines(
+    dateLine,
+    itemLine(VERIFIED_FILES_LABEL, verifiedFiles),
+    replyLanguage ? `${REPLY_LANGUAGE_LABEL}${replyLanguage}` : undefined,
+    itemLine(ACCEPTED_LABEL, acceptedRows),
+  );
 }

@@ -1,13 +1,8 @@
 /**
  * SA4E-445 JJ27 — next spec selection for ONE round result.
- *
- * Extracted from delegation-round-policy.ts to keep each file ≤200 lines / function ≤20 lines.
- *
- * JJ27 rules:
- *   - Clean FINDINGS: 0 with ≥1 verified file read → NO "FAILED" label
- *   - Scope exhausted (coveredFiles ⊇ realFilesInScope) → NO retry
- *   - Files remain unread → neutral retry (`buildNeutralRetrySpec`)
- *   - True GAP (no verified reads, unstructured, 0 valid files) → `gapRetrySpec`
+ * Extracted from delegation-round-policy.ts (≤200 lines/file).
+ * JJ27 rules: Clean FINDINGS:0+verified→no FAILED; exhausted scope→no retry;
+ * unread files→neutral retry; true GAP→gapRetrySpec.
  */
 import { stripLeadingIntentChatter } from './worker-intent-filter.js';
 import { hasRealFindings } from './worker-findings-signal.js';
@@ -38,6 +33,7 @@ function gapRetrySpec(spec: WorkerSpec, ctx: RoundContext): WorkerSpec {
     spec,
     'worker returned no findings — the scope may be too broad; narrow it and re-check',
     { filesCovered: registry.filesForScope(spec.scope ?? spec.title) },
+    spec.accessMode,
   );
 }
 
@@ -48,6 +44,7 @@ function unstructuredRetrySpec(spec: WorkerSpec, ctx: RoundContext): WorkerSpec 
     spec,
     'worker returned an unstructured fallback report (no verifiable file:line citation) — narrow the scope and report ONLY cited lines',
     { filesCovered: registry.filesForScope(spec.scope ?? spec.title) },
+    spec.accessMode,
   );
 }
 

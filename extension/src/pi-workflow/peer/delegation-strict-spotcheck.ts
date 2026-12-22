@@ -53,5 +53,5 @@ export function strictSpotCheckSpec(
   const key = (scope ?? spec.title).toLowerCase();
   if (seen.has(key) || seen.size >= STRICT_SPOT_CHECK_LIMIT) return undefined;
   seen.add(key);
-  return buildRetrySpec(spec, SPOT_CHECK_DIRECTIVE, { attempt: Math.max((spec.attempt ?? 1) + 1, round) });
+  return buildRetrySpec(spec, SPOT_CHECK_DIRECTIVE, { attempt: Math.max((spec.attempt ?? 1) + 1, round) }, spec.accessMode);
 }

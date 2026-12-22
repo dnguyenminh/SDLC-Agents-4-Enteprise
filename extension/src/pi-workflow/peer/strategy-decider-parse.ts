@@ -71,14 +71,16 @@ function normalizeDecision(data: RawStrategyDecision): StrategyDecision {
   // (missing field, legacy replies, junk) is high so no debate is forced.
   const confidence: 'high' | 'low' = data.confidence === 'low' ? 'low' : 'high';
   const lesson = normalizeLesson(data.lesson);
+  // SA4E-454 Part 1: accessMode defaults to 'write' for backward compatibility
+  const accessMode: 'read-only' | 'write' = data.accessMode === 'read-only' ? 'read-only' : 'write';
   // Delegate without scopes OR without roles is the old bug (workers get random
   // alphabetical dirs / default dev+qa). Re-decide as direct — the model should
   // have named scopes AND roles.
   if (strategy === 'delegate' && (scopes.length === 0 || roles.length === 0)) {
     debugLog('[StrategyDecider] delegate without scopes/roles — failing open to direct');
-    return { strategy: 'direct', reason: 'delegate without scopes/roles', scopes: [], mode, roles: [], confidence, lesson };
+    return { strategy: 'direct', reason: 'delegate without scopes/roles', scopes: [], mode, roles: [], confidence, lesson, accessMode };
   }
-  return { strategy, reason, scopes: scopes.slice(0, 4), mode, roles, confidence, lesson };
+  return { strategy, reason, scopes: scopes.slice(0, 4), mode, roles, confidence, lesson, accessMode };
 }
 
 /**

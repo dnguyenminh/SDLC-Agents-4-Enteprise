@@ -6,6 +6,7 @@
 
 import * as vscode from "vscode";
 import { debugLog } from "../../debug-logger";
+import { invalidateCodeIntelHooks } from "../../pi-workflow/hooks/code-intel-hook-runner";
 
 export interface DirWatcherConfig {
   workspaceRoot: string;
@@ -83,17 +84,16 @@ export function createSteeringWatcher(workspaceRoot: string, onFire: () => void)
   });
 }
 
-// SA4E-189: watch .code-intel/hooks tree (no reload action yet).
-// NOTE: line comment on purpose — a block comment here would close early on the `**/` glob.
-export function createHooksWatcher(workspaceRoot: string, onFire: () => void): WorkspaceDirWatcher {
+// SA4E-189: watch .code-intel/hooks tree and invalidate hook cache on change.
+export function createHooksWatcher(workspaceRoot: string): WorkspaceDirWatcher {
   return new WorkspaceDirWatcher({
     workspaceRoot,
     dirName: "hooks",
     glob: ".code-intel/hooks/**/*",
     missingMessage: "[ChatStateManager] hooks hot-reload: .code-intel/hooks not found, watcher skipped",
-    changedMessage: "[ChatStateManager] hooks files changed — reloading hooks",
+    changedMessage: "[ChatStateManager] hooks files changed — invalidating hook cache",
     startedMessagePrefix: "[ChatStateManager] hooks hot-reload watcher started: ",
-    onFire,
+    onFire: () => invalidateCodeIntelHooks(workspaceRoot),
   });
 }
 

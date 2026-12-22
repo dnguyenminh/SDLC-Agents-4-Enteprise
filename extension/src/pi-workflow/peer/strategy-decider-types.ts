@@ -32,4 +32,6 @@ export interface StrategyDecision {
     evidence: string;
     confidence: 'high' | 'medium' | 'low';
   };
+  /** SA4E-454 Part 1: access mode — 'read-only' for analysis/review, 'write' for edits. Default 'write' for backward compatibility. */
+  accessMode?: 'read-only' | 'write';
 }

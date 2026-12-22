@@ -42,7 +42,7 @@ export class ChatStateManager implements vscode.Disposable {
     this.agentWatcher.start();
     this.steeringWatcher = createSteeringWatcher(workspaceRoot, () => this.sendSteeringInfo());
     this.steeringWatcher.start();
-    this.hooksWatcher = createHooksWatcher(workspaceRoot, () => { /* future sendHooksInfo */ });
+    this.hooksWatcher = createHooksWatcher(workspaceRoot);
     this.hooksWatcher.start();
     this.skillsWatcher = createSkillsWatcher(workspaceRoot, () => this.sendSkillsInfo());
     this.skillsWatcher.start();

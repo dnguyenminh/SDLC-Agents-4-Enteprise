@@ -99,7 +99,7 @@ function recreateFallbackSpec(
     verifiedReadRanges: fetchVerifiedRanges(res, ctx),
     death: true,
     attempt: (spec.attempt ?? 1) + 1,
-  });
+  }, spec.accessMode);
 }
 
 function recreateSpec(

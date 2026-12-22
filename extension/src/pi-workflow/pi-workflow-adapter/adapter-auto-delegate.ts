@@ -40,6 +40,7 @@ interface DelegationPlan {
   mode: DelegationMode;
   scopes: string[];
   reason: string;
+  accessMode?: 'read-only' | 'write';
 }
 
 /**
@@ -85,6 +86,7 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
     mode: decision.mode,
     scopes: decision.scopes,
     reason: decision.reason,
+    accessMode: decision.accessMode,
   };
 }
 
@@ -98,6 +100,7 @@ async function runDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput: str
   const workerTask = plan.reason.trim()
     ? `${chatInput}\n\n[Resolved task context: ${plan.reason.trim()}]`
     : chatInput;
+  // SA4E-454 Part 1: pass accessMode to worker so its loadout respects read-only
   return autoDelegateLargeTask(tabId, workerTask, plan.roles, plan.mode, plan.scopes, {
     onPlan: (t) => ctx.emitPlan(t),
     // SA4E-454 m3 Bug #3: every progress label becomes a working-status line;
@@ -111,6 +114,7 @@ async function runDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput: str
   }, {
     mcpBridge: ctx.mcpBridge,
     nCtx,
+    accessMode: plan.accessMode,
   });
 }
 

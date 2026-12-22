@@ -17,6 +17,8 @@ export const StrategyDecisionSchema = z.object({
   // call on every turn. Only an explicit "low" triggers the debate.
   confidence: z.enum(['high', 'low']).catch('high'),
   lesson: z.any().optional(),
+  // SA4E-454 Part 1: access mode — optional, defaults to 'write' for backward compat
+  accessMode: z.enum(['read-only', 'write']).optional(),
 });
 
 /** Parsed raw decision. */

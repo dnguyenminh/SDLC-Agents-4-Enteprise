@@ -91,7 +91,7 @@ async function runRoundLoop(
   assignments: readonly RoleScopeAssignment[],
   onProgress?: (label: string) => void,
 ): Promise<DelegationRound[]> {
-  const specs = buildInitialSpecs(task, roles, ctx.effectiveScopes, assignments, ctx.nCtxDetected);
+  const specs = buildInitialSpecs(task, roles, ctx.effectiveScopes, assignments, ctx.nCtxDetected, ctx.accessMode);
   const startedAt = Date.now();
   // SA4E-445 fix #9: ONE absolute deadline for the whole delegation — the
   // blocking round may never wait past it (the budget was only checked

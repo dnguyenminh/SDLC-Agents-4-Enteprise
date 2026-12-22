@@ -10,6 +10,7 @@ import type { SessionTurnResult } from '../session-host/types.js';
 import { getExtensionVersion } from '../pi-provider-config-bridge.js';
 import { debugLog } from '../../debug-logger';
 import type { DoneOutcome, SessionTurnArgs, SessionTurnCtx } from './adapter-session-turn-types.js';
+import { runHooksForEvent } from '../hooks/code-intel-hook-runner';
 
 /** Emit the final text + close the stream bubble. */
 export function emitFinalText(ctx: SessionTurnCtx, res: SessionTurnResult | undefined, sawToken: boolean, finalStreamId: string, turnStart: number, finalText: string): void {
@@ -31,4 +32,19 @@ export function mirrorTurnHistory(ctx: SessionTurnCtx, args: SessionTurnArgs, st
 /** Log the session turn (debug). */
 export function logSessionTurn(ctx: SessionTurnCtx, res: SessionTurnResult, finalText: string, outcome: DoneOutcome): void {
   debugLog(`[Chat] turn via=session ext=${getExtensionVersion()} workspace=${ctx.workspaceRoot} file=${res.sessionFile} tools=${res.toolCalls.length} text=${finalText.length}ch loops=${outcome.loopKinds.length}`);
+}
+
+/** Fire agentStop hooks after the turn completes (fire-and-forget, fail-open). */
+export async function fireAgentStopHooks(ctx: SessionTurnCtx): Promise<void> {
+  try {
+    await runHooksForEvent('agentStop', {
+      workspaceRoot: ctx.workspaceRoot,
+      onAskAgent: async (hook, prompt) => {
+        debugLog(`[Hooks] agentStop → ${hook.name}: would ask agent with prompt (${prompt.length} chars)`);
+        // The actual agent invocation is handled by the caller's LLM pipeline;
+        // here we just log that the hook fired. Full integration would
+        // queue this for the next turn or background processing.
+      },
+    });
+  } catch { /* fail-open */ }
 }

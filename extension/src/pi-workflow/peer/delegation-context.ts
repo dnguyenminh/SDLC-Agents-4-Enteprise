@@ -37,6 +37,8 @@ export interface DelegateContext {
    * from this list — it must never invent a service/file/migration name.
    */
   unscannedDirs?: string[];
+  /** SA4E-454 Part 1: access mode — 'read-only' strips write/edit tools from worker loadout. */
+  accessMode?: 'read-only' | 'write';
 }
 
 /** The result of one auto-delegation call (injected into the model prompt). */

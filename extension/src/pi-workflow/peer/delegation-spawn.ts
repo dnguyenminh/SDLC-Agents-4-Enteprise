@@ -66,6 +66,8 @@ function toSpawnWorker(spec: WorkerSpec, round: number): Record<string, unknown>
     readOnly: true,
     // SA4E-445: verifier workers get a lean host (no skeleton).
     ...(spec.verifier ? { isVerifier: true } : {}),
+    // SA4E-454 Part 1: pass accessMode to worker session host for tool allowlist
+    ...(spec.accessMode ? { accessMode: spec.accessMode } : {}),
   };
 }
 

@@ -90,6 +90,7 @@ function resolveBaseTools(opts: SessionHostOptions, shape: LoadoutShape): string
     isPeerWorker: shape.isPeerWorker,
     readOnly: opts.readOnly === true,
     depth: opts.depth,
+    accessMode: opts.accessMode,
   });
 }
 

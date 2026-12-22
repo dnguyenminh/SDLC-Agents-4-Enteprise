@@ -86,6 +86,11 @@ export interface SessionHostOptions {
    */
   readOnly?: boolean;
   /**
+   * SA4E-454 Part 1: access mode — 'read-only' strips write/edit tools,
+   * 'write' (default) allows all tools. Derived from strategy decision.
+   */
+  accessMode?: 'read-only' | 'write';
+  /**
    * SA4E-445: recursion depth of this tab (0 = user/coordinator tab, 1 = worker,
    * 2 = sub-worker, …). The loadout keeps peer_* tools while depth < MAX_PEER_DEPTH
    * so sub-agents can delegate further (recursive team), then stops.

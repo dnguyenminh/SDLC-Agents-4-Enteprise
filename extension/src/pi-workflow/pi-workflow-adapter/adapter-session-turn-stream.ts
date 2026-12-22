@@ -22,7 +22,7 @@ import { runStreamLoopTurn, type LoopPromptTurnFn } from './session-turn-stream-
 import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-types.js';
 import { createTurnHost, providerKeyMissing, readTurnProviderConfig } from './adapter-session-turn-host.js';
-import { emitFinalText, logSessionTurn, mirrorTurnHistory } from './adapter-session-turn-result.js';
+import { emitFinalText, logSessionTurn, mirrorTurnHistory, fireAgentStopHooks } from './adapter-session-turn-result.js';
 import { handleTurnError, note429TurnSuccess } from './adapter-session-turn-errors.js';
 import { deliverFallbackCoordinatorReport } from '../session-host/coordinator-fallback-delivery.js';
 import { debugLog } from '../../debug-logger';
@@ -165,6 +165,8 @@ export async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnAr
   }
   mirrorTurnHistory(ctx, args, args.state, continuationPrompts, finalText);
   if (res?.sessionFile) logSessionTurn(ctx, res, finalText, outcome);
+  // SA4E-454 Part B: fire agentStop hooks after turn completes (fire-and-forget)
+  void fireAgentStopHooks(ctx);
   return true;
 }
 
