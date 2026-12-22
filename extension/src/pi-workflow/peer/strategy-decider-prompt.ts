@@ -1,12 +1,30 @@
 /**
- * SA4E-454 v2.3 — the terse router prompt of the strategy decider.
- * Budget: ~300 token system + ~100 task + ~50 workspace shape, ~150 output.
- * Keep the prompt terse — the model is on a small window and every token
- * costs context.
+ * SA4E-454 v2.4 — the terse router prompt of the strategy decider.
+ * Budget: ~300 token system + the user's question FIRST + workspace shape,
+ * then the REMAINING window shared by routing lessons + conversation history.
+ *
+ * SA4E-454 fix: the old `truncateForPrompt(task, 500)` hard cap silently cut
+ * long questions (the part after an injected <context> block was LOST). The
+ * question is now priority one — kept in FULL whenever it fits the window;
+ * the <context>…</context> file-list wrapper (which duplicates the
+ * workspaceShape section that is sent separately) is stripped instead of burning
+ * the budget.
  */
 import type { LlmMessage } from '../../mcp/llm-provider';
 import { ROLE_SCOPE_MATCHING_RULE } from './strategy-decider-constants.js';
 import type { RoutingLesson } from './routing-kb-recall.js';
+
+/**
+ * Strip a leading <context>…</context> block from the task — the
+ * caller-side file list it carries duplicates the `workspaceShape` section
+ * that is sent separately. When stripping would leave nothing, keep the
+ * original task (never return an empty question).
+ */
+export function stripContextWrapper(task: string): string {
+  const t = String(task ?? '');
+  const stripped = t.replace(/^\s*<context>[\s\S]*?<\/context>\s*/, '').trim();
+  return stripped.length > 0 ? stripped : t;
+}
 
 /** Estimate tokens using 4:1 char:token ratio */
 function estimateTokens(text: string): number {
@@ -45,7 +63,15 @@ function buildSystemPrompt(): string {
   );
 }
 
-/** The user prompt — the task text plus the workspace shape plus optional history. */
+/** The fixed closing instruction of the user prompt. */
+const DECIDE_TAIL =
+  'Decide: direct or delegate? If delegate, name 1-4 concrete scopes from the shape above, pick a mode (blocking for broad review/audit, async when main has a slice), and pick 1-4 roles matching the task.';
+
+/**
+ * The user prompt: the user's question FIRST (never dropped, never ellipsised
+ * — the old 500-char cap is gone), then the REMAINING window budget shared by
+ * the routing lessons and the conversation history, then the workspace shape.
+ */
 function buildUserPrompt(
   task: string,
   workspaceShape: string,
@@ -54,52 +80,50 @@ function buildUserPrompt(
   providerType?: string,
   routingLessons: RoutingLesson[] = [],
 ): string {
-  // SA4E-454: calculate available tokens for history
-  // Fallback: if nCtx is 0/undefined, use a reasonable default (16K context)
   const effectiveNctx: number = (nCtx ?? 0) > 0 ? (nCtx as number) : 16384;
-  const availableForHistory = calculateAvailableHistoryTokens(effectiveNctx, providerType);
-  
-  // Format history section (will be empty if no history)
-  let historySection = '';
-  if (history.length > 0) {
-    const historyText = formatHistoryForPrompt(history);
-    const historyTokens = estimateTokens(historyText);
-    
-    if (historyTokens <= availableForHistory) {
-      // Full history fits in budget - include 100% (no truncation)
-      historySection = historyText;
-    } else if (availableForHistory > 100) {
-      // History exceeds budget - use budget-based compaction (no keyword filtering)
-      const compacted = compactHistory(history, availableForHistory);
-      if (compacted.length > 0) {
-        historySection = `Conversation history (compacted): ${compacted}\n`;
-      }
-    }
-    // If availableForHistory <= 100, skip history section entirely
-  }
-  
-  // SA4E-454: Inject routing precedents from KB
-  let routingSection = '';
-  if (routingLessons.length > 0) {
-    const lessonsText = routingLessons.map(l => `- ${l.content}`).join('\n');
-    routingSection = `Routing precedents from KB:\n${lessonsText}\n`;
-  }
-  
-  return (
-    `${routingSection}` +
-    `${historySection}` +
-    `User message: ${truncateForPrompt(task, 500)}\n\n` +
-    `Workspace shape (top-level code roots):\n${workspaceShape}\n\n` +
-    'Decide: direct or delegate? If delegate, name 1-4 concrete scopes from the shape above, pick a mode (blocking for broad review/audit, async when main has a slice), and pick 1-4 roles matching the task.'
-  );
+  const userQuestion = stripContextWrapper(task);
+  const taskSection = `User message: ${userQuestion}\n\n`;
+  const shapeSection = `Workspace shape (top-level code roots):\n${workspaceShape}\n\n`;
+  // Total body budget (system reserve + output + safety already subtracted);
+  // the question and the shape are FIXED costs — everything else shares the rest.
+  const bodyBudget = calculateAvailableHistoryTokens(effectiveNctx, providerType);
+  const remaining = Math.max(0, bodyBudget - estimateTokens(taskSection + shapeSection) - estimateTokens(DECIDE_TAIL));
+  const lessonsSection = buildLessonsSection(routingLessons, remaining);
+  const historyBudget = Math.max(0, remaining - estimateTokens(lessonsSection));
+  const historySection = buildHistorySection(history, historyBudget);
+  return taskSection + lessonsSection + historySection + shapeSection + DECIDE_TAIL;
 }
 
-/** Calculate available tokens for history after reserving for system+task+workspace+output+safety */
+/** Calculate the body budget: window − system reserve − output − safety. */
 function calculateAvailableHistoryTokens(nCtx: number, providerType?: string): number {
   const reserve = providerType?.includes('openai') ? 500 : 300;
   const outputReserve = 200;
   const safetyMargin = 200;
   return Math.max(0, (nCtx ?? 0) - reserve - outputReserve - safetyMargin);
+}
+
+/** Build the routing-lessons section within `budgetTokens` (Σ tokens ≤ budget). */
+function buildLessonsSection(lessons: RoutingLesson[], budgetTokens: number): string {
+  if (!lessons || lessons.length === 0 || budgetTokens <= 0) return '';
+  const header = 'Routing precedents from KB:\n';
+  const lines: string[] = [];
+  let used = estimateTokens(header);
+  for (const lesson of lessons) {
+    const line = `- ${lesson.content}\n`;
+    if (used + estimateTokens(line) > budgetTokens) continue;
+    lines.push(line.trimEnd());
+    used += estimateTokens(line);
+  }
+  return lines.length > 0 ? header + lines.join('\n') + '\n' : '';
+}
+
+/** Build the history section: full text when it fits, else newest-first compaction. */
+function buildHistorySection(history: ReadonlyArray<{ role: string; content: string }>, budgetTokens: number): string {
+  if (!history || history.length === 0 || budgetTokens <= 100) return '';
+  const historyText = formatHistoryForPrompt(history);
+  if (estimateTokens(historyText) <= budgetTokens) return historyText;
+  const compacted = compactHistory(history, budgetTokens);
+  return compacted.length > 0 ? `Conversation history (compacted): ${compacted}\n` : '';
 }
 
 /** Format history for prompt - includes FULL content when within budget */
@@ -132,10 +156,4 @@ function compactHistory(history: ReadonlyArray<{ role: string; content: string }
     }
   }
   return result.join('\n');
-}
-
-/** Keep the prompt tiny: cap the task text at `max` chars. */
-function truncateForPrompt(s: string, max: number): string {
-  const t = (s ?? '').replace(/\s+/g, ' ').trim();
-  return t.length <= max ? t : `${t.slice(0, max - 1)}…`;
 }
