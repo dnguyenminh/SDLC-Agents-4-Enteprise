@@ -20,7 +20,7 @@ export type WebviewSender = (msg: unknown) => void;
 export type ActiveModelResolver = () => string | undefined;
 
 /** Build a webview-backed PeerTabManager (pure — no global side effect). */
-/** The chat:createTab payload (title/role/model/parent/round/verifier). */
+/** The chat:createTab payload (title/role/model/parent/round/verifier/headless). */
 function buildCreatePayload(
   tabId: string, opts?: SpawnTabOptions, activeModel?: string,
 ): Record<string, unknown> {
@@ -37,6 +37,8 @@ function buildCreatePayload(
     // SA4E-454 dot 8.1 Muc 3: round/verifier drive the Left Subagent Rail.
     ...(typeof opts?.round === 'number' ? { round: opts.round } : {}),
     ...(opts?.isVerifier ? { isVerifier: true } : {}),
+    // SA4E-445 fix: pass headless flag so webview handler can avoid stealing focus.
+    ...(opts?.headless ? { headless: true } : {}),
   };
 }
 
@@ -58,11 +60,12 @@ export function createWebviewTabManager(send: WebviewSender, resolveActiveModel?
   return {
     createTab: (opts?: SpawnTabOptions): PeerSpawnedTab => {
       const tabId = uuidv4();
-      // SA4E-445: headless workers (peer_spawn_parallel default, auto-delegate)
-      // must NOT create a UI tab — only visible tabs (headless:false) do.
-      if (!opts?.headless) {
-        send({ type: 'chat:createTab', payload: buildCreatePayload(tabId, opts, resolveActiveModel?.()) });
-      }
+      // SA4E-445 fix: ALWAYS create a UI tab so subagent appears in tab tree / Left Subagent Rail.
+      // headless:true only controls focus behavior (webview handler must not steal focus when headless or parentTabId exists).
+      send({
+        type: 'chat:createTab',
+        payload: buildCreatePayload(tabId, opts, resolveActiveModel?.()),
+      });
       return toSpawnedTab(tabId, opts);
     },
     closeTab: (tabId: string): void => {

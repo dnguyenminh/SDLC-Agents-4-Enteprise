@@ -51,7 +51,7 @@
     return wrap;
   }
 
-  /** Build the row of ONE agent (role + title + chips + its own total). */
+  /** Build the row of ONE agent (role + title + chips + its own total + open tab button). */
   function buildAgentRow(agent) {
     var row = el("div", "oc-peer-activity-agent");
     // SA4E-445 Z5: the agent name is a LINK — one click jumps to the child tab.
@@ -66,6 +66,24 @@
     row.appendChild(buildChips(agent));
     var total = agent.total || 0;
     row.appendChild(el("span", "oc-peer-activity-agent-total", total + (total === 1 ? " action" : " actions")));
+    // SA4E-445: add explicit "→ Mở tab con" button when tabId exists.
+    if (agent.tabId) {
+      var openBtn = el("button", "oc-peer-open-tab", "\u2192 M\u1edf tab con");
+      openBtn.setAttribute("type", "button");
+      openBtn.title = "Open sub-agent tab";
+      // Disable if tab no longer exists in state (will show empty screen)
+      var targetTab = S.getTab ? S.getTab(agent.tabId) : null;
+      if (!targetTab) {
+        openBtn.disabled = true;
+        openBtn.title = "Tab not found (may have been closed)";
+        openBtn.textContent = "\u2192 Tab con (kh\u00f4ng t\u1ed3n t\u1ea1i)";
+      }
+      openBtn.addEventListener("click", function (e) {
+        e.stopPropagation(); // don't trigger the row link
+        if (targetTab && S.switchToTab) S.switchToTab(agent.tabId);
+      });
+      row.appendChild(openBtn);
+    }
     return row;
   }
 

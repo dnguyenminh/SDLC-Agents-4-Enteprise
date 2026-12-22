@@ -186,6 +186,11 @@
           out.agents = m.agents;
           out.total = m.total;
         }
+        // SA4E-445: keep workerTabId for peer-reply-hydrated so the "→ Mở tab con"
+        // button on the hydrated reply card survives a reload.
+        if (m.role === "peer-reply-hydrated" && m.workerTabId) {
+          out.workerTabId = m.workerTabId;
+        }
         if (m.images && m.images.length) {
           out.images = m.images.map(function (im) { return { name: im.name, dataUrl: im.dataUrl || im.uri }; });
         }

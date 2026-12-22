@@ -193,6 +193,19 @@ S.closeTabFromHost = function (tabId) {
 };
 
   S.switchToTab = function (tabId) {
+    if (!tabId) {
+      console.warn('[switchToTab] No tabId provided');
+      return;
+    }
+    var tab = S.getTab(tabId);
+    if (!tab) {
+      console.warn('[switchToTab] Tab not found: ' + tabId + ' — staying on current tab');
+      // Optionally: show toast or postMessage chat:workingStatus with error
+      if (S.vscode) {
+        S.vscode.postMessage({ type: 'chat:workingStatus', payload: { working: false, label: 'Tab not found: ' + tabId } });
+      }
+      return;
+    }
     if (tabId === S.activeTabId) return;
     // Save current tab state
     var current = S.getTab(S.activeTabId);
@@ -201,7 +214,6 @@ S.closeTabFromHost = function (tabId) {
     }
 
     S.activeTabId = tabId;
-    var tab = S.getTab(tabId);
     // SA4E-454 dot 8.1 Muc 3: master-detail — remember the last viewed child
     // of each root so clicking the root in the bar returns there.
     if (tab && tab.parentTabId) {
