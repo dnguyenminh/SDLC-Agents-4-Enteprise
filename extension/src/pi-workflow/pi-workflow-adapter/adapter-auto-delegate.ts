@@ -89,7 +89,15 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
 
 /** Spawn the workers (the ASCII plan is emitted BEFORE the spawn). */
 async function runDelegation(ctx: AutoDelegateCtx, tabId: string, chatInput: string, plan: DelegationPlan, nCtx: number | undefined): Promise<AutoDelegateResult | undefined> {
-  return autoDelegateLargeTask(tabId, chatInput, plan.roles, plan.mode, plan.scopes, {
+  // SA4E-454: pass a resolved task context to the worker so it knows what
+  // legal / logical constraints apply (e.g. "200 LOC/file" rule, lint
+  // exclusions, coverage gaps).  The reason comes from the decider; if it
+  // is non‑empty we append it as a resolved‑task snippet so the worker can
+  // obey project‑wide rules without guessing.
+  const workerTask = plan.reason.trim()
+    ? `${chatInput}\n\n[Resolved task context: ${plan.reason.trim()}]`
+    : chatInput;
+  return autoDelegateLargeTask(tabId, workerTask, plan.roles, plan.mode, plan.scopes, {
     onPlan: (t) => ctx.emitPlan(t),
     // SA4E-454 m3 Bug #3: every progress label becomes a working-status line;
     // the final tally ("✅ …") is ALSO a persistent status block via onPlan.
