@@ -3,7 +3,7 @@
 // and re-routes out-of-scope workers (max 1 hop, no ping-pong).
 
 import { persistRoutingLesson } from './routing-kb-persist.js';
-import type { WorkerFindingsKbPort } from './worker-findings-kb-port.js';
+import { tryWorkerFindingsKb, type WorkerFindingsKbPort } from './worker-findings-kb-port.js';
 import type { ParallelWorkerResult } from './types.js';
 import type { WorkerSpec } from './delegation-types.js';
 import { debugLog } from '../../debug-logger.js';
@@ -50,7 +50,12 @@ export async function recordScopeMismatchLesson(opts: {
   );
 }
 
-/** Fire-and-forget wrapper for production (never throws). */
+/**
+ * Fire-and-forget wrapper for production (never throws).
+ * SA4E-454 fix: when no explicit KB port is passed, fall back to the
+ * adapter-registered global port (`tryWorkerFindingsKb`) so lessons
+ * actually reach the live KB instead of being silently skipped.
+ */
 export function fireScopeMismatchLesson(opts: {
   wrongRole: string;
   suggested: string;
@@ -59,7 +64,8 @@ export function fireScopeMismatchLesson(opts: {
   source: string;
   kb?: WorkerFindingsKbPort;
 }) {
-  void recordScopeMismatchLesson(opts).catch(() => { /* fail-open */ });
+  void recordScopeMismatchLesson({ ...opts, kb: opts.kb ?? tryWorkerFindingsKb() })
+    .catch(() => { /* fail-open */ });
 }
 
 /**
@@ -67,17 +73,22 @@ export function fireScopeMismatchLesson(opts: {
  * record a routing lesson, and re-route the scope to the suggested role
  * (max 1 hop via `reroutedOnce` guard; `suggested=direct` marks skipped).
  *
- * Returns the (possibly mutated) results array — the caller keeps it.
+ * SA4E-454 fix: async + `await Promise.all(pending)` — when this returns,
+ * every re-routed `results[i]` already holds the NEW worker's output,
+ * so `spawnRound()` never leaks the stale OUT_OF_SCOPE reply.
  */
-export function handleScopeMismatchReroute(
+export async function handleScopeMismatchReroute(
   results: ParallelWorkerResult[],
   enriched: WorkerSpec[],
   rerouteOpts: {
     callerTabId: string;
     spawnRerouted: (spec: WorkerSpec) => Promise<ParallelWorkerResult[] | undefined>;
+    /** Optional KB port override (falls back to the adapter's global port). */
+    kb?: WorkerFindingsKbPort;
   },
-): void {
+): Promise<void> {
   const reroutedOnce: Set<number> = new Set();
+  const pending: Promise<void>[] = [];
   for (let i = 0; i < results.length; i++) {
     const res = results[i];
     if (!res.output || reroutedOnce.has(i)) continue;
@@ -92,15 +103,21 @@ export function handleScopeMismatchReroute(
       task: enriched[i]?.task?.substring(0, 120) ?? '',
       reason: mm.reason,
       source: rerouteOpts.callerTabId,
+      kb: rerouteOpts.kb,
     });
-    if (suggested !== 'direct' && !reroutedOnce.has(i)) {
-      reroutedOnce.add(i);
-      const newSpec: WorkerSpec = { ...enriched[i]!, role: suggested };
-      void rerouteOpts.spawnRerouted(newSpec).then((rerouted) => {
-        if (rerouted && rerouted.length > 0) results[i] = rerouted[0]!;
-      });
-    } else if (suggested === 'direct') {
+    if (suggested === 'direct') {
+      // Coordinator handles directly — mark as skipped so the round policy skips it.
       results[i] = { ...res, status: 'skipped', output: '[OUT_OF_SCOPE: coordinator will handle]', evidenceIds: [] };
+      continue;
     }
+    // Re-route: spawn the suggested role and collect the promise (1-hop guard).
+    reroutedOnce.add(i);
+    const newSpec: WorkerSpec = { ...enriched[i]!, role: suggested };
+    pending.push((async () => {
+      const rerouted = await rerouteOpts.spawnRerouted(newSpec);
+      if (rerouted && rerouted.length > 0) results[i] = rerouted[0]!;
+    })());
   }
+  // SA4E-454 fix: await ALL re-route spawns before returning — no race.
+  await Promise.all(pending);
 }

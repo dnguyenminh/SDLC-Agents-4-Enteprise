@@ -175,7 +175,9 @@ export async function spawnRound(
   freshResults.forEach((res, i) => { const idx = freshAt[i]; if (idx !== undefined) results[idx] = res; });
 
   // SA4E-454 Part B: detect OUT_OF_SCOPE replies → record lesson + re-route once.
-  handleScopeMismatchReroute(results, enriched, {
+  // AWAIT the re-route workers: when spawnRound() returns, results[i] already
+  // holds the new worker's output (no stale OUT_OF_SCOPE reply leaks out).
+  await handleScopeMismatchReroute(results, enriched, {
     callerTabId,
     spawnRerouted: (spec) => spawnFreshWorkers(
       callerTabId, bus, [spec], mode, tabManager, round, deadlineAt, onProgress,
