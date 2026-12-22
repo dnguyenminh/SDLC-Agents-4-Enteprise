@@ -11,6 +11,7 @@ import { recallWorker } from './delegation-recall.js';
 import type { PeerBus } from './bus.js';
 import type { ParallelWorkerResult } from './types.js';
 import type { WorkerSpec } from './delegation-types.js';
+import { handleScopeMismatchReroute } from './scope-mismatch-feedback.js';
 
 /** Roles that should NOT exclude tests (QA roles review tests). */
 const QA_ROLES = new Set(['qa-agent']);
@@ -141,6 +142,10 @@ function unspawnedResult(spec: WorkerSpec): ParallelWorkerResult {
  * the first recall (live session `01a28efb`: verifier results landed on recall
  * scopes). Recalls start IMMEDIATELY — concurrent with the fresh spawn — instead
  * of waiting for every verifier to finish before a red tab can be reused.
+ *
+ * SA4E-454 Part B: when a worker reports OUT_OF_SCOPE, parse it, record a
+ * routing lesson, and re-route the scope to the suggested role (max 1 hop,
+ * no ping-pong).
  */
 export async function spawnRound(
   callerTabId: string,
@@ -168,5 +173,14 @@ export async function spawnRound(
     : Promise.resolve([] as ParallelWorkerResult[]);
   const [freshResults] = await Promise.all([fresh, Promise.all(recalls)]);
   freshResults.forEach((res, i) => { const idx = freshAt[i]; if (idx !== undefined) results[idx] = res; });
+
+  // SA4E-454 Part B: detect OUT_OF_SCOPE replies → record lesson + re-route once.
+  handleScopeMismatchReroute(results, enriched, {
+    callerTabId,
+    spawnRerouted: (spec) => spawnFreshWorkers(
+      callerTabId, bus, [spec], mode, tabManager, round, deadlineAt, onProgress,
+    ),
+  });
+
   return results;
 }

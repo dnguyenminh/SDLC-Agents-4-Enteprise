@@ -16,6 +16,7 @@ import { markTurnAutoDelegated } from '../peer/direct-checker-runtime.js';
 import { autoDelegateLargeTask, type AutoDelegateResult } from '../peer/auto-delegate.js';
 import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import { decideStrategy, shouldAskStrategy } from '../peer/strategy-decider.js';
+import { parseScopeMismatch, recordScopeMismatchLesson } from '../peer/scope-mismatch-feedback.js';
 import type { DelegationMode } from '../peer/delegation-spawn.js';
 import { describeWorkspaceShape } from './adapter-workspace-shape.js';
 
@@ -77,6 +78,7 @@ async function planDelegation(ctx: AutoDelegateCtx, provider: LlmProvider, chatI
     history: ctx.history,
     kb: ctx.mcpBridge,
     source: tabId,
+    workspaceRoot: ctx.workspaceRoot,
   });
   if (decision.strategy === 'direct') return undefined;
   return {

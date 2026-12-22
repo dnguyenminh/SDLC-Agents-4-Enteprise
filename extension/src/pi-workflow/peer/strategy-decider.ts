@@ -19,9 +19,11 @@ import { recallRoutingLessons, type RoutingLesson } from './routing-kb-recall.js
 import { runRoutingDebate } from './routing-debate.js';
 import { persistRoutingLesson } from './routing-kb-persist.js';
 import { tryWorkerFindingsKb, type WorkerFindingsKbPort } from './worker-findings-kb-port.js';
+import { loadAgentCatalog, type AgentCatalogEntry } from './agent-catalog.js';
 
 export { ROLE_SCOPE_MATCHING_RULE, KNOWN_AGENT_ROLES } from './strategy-decider-constants.js';
 export type { StrategyDecision } from './strategy-decider-types.js';
+export type { AgentCatalogEntry } from './agent-catalog.js';
 
 const DECISION_ANSWER_TOKENS = 200;
 const LARGE_WINDOW_THRESHOLD = 32768;
@@ -55,6 +57,10 @@ export interface DeciderOpts {
   kb?: WorkerFindingsKbPort;
   enableDebate?: boolean;
   source?: string;
+  /** SA4E-454 Part A: dynamic agent catalog from workspace (optional). */
+  agentCatalog?: AgentCatalogEntry[];
+  /** SA4E-454 Part A: load catalog from this workspace root (when agentCatalog is absent). */
+  workspaceRoot?: string;
 }
 
 export async function decideStrategy(
@@ -79,7 +85,16 @@ export async function decideStrategy(
     const lessons = await recallRoutingLessons(task, opts?.history, budgetTokens, kbPort);
     const lessonsCount = lessons.length;
 
-    const messages = buildStrategyMessages(task, workspaceShape, opts?.history, nCtx, provider?.type, lessons);
+    // SA4E-454 Part A: Load dynamic agent catalog (explicit or from workspace).
+    let catalog: AgentCatalogEntry[] | undefined = opts?.agentCatalog;
+    if ((!catalog || catalog.length === 0) && opts?.workspaceRoot) {
+      try {
+        catalog = loadAgentCatalog(opts.workspaceRoot);
+      } catch { /* fail-open: use fallback roles */ }
+    }
+    const catalogCount = catalog?.length ?? 0;
+
+    const messages = buildStrategyMessages(task, workspaceShape, opts?.history, nCtx, provider?.type, lessons, catalog);
     let text = await askDeciderWithTransientRetry(provider, messages, budgetTokens, opts);
 
     if (!text.trim() && budgetTokens < LARGE_WINDOW_DECISION_MAX_TOKENS) {
@@ -101,7 +116,7 @@ export async function decideStrategy(
       void persistRoutingLesson(result.lesson, opts.source, kbPort);
     }
 
-    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, lessons=${lessonsCount}, debated=${isUncertain}, strategy=${result.strategy}, roles=${result.roles?.length}, reason=${result.reason})`);
+    debugLog(`[StrategyDecider] decision(historyLen=${opts?.history?.length}, lessons=${lessonsCount}, catalogCount=${catalogCount}, debated=${isUncertain}, strategy=${result.strategy}, roles=[${(result.roles ?? []).join(',')}], reason=${result.reason})`);
     return result;
   } catch (err) {
     debugLog(`[StrategyDecider] error — failing open to direct: ${(err as Error)?.message ?? err}`);

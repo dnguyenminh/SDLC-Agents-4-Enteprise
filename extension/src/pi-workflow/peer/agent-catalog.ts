@@ -3,22 +3,21 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
+import type { AgentPersonaInfo } from './agent-persona.js';
 
-export interface AgentCatalogEntry {
-  name: string;
-  description: string;  // display name/description for the catalog
-  scopeBoundary?: string; // optional: e.g. "ui", "api", "core"
-}
-
-/** SA4E-454: load agent catalog from workspace directory. */
-export function loadAgentCatalog(workspaceRoot: string): import('./agent-persona.ts').AgentPersonaInfo[] {
+/**
+ * Load agent catalog from workspace directory.
+ * Looks in .code-intel/agents/, .agents/agents/, or agents/ (Group C convention).
+ * Falls back to KNOWN_AGENT_ROLES if no files found.
+ */
+export function loadAgentCatalog(workspaceRoot: string): AgentPersonaInfo[] {
   const possibleRoots = [
     path.join(workspaceRoot, '.code-intel', 'agents'),
     path.join(workspaceRoot, '.agents', 'agents'),
     path.join(workspaceRoot, 'agents'),
   ];
 
-  const entries: import('./agent-persona.ts').AgentPersonaInfo[] = [];
+  const entries: AgentPersonaInfo[] = [];
 
   for (const root of possibleRoots) {
     try {
@@ -45,14 +44,7 @@ export function loadAgentCatalog(workspaceRoot: string): import('./agent-persona
   }
 
   if (entries.length === 0) {
-    // Fallback to known minimal roles
-    return [
-      { id: 'ba', name: 'ba-agent', role: 'ba-agent', capabilities: [] },
-      { id: 'ta', name: 'ta-agent', role: 'ta-agent', capabilities: [] },
-      { id: 'sa', name: 'sa-agent', role: 'sa-agent', capabilities: [] },
-      { id: 'dev', name: 'dev-agent', role: 'dev-agent', capabilities: [] },
-      { id: 'qa', name: 'qa-agent', role: 'qa-agent', capabilities: [] },
-    ];
+    return KNOWN_AGENT_ROLES.map(r => ({ ...r }));
   }
 
   return entries;
@@ -73,7 +65,7 @@ function extractLabel(content: string): string | undefined {
 
 /** Extract role name from agent file content. */
 function extractRole(content: string): string | undefined {
-  const m = content.match(/^role:\s*["']?([^"\r\n]+)["']?/m);
+  const m = content.match(/^role:\s*["']?([^"'\r\n]+)["']?/m);
   if (m) return m[1].trim();
 
   const lower = content.toLowerCase();
@@ -88,7 +80,7 @@ function extractRole(content: string): string | undefined {
 }
 
 /** Format catalog entries within token budget. */
-export function formatAgentCatalog(entries: import('./agent-persona.ts').AgentPersonaInfo[], budgetTokens: number): string {
+export function formatAgentCatalog(entries: AgentPersonaInfo[], budgetTokens: number): string {
   if (!entries || entries.length === 0 || budgetTokens <= 0) return '';
 
   const lines: string[] = [];
@@ -115,10 +107,13 @@ function estimateTokens(text: string): number {
 }
 
 /** Fallback catalog when workspace has no agent files. */
-export const KNOWN_AGENT_ROLES: import('./agent-persona.ts').AgentPersonaInfo[] = [
+export const KNOWN_AGENT_ROLES: AgentPersonaInfo[] = [
   { id: 'ba', name: 'ba-agent', role: 'ba-agent', capabilities: [] },
   { id: 'ta', name: 'ta-agent', role: 'ta-agent', capabilities: [] },
   { id: 'sa', name: 'sa-agent', role: 'sa-agent', capabilities: [] },
   { id: 'dev', name: 'dev-agent', role: 'dev-agent', capabilities: [] },
   { id: 'qa', name: 'qa-agent', role: 'qa-agent', capabilities: [] },
 ];
+
+/** Type alias used in strategy-decider-prompt.ts */
+export type AgentCatalogEntry = AgentPersonaInfo;

@@ -49,6 +49,8 @@ function buildWorkerTask(task: string, role: string, scope?: string, nCtx?: numb
     // worker must be told to record its conclusions DURING the exploration,
     // otherwise the trip-time block has no grounded source for `Decisions`.
     `${WORKER_CONCLUSION_NOTE}\n` +
+    // SA4E-454 Part B: scope-mismatch feedback (28 chars, budget-safe).
+    `OOS? Say OOS s=<r> r=<line>\n` +
     `Stay ONLY within your scope. ${WORKER_REPORT_FORMAT}`
   );
 }
