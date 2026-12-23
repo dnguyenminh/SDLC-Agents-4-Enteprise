@@ -79,8 +79,7 @@ function checkRepeatedSignatureTrip(ctx: GuardContext, toolName: string, args: u
     ctx.state.repeatedToolCallSigs.delete(sig);
     ctx.trip(toolName,
       `TOOL_BUDGET_REACHED (policy pivot): ${toolName} hit ${policyRule} ${count} times (same rule, any args). ` +
-      'DO NOT retry inline code — pivot immediately: (1) use find/grep/ls/read directly, ' +
-      '(2) run an existing script in the workspace, or (3) delegate to a specialist tab / synthesize from already-verified results.');
+      'Do not retry this blocked pattern — choose a different valid approach using the tools available to you or summarize what you have already verified.');
     ctx.hooks.onTurnAbort?.(ctx);
     return true;
   }
@@ -88,7 +87,7 @@ function checkRepeatedSignatureTrip(ctx: GuardContext, toolName: string, args: u
     ctx.state.repeatedToolCallSigs.delete(sig);
     ctx.trip(toolName,
       `TOOL_BUDGET_REACHED (repeat pivot): ${toolName} was called ${count} times with identical arguments. ` +
-      'DO NOT repeat it — reuse the earlier result, switch approach, or deliver the best answer from verified evidence now.');
+      'Do not repeat it — choose a different approach or summarize from existing results.');
     ctx.hooks.onTurnAbort?.(ctx);
     return true;
   }
