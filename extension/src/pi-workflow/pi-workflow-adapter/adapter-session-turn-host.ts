@@ -11,6 +11,7 @@ import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol'
 import type { SessionHost, SessionHostOptions } from '../session-host/types.js';
 import { providerRequiresApiKey, buildCredentialResolver, readProviderTurnConfig } from '../pi-provider-config-bridge.js';
 import { peerApprovalGateOrUndefined } from '../peer/runtime.js';
+import { getAgentPersonaDigestSync } from '../peer/agent-persona-digest.js';
 import type { SessionTurnCtx } from './adapter-session-turn-types.js';
 
 /** The provider configuration of ONE turn (shared config read + credentials). */
@@ -81,6 +82,9 @@ export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, st
 /** The static host options of ONE turn (provider + persona + engine pin). */
 function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string, chatInput?: string): SessionHostOptions & { tabId: string } {
   const activeAgent = ctx.activeAgents?.get(tabId);
+  const effectiveRole = activeAgent?.agentId || role || 'sm-agent';
+  const digestPersona = ctx.workspaceRoot ? getAgentPersonaDigestSync(ctx.workspaceRoot, effectiveRole)?.digest : undefined;
+  const personaBody = digestPersona ?? activeAgent?.personaBody;
   return {
     workspaceRoot: ctx.workspaceRoot,
     tabId,
@@ -89,7 +93,7 @@ function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: Pi
     baseUrl: cfg.baseUrl,
     configuredModelId: cfg.configuredModelId,
     role,
-    ...(activeAgent?.personaBody ? { personaBody: activeAgent.personaBody } : {}),
+    ...(personaBody ? { personaBody } : {}),
     ...(activeAgent?.agentId ? { activeAgentId: activeAgent.agentId } : {}),
     phase: state.currentPhase,
     phaseScoped: state.phaseScoped === true, // SA4E-445 WP3c: only an EXPLICIT phase is phase-scoped
