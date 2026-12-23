@@ -159,4 +159,21 @@ describe('agent-persona-digest', () => {
     expect(persona.id).toBe('sm-agent');
     expect(persona.personaBody).toContain('SM body'); // falls back to raw body
   });
+
+  it('appends deterministic frontmatter agent catalog for sm-agent (never dropped by LLM digest)', async () => {
+    fs.writeFileSync(
+      path.join(tmpDir, '.code-intel', 'agents', 'sm-agent.md'),
+      `---\nname: sm-agent\nlabel: Scrum Master\nphase: coordination\ncapabilities: [orchestration]\nadvertise: "Coordinates agents."\n---\n\nSM body.\n`,
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, '.code-intel', 'agents', 'dev-agent.md'),
+      `---\nname: dev-agent\nlabel: Developer\nphase: implementation\ncapabilities: [coding, refactor]\nadvertise: "Writes and fixes code."\n---\n\nDEV body.\n`,
+    );
+    const provider = vi.fn(async () => '## Identity\nCoordinator');
+    const digest = await ensureAgentPersonaDigest('sm-agent', tmpDir, provider);
+    expect(digest).not.toBeNull();
+    expect(digest!.digest).toContain('## Available Agents (frontmatter)');
+    expect(digest!.digest).toContain('dev-agent');
+    expect(digest!.digest).toContain('Writes and fixes code.');
+  });
 });

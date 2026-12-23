@@ -9,6 +9,18 @@ import type { AgentPersonaInfo } from './agent-persona.js';
 import { loadCache, saveCache, getCachedDigest } from './agent-persona-digest-cache.js';
 import { computeSha256 } from './agent-persona-digest-types.js';
 import { stripPeerbusGuidance, extractHardConstraints, buildDigestPrompt, callLlmForDigest } from './agent-persona-digest-llm.js';
+import { formatAgentCatalog, loadAgentCatalog } from './agent-catalog.js';
+
+/** Build deterministic routing catalog from real Kiro frontmatter (Single Source of Truth). */
+function appendCoordinatorCatalog(role: string, workspaceRoot: string, entry: AgentPersonaDigest): AgentPersonaDigest {
+  if (role !== 'sm-agent') return entry;
+  const catalogBlock = formatAgentCatalog(loadAgentCatalog(workspaceRoot), 1200).trim();
+  if (!catalogBlock || entry.digest.includes('## Available Agents (frontmatter)')) return entry;
+  return {
+    ...entry,
+    digest: `${entry.digest.trim()}\n\n## Available Agents (frontmatter)\n${catalogBlock}\n`,
+  };
+}
 
 const __dirname = path.resolve();
 
@@ -37,7 +49,7 @@ export async function ensureAgentPersonaDigest(
 
   // Check cache
   const cached = getCachedDigest(workspaceRoot, role, fileContent);
-  if (cached) return cached;
+  if (cached) return appendCoordinatorCatalog(role, workspaceRoot, cached);
 
   // Strip PEERBUS-GUIDANCE block
   const stripped = stripPeerbusGuidance(fileContent);
@@ -58,12 +70,12 @@ export async function ensureAgentPersonaDigest(
     updatedAt: new Date().toISOString(),
   };
 
-  // Save to cache
+  // Save raw digest to cache, return enriched view for coordinator
   const cache = loadCache(workspaceRoot);
   cache[role] = entry;
   saveCache(workspaceRoot, cache);
 
-  return entry;
+  return appendCoordinatorCatalog(role, workspaceRoot, entry);
 }
 
 /** Get digest for a role (sync, cache-only — returns null on miss). */
@@ -76,7 +88,8 @@ export function getAgentPersonaDigestSync(workspaceRoot: string, role: string): 
   for (const c of candidates) {
     if (fs.existsSync(c)) {
       const content = fs.readFileSync(c, 'utf8');
-      return getCachedDigest(workspaceRoot, role, content);
+      const cached = getCachedDigest(workspaceRoot, role, content);
+      return cached ? appendCoordinatorCatalog(role, workspaceRoot, cached) : null;
     }
   }
   return null;
