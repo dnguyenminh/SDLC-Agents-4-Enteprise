@@ -57,38 +57,40 @@ export function observeCompactionEnd(ctx: GuardContext, e: Record<string, unknow
   clearCoveredReads(ctx.sessionId);
 }
 
-/** Rule-normalized key for sandbox policy denials so varying inline code still trips. */
+/** Rule-normalized key for sandbox policy denials (shared across executables, e.g. python -c & node -e). */
 function buildRepeatSignature(toolName: string, args: unknown, result: unknown): { sig: string; policyRule?: string } {
   const text = resultToText(result);
   const m = text.match(/\b(DANGEROUS_ARG_FORBIDDEN|EXECUTABLE_NOT_ALLOWED|SHELL_METACHARS_FORBIDDEN)\b/);
-  if (m) {
-    const exec = args && typeof args === 'object' && 'executable' in args ? String((args as Record<string, unknown>).executable ?? '') : '';
-    return { sig: `${toolName}|${m[1]}|${exec}`, policyRule: m[1] };
-  }
+  if (m) return { sig: `${toolName}|${m[1]}`, policyRule: m[1] };
   return { sig: `${toolName}|${serializeArgs(args)}` };
 }
 
-/** Enforce repeatedToolCallSigs as a CHECKPOINT pivot (never dead stop=error):
- *  >=2 on same policy rule, >=3 on identical non-read/write args. */
+/**
+ * Track repeatedToolCallSigs WITHOUT aborting the turn — never kills the
+ * stream with "This operation was aborted". The model sees the real
+ * `isError: true` refusal and chooses a different valid approach itself.
+ */
 function checkRepeatedSignatureTrip(ctx: GuardContext, toolName: string, args: unknown, result: unknown): boolean {
   if (args === undefined || toolName === 'read' || toolName === 'write' || toolName === 'edit') return false;
   const { sig, policyRule } = buildRepeatSignature(toolName, args, result);
   const count = (ctx.state.repeatedToolCallSigs.get(sig) ?? 0) + 1;
   ctx.state.repeatedToolCallSigs.set(sig, count);
   if (policyRule && count >= 2) {
-    ctx.state.repeatedToolCallSigs.delete(sig);
-    ctx.trip(toolName,
-      `TOOL_BUDGET_REACHED (policy pivot): ${toolName} hit ${policyRule} ${count} times (same rule, any args). ` +
-      'Do not retry this blocked pattern — choose a different valid approach using the tools available to you or summarize what you have already verified.');
-    ctx.hooks.onTurnAbort?.(ctx);
+    try {
+      ctx.hooks.onToolEvent?.({
+        phase: 'end', id: `policy-note-${sig}-${count}`, name: 'context-checkpoint',
+        result: `${toolName} hit ${policyRule} ${count} times (same rule across args/executables). Do not retry this blocked pattern — choose a different valid approach.`,
+      });
+    } catch { /* advisory notice must never break the guard */ }
     return true;
   }
   if (!policyRule && count >= 3) {
-    ctx.state.repeatedToolCallSigs.delete(sig);
-    ctx.trip(toolName,
-      `TOOL_BUDGET_REACHED (repeat pivot): ${toolName} was called ${count} times with identical arguments. ` +
-      'Do not repeat it — choose a different approach or summarize from existing results.');
-    ctx.hooks.onTurnAbort?.(ctx);
+    try {
+      ctx.hooks.onToolEvent?.({
+        phase: 'end', id: `repeat-note-${sig}-${count}`, name: 'context-checkpoint',
+        result: `${toolName} was called ${count} times with identical arguments. Do not repeat it — choose a different approach or summarize from existing results.`,
+      });
+    } catch { /* advisory notice must never break the guard */ }
     return true;
   }
   return false;

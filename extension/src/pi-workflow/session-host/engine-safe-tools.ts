@@ -179,9 +179,20 @@ async function executeSandboxCall(opts: SandboxExecToolOptions, params: {
     return { content: [{ type: 'text', text: body }], details: { ok: true, ...res } };
   } catch (err) {
     if (err instanceof SandboxViolationError) {
-      return { content: [{ type: 'text', text: `${err.rule}: ${err.message}` }], details: { ok: false, errorCode: err.rule, isError: true } };
+      const note = err.rule === 'DANGEROUS_ARG_FORBIDDEN'
+        ? ' (blocked by sandbox policy — do not retry this blocked pattern; choose a different valid approach).'
+        : '';
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `${err.rule}: ${err.message}${note}` }],
+        details: { ok: false, errorCode: err.rule, isError: true },
+      } as { content: Array<{ type: 'text'; text: string }>; details: unknown };
     }
-    return { content: [{ type: 'text', text: `Sandbox spawn error: ${(err as Error).message}` }], details: { ok: false, errorCode: 'SPAWN_ERROR', isError: true } };
+    return {
+      isError: true,
+      content: [{ type: 'text', text: `Sandbox spawn error: ${(err as Error).message}` }],
+      details: { ok: false, errorCode: 'SPAWN_ERROR', isError: true },
+    } as { content: Array<{ type: 'text'; text: string }>; details: unknown };
   }
 }
 
