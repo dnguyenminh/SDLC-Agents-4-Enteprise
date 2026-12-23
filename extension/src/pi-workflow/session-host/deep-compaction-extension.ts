@@ -10,6 +10,13 @@
  * of the window, and asks the compact LLM for the SEVEN-SECTION summary.
  * Fail-open: any error/empty reply returns `undefined` so the SDK's own
  * default compaction runs instead (the session can never break).
+ *
+ * SA4E-445 FIX #8: The compaction now anchors the summary with two immutable fields:
+ *   1. ORIGINAL USER GOAL (IMMUTABLE) — the original user request that started the turn
+ *   2. ROLE BOUNDARIES (HARD CONSTRAINTS) — the agent's CANNOT-do / MUST / NEVER rules
+ * These anchors are injected at the TOP of the compaction prompt and MUST survive
+ * every compaction cycle so the coordinator never forgets the original task or
+ * the role boundaries.
  */
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import { proportionalCompactionMaxOutputTokens, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
@@ -17,6 +24,7 @@ import { compactionSectionSkeleton } from '../../shared/compaction-sections.js';
 import { foldThinking } from '../peer/worker-compaction-rolling-fold.js';
 import { isPlaceholderBullet, parseCompactionSummary } from '../peer/models/compaction-summary-parse.js';
 import type { CompactionSections } from '../peer/models/compaction-sections.js';
+import { getAgentPersonaDigestSync } from '../peer/agent-persona-digest.js';
 
 export const DEEP_COMPACTION_EXTENSION_NAME = 'sa4e-deep-compaction';
 export const DEEP_COMPACTION_TIMEOUT_MS = 60_000;
@@ -41,6 +49,12 @@ export interface DeepCompactionOptions {
   nCtx?: number; llm?: CompactionLlm;
   /** dot 8.6 Muc 2: the static prefix — the digest budget derives from usable − static. */
   estimatedStaticTokens?: number;
+  /** SA4E-445 FIX #8: the original user goal (immutable anchor for the compaction). */
+  originalUserGoal?: string;
+  /** SA4E-445 FIX #8: the role of the agent (to fetch hardConstraints from agent-persona-digest). */
+  role?: string;
+  /** SA4E-445 FIX #8: the workspace root (to load agent persona digest from disk). */
+  workspaceRoot?: string;
 }
 
 /** Serialise ONE message (content may be any pi-ai block array). */
@@ -60,23 +74,51 @@ function conversationText(prep: Preparation): string {
   return parts.join('\n\n');
 }
 
-/** The deep prompt (the 7-section frame + the anti-placeholder rules). */
-function deepPrompt(text: string): string {
-  return [
+/** Build the role boundaries section from the agent persona digest. */
+function buildRoleBoundariesSection(role: string | undefined, workspaceRoot: string | undefined): string {
+  if (!role || !workspaceRoot) return '';
+  const personaDigest = getAgentPersonaDigestSync(workspaceRoot, role);
+  if (!personaDigest?.hardConstraints?.length) return '';
+  const lines = personaDigest.hardConstraints.map((c: string) => `- ${c}`);
+  return ['## Role Boundaries (HARD CONSTRAINTS — MUST SURVIVE COMPACTION)', ...lines, ''].join('\n');
+}
+
+/** Extract the original user goal from the conversation (first user message). */
+function extractOriginalUserGoal(text: string): string {
+  const lines = text.split('\n');
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('USER:') || trimmed.startsWith('User:')) {
+      return trimmed.replace(/^USER:\s*/i, '').trim();
+    }
+  }
+  return '';
+}
+
+/** The deep prompt (the 9-section frame + the anti-placeholder rules + immutable anchors). */
+function deepPrompt(text: string, originalUserGoal: string, roleBoundaries: string): string {
+  const sections = [
     'You are compacting the WHOLE conversation of a coding agent before its context is dropped.',
     'Preserve everything the next turn needs: REAL file:line citations, technical decisions, unfinished work, concrete next steps.',
     '',
-    'Reply with EXACTLY these 7 sections and nothing else:',
-    ...compactionSectionSkeleton(),
-    '',
-    '- NEVER echo a placeholder or a parenthesised template line — every line carries a REAL fact from the conversation (a bare "(...)" line is dropped by the parser)',
-    '- keep REAL file paths with line numbers exactly as they appear; never invent a path',
-    '- "## Next Move" must state the CONCRETE next action(s) the agent was about to take',
-    '- no preamble, no closing remarks, no code blocks',
-    '',
-    'CONVERSATION:',
-    text,
-  ].join('\n');
+    '!!! IMMUTABLE ANCHORS — THESE MUST SURVIVE EVERY COMPACTION CYCLE !!!',
+  ];
+  if (originalUserGoal) sections.push(`## Original User Goal (IMMUTABLE)\n${originalUserGoal}\n`);
+  if (roleBoundaries) sections.push(roleBoundaries);
+  sections.push('');
+  sections.push('Reply with EXACTLY these 9 sections and nothing else:');
+  sections.push(...compactionSectionSkeleton());
+  sections.push('## Role Boundaries');
+  sections.push('- (hard constraints from agent persona digest: CANNOT-do / MUST / NEVER / MANDATORY)');
+  sections.push('');
+  sections.push('- NEVER echo a placeholder or a parenthesised template line — every line carries a REAL fact from the conversation (a bare "(...)" line is dropped by the parser)');
+  sections.push('- keep REAL file paths with line numbers exactly as they appear; never invent a path');
+  sections.push('- "## Next Move" must state the CONCRETE next action(s) the agent was about to take');
+  sections.push('- no preamble, no closing remarks, no code blocks');
+  sections.push('');
+  sections.push('CONVERSATION:');
+  sections.push(text);
+  return sections.join('\n');
 }
 
 /** Render the parsed sections back to the 7-section markdown (post-check). */
@@ -118,11 +160,11 @@ export function postCheckSummary(raw: string, prep: Preparation): string {
 
 /** One bounded digest call (timeout + maxTokens + anti-rumination). */
 async function deepSummary(text: string, prep: Preparation, llm: CompactionLlm, nCtx: number,
-  dynamicBudget: number, signal: AbortSignal): Promise<string | undefined> {
+  dynamicBudget: number, signal: AbortSignal, originalUserGoal: string, roleBoundaries: string): Promise<string | undefined> {
   const raw = await llm.chat(
     [
-      { role: 'system', content: 'You compress coding-agent conversations. Output ONLY the 7 markdown sections.' },
-      { role: 'user', content: deepPrompt(text) },
+      { role: 'system', content: 'You compress coding-agent conversations. Output ONLY the 9 markdown sections.' },
+      { role: 'user', content: deepPrompt(text, originalUserGoal, roleBoundaries) },
     ],
     { maxTokens: proportionalCompactionMaxOutputTokens(usableFromNCtx(nCtx), dynamicBudget), signal, disableThinking: true },
   );
@@ -146,7 +188,12 @@ async function deepCompactionResult(prep: Preparation, opts: DeepCompactionOptio
     const usable = usableFromNCtx(nCtx);
     const staticTokens = Math.max(0, opts.estimatedStaticTokens ?? 0);
     const dynamicBudget = staticTokens > 0 ? Math.max(4_000, usable - staticTokens) : usable;
-    return await withTimeout(deepSummary(text, prep, opts.llm, nCtx, dynamicBudget, signal), signal);
+
+    // SA4E-445 FIX #8: extract original user goal and role boundaries
+    const originalUserGoal = opts.originalUserGoal ?? extractOriginalUserGoal(conversationText(prep));
+    const roleBoundaries = buildRoleBoundariesSection(opts.role, opts.workspaceRoot);
+
+    return await withTimeout(deepSummary(text, prep, opts.llm, nCtx, dynamicBudget, signal, originalUserGoal, roleBoundaries), signal);
   } catch {
     return undefined;
   }

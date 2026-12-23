@@ -19,6 +19,7 @@ import { debugLog } from '../../debug-logger';
 import type {
   DoneOutcome, SessionTurnArgs, SessionTurnCtx, TurnPlan, TurnState,
 } from './adapter-session-turn-types.js';
+import { ensureAgentPersonaDigest } from '../peer/agent-persona-digest.js';
 
 export type { SessionTurnArgs, SessionTurnCtx, TurnPlan, TurnState } from './adapter-session-turn-types.js';
 
@@ -95,7 +96,7 @@ async function prepareTurn(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: st
   if (providerKeyMissing(cfg)) return undefined;
   await ctx.detectContextWindowEarly();
   const effectiveCfg = args.overrideModelId ? { ...cfg, configuredModelId: args.overrideModelId } : cfg;
-  const host = await createTurnHost(ctx, effectiveCfg, args.state, args.role, tabId);
+  const host = await createTurnHost(ctx, effectiveCfg, args.state, args.role, tabId, args.chatInput);
   if (args.overrideModelId && host.setModelId && !(await host.setModelId(args.overrideModelId))) return undefined;
   state.engineStep = await ctx.engineLifecycle?.beginTurn(tabId, host.getEnginePin?.()?.runId, args.chatInput);
   return host;
@@ -166,6 +167,19 @@ export async function runSessionTurn(ctx: SessionTurnCtx, args: SessionTurnArgs)
   const state: TurnState = {};
   try {
     const tabId = args.originTabId;
+
+    // SA4E-445 fix: warm the agent persona digest cache for the current role (non-blocking, fail-open).
+    // This populates .pi/cache/agent-persona-digests.json with hardConstraints for the current role,
+    // which are then injected into compaction summaries via roleBoundaries.
+    if (args.role) {
+      const llmProvider = ctx.llmProvider;
+      const providerFn = llmProvider ? async (prompt: string) => {
+        const result = await llmProvider.chat([{ role: 'user', content: prompt }], { disableThinking: true });
+        return result;
+      } : undefined;
+      void ensureAgentPersonaDigest(args.role, ctx.workspaceRoot, providerFn).catch(() => {});
+    }
+
     const host = await prepareTurn(ctx, args, tabId, state);
     if (!host) return false;
     // SA4E-391 cross-tab routing: stamp THIS turn's tab id onto every stream

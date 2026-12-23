@@ -121,6 +121,10 @@ export interface SessionHostOptions {
   onWorkingStatus?: (working: boolean, label: string) => void;
   /** SA4E-454 m3 Bug #5: sink for the REAL `message_end` usage → live context gauge. */
   onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
+  /**
+   * SA4E-445 FIX #8: the current user chat input (for compaction anchoring).
+   */
+  chatInput?: string;
 }
 
 /** SA4E-391 multimodal: one image attached to a user turn (pi-ai ImageContent). */

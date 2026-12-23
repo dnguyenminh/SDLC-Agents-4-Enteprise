@@ -83,6 +83,10 @@ function deepCompactionFactories(p: HostResourceLoaderParams, preamble?: string)
   return [deepCompactionExtension({
     nCtx: p.budget.nCtx, llm: p.deepCompactionLlm as never,
     estimatedStaticTokens: estimatedStaticTokensOf(p, preamble),
+    // SA4E-445 FIX #8: pass original user goal and role for compaction anchoring
+    originalUserGoal: p.opts.chatInput, // the current user input that started the turn
+    role: p.opts.role,
+    workspaceRoot: p.opts.workspaceRoot,
   })];
 }
 

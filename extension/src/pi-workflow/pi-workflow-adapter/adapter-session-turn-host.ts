@@ -69,9 +69,9 @@ function contextUsageSink(ctx: SessionTurnCtx, tabId: string): (usedTokens: numb
 }
 
 /** The host options of ONE turn (persona + steering + engine pin). */
-export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string): SessionHostOptions & { tabId: string } {
+export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string, chatInput?: string): SessionHostOptions & { tabId: string } {
   return {
-    ...baseHostOptions(ctx, cfg, state, role, tabId),
+    ...baseHostOptions(ctx, cfg, state, role, tabId, chatInput),
     onWorkingStatus: workingStatusSink(ctx, tabId),
     // SA4E-454 m3 Bug #5: live SDK usage → tab:contextUpdate (realtime).
     onContextUsage: contextUsageSink(ctx, tabId),
@@ -79,7 +79,7 @@ export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, st
 }
 
 /** The static host options of ONE turn (provider + persona + engine pin). */
-function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string): SessionHostOptions & { tabId: string } {
+function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string, chatInput?: string): SessionHostOptions & { tabId: string } {
   const activeAgent = ctx.activeAgents?.get(tabId);
   return {
     workspaceRoot: ctx.workspaceRoot,
@@ -98,11 +98,13 @@ function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: Pi
     peerApprovalGate: peerApprovalGateOrUndefined(),
     engineSessionConfig: ctx.engineSessionConfig,
     ...(ctx.engineLifecycle ? ctx.engineLifecycle.buildHostCallbacks(tabId) : {}),
+    // SA4E-445 FIX #8: pass the current user chat input for compaction anchoring
+    chatInput,
   };
 }
 
 /** Create the session host of ONE turn. */
-export async function createTurnHost(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string): Promise<SessionHost> {
+export async function createTurnHost(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string, chatInput?: string): Promise<SessionHost> {
   const { ensureSessionHost } = await import('../pi-agent-session-host.js');
-  return ensureSessionHost(turnHostOptions(ctx, cfg, state, role, tabId));
+  return ensureSessionHost(turnHostOptions(ctx, cfg, state, role, tabId, chatInput));
 }
