@@ -11,7 +11,7 @@ import { digestOf } from './worker-context-compaction-digest.js';
 import { countersOf, writeTripMetrics } from './worker-context-compaction-metrics.js';
 import { cachedDigest } from './worker-compaction-digest.js';
 import { compactionReason, needsCompactionForTurn } from './worker-compaction-trip.js';
-import type { CompactionContext, WorkerLoopState, WorkerLoopSessionContext } from './worker-work-loop-types.js';
+import type { WorkerLoopState, WorkerLoopSessionContext } from './worker-work-loop-types.js';
 
 /**
  * Publish the compaction block of the CURRENT trip (ONCE per trip).

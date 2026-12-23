@@ -22,8 +22,9 @@ export {
   resolveAgentPersonaWithDigest,
 } from './agent-persona-digest-core.js';
 
+export { computeSha256 } from './agent-persona-digest-types.js';
+
 export {
-  computeSha256,
   stripPeerbusGuidance,
   extractHardConstraints,
   buildDigestPrompt,

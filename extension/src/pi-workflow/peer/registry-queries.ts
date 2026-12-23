@@ -2,7 +2,7 @@
  * SA4E-369 — PeerRegistry query operations (snapshot, children, views, etc.).
  */
 import type { PeerInfo, PeerRegistryEntry, PeerStatus } from './types.js';
-import { detectedNCtxForModel } from './registry-context.js';
+import { detectedNCtxForModel as findDetectedNCtxForModel } from './registry-context.js';
 import { buildPeerIdentityView, buildPeerStateView } from './registry-views.js';
 import type { PeerIdentityView, PeerStateView } from './registry-views.js';
 
@@ -27,7 +27,7 @@ export function peekIdentity(entries: Map<string, PeerRegistryEntry>, tabId: str
  * (The rule lives in registry-context.ts — the registry file stays small.)
  */
 export function detectedNCtxForModel(entries: Map<string, PeerRegistryEntry>, model: string): number | undefined {
-  return detectedNCtxForModel(entries.values(), model);
+  return findDetectedNCtxForModel(entries.values(), model);
 }
 
 /** peer_list snapshot: deep copies + self flag relative to the caller (I-4). */

@@ -2,7 +2,8 @@
  * SA4E-445 — CLIENT-side sandbox (extension) — Validation logic.
  */
 import { SandboxViolationError } from './client-sandbox-constants.js';
-import { SHELL_METACHARS, ALLOWED_EXECUTABLES, FORBIDDEN_ARGS, SANDBOX_POLICY_ERROR_CODES } from './client-sandbox-constants.js';
+import { SHELL_METACHARS, ALLOWED_EXECUTABLES, FORBIDDEN_ARGS } from './client-sandbox-constants.js';
+export { SANDBOX_POLICY_ERROR_CODES } from './client-sandbox-constants.js';
 
 /** Normalise "npm.cmd"/"git.exe" to "npm"/"git"; paths are never accepted. */
 export function executableName(executable: string): string {
@@ -39,14 +40,3 @@ export function validateSandboxArgs(executable: string, args: string[]): void {
   });
 }
 
-/** SA4E-445 fix #2: error codes that indicate a sandbox policy violation (not a runtime error). */
-export const SANDBOX_POLICY_ERROR_CODES = new Set([
-  'DANGEROUS_ARG_FORBIDDEN',
-  'EXECUTABLE_NOT_ALLOWED',
-  'SHELL_METACHARS_FORBIDDEN',
-  'SYMLINK_ESCAPE_FORBIDDEN',
-  'CWD_NOT_FOUND',
-  'CWD_NOT_A_DIRECTORY',
-  'ABSOLUTE_PATH_FORBIDDEN',
-  'PATH_OUTSIDE_WORKSPACE',
-]);

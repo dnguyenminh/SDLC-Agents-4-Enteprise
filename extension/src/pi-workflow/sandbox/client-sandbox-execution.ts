@@ -12,7 +12,7 @@
 import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { SandboxViolationError } from './client-sandbox-constants.js';
+import { SandboxViolationError, type SandboxExecResult } from './client-sandbox-constants.js';
 import { SHELL_METACHARS, ALLOWED_EXECUTABLES, FORBIDDEN_ARGS, SANDBOX_POLICY_ERROR_CODES, MAX_BUFFER_BYTES, resolveContainedPath } from './client-sandbox-constants.js';
 import { validateSandboxArgs } from './client-sandbox-validation.js';
 import { resolveSandboxCwd } from './client-sandbox-cwd.js';

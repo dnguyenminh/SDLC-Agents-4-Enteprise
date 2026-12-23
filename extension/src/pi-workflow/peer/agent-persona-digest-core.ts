@@ -4,7 +4,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { debugLog } from '../../debug-logger.js';
-import { AgentPersonaDigest, AgentPersonaInfo } from './agent-persona.js';
+import type { AgentPersonaDigest } from './agent-persona-digest-types.js';
+import type { AgentPersonaInfo } from './agent-persona.js';
 import { loadCache, saveCache, getCachedDigest } from './agent-persona-digest-cache.js';
 import { computeSha256 } from './agent-persona-digest-types.js';
 import { stripPeerbusGuidance, extractHardConstraints, buildDigestPrompt, callLlmForDigest } from './agent-persona-digest-llm.js';
@@ -43,7 +44,7 @@ export async function ensureAgentPersonaDigest(
 
   // Call LLM for digest
   const prompt = buildDigestPrompt(role, stripped);
-  const digest = await callLlmForDigest(prompt);
+  const digest = await callLlmForDigest(prompt, provider);
 
   // Extract hard constraints from original (not stripped) content
   const hardConstraints = extractHardConstraints(fileContent);

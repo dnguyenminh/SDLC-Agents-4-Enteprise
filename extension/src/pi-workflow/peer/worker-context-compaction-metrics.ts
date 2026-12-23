@@ -3,8 +3,8 @@
  *
  * Counters and metrics for compaction trips.
  */
-import type { CompactionMetrics, WorkerLoopState } from './worker-work-loop-types.js';
-import { writeCompactionMetrics } from './worker-compaction-metrics.js';
+import type { WorkerLoopState } from './worker-work-loop-types.js';
+import { writeCompactionMetrics, type CompactionMetrics } from './worker-compaction-metrics.js';
 import type { CompactionContext } from './worker-context-compaction-context.js';
 import { tripsOf } from './worker-context-compaction-context.js';
 

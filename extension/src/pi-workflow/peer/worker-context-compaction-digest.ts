@@ -12,7 +12,8 @@
  * SA4E-445 fix #8: injects ROLE BOUNDARIES (hard constraints from agent persona
  * digest) to preserve CANNOT do / MUST / NEVER across compaction cycles.
  */
-import type { CompactionContext, WorkerLoopState } from './worker-work-loop-types.js';
+import type { WorkerLoopState } from './worker-work-loop-types.js';
+import { tripsOf, type CompactionContext } from './worker-context-compaction-context.js';
 import { getAgentPersonaDigestSync } from './agent-persona-digest.js';
 import { buildCountedDigest, cacheDigest, cachedDigest } from './worker-compaction-digest.js';
 import { filesRead } from './worker-compaction-block-sections.js';
@@ -78,5 +79,4 @@ export async function digestOf(
   });
 }
 
-// Re-export tripsOf from context module
 export { tripsOf } from './worker-context-compaction-context.js';

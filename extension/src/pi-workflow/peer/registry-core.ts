@@ -9,7 +9,13 @@
  * `recompute` is the ONLY writer of `status` and `busySince`.
  */
 import type { PeerInfo, PeerRegistryEntry, PeerRegistryRegistration, PeerStatus } from './types.js';
-import { detectedNCtxForModel } from './registry-context.js';
+import { detectedNCtxForModel as findDetectedNCtxForModel } from './registry-context.js';
+import {
+  peekState as queryPeekState,
+  peekIdentity as queryPeekIdentity,
+  snapshot as querySnapshot,
+  childrenOf as queryChildrenOf,
+} from './registry-queries.js';
 import { buildPeerIdentityView, buildPeerStateView } from './registry-views.js';
 import { BusyTracker, type BusyReason } from './registry-busy.js';
 import { resolveTabId } from './registry-resolve.js';
@@ -147,6 +153,31 @@ export class PeerRegistry {
   /** Test/diagnostic accessor — count only, no entries escape. */
   get size(): number {
     return this.entries.size;
+  }
+
+  /** Cheap state read for admission (primitives only, no clone). */
+  peekState(tabId: string): PeerStateView | undefined {
+    return queryPeekState(this.entries, this.busy, tabId);
+  }
+
+  /** Cheap identity read for admission (primitives only, no clone). */
+  peekIdentity(tabId: string): PeerIdentityView | undefined {
+    return queryPeekIdentity(this.entries, tabId);
+  }
+
+  /** Detected context window of a tab running `model`. */
+  detectedNCtxForModel(model: string): number | undefined {
+    return findDetectedNCtxForModel(this.entries.values(), model);
+  }
+
+  /** peer_list snapshot: deep copies + self flag relative to the caller. */
+  snapshot(callerTabId: string): PeerInfo[] {
+    return querySnapshot(this.entries, callerTabId);
+  }
+
+  /** Direct child entries of `parentTabId`. */
+  childrenOf(parentTabId: string): PeerRegistryEntry[] {
+    return queryChildrenOf(this.entries, parentTabId);
   }
 
   /** SA4E-445 fix #6: find an IDLE child tab by role and parentTabId for reuse. */
