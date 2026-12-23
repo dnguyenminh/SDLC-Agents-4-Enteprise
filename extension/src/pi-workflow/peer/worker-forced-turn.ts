@@ -80,10 +80,21 @@ function logForcedCap(cap: { capped: boolean; chars: number }): void {
 /** The forced prompt: the report-only directive + the scope + the accepted ids. */
 function forcedPromptOf(state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext): string {
   const findings = acceptedFindings(sessionCtx?.parentTabId, sessionCtx?.workspaceRoot, sessionCtx?.sessionId);
+  
+  // SA4E-445 fix #6: infer taskType from worker role for appropriate report protocol
+  const role = sessionCtx?.role ?? '';
+  let taskType: 'audit' | 'measurement' | 'synthesis' = 'audit';
+  if (role === 'dev-agent') taskType = 'measurement';
+  else if (role === 'ba-agent' || role === 'ta-agent' || role === 'ui-agent') taskType = 'synthesis';
+  // security-agent, qa-agent, sa-agent default to 'audit'
+  
   return forcedSynthesisPrompt({
     scope: sessionCtx?.scope,
     verifiedFiles: verifiedReadFiles(state.result, sessionCtx?.workspaceRoot, sessionCtx),
-    acceptedFindings: findings, result: state.result, sessionCtx,
+    acceptedFindings: acceptedFindings(sessionCtx?.parentTabId, sessionCtx?.workspaceRoot, sessionCtx?.sessionId),
+    result: state.result,
+    sessionCtx,
+    taskType,
   });
 }
 

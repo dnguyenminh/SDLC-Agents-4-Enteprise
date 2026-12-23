@@ -50,6 +50,8 @@ async function enrichWithPrefetch(specs: WorkerSpec[], deps: PrefetchDeps): Prom
 
 /** Map one worker spec onto a spawn parameter (scope + attempt travel with it). */
 function toSpawnWorker(spec: WorkerSpec, round: number): Record<string, unknown> {
+  // SA4E-445 fix #5: when coordinator is in read-only mode, workers inherit readOnly: true
+  const readOnly = spec.accessMode === 'read-only';
   return {
     role: spec.role,
     // SA4E-445 v2.6: round is stored with the worker's KB findings.
@@ -63,7 +65,8 @@ function toSpawnWorker(spec: WorkerSpec, round: number): Record<string, unknown>
     headless: false,
     // SA4E-445 v2.7: no per-worker timeout - workers finish their task.
     // SA4E-445 P2 (§11.9): review workers are READ-ONLY.
-    readOnly: true,
+    // SA4E-445 fix #5: inherit readOnly from coordinator's accessMode
+    readOnly,
     // SA4E-445: verifier workers get a lean host (no skeleton).
     ...(spec.verifier ? { isVerifier: true } : {}),
     // SA4E-454 Part 1: pass accessMode to worker session host for tool allowlist

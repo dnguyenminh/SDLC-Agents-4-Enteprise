@@ -91,6 +91,10 @@ function needsForcedTurn(capped: boolean, result: WorkerFinalResult): boolean {
  * workers (was 2.400) — the model is NOT cut while it switches over to writing
  * the report.
  *
+ * SA4E-445 fix #2: when the synthesis turn is terminated due to consecutive
+ * blocked tool calls (3 consecutive blocked calls in synthesis mode), force a
+ * forced turn to ensure a structured report is produced from the evidence store.
+ *
  * @returns true when the turn was cut and the FORCED turn must follow.
  */
 async function runIntermediateSynthesis(
@@ -108,7 +112,19 @@ async function runIntermediateSynthesis(
   const cap = withWorkerThinkingCap({ cap: synthesisCap(sessionCtx), abort: () => host.abort?.(), onThinking });
   const synth = await host.promptTurn(prompt, synthesisOptions(opts), onToolEvent, cap.onThinking);
   await absorbTurn(state, sessionCtx, synth, onToolEvent);
-  return needsForcedTurn(cap.capped, synth);
+  
+  // SA4E-445 fix #2: detect when synthesis turn was terminated due to
+  // consecutive blocked tool calls (3 consecutive blocked calls in synthesis mode)
+  // and force a forced turn to ensure a structured report from evidence store.
+  const terminatedByConsecutiveBlocks = 
+    (synth.stopReason === 'aborted' || synth.stopReason === 'terminated') && 
+    (synth.toolCalls ?? []).some(tc => {
+      const raw = tc as { name?: unknown; error?: unknown; isError?: unknown };
+      return raw?.error && String(raw.error).includes('consecutive') && String(raw.error).includes('blocked');
+    });
+  
+  const needsForced = needsForcedTurn(cap.capped, synth) || terminatedByConsecutiveBlocks;
+  return needsForced;
 }
 
 /**

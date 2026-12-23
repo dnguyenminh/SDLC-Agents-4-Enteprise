@@ -2,7 +2,7 @@
  * SA4E-445 AA1 — the THINKING cap of a small-tier worker's SYNTHESIS turn.
  *
  * LIVE EVIDENCE (session `67fda168`, 5/6 workers): every worker burned the
- * whole `4.096` output-token budget on `<think>` at the "write your FINAL
+ * whole `4.096` output-token budget on `thinking` at the "write your FINAL
  * report now" turn and ended with `stop = length` and `textLen = 0`. The raw
  * 14K–17K chars of internal monologue (including evicted-code hallucinations
  * and repetition collapses like `bcrypt bcrypt bcrypt`) were then shipped as
@@ -22,9 +22,13 @@ import { readVerifiedFindings, matchesWorkerTab } from './verified-findings-stor
 import type { VerifiedFindingRecord } from './models/structured-finding.js';
 import { synthesisEvidenceBlock } from './worker-work-loop-merge.js';
 import type { WorkerLoopSessionContext, WorkerTurnResult } from './worker-work-loop-types.js';
+import {
+  buildForcedSynthesisPrompt,
+  ForcedSynthesisContext,
+} from './worker-forced-synthesis-prompt.js';
 
 /** The thinking budget of ONE worker synthesis turn (chars). */
-export const WORKER_SYNTHESIS_MAX_THINKING_CHARS = 2400;
+export const WORKER_SYNTHESIS_MAX_THINKING_CHARS = 3600;
 
 /**
  * SA4E-445 BB2 — the thinking budget of the FORCED (last) report turn.
@@ -34,7 +38,7 @@ export const WORKER_SYNTHESIS_MAX_THINKING_CHARS = 2400;
  * only 838–1.591 chars of thinking. The forced turn gets a wider cap so the
  * model can switch from thinking to the report.
  */
-export const WORKER_FORCED_THINKING_CHARS = 4800;
+export const WORKER_FORCED_THINKING_CHARS = 12000;
 
 /** SA4E-445 BB1 — the max chars of the scope + files block of the forced prompt. */
 export const MAX_FORCED_SCOPE_CHARS = 1000;
@@ -47,7 +51,7 @@ export const MAX_FORCED_SCOPE_CHARS = 1000;
  *   - `submit_finding IDs` → `finding IDs`: the forced turn LOCKS every tool,
  *     so the tool NAME is noise — the model was told to cite a tool it can
  *     never call;
- *   - the explicit "NEVER emit <tool_call> or XML tags" clause: LIVE EVIDENCE
+ *   - the explicit "NEVER emit \u000b or XML tags" clause: LIVE EVIDENCE
  *     (E2E `preuat-qwen16k-r3`) — 5/5 workers ended their forced turn with
  *     `stop=stop, thk=0` but typed the tool call as TEXT (`<tool_call>…`),
  *     so the report was invalid ⇒ `[INCOMPLETE SYNTHESIS]`.
@@ -55,6 +59,9 @@ export const MAX_FORCED_SCOPE_CHARS = 1000;
  * EVERY legacy phrase asserted by the old suites is KEPT verbatim: `Tools are
  * DISABLED`, `NO accepted finding`, `FINDINGS: 0`, `Never invent a citation`
  * and `FINDINGS: <n>`.
+ *
+ * SA4E-445 fix #6: added taskType to support different report protocols for
+ * measurement/synthesis tasks (FINDINGS sentinel is optional).
  */
 export const WORKER_SYNTHESIS_DIRECT_PROMPT =
   'STOP internal monologue NOW. Tools are DISABLED — do NOT plan any further reads. ' +
@@ -62,7 +69,7 @@ export const WORKER_SYNTHESIS_DIRECT_PROMPT =
   '(or list your accepted finding IDs). If you have NO accepted finding or cannot see exact lines, ' +
   'output "FINDINGS: 0" and list only files from FILES YOU READ. Never invent a citation or call placeholder tools. ' +
   'No speculation, no code reconstruction from memory. End with "FINDINGS: <n>". ' +
-  'NEVER emit <tool_call> or XML tags — output plain markdown text ONLY.';
+  'NEVER emit \u000b or XML tags — output plain markdown text ONLY.';
 
 /** The state of ONE capped thinking stream. */
 export interface WorkerThinkingCap {
@@ -148,26 +155,6 @@ export function findingIdList(findings: readonly VerifiedFindingRecord[]): strin
   return ` ACCEPTED FINDING IDS: ${findings.map((f) => f.id).join(', ')}.`;
 }
 
-/**
- * SA4E-445 BB1 — the context of the forced synthesis prompt.
- *
- * The forced turn used to carry 252 chars of directive only: the worker's
- * context was compressed to `in = 79 tok`, it forgot its scope and invented
- * `kiro/src/api/.../server.ts`. The scope + the files it really read travel
- * with the prompt, so the report can only cite real paths.
- */
-export interface ForcedSynthesisContext {
-  /** The narrow scope of the worker (e.g. `backend/src/modules/memory/task-queue`). */
-  scope?: string;
-  /** The files the worker really read (they EXIST on disk). */
-  verifiedFiles?: readonly string[];
-  /** The ACCEPTED host-verified findings of the worker session (Z3). */
-  acceptedFindings?: readonly VerifiedFindingRecord[];
-  /** Actual tool trace and session Temp-KB used by the shared digest builder. */
-  result?: WorkerTurnResult;
-  sessionCtx?: WorkerLoopSessionContext;
-}
-
 /** The scope + the verified files block (the anti-hallucination anchor). */
 export function forcedScopeBlock(ctx: ForcedSynthesisContext): string {
   const lines: string[] = [];
@@ -184,6 +171,8 @@ export function forcedScopeBlock(ctx: ForcedSynthesisContext): string {
  * The forced synthesis prompt (the report-only directive + the scope + the ids).
  *
  * Backwards compatible: an ARRAY of findings is still accepted.
+ * SA4E-445 fix #6: added taskType to support different report protocols for
+ * measurement/synthesis tasks (FINDINGS sentinel is optional).
  */
 export function forcedSynthesisPrompt(ctx: ForcedSynthesisContext | readonly VerifiedFindingRecord[]): string {
   const norm: ForcedSynthesisContext = Array.isArray(ctx)
@@ -192,5 +181,6 @@ export function forcedSynthesisPrompt(ctx: ForcedSynthesisContext | readonly Ver
   const scope = forcedScopeBlock(norm);
   const ids = findingIdList(norm.acceptedFindings ?? []);
   const evidence = norm.result ? synthesisEvidenceBlock(norm.result, norm.sessionCtx) : '';
-  return [WORKER_SYNTHESIS_DIRECT_PROMPT + ids, scope, evidence].filter((s) => s.length > 0).join('\n');
+  const taskType = norm.taskType ?? 'audit';
+  return buildForcedSynthesisPrompt(taskType, ids, scope, evidence);
 }

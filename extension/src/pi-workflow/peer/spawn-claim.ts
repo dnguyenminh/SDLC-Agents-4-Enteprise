@@ -23,14 +23,15 @@ export type ScopeClaimResult =
   | { ok: true; runId: string; scope: string }
   | { ok: false; reason: string; scope: string };
 
-/** A repo-relative area inside a worker title/task (`backend/src/…`). */
-const SCOPE_PATH_RE = /\b(?:backend|extension|e2e|documents|scripts)\/[A-Za-z0-9_./-]+/;
+/** A repo-relative area inside a worker title/task (`backend/src/…`). Supports multiple paths separated by commas. */
+const SCOPE_PATH_RE = /\b(?:backend|extension|e2e|documents|scripts)(?:\/[A-Za-z0-9_./-]+)(?:,\s*(?:backend|extension|e2e|documents|scripts)\/[A-Za-z0-9_./-]+)*/;
 
 /** The scope of a worker: the explicit one, else the area its title/task names. */
 export function effectiveScope(scope: string | undefined, title: string, task?: string, role?: string): string {
   const given = (scope ?? '').trim();
   if (given) return given;
-  const match = SCOPE_PATH_RE.exec(`${title ?? ''} ${task ?? ''}`);
+  const combined = `${title ?? ''} ${task ?? ''}`;
+  const match = SCOPE_PATH_RE.exec(combined);
   if (match) return match[0];
   const named = (title ?? '').trim();
   // A title that is only the role carries no area information — using it as

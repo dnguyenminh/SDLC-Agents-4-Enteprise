@@ -20,16 +20,23 @@ export function extractFileLineClaims(text: string): Array<{ filePath: string; l
   }
 
   // Pattern 3: Table rows with file and line count columns (markdown tables)
-  const tableRowRegex = /^\s*\|\s*([^|]+?)\s*\|\s*[^|]*?\d+\s*lines?[^|]*\|/gim;
+  // Matches tables where header indicates line count (LOC, lines, line, total) and row has a number
+  const tableRowRegex = /^\s*\|\s*([^|]+?)\s*\|\s*[^|]*?\d+\s*(?:lines?|line|loc|total|loc)?[^|]*\|/gim;
   for (const match of text.matchAll(tableRowRegex)) {
     const cell = match[1].trim();
     // Try to extract file path from first cell
     const fileMatch = cell.match(/([a-zA-Z0-9_.\-\/\\]+\.(?:ts|js|json|md|py|java|kt|go|rs|cs|php|rb|swift|cpp|c|h|hpp|css|scss|html|xml|yaml|yml|toml|ini|cfg|conf|txt|sql|sh|bat|ps1|dockerfile|gradle|maven|pom|lock))/);
     if (fileMatch) {
-      // Try to find line count in the row
-      const lineMatch = match[0].match(/(\d+)\s*lines?/i);
-      if (lineMatch) {
-        claims.push({ filePath: fileMatch[1], claimedLines: parseInt(lineMatch[1], 10) });
+      // Try to find line count in the row - look for a standalone number that could be LOC
+      const rowText = match[0];
+      // Look for patterns like | **499** | or | 499 | or | ~405 |
+      const locMatch = rowText.match(/\|\s*(?:`{0,2})(\d{1,6})(?:`{0,2})\s*\||\|\s*[~]?(\d{1,6})\s*\|/i);
+      if (locMatch) {
+        const claimedLines = parseInt(locMatch[1] || locMatch[2], 10);
+        // Sanity check: reasonable LOC range
+        if (claimedLines > 0 && claimedLines < 10000) {
+          claims.push({ filePath: fileMatch[1], claimedLines });
+        }
       } else {
         claims.push({ filePath: fileMatch[1] });
       }
