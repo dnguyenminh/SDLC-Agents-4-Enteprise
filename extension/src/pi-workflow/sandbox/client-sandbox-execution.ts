@@ -57,13 +57,23 @@ export function quoteCmdArg(arg: string): string {
  * sandbox policy violations (DANGEROUS_ARG_FORBIDDEN, etc.) so the loop detector
  * can track them as repeated failures even when exitCode=0.
  */
+/** Options of one local run. */
+export interface RunSandboxOptions {
+  /**
+   * Default `false` (fail-closed). `true` ONLY right after the user chose
+   * "Allow once" for a DANGEROUS_ARG_FORBIDDEN call: it skips the forbidden-args
+   * rule alone — the allowlist + shell-metachar guard still run below.
+   */
+  skipPolicyValidation?: boolean;
+}
+
 export function runSandboxLocal(
-  executable: string, args: string[], cwd: string, timeoutMs: number
+  executable: string, args: string[], cwd: string, timeoutMs: number, options: RunSandboxOptions = {},
 ): Promise<SandboxExecResult> {
   // SA4E-445 fix #2: validate BEFORE spawning — policy violations return
   // isPolicyError=true so the loop guard treats them as failures
   try {
-    validateSandboxArgs(executable, args);
+    validateSandboxArgs(executable, args, { allowDangerousArgs: options.skipPolicyValidation === true });
   } catch (err) {
     if (err instanceof SandboxViolationError && SANDBOX_POLICY_ERROR_CODES.has(err.rule)) {
       const msg = `${err.rule}: ${err.message}`;

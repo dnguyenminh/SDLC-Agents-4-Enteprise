@@ -10,13 +10,12 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
-import { Type } from 'typebox';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { executeStagedPatch, type PatchApprovalGate, type StagedPatchExecutionResult } from '../../pi-agent/engine-patch-bridge.js';
 import type { EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
-import { runSandboxLocal, validateSandboxArgs, resolveSandboxCwd, SandboxViolationError } from '../sandbox/client-sandbox.js';
 
-export const SANDBOX_EXEC_TOOL_NAME = 'sandbox_exec';
+// sandbox_exec moved to sandbox-exec-tool.ts (200-line limit); re-exported for existing imports.
+export { SANDBOX_EXEC_TOOL_NAME, buildSandboxExecTool, type SandboxExecToolOptions } from './sandbox-exec-tool.js';
 
 export interface SafeWriteToolsOptions {
   workspaceRoot: string;
@@ -27,12 +26,6 @@ export interface SafeWriteToolsOptions {
   baseWriteTool?: ToolDefinition<any, any>;
 }
 
-export interface SandboxExecToolOptions {
-  /** SA4E-445: client-side sandbox runs on the LIVE workspace files. */
-  workspaceRoot: string;
-  engineSessionConfig?: EngineSessionClientConfig;
-  getEnginePin: () => EngineSessionPin | undefined;
-}
 
 const FAIL_CLOSED_GATE: PatchApprovalGate = () => ({
   decision: 'REJECTED', reason: 'No patch approval gate configured (fail-closed)',
@@ -143,73 +136,4 @@ export function wrapWriteToolsWithStagedPatch(
   const baseWrite = opts.baseWriteTool ?? safeCreateBaseTool(() => piCoding?.createWriteToolDefinition?.(opts.workspaceRoot));
   if (baseWrite) out.push(wrapWriteTool(baseWrite, opts));
   return out;
-}
-
-const sandboxExecSchema = Type.Object({
-  executable: Type.String({ minLength: 1, description: 'Allowlisted executable (e.g. npm, npx, node, git, vitest, tsc)' }),
-  args: Type.Optional(Type.Array(Type.String(), { description: 'Argument vector (shell metacharacters forbidden)' })),
-  cwd: Type.Optional(Type.String({ description: 'Workspace-relative working directory' })),
-  network_hosts: Type.Optional(Type.Array(Type.String(), { description: 'Optional requested registry hosts' })),
-  timeout_ms: Type.Optional(Type.Number({ description: 'Execution timeout in milliseconds (100..30000)' })),
-});
-
-async function executeSandboxCall(opts: SandboxExecToolOptions, params: {
-  executable: string; args?: string[]; cwd?: string; network_hosts?: string[]; timeout_ms?: number;
-}): Promise<{ content: Array<{ type: 'text'; text: string }>; details: unknown }> {
-  // SA4E-445: CLIENT-side sandbox — runs on the LIVE workspace files with the
-  // full backend security controls (allowlist / forbidden args / shell-metachar /
-  // path containment / timeout). No backend round-trip, no stale temp scan dir.
-  try {
-    const args = params.args ?? [];
-    validateSandboxArgs(params.executable, args);
-    const cwd = resolveSandboxCwd(opts.workspaceRoot, params.cwd);
-    const timeoutMs = typeof params.timeout_ms === 'number' && params.timeout_ms > 0 ? params.timeout_ms : 30000;
-    const res = await runSandboxLocal(params.executable, args, cwd, timeoutMs);
-    // SA4E-445: surface the EFFECTIVE cwd + an actionable hint on non-zero exit
-    // so the model self-corrects (e.g. TS6231 = a path arg doubled the cwd).
-    const relCwd = path.relative(opts.workspaceRoot, cwd) || '.';
-    const head = `cwd=${relCwd} (workspace-relative: "${params.cwd ?? ''}")`;
-    const hint =
-      res.exitCode !== 0
-        ? `\n[hint] If you passed cwd="<pkg>" AND a path arg like "<pkg>/...", the path is DOUBLED. cwd already IS that directory — run the tool without the path arg (e.g. cwd="backend", args=["tsc","--noEmit"]).`
-        : '';
-    const body = [`exitCode=${res.exitCode}`, head, res.stdout, res.stderr ? `[stderr]\n${res.stderr}` : '', hint]
-      .filter(Boolean)
-      .join('\n');
-    return { content: [{ type: 'text', text: body }], details: { ok: true, ...res } };
-  } catch (err) {
-    if (err instanceof SandboxViolationError) {
-      const note = err.rule === 'DANGEROUS_ARG_FORBIDDEN'
-        ? ' (blocked by sandbox policy — do not retry this blocked pattern; choose a different valid approach).'
-        : '';
-      return {
-        isError: true,
-        content: [{ type: 'text', text: `${err.rule}: ${err.message}${note}` }],
-        details: { ok: false, errorCode: err.rule, isError: true },
-      } as { content: Array<{ type: 'text'; text: string }>; details: unknown };
-    }
-    return {
-      isError: true,
-      content: [{ type: 'text', text: `Sandbox spawn error: ${(err as Error).message}` }],
-      details: { ok: false, errorCode: 'SPAWN_ERROR', isError: true },
-    } as { content: Array<{ type: 'text'; text: string }>; details: unknown };
-  }
-}
-
-/** Build the `sandbox_exec` custom tool routing commands through the CLIENT sandbox (live files, fail-closed). */
-export function buildSandboxExecTool(opts: SandboxExecToolOptions): ToolDefinition<typeof sandboxExecSchema, unknown> {
-  return {
-    name: SANDBOX_EXEC_TOOL_NAME,
-    label: 'Sandbox Exec',
-    description:
-      'Run an allowlisted build/test command on the LIVE workspace (client-side sandbox; shell metacharacters and arbitrary-code flags forbidden). ' +
-      'ALLOWED: npm, npx, node, tsc, vitest, jest, eslint, prettier, webpack, vite, python, mvn, gradle, git. ' +
-      'NOT allowed: bash/sh/cmd/powershell (no shell). ' +
-      'cwd is a WORKSPACE-RELATIVE directory and is ALREADY the directory the command runs in — do NOT also prefix path args with it ' +
-      '(e.g. with cwd="backend", run args=["tsc","--noEmit"], NOT ["tsc","--noEmit","backend"]). ' +
-      'To typecheck a package use executable="npx", args=["tsc","--noEmit"], cwd="<pkg>".',
-    promptSnippet: 'Run allowlisted build/test commands (npm/npx/node/tsc/vitest) on live files',
-    parameters: sandboxExecSchema,
-    execute: (_toolCallId, params) => executeSandboxCall(opts, params),
-  };
 }

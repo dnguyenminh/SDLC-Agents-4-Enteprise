@@ -9,6 +9,7 @@ import { getAgentRuns } from '../peer/agent-runs.js';
 import { buildSubmitFindingTool } from '../peer/submit-finding-tool.js';
 import { buildSandboxExecTool, wrapWriteToolsWithStagedPatch } from './engine-safe-tools.js';
 import { wrapReportWriteGuard } from './report-write-guard.js';
+import { confirmDangerousArgWithVscode } from './sandbox-confirm-dialog.js';
 import { isEnginePinActive } from './host-engine-pin.js';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
 
@@ -57,7 +58,9 @@ function mutationTools(piCoding: PiCoding, p: HostCustomToolsParams): unknown[] 
   };
   return [
     ...wrapReportWriteGuard(wrapWriteToolsWithStagedPatch(piCoding, options), p.opts.workspaceRoot, p.opts.tabId),
-    buildSandboxExecTool(options),
+    // DANGEROUS_ARG_FORBIDDEN → modal "Allow once" / "Deny"; one deny set per host
+    // (= per tab session) so a denied rule never re-opens the dialog.
+    buildSandboxExecTool({ ...options, confirmDangerousArg: confirmDangerousArgWithVscode, deniedRules: new Set<string>() }),
   ];
 }
 

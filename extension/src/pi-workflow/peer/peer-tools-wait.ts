@@ -4,6 +4,7 @@
 import { Type } from 'typebox';
 import { wrapPeerReply } from './envelope.js';
 import { envelopeOf, textResult } from './tool-results.js';
+import { compactWaitReply } from './peer-wait-reply.js';
 import { workerWatchdogMs } from './dispatch.js';
 import { archivedStatusOf, resolveTaskId } from './peer-task-id.js';
 import { recordWorkerResolved, recordWorkerWaiting } from '../session-host/thread-state-ledger.js';
@@ -57,61 +58,6 @@ function foldWaiting(callerTabId: string, bus: PeerBus, taskId: string): void {
 }
 
 /**
- * SA4E-445 fix #1: Store raw thinking fallback in KB and return compact summary + KB ID.
- * 
- * When a worker's reply contains raw thinking fallback (> 3000 chars or contains
- * UNSTRUCTURED_THINKING_HEADER), store the raw content in KB and return a compact
- * summary with KB reference instead of dumping the full thinking.
- */
-async function compactWorkerReplyForWait(
-  taskId: string,
-  reply: string,
-  callerTabId: string
-): Promise<unknown> {
-  // Check if reply is a raw thinking fallback (too long or contains UNSTRUCTURED_THINKING_HEADER)
-  const isRawThinking = reply.length > 3000 || reply.includes('[UNSTRUCTURED THINKING FALLBACK');
-  
-  if (!isRawThinking) {
-    return { reply }; // Normal reply, return as-is
-  }
-  
-  // Store raw thinking in KB
-  try {
-    const { requireWorkerFindingsKb } = await import('./worker-findings-kb-port.js');
-    const kb = requireWorkerFindingsKb();
-    
-    // Store in KB using mem_ingest with proper metadata
-    const args = {
-      content: reply,
-      type: 'thinking-fallback',
-      tags: 'thinking-fallback,peer_wait',
-      source: 'peer_wait_fallback',
-    };
-    const result = await kb.callTool('mem_ingest', args);
-    
-    // Extract KB ID from result
-    const kbIdMatch = /id=(\d+)/.exec(result);
-    const kbId = kbIdMatch ? kbIdMatch[1] : 'unknown';
-    
-    // Return compact summary with KB reference
-    const trimmed = reply.length > 500 ? reply.slice(0, 500) + '...' : reply;
-    return {
-      reply: `[THINKING FALLBACK STORED IN KB] ${trimmed}`,
-      kbId,
-      isThinkingFallback: true,
-      note: 'Raw thinking fallback stored in KB (exceeded 3000 chars or contains UNSTRUCTURED_THINKING_HEADER). Use KB ID to retrieve full content.'
-    };
-  } catch {
-    // Fail-open: if KB storage fails, return truncated version with notice
-    const trimmed = reply.length > 500 ? reply.slice(0, 500) + '...' : reply;
-    return {
-      reply: `[THINKING FALLBACK - KB STORE FAILED] ${trimmed}`,
-      note: 'Raw thinking fallback truncated (KB storage failed).'
-    };
-  }
-}
-
-/**
  * The peer_wait handler — the terminal state (or "still running").
  */
 async function executePeerWait(callerTabId: string, bus: PeerBus, params: unknown): Promise<unknown> {
@@ -128,16 +74,9 @@ async function executePeerWait(callerTabId: string, bus: PeerBus, params: unknow
     const waitMs = Math.max(30_000, workerWatchdogMs() - 60_000);
     const res = await bus.deps.tasks.awaitTerminal(taskId, waitMs);
     recordWorkerResolved(callerTabId, taskId);
-    
-    // SA4E-445 fix #1: compact raw thinking fallback if present
-    const baseAnswer = waitAnswer(bus, taskId, callerTabId, res);
-    if (typeof baseAnswer === 'object' && baseAnswer !== null && 'reply' in baseAnswer) {
-      const reply = baseAnswer.reply as string;
-      if (typeof reply === 'string' && (reply.length > 3000 || reply.includes('[UNSTRUCTURED THINKING FALLBACK'))) {
-        return textResult(await compactWorkerReplyForWait(taskId, reply, callerTabId));
-      }
-    }
-    return textResult(waitAnswer(bus, taskId, callerTabId, res));
+    // A large reply is claim-checked like peer_send: full text in the findings
+    // KB, pointer naming worker_findings_recall(ids:[kbId]) (peer-wait-reply.ts).
+    return textResult(await compactWaitReply(bus, callerTabId, waitAnswer(bus, taskId, callerTabId, res)));
   } catch (err) {
     recordWorkerResolved(callerTabId, taskId);
     // SA4E-445 U1: the task may already be settled and dropped from the

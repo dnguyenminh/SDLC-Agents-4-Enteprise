@@ -13,8 +13,18 @@ export function executableName(executable: string): string {
   return executable.toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
 }
 
+/** Options of one validation. */
+export interface SandboxValidationOptions {
+  /**
+   * Skip ONLY the FORBIDDEN_ARGS check (DANGEROUS_ARG_FORBIDDEN) — set solely
+   * after the user chose "Allow once" in the confirm dialog. The executable
+   * allowlist and the shell-metachar guard are ALWAYS enforced.
+   */
+  allowDangerousArgs?: boolean;
+}
+
 /** SA4E-445 — validate executable allowlist + forbidden args + shell metachars. */
-export function validateSandboxArgs(executable: string, args: string[]): void {
+export function validateSandboxArgs(executable: string, args: string[], opts: SandboxValidationOptions = {}): void {
   if (SHELL_METACHARS.test(executable)) {
     throw new SandboxViolationError('SHELL_METACHARS_FORBIDDEN', executable);
   }
@@ -30,7 +40,7 @@ export function validateSandboxArgs(executable: string, args: string[]): void {
       `(they are already in your toolset) — do not retry sandbox_exec with other shell binaries.`,
     );
   }
-  const bad = FORBIDDEN_ARGS[name];
+  const bad = opts.allowDangerousArgs === true ? undefined : FORBIDDEN_ARGS[name];
   const hit = bad ? args.find((a) => bad.test(a)) : undefined;
   if (hit !== undefined) throw new SandboxViolationError('DANGEROUS_ARG_FORBIDDEN', `${name} ${hit}`);
   args.forEach((arg, i) => {
