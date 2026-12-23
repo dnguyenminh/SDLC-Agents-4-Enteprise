@@ -12,7 +12,7 @@
  * the VOCABULARY below, and everything specific to a project is a PARAMETER
  * learned from the sessions.
  */
-import { basename } from './spiral-state.js';
+import { basename } from './spiral-helpers.js';
 import {
   ERROR_PATTERNS, FORM_ERRORS, NETWORK_ERRORS, VOCABULARY,
   type CommandIntent, type ErrorClass, type ProbeKind,

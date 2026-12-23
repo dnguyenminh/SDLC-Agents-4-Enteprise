@@ -1,75 +1,13 @@
 /**
- * Spiral state (SA4E-445 B1).
+ * Spiral state (SA4E-445 B1) — the SpiralState class.
  *
- * Port of TokenEconomizer `tokeneconomizer/loopguard/state.py`: the compact,
- * incremental fold of one trajectory's failure-loop signals. It keeps only
- * counts and a short, leakage-safe action log — edits per file, files edited,
- * error outputs, verification runs, and how often a failure repeats one seen
- * before (`stagnation`, the signal that separates a loop from a hard but
- * productive grind).
- *
- * Nothing here ever stores file CONTENT: only basenames, commands, search
- * patterns and error SIGNATURES, so the digest can safely be shown to a judge
- * model without leaking the task.
+ * The incremental fold of one trajectory's spiral signals.
+ * Cheap enough to update on every completed tool call, so it can run live.
  */
-import { createHash } from 'node:crypto';
 import type { SpiralSnapshot } from './models.js';
-
-/** An output that RAN code to verify behaviour (the test/repro step of the edit->test loop). */
-export const TEST_RUN_RE =
-  /(\bruntests(\.py)?\b|\bpytest\b|\btox\b|\bnox\b|\btrial\b|\bunittest\b|\bvitest\b|\bjest\b|\bmocha\b|npm\s+(run\s+)?test|yarn\s+test|pnpm\s+(run\s+)?test|npx\s+vitest|\btsc\b|\bgo\s+test\b|\bcargo\s+test\b|\bmvn\s+test\b|\bgradle\s+test\b)/i;
-
-/** A marker of a FAILING output (Python, Node, TAP, mocha, JUnit, Go). */
-export const ERR_RE =
-  /(Traceback \(most recent call last\)|\b\w*Error\b|\bFAILED\b|\bassert\b|Exception|errors during collection|^# fail [1-9]|^not ok \d|\b[1-9]\d* (?:failing|failures?)\b|Failures: [1-9]|^--- FAIL: |^FAIL\t|^FAIL$)/im;
-
-/** Canonical tool names — one code path for every agent-style tool naming. */
-const TOOL_CANON: Readonly<Record<string, string>> = {
-  bash: 'bash', shell: 'bash', powershell: 'bash', sandbox_exec: 'bash', exec: 'bash',
-  read: 'view', view: 'view', read_method: 'view', read_code_block: 'view',
-  grep: 'grep', search: 'grep',
-  glob: 'glob', find: 'glob', ls: 'glob',
-  edit: 'edit', multiedit: 'edit', str_replace: 'edit', apply_patch: 'edit', write: 'create', create: 'create',
-};
-
-/** Tools whose output is file CONTENT, not the outcome of running anything. */
-const CONTENT_TOOLS = new Set(['view', 'grep', 'glob']);
-
-/** Tools that write files. */
-const EDIT_TOOLS = new Set(['edit', 'create']);
-
-/** Normalizes an agent-specific tool name to its canonical name. */
-export function canonTool(name: string | undefined): string {
-  const raw = (name || '').trim().toLowerCase();
-  return TOOL_CANON[raw] ?? raw ?? '?';
-}
-
-/** The last component of a path in either separator. */
-export function basename(p: string | undefined): string {
-  if (!p) return '';
-  return p.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() ?? '';
-}
-
-/** A normalized signature of a failing output — a hash, never the content. */
-export function failureSig(text: string | undefined): string | undefined {
-  if (!text) return undefined;
-  const line = text.split(/\r?\n/).find((l) => ERR_RE.test(l));
-  if (line === undefined) return undefined;
-  const norm = line.replace(/0x[0-9a-f]+|\d+|\/\S+/gi, '').trim();
-  if (!norm) return undefined;
-  return createHash('md5').update(norm).digest('hex').slice(0, 10);
-}
-
-/** One completed tool call, as the fold sees it. */
-export interface ToolCallObservation {
-  toolName: string;
-  input?: Record<string, unknown>;
-  resultText?: string;
-  /** What the agent reported: true = failed, false = succeeded, undefined = unknown. */
-  failed?: boolean;
-  /** SA4E-445 fix #2: the canonicalized args for tracking repeated call signatures. */
-  canonicalArgs?: string;
-}
+import { TEST_RUN_RE, ERR_RE, TOOL_CANON, CONTENT_TOOLS, EDIT_TOOLS } from './spiral-constants.js';
+import { canonTool, basename, failureSig, ToolCallObservation } from './spiral-helpers.js';
+import { createHash } from 'node:crypto';
 
 /**
  * The incremental fold of one trajectory's spiral signals.

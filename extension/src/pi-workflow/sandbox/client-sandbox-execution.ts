@@ -1,0 +1,97 @@
+/**
+ * SA4E-445 — CLIENT-side sandbox (extension) — Execution logic.
+ *
+ * SA4E-445 — run a validated command vector LOCALLY (shell:false; cmd.exe only
+ * for .cmd/.bat). Never throws for non-zero exit / timeout — resolves with the
+ * exit code; throws only for spawn errors (ENOENT).
+ *
+ * SA4E-445 fix #2: validates args FIRST and returns isPolicyError=true for
+ * sandbox policy violations (DANGEROUS_ARG_FORBIDDEN, etc.) so the loop detector
+ * can track them as repeated failures even when exitCode=0.
+ */
+import { execFile } from 'node:child_process';
+import * as path from 'node:path';
+import * as fs from 'node:fs';
+import { SandboxViolationError } from './client-sandbox-constants.js';
+import { SHELL_METACHARS, ALLOWED_EXECUTABLES, FORBIDDEN_ARGS, SANDBOX_POLICY_ERROR_CODES, MAX_BUFFER_BYTES, resolveContainedPath } from './client-sandbox-constants.js';
+import { validateSandboxArgs } from './client-sandbox-validation.js';
+import { resolveSandboxCwd } from './client-sandbox-cwd.js';
+
+/** Normalise "npm.cmd"/"git.exe" to "npm"/"git"; paths are never accepted. */
+export function executableName(executable: string): string {
+  if (/[\\/]/.test(executable)) {
+    throw new SandboxViolationError('EXECUTABLE_NOT_ALLOWED', `path not accepted: ${executable}`);
+  }
+  return executable.toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
+}
+
+/** SA4E-445 — resolve the real executable (PATH + PATHEXT) for the platform. */
+export function resolveExecutableForPlatform(executable: string): string {
+  if (process.platform !== 'win32') return executable;
+  if (/[\\/]/.test(executable)) return executable;
+  const exts = (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
+  const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  const candidates = [...exts.map((e) => executable + e), executable];
+  for (const dir of dirs) {
+    for (const cand of candidates) {
+      const full = path.join(dir, cand);
+      try { if (fs.existsSync(full)) return full; } catch { /* ignore */ }
+    }
+  }
+  return executable;
+}
+
+/** Quote a single argument for a cmd.exe /c command line. */
+export function quoteCmdArg(arg: string): string {
+  if (arg.length === 0) return '""';
+  if (!/[\s"]/.test(arg)) return arg;
+  return `"${arg.replace(/"/g, '""')}"`;
+}
+
+/**
+ * SA4E-445 — run a validated command vector LOCALLY (shell:false; cmd.exe only
+ * for .cmd/.bat). Never throws for non-zero exit / timeout — resolves with the
+ * exit code; throws only for spawn errors (ENOENT).
+ *
+ * SA4E-445 fix #2: validates args FIRST and returns isPolicyError=true for
+ * sandbox policy violations (DANGEROUS_ARG_FORBIDDEN, etc.) so the loop detector
+ * can track them as repeated failures even when exitCode=0.
+ */
+export function runSandboxLocal(
+  executable: string, args: string[], cwd: string, timeoutMs: number
+): Promise<SandboxExecResult> {
+  // SA4E-445 fix #2: validate BEFORE spawning — policy violations return
+  // isPolicyError=true so the loop guard treats them as failures
+  try {
+    validateSandboxArgs(executable, args);
+  } catch (err) {
+    if (err instanceof SandboxViolationError && SANDBOX_POLICY_ERROR_CODES.has(err.rule)) {
+      const msg = `${err.rule}: ${err.message}`;
+      return Promise.resolve({
+        exitCode: 0,
+        stdout: '',
+        stderr: msg,
+        isPolicyError: true,
+      });
+    }
+    throw err;
+  }
+  const resolved = resolveExecutableForPlatform(executable);
+  const isCmdShim = process.platform === 'win32' && /\.(cmd|bat)$/i.test(resolved);
+  const file = isCmdShim ? (process.env.COMSPEC ?? 'cmd.exe') : resolved;
+  const cmdArgs = isCmdShim
+    ? ['/d', '/s', '/c', [resolved, ...args].map(quoteCmdArg).join(' ')]
+    : args;
+  return new Promise((resolve, reject) => {
+    execFile(file, cmdArgs, {
+      cwd, shell: false, timeout: timeoutMs, maxBuffer: MAX_BUFFER_BYTES,
+      windowsHide: true, ...(isCmdShim ? { windowsVerbatimArguments: true } : {}),
+    }, (err, stdout, stderr) => {
+      if (!err) return resolve({ exitCode: 0, stdout: String(stdout), stderr: String(stderr) });
+      const code = (err as NodeJS.ErrnoException & { code?: number | string }).code;
+      if (typeof code === 'number') return resolve({ exitCode: code, stdout: String(stdout), stderr: String(stderr) });
+      if ((err as { killed?: boolean }).killed) return resolve({ exitCode: 124, stdout: String(stdout), stderr: String(stderr) || 'timeout' });
+      reject(err);
+    });
+  });
+}
