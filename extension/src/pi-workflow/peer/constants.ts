@@ -173,6 +173,12 @@ export const COORDINATOR_ALLOW_TOOLS: ReadonlySet<string> = new Set([
   // SA4E-445 fix #7: the coordinator MUST be able to query the agent states
   // (who owns which scope) while it waits for its children.
   'peer_agents',
+  // Coordinator lifecycle tools MUST stay open while the gate is closed so the
+  // coordinator can wait/poll/list/cancel its own workers instead of re-spawning.
+  'peer_wait',
+  'peer_status',
+  'peer_list',
+  'peer_cancel',
 ]);
 
 /**
