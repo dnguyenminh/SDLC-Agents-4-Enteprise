@@ -68,19 +68,27 @@ function buildRepeatSignature(toolName: string, args: unknown, result: unknown):
   return { sig: `${toolName}|${serializeArgs(args)}` };
 }
 
-/** Enforce repeatedToolCallSigs: trip at >=2 on same policy rule, >=3 on identical non-read/write args. */
+/** Enforce repeatedToolCallSigs as a CHECKPOINT pivot (never dead stop=error):
+ *  >=2 on same policy rule, >=3 on identical non-read/write args. */
 function checkRepeatedSignatureTrip(ctx: GuardContext, toolName: string, args: unknown, result: unknown): boolean {
   if (args === undefined || toolName === 'read' || toolName === 'write' || toolName === 'edit') return false;
   const { sig, policyRule } = buildRepeatSignature(toolName, args, result);
   const count = (ctx.state.repeatedToolCallSigs.get(sig) ?? 0) + 1;
   ctx.state.repeatedToolCallSigs.set(sig, count);
   if (policyRule && count >= 2) {
-    ctx.trip(toolName, `REPETITIVE_POLICY_BLOCK: ${toolName} hit ${policyRule} ${count} times (same rule, any args). STOP retrying inline code — use an existing script or delegate/read directly.`);
+    ctx.state.repeatedToolCallSigs.delete(sig);
+    ctx.trip(toolName,
+      `TOOL_BUDGET_REACHED (policy pivot): ${toolName} hit ${policyRule} ${count} times (same rule, any args). ` +
+      'DO NOT retry inline code — pivot immediately: (1) use find/grep/ls/read directly, ' +
+      '(2) run an existing script in the workspace, or (3) delegate to a specialist tab / synthesize from already-verified results.');
     ctx.hooks.onTurnAbort?.(ctx);
     return true;
   }
   if (!policyRule && count >= 3) {
-    ctx.trip(toolName, `REPETITIVE_TOOL_ARGS: ${toolName} was called ${count} times with identical arguments. STOP repeating it — reuse the earlier result or change approach.`);
+    ctx.state.repeatedToolCallSigs.delete(sig);
+    ctx.trip(toolName,
+      `TOOL_BUDGET_REACHED (repeat pivot): ${toolName} was called ${count} times with identical arguments. ` +
+      'DO NOT repeat it — reuse the earlier result, switch approach, or deliver the best answer from verified evidence now.');
     ctx.hooks.onTurnAbort?.(ctx);
     return true;
   }

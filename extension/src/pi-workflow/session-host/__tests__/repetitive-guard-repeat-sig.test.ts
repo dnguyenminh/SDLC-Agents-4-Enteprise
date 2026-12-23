@@ -46,7 +46,11 @@ describe('repetitive-guard-observers repeatedToolCallSigs enforcement', () => {
       isError: true,
     });
     expect(ctx.trip).toHaveBeenCalledTimes(1);
-    expect(String((ctx.trip as ReturnType<typeof vi.fn>).mock.calls[0][1])).toContain('REPETITIVE_POLICY_BLOCK');
+    const msg = String((ctx.trip as ReturnType<typeof vi.fn>).mock.calls[0][1]);
+    expect(msg).toMatch(/^TOOL_BUDGET_REACHED/);
+    expect(msg).toContain('policy pivot');
+    expect(msg).toContain('DANGEROUS_ARG_FORBIDDEN');
+    expect(ctx.state.repeatedToolCallSigs.get('sandbox_exec|DANGEROUS_ARG_FORBIDDEN|python')).toBeUndefined();
     expect(ctx.hooks.onTurnAbort).toHaveBeenCalledTimes(1);
   });
 
@@ -71,7 +75,10 @@ describe('repetitive-guard-observers repeatedToolCallSigs enforcement', () => {
       isError: false,
     });
     expect(ctx.trip).toHaveBeenCalledTimes(1);
-    expect(String((ctx.trip as ReturnType<typeof vi.fn>).mock.calls[0][1])).toContain('REPETITIVE_TOOL_ARGS');
+    const msg = String((ctx.trip as ReturnType<typeof vi.fn>).mock.calls[0][1]);
+    expect(msg).toMatch(/^TOOL_BUDGET_REACHED/);
+    expect(msg).toContain('repeat pivot');
+    expect(ctx.state.repeatedToolCallSigs.get('ls|{"path":"."}')).toBeUndefined();
   });
 
   it('does not trip read tool via repeatedToolCallSigs (handled by tripOnRepeatedRead)', () => {
