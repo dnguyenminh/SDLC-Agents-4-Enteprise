@@ -20,6 +20,10 @@
  * SA4E-445 PHẦN 9 (CC4) — THE DIGEST IS LLM-BASED: computed ONCE per trip
  * (LLM, then the heuristic fail-open) and cached on the state.
  *
+ * SA4E-445 fix #8: injects ROLE BOUNDARIES (hard constraints from agent persona
+ * digest) into the compaction digest to preserve CANNOT do / MUST / NEVER
+ * across compaction cycles.
+ *
  * (The block BUILDER lives in worker-context-compaction-block.ts.)
  */
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
@@ -30,6 +34,7 @@ import { ledgerErrorLines, ledgerEvidenceGaps } from './worker-compaction-contex
 import { collectThinkingBlocks } from './worker-compaction-fold-text.js';
 import { writeCompactionMetrics, type CompactionMetrics } from './worker-compaction-metrics.js';
 import { compactionReason, needsCompactionForTurn } from './worker-compaction-trip.js';
+import { getAgentPersonaDigestSync } from './agent-persona-digest.js';
 import type {
   WorkerLoopSessionContext,
   WorkerLoopState,
@@ -68,12 +73,25 @@ function tripsOf(state: WorkerLoopState): number {
  *   and every LLM call of the compaction is counted on the state.
  * SA4E-445 Vòng 6.2.2 (HM6): the failed tool calls AND the evidence gaps of
  *   the ledger are facts the next turn must not lose ⇒ the prompt carries them.
+ *
+ * SA4E-445 fix #8: injects ROLE BOUNDARIES (hard constraints from agent persona
+ * digest) to preserve CANNOT do / MUST / NEVER across compaction cycles.
  */
 async function digestFor(
   state: WorkerLoopState, ctx: CompactionContext, trip: number,
 ): Promise<CompactionSummaryResult> {
   const cached = cachedDigest(state, trip);
   if (cached) return cached;
+
+  // SA4E-445 fix #8: fetch agent persona digest for the worker's role to get hardConstraints
+  let roleBoundaries: readonly string[] = [];
+  if (ctx.role && ctx.workspaceRoot) {
+    const personaDigest = getAgentPersonaDigestSync(ctx.workspaceRoot, ctx.role);
+    if (personaDigest?.hardConstraints?.length) {
+      roleBoundaries = personaDigest.hardConstraints;
+    }
+  }
+
   const digest = await buildCountedDigest(ctx.llm, {
     thinking: state.lastThinking, task: ctx.task,
     files: filesRead(ctx.sessionId, ctx.workspaceRoot), toolCalls: state.totalTools,
@@ -81,6 +99,7 @@ async function digestFor(
     nCtx: ctx.nCtx,
     toolErrors: ledgerErrorLines(ctx.sessionId, ctx.workspaceRoot),
     evidenceGaps: ledgerEvidenceGaps(ctx.sessionId, ctx.workspaceRoot),
+    roleBoundaries,
   }, state);
   cacheDigest(state, trip, digest);
   return digest;

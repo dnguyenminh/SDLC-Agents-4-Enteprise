@@ -1,11 +1,10 @@
 /**
- * SA4E-445 Vòng 6.2.2 (HM6) — the PROMPT of the 7-section digest.
+ * SA4E-445 Vòng 6.2.2 (HM6) — the PROMPT of the 10-section digest (was 7).
  *
  * THE DEFECT (requirement A): the digest prompt asked for EXACTLY TWO
  * sections (`DECISIONS:` + `IMPORTANT CONTEXT:`) while the block it feeds
- * has SEVEN. The model could not fill the five sections the block shows
- * (Objective / Requirements / Work State / Next Move / Relevant Files) ⇒
- * they stayed empty (one-line templates) and the block lost its depth.
+ * has TEN. The model could not fill the sections the block shows
+ * ⇒ they stayed empty (one-line templates) and the block lost its depth.
  *
  * THE FIX: the prompt now speaks the SAME language as the block — the frame
  * comes from the ONE shared source (`shared/compaction-sections.ts`), so the
@@ -13,6 +12,9 @@
  *
  * THE INPUT grew too (requirement C): the failed tool calls and the evidence
  * gaps of the ledger are facts the next turn must not lose.
+ *
+ * SA4E-445 fix #8: added ROLE_BOUNDARIES input to preserve hard constraints
+ * from agent persona digest (CANNOT do, MUST, NEVER) across compaction cycles.
  *
  * (The two prompt rules `DECISIONS_RULE` + `CONTEXT_RULES` are kept
  * VERBATIM — they are the anti-fabrication rules of the two sections that
@@ -49,6 +51,8 @@ export interface DigestSectionInput {
   evidenceGaps?: readonly string[];
   /** SA4E-454 dot 8.5 Muc 2: the window — >16384 lifts the 3-lines-per-section cap. */
   nCtx?: number;
+  /** SA4E-445 fix #8: hard constraints from agent persona digest (CANNOT do, MUST, NEVER). */
+  roleBoundaries?: readonly string[];
 }
 
 /** The text of a list (capped — the prompt stays small). */
@@ -60,6 +64,7 @@ function listText(items: readonly string[] | undefined, max: number): string {
 /** The INPUT half of the digest prompt (the facts of the session). */
 function inputLines(input: DigestSectionInput): string[] {
   const files = (input.files ?? []).slice(0, 24).join(', ') || '(none)';
+  const roleBoundaries = (input.roleBoundaries ?? []).slice(0, 12).join('; ') || '(none)';
   return [
     'You are compacting the working memory of a code-review agent that is about to run out of context.',
     'Everything below is the agent\'s own reasoning. Extract what must NOT be lost.',
@@ -69,6 +74,7 @@ function inputLines(input: DigestSectionInput): string[] {
     `TOOL CALLS: ${input.toolCalls ?? 0}`,
     `FAILED TOOL CALLS: ${listText(input.toolErrors, MAX_ERRORS_CHARS)}`,
     `EVIDENCE GAPS: ${listText(input.evidenceGaps, MAX_ERRORS_CHARS)}`,
+    `ROLE BOUNDARIES (HARD CONSTRAINTS): ${roleBoundaries}`,
     '',
     'REASONING:',
     input.thinking || '(no reasoning captured)',
@@ -99,9 +105,10 @@ function outputLines(nCtx?: number): string[] {
   // probed) used to collapse the digest to 3 lines/section (live: a 128K UI
   // worker filed a 0.8K digest). Only a KNOWN small window (≤16384, the leaf
   // budget) keeps the terse cap.
+  // SA4E-445 fix #8: now 10 sections including Role Boundaries.
   const { depthRule, sectionRules } = knownBigRules(nCtx === undefined || nCtx > 16384);
   return [
-    'Reply with EXACTLY these 7 sections and nothing else:',
+    'Reply with EXACTLY these 10 sections and nothing else:',
     ...compactionSectionSkeleton(),
     '',
     '- NEVER echo a placeholder or a parenthesised template line — every line must carry a REAL fact from the reasoning above (the parser drops any bare "(...)" line except a literal "(none)")',

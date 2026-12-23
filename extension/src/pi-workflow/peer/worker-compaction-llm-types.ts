@@ -53,4 +53,9 @@ export interface DigestInput {
    * gaps) — the model must know what the worker could not read.
    */
   evidenceGaps?: readonly string[];
+  /**
+   * SA4E-445 fix #8: hard constraints from agent persona digest (CANNOT do, MUST, NEVER).
+   * Injected from the agent persona digest (SHA-256 cached) for the worker's role.
+   */
+  roleBoundaries?: readonly string[];
 }

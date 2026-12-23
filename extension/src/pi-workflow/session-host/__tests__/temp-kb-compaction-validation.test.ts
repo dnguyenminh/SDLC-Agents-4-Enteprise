@@ -212,3 +212,39 @@ describe('3. Team-Review 5 Systemic Root-Cause Fixes', () => {
     expect(WORKER_FINDINGS_VERIFY_DIRECTIVE).toContain('UNVERIFIED / GAP');
   });
 });
+
+describe('4. SA4E-445 fix #8 — Role Boundaries preserved through compaction', () => {
+  it('agent persona digest extracts hard constraints for sm-agent', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'role-boundaries-test-'));
+    tmpDirs.push(dir);
+
+    // Create a mock sm-agent.md with hard constraints
+    const agentsDir = path.join(dir, '.code-intel', 'agents');
+    await fs.mkdir(agentsDir, { recursive: true });
+    const agentFile = path.join(agentsDir, 'sm-agent.md');
+    await fs.writeFile(agentFile, `---\nname: sm-agent\nrole: coordination\ncapabilities: [orchestration]\nadvertise: "Coordinates pipeline."\n---\n\nMUST coordinate via KB\nNEVER write code\n⛔ Do not act as other agents\nMANDATORY attach documents to Jira\n`, 'utf8');
+
+    // Import the function that ensures agent persona digest (populates cache)
+    const { ensureAgentPersonaDigest } = await import('../../peer/agent-persona-digest.js');
+    const { getAgentPersonaDigestSync } = await import('../../peer/agent-persona-digest.js');
+
+    // First, populate the cache by calling ensureAgentPersonaDigest
+    await ensureAgentPersonaDigest('sm-agent', dir);
+
+    // Now verify the agent persona digest extracts hard constraints from cache
+    const personaDigest = getAgentPersonaDigestSync(dir, 'sm-agent');
+    expect(personaDigest).not.toBeNull();
+    expect(personaDigest!.hardConstraints).toContain('MUST coordinate via KB');
+    expect(personaDigest!.hardConstraints).toContain('NEVER write code');
+    expect(personaDigest!.hardConstraints).toContain('⛔ Do not act as other agents');
+    expect(personaDigest!.hardConstraints).toContain('MANDATORY attach documents to Jira');
+  });
+
+  it('compaction sections model includes roleBoundaries field', async () => {
+    const { emptySections } = await import('../../peer/models/compaction-sections.js');
+    const sections = emptySections();
+    expect(sections).toHaveProperty('roleBoundaries');
+    expect(Array.isArray(sections.roleBoundaries)).toBe(true);
+    expect(sections.roleBoundaries).toHaveLength(0);
+  });
+});

@@ -95,6 +95,7 @@ export function sectionsOf(summary?: CompactionSummary): CompactionSections {
     importantContext: s?.importantContext ?? summary?.context ?? [],
     deadEnds: s?.deadEnds ?? [],
     alreadyRun: s?.alreadyRun ?? [],
+    roleBoundaries: s?.roleBoundaries ?? [],
   };
 }
 
