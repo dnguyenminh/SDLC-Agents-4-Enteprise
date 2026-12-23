@@ -27,29 +27,40 @@
   // Graceful degradation: elements may not exist in test environments
   var hasContextNotice = !!(contextNotice && contextNoticeContent && contextNoticeDismiss);
 
-  // Storage key for dismissed notices per (tabId, modelId)
+  // Storage key for dismissed notices per (tabId, modelId) + in-memory fallback
   var DISMISSED_KEY = "sdlc.context-notice.dismissed";
+  var memDismissed = {};
 
   function getDismissed() {
+    var out = {};
     try {
       var stored = localStorage.getItem(DISMISSED_KEY);
-      return stored ? JSON.parse(stored) : {};
-    } catch { return {}; }
+      if (stored) out = JSON.parse(stored) || {};
+    } catch { /* ignore */ }
+    for (var k in memDismissed) { if (Object.prototype.hasOwnProperty.call(memDismissed, k)) out[k] = memDismissed[k]; }
+    return out;
   }
 
   function setDismissed(key, value) {
+    memDismissed[key] = value;
     var dismissed = getDismissed();
     dismissed[key] = value;
     try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(dismissed)); } catch { /* ignore */ }
   }
 
   function getDismissKey(tabId, modelId) {
-    return tabId + "|" + (modelId || "unknown");
+    return (tabId || S.activeTabId || "default") + "|" + (modelId || "unknown");
   }
 
   function isDismissed(tabId, modelId) {
     var dismissed = getDismissed();
-    return !!dismissed[getDismissKey(tabId, modelId)];
+    var resolvedTabId = tabId || S.activeTabId || "default";
+    var resolvedModel = modelId;
+    if (!resolvedModel && S.getTab) {
+      var t = S.getTab(resolvedTabId);
+      resolvedModel = t ? (t.modelId || t.model) : undefined;
+    }
+    return !!dismissed[getDismissKey(resolvedTabId, resolvedModel)] || !!dismissed[getDismissKey(resolvedTabId, "unknown")];
   }
 
   function dismissNotice(tabId, modelId) {

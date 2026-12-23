@@ -140,7 +140,7 @@
     // SA4E-454 1C: drive the UX Context Notice with the REAL maxTokens +
     // the tab/model pair (banner above the input area).
     if (S.updateContextNotice) {
-      S.updateContextNotice(payload.maxTokens, targetTabId, payload.modelId || (tab && tab.modelId));
+      S.updateContextNotice(payload.maxTokens, targetTabId, payload.modelId || (tab && (tab.modelId || tab.model)));
     }
     // SA4E-391: mirror into the OpenCode sidebar Context section — with the
     // tab's (kept) breakdown, not the live payload's undefined.
