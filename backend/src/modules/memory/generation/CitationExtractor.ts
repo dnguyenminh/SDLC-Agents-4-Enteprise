@@ -1,0 +1,148 @@
+/**
+ * CitationExtractor — `[entry_id]` marker extraction + validation + persistence
+ * (SA4E-462, TDD §3.6, §4.1, §6.2, §7.6). A citation is VALID only when the
+ * marker maps to a context segment with a trusted label AND the surrounding
+ * quote appears verbatim in that segment (normalized whitespace). Invalid
+ * markers are stripped from the answer with a warning — never a silent pass
+ * (TC-208/210/212). Persistence is idempotent (upsert), FK-miss tolerant and
+ * per-row fault isolated (TC-209/213/314).
+ */
+import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import type { RetrievedContextSegment, Citation, InvalidCitation } from './types.js';
+import { hasTrustedLabel } from './PromptBuilder.js';
+
+export interface CitationValidation {
+  valid: Citation[];
+  invalid: InvalidCitation[];
+  cleanedAnswer: string;
+  warnings: string[];
+}
+
+export interface PersistOutcome { persisted: number; warnings: string[]; }
+
+const MARKER_RE = /\[([^\][\s]{1,64})\]/g;
+
+function normalizeWhitespace(text: string): string {
+  return (text ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** The sentence around the marker — the candidate verbatim quote. */
+function quoteAround(answer: string, markerStart: number): string {
+  const before = answer.slice(0, markerStart);
+  const sentenceStart = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n')) + 1;
+  const after = answer.indexOf('. ', markerStart);
+  const end = after === -1 ? answer.length : after + 1;
+  return normalizeWhitespace(answer.slice(sentenceStart, end));
+}
+
+/** Build the `file#page/heading, chunk N` verify string (TC-406). */
+export function citationContext(segment: RetrievedContextSegment): string {
+  const src = segment.source;
+  const file = src?.source_file ?? 'UNKNOWN';
+  const where = src?.page_or_heading ? `#${src.page_or_heading}` : '';
+  const chunk = src?.chunk_id !== null && src?.chunk_id !== undefined ? `, chunk ${src.chunk_id}` : '';
+  return `${file}${where}${chunk}`;
+}
+
+/** Validate one marker against the context segments. */
+function validateMarker(
+  marker: string, segments: readonly RetrievedContextSegment[], quote: string,
+): { citation?: Citation; invalid?: InvalidCitation } {
+  if (!/^\d+$/.test(marker)) return { invalid: { marker, reason: 'malformed' } };
+  const entryId = Number(marker);
+  const segment = segments.find((s) => s.source?.entry_id === entryId);
+  if (!segment) return { invalid: { marker, entryId, reason: 'not_in_context' } };
+  if (!hasTrustedLabel(segment)) return { invalid: { marker, entryId, reason: 'no_source_label' } };
+  const content = normalizeWhitespace(segment.content);
+  if (!content.includes(quote) || quote.length < 8) {
+    return { invalid: { marker, entryId, reason: 'quote_not_found' } };
+  }
+  return {
+    citation: {
+      index: 0, entryId, chunkId: segment.source?.chunk_id ?? null,
+      sourceFile: segment.source?.source_file ?? null,
+      page: parsePage(segment.source?.page_or_heading),
+      quote, context: citationContext(segment),
+    },
+  };
+}
+
+function parsePage(pageOrHeading: string | null | undefined): number | null {
+  const match = /page:(\d+)/.exec(pageOrHeading ?? '');
+  return match ? Number(match[1]) : null;
+}
+
+export class CitationExtractor {
+  /**
+   * Extract + validate markers, then strip every invalid marker from the
+   * answer (BR-W4-05: 0 fabricated citations survive, M2=0).
+   */
+  extractAndValidate(
+    answer: string, segments: readonly RetrievedContextSegment[],
+  ): CitationValidation {
+    const valid: Citation[] = [];
+    const invalid: InvalidCitation[] = [];
+    const warnings: string[] = [];
+    let cleaned = answer;
+    for (const match of [...answer.matchAll(MARKER_RE)]) {
+      const quote = quoteAround(answer, match.index ?? 0);
+      const result = validateMarker(match[1], segments, quote);
+      if (result.citation) valid.push(result.citation);
+      else {
+        invalid.push(result.invalid!);
+        warnings.push(`citation removed: ${result.invalid!.reason}`);
+        cleaned = cleaned.split(match[0]).join('');
+      }
+    }
+    const indexed = valid.map((c, i) => ({ ...c, index: i + 1 }));
+    return { valid: indexed, invalid, cleanedAnswer: cleaned, warnings };
+  }
+
+  /**
+   * Persist citations: `citations` (cited_by = answer:{uuid}, upsert) + the
+   * v022 `generation_citations` audit trail. FK-miss / row failures are
+   * isolated per row — the remaining citations still persist (TC-209/213).
+   */
+  async persistCitations(
+    db: DatabaseAdapter, answerId: string, projectId: string, citations: readonly Citation[],
+  ): Promise<PersistOutcome> {
+    const warnings: string[] = [];
+    let persisted = 0;
+    for (const citation of citations) {
+      try {
+        const exists = await db.getAsync<{ id: number }>(
+          'SELECT id FROM knowledge_entries WHERE id = ?', [citation.entryId],
+        );
+        if (!exists) {
+          warnings.push(`citation skipped: entry ${citation.entryId} not_in_db`);
+          continue;
+        }
+        await this.insertCitation(db, answerId, projectId, citation);
+        persisted++;
+      } catch (err) {
+        warnings.push(`citation insert failed: ${err instanceof Error ? err.message.slice(0, 64) : 'db_error'}`);
+      }
+    }
+    return { persisted, warnings };
+  }
+
+  /** One citation → both tables, idempotent (UNIQUE upsert — TC-314). */
+  private async insertCitation(
+    db: DatabaseAdapter, answerId: string, projectId: string, citation: Citation,
+  ): Promise<void> {
+    const citedBy = `answer:${answerId}`;
+    await db.runAsync(
+      `INSERT INTO citations (entry_id, cited_by, context) VALUES (?, ?, ?)
+       ON CONFLICT (entry_id, cited_by, context) DO NOTHING`,
+      [citation.entryId, citedBy, citation.context],
+    );
+    await db.runAsync(
+      `INSERT INTO generation_citations
+         (generation_id, entry_id, chunk_id, source_file, page_number, quote, citation_index, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [answerId, String(citation.entryId), citation.chunkId != null ? String(citation.chunkId) : null,
+        citation.sourceFile ?? null, citation.page ?? null, citation.quote,
+        citation.index, projectId],
+    );
+  }
+}
