@@ -51,6 +51,8 @@ export interface SandboxExecResult {
   exitCode: number;
   stdout: string;
   stderr: string;
+  /** SA4E-445 fix #2: true when the command was blocked by sandbox policy (DANGEROUS_ARG_FORBIDDEN, etc.) */
+  isPolicyError?: boolean;
 }
 
 /** Normalise "npm.cmd"/"git.exe" to "npm"/"git"; paths are never accepted. */
@@ -87,6 +89,18 @@ export function validateSandboxArgs(executable: string, args: string[]): void {
     }
   });
 }
+
+/** SA4E-445 fix #2: error codes that indicate a sandbox policy violation (not a runtime error). */
+export const SANDBOX_POLICY_ERROR_CODES = new Set([
+  'DANGEROUS_ARG_FORBIDDEN',
+  'EXECUTABLE_NOT_ALLOWED',
+  'SHELL_METACHARS_FORBIDDEN',
+  'SYMLINK_ESCAPE_FORBIDDEN',
+  'CWD_NOT_FOUND',
+  'CWD_NOT_A_DIRECTORY',
+  'ABSOLUTE_PATH_FORBIDDEN',
+  'PATH_OUTSIDE_WORKSPACE',
+]);
 
 /** SA4E-445 — resolve the sandbox cwd (absolute or relative) with containment. */
 export function resolveSandboxCwd(workspaceRoot: string, relCwd?: string): string {
@@ -142,10 +156,30 @@ function quoteCmdArg(arg: string): string {
  * SA4E-445 — run a validated command vector LOCALLY (shell:false; cmd.exe only
  * for .cmd/.bat). Never throws for non-zero exit / timeout — resolves with the
  * exit code; throws only for spawn errors (ENOENT).
+ *
+ * SA4E-445 fix #2: validates args FIRST and returns isPolicyError=true for
+ * sandbox policy violations (DANGEROUS_ARG_FORBIDDEN, etc.) so the loop detector
+ * can track them as repeated failures even when exitCode=0.
  */
 export function runSandboxLocal(
   executable: string, args: string[], cwd: string, timeoutMs: number
 ): Promise<SandboxExecResult> {
+  // SA4E-445 fix #2: validate BEFORE spawning — policy violations return
+  // isPolicyError=true so the loop guard treats them as failures
+  try {
+    validateSandboxArgs(executable, args);
+  } catch (err) {
+    if (err instanceof SandboxViolationError && SANDBOX_POLICY_ERROR_CODES.has(err.rule)) {
+      const msg = `${err.rule}: ${err.message}`;
+      return Promise.resolve({
+        exitCode: 0,
+        stdout: '',
+        stderr: msg,
+        isPolicyError: true,
+      });
+    }
+    throw err;
+  }
   const resolved = resolveExecutableForPlatform(executable);
   const isCmdShim = process.platform === 'win32' && /\.(cmd|bat)$/i.test(resolved);
   const file = isCmdShim ? (process.env.COMSPEC ?? 'cmd.exe') : resolved;

@@ -71,7 +71,7 @@ export function emptySummary(source: CompactionSummarySource = 'none'): Compacti
 }
 
 /**
- * The NINE buckets of a digest — ALWAYS full.
+ * The ELEVEN buckets of a digest — ALWAYS full.
  *
  * A consumer never has to write `summary.sections?.objective ?? []` (the
  * scattered `?.` + `?? []` is how a missing section became `undefined` in a
@@ -79,7 +79,7 @@ export function emptySummary(source: CompactionSummarySource = 'none'): Compacti
  * `sections` at all falls back to the two flat legacy fields.
  *
  * @param summary - The digest (undefined ⇒ the empty frame).
- * @returns The nine buckets (never `undefined`).
+ * @returns The eleven buckets (never `undefined`).
  */
 export function sectionsOf(summary?: CompactionSummary): CompactionSections {
   const s = summary?.sections;
@@ -93,6 +93,8 @@ export function sectionsOf(summary?: CompactionSummary): CompactionSections {
     nextMove: s?.nextMove ?? [],
     relevantFiles: s?.relevantFiles ?? [],
     importantContext: s?.importantContext ?? summary?.context ?? [],
+    deadEnds: s?.deadEnds ?? [],
+    alreadyRun: s?.alreadyRun ?? [],
   };
 }
 

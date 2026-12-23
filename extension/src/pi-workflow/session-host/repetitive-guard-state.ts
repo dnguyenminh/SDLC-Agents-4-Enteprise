@@ -92,6 +92,14 @@ export interface GuardState {
    * counted as 3 failures in 1 ms); retries across turns still count.
    */
   lastPolicyFailTurnByTool: Map<string, number>;
+  /**
+   * SA4E-445 fix #2 — how often each CANONICALIZED tool call signature was
+   * seen (regardless of success/failure). Tracks repeated calls with identical
+   * arguments (e.g., `python -c` denied 3×). Key format: `toolName|serializedArgs`.
+   * Used by `nudgeText` to redirect the model to use cached results instead
+   * of retrying the same denied call.
+   */
+  repeatedToolCallSigs: Map<string, number>;
 }
 
 /** Create the state of one guard. */
@@ -110,6 +118,7 @@ export function createGuardState(initialTokens: number): GuardState {
     coveredReadCounts: new Map(),
     assistantTurnSeq: 0,
     lastPolicyFailTurnByTool: new Map(),
+    repeatedToolCallSigs: new Map(),
   };
 }
 

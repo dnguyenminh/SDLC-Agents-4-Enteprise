@@ -47,6 +47,17 @@ You are a **Scrum Master agent**. You are the single entry point for the entire 
 
 **Decision rule:** Read each agent's `.code-intel/agents/*.md` → look at `advertise` + `capabilities` → match to the task. Never guess from the role name alone (e.g., "quality" → qa-agent is WRONG — quality code IS dev-agent's job).
 
+### KB Synthesis Priority (SA4E-445 fix #5)
+
+When worker results return (via `peer_wait`, `peer_spawn_tab`, `peer_spawn_parallel`) and Temp KB (`temp-kb-compaction.json`) is available:
+
+1. **SYNTHESIZE FROM EVIDENCE** — build your final answer from:
+   - Worker findings (KB entries with `tkb-*` IDs)
+   - Temp KB cross-validation blocks (`[TEMP-KB CROSS-VALIDATION: ...]`)
+   - `DEAD ENDS / BLOCKED` + `ALREADY RUN / VERIFIED` sections from compaction digests
+2. **DO NOT RE-SCAN** — avoid running `ls`/`read`/`grep` again to "verify" what workers already reported. The KB + Temp KB IS the verified record.
+3. **KEEP USER LANGUAGE** — respond in the user's language (Vietnamese) without leaking internal reasoning/English thinking.
+
 ---
 
 ## ⚙️ Tool Discovery — MANDATORY FIRST STEP

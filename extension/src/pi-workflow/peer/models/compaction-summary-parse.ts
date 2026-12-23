@@ -36,6 +36,7 @@ import { emptySections, type CompactionSections } from './compaction-sections.js
 const PLACEHOLDER_OPENERS = [
   'what the user', 'concrete next', 'work already', 'work in flight', 'blockers /',
   'constraints the user', 'choices made', 'file paths referenced', 'critical facts',
+  'blocked commands', 'verified commands',
 ];
 
 export function isPlaceholderBullet(line: string): boolean {

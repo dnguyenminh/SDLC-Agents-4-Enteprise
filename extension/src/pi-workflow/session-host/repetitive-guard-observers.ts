@@ -6,6 +6,7 @@ import { handleToolEnd } from './repetitive-guard-doom.js';
 import { recordEvidenceResultBeforeCheckpoint } from './evidence-ledger-observe.js';
 import { clearCoveredReads } from './repetitive-guard-covered-tracker.js';
 import { markCompactedReads } from './evicted-reads-tracker.js';
+import { serializeArgs } from './repetitive-tool-call-detector.js';
 import type { GuardContext } from './repetitive-guard-context.js';
 import type { GuardState } from './repetitive-guard-state.js';
 
@@ -70,6 +71,14 @@ export function observeToolEnd(ctx: GuardContext, e: Record<string, unknown>): v
   ctx.state.totalToolCallsInTurn++;
   ctx.digest.observeEnd(e);
   countResultTokens(ctx, toolName, e.result);
+  // SA4E-445 fix #2: track repeated tool call signatures (canonicalized tool+args)
+  // regardless of success/failure, so the nudge can redirect the model to use
+  // cached results instead of retrying the same denied call (e.g., python -c 3×).
+  if (args !== undefined) {
+    const sig = `${toolName}|${serializeArgs(args)}`;
+    const count = (ctx.state.repeatedToolCallSigs.get(sig) ?? 0) + 1;
+    ctx.state.repeatedToolCallSigs.set(sig, count);
+  }
   if (ctx.checkTokenHeadroom(toolName)) return;
   if (ctx.enforceBudgets && ctx.state.totalToolCallsInTurn >= ctx.maxCalls) {
     ctx.trip(toolName, toolBudgetTripMessage(ctx.maxCalls));

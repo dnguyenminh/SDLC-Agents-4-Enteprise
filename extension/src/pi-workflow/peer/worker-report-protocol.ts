@@ -19,6 +19,15 @@
  * count is language-independent BY CONSTRUCTION — no vocabulary, no regex per
  * language.
  *
+ * SA4E-445 FIX #1 — TASK TYPE SUPPORT
+ * Not all tasks are audit/review. For MEASUREMENT/COUNTING tasks (LOC, file
+ * counts, metric collection), the worker MUST return actual data/JSON results
+ * instead of being forced into the FINDINGS sentinel. The protocol now
+ * supports an optional taskType parameter:
+ *   - "audit" (default): requires FINDINGS sentinel, FINDINGS: 0 means nothing found
+ *   - "measurement": worker returns actual data/JSON, sentinel is OPTIONAL
+ *   - "synthesis": worker returns summary, sentinel is OPTIONAL
+ *
  * The report AROUND the sentinel is also fixed: the INTERNAL layer is ENGLISH
  * (see WORKER_INTERNAL_LANGUAGE below). The worker report is a protocol
  * artifact; the coordinator localises it for the user in the PRESENTATION
@@ -30,6 +39,8 @@
  * regresses. When it IS present it wins over the heuristics: the worker said
  * "I found 0" — no amount of prose parsing may overrule that.
  */
+
+export type WorkerTaskType = 'audit' | 'measurement' | 'synthesis';
 
 /**
  * The sentinel VALUE line, after markdown decoration has been stripped.
@@ -57,8 +68,18 @@ const ZERO_VALUES = ['0', 'none', 'no', 'zero', 'nothing', 'nil', 'không', 'kho
  * The model is told the line must be LAST — the parser reads the FIRST
  * matching line, so a stray "FINDINGS:" in the middle is harmless.
  */
-export const WORKER_REPORT_PROTOCOL =
-  'END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none).';
+export function buildWorkerReportProtocol(taskType: WorkerTaskType = 'audit'): string {
+  if (taskType === 'audit') {
+    return 'END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none).';
+  }
+  if (taskType === 'measurement') {
+    return 'RETURN the measured data/JSON as your final output. The "FINDINGS: <number>" sentinel is OPTIONAL for measurement tasks — include it only if you also performed an audit within the same task.';
+  }
+  if (taskType === 'synthesis') {
+    return 'RETURN the synthesis/summary as your final output. The "FINDINGS: <number>" sentinel is OPTIONAL for synthesis tasks — include it only if you also performed an audit within the same task.';
+  }
+  return 'END the report with ONE final line, exactly: "FINDINGS: <number>" — <number> is how many concrete findings you listed (0 if you found none).';
+}
 
 /**
  * The INTERNAL-layer language directive.
@@ -125,8 +146,15 @@ export function declaredFindingsCount(text: string): number | null {
  * The protocol signal of a worker reply.
  *
  * @param text - The worker reply (raw, or as stored in the KB)
+ * @param taskType - The task type to interpret the signal for
  */
-export function findingsSignal(text: string): FindingsSignal {
+export function findingsSignal(text: string, taskType: WorkerTaskType = 'audit'): FindingsSignal {
+  // SA4E-445: for measurement/synthesis tasks, the sentinel is optional
+  if (taskType !== 'audit') {
+    const count = declaredFindingsCount(text);
+    if (count === null) return 'none';
+    return count > 0 ? 'some' : 'zero';
+  }
   // SA4E-445: the AUTHORITATIVE sentinel is the LAST standalone one (the
   // protocol puts it at the end). A stray earlier line must not override it.
   const count = declaredFindingsCount(text);
@@ -137,4 +165,20 @@ export function findingsSignal(text: string): FindingsSignal {
 /** True when the reply carries a usable sentinel. */
 export function hasFindingsSentinel(text: string): boolean {
   return findingsSignal(text) !== 'none';
+}
+
+/**
+ * Check if the worker reply contains actual measurement data (JSON/structured output)
+ * instead of just the FINDINGS sentinel. Used for measurement tasks.
+ */
+export function hasMeasurementData(text: string): boolean {
+  const trimmed = text.trim();
+  // Check for JSON-like content
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) return true;
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) return true;
+  // Check for table-like content (markdown tables)
+  if (trimmed.includes('|') && trimmed.includes('---')) return true;
+  // Check for key-value pairs with metrics
+  if (/^\w+:\s*\d+/m.test(trimmed)) return true;
+  return false;
 }

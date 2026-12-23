@@ -67,6 +67,8 @@ export interface ToolCallObservation {
   resultText?: string;
   /** What the agent reported: true = failed, false = succeeded, undefined = unknown. */
   failed?: boolean;
+  /** SA4E-445 fix #2: the canonicalized args for tracking repeated call signatures. */
+  canonicalArgs?: string;
 }
 
 /**
@@ -83,6 +85,8 @@ export class SpiralState {
   repeatedFailSigs = 0;
   /** Leakage-safe rolling log of recent actions (process only, never content). */
   readonly recent: string[] = [];
+  /** SA4E-445 fix #2: how often each CANONICALIZED tool call signature was seen. */
+  readonly repeatedToolCallSigs = new Map<string, number>();
 
   /** The busiest edited file so far. */
   get editChurn(): number {
@@ -114,6 +118,11 @@ export class SpiralState {
     const tag = fail ? `  [err#${fail}]` : '';
     this.recent.push(`${String(this.turns).padStart(3, ' ')}: ${action}${tag}`);
     if (this.recent.length > 40) this.recent.shift();
+    // SA4E-445 fix #2: track repeated tool call signatures (canonicalized tool+args)
+    if (call.canonicalArgs) {
+      const count = (this.repeatedToolCallSigs.get(call.canonicalArgs) ?? 0) + 1;
+      this.repeatedToolCallSigs.set(call.canonicalArgs, count);
+    }
   }
 
   /** Counts an edit per edited file. */

@@ -27,6 +27,8 @@ export const TITLE_BUCKETS: Record<string, keyof CompactionSections> = {
   'Next Move': 'nextMove',
   'Relevant Files': 'relevantFiles',
   'Important Context': 'importantContext',
+  'Dead Ends': 'deadEnds',
+  'Already Run': 'alreadyRun',
 };
 
 /** The bucket every `Work State` sub-title maps to. */

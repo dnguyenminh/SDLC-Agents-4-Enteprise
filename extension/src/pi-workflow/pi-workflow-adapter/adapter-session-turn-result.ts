@@ -4,6 +4,8 @@
  * The final text always reaches the webview through `emitComplete` — even
  * when `sawToken` is true (the streamed tokens are raw). The turn is also
  * mirrored into the lightweight store so the context meter stays honest.
+ *
+ * SA4E-445 fix #7: disk cross-check for file paths and line counts in final reports.
  */
 import type { PipelineState } from '../types/pi-workflow-state.js';
 import type { SessionTurnResult } from '../session-host/types.js';
@@ -12,6 +14,7 @@ import { debugLog } from '../../debug-logger';
 import type { DoneOutcome, SessionTurnArgs, SessionTurnCtx } from './adapter-session-turn-types.js';
 import { runHooksForEvent } from '../hooks/code-intel-hook-runner';
 import { crossValidateWithTempKb } from '../session-host/temp-kb-validator.js';
+import { crossCheckAndAnnotate } from './disk-cross-check.js';
 
 /**
  * SA4E-454: reconcile the main session's final answer against any offloaded
@@ -41,7 +44,9 @@ export function reconcileWithTempKb(
 export function emitFinalText(ctx: SessionTurnCtx, res: SessionTurnResult | undefined, sawToken: boolean, finalStreamId: string, turnStart: number, finalText: string): void {
   const baseText = res?.finalStepText && res.finalStepText.trim().length > 0 ? res.finalStepText : finalText;
   const tabId = ctx.streamHandler.getOriginTabId() ?? '';
-  const finalTextForUi = reconcileWithTempKb(ctx, tabId, baseText);
+  let finalTextForUi = reconcileWithTempKb(ctx, tabId, baseText);
+  // SA4E-445 fix #7: disk cross-check for file paths and line counts
+  finalTextForUi = crossCheckAndAnnotate(ctx.workspaceRoot, finalTextForUi);
   if (!sawToken && finalTextForUi.length > 0) ctx.streamHandler.emitToken('pi', finalTextForUi, finalStreamId);
   else if (sawToken && finalTextForUi.length > baseText.length) {
     ctx.streamHandler.emitToken('pi', finalTextForUi.slice(baseText.length), finalStreamId);

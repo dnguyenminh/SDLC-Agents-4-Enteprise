@@ -188,4 +188,14 @@ export class PeerRegistry {
   get size(): number {
     return this.entries.size;
   }
+
+  /** SA4E-445 fix #6: find an IDLE child tab by role and parentTabId for reuse. */
+  findIdleChild(parentTabId: string, role: string): PeerRegistryEntry | undefined {
+    for (const entry of this.entries.values()) {
+      if (entry.parentTabId === parentTabId && entry.role === role && entry.status === 'idle') {
+        return structuredClone(entry);
+      }
+    }
+    return undefined;
+  }
 }
