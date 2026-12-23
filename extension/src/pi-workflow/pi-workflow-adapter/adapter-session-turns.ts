@@ -26,12 +26,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   protected readonly turnAbort = new TurnAbortRegistry();
 
   /** Implemented by the legacy-path level (./adapter-legacy-turns.ts). */
-  protected abstract runTurnOnce(
-    state: PipelineState,
-    chatInput: string,
-    ticketKey: string,
-    originTabId: string
-  ): Promise<void>;
+  protected abstract runTurnOnce(state: PipelineState, chatInput: string, ticketKey: string, originTabId: string, abortSignal?: AbortSignal): Promise<void>;
 
   /** LangGraphEngine-compatible: invoke(ticketKey, phase, chatInput, intent?, autonomyLevel?, tabId?) */
   async invoke(ticketKey: string, phase: string, chatInput: string, _intent?: unknown, _autonomyLevel?: unknown, tabId?: string): Promise<void> {
@@ -86,16 +81,16 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   }
 
   /** SA4E-454 — auto-delegate a large task to headless workers (fails open). */
-  private async maybeAutoDelegate(tabId: string, chatInput: string, streamId: string): Promise<string | undefined> {
+  private async maybeAutoDelegate(tabId: string, chatInput: string, streamId: string, signal?: AbortSignal): Promise<string | undefined> {
     // PiStateStore.histories is keyed by tabId, NOT ticketKey.
     const history = this.store.getHistory(tabId);
     return maybeAutoDelegate({
       mcpBridge: this.mcpBridge, llmProvider: this.llmProvider, workspaceRoot: this.workspaceRoot,
       getDetectedContextWindow: () => this.getDetectedContextWindow(),
       autoDelegatedTabs: this.autoDelegatedTabs,
-      emitPlan: (t) => { this.streamHandler.emitToken('pi', `${t}\n\n`, streamId); this.streamHandler.flush(); },
+      emitPlan: (t) => { const s = this.streamHandler.forTab(tabId); s.emitToken('pi', `${t}\n\n`, streamId); s.flush(); },
       onEvent: (msg) => this.onEvent(msg),
-      abortSignal: this.turnAbort.signal,
+      abortSignal: signal, // the turn's OWN signal (a queued turn may have replaced the registry's)
       history,
     }, tabId, chatInput);
   }
@@ -115,7 +110,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       autoDelegatedTabs: this.autoDelegatedTabs,
       streamHandler: this.streamHandler,
       onEvent: (msg) => this.onEvent(msg),
-      runTurnOnce: (state, chatInput, ticketKey, originTabId) => this.runTurnOnce(state, chatInput, ticketKey, originTabId),
+      runTurnOnce: (state, chatInput, ticketKey, originTabId, sig) => this.runTurnOnce(state, chatInput, ticketKey, originTabId, sig),
     };
   }
 
@@ -140,8 +135,8 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   }
 
   /** Forward live tool activity to the sidebar tool-block UI (./tool-live-events.ts). */
-  protected postToolLiveEvent(e: ToolLiveEvent): void {
-    const originTabId = this.streamHandler.getOriginTabId();
+  protected postToolLiveEvent(e: ToolLiveEvent, turnTabId?: string): void {
+    const originTabId = turnTabId ?? this.streamHandler.getOriginTabId();
     // SA4E-391 Bug 2: flush the buffered tokens BEFORE the tool call (order).
     this.streamHandler.flush();
     forwardToolLiveEvent((msg) => {
@@ -153,11 +148,10 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   private sessionTurnCtx(args: SessionTurnArgs): SessionTurnCtx {
     const self: AdapterSessionTurns = this;
     return {
-      workspaceRoot: this.workspaceRoot, secrets: this.secrets,
-      mcpBridge: this.mcpBridge,
+      workspaceRoot: this.workspaceRoot, secrets: this.secrets, mcpBridge: this.mcpBridge,
       engineSessionConfig: this.engineSessionConfig,
       engineLifecycle: this.engineLifecycle,
-      streamHandler: this.streamHandler,
+      streamHandler: this.streamHandler.forTab(args.originTabId), // per-turn view: no shared origin
       store: this.store,
       activeAgents: this.activeAgents,
       get pendingTurnImages() { return self.pendingTurnImages; },
@@ -167,9 +161,9 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       getDetectedContextWindow: () => this.getDetectedContextWindow(),
       getModelContextWindow: () => this.engine?.getProvider()?.getModelContextWindow?.(), // engine-guarded (dot 8.4)
       detectContextWindowEarly: () => this.detectContextWindowEarly(),
-      maybeAutoDelegate: (tabId, chatInput, streamId) => this.maybeAutoDelegate(tabId, chatInput, streamId),
+      maybeAutoDelegate: (tabId, chatInput, streamId, signal) => this.maybeAutoDelegate(tabId, chatInput, streamId, signal),
       llmProvider: this.llmProvider,
-      postToolLiveEvent: (e) => this.postToolLiveEvent(e),
+      postToolLiveEvent: (e) => this.postToolLiveEvent(e, args.originTabId),
       retryTurn: (retry?: SessionTurnRetry) => this.retryTurnWith(args, retry),
     };
   }
@@ -181,15 +175,16 @@ export abstract class AdapterSessionTurns extends AdapterCore {
   protected async trySessionTurn(
     state: PipelineState, chatInput: string, ticketKey: string, role: string,
     timeoutMs = 0, turnStreamId: string, originTabId: string, isRetry = false, retry?: SessionTurnRetry,
+    abortSignal: AbortSignal | undefined = this.turnAbort.signal,
   ): Promise<boolean> {
     // SA4E-454 1D-2: the REAL abort signal of the running turn (never a fresh one per retry).
-    const args = buildRetryArgs({ state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId }, isRetry, retry, this.turnAbort.signal);
+    const args = buildRetryArgs({ state, chatInput, ticketKey, role, timeoutMs, turnStreamId, originTabId }, isRetry, retry, abortSignal);
     return runSessionTurn(this.sessionTurnCtx(args), args);
   }
 
   /** SA4E-454 1D-2: a 429 retry/fallback re-runs the same turn with overrides. */
   private retryTurnWith(args: SessionTurnArgs, retry?: SessionTurnRetry): Promise<boolean> {
-    return this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true, retry);
+    return this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true, retry, args.abortSignal);
   }
 
   /** SA4E-454 1D-2 + cancel-tab isolation: abort only the OWNING tab's turn. */

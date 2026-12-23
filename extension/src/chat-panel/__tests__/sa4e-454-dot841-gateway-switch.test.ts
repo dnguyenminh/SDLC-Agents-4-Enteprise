@@ -40,6 +40,8 @@ vi.mock("../../pi-workflow/pi-provider-config-bridge", async (importOriginal) =>
 
 vi.mock("../../pi-workflow/session-host/registry", () => ({
   evictSessionHost: vi.fn((root: string, tabId: string | undefined) => { mockVars.evict.push([root, tabId]); }),
+  // A provider/profile change evicts EVERY tab's host ('*' = all tabs of the workspace).
+  evictAllSessionHosts: vi.fn((root: string) => { mockVars.evict.push([root, '*']); return 1; }),
   getSessionHost: vi.fn(async () => mockVars.cachedHost),
 }));
 

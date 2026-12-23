@@ -34,6 +34,13 @@ describe('TurnAbortRegistry', () => {
     expect(second.signal.aborted).toBe(true);
   });
 
+  it('cancel aborts EVERY live scope of the tab (running + queued turn)', () => {
+    const reg = new TurnAbortRegistry();
+    const a = reg.begin('tab-a');
+    const b = reg.begin('tab-a');
+    expect(reg.cancel('tab-a')).toBe(true);
+    expect(a.signal.aborted && b.signal.aborted).toBe(true);
+  });
   it('clearIf only clears the scope that still owns the controller', () => {
     const reg = new TurnAbortRegistry();
     const first = reg.begin('tab-a');

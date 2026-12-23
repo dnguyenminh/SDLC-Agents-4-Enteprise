@@ -19,7 +19,7 @@ import type { PiWorkflowAdapter } from "../../pi-workflow";
 import { createLlmProvider } from "../../mcp/providers";
 import { ProviderConfigService } from "../../services/ProviderConfigService";
 import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
-import { evictSessionHost, getSessionHost } from "../../pi-workflow/session-host/registry";
+import { evictAllSessionHosts, getSessionHost } from "../../pi-workflow/session-host/registry";
 import { getSetting } from "../../config/settings-migration";
 // SA4E-454 dot 8.3.2: mirror a workspace override so the switch actually sticks.
 import { writeLlmSetting } from "../../config/write-llm-setting";
@@ -101,8 +101,8 @@ function evictIfChanged(currentProviderId: string, prevProfileId: string, deps: 
   const newProviderId = getSetting<string>("llm.provider", "llm.provider", currentProviderId);
   if (newProviderId === currentProviderId && newProfileId === prevProfileId) return;
   if (deps.secrets) deps.getEngine().setLlmProvider(createLlmProvider(deps.secrets));
-  const tabId = deps.getEngine().getActiveTabId();
-  if (tabId && tabId !== "default") evictSessionHost(deps.workspaceRoot, tabId);
+  // Every tab's cached host is bound to the OLD provider/profile — evict all.
+  evictAllSessionHosts(deps.workspaceRoot);
 }
 
 /**

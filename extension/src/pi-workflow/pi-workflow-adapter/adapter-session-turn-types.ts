@@ -48,7 +48,8 @@ export interface SessionTurnCtx {
    */
   getModelContextWindow?: () => number | undefined;
   detectContextWindowEarly: () => Promise<void>;
-  maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string) => Promise<string | undefined>;
+  /** `signal` = the abort signal of THIS turn (never the registry's current one). */
+  maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string, signal?: AbortSignal) => Promise<string | undefined>;
   llmProvider?: LlmProvider;
   postToolLiveEvent: (e: ToolLiveEvent) => void;
   retryTurn: (retry?: SessionTurnRetry) => Promise<boolean>;

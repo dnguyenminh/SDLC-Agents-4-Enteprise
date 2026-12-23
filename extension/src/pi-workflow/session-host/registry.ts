@@ -21,6 +21,25 @@ function validateTabId(tabId: string): void {
   }
 }
 
+/** Host creation budget before the turn gives up (see ensureSessionHost). */
+const ENSURE_TIMEOUT_MS = 60_000;
+/**
+ * Race host creation against the ensure timeout. The timer is always cleared,
+ * and a host that finishes AFTER the timeout is disposed — nobody holds it
+ * (the cache entry was dropped on rejection), so it would leak its session.
+ */
+function raceEnsureTimeout(created: Promise<SessionHost>): Promise<SessionHost> {
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new Error(`PI_SESSION_TIMEOUT: AgentSession ensure >${ENSURE_TIMEOUT_MS / 1000}s`));
+    }, ENSURE_TIMEOUT_MS);
+  });
+  created.then((host) => { if (timedOut) host.dispose(); }, () => { /* reported via the race */ });
+  return Promise.race([created, timeout]).finally(() => clearTimeout(timer));
+}
 /** Cached per workspaceRoot+tabId; 60s ensure timeout so turns never hang.
  *  SA4E-445: 30s was too tight for 2-3 concurrent peer workers on a 16K
  *  local model (session creation + model load) → PI_SESSION_TIMEOUT → PEER_007. */
@@ -29,12 +48,7 @@ export function ensureSessionHost(opts: SessionHostOptions & { tabId: string }):
   const key = sessionKey(opts.workspaceRoot || '(default)', opts.tabId);
   const hit = hosts.get(key);
   if (hit) return hit;
-  const job = Promise.race([
-    createHost(opts),
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('PI_SESSION_TIMEOUT: AgentSession ensure >60s')), 60_000)
-    ),
-  ]);
+  const job = raceEnsureTimeout(createHost(opts));
   hosts.set(key, job);
   job.catch(() => {
     if (hosts.get(key) === job) hosts.delete(key);
@@ -61,6 +75,21 @@ export function evictSessionHost(workspaceRoot: string, tabId?: string): void {
 }
 
 /**
+ * Evict the cached hosts of EVERY tab of a workspace (provider/profile change).
+ * Evicting only the active tab left the other open tabs on the OLD provider,
+ * base URL and key. A running turn keeps its own host reference and settles
+ * normally; the tab's next turn builds a host on the new provider.
+ * @returns the number of evicted cache entries
+ */
+export function evictAllSessionHosts(workspaceRoot: string): number {
+  const prefix = `${workspaceRoot || '(default)'}+`;
+  let evicted = 0;
+  for (const k of [...hosts.keys()]) {
+    if (k.startsWith(prefix)) { hosts.delete(k); evicted++; }
+  }
+  return evicted;
+}
+/**
  * SA4E-454 m3 Bug #6: read a tab's CACHED host WITHOUT creating one
  * (the `/compact` command compacts the live session of the open tab only).
  */
@@ -81,7 +110,8 @@ export async function getSessionHost(workspaceRoot: string, tabId: string): Prom
  * throws — cancel must not surface errors for a turn that already settled.
  */
 export async function abortSessionHost(workspaceRoot: string, tabId: string): Promise<boolean> {
-  validateTabId(tabId);
+  // ""/"default" never owns a host — honour the "never throws" contract.
+  if (!tabId || tabId === 'default') return false;
   const hit = hosts.get(sessionKey(workspaceRoot || '(default)', tabId));
   if (!hit) return false;
   try {

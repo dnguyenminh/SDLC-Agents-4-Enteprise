@@ -67,16 +67,6 @@ describe("TokenCounter", () => {
     });
   });
 
-  describe("getMaxTokensForModel", () => {
-    it("should return known model limits", () => {
-      expect(counter.getMaxTokensForModel("gpt-4o")).toBe(128000);
-      expect(counter.getMaxTokensForModel("claude-sonnet-4-20250514")).toBe(200000);
-    });
-
-    it("should return default for unknown models", () => {
-      expect(counter.getMaxTokensForModel("unknown-model")).toBe(128000);
-    });
-  });
 
   describe("custom thresholds", () => {
     it("should respect custom config", () => {

@@ -9,12 +9,11 @@
 import type { VerifiedFindingRecord } from './models/structured-finding.js';
 import type { WorkerTurnResult, WorkerLoopSessionContext } from './worker-work-loop-types.js';
 
-/** The base directive for forced synthesis turns (tools disabled, report-only). */
-const FORCED_SYNTHESIS_BASE_DIRECTIVE =
-  'STOP internal monologue NOW. Tools are DISABLED — do NOT plan any further reads. ' +
-  'Output ONLY the final report in 15 lines max. ' +
-  'No speculation, no code reconstruction from memory. ' +
-  'NEVER emit \u000b or XML tags — output plain markdown text ONLY.';
+/** The head of every forced synthesis turn (tools disabled, report-only). */
+const FORCED_SYNTHESIS_HEAD =
+  'STOP internal monologue NOW. Tools are DISABLED — do NOT plan any further reads. ';
+/** The raw tool-call XML rescue clause (Vòng 6 trụ cột 4) — present in EVERY protocol. */
+const NEVER_EMIT_XML = 'NEVER emit <tool_call> or XML tags — output plain markdown text ONLY.';
 
 /**
  * Build the protocol-specific instruction for forced synthesis based on task type.
@@ -26,7 +25,7 @@ export function buildForcedSynthesisProtocol(taskType: 'audit' | 'measurement' |
         '(or list your accepted finding IDs). If you have NO accepted finding or cannot see exact lines, ' +
         'output "FINDINGS: 0" and list only files from FILES YOU READ. Never invent a citation or call placeholder tools. ' +
         'No speculation, no code reconstruction from memory. End with "FINDINGS: <n>". ' +
-        'NEVER emit \u000b or XML tags — output plain markdown text ONLY.';
+        'NEVER emit <tool_call> or XML tags — output plain markdown text ONLY.';
     case 'measurement':
       return 'RETURN the measured data/JSON as your final output. The "FINDINGS: <number>" sentinel is OPTIONAL for measurement tasks — include it only if you also performed an audit within the same task.';
     case 'synthesis':
@@ -36,7 +35,7 @@ export function buildForcedSynthesisProtocol(taskType: 'audit' | 'measurement' |
         '(or list your accepted finding IDs). If you have NO accepted finding or cannot see exact lines, ' +
         'output "FINDINGS: 0" and list only files from FILES YOU READ. Never invent a citation or call placeholder tools. ' +
         'No speculation, no code reconstruction from memory. End with "FINDINGS: <n>". ' +
-        'NEVER emit \u000b or XML tags — output plain markdown text ONLY.';
+        'NEVER emit <tool_call> or XML tags — output plain markdown text ONLY.';
   }
 }
 
@@ -49,8 +48,10 @@ export function buildForcedSynthesisPrompt(
   scope: string,
   evidence: string,
 ): string {
+  // The protocol-specific report format (audit keeps the legacy phrases verbatim).
   const protocol = buildForcedSynthesisProtocol(taskType);
-  const baseDirective = FORCED_SYNTHESIS_BASE_DIRECTIVE + (ids ? ' ' + ids : '');
+  const xmlClause = protocol.includes(NEVER_EMIT_XML) ? '' : ` ${NEVER_EMIT_XML}`;
+  const baseDirective = FORCED_SYNTHESIS_HEAD + protocol + xmlClause + (ids ? ' ' + ids : '');
   return [baseDirective, scope, evidence].filter((s) => s.length > 0).join('\n');
 }
 

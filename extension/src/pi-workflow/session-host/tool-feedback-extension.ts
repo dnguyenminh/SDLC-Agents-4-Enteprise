@@ -13,6 +13,8 @@ import { BatchScopeGuard } from './scope-batch-guard.js';
 import { isScopeParent, outOfScopeReason, resolveBareScopePath, withinScope } from './scope-decision.js';
 import { codeSearchScopePatch, listOutputCapPatch, lsFullPathPatch } from './tool-feedback-scope.js';
 import { memSearchPatch } from './mem-search-offload.js';
+import { toolOutputCapPatch } from './tool-output-cap.js';
+import { ResultRepeatDedupe } from './result-repeat-dedupe.js';
 import { ContextHeadroom, resultTokensOf } from './tool-feedback-headroom.js';
 import { stripBatchSuffix } from '../peer/delegation-scope-batch.js';
 import {
@@ -74,12 +76,10 @@ class ToolFeedback {
   private readonly batchGuard: BatchScopeGuard;
   /** SA4E-445 vá 4 — the threshold of the tier (the dynamic mem compaction). */
   private readonly safeThresholdTokens?: number;
-  /**
-   * SA4E-445 vá 4 (P1) — the HEADROOM of the live context: the whole
-   * transcript + the results accepted in this turn (the overflow of a second
-   * `mem_search` in the same turn).
-   */
+  /** SA4E-445 vá 4 (P1) — live-context HEADROOM: transcript + results accepted this turn. */
   private readonly headroom = new ContextHeadroom();
+  /** Collapses byte-identical repeats of one tool's result within a turn. */
+  private readonly repeats = new ResultRepeatDedupe();
 
   constructor(opts: ToolFeedbackOptions) {
     this.enoent = new EnoentFeedback(opts.workspaceRoot);
@@ -98,6 +98,7 @@ class ToolFeedback {
     this.enoent.reset();
     this.dedupe.reset();
     this.headroom.reset();
+    this.repeats.reset();
   }
 
   onContext(messages: ReadonlyArray<unknown>): void {
@@ -160,16 +161,15 @@ class ToolFeedback {
     if (e.toolName === 'find' || e.toolName === 'ls') patch = listOutputCapPatch(e, patch);
     // Q8: `code_search` reports matchesInScope (extension-side, no backend change).
     if (!patch && e.toolName === 'code_search' && !e.isError) patch = codeSearchScopePatch(this.workspaceRoot, this.assignedScope, e);
-    // SA4E-445 Vòng 2.5 (Tầng 1): a `mem_search` payload is compacted BEFORE
-    // it enters the context (the raw text is offloaded to the temp-KB).
-    // SA4E-445 vá 4: the compaction is DYNAMIC — it happens only when the
-    // chat + the payload cross the safe threshold of the tier.
-    // SA4E-445 vá 4 (P1): the headroom includes the results accepted in THIS
-    // turn ⇒ a second `mem_search` of the same turn sees the first one.
+    // SA4E-445 Vòng 2.5 + vá 4: a `mem_search` payload is compacted (raw → temp-KB)
+    // only when chat + payload cross the tier threshold; the headroom includes the
+    // results accepted in THIS turn, so a second `mem_search` sees the first one.
     if (!patch) patch = memSearchPatch(e, this.sessionId, this.workspaceRoot, {
       currentChatTokens: this.headroom.usedTokens(),
       ...(this.safeThresholdTokens !== undefined ? { safeThresholdTokens: this.safeThresholdTokens } : {}),
     });
+    // Backstop for EVERY tool: one result ≤ ~25% of the tier budget (333K-char sandbox_exec dumps).
+    patch = toolOutputCapPatch(e, this.repeats.handle(e, patch), this.safeThresholdTokens);
     this.headroom.addAccepted(resultTokensOf(e, patch));
     return this.withCaseHint(e, patch);
   }

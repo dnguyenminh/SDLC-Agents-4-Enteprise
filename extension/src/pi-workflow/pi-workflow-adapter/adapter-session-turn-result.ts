@@ -40,10 +40,9 @@ export function reconcileWithTempKb(
   }
 }
 
-/** Emit the final text + close the stream bubble. */
-export function emitFinalText(ctx: SessionTurnCtx, res: SessionTurnResult | undefined, sawToken: boolean, finalStreamId: string, turnStart: number, finalText: string): void {
+/** Emit the final text + close the stream bubble. `tabId` = the turn's own tab (never shared handler state). */
+export function emitFinalText(ctx: SessionTurnCtx, res: SessionTurnResult | undefined, sawToken: boolean, finalStreamId: string, turnStart: number, finalText: string, tabId: string): void {
   const baseText = res?.finalStepText && res.finalStepText.trim().length > 0 ? res.finalStepText : finalText;
-  const tabId = ctx.streamHandler.getOriginTabId() ?? '';
   let finalTextForUi = reconcileWithTempKb(ctx, tabId, baseText);
   // SA4E-445 fix #7: disk cross-check for file paths and line counts
   finalTextForUi = crossCheckAndAnnotate(ctx.workspaceRoot, finalTextForUi);

@@ -4,6 +4,7 @@
  * they log at debug level and return undefined so callers keep defaults.
  */
 import { fetchLmStudioContextWindow } from './lmstudio-context.js';
+import { fetchLlamaServedContext } from './llama-props-context.js';
 
 /** Detect the first loaded model id from a local server /v1/models endpoint. */
 export async function fetchFirstModelId(
@@ -97,11 +98,14 @@ export function extractModelContextWindow(model?: LocalModelEntry): number | und
   if (typeof model.loaded_context_length === "number" && model.loaded_context_length > 0) return model.loaded_context_length;
   if (typeof model.max_context_length === "number" && model.max_context_length > 0) return model.max_context_length;
   if (typeof model.meta?.n_ctx === "number" && model.meta.n_ctx > 0) return model.meta.n_ctx;
+  // llama.cpp launch args — `--ctx-size` is the whole KV POOL divided by
+  // `--parallel` (the per-slot served window, SA4E-454 dot 8.4.1). Read BEFORE
+  // `context_length`, which llama-server reports as n_ctx_train (e.g. 262144).
+  const served = servedCtxFromArgs(model.status?.args);
+  if (served !== undefined) return served;
   if (typeof model.context_length === "number" && model.context_length > 0) return model.context_length;
   if (typeof model.max_model_len === "number" && model.max_model_len > 0) return model.max_model_len;
-  // Last resort: the llama.cpp launch args — `--ctx-size` is the whole KV POOL
-  // divided by `--parallel` (the per-slot served window, SA4E-454 dot 8.4.1).
-  return servedCtxFromArgs(model.status?.args);
+  return undefined;
 }
 
 function selectLocalContextWindow(
@@ -126,6 +130,23 @@ function selectLocalContextWindow(
   return undefined;
 }
 
+/**
+ * The served window of the preferred model (or the first loaded one) via the
+ * llama-server `/props` API. Skips models that are not "loaded" so the probe
+ * never triggers a router autoload.
+ */
+async function probeLoadedModelContext(
+  apiBase: string,
+  models: LocalModelEntry[],
+  preferredModelId?: string,
+): Promise<number | undefined> {
+  const preferred = preferredModelId?.trim();
+  const target = preferred
+    ? models.find((m) => m.id === preferred)
+    : models.find((m) => m.status?.value === "loaded");
+  if (!target || target.status?.value !== "loaded") return undefined;
+  return await fetchLlamaServedContext(apiBase, target.id);
+}
 /** Detect context window from /v1/models (LM Studio / llama-server / local servers). */
 export async function detectLocalContextWindow(apiBase: string, preferredModelId?: string): Promise<number | undefined> {
   try {
@@ -136,6 +157,9 @@ export async function detectLocalContextWindow(apiBase: string, preferredModelId
     if (response.ok) {
       const data = await response.json() as { data?: LocalModelEntry[] };
       if (Array.isArray(data.data) && data.data.length > 0) {
+        // Ask the loaded model's own server for its served n_ctx (the API is the source of truth).
+        const served = await probeLoadedModelContext(apiBase, data.data, preferredModelId);
+        if (served !== undefined) return served;
         const result = selectLocalContextWindow(data.data, preferredModelId);
         if (result !== undefined) return result;
       }

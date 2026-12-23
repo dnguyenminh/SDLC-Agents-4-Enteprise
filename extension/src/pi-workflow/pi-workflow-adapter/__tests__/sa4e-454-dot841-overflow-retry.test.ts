@@ -67,10 +67,12 @@ function makeAdapter() {
   adapter.contextProbeState = { probeDone: false, detectedWindow: undefined };
   adapter.mcpBridge = {};
   adapter.autoDelegatedTabs = new Set<string>();
-  adapter.streamHandler = {
+  const handler: Record<string, unknown> = {
+    forTab: () => handler, // per-turn view (StreamHandler.forTab) — the fake is its own view
     emitToken: vi.fn(), emitThinking: vi.fn(), emitComplete: vi.fn(), emitError: vi.fn(),
     setOriginTabId: vi.fn(), getOriginTabId: vi.fn(() => 'tab-coord'),
   };
+  adapter.streamHandler = handler;
   adapter.store = { activeTab: 'tab-coord', getHistory: () => [], setHistory: vi.fn(), save: vi.fn() };
   return adapter;
 }

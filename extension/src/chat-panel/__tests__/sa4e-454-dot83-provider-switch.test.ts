@@ -44,6 +44,8 @@ vi.mock("../../pi-workflow/pi-provider-config-bridge", async (importOriginal) =>
 
 vi.mock("../../pi-workflow/session-host/registry", () => ({
   evictSessionHost: vi.fn((root: string, tabId: string | undefined) => { mockVars.evict.push([root, tabId]); }),
+  // A provider/profile change evicts EVERY tab's host ('*' = all tabs of the workspace).
+  evictAllSessionHosts: vi.fn((root: string) => { mockVars.evict.push([root, '*']); return 1; }),
 }));
 
 vi.mock("../../services/ProviderConfigService", () => ({
@@ -86,7 +88,7 @@ describe("SA4E-454 dot 8.3 Muc 4 — applyExplicitModelSwitch", () => {
     expect(mockVars.updates).toContainEqual({ key: "llm.model", value: "qwen3" });
     expect(mockVars.invalidated).toBe(1);
     expect(engine.setLlmProvider).toHaveBeenCalledTimes(1);
-    expect(mockVars.evict).toEqual([["/ws", "tab-1"]]); // BẮT BUỘC evict
+    expect(mockVars.evict).toEqual([["/ws", "*"]]); // BẮT BUỘC evict
   });
 
   it("profileId → setActiveProfile + the flat keys synced from the profile", async () => {
@@ -141,7 +143,7 @@ describe("SA4E-454 dot 8.3 Muc 4 — handleSetModel explicit vs passive", () => 
       { type: "chat:setModel", model: "qwen3", providerId: "lmstudio", explicit: true } as never, ctx(),
     );
     expect(mockVars.updates).toContainEqual({ key: "llm.provider", value: "lmstudio" });
-    expect(mockVars.evict).toEqual([["/ws", "tab-1"]]);
+    expect(mockVars.evict).toEqual([["/ws", "*"]]);
   });
 
   it("explicit:false NEVER switches the provider and NEVER evicts", async () => {
@@ -166,7 +168,7 @@ describe("SA4E-454 dot 8.3 Muc 4 — config-change listener evicts on providerCh
       },
     );
     expect(mockVars.invalidated).toBe(1);
-    expect(mockVars.evict).toEqual([["/ws", "tab-1"]]);
+    expect(mockVars.evict).toEqual([["/ws", "*"]]);
     expect(engine.setLlmProvider).toHaveBeenCalledTimes(1);
   });
 

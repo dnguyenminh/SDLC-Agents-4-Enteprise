@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { buildPeerListTool, buildPeerStatusTool, buildPeerWaitTool } from '../tools.js';
 import { registerChildren, resetChildren } from '../worker-children.js';
+import { coordinatorGate } from '../peer-tools-shared.js';
 
 afterEach(() => { resetChildren(); vi.restoreAllMocks(); });
 
@@ -50,24 +51,24 @@ describe('peer_wait (blocking wait primitive)', () => {
   });
 });
 
-describe('coordinator gate (deny poll while awaiting children)', () => {
-  it('DENIES peer_status with a steer message while children are pending', async () => {
+describe('coordinator gate (deny non-lifecycle tools while awaiting children)', () => {
+  // 0078fe61: peer_wait/peer_status/peer_list/peer_cancel stay OPEN so the coordinator
+  // can wait/poll/list/cancel its own workers; every other tool is denied with a steer.
+  it('DENIES a non-allow-listed tool with the steer message while children are pending', () => {
     registerChildren('W', 'orig', ['c1']);
     const bus = fakeBus({ c1: 'running', orig: 'running' });
-    const tool = buildPeerStatusTool('W', bus);
-    const r = await tool.execute('id', { taskId: 'orig' });
-    expect(body(r)).toContain('COORDINATOR-GATE');
-    expect(body(r)).toContain('worker_findings_recall');
+    const deny = coordinatorGate(bus, 'W', 'grep');
+    expect(deny).toContain('COORDINATOR-GATE');
+    expect(deny).toContain('worker_findings_recall');
   });
-
-  it('DENIES peer_list the same way', async () => {
+  it('ALLOWS peer_status and peer_list while children are pending (lifecycle tools)', async () => {
     registerChildren('W', 'orig', ['c1']);
-    const bus = fakeBus({ c1: 'running' });
-    const tool = buildPeerListTool('W', bus);
-    const r = await tool.execute('id', {});
-    expect(body(r)).toContain('COORDINATOR-GATE');
+    const bus = fakeBus({ c1: 'running', orig: 'running' });
+    const st = await buildPeerStatusTool('W', bus).execute('id', { taskId: 'orig' });
+    const ls = await buildPeerListTool('W', bus).execute('id', {});
+    expect(body(st)).not.toContain('COORDINATOR-GATE');
+    expect(body(ls)).not.toContain('COORDINATOR-GATE');
   });
-
   it('does NOT deny when there are no pending children', async () => {
     const bus = fakeBus({ t1: 'completed' });
     const tool = buildPeerStatusTool('W', bus);
@@ -75,14 +76,12 @@ describe('coordinator gate (deny poll while awaiting children)', () => {
     expect(body(r)).not.toContain('COORDINATOR-GATE');
     expect(body(r)).toContain('the reply');
   });
-
-  it('gate lifts after children settle (state-driven)', async () => {
+  it('gate lifts after children settle (state-driven)', () => {
     registerChildren('W', 'orig', ['c1']);
     const states: Record<string, string> = { c1: 'running', orig: 'running' };
     const bus = fakeBus(states);
-    const tool = buildPeerStatusTool('W', bus);
-    expect(body(await tool.execute('id', { taskId: 'orig' }))).toContain('COORDINATOR-GATE');
+    expect(coordinatorGate(bus, 'W', 'grep')).toContain('COORDINATOR-GATE');
     states.c1 = 'completed'; // child settled → pending map drains via task state
-    expect(body(await tool.execute('id', { taskId: 'orig' }))).not.toContain('COORDINATOR-GATE');
+    expect(coordinatorGate(bus, 'W', 'grep')).toBeUndefined();
   });
 });

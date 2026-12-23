@@ -17,16 +17,13 @@ import { WORKER_FINDINGS_RECALL_TOOL } from '../session-host/worker-findings-typ
 import { RecallArgsSchema, RecallParams, recallCharsTierFor } from './worker-findings-tool-params.js';
 import { getSessionHostGatewayContext } from './session-gateway.js';
 import { consumeRecallCall, type RecallBudgetState } from './recall-budget.js';
+import { textResult } from './tool-results.js'; // the shared result shape (error envelope ⇒ isError)
 
 /** Hint shown to the coordinator once its recall budget is spent. */
 const RECALL_BUDGET_HINT =
   'STOP CALLING ANY TOOLS (do NOT call peer_send, execute_dynamic_tool, or worker_findings_recall). ' +
   'Write the final synthesized report NOW using the findings already recalled above.';
 
-/** MCP-style text result (same shape as the other peer tools). */
-function textResult(result: unknown): unknown {
-  return { content: [{ type: 'text' as const, text: JSON.stringify(result) }], details: result };
-}
 
 /** Error envelope returned when the session already spent its whole budget. */
 function budgetExhausted(budget: RecallBudgetState): unknown {

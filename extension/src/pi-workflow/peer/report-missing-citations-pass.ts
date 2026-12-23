@@ -10,7 +10,7 @@
  * module, the missing-file policy lives here.
  */
 import {
-  ALREADY_NOTED_RE, DENIAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
+  ALREADY_NOTED_RE, DENIAL_RE, PROPOSAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
 } from './report-block-downgrade.js';
 import { missingFileNote, missingRepoFiles, repoFilesOf } from './report-missing-files.js';
 import { missingBareFiles, missingBareFilesWithoutLine } from './report-missing-bare-files.js';
@@ -56,13 +56,17 @@ function handleMissingTableRow(lines: readonly string[], out: string[], i: numbe
   return downgradeBlock(out, i, i + 1, missing[0]) + downgradeAncestors(lines, out, i, missing[0]);
 }
 
+/** A denial (negative finding) or a proposal of a NEW file — never a missing-file claim. */
+function isExemptLine(line: string): boolean {
+  return DENIAL_RE.test(line) || PROPOSAL_RE.test(line);
+}
 /** SA4E-445 X4: handle a fabricated/mixed TABLE row citing a missing file. */
 export function downgradeMissingCitations(lines: readonly string[], out: string[], root: string): number {
   let downgraded = 0;
   for (let i = 0; i < lines.length; i++) {
     if (ALREADY_NOTED_RE.test(out[i]!)) continue; // X4: never double-note
     const missing = missingRepoFiles(lines[i]!, root);
-    if (missing.length === 0 || DENIAL_RE.test(lines[i]!)) continue;
+    if (missing.length === 0 || isExemptLine(lines[i]!)) continue;
     if (TABLE_ROW_RE.test(lines[i]!) && !TABLE_DIVIDER_RE.test(lines[i]!)) {
       downgraded += handleMissingTableRow(lines, out, i, root, missing);
       continue;
@@ -90,7 +94,7 @@ export function labelMissingBareFileNames(lines: readonly string[], out: string[
   let labelled = 0;
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (DENIAL_RE.test(lines[i]!)) continue;
+    if (isExemptLine(lines[i]!)) continue;
     const missing = missingBareFilesWithoutLine(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingFileNote(missing)}`;
@@ -107,7 +111,7 @@ export function labelMissingPathGlobs(lines: readonly string[], out: string[], r
   let labelled = 0;
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (DENIAL_RE.test(lines[i]!)) continue;
+    if (isExemptLine(lines[i]!)) continue;
     const missing = missingPathGlobs(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingPathGlobNote(missing)}`;
@@ -130,7 +134,7 @@ export function downgradeBareFileCitations(lines: readonly string[], out: string
   let downgraded = 0;
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (DENIAL_RE.test(lines[i]!)) continue;
+    if (isExemptLine(lines[i]!)) continue;
     const missing = missingBareFiles(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingFileNote(missing)}`;

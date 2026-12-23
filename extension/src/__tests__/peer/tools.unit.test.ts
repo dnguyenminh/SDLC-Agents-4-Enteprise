@@ -19,6 +19,7 @@ const EXPECTED_TOOL_NAMES = [
   'peer_send',
   'peer_status',
   'peer_wait', // SA4E-445: blocking wait (replaces peer_status polling)
+  'peer_cancel', // SA4E-445 (09adbc49): cancel a delegated task
   'peer_spawn_tab',
   'peer_close_tab',
   'peer_spawn_parallel',

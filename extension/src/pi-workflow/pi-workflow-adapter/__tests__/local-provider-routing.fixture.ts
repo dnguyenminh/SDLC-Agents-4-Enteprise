@@ -37,7 +37,8 @@ vi.mock('vscode', () => ({}));
 
 /** StreamHandler fake: pins/reads the stream origin tab (SA4E-391). */
 function fakeStreamHandler() {
-  return {
+  const handler = {
+    forTab: (_tabId: string) => handler, // per-turn view (StreamHandler.forTab) — the fake is its own view
     emitToken: vi.fn(),
     emitThinking: vi.fn(),
     emitComplete: vi.fn(),
@@ -46,6 +47,7 @@ function fakeStreamHandler() {
     setOriginTabId: vi.fn(),
     getOriginTabId: vi.fn(() => 'tab-uat'),
   };
+  return handler;
 }
 
 /** Store fake: single UAT tab, no history. */

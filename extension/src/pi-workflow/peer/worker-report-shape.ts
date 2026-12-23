@@ -61,8 +61,9 @@ const NEGATIVE_FINDING_RE = new RegExp([
   '\\bnothing\\s+(?:concrete|to\\s+report|notable)\\b',
   '\\bkhông\\s+(?:tìm\\s+thấy|phát\\s+hiện)\\s+(?:lỗ\\s*hổng|bug|lỗi|vấn\\s*đề|issue|rủ\\s*ro)\\b',
   '\\bkhông\\s+có\\s+(?:lỗ\\s*hổng|bug|lỗi|vấn\\s*đề|issue)\\b',
-  /** SA4E-445 K1: match FINDINGS: <n> as a negative/zero finding conclusion. */
-  /\\bFINDINGS:\\s*0\\b/i,
+  // SA4E-445 K1: `FINDINGS: 0` is a zero-finding conclusion. It MUST be a plain string:
+  // a RegExp object inside this array is stringified as `/…/i` and never matches.
+  '\\bFINDINGS:\\s*0\\b',
 ].join('|'), 'i');
 
 /** The system-appended Temp-KB block — noise, never worker content. */

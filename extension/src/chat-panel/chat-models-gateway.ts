@@ -72,11 +72,14 @@ export function gatewayContextWindow(m: GatewayModelEntry): number | undefined {
   if (typeof m.loaded_context_length === "number" && m.loaded_context_length > 0) return m.loaded_context_length;
   if (typeof m.max_context_length === "number" && m.max_context_length > 0) return m.max_context_length;
   if (typeof m.meta?.n_ctx === "number" && m.meta.n_ctx > 0) return m.meta.n_ctx;
-  if (typeof m.context_length === "number" && m.context_length > 0) return m.context_length;
   // SA4E-454 dot 8.4.1 Muc 2: an "unloaded"/"loading" llama-server model carries
-  // ONLY the launch args — parse `--ctx-size / --parallel` so it registers the
-  // real per-slot window instead of falling back to the 16384 default.
-  return servedCtxFromArgs(m.status?.args);
+  // ONLY the launch args — `--ctx-size / --parallel` is the real per-slot window.
+  // Read BEFORE `context_length`, which llama-server sets to n_ctx_train
+  // (e.g. 262144) and would overstate the served window.
+  const served = servedCtxFromArgs(m.status?.args);
+  if (served !== undefined) return served;
+  if (typeof m.context_length === "number" && m.context_length > 0) return m.context_length;
+  return undefined;
 }
 
 /** The max OUTPUT tokens the gateway reports (under several field names). */

@@ -19,7 +19,7 @@ export const GOLDEN_MESSAGES = [
   { role: 'assistant', content: 'done' },
 ];
 
-/** The shared frame of the two prompts (the 19 skeleton lines). */
+/** The shared frame of the two prompts (the 25 skeleton lines since fix #3 / fix #8; 19 at the HM6 refactor). */
 const GOLDEN_FRAME = [
   '## Objective',
   '- (what the user ultimately wants)',
@@ -40,6 +40,13 @@ const GOLDEN_FRAME = [
   '- (file paths referenced)',
   '## Important Context',
   '- (critical facts, errors, decisions)',
+  // SA4E-445 fix #3 / fix #8 (intentional frame growth): Dead Ends, Already Run, Role Boundaries.
+  '## Dead Ends',
+  '- (blocked commands: python -c denied, write disabled, etc.)',
+  '## Already Run',
+  '- (verified commands + tkb-* IDs for Temp KB recall)',
+  '## Role Boundaries',
+  '- (hard constraints: CANNOT do, MUST, NEVER from agent digest)',
 ];
 
 /** The shared head of the two prompts (the intro + the frame). */

@@ -27,7 +27,7 @@ export interface TurnRunnerCtx {
   autoDelegatedTabs: Set<string>;
   streamHandler: { setOriginTabId(tabId?: string): void };
   onEvent: (msg: ChatExtToWebviewMessage) => void;
-  runTurnOnce(state: PipelineState, chatInput: string, ticketKey: string, originTabId: string): Promise<void>;
+  runTurnOnce(state: PipelineState, chatInput: string, ticketKey: string, originTabId: string, abortSignal?: AbortSignal): Promise<void>;
 }
 
 /** The arguments of ONE queued turn. */
@@ -87,13 +87,15 @@ function startTurnExecution(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
   // (non-vision) model's own prompt, but DO expose them to peer_send.
   ctx.pendingTurnImages = args.delegationOnly ? undefined : args.images;
   try { setCurrentTurnImages(args.originTabId, args.images); } catch { /* non-fatal */ }
-  // SA4E-454 1D-2: reuse the caller's AbortController when present so cancel()
-  // aborts the SAME signal the session turn receives (never overwrite it).
-  const abortController = ctx.abortController ?? new AbortController();
-  ctx.abortController = abortController;
-  args.abortSignal = abortController.signal;
+  // SA4E-454 1D-2: keep THIS turn's own signal (set at enqueue). A queued later turn
+  // replaces the registry's latest controller, so never re-read it here; cancel()
+  // aborts every live controller of the tab. Fallback: a fresh controller.
+  if (!args.abortSignal) {
+    ctx.abortController = ctx.abortController ?? new AbortController();
+    args.abortSignal = ctx.abortController.signal;
+  }
   const cancelled = armCancelRace(ctx, args);
-  const run = ctx.runTurnOnce(args.state, args.chatInput, args.ticketKey, args.originTabId);
+  const run = ctx.runTurnOnce(args.state, args.chatInput, args.ticketKey, args.originTabId, args.abortSignal);
   const raced = Promise.race([run, cancelled]);
   args.token?.bindRun(raced, run); // Group C: release on the RACED promise so a cancel frees the tab
   return raced.catch((err) => handleTurnError(ctx, args.originTabId, err));

@@ -84,9 +84,10 @@ function forcedPromptOf(state: WorkerLoopState, sessionCtx?: WorkerLoopSessionCo
   // SA4E-445 fix #6: infer taskType from worker role for appropriate report protocol
   const role = sessionCtx?.role ?? '';
   let taskType: 'audit' | 'measurement' | 'synthesis' = 'audit';
-  if (role === 'dev-agent') taskType = 'measurement';
-  else if (role === 'ba-agent' || role === 'ta-agent' || role === 'ui-agent') taskType = 'synthesis';
-  // security-agent, qa-agent, sa-agent default to 'audit'
+  if (role === 'ba-agent' || role === 'ta-agent' || role === 'ui-agent') taskType = 'synthesis';
+  // dev/security/qa/sa-agent workers are the REVIEW workers of the delegation (file:line
+  // findings + `FINDINGS: <n>`): they keep the 'audit' protocol. A role can not tell a
+  // measurement task, so 'measurement' is never inferred from the role alone.
   
   return forcedSynthesisPrompt({
     scope: sessionCtx?.scope,

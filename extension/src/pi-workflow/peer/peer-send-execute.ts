@@ -9,6 +9,7 @@ import { NEGOTIATION_HELPER_REPLY_CAP } from './negotiation-constants.js';
 import { realSleep } from './negotiation-sleep.js';
 import { getCurrentTurnImages } from './runtime.js';
 import { peekPeerRuntime } from './runtime.js';
+import { cancelTargetForReplace } from './peer-send-replace.js';
 import { envelopeOf, textResult } from './tool-results.js';
 import { compactPeerToolReply, MAX_INLINE_REPLY_CHARS } from './peer-reply-compaction.js';
 import type { PeerBus } from './bus.js';
@@ -78,22 +79,7 @@ export async function executeLegacy(callerTabId: string, bus: PeerBus, params: u
   const targetTabId = bus.deps.registry.resolveTabId(p.tabId) ?? p.tabId;
 
   // SA4E-445 fix #6: mode 'replace' cancels current task on target before sending
-  if (p.mode === 'replace') {
-    const runtime = peekPeerRuntime();
-    if (runtime) {
-      const { markPeerCancelled } = await import('./peer-cancel.js');
-      markPeerCancelled(targetTabId);
-    }
-    const targetEntry = bus.deps.registry.getEntry(targetTabId);
-    if (targetEntry?.workspaceRoot) {
-      const { abortSessionHost } = await import('../session-host/registry.js');
-      try {
-        await abortSessionHost(targetEntry.workspaceRoot, targetTabId);
-      } catch { /* ignore */ }
-    }
-    // Also clear queued tasks for this tab
-    bus.deps.tasks.cancelQueuedFor(targetTabId, (id) => ({ code: 'PEER_009', message: `Task ${id} cancelled by peer_send replace mode` }));
-  }
+  if (p.mode === 'replace') await cancelTargetForReplace(bus, targetTabId);
 
   try {
     // SA4E-391 multimodal: carry the sender's current-turn images so a vision peer can read them.
@@ -159,22 +145,7 @@ export async function executeNegotiated(
     : params;
 
   // SA4E-445 fix #6: mode 'replace' cancels current task on target before sending
-  if (p.mode === 'replace') {
-    const runtime = peekPeerRuntime();
-    if (runtime) {
-      const { markPeerCancelled } = await import('./peer-cancel.js');
-      markPeerCancelled(targetTabId);
-    }
-    const targetEntry = bus.deps.registry.getEntry(targetTabId);
-    if (targetEntry?.workspaceRoot) {
-      const { abortSessionHost } = await import('../session-host/registry.js');
-      try {
-        await abortSessionHost(targetEntry.workspaceRoot, targetTabId);
-      } catch { /* ignore */ }
-    }
-    // Also clear queued tasks for this tab
-    bus.deps.tasks.cancelQueuedFor(targetTabId, (id) => ({ code: 'PEER_009', message: `Task ${id} cancelled by peer_send replace mode` }));
-  }
+  if (p.mode === 'replace') await cancelTargetForReplace(bus, targetTabId);
 
   const out = await negotiate(
     { callerTabId, signal, images: getCurrentTurnImages(callerTabId), random: Math.random, sleep: realSleep, now: Date.now },

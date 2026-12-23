@@ -1,18 +1,11 @@
 /** SA4E-445 — session-first turn body (Option A), split across sibling modules. */
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 import type { SessionHost, SessionTurnResult } from '../session-host/types.js';
-import type { ToolLiveEvent } from '../pi-event-mapper.js';
-import { getSetting } from '../../config/settings-migration.js';
-import { DEFAULT_STREAM_LOOP_MAX_CONTINUES, normalizeStreamLoopMaxContinues } from '../stream-loop-continuation.js';
-import { harnessThinkingCapOverride } from './thinking-budget-cap-window.js';
-import { runStreamLoopTurn, type LoopPromptTurnFn } from './session-turn-stream-loop.js';
-import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-types.js';
 import { createTurnHost, providerKeyMissing, readTurnProviderConfig } from './adapter-session-turn-host.js';
+import { buildTurnPlan, runTurnLoop } from './adapter-session-turn-loop.js';
 import { emitFinalText, logSessionTurn, mirrorTurnHistory, fireAgentStopHooks } from './adapter-session-turn-result.js';
 import { getTurnAccessMode } from './adapter-auto-delegate.js';
-import { createCompactionEscalationHook } from '../peer/context-pressure-escalation.js';
-import { describeWorkspaceShape } from './adapter-workspace-shape.js';
 import { handleTurnError, note429TurnSuccess } from './adapter-session-turn-errors.js';
 import { deliverFallbackCoordinatorReport } from '../session-host/coordinator-fallback-delivery.js';
 import { debugLog } from '../../debug-logger';
@@ -20,74 +13,9 @@ import type {
   DoneOutcome, SessionTurnArgs, SessionTurnCtx, TurnPlan, TurnState,
 } from './adapter-session-turn-types.js';
 import { ensureAgentPersonaDigest } from '../peer/agent-persona-digest.js';
+import { isTurnAborted, settleCancelledTurn } from './adapter-session-turn-abort.js';
 
 export type { SessionTurnArgs, SessionTurnCtx, TurnPlan, TurnState } from './adapter-session-turn-types.js';
-
-/** The bounded stream-loop budget (how many continuations the turn may take). */
-function resolveMaxContinues(): number {
-  return normalizeStreamLoopMaxContinues(
-    getSetting<number>('chat.streamLoopMaxContinues', 'streamLoopMaxContinues', DEFAULT_STREAM_LOOP_MAX_CONTINUES)
-  );
-}
-
-/** Build the prompt plan (auto-delegation summary + the loop budget). */
-async function buildTurnPlan(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: string): Promise<TurnPlan> {
-  // SA4E-445 Vòng 2.5: record user request language before any delegation.
-  noteCoordinatorLanguage(tabId, args.chatInput);
-  const maxContinues = resolveMaxContinues();
-  // SA4E-454 8.4.1 Mục 5: overflow retry preserves original summary.
-  const autoDelegation = args.preservedAutoDelegation
-    ?? await ctx.maybeAutoDelegate(tabId, args.chatInput, args.turnStreamId);
-  const effectivePrompt = autoDelegation ? `${args.chatInput}\n\n${autoDelegation}` : args.chatInput;
-  return { effectivePrompt, maxContinues, autoDelegation };
-}
-
-/** The RESOLVED window of ONE turn (dot 8.5 Muc 4 — the host truth wins). */
-function turnNCtxOf(ctx: SessionTurnCtx, host: SessionHost): number | undefined {
-  return host.getContextWindow?.() ?? ctx.getDetectedContextWindow() ?? ctx.getModelContextWindow?.();
-}
-
-/** The loop input of ONE turn (the prompt + the stream callbacks). */
-function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: SessionHost, tabId: string, plan: TurnPlan): StreamLoopTurnInput<SessionTurnResult> {
-  const nCtx = turnNCtxOf(ctx, host);
-  return {
-    promptTurn: host.promptTurn as unknown as LoopPromptTurnFn,
-    streamHandler: ctx.streamHandler,
-    initialPrompt: plan.effectivePrompt,
-    firstStreamId: args.turnStreamId,
-    firstAttemptOpts: {
-      ...(ctx.pendingTurnImages && ctx.pendingTurnImages.length > 0 ? { images: ctx.pendingTurnImages } : {}),
-      ...(!plan.autoDelegation && ctx.llmProvider ? {
-        onCompactionEnd: createCompactionEscalationHook({
-          provider: ctx.llmProvider, task: args.chatInput,
-          workspaceShape: describeWorkspaceShape(ctx.workspaceRoot),
-          deciderOpts: { signal: args.abortSignal, kb: ctx.mcpBridge, source: tabId, workspaceRoot: ctx.workspaceRoot },
-          onRecommendedDelegate: (d, s) => ctx.onEvent({ type: 'chat:workingStatus', working: true, label: `⚡ Context pressure (${s.compactionCount} compactions) — router recommends delegate [${d.roles.join(', ')}]`, tabId } as ChatExtToWebviewMessage),
-        }).onCompactionEnd,
-      } : {}),
-    },
-    maxContinues: plan.maxContinues,
-    timeoutMs: args.timeoutMs,
-    onToolEvent: (e) => ctx.postToolLiveEvent(e as ToolLiveEvent),
-    abortActiveSession: () => { void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch(() => {}); },
-    sessionId: tabId,
-    workspaceRoot: ctx.workspaceRoot,
-    nCtx,
-    // SA4E-454: read user override of thinking ceiling once per turn.
-    thinkingCapChars: harnessThinkingCapOverride(),
-    originalTask: args.chatInput,
-  };
-}
-
-/** Run the bounded stream loop (the tool gate is reopened right after). */
-async function runTurnLoop(ctx: SessionTurnCtx, args: SessionTurnArgs, host: SessionHost, tabId: string, plan: TurnPlan): Promise<StreamLoopOutcome<SessionTurnResult>> {
-  try {
-    return await runStreamLoopTurn<SessionTurnResult>(turnLoopInput(ctx, args, host, tabId, plan));
-  } finally {
-    // SA4E-445 X7: always reopen the tool gate after the synthesis turn.
-    if (plan.autoDelegation) host.setCoordinatorGate?.(false);
-  }
-}
 
 /** Prepare the turn: credentials + host + engine step handle.
  *  SA4E-454 1D-2: 429 fallback override is session-scoped (persist:false). */
@@ -144,7 +72,7 @@ export async function handleTurnSuccess(ctx: SessionTurnCtx, args: SessionTurnAr
   // SA4E-454 review fix: a settled turn clears the tab's 429 cooldown —
   // otherwise a recovered rate limit would keep downgrading later turns.
   note429TurnSuccess(tabId);
-  emitFinalText(ctx, res, sawToken, finalStreamId, turnStart, finalText);
+  emitFinalText(ctx, res, sawToken, finalStreamId, turnStart, finalText, tabId);
   // SA4E-454: a truncated synthesis is NOT a complete report — append the
   // deterministic fallback so the user never receives a cut `| F` table alone.
   if (isTruncatedSynthesis(res, state, args, finalText)) {
@@ -180,12 +108,15 @@ export async function runSessionTurn(ctx: SessionTurnCtx, args: SessionTurnArgs)
       void ensureAgentPersonaDigest(args.role, ctx.workspaceRoot, providerFn).catch(() => {});
     }
 
+    if (isTurnAborted(args)) return await settleCancelledTurn(ctx, args, state, 'host creation');
     const host = await prepareTurn(ctx, args, tabId, state);
     if (!host) return false;
     // SA4E-391 cross-tab routing: stamp THIS turn's tab id onto every stream
     // event it produces (the running turn owns the StreamHandler origin).
     ctx.streamHandler.setOriginTabId(tabId);
     const plan = await buildTurnPlan(ctx, args, tabId);
+    // A Stop pressed while the decider ran must not start the prompt (zombie run).
+    if (isTurnAborted(args)) return await settleCancelledTurn(ctx, args, state, 'prompt');
     state.autoDelegation = plan.autoDelegation; // dot 8.4.1 Muc 5: the summary survives an overflow retry
     // SA4E-445 X7: after a blocking autoDelegation the coordinator is in its
     // SYNTHESIS phase — lock find/ls/read/grep/code_search at the SDK layer.

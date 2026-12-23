@@ -9,7 +9,7 @@ import * as vscode from "vscode";
 import type { PiWorkflowAdapter } from "../../pi-workflow";
 import { createLlmProvider } from "../../mcp/providers";
 import { invalidateProviderTurnConfigCache } from "../../pi-workflow/pi-provider-config-bridge";
-import { evictSessionHost } from "../../pi-workflow/session-host/registry";
+import { evictAllSessionHosts } from "../../pi-workflow/session-host/registry";
 
 /** Collaborators the config-change reaction needs from ChatPanelProvider. */
 export interface ChatConfigDeps {
@@ -28,12 +28,9 @@ function reactToProviderModelChange(providerChanged: boolean, deps: ChatConfigDe
   const secrets = deps.getSecrets();
   if (engine && secrets) { engine.setLlmProvider(createLlmProvider(secrets)); }
   invalidateProviderTurnConfigCache();
-  if (providerChanged && deps.workspaceRoot && deps.getActiveTabId) {
-    // SA4E-454 dot 8.3.1: guard the active tab — ""/"default" is not a real peer
-    // tab and evicting it would throw PI_INVALID_TAB_ID.
-    const tabId = deps.getActiveTabId();
-    if (tabId && tabId !== "default") evictSessionHost(deps.workspaceRoot, tabId);
-  }
+  // A provider change invalidates EVERY tab's cached host (old base URL/key),
+  // not only the active one — background tabs kept calling the old provider.
+  if (providerChanged && deps.workspaceRoot) evictAllSessionHosts(deps.workspaceRoot);
   void deps.sendModels();
   void deps.sendCombinedStatus();
 }

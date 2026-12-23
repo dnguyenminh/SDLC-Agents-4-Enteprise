@@ -11,7 +11,7 @@ import { describe, it, expect } from 'vitest';
 import { usableFromNCtx, proportionalCompactionSettings, proportionalCompactionMaxOutputTokens } from '../../pi-agent/proportional-budget.js';
 import { isCompactionTripFor } from '../peer/worker-compaction-trip.js';
 import { parseCompactionSummary, isPlaceholderBullet } from '../peer/models/compaction-summary-parse.js';
-import { postCheckSummary } from '../session-host/deep-compaction-extension.js';
+import { postCheckSummary } from '../session-host/deep-compaction-helpers.js';
 import { buildDigestSectionPrompt } from '../peer/worker-compaction-digest-sections.js';
 
 const USABLE_32K = usableFromNCtx(32768);

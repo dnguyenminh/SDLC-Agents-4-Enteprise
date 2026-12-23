@@ -176,9 +176,10 @@ describe('SA4E-445 HM6 — AC-14/AC-15 — the fail-open + the model', () => {
     expect(digest.decisions.length).toBeGreaterThan(0);
   });
 
-  it('(AC-15) sectionsOf ALWAYS returns the nine buckets', () => {
+  it('(AC-15) sectionsOf ALWAYS returns the twelve buckets', () => {
     const empty = summarySectionsOf(undefined);
-    expect(Object.keys(empty)).toHaveLength(9);
+    // 9 at HM6 + deadEnds / alreadyRun (fix #3) + roleBoundaries (fix #8) = 12 (emptySections()).
+    expect(Object.keys(empty)).toHaveLength(12);
     expect(Object.values(empty).every((v) => Array.isArray(v))).toBe(true);
     const legacy = summarySectionsOf({ decisions: ['d'], context: ['c'], source: 'heuristic' });
     expect(legacy.decisions).toEqual(['d']);

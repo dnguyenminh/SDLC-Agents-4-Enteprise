@@ -28,7 +28,7 @@ import {
 } from './worker-forced-synthesis-prompt.js';
 
 /** The thinking budget of ONE worker synthesis turn (chars). */
-export const WORKER_SYNTHESIS_MAX_THINKING_CHARS = 3600;
+export const WORKER_SYNTHESIS_MAX_THINKING_CHARS = 2400;
 
 /**
  * SA4E-445 BB2 — the thinking budget of the FORCED (last) report turn.
@@ -51,7 +51,7 @@ export const MAX_FORCED_SCOPE_CHARS = 1000;
  *   - `submit_finding IDs` → `finding IDs`: the forced turn LOCKS every tool,
  *     so the tool NAME is noise — the model was told to cite a tool it can
  *     never call;
- *   - the explicit "NEVER emit \u000b or XML tags" clause: LIVE EVIDENCE
+ *   - the explicit "NEVER emit <tool_call> or XML tags" clause: LIVE EVIDENCE
  *     (E2E `preuat-qwen16k-r3`) — 5/5 workers ended their forced turn with
  *     `stop=stop, thk=0` but typed the tool call as TEXT (`<tool_call>…`),
  *     so the report was invalid ⇒ `[INCOMPLETE SYNTHESIS]`.
@@ -69,7 +69,7 @@ export const WORKER_SYNTHESIS_DIRECT_PROMPT =
   '(or list your accepted finding IDs). If you have NO accepted finding or cannot see exact lines, ' +
   'output "FINDINGS: 0" and list only files from FILES YOU READ. Never invent a citation or call placeholder tools. ' +
   'No speculation, no code reconstruction from memory. End with "FINDINGS: <n>". ' +
-  'NEVER emit \u000b or XML tags — output plain markdown text ONLY.';
+  'NEVER emit <tool_call> or XML tags — output plain markdown text ONLY.';
 
 /** The state of ONE capped thinking stream. */
 export interface WorkerThinkingCap {

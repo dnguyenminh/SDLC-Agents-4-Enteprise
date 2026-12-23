@@ -118,8 +118,8 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
     expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(0);
     // SA4E-369 D4 + SA4E-370 D1 + SA4E-424 + SA4E-445: peer tools auto-register in every
     // tab (incl. worker_findings_recall + peer_wait + context_recall + peer_agents + ask_human [F7])
-    // + get_workspace_info + read_method + read_code_block + sandbox_exec = 15.
-    expect(sessionOpts().customTools).toHaveLength(15); // degraded, never crashed (W-1)
+    // + get_workspace_info + read_method + read_code_block + sandbox_exec + peer_cancel (09adbc49) = 16.
+    expect(sessionOpts().customTools).toHaveLength(16); // degraded, never crashed (W-1)
     hostB.dispose();
 
     // Case C — foreign object (not a McpBridge instance): type-guard blocks it.

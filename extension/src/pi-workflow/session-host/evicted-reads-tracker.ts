@@ -35,8 +35,7 @@ export interface EvictedReadRange {
 /** The evicted ranges per session (RAM only — the session purge clears them). */
 const evictedReads = new Map<string, EvictedReadRange[]>();
 
-/** The tools whose results carry a file path + a line range. */
-const READ_TOOLS = new Set(['read', 'read_code_block']);
+import { readCallRangeOf } from './read-call-range.js';
 
 /** The tombstone marker the eviction writes over a tool result. */
 const TOMBSTONE_PREFIX = '[evicted tool_call_id=';
@@ -56,14 +55,9 @@ interface ReadCallArgs {
 
 /** Extract the read target of a tool call (path + inclusive line range). */
 function readCallArgs(name: string, args: unknown): ReadCallArgs | undefined {
-  if (!READ_TOOLS.has(name) || !args || typeof args !== 'object') return undefined;
-  const a = args as Record<string, unknown>;
-  const raw = a.file_path ?? a.path;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return undefined;
-  const start = Number(a.start_line ?? a.startLine ?? 1);
-  const end = Number(a.end_line ?? a.endLine ?? 0);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined;
-  return { filePath: normalizePath(raw), startLine: start, endLine: end };
+  const r = readCallRangeOf(name, args);
+  if (!r) return undefined;
+  return { filePath: normalizePath(r.rawPath), startLine: r.start, endLine: r.end };
 }
 
 /** The tool calls of the transcript (id → name + args). */

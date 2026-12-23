@@ -40,6 +40,8 @@ vi.mock("../../pi-workflow/pi-provider-config-bridge", async (importOriginal) =>
 
 vi.mock("../../pi-workflow/session-host/registry", () => ({
   evictSessionHost: vi.fn((root: string, tabId: string | undefined) => { mockVars.evict.push([root, tabId]); }),
+  // A provider/profile change evicts EVERY tab's host ('*' = all tabs of the workspace).
+  evictAllSessionHosts: vi.fn((root: string) => { mockVars.evict.push([root, '*']); return 1; }),
 }));
 
 vi.mock("../../services/ProviderConfigService", () => ({
@@ -101,10 +103,10 @@ describe("SA4E-454 dot 8.3.1 — chosen model wins + no useless evict", () => {
     expect(mockVars.updates).toContainEqual({ key: "llm.provider", value: "lmstudio" });
     expect(mockVars.updates).toContainEqual({ key: "llm.model", value: "qwen3" });
     expect(engine.setLlmProvider).toHaveBeenCalledTimes(1);
-    expect(mockVars.evict).toEqual([["/ws", "tab-1"]]);
+    expect(mockVars.evict).toEqual([["/ws", "*"]]);
   });
 
-  it('activeTabId "" / "default" → evict is skipped (no PI_INVALID_TAB_ID)', async () => {
+  it('activeTabId "" / "default" → every tab is evicted by workspace (no PI_INVALID_TAB_ID)', async () => {
     mockVars.profile = { id: "lm", provider: "lmstudio", model: "local-model", useDefaultUrl: true };
     for (const tabId of ["", "default"]) {
       mockVars.evict = [];
@@ -113,7 +115,7 @@ describe("SA4E-454 dot 8.3.1 — chosen model wins + no useless evict", () => {
         { model: "qwen3", profileId: "lm" }, "nvidia",
         { getEngine: () => engine, secrets: {} as any, globalState: memento(), workspaceRoot: "/ws", refresh: () => undefined },
       );
-      expect(mockVars.evict).toHaveLength(0);
+      expect(mockVars.evict).toEqual([["/ws", "*"]]);
       expect(engine.setLlmProvider).toHaveBeenCalledTimes(1); // provider still rebuilt
     }
   });

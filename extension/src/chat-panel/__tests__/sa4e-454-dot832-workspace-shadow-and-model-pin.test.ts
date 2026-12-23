@@ -46,6 +46,8 @@ vi.mock("../../pi-workflow/pi-provider-config-bridge", async (importOriginal) =>
 
 vi.mock("../../pi-workflow/session-host/registry", () => ({
   evictSessionHost: vi.fn((root: string, tabId: string | undefined) => { mockVars.evict.push([root, tabId]); }),
+  // A provider/profile change evicts EVERY tab's host ('*' = all tabs of the workspace).
+  evictAllSessionHosts: vi.fn((root: string) => { mockVars.evict.push([root, '*']); return 1; }),
 }));
 
 vi.mock("../../mcp/providers", () => ({ createLlmProvider: vi.fn(() => ({ dispose: () => undefined })) }));
@@ -116,7 +118,7 @@ describe("SA4E-454 dot 8.3.2 — applyExplicitModelSwitch flips the provider for
     const { readProviderTurnConfig } = await import("../../pi-workflow/pi-provider-config-bridge");
     expect(readProviderTurnConfig().providerId).toBe("lmstudio");
     expect(engine.setLlmProvider).toHaveBeenCalledTimes(1);
-    expect(mockVars.evict).toEqual([["/ws", "tab-1"]]);
+    expect(mockVars.evict).toEqual([["/ws", "*"]]);
     // the matching lmstudio profile becomes Active (Settings badge consistent).
     expect(mockVars.setActive).toContain("lm");
     expect(mockVars.activeId).toBe("lm");
@@ -131,7 +133,7 @@ describe("SA4E-454 dot 8.3.2 — applyExplicitModelSwitch flips the provider for
     );
     expect(mockVars.setActive).toHaveLength(0);
     expect(mockVars.activeId).toBe(""); // cleared, not stale
-    expect(mockVars.evict).toEqual([["/ws", "tab-1"]]);
+    expect(mockVars.evict).toEqual([["/ws", "*"]]);
   });
 });
 

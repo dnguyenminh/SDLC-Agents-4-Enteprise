@@ -85,5 +85,12 @@ export function downgradeAncestors(lines: readonly string[], out: string[], star
 
 /** A line that explicitly DENIES the file exists (a negative finding, not a fabrication). */
 export const DENIAL_RE = /\b(?:REFUTED|does not exist|not exist|không tồn tại|failed\s+ENOENT|ENOENT|did not read|could not (?:open|read)|not accessible|OUT_OF_SCOPE)\b/i;
+/**
+ * A line that PROPOSES a file to be created (a refactor plan), not a citation.
+ * LIVE EVIDENCE (2026-12-23): "Tách SQL … vào file helper (vd `migration-v6-sql.ts`)"
+ * was labelled "FALSE worker claim — file not found" in the user's answer.
+ */
+// Unicode-aware boundaries: JS `\b` treats Vietnamese diacritics (ụ, ạ) as non-word.
+export const PROPOSAL_RE = /(?<![\p{L}\p{N}])(?:new (?:file|module)|create (?:a |the )?(?:new )?(?:file|module)|extract(?:ed)? (?:into|to)|split (?:into|out)|move (?:it |them )?(?:into|to)|e\.g\.|for example|tách|tạo (?:file|module|mới)|file mới|ví dụ|vd)(?![\p{L}\p{N}])/iu;
 /** SA4E-445 X4: a line already carrying a system note (idempotency). */
 export const ALREADY_NOTED_RE = /\[SYSTEM-CHECK\s*[:]?\s*(?:UNVERIFIED|REMOVED|not read this session)\b/i;

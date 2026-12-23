@@ -43,7 +43,8 @@ vi.mock('../../../debug-logger', () => ({ debugLog: vi.fn(), debugError: vi.fn()
 
 /** StreamHandler fake for the recovery tab. */
 function fakeStreamHandler() {
-  return {
+  const handler = {
+    forTab: (_tabId: string) => handler, // per-turn view (StreamHandler.forTab) — the fake is its own view
     emitToken: vi.fn(),
     emitThinking: vi.fn(),
     emitComplete: vi.fn(),
@@ -51,6 +52,7 @@ function fakeStreamHandler() {
     setOriginTabId: vi.fn(),
     getOriginTabId: vi.fn(() => 'tab-recovery'),
   };
+  return handler;
 }
 
 /** Store fake: single recovery tab, no history. */
