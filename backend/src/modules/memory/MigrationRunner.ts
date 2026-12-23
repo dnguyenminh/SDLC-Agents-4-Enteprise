@@ -8,6 +8,7 @@
 import type { SyncDatabaseAdapter, DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { migrate009PendingTaskBacklog } from './migrations/009-pending-task-backlog.js';
 import { applyChunkMigration } from './migrations/010-add-knowledge-chunk.js';
+import { applyGenerationMigration022 } from './migrations/022-generation-tables.js';
 
 export interface Migration {
   version: number;
@@ -70,6 +71,15 @@ export const CONTROLLED_MIGRATIONS: readonly ControlledMigration[] = [
     name: 'add_knowledge_chunk',
     owner: 'SA4E-460',
     apply: (db: DatabaseAdapter, options: ControlledMigrationOptions) => applyChunkMigration(db, {
+      appliedBy: options.appliedBy ?? 'system',
+      backupRef: options.backupRef ?? 'manual',
+    }),
+  },
+  {
+    version: 22,
+    name: 'generation_tables',
+    owner: 'SA4E-462',
+    apply: (db: DatabaseAdapter, options: ControlledMigrationOptions) => applyGenerationMigration022(db, {
       appliedBy: options.appliedBy ?? 'system',
       backupRef: options.backupRef ?? 'manual',
     }),
