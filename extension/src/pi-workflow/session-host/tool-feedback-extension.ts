@@ -11,7 +11,7 @@ import { EnoentFeedback } from './tool-feedback-enoent.js';
 import { PathCaseTracker } from './path-case.js';
 import { BatchScopeGuard } from './scope-batch-guard.js';
 import { isScopeParent, outOfScopeReason, resolveBareScopePath, withinScope } from './scope-decision.js';
-import { codeSearchScopePatch, lsFullPathPatch } from './tool-feedback-scope.js';
+import { codeSearchScopePatch, listOutputCapPatch, lsFullPathPatch } from './tool-feedback-scope.js';
 import { memSearchPatch } from './mem-search-offload.js';
 import { ContextHeadroom, resultTokensOf } from './tool-feedback-headroom.js';
 import { stripBatchSuffix } from '../peer/delegation-scope-batch.js';
@@ -156,6 +156,8 @@ class ToolFeedback {
     if (!patch && DEDUPE_TOOLS.has(e.toolName)) patch = this.dedupe.handle(e, ordinal);
     // Q7: `ls` output becomes full workspace-relative paths.
     if (!patch && e.toolName === 'ls' && !e.isError) patch = lsFullPathPatch(this.workspaceRoot, e);
+    // Cap oversized `find`/`ls` listings so a single call cannot blow a 32K window.
+    if (e.toolName === 'find' || e.toolName === 'ls') patch = listOutputCapPatch(e, patch);
     // Q8: `code_search` reports matchesInScope (extension-side, no backend change).
     if (!patch && e.toolName === 'code_search' && !e.isError) patch = codeSearchScopePatch(this.workspaceRoot, this.assignedScope, e);
     // SA4E-445 Vòng 2.5 (Tầng 1): a `mem_search` payload is compacted BEFORE

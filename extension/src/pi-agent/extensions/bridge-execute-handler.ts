@@ -29,6 +29,7 @@ export function bridgeRequiresApproval(toolName: string): boolean {
 /** Deny message for blocked dynamic-chaining calls. */
 function chainingDenied(toolName: string) {
   return {
+    isError: true,
     content: [{ type: 'text' as const, text: `Dynamic tool chaining is disabled: ${toolName} requires explicit opt-in` }],
     details: { error: 'chaining_denied', toolName },
   };
@@ -44,6 +45,7 @@ function validateChainedTarget(params: Record<string, unknown>) {
   const inner = (params.toolName as string | undefined) || (params.tool_name as string | undefined);
   if (typeof inner !== "string" || !TOOL_ALLOWLIST.has(inner)) {
     return {
+      isError: true,
       content: [{ type: 'text' as const, text: `Dynamic tool chaining denied: '${String(inner)}' is not allowlisted` }],
       details: { error: 'chaining_denied', toolName: DYNAMIC_TOOL_NAME, target: String(inner) },
     };
@@ -66,6 +68,7 @@ async function checkApproval(
 /** Reject response when caller supplies an index_snapshot_id that drifts from the session pin. */
 function snapshotMismatch(toolName: string, expected: string, actual: string) {
   return {
+    isError: true,
     content: [{ type: 'text' as const, text: `SNAPSHOT_MISMATCH: expected '${expected}', got '${actual}'` }],
     details: { error: 'SNAPSHOT_MISMATCH', toolName, expected, actual },
   };
