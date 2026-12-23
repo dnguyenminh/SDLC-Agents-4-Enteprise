@@ -15,6 +15,7 @@ import { handleTabAndIoCase } from "./message-handler/handlers-tab-io";
 import { handleUserMessage, type UserMessageDeps } from "./message-handler/user-message";
 import type { ContextUsageTracker } from "./context-usage-tracker";
 import { wirePeerApprovalBridge } from "./peer-approval-bridge";
+import { wireSandboxApprovalBridge } from "./sandbox-approval-bridge";
 import { wirePeerInboundBridge } from "./peer-inbound-bridge";
 
 export class MessageHandler {
@@ -44,6 +45,8 @@ export class MessageHandler {
   ) {
     // S-02(b): one bridge per handler — peer pending events reach the SAME chat:toolApprovalPending loop.
     wirePeerApprovalBridge(this.sendToWebview);
+    // sandbox_exec DANGEROUS_ARG_FORBIDDEN → inline Allow once / Deny card in the chat.
+    wireSandboxApprovalBridge(this.sendToWebview);
     // SA4E-369 AC4: receiving-tab visibility (badge + [Peer inbound] prefix + reply row).
     wirePeerInboundBridge(this.sendToWebview);
   }

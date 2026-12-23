@@ -17,6 +17,8 @@ import {
   AgentOutput,
 } from "../mcp/state-types";
 import { ContextUsagePayload } from "./context-usage-tracker";
+/** The inline approval card of a blocked sandbox_exec call (sandbox-approval-preview.ts). */
+import type { SandboxApprovalDetail as ToolApprovalDetail } from "../pi-workflow/session-host/sandbox-approval-preview";
 
 // === Context & Attachment Types ===
 
@@ -93,7 +95,7 @@ export type ChatWebviewToExtMessage =
   | { type: "tab:rename"; payload: { tabId: string; newName: string } }
   | { type: "chat:saveState"; payload: { tabs: unknown[]; activeTabId: string } }
   | { type: "chat:selectAgent"; agentId: string | null }
-  | { type: "chat:toolApproval"; toolId: string; decision: string; rememberPattern?: string }
+  | { type: "chat:toolApproval"; toolId: string; decision: string; rememberPattern?: string; scope?: string }
   /** SA4E-369: export the ACTIVE conversation (tab model incl. tool calls/results) to a file. */
   | { type: "chat:exportConversation"; format: "markdown" | "json"; tab: { id?: string; name?: string; messages: unknown[] }; model?: string; mode?: string }
   /** SA4E-369: copy ONE message (or one tool call) as Markdown to the clipboard. */
@@ -151,7 +153,7 @@ export type ChatExtToWebviewMessage =
       total: number }
   /** Fix J: a tool is waiting for user consent — the webview shows Approve/Reject on the working bar.
    *  SA4E-369 S-02: `peer` marks the same surface for a peer-turn tool call (D6 human approval). */
-  | { type: "chat:toolApprovalPending"; toolId: string; toolName: string; peer?: boolean; originTabId?: string }
+  | { type: "chat:toolApprovalPending"; toolId: string; toolName: string; peer?: boolean; originTabId?: string; detail?: ToolApprovalDetail }
   | { type: "chat:contextPicked"; item: ContextItem }
   | { type: "chat:configUpdate"; model: string; mode: AutopilotMode; availableModels: ModelOption[] }
   | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean; selectedProfileId?: string }

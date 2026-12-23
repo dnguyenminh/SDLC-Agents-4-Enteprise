@@ -12,6 +12,7 @@ import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import type { EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
 import { runSandboxLocal, validateSandboxArgs, resolveSandboxCwd, SandboxViolationError } from '../sandbox/client-sandbox.js';
 import { handleDangerousArg, type DangerousArgInfo } from './sandbox-dangerous-confirm.js';
+import type { SandboxApprovalScope } from './sandbox-approval-types.js';
 import { formatSandboxRun, sandboxErrorResult, type SandboxToolResult } from './sandbox-exec-results.js';
 
 export const SANDBOX_EXEC_TOOL_NAME = 'sandbox_exec';
@@ -21,10 +22,12 @@ export interface SandboxExecToolOptions {
   workspaceRoot: string;
   engineSessionConfig?: EngineSessionClientConfig;
   getEnginePin: () => EngineSessionPin | undefined;
-  /** Ask the user to allow ONE DANGEROUS_ARG_FORBIDDEN call. Absent ⇒ fail-closed. */
-  confirmDangerousArg?: (info: DangerousArgInfo) => Promise<boolean>;
-  /** Rules the user already denied in this session (no second dialog). */
+  /** Ask the user how to treat ONE DANGEROUS_ARG_FORBIDDEN call. Absent ⇒ fail-closed. */
+  confirmDangerousArg?: (info: DangerousArgInfo, signal?: AbortSignal) => Promise<SandboxApprovalScope>;
+  /** Rules the user already denied in this session (no second card). */
   deniedRules?: Set<string>;
+  /** Keys (`executable + flag`) the user allowed for this chat session. */
+  allowedKeys?: Set<string>;
 }
 
 /** The validated call parameters of one `sandbox_exec`. */
@@ -46,7 +49,7 @@ function timeoutOf(params: SandboxCallParams): number {
 }
 
 /** Run one call: validate → resolve cwd (containment) → spawn. */
-async function executeSandboxCall(opts: SandboxExecToolOptions, params: SandboxCallParams): Promise<SandboxToolResult> {
+async function executeSandboxCall(opts: SandboxExecToolOptions, params: SandboxCallParams, signal?: AbortSignal): Promise<SandboxToolResult> {
   const args = params.args ?? [];
   try {
     validateSandboxArgs(params.executable, args);
@@ -55,7 +58,7 @@ async function executeSandboxCall(opts: SandboxExecToolOptions, params: SandboxC
     return formatSandboxRun(opts.workspaceRoot, cwd, params.cwd, res);
   } catch (err) {
     if (err instanceof SandboxViolationError && err.rule === 'DANGEROUS_ARG_FORBIDDEN') {
-      return handleDangerousArg(opts, params, args, timeoutOf(params), err);
+      return handleDangerousArg(opts, params, args, timeoutOf(params), err, signal);
     }
     return sandboxErrorResult(err);
   }
@@ -75,6 +78,6 @@ export function buildSandboxExecTool(opts: SandboxExecToolOptions): ToolDefiniti
       'To typecheck a package use executable="npx", args=["tsc","--noEmit"], cwd="<pkg>".',
     promptSnippet: 'Run allowlisted build/test commands (npm/npx/node/tsc/vitest) on live files',
     parameters: sandboxExecSchema,
-    execute: (_toolCallId, params) => executeSandboxCall(opts, params) as never,
+    execute: (_toolCallId, params, signal) => executeSandboxCall(opts, params, signal) as never,
   };
 }

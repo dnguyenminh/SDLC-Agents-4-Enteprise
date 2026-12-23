@@ -9,6 +9,7 @@ import type { AutopilotMode, ChatExtToWebviewMessage } from "../message-protocol
 import type { ContextUsageTracker } from "../context-usage-tracker";
 import type { CountedFlags } from "../chat-panel-provider/counted-flags";
 import { tryResolvePeerApproval } from "../peer-approval-bridge";
+import { tryResolveSandboxApproval } from "../sandbox-approval-bridge";
 
 /** The MessageHandler surface the extracted handlers need. */
 export interface HandlerCtx {
@@ -91,8 +92,10 @@ export async function handleApproval(h: HandlerCtx, decision: string, feedback?:
 }
 
 /** Handle tool-level approval from webview (ToolApprovalGate). */
-export function handleToolApproval(h: HandlerCtx, toolId: string, decision: string, rememberPattern?: string): void {
+export function handleToolApproval(h: HandlerCtx, toolId: string, decision: string, rememberPattern?: string, scope?: string): void {
   const normalizedDecision = (decision === "approve" ? "approve" : "reject") as "approve" | "reject";
+  // The in-chat sandbox_exec card owns its own toolIds (sandbox-approval-bridge.ts).
+  if (tryResolveSandboxApproval(h.sendToWebview, toolId, decision, scope)) return;
   if (resolvePeerApprovalBranch(h, toolId, normalizedDecision)) return;
   resolveGateApproval(h, toolId, normalizedDecision, rememberPattern);
 }

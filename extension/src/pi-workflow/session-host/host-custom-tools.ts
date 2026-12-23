@@ -9,7 +9,7 @@ import { getAgentRuns } from '../peer/agent-runs.js';
 import { buildSubmitFindingTool } from '../peer/submit-finding-tool.js';
 import { buildSandboxExecTool, wrapWriteToolsWithStagedPatch } from './engine-safe-tools.js';
 import { wrapReportWriteGuard } from './report-write-guard.js';
-import { confirmDangerousArgWithVscode } from './sandbox-confirm-dialog.js';
+import { requestSandboxApproval } from './sandbox-approval-broker.js';
 import { isEnginePinActive } from './host-engine-pin.js';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
 
@@ -58,9 +58,12 @@ function mutationTools(piCoding: PiCoding, p: HostCustomToolsParams): unknown[] 
   };
   return [
     ...wrapReportWriteGuard(wrapWriteToolsWithStagedPatch(piCoding, options), p.opts.workspaceRoot, p.opts.tabId),
-    // DANGEROUS_ARG_FORBIDDEN → modal "Allow once" / "Deny"; one deny set per host
-    // (= per tab session) so a denied rule never re-opens the dialog.
-    buildSandboxExecTool({ ...options, confirmDangerousArg: confirmDangerousArgWithVscode, deniedRules: new Set<string>() }),
+    // DANGEROUS_ARG_FORBIDDEN → in-chat "Allow once" / "Deny" card on THIS tab; one
+    // deny set per host (= per tab session) so a denied rule never asks again.
+    buildSandboxExecTool({
+      ...options, deniedRules: new Set<string>(), allowedKeys: new Set<string>(),
+      confirmDangerousArg: (info, signal) => requestSandboxApproval(info, info.detail, p.opts.tabId, signal),
+    }),
   ];
 }
 

@@ -36,7 +36,7 @@ export class ChatHtmlBuilder {
     // SA4E-454 UI Polish: the run tier (chat-subagent-runs.js) loads first.
     "chat-subagent-runs.js",
     "chat-subagent-rail.js",
-    "chat-input.js", "chat-attachments.js", "chat-toolbar.js",
+    "chat-input.js", "chat-attachments.js", "chat-toolbar.js", "chat-tool-approval.js",
     // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /
     // Free badge / Esc·Ctrl+A·Ctrl+F) — loads before chat-model.js so the
     // model button opens the popup instead of the legacy dropdown.

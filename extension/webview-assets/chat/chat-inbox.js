@@ -176,6 +176,8 @@
         // a background tab's gated tool must not hijack it.
         if (S.getMessageTargetTabId(msg) === S.activeTabId) {
           // Fix J: a tool is blocked on consent — show Approve/Reject on the bar.
+          // A sandbox_exec approval carries detail ⇒ inline 5-choice card in the chat.
+          if (msg.detail && S.renderToolApprovalCard) { S.renderToolApprovalCard(msg); break; }
           S.pendingApproval = { toolId: msg.toolId, toolName: msg.toolName };
           S.setWorking(true, "Waiting approval: " + msg.toolName);
           approveBtn.style.display = "inline-flex";

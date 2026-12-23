@@ -1422,6 +1422,11 @@ body {
 .approval-card button.approve { background: #10b981; color: #fff; }
 .approval-card button.revise { background: #f59e0b; color: #fff; }
 .approval-card button.reject { background: #ef4444; color: #fff; }
+/* sandbox_exec in-chat approval card (5 choices — the bar wraps on a narrow panel) */
+.tool-approval-card .actions { flex-wrap: wrap; margin-top: 8px; }
+.tool-approval-row { font-size: 12px; margin: 4px 0; overflow-wrap: anywhere; }
+.tool-approval-row code { font-family: var(--vscode-editor-font-family); font-size: 12px; }
+.tool-approval-done { font-size: 12px; margin-top: 8px; opacity: 0.85; }
 
 /* === Code Blocks (Syntax Highlighting) === */
 .message pre {

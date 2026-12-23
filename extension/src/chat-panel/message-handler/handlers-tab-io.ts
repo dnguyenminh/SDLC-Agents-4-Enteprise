@@ -73,7 +73,7 @@ async function handleExportToolCase(msg: ChatWebviewToExtMessage, h: HandlerCtx)
       await copyMessageEntryToClipboard({ entry: (msg as any).entry });
       return true;
     case "chat:toolApproval":
-      handleToolApproval(h, (msg as any).toolId, (msg as any).decision, (msg as any).rememberPattern);
+      handleToolApproval(h, (msg as any).toolId, (msg as any).decision, (msg as any).rememberPattern, (msg as any).scope);
       return true;
     default:
       return false;

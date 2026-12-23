@@ -16,11 +16,19 @@ export function executableName(executable: string): string {
 /** Options of one validation. */
 export interface SandboxValidationOptions {
   /**
-   * Skip ONLY the FORBIDDEN_ARGS check (DANGEROUS_ARG_FORBIDDEN) — set solely
-   * after the user chose "Allow once" in the confirm dialog. The executable
-   * allowlist and the shell-metachar guard are ALWAYS enforced.
+   * Skip the FORBIDDEN_ARGS check (DANGEROUS_ARG_FORBIDDEN) — set solely after
+   * the user ALLOWED the call in the chat. The executable allowlist and the
+   * metachar check of the EXECUTABLE name are ALWAYS enforced.
    */
   allowDangerousArgs?: boolean;
+  /**
+   * Skip the metachar check of the ARGUMENTS — set solely together with an
+   * allowed call that spawns WITHOUT a shell (execFile shell:false, not a
+   * .cmd/.bat shim). Without a shell an argument is opaque data: inline code
+   * (`node -e "require('fs');…"`) always contains `( ) ; '`, so the old rule
+   * blocked every allowed call ("Allow" ran nothing — live 2026-12-24 04:08).
+   */
+  allowArgMetachars?: boolean;
 }
 
 /** SA4E-445 — validate executable allowlist + forbidden args + shell metachars. */
@@ -43,6 +51,7 @@ export function validateSandboxArgs(executable: string, args: string[], opts: Sa
   const bad = opts.allowDangerousArgs === true ? undefined : FORBIDDEN_ARGS[name];
   const hit = bad ? args.find((a) => bad.test(a)) : undefined;
   if (hit !== undefined) throw new SandboxViolationError('DANGEROUS_ARG_FORBIDDEN', `${name} ${hit}`);
+  if (opts.allowArgMetachars === true) return;
   args.forEach((arg, i) => {
     if (SHELL_METACHARS.test(arg)) {
       throw new SandboxViolationError('SHELL_METACHARS_FORBIDDEN', `arg[${i}]=${arg}`);

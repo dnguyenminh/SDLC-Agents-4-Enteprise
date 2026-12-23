@@ -41,6 +41,14 @@ export function resolveExecutableForPlatform(executable: string): string {
   return executable;
 }
 
+/** True when `resolved` runs through cmd.exe (a .cmd/.bat shim parses metachars). */
+export function isCmdShimPath(resolved: string): boolean {
+  return process.platform === 'win32' && /\.(cmd|bat)$/i.test(resolved);
+}
+/** True when `executable` resolves to a .cmd/.bat shim on this platform. */
+export function isCmdShimExecutable(executable: string): boolean {
+  return isCmdShimPath(resolveExecutableForPlatform(executable));
+}
 /** Quote a single argument for a cmd.exe /c command line. */
 export function quoteCmdArg(arg: string): string {
   if (arg.length === 0) return '""';
@@ -60,9 +68,10 @@ export function quoteCmdArg(arg: string): string {
 /** Options of one local run. */
 export interface RunSandboxOptions {
   /**
-   * Default `false` (fail-closed). `true` ONLY right after the user chose
-   * "Allow once" for a DANGEROUS_ARG_FORBIDDEN call: it skips the forbidden-args
-   * rule alone — the allowlist + shell-metachar guard still run below.
+   * Default `false` (fail-closed). `true` ONLY after the user ALLOWED a
+   * DANGEROUS_ARG_FORBIDDEN call in the chat: it skips the forbidden-args rule
+   * and — when NO shell is involved (not a .cmd/.bat shim) — the argument
+   * metachar check. The allowlist + executable-name check always run.
    */
   skipPolicyValidation?: boolean;
 }
@@ -73,7 +82,8 @@ export function runSandboxLocal(
   // SA4E-445 fix #2: validate BEFORE spawning — policy violations return
   // isPolicyError=true so the loop guard treats them as failures
   try {
-    validateSandboxArgs(executable, args, { allowDangerousArgs: options.skipPolicyValidation === true });
+    const allowed = options.skipPolicyValidation === true;
+    validateSandboxArgs(executable, args, { allowDangerousArgs: allowed, allowArgMetachars: allowed && !isCmdShimExecutable(executable) });
   } catch (err) {
     if (err instanceof SandboxViolationError && SANDBOX_POLICY_ERROR_CODES.has(err.rule)) {
       const msg = `${err.rule}: ${err.message}`;
@@ -87,7 +97,7 @@ export function runSandboxLocal(
     throw err;
   }
   const resolved = resolveExecutableForPlatform(executable);
-  const isCmdShim = process.platform === 'win32' && /\.(cmd|bat)$/i.test(resolved);
+  const isCmdShim = isCmdShimPath(resolved);
   const file = isCmdShim ? (process.env.COMSPEC ?? 'cmd.exe') : resolved;
   const cmdArgs = isCmdShim
     ? ['/d', '/s', '/c', [resolved, ...args].map(quoteCmdArg).join(' ')]
