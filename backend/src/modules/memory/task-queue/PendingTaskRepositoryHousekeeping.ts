@@ -32,28 +32,23 @@ export class PendingTaskRepositoryHousekeeping extends PendingTaskRepositoryRequ
       console.warn('[PendingTaskRepository] reconcileOrphans refused: pending_tasks.dead_lettered_at is missing');
       return 0;
     }
-    const notDeadLettered = 'AND dead_lettered_at IS NULL';
-    // KB tasks: entry_id references knowledge_entries
-    const kbResult = await this.db.runAsync(
-      `DELETE FROM pending_tasks
-       WHERE status IN (?, ?, ?, ?)
-         AND task_type NOT IN ('CODE_ENRICHMENT')
-         ${notDeadLettered}
-         AND entry_id NOT IN (SELECT id FROM knowledge_entries)`,
-      [TaskStatus.PENDING, TaskStatus.PROCESSING, TaskStatus.FAILED, TaskStatus.COMPLETED],
-    );
-    // CODE_ENRICHMENT tasks: entry_id references symbols table
-    const codeResult = await this.db.runAsync(
-      `DELETE FROM pending_tasks
-       WHERE status IN (?, ?, ?, ?)
-         AND task_type = 'CODE_ENRICHMENT'
-         ${notDeadLettered}
-         AND entry_id NOT IN (SELECT id FROM symbols)`,
-      [TaskStatus.PENDING, TaskStatus.PROCESSING, TaskStatus.FAILED, TaskStatus.COMPLETED],
-    );
-    return kbResult.changes + codeResult.changes;
+    // KB tasks: entry_id references knowledge_entries; CODE_ENRICHMENT tasks: entry_id references symbols.
+    const kbChanges = await this.deleteOrphans("AND task_type NOT IN ('CODE_ENRICHMENT')", 'knowledge_entries');
+    const codeChanges = await this.deleteOrphans("AND task_type = 'CODE_ENRICHMENT'", 'symbols');
+    return kbChanges + codeChanges;
   }
-
+  /** Delete the NOT dead-lettered rows (any status but retained ones) whose `entry_id` no longer exists in `referenceTable`. */
+  private async deleteOrphans(typeClause: string, referenceTable: 'knowledge_entries' | 'symbols'): Promise<number> {
+    const result = await this.db.runAsync(
+      `DELETE FROM pending_tasks
+       WHERE status IN (?, ?, ?, ?)
+         ${typeClause}
+         AND dead_lettered_at IS NULL
+         AND entry_id NOT IN (SELECT id FROM ${referenceTable})`,
+      [TaskStatus.PENDING, TaskStatus.PROCESSING, TaskStatus.FAILED, TaskStatus.COMPLETED],
+    );
+    return result.changes;
+  }
   /**
    * Bound table growth: delete COMPLETED tasks, keeping only the most recent
    * one per (entry_id, task_type). Historical completed rows have no functional

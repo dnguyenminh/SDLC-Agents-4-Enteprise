@@ -24,6 +24,7 @@ import { PendingTaskRepositoryWrites } from './PendingTaskRepositoryWrites.js';
 import { computeBackoff } from './backoff.js';
 import { computeContentHashFromStored } from './content-hash.js';
 import { decideDeadLetter } from './dead-letter.js';
+import { buildCandidateFilter, classifyChunk, toWindow, type ScanState } from './requeue-candidate-scan.js';
 import { isMissingColumnError } from './missing-column.js';
 import pino from 'pino';
 
@@ -84,52 +85,25 @@ export class PendingTaskRepositoryRequeueRows extends PendingTaskRepositoryWrite
     candidates: FailedCandidate[];
     window: RequeueCandidateWindow;
   }> {
-    const hasMarker = await this.hasColumn('dead_lettered_at');
-    const markerClause = hasMarker ? 'AND dead_lettered_at IS NULL' : '';
-    const typeClause = options.taskTypes && options.taskTypes.length > 0
-      ? `AND task_type IN (${options.taskTypes.map(() => '?').join(', ')})` : '';
-    const baseParams: unknown[] = [TaskStatus.FAILED, options.projectScope];
-    if (typeClause && options.taskTypes) baseParams.push(...options.taskTypes);
-    const candidates: FailedCandidate[] = [];
-    const byClass: Record<string, number> = {};
-    let scanned = 0;
-    let skippedContextOverflow = 0;
+    const filter = buildCandidateFilter(options, await this.hasColumn('dead_lettered_at'));
+    const state: ScanState = { candidates: [], byClass: {}, scanned: 0, skippedContextOverflow: 0 };
     let lastId = 0;
     // The scan bound — a pass never reads the whole table.
     const scanCap = Math.max(options.limit * 50, 10_000);
-    while (candidates.length < options.limit && scanned < scanCap) {
+    while (state.candidates.length < options.limit && state.scanned < scanCap) {
       const chunk = await this.db.allAsync<FailedCandidate>(
         `SELECT id, error, retry_count, entry_id, task_type, payload FROM pending_tasks
-          WHERE status = ? AND project_id = ? ${markerClause} ${typeClause} AND id > ?
+          WHERE status = ? AND project_id = ? ${filter.clauses} AND id > ?
           ORDER BY id LIMIT ?`,
-        [...baseParams, lastId, SCAN_CHUNK],
+        [...filter.params, lastId, SCAN_CHUNK],
       );
       if (chunk.length === 0) break;
-      scanned += chunk.length;
+      state.scanned += chunk.length;
       lastId = chunk[chunk.length - 1].id;
-      for (const candidate of chunk) {
-        const decision = decideDeadLetter(candidate.error);
-        if (decision.action === 'requeue_after_fix' && !options.allowContextOverflow) {
-          skippedContextOverflow += 1;
-          continue;
-        }
-        byClass[decision.errorClass] = (byClass[decision.errorClass] ?? 0) + 1;
-        candidates.push(candidate);
-        if (candidates.length >= options.limit) break;
-      }
+      classifyChunk(chunk, state, options);
     }
-    return {
-      candidates,
-      window: {
-        scanned,
-        actionable: candidates.length,
-        skippedContextOverflow,
-        scanTruncated: scanned >= scanCap && candidates.length < options.limit,
-        byClass,
-      },
-    };
+    return { candidates: state.candidates, window: toWindow(state, options.limit, scanCap) };
   }
-
   /** Is another LIVE row already queued for the same `(entry_id, task_type)`? */
   protected async hasLiveDuplicate(candidate: FailedCandidate): Promise<boolean> {
     const row = await this.db.getAsync<{ id: number }>(
