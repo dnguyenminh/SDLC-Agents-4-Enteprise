@@ -15,8 +15,11 @@ export const MIN_PG_MAJOR = 12;
 /** The minimum pgvector version (the `vector(N)` type + HNSW). */
 export const MIN_PGVECTOR = '0.5.0';
 
-/** The pgvector SQLSTATE codes meaning "already exists / nothing to do". */
-export const IDEMPOTENT_SQLSTATES = new Set(['42P07', '42710', '42701', '42P01']);
+/**
+ * The SQLSTATE codes meaning "already exists / nothing to do". `42P01` (undefined
+ * table) is deliberately NOT here: a missing table is a real failure, never idempotent.
+ */
+export const IDEMPOTENT_SQLSTATES = new Set(['42P07', '42710', '42701']);
 
 /** The machine-readable abort codes (TDD §4.8.2.1). */
 export const PGVECTOR_ERRORS = {

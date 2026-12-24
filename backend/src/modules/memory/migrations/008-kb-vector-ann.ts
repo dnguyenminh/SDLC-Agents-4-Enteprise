@@ -15,16 +15,8 @@ import {
   MIGRATE_008_IVFFLAT_STATEMENTS,
   MIGRATE_008_STATEMENTS,
 } from './008-kb-vector-ann-ddl.js';
-import {
-  compareSemver,
-  exec,
-  KbVectorMigrationError,
-  MIN_PG_MAJOR,
-  MIN_PGVECTOR,
-  parsePgMajor,
-  PGVECTOR_ERRORS,
-  readExtensionVersion,
-} from './008-kb-vector-ann-guard.js';
+import { exec } from './008-kb-vector-ann-guard.js';
+import { preflightPgVector } from './008-kb-vector-ann-preflight.js';
 
 export {
   compareSemver,
@@ -71,7 +63,6 @@ export interface Migrate008Options {
   readonly buildAnnIndex?: boolean;
 }
 
-/** Compare two `major.minor.patch` strings; returns <0, 0, >0. */
 /**
  * The DDL statements of the migration, in execution order (TDD §4.3).
  *
@@ -99,57 +90,7 @@ export async function migrate008KbVectorAnn(
   adapter: DatabaseAdapter,
   options: Migrate008Options = {},
 ): Promise<PgVectorMigrationInfo> {
-  if (adapter.getEngine() !== 'postgresql') {
-    throw new KbVectorMigrationError(
-      'KB_VECTOR_WRONG_DATABASE',
-      'kb-vector-ann: the PostgreSQL scripts refuse to run against a non-PostgreSQL target',
-      { engine: adapter.getEngine() },
-    );
-  }
-
-  const versionRow = await adapter.getAsync<{ version: string }>('SELECT version() AS version');
-  const pgVersion = versionRow?.version ?? '';
-  const pgMajor = parsePgMajor(pgVersion);
-  if (pgMajor < MIN_PG_MAJOR) {
-    throw new KbVectorMigrationError(
-      PGVECTOR_ERRORS.UNSUPPORTED_PG_VERSION,
-      `kb-vector-ann: PostgreSQL ${MIN_PG_MAJOR}+ is required (measured ${pgVersion})`,
-      { pgVersion, pgMajor },
-    );
-  }
-
-  const dbRow = await adapter.getAsync<{ db: string }>('SELECT current_database() AS db');
-  const database = dbRow?.db ?? '';
-
-  let extVersion = await readExtensionVersion(adapter);
-  if (!extVersion && options.createExtensionIfMissing === true) {
-    // G-6 — ONLY the explicit DBA path creates the extension.
-    await exec(adapter, 'CREATE EXTENSION IF NOT EXISTS vector');
-    extVersion = await readExtensionVersion(adapter);
-  }
-  if (!extVersion) {
-    // G-6 — the startup ensure NEVER creates the extension ⇒ a target without
-    // pgvector fails with `KB_VECTOR_EXTENSION_MISSING` (the DBA must install
-    // it out-of-band). `KB_VECTOR_NO_PGVECTOR` stays the code of the explicit
-    // creation path that still did not yield a usable extension.
-    const creationAttempted = options.createExtensionIfMissing === true;
-    throw new KbVectorMigrationError(
-      creationAttempted ? PGVECTOR_ERRORS.NO_PGVECTOR : PGVECTOR_ERRORS.EXTENSION_MISSING,
-      creationAttempted
-        ? 'kb-vector-ann: the pgvector extension is missing — install it before migrating'
-        : 'kb-vector-ann: the pgvector extension is missing — the startup ensure never creates it '
-          + '(a DBA action): install pgvector out-of-band and restart',
-      { database, pgVersion },
-    );
-  }
-  if (compareSemver(extVersion, MIN_PGVECTOR) < 0) {
-    throw new KbVectorMigrationError(
-      PGVECTOR_ERRORS.PGVECTOR_TOO_OLD,
-      `kb-vector-ann: pgvector ${MIN_PGVECTOR}+ is required (measured ${extVersion})`,
-      { pgvectorVersion: extVersion, database, pgVersion },
-    );
-  }
-
+  const info = await preflightPgVector(adapter, options);
   const statements: string[] = [];
   for (const sql of MIGRATE_008_STATEMENTS) {
     await exec(adapter, sql);
@@ -165,7 +106,7 @@ export async function migrate008KbVectorAnn(
     })));
   }
 
-  return { pgVersion, pgMajor, pgvectorVersion: extVersion, database, statements };
+  return { ...info, statements };
 }
 
 /**
