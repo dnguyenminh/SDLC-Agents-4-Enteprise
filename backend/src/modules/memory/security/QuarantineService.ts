@@ -126,7 +126,7 @@ export class QuarantineService {
               actor, actor_source, created_at, reviewed_by, reviewed_at, resolution
          FROM knowledge_quarantine WHERE id = ?`,
       [quarantineId],
-    ).catch(() => null);
+    );
     if (!row) return null;
     return {
       id: Number(row.id), entry_id: Number(row.entry_id),
@@ -167,7 +167,7 @@ export class QuarantineService {
   }
 }
 
-/** Insert the hold row — `RETURNING id` with a driver fallback. */
+/** Insert the hold row — the statement is chosen by the engine (no try-fallback in a transaction). */
 export async function insertHoldRow(
   db: DatabaseAdapter, input: QuarantineHoldInput,
 ): Promise<number> {
@@ -176,11 +176,10 @@ export async function insertHoldRow(
     input.reasonCode, input.reasonDetail, input.trustTier,
     input.actor.actor, input.actor.actorSource,
   ];
-  try {
+  if (db.getEngine() === 'postgresql') {
     const row = await db.getAsync<{ id: number }>(`${HOLD_INSERT} RETURNING id`, params);
     return Number(row?.id ?? 0);
-  } catch {
-    const result = await db.runAsync(HOLD_INSERT, params);
-    return Number(result.lastInsertRowid ?? 0);
   }
+  const result = await db.runAsync(HOLD_INSERT, params);
+  return Number(result.lastInsertRowid ?? 0);
 }

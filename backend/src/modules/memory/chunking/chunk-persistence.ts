@@ -22,25 +22,31 @@ export async function insertChunkRows(
   return ids;
 }
 
-/** Insert ONE chunk row — `RETURNING id` with a driver fallback. */
+/** Insert ONE chunk row — the statement is chosen by the engine, never by a failed try. */
 async function insertChunkRow(
   db: DatabaseAdapter, draft: ChunkDraft, entryId: number, state: ChunkQuarantineState,
 ): Promise<number> {
-  const metadata = draft.metadata;
-  const masked = db.getEngine() === 'postgresql' ? 'TRUE' : '1';
+  const isPg = db.getEngine() === 'postgresql';
   const sql = `INSERT INTO knowledge_chunk (${CHUNK_COLUMNS})
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${masked}, ?)`;
-  const params = [
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${isPg ? 'TRUE' : '1'}, ?)`;
+  const params = buildChunkParams(draft, entryId, state);
+  if (isPg) {
+    const row = await db.getAsync<{ id: number }>(`${sql} RETURNING id`, params);
+    return Number(row?.id ?? 0);
+  }
+  const result = await db.runAsync(sql, params);
+  return Number(result.lastInsertRowid ?? 0);
+}
+
+/** The bind parameters of one chunk row (same order as CHUNK_COLUMNS minus `masked`). */
+function buildChunkParams(
+  draft: ChunkDraft, entryId: number, state: ChunkQuarantineState,
+): unknown[] {
+  const metadata = draft.metadata;
+  return [
     entryId, metadata.sourceFilePath, metadata.page, metadata.headingPath,
     metadata.chunkIndex, metadata.tokenCount, metadata.contentHash, metadata.type,
     metadata.tier, metadata.scope, metadata.projectId, metadata.actor.actor,
     metadata.actor.actorSource, metadata.trustTier, state, draft.body,
   ];
-  try {
-    const row = await db.getAsync<{ id: number }>(`${sql} RETURNING id`, params);
-    return Number(row?.id ?? 0);
-  } catch {
-    const result = await db.runAsync(sql, params);
-    return Number(result.lastInsertRowid ?? 0);
-  }
 }

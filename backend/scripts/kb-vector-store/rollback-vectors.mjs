@@ -107,14 +107,16 @@ try {
       const rowsBySourceAfterDelete = await countRowsBySource(conn);
       report.deletedBySource = sourceDelta(rowsBySourceBefore, rowsBySourceAfterDelete);
       report.preservedLiveRows = await countLiveRows(conn);
-      for (const sql of ROLLBACK_STATEMENTS.slice(1)) {
-        await conn.client.query(sql);
-        report.executed.push(sql);
-      }
       await conn.client.query('COMMIT');
     } catch (err) {
       await conn.client.query('ROLLBACK');
       throw err;
+    }
+    // DDL runs AFTER the DML transaction (autocommit): a failing DDL statement
+    // must not poison the delete transaction, and the delete stays committed.
+    for (const sql of ROLLBACK_STATEMENTS.slice(1)) {
+      await conn.client.query(sql);
+      report.executed.push(sql);
     }
     report.after = await snapshot(conn);
   }

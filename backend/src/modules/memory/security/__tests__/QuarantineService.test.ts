@@ -20,16 +20,17 @@ interface FakeDbState {
 }
 
 /** An in-memory quarantine table — the DDL of migration 010. */
-function fakeDb() {
+function fakeDb(engine: 'sqlite' | 'postgresql' = 'sqlite') {
   const state: FakeDbState = { rows: [], audits: [], nextId: 1 };
+  const sqls: string[] = [];
   const db = {
-    getEngine: () => 'sqlite',
-    getAsync: (sql: string, params: unknown[]) => insertQuarantineRow(state, sql, params),
-    runAsync: (sql: string, params: unknown[]) => runQuarantineSql(state, sql, params),
+    getEngine: () => engine,
+    getAsync: (sql: string, params: unknown[]) => { sqls.push(sql); return insertQuarantineRow(state, sql, params); },
+    runAsync: (sql: string, params: unknown[]) => { sqls.push(sql); return runQuarantineSql(state, sql, params); },
     allAsync: (sql: string, params: unknown[]) => listQuarantineRows(state, sql, params),
     transactionAsync: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
   } as unknown as DatabaseAdapter;
-  return { db, rows: state.rows, audits: state.audits };
+  return { db, rows: state.rows, audits: state.audits, sqls };
 }
 
 /** The INSERT of a quarantine row. */
@@ -50,6 +51,10 @@ async function runQuarantineSql(state: FakeDbState, sql: string, params: unknown
   if (sql.includes('INSERT INTO memory_audit')) {
     state.audits.push({ operation: params[0], entry_id: params[1], details: params[3] });
     return { changes: 1, lastInsertRowid: 0 };
+  }
+  if (sql.includes('INSERT INTO knowledge_quarantine')) {
+    const row = await insertQuarantineRow(state, sql, params) as { id: number };
+    return { changes: 1, lastInsertRowid: row.id };
   }
   if (!sql.includes('UPDATE knowledge_quarantine')) return { changes: 0, lastInsertRowid: 0 };
   const row = state.rows.find((item) => item.id === Number(params[3]));
@@ -83,6 +88,22 @@ describe('SA4E-460 B-19 — QuarantineService', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].actor).toBe('alice');
     expect(rows[0].actor_source).toBe('explicit');
+  });
+
+  it('UT-QS-08: the statement follows the engine — one INSERT, no try-fallback', async () => {
+    const hold = { entryId: 7, chunkId: null, projectId: 'p1', state: 'quarantined' as const,
+      reasonCode: 'KB_TRUST_UNVERIFIED', reasonDetail: 'x', trustTier: 'unverified' as const,
+      actor: resolver.resolve('alice') };
+    const pg = fakeDb('postgresql');
+    await new QuarantineService(pg.db).hold(hold);
+    const pgInserts = pg.sqls.filter((sql) => sql.includes('INSERT INTO knowledge_quarantine'));
+    expect(pgInserts).toHaveLength(1);
+    expect(pgInserts[0]).toContain('RETURNING id');
+    const lite = fakeDb('sqlite');
+    await new QuarantineService(lite.db).hold(hold);
+    const liteInserts = lite.sqls.filter((sql) => sql.includes('INSERT INTO knowledge_quarantine'));
+    expect(liteInserts).toHaveLength(1);
+    expect(liteInserts[0]).not.toContain('RETURNING');
   });
 
   it('UT-QS-02: the reason detail is MASKED before it is stored', async () => {

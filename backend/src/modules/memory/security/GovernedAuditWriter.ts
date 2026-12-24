@@ -42,12 +42,15 @@ const ENUM_VALUES = new Set([
 ]);
 
 export class GovernedAuditWriter {
+  /** Positive probe result — the columns never disappear, so only 	rue is cached. */
+  private attributionKnown = false;
+
   constructor(private readonly db: DatabaseAdapter) {}
 
   /** Write the audit row of ONE operation. */
   async write(event: GovernedAuditEvent): Promise<void> {
     const details = redactDetails(event.details, event.chunkId);
-    if (await this.hasAttributionColumns()) {
+    if (await this.probeAttribution()) {
       await this.db.runAsync(
         `INSERT INTO memory_audit (operation, entry_id, session_id, details, project_id, actor, actor_source)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -68,11 +71,21 @@ export class GovernedAuditWriter {
    * A failing audit ROLLS BACK the state change (TDD §7.3).
    */
   async writeInTransaction<T>(event: GovernedAuditEvent, change: () => Promise<T>): Promise<T> {
+    // Schema probe BEFORE the transaction: a failing probe would abort a PG tx.
+    await this.probeAttribution();
     return this.db.transactionAsync(async () => {
       const result = await change();
       await this.write(event);
       return result;
     });
+  }
+
+
+  /** Probe once (cached when positive); inside a transaction the cached value is used. */
+  private async probeAttribution(): Promise<boolean> {
+    if (this.attributionKnown) return true;
+    this.attributionKnown = await this.hasAttributionColumns();
+    return this.attributionKnown;
   }
 
   /** Does the live `memory_audit` carry the B-22 attribution columns? */
@@ -83,7 +96,7 @@ export class GovernedAuditWriter {
             AND column_name IN ('project_id', 'actor', 'actor_source')`
       : `SELECT name AS column_name FROM pragma_table_info('memory_audit')
           WHERE name IN ('project_id', 'actor', 'actor_source')`;
-    const rows = await this.db.allAsync<{ column_name: string }>(sql).catch(() => []);
+    const rows = await this.db.allAsync<{ column_name: string }>(sql);
     return rows.length >= 3;
   }
 }
