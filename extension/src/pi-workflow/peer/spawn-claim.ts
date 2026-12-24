@@ -23,16 +23,46 @@ export type ScopeClaimResult =
   | { ok: true; runId: string; scope: string }
   | { ok: false; reason: string; scope: string };
 
-/** A repo-relative area inside a worker title/task (`backend/src/…`). Supports multiple paths separated by commas. */
-const SCOPE_PATH_RE = /\b(?:backend|extension|e2e|documents|scripts)(?:\/[A-Za-z0-9_./-]+)(?:,\s*(?:backend|extension|e2e|documents|scripts)\/[A-Za-z0-9_./-]+)*/;
+/** Every repo-relative path inside a worker title/task (`backend/src/…`). */
+const SCOPE_PATH_RE = /\b(?:backend|extension|e2e|documents|scripts)(?:\/[A-Za-z0-9_.-]+)+/g;
+
+/** The distinct repo paths a title/task names (trailing `/` and `.` stripped). */
+function namedPaths(text: string): string[] {
+  const found = (text.match(SCOPE_PATH_RE) ?? []).map((p) => p.replace(/[/.]+$/, ''));
+  return [...new Set(found.filter((p) => p.length > 0))];
+}
+
+/** The deepest directory shared by all paths ('' when they share no root). */
+function commonAncestor(paths: string[]): string {
+  const split = paths.map((p) => p.split('/'));
+  const minLen = Math.min(...split.map((s) => s.length));
+  const shared: string[] = [];
+  // Paths are distinct, so the shared prefix is always a directory.
+  for (let i = 0; i < minLen && split.every((s) => s[i] === split[0][i]); i++) shared.push(split[0][i]);
+  return shared.join('/');
+}
+
+/**
+ * The area covering EVERY path a title/task names.
+ *
+ * SA4E-445: the scope used to be the FIRST path only. A task listing
+ * `backend/src/engine/db/migration-v6.ts` first and `extension/src/…` later
+ * was locked to the backend dir, so the scope guard blocked the extension
+ * files the coordinator itself assigned (OUT_OF_SCOPE). One path → itself;
+ * several → their common ancestor; no shared root → '' (no area lock).
+ */
+export function scopeOfPaths(text: string): string {
+  const paths = namedPaths(text);
+  if (paths.length <= 1) return paths[0] ?? '';
+  return commonAncestor(paths);
+}
 
 /** The scope of a worker: the explicit one, else the area its title/task names. */
 export function effectiveScope(scope: string | undefined, title: string, task?: string, role?: string): string {
   const given = (scope ?? '').trim();
   if (given) return given;
-  const combined = `${title ?? ''} ${task ?? ''}`;
-  const match = SCOPE_PATH_RE.exec(combined);
-  if (match) return match[0];
+  const area = scopeOfPaths(`${title ?? ''} ${task ?? ''}`);
+  if (area) return area;
   const named = (title ?? '').trim();
   // A title that is only the role carries no area information — using it as
   // the scope would make two `dev-agent` workers of DIFFERENT tasks collide
