@@ -1,13 +1,13 @@
 {
   "ticket": "SA4E-460",
   "proof": "H6 runtime route inventory",
-  "generated_at": "2026-12-18T20:28:32.867Z",
+  "generated_at": "2026-12-24T15:01:25.637Z",
   "instance": {
-    "pid": 31284,
-    "port": 54267,
+    "pid": 49712,
+    "port": 63199,
     "isolated_data_dir": true
   },
-  "total_routes": 296,
+  "total_routes": 304,
   "h6_paths_expected": [
     "/api/v1/kb/chunk/stats",
     "/api/v1/kb/chunk/health",
@@ -585,6 +585,22 @@
     },
     {
       "method": "GET",
+      "path": "/api/admin/kb/self-learning/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/self-learning/queue"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/self-learning/queue/:entryId/review"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/web-ingest"
+    },
+    {
+      "method": "GET",
       "path": "/api/admin/stats"
     },
     {
@@ -882,6 +898,22 @@
     {
       "method": "GET",
       "path": "/api/v1/kb/audit"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/generate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/generate/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/generate/metrics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/generate/:id"
     },
     {
       "method": "POST",

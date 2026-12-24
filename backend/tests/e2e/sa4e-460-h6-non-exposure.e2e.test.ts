@@ -75,6 +75,14 @@ const FORBIDDEN_SYMBOLS = [
   'searchSimilarChunks',
 ];
 
+/**
+ * The Wave 2 B-20 seam (SA4E-461/467): the entry-level vector search of the
+ * hybrid VectorLeg + the service definition it instantiates. First = the seam.
+ */
+const B20_SEAM_FILES = [
+  'modules/memory/engine/hybrid/entry-vector-search.ts',
+  'modules/memory/vector/vector-search.ts',
+];
 let instance: InventoryInstance;
 
 /** The absolute path of a source file of the backend. */
@@ -122,8 +130,16 @@ describe('SA4E-460 H6 — the non-exposure proof', () => {
     expect(forbiddenHits(H6_ROUTE_FILES)).toEqual([]);
   });
 
-  it('H6-STATIC-02: the exposed KB read surfaces never reach the vector read service', () => {
-    expect(forbiddenHits(KB_SEARCH_SURFACES)).toEqual([]);
+  it('H6-STATIC-02: the KB read surfaces reach the vector read service ONLY through the project-scoped B-20 seam', () => {
+    // H6 was the Wave 1 invariant (SA4E-460 TDD §1: "C4/B-20 → SA4E-461 Wave 2;
+    // H6 keeps the vector read path unexposed"). Wave 2 (SA4E-461/467, commit
+    // 54533576) exposes it through ONE seam whose contract makes projectId
+    // mandatory. Any other path to VectorSearchService is still a violation.
+    const unscoped = forbiddenHits(KB_SEARCH_SURFACES)
+      .filter((hit) => !B20_SEAM_FILES.some((file) => hit.startsWith(`src/${file}:`)));
+    expect(unscoped).toEqual([]);
+    const seam = fs.readFileSync(sourcePath(B20_SEAM_FILES[0]), 'utf-8');
+    expect(seam).toMatch(/options:\s*\{\s*limit:\s*number;\s*projectId:\s*string\s*\}/);
   });
 
   it('H6-STATIC-03: no registered H6 route is a vector or chunk read route', () => {

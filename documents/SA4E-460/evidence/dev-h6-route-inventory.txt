@@ -1,7 +1,7 @@
 SA4E-460 — H6 runtime route inventory (dev proof)
-generated_at: 2026-12-18T20:28:32.867Z
-instance: pid=31284 port=54267 (isolated data dir, free port)
-total_routes: 296
+generated_at: 2026-12-24T15:01:25.637Z
+instance: pid=49712 port=63199 (isolated data dir, free port)
+total_routes: 304
 
 H6 paths mounted:
   [MOUNTED] /api/v1/kb/vector/stats

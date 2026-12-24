@@ -26,11 +26,18 @@ function memoryRoot(): string {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 }
 
-/** Is the file part of the scan? (the controlled registry is exempt) */
+/**
+ * Is the file part of the scan? Exempt — exactly like the deploy gate
+ * (`scripts/kb-chunk-store/lib/kb-chunk-schema.mjs` SCAN_EXEMPT_ENTRIES):
+ * the controlled registry (`migrations/`, `MigrationRunner.ts`) and the
+ * `__tests__/` fixtures, which apply the controlled migrations on purpose and
+ * are never on the boot path. Without that exemption a server run from the
+ * source tree reported `boot_path_is_read_only=false` and a 503 chunk health.
+ */
 export function isScannedFile(file: string): boolean {
   const normalized = file.split(path.sep).join('/');
   if (!normalized.endsWith('.ts') && !normalized.endsWith('.js')) return false;
-  if (normalized.includes('/migrations/')) return false;
+  if (normalized.includes('/migrations/') || normalized.includes('/__tests__/')) return false;
   return !normalized.endsWith('/MigrationRunner.ts');
 }
 

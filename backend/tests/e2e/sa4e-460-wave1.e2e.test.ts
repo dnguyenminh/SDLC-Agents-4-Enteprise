@@ -33,16 +33,14 @@ async function createTestHarness(): Promise<{ app: Hono; adapter: DatabaseAdapte
   const db = manager.getAdapter();
   const hono = new Hono<KbChunkEnv>();
 
-  const {
-    ATTRIBUTION_COLUMN_STATEMENTS,
-    SQLITE_CHUNK_SCHEMA_STATEMENTS,
-  } = await import('../../src/modules/memory/migrations/010-add-knowledge-chunk-ddl.js');
-
-  for (const stmt of ATTRIBUTION_COLUMN_STATEMENTS.sqlite) await db.execAsync(stmt);
-  await db.execAsync(
-    "UPDATE memory_audit SET project_id = COALESCE((SELECT ke.project_id FROM knowledge_entries ke WHERE ke.id = memory_audit.entry_id), 'legacy')"
-  );
-  for (const stmt of SQLITE_CHUNK_SCHEMA_STATEMENTS) await db.execAsync(stmt);
+  // The chunk schema is applied through the REAL controlled migrations (DDL + ledger
+  // row in one transaction), 010 then 020 (SA4E-461 BR-W2-16 project_id) — the
+  // current contract. Raw DDL without the ledger is reported by the health route
+  // as KB_CHUNK_SCHEMA_MISMATCH (503), exactly like a hand-made production schema.
+  const { applyChunkMigration } = await import('../../src/modules/memory/migrations/010-add-knowledge-chunk.js');
+  await applyChunkMigration(db, { appliedBy: 'e2e-harness', backupRef: 'e2e-temp-db' });
+  const { applyChunkMigration020 } = await import('../../src/modules/memory/migrations/020-add-knowledge-chunk-project-id.js');
+  await applyChunkMigration020(db, { appliedBy: 'e2e-harness', backupRef: 'e2e-temp-db' });
   try { await db.execAsync("ALTER TABLE kb_schema_ledger ADD COLUMN project_id TEXT DEFAULT 'default'"); } catch { }
 
   hono.use('*', async (c, next) => {
@@ -146,11 +144,12 @@ async function seedChunkTestData(db: DatabaseAdapter): Promise<void> {
   await db.runAsync(
     `INSERT INTO knowledge_chunk_vector
        (chunk_id, embedding, model, dimensions, content_hash, backend_kind, needs_reindex,
-        provenance_source, provenance_confidence, actor, actor_source)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        provenance_source, provenance_confidence, actor, actor_source, project_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [1, Buffer.alloc(1536, 1), 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', 384,
      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', 'onnx', false,
-     'chunk_ingest', 'verified_recompute', 'agent:qa-agent', 'session'],
+     // BR-W2-16: the write path stamps project_id on every chunk vector (an unstamped row is drift ⇒ 503).
+     'chunk_ingest', 'verified_recompute', 'agent:qa-agent', 'session', TEST_PROJECT_ID],
   );
 
   await db.runAsync(
