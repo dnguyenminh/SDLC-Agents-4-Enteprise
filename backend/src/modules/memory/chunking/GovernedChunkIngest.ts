@@ -31,8 +31,10 @@ import { AstBodyChunkSource, getChunkTreeProvider } from './AstBodyChunkSource.j
 import { KbChunkingService } from './KbChunkingService.js';
 import { ChunkPublisher } from './chunk-publisher.js';
 import { headingPathAt, locateChunkOffsets } from './heading-path.js';
+import { pagesAt } from './page-markers.js';
 import type { ChunkDraft } from './ChunkMetadata.js';
 import type {
+  ChunkPosition,
   GovernedChunkDeps,
   GovernedChunkIngestInput,
   GovernedIngestResult,
@@ -98,20 +100,23 @@ export class GovernedChunkIngest {
         headingPath: input.headingPath, type: input.type, tier: input.tier,
         scope: input.scope, projectId: input.projectId, actor: input.actor, trustTier,
       });
-      const paths = this.headingPaths(body, set.chunks, input.headingPath);
+      const positions = this.positions(body, set.chunks, input);
       for (const [index, chunk] of set.chunks.entries()) {
-        const metadata = { ...chunk.metadata, chunkIndex: drafts.length, headingPath: paths[index] };
+        const metadata = { ...chunk.metadata, chunkIndex: drafts.length, ...positions[index] };
         drafts.push({ ...chunk, metadata });
       }
     }
     return drafts;
   }
 
-  /** The heading path of every chunk — the caller's path wins, else the real markdown headings. */
-  private headingPaths(body: string, chunks: ChunkDraft[], explicit?: string): string[] {
-    if (explicit) return chunks.map(() => explicit);
+  /**
+   * The heading path + page of every chunk. The caller's values win; otherwise the
+   * real markdown headings and the converter page markers (page null when none, AC1.1).
+   */
+  private positions(body: string, chunks: ChunkDraft[], input: GovernedChunkIngestInput): ChunkPosition[] {
     const offsets = locateChunkOffsets(body, chunks.map((chunk) => chunk.body));
-    return offsets.map((offset) => headingPathAt(body, offset));
+    const pages = input.page != null ? offsets.map(() => input.page!) : pagesAt(body, offsets);
+    return offsets.map((offset, i) => ({ headingPath: input.headingPath || headingPathAt(body, offset), page: pages[i] }));
   }
 
   /** Embed + guard BEFORE the transaction — a refusal writes ZERO vectors. */

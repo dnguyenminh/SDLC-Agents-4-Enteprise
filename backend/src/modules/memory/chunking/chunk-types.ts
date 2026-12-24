@@ -30,6 +30,11 @@ export interface GovernedChunkIngestInput {
   headingPath?: string;
 }
 
+/** Where a chunk sits in its source: the heading path and the page (null = the source has no page markers). */
+export interface ChunkPosition {
+  headingPath: string;
+  page: number | null;
+}
 /** The result of one governed chunk ingest. */
 export interface GovernedIngestResult {
   entryId: number;
