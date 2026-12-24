@@ -40,4 +40,4 @@ Paths relative to `backend/src/`. PG = UAT database, isolated schema `sa4e_459_g
 | E.6 entry_id + chunk_id | `doc-graph-lifecycle.test.ts` "E.6" |
 | E.7 node cap + warning | `doc-graph-multi-hop.test.ts` "E.7" |
 | E.8 SQLite/PG parity | `doc-graph-pg.test.ts` (migration 011 twice, backfill, update, delete, multi-hop) |
-| E.9 unit + integration + real evidence | all above + `documents/SA4E-471/evidence/doc-graph-evidence.md` |
+| E.9 unit + integration + real evidence | all above + `documents/SA4E-471/evidence/doc-graph-evidence.md` || D.6 error path (B1-1): hybrid failure surfaces its code, never 'không đủ dữ liệu' | `crag-branches.test.ts` 'B1-1' (propagation); `crag-search.it.test.ts` 'B1-1' (HYBRID_ALL_LEGS_FAILED, INVALID_FILTER envelopes) |

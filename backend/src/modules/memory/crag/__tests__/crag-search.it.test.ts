@@ -3,7 +3,9 @@
  * accept, rewrite (fake LLM), code-symbol fallback, out-of-scope -> "không đủ dữ liệu" + sources tried,
  * cross-project isolation, flag off = previous behaviour.
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { HybridSearchService } from '../../engine/hybrid/HybridSearchService.js';
+import { HybridSearchError } from '../../engine/hybrid/types.js';
 import type { SqliteAdapter } from '../../../../database/adapters/SqliteAdapter.js';
 import { setKbRagForTest } from '../../../../config/kb-rag/kb-rag-store.js';
 import type { ScopeContext } from '../../models.js';
@@ -69,5 +71,29 @@ describe('SA4E-470 mem_search corrective path (SQLite + fake LLM)', () => {
     expect(out).toContain('otter migration plan');
     expect(out).not.toContain('[CRAG]');
     setKbRagForTest({ cragEnabled: 'true', hybridSearchEnabled: 'false' });
+  });
+});
+
+describe('SA4E-470 B1-1: hybrid failures surface the error envelope (SQLite)', () => {
+  let db: SqliteAdapter;
+  let engine: MemoryEngine;
+  beforeAll(async () => {
+    db = await makeHybridDb();
+    engine = new MemoryEngine(db);
+    await seedProject(db, P, [{ content: 'The otter migration plan.', summary: 'otter migration plan' }]);
+    setKbRagForTest({ cragEnabled: 'true', hybridSearchEnabled: 'true' });
+    setCragLlm(null);
+  });
+  afterAll(async () => { vi.restoreAllMocks(); setKbRagForTest(null); setCragLlm(undefined); await db.disconnect(); });
+  it('all legs failed: the code is returned, no "không đủ dữ liệu"', async () => {
+    vi.spyOn(HybridSearchService.prototype, 'search').mockRejectedValue(new HybridSearchError('HYBRID_ALL_LEGS_FAILED', 'all retrieval legs failed'));
+    const out = JSON.parse(await handleSearch(engine, scope, { query: 'otter migration plan' }));
+    expect(out).toMatchObject({ data: null, error: { code: 'HYBRID_ALL_LEGS_FAILED' } });
+    expect(JSON.stringify(out)).not.toContain('không đủ dữ liệu');
+    vi.restoreAllMocks();
+  });
+  it('invalid filter: INVALID_FILTER envelope from the real hybrid service', async () => {
+    const out = JSON.parse(await handleSearch(engine, scope, { query: 'otter', tier: ' ' }));
+    expect(out).toMatchObject({ data: null, error: { code: 'INVALID_FILTER' } });
   });
 });

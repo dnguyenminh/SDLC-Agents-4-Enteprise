@@ -107,3 +107,13 @@ describe('SA4E-470 retrieval evaluator', () => {
     expect(Array.isArray(ev.missingTerms)).toBe(true);
   });
 });
+
+describe('SA4E-470 hybrid failure is surfaced, not "no data" (B1-1)', () => {
+  it('UT: a primary retrieval error propagates and no rewrite/fallback runs', async () => {
+    const l = llm('x'); const sym = link('search_symbols', GOOD);
+    const boom = new Error('HYBRID_ALL_LEGS_FAILED');
+    await expect(svc(async () => { throw boom; }, l, [sym]).run(Q)).rejects.toBe(boom);
+    expect(l.complete).not.toHaveBeenCalled();
+    expect(sym.run).not.toHaveBeenCalled();
+  });
+});

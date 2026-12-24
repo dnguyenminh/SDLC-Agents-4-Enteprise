@@ -33,16 +33,15 @@ async function legacyRetrieve(engine: MemoryEngine, scopeCtx: ScopeContext, a: A
     { includeWorkerFindings: parsed.includeWorkerFindings === true });
   return (await maskSearchResults(applyScopeFilter(hits, scope).slice(0, limit))).map(toItem);
 }
-/** KB retrieval through the hybrid service (masked); a fail-closed refusal yields no items. */
+/** KB retrieval through the hybrid service (masked). A HybridSearchError propagates so the caller surfaces its code. */
 async function hybridRetrieve(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters, query: string): Promise<CragItem[]> {
-  const service = createHybridService(engine);
-  try {
-    const res = await maskHybridResult(await service.search(buildHybridOptions(scopeCtx, { ...a, query }, parsed, resolveScope(parsed.scope))));
-    return res.results.map((r) => toItem(r));
-  } catch (err) {
-    if (err instanceof HybridSearchError) return [];
-    throw err;
-  }
+  const res = await maskHybridResult(await createHybridService(engine).search(buildHybridOptions(scopeCtx, { ...a, query }, parsed, resolveScope(parsed.scope))));
+  return res.results.map((r) => toItem(r));
+}
+/** The same refusal envelope as runHybridSearch (audited, attempt state only) — an outage is never "no data". */
+async function hybridRefusal(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters, err: HybridSearchError): Promise<string> {
+  await auditSearch(engine, scopeCtx, a, resolveScope(parsed.scope));
+  return JSON.stringify({ data: null, error: { code: err.code, message: err.message } });
 }
 /** Run mem_search with corrective retrieval. */
 export async function runCorrectiveSearch(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters): Promise<string> {
@@ -54,7 +53,11 @@ export async function runCorrectiveSearch(engine: MemoryEngine, scopeCtx: ScopeC
   const fallbacks = narrowed ? [] : defaultFallbackChain(engine.getAdapter(), scopeCtx.projectId!, (a.limit as number) ?? 10);
   const service = new CorrectiveRetrievalService({ retrieve, rewriter: new QueryRewriter(getCragLlm()), fallbacks },
     { threshold: k.cragThreshold, maxRounds: k.cragMaxRounds, tokenBudget: k.cragTokenBudget });
-  const outcome = await service.run(query);
+  let outcome;
+  try { outcome = await service.run(query); } catch (err) {
+    if (err instanceof HybridSearchError) return hybridRefusal(engine, scopeCtx, a, parsed, err);
+    throw err;
+  }
   await auditSearch(engine, scopeCtx, a, resolveScope(parsed.scope));
   for (const i of outcome.items) if (i.entryId !== undefined) await engine.recordAccess(i.entryId);
   return hybrid ? formatCragJson(query, outcome) : formatCragText(query, outcome, Boolean(a.detail));
