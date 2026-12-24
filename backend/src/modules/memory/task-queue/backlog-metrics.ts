@@ -14,11 +14,13 @@
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { TaskStatus } from './models.js';
-import { decideDeadLetter } from './dead-letter.js';
 import {
-  ageExpression, buildScope, countByStatus, countByStatusAndType,
-  countMetricRows, nowExpression, readMetricColumns,
+  buildScope, countByStatus, countByStatusAndType, readMetricColumns, type MetricScope,
 } from './backlog-metrics-scope.js';
+import {
+  countDeadLettered, countDeferred, countDuplicateLive, countFailedByClass,
+  countLiveWithoutHash, readOldestPendingAgeSec,
+} from './backlog-metrics-counts.js';
 import {
   evaluateThresholds,
   type BacklogThresholds,
@@ -67,68 +69,32 @@ export async function collectBacklogMetrics(
   const taskTypes = options.taskTypes && options.taskTypes.length > 0
     ? [...options.taskTypes] : ['TAG_ENRICHMENT', 'CODE_ENRICHMENT'];
   const scope = buildScope(options.projectId ?? null, taskTypes);
-  const columns = await readMetricColumns(db);
-  const byStatus = await countByStatus(db, scope);
-  const byStatusAndType = await countByStatusAndType(db, scope);
-  const pendingByType = byStatusAndType[TaskStatus.PENDING] ?? {};
-  const failedRows = await db.allAsync<{ error: string | null }>(
-    `SELECT error FROM pending_tasks WHERE status = ? ${scope.where}`, [TaskStatus.FAILED, ...scope.params],
-  );
-  const failedByErrorClass: Record<string, number> = {};
-  for (const row of failedRows) {
-    const cls = decideDeadLetter(row.error).errorClass;
-    failedByErrorClass[cls] = (failedByErrorClass[cls] ?? 0) + 1;
-  }
-  const failedDeadLettered = columns.has('dead_lettered_at')
-    ? await countMetricRows(db,
-      `SELECT COUNT(*) AS cnt FROM pending_tasks WHERE status = ? AND dead_lettered_at IS NOT NULL ${scope.where}`,
-      [TaskStatus.FAILED, ...scope.params])
-    : 0;
-  // The dedupe key is `(entry_id, task_type, content_hash)` — before the 009
-  // migration the hash does not exist, so the pre-migration key is used.
-  const dedupeKey = columns.has('content_hash')
-    ? 'entry_id, task_type, content_hash'
-    : 'entry_id, task_type';
-  const duplicateLiveTasks = await countMetricRows(db,
-    `SELECT COUNT(*) AS cnt FROM (
-       SELECT ${dedupeKey} FROM pending_tasks
-        WHERE status IN ('PENDING', 'PROCESSING') ${scope.where}
-        GROUP BY ${dedupeKey} HAVING COUNT(*) > 1) d`,
-    scope.params);
-  // R5 — the live rows the dedupe index cannot protect (an empty hash is
-  // excluded from the partial unique index).
-  const liveRowsWithoutHash = columns.has('content_hash')
-    ? await countMetricRows(db,
-      `SELECT COUNT(*) AS cnt FROM pending_tasks
-        WHERE status IN ('PENDING', 'PROCESSING') ${scope.where}
-          AND (content_hash IS NULL OR content_hash = '')`,
-      scope.params)
-    : 0;
-  const backlogDeferred = columns.has('next_attempt_at')
-    ? await countMetricRows(db,
-      `SELECT COUNT(*) AS cnt FROM pending_tasks WHERE status = ? AND next_attempt_at IS NOT NULL
-         AND next_attempt_at > ${nowExpression(db)} ${scope.where}`,
-      [TaskStatus.PENDING, ...scope.params])
-    : 0;
-  const oldest = await db.getAsync<{ age: number }>(
-    `SELECT COALESCE(MAX(${ageExpression(db)}), 0) AS age
-       FROM pending_tasks WHERE status = ? ${scope.where}`,
-    [TaskStatus.PENDING, ...scope.params],
-  );
-  const queue: BacklogQueueMetrics = {
-    byStatus, byStatusAndType, pendingByType, failedByErrorClass,
-    failedNonTerminal: failedRows.length - failedDeadLettered,
-    failedDeadLettered,
-    contextOverflow: failedByErrorClass.context_overflow ?? 0,
-    duplicateLiveTasks,
-    liveRowsWithoutHash,
-    backlogDeferred,
-    oldestPendingAgeSec: Math.max(0, Math.round(Number(oldest?.age ?? 0))),
-  };
+  const queue = await readQueueMetrics(db, scope, await readMetricColumns(db));
   return {
     measuredAt: new Date().toISOString(),
     projectId: options.projectId ?? null,
     queue,
     thresholds: evaluateThresholds(queue),
+  };
+}
+/** The queue part of the snapshot — every counter comes from the shared `backlog-metrics-counts`. */
+async function readQueueMetrics(
+  db: DatabaseAdapter, scope: MetricScope, columns: Set<string>,
+): Promise<BacklogQueueMetrics> {
+  const byStatusAndType = await countByStatusAndType(db, scope);
+  const failed = await countFailedByClass(db, scope);
+  const failedDeadLettered = await countDeadLettered(db, scope, columns);
+  return {
+    byStatus: await countByStatus(db, scope),
+    byStatusAndType,
+    pendingByType: byStatusAndType[TaskStatus.PENDING] ?? {},
+    failedByErrorClass: failed.byClass,
+    failedNonTerminal: failed.total - failedDeadLettered,
+    failedDeadLettered,
+    contextOverflow: failed.byClass.context_overflow ?? 0,
+    duplicateLiveTasks: await countDuplicateLive(db, scope, columns),
+    liveRowsWithoutHash: await countLiveWithoutHash(db, scope, columns),
+    backlogDeferred: await countDeferred(db, scope, columns),
+    oldestPendingAgeSec: await readOldestPendingAgeSec(db, scope),
   };
 }

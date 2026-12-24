@@ -9,7 +9,7 @@
  * contradict itself (the classifier reads the RAW `error` text).
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
-import { measureBacklog } from './backlog-measure.js';
+import { measureBacklog, type BacklogMeasurement } from './backlog-measure.js';
 import {
   countGlobalLiveWithoutHash, countLiveWithoutHashByProject,
   countLiveWithoutHashByTaskType, countPendingTasks,
@@ -47,31 +47,37 @@ export async function buildReport(
   input: ReportInput,
 ): Promise<BacklogHashReport> {
   const measured = await measureBacklog(db, analysis.scope.projectScope, analysis.scope.taskTypes);
-  const global = await countGlobalLiveWithoutHash(db);
-  const byProject = await countLiveWithoutHashByProject(db);
-  const byTaskType = await countLiveWithoutHashByTaskType(db);
-  const rowCount = await countPendingTasks(db);
   const remaining = Math.max(0, analysis.duplicates.length - input.budget);
   const budgetExhausted = analysis.duplicates.length > input.budget;
-  const duplicateLiveTasks = input.mode === 'APPLY' ? remaining : analysis.duplicates.length;
+  const ctx: BuildContext = { analysis, input, remaining, budgetExhausted };
+  return {
+    ...drainFields(ctx, measured),
+    ...analysisFields(ctx),
+    ...(await globalFields(db, globalAnalysis)),
+    contextOverflowPolicy: R7_CONTEXT_OVERFLOW_POLICY,
+    hashPolicy: R7_HASH_POLICY,
+    probe: input.probe,
+  };
+}
+/** The inputs shared by the report sections. */
+interface BuildContext {
+  analysis: ScopeAnalysis;
+  input: ReportInput;
+  remaining: number;
+  budgetExhausted: boolean;
+}
+/** The `BacklogDrainReport` part: the measurement plus the single dead-letter pass of the run. */
+function drainFields(ctx: BuildContext, measured: BacklogMeasurement) {
+  const { analysis, input, remaining, budgetExhausted } = ctx;
   return {
     mode: input.mode,
     projectScope: analysis.scope.projectScope,
     taskTypes: analysis.scope.taskTypes,
     passes: [buildPass(analysis, input, remaining, budgetExhausted)],
-    requeued: 0,
-    deadLettered: input.budget,
-    skippedTerminal: 0,
-    skippedContextOverflow: 0,
-    skippedDuplicateLive: 0,
-    skippedUnhashable: input.unhashableRows,
-    failedByClass: measured.failedByClass,
-    failedDeadLettered: measured.failedDeadLettered,
-    failedNonTerminal: measured.failedNonTerminal,
-    pendingByType: measured.pendingByType,
-    backlogDeferred: measured.backlogDeferred,
-    duplicateLiveTasks,
-    liveRowsWithoutHash: measured.liveRowsWithoutHash,
+    requeued: 0, deadLettered: input.budget, skippedTerminal: 0,
+    skippedContextOverflow: 0, skippedDuplicateLive: 0, skippedUnhashable: input.unhashableRows,
+    ...measured,
+    duplicateLiveTasks: input.mode === 'APPLY' ? remaining : analysis.duplicates.length,
     candidates: {
       scanned: analysis.rows.length,
       actionable: analysis.duplicates.length,
@@ -80,12 +86,14 @@ export async function buildReport(
       byClass: { duplicate_live: analysis.duplicates.length },
     },
     allowContextOverflow: false,
-    measuredAt: measured.measuredAt,
+  };
+}
+/** The hash-report part computed from the scope analysis. */
+function analysisFields(ctx: BuildContext) {
+  const { analysis, input, remaining, budgetExhausted } = ctx;
+  return {
     scanned: analysis.rows.length,
-    liveRows: analysis.rows.length,
-    canonicalGroups: analysis.groups.length,
-    duplicateGroups: analysis.duplicates.length,
-    duplicateRows: analysis.duplicates.reduce((sum, group) => sum + group.rows.length, 0),
+    ...groupCounts(analysis),
     duplicateEntryGroups: analysis.duplicateEntryGroups,
     multiRowEntryGroups: analysis.multiRowEntryGroups,
     unclassifiedMultiRowGroups: Math.max(
@@ -98,21 +106,31 @@ export async function buildReport(
     unhashable: input.unhashableRows,
     selfResolvingPairs: analysis.selfResolvingPairs.length,
     selfResolvingPairDetails: analysis.selfResolvingPairs,
-    globalScope: summarize(globalAnalysis),
     budgetExhausted,
     nextAttemptRequired: remaining > 0 || budgetExhausted,
     groupsResolved: input.groupsResolved,
     hardStopGroups: analysis.hardStops,
-    globalLiveRowsWithoutHash: global,
-    globalLiveRowsWithoutHashByProject: byProject,
-    globalLiveRowsWithoutHashByTaskType: byTaskType,
-    pendingTasksRowCount: rowCount,
-    contextOverflowPolicy: R7_CONTEXT_OVERFLOW_POLICY,
-    hashPolicy: R7_HASH_POLICY,
-    probe: input.probe,
   };
 }
-
+/** The live-row / duplicate-group counters of one analysis. */
+function groupCounts(analysis: ScopeAnalysis) {
+  return {
+    liveRows: analysis.rows.length,
+    canonicalGroups: analysis.groups.length,
+    duplicateGroups: analysis.duplicates.length,
+    duplicateRows: analysis.duplicates.reduce((sum, group) => sum + group.rows.length, 0),
+  };
+}
+/** The database-wide part: the global scope summary and the live-without-hash counts. */
+async function globalFields(db: DatabaseAdapter, globalAnalysis: ScopeAnalysis) {
+  return {
+    globalScope: summarize(globalAnalysis),
+    globalLiveRowsWithoutHash: await countGlobalLiveWithoutHash(db),
+    globalLiveRowsWithoutHashByProject: await countLiveWithoutHashByProject(db),
+    globalLiveRowsWithoutHashByTaskType: await countLiveWithoutHashByTaskType(db),
+    pendingTasksRowCount: await countPendingTasks(db),
+  };
+}
 /** The summary of one view of the live rows. */
 function summarize(analysis: ScopeAnalysis): ScopeSummary {
   return {

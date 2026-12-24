@@ -109,77 +109,66 @@ export async function runBacklogDrain(
   const repo = new PendingTaskRepository(db);
   const report = await measureReport(db, options, taskTypes);
   report.mode = 'APPLY';
-
+  await runPasses(repo, options, taskTypes, report);
+  Object.assign(report, await measureBacklog(db, options.projectScope, taskTypes));
+  return report;
+}
+/** The bounded passes: stop at the limit, or when a pass finds no candidate (the backlog is drained). */
+async function runPasses(
+  repo: PendingTaskRepository, options: BacklogDrainOptions, taskTypes: string[], report: BacklogDrainReport,
+): Promise<void> {
+  const totalLimit = Math.max(1, Math.trunc(options.limit ?? 500));
+  const batchSize = Math.max(1, Math.trunc(options.batchSize ?? 500));
   let processed = 0;
-  let pass = 0;
-  while (processed < totalLimit) {
-    pass += 1;
-    const bound = Math.min(batchSize, totalLimit - processed);
+  for (let pass = 1; processed < totalLimit; pass += 1) {
     const result: RetryAllFailedReport = await repo.retryAllFailedDetailed({
       projectScope: options.projectScope,
-      limit: bound,
+      limit: Math.min(batchSize, totalLimit - processed),
       taskTypes,
       allowContextOverflow: options.allowContextOverflow ?? false,
       now: options.now,
     });
-    report.passes.push({
-      pass,
-      requeued: result.requeued,
-      deadLettered: result.deadLettered,
-      skippedTerminal: result.skippedTerminal,
-      skippedContextOverflow: result.skippedContextOverflow,
-      skippedDuplicateLive: result.skippedDuplicateLive,
-      skippedUnhashable: result.skippedUnhashable,
-      scanned: result.scanned,
-      byClass: result.byClass,
-    });
-    report.requeued += result.requeued;
-    report.deadLettered += result.deadLettered;
-    report.skippedTerminal += result.skippedTerminal;
-    report.skippedContextOverflow += result.skippedContextOverflow;
-    report.skippedDuplicateLive += result.skippedDuplicateLive;
-    report.skippedUnhashable += result.skippedUnhashable;
+    recordPass(report, pass, result);
     processed += result.requeued + result.deadLettered;
-    // No candidate any more ⇒ the backlog of this project is drained.
     if (result.requeued === 0 && result.deadLettered === 0) break;
   }
-  const measured = await measureBacklog(db, options.projectScope, taskTypes);
-  Object.assign(report, measured);
-  return report;
 }
-
+/** Append one pass to the report and add its counters to the run totals. */
+function recordPass(report: BacklogDrainReport, pass: number, result: RetryAllFailedReport): void {
+  const { requeued, deadLettered, skippedTerminal, skippedContextOverflow } = result;
+  const { skippedDuplicateLive, skippedUnhashable, scanned, byClass } = result;
+  report.passes.push({
+    pass, requeued, deadLettered, skippedTerminal, skippedContextOverflow,
+    skippedDuplicateLive, skippedUnhashable, scanned, byClass,
+  });
+  report.requeued += requeued;
+  report.deadLettered += deadLettered;
+  report.skippedTerminal += skippedTerminal;
+  report.skippedContextOverflow += skippedContextOverflow;
+  report.skippedDuplicateLive += skippedDuplicateLive;
+  report.skippedUnhashable += skippedUnhashable;
+}
 /** The shared body of the PLAN + the APPLY report (the measurement + the window). */
 async function measureReport(
   db: DatabaseAdapter, options: BacklogDrainOptions, taskTypes: string[],
 ): Promise<BacklogDrainReport> {
   const measured = await measureBacklog(db, options.projectScope, taskTypes);
-  const repo = new PendingTaskRepository(db);
-  const preview = await repo.selectRequeueCandidates({
+  const allowContextOverflow = options.allowContextOverflow ?? false;
+  const preview = await new PendingTaskRepository(db).selectRequeueCandidates({
     projectScope: options.projectScope,
     limit: Math.max(1, Math.trunc(options.limit ?? 500)),
     taskTypes,
-    allowContextOverflow: options.allowContextOverflow ?? false,
+    allowContextOverflow,
   });
   return {
     mode: 'PLAN',
     projectScope: options.projectScope,
     taskTypes,
     passes: [],
-    requeued: 0,
-    deadLettered: 0,
-    skippedTerminal: 0,
-    skippedContextOverflow: 0,
-    skippedDuplicateLive: 0,
-    skippedUnhashable: 0,
-    failedByClass: measured.failedByClass,
-    failedDeadLettered: measured.failedDeadLettered,
-    failedNonTerminal: measured.failedNonTerminal,
-    pendingByType: measured.pendingByType,
-    backlogDeferred: measured.backlogDeferred,
-    duplicateLiveTasks: measured.duplicateLiveTasks,
-    liveRowsWithoutHash: measured.liveRowsWithoutHash,
+    requeued: 0, deadLettered: 0, skippedTerminal: 0,
+    skippedContextOverflow: 0, skippedDuplicateLive: 0, skippedUnhashable: 0,
+    ...measured,
     candidates: preview.window,
-    allowContextOverflow: options.allowContextOverflow ?? false,
-    measuredAt: measured.measuredAt,
+    allowContextOverflow,
   };
 }

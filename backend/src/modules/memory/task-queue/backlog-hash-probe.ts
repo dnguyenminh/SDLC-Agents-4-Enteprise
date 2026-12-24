@@ -63,19 +63,26 @@ export async function probeDedupeIndex(
   const hashesAfter = await readGroupHashes(db, group);
   assertRolledBack(group, update, insert);
   assertNoLeak(group, before, after, hashesBefore, hashesAfter);
+  return buildExecutedProbe(empty, { group, before, after, collidable, update, insert });
+}
+/** The measured outcome of the two probe experiments of one group. */
+interface ExecutedProbe {
+  group: CanonicalGroup;
+  before: ProbeCounts;
+  after: ProbeCounts;
+  collidable: boolean;
+  update: ProbeViolation;
+  insert: ProbeViolation;
+}
+/** The probe report of a probe that RAN — it never claims a violation that did not happen. */
+function buildExecutedProbe(empty: DedupeIndexProbe, run: ExecutedProbe): DedupeIndexProbe {
+  const { group, before, after, collidable, update, insert } = run;
   const collisionObserved = update.collisionObserved || insert.collisionObserved;
   return {
     ...empty,
+    ...violationFields(update, insert),
     attempted: true,
-    uniqueViolation: update.uniqueViolation || insert.uniqueViolation,
     collisionObserved,
-    driverCode: update.driverCode ?? insert.driverCode,
-    constraint: update.constraint ?? insert.constraint,
-    message: update.message ?? insert.message,
-    insertViolation: insert.uniqueViolation,
-    insertDriverCode: insert.driverCode,
-    insertConstraint: insert.constraint,
-    insertMessage: insert.message,
     rowsBefore: before.rows,
     rowsAfter: after.rows,
     liveWithoutHashBefore: before.withoutHash,
@@ -86,7 +93,19 @@ export async function probeDedupeIndex(
     reason: probeReason(collisionObserved, collidable, update, insert),
   };
 }
-
+/** The unique-violation facts captured by the UPDATE experiment (primary) and the INSERT experiment. */
+function violationFields(update: ProbeViolation, insert: ProbeViolation) {
+  return {
+    uniqueViolation: update.uniqueViolation || insert.uniqueViolation,
+    driverCode: update.driverCode ?? insert.driverCode,
+    constraint: update.constraint ?? insert.constraint,
+    message: update.message ?? insert.message,
+    insertViolation: insert.uniqueViolation,
+    insertDriverCode: insert.driverCode,
+    insertConstraint: insert.constraint,
+    insertMessage: insert.message,
+  };
+}
 /** The counts that prove the probe left no write behind. */
 async function snapshotCounts(
   db: DatabaseAdapter, scope: HashScope,
@@ -100,24 +119,10 @@ async function snapshotCounts(
 /** A probe that did not run. */
 function emptyProbe(enabled: boolean): DedupeIndexProbe {
   return {
-    enabled,
-    attempted: false,
-    uniqueViolation: false,
-    collisionObserved: false,
-    driverCode: null,
-    constraint: null,
-    message: null,
-    insertViolation: false,
-    insertDriverCode: null,
-    insertConstraint: null,
-    insertMessage: null,
-    rowsBefore: 0,
-    rowsAfter: 0,
-    liveWithoutHashBefore: 0,
-    liveWithoutHashAfter: 0,
-    rolledBack: false,
-    groupKey: null,
-    hashPrefix: null,
-    reason: null,
+    enabled, attempted: false, uniqueViolation: false, collisionObserved: false,
+    driverCode: null, constraint: null, message: null,
+    insertViolation: false, insertDriverCode: null, insertConstraint: null, insertMessage: null,
+    rowsBefore: 0, rowsAfter: 0, liveWithoutHashBefore: 0, liveWithoutHashAfter: 0,
+    rolledBack: false, groupKey: null, hashPrefix: null, reason: null,
   };
 }

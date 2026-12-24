@@ -34,28 +34,15 @@ export const BACKLOG_THRESHOLDS = {
 
 /** Evaluate the §8.5 thresholds against a measured queue. */
 export function evaluateThresholds(queue: BacklogThresholdInput): BacklogThresholds {
-  const violations: BacklogThresholds['violations'] = [];
   const pending = Object.values(queue.pendingByType).reduce((sum, value) => sum + value, 0);
-  if (pending > BACKLOG_THRESHOLDS.pendingMax) {
-    violations.push({ metric: 'queue.pending', actual: pending, threshold: BACKLOG_THRESHOLDS.pendingMax });
-  }
-  if (queue.failedNonTerminal > BACKLOG_THRESHOLDS.failedNonTerminalMax) {
-    violations.push({
-      metric: 'queue.failedNonTerminal', actual: queue.failedNonTerminal,
-      threshold: BACKLOG_THRESHOLDS.failedNonTerminalMax,
-    });
-  }
-  if (queue.contextOverflow > BACKLOG_THRESHOLDS.contextOverflowMax) {
-    violations.push({
-      metric: 'queue.contextOverflow', actual: queue.contextOverflow,
-      threshold: BACKLOG_THRESHOLDS.contextOverflowMax,
-    });
-  }
-  if (queue.duplicateLiveTasks > BACKLOG_THRESHOLDS.duplicateLiveTasksMax) {
-    violations.push({
-      metric: 'queue.duplicateLiveTasks', actual: queue.duplicateLiveTasks,
-      threshold: BACKLOG_THRESHOLDS.duplicateLiveTasksMax,
-    });
-  }
+  const checks: ReadonlyArray<readonly [string, number, number]> = [
+    ['queue.pending', pending, BACKLOG_THRESHOLDS.pendingMax],
+    ['queue.failedNonTerminal', queue.failedNonTerminal, BACKLOG_THRESHOLDS.failedNonTerminalMax],
+    ['queue.contextOverflow', queue.contextOverflow, BACKLOG_THRESHOLDS.contextOverflowMax],
+    ['queue.duplicateLiveTasks', queue.duplicateLiveTasks, BACKLOG_THRESHOLDS.duplicateLiveTasksMax],
+  ];
+  const violations: BacklogThresholds['violations'] = checks
+    .filter(([, actual, threshold]) => actual > threshold)
+    .map(([metric, actual, threshold]) => ({ metric, actual, threshold }));
   return { ...BACKLOG_THRESHOLDS, passed: violations.length === 0, violations };
 }
