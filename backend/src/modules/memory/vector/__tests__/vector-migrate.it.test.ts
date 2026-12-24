@@ -178,4 +178,19 @@ describe('SA4E-467 the legacy migration (real PostgreSQL + pgvector)', () => {
     expect(row.rows[0].embedding).not.toBeNull();
     expect(Buffer.compare(row.rows[0].vector as Buffer, onnx)).toBe(0);
   });
-});
+
+  it('M-9 — migrating the data TWICE is idempotent (same rows, same checksum)', async (ctx) => {
+    const pg = requireDependency(ctx, fixture, NO_PG_REASON);
+    await pg.client.query('TRUNCATE knowledge_entries, knowledge_vectors');
+    await seedLegacyPopulation(pg.client, 20, 5);
+    const snapshot = async () => (await pg.client.query(
+      `SELECT COUNT(*)::int AS n, COALESCE(md5(string_agg(entry_id::text || ':' || content_hash || ':' || needs_reindex::text, ',' ORDER BY entry_id)), '') AS checksum
+         FROM knowledge_vectors`)).rows[0];
+    const plan = planLegacyMigration(await readLegacyRows(), MODEL);
+    await applyMigrationPlan(pg.adapter, plan.rows, 10);
+    const first = await snapshot();
+    await applyMigrationPlan(pg.adapter, planLegacyMigration(await readLegacyRows(), MODEL).rows, 10);
+    const second = await snapshot();
+    expect(first.n).toBe(25);
+    expect(second).toEqual(first);
+  }, 120_000);});

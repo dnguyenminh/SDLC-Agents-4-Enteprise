@@ -20,6 +20,7 @@ import { cosineSimilarity } from '../../../../../engine/retrieval/retrieval-type
 import { DEFAULT_ACTIVE_MODEL } from '../../../vector/provenance.js';
 import { EMBEDDING_DIMENSIONS } from '../../../vector/bytea-to-vector.js';
 import type { LegResult } from '../types.js';
+import type { EntryVectorSeam } from '../entry-vector-search.js';
 import {
   EXPECTED_VECTOR_BYTES, hasExpectedSize, queryToBuffer, toVectorBuffer,
 } from './vector-decode.js';
@@ -37,7 +38,11 @@ interface ChunkVectorRow {
 interface BestChunk { entryId: number; chunkId: number; similarity: number }
 
 export class VectorLeg {
-  constructor(private readonly db: DatabaseAdapter) {}
+  /**
+   * @param db the adapter of the chunk corpus.
+   * @param entryVectors optional seam over the entry-level corpus (SA4E-467, B-20).
+   */
+  constructor(private readonly db: DatabaseAdapter, private readonly entryVectors?: EntryVectorSeam) {}
 
   /**
    * Rank the project's chunk vectors by cosine similarity to the query.
@@ -63,13 +68,30 @@ export class VectorLeg {
       [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL],
     );
     const skippedVectors = await this.countForeignSpaceVectors(projectId);
-    const best = this.bestPerEntry(this.scoreRows(rows, queryToBuffer(queryVector), projectId));
+    const chunkHits = this.scoreRows(rows, queryToBuffer(queryVector), projectId);
+    const best = this.bestPerEntry([...chunkHits, ...await this.entryLevelHits(queryVector, projectId, limit)]);
     const sliced = best.slice(0, limit);
     return {
       leg: 'vector', rankedEntryIds: sliced.map((s) => s.entryId), skippedVectors,
       similarities: new Map(sliced.map((s) => [s.entryId, s.similarity])),
-      bestChunks: new Map(sliced.map((s) => [s.entryId, s.chunkId])),
+      bestChunks: new Map(sliced.filter((s) => s.chunkId > 0).map((s) => [s.entryId, s.chunkId])),
     };
+  }
+
+  /**
+   * The entry-level corpus (legacy vectors without chunk rows) through the ANN seam.
+   * chunkId 0 = no chunk (the source label falls back to the first chunk, if any).
+   * A seam failure is logged and the chunk results still answer (never silent).
+   */
+  private async entryLevelHits(queryVector: readonly number[], projectId: string, limit: number): Promise<BestChunk[]> {
+    if (!this.entryVectors) return [];
+    try {
+      const result = await this.entryVectors.search(Float32Array.from(queryVector), { limit, projectId });
+      return result.hits.map((hit) => ({ entryId: hit.entryId, chunkId: 0, similarity: hit.score }));
+    } catch (err) {
+      logger.warn({ err, projectId }, '[hybrid-vector-leg] entry-level vector search failed — chunk vectors only');
+      return [];
+    }
   }
 
   /** One entry = its BEST chunk; the list is ordered by similarity (entry id breaks ties). */

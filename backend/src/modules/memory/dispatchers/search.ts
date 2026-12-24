@@ -17,6 +17,7 @@ import { formatPendingBlock, queryPendingEntries } from './search-pending.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 import { isHybridSearchEnabled } from '../engine/hybrid/hybrid-config.js';
 import { HybridSearchService } from '../engine/hybrid/HybridSearchService.js';
+import { createEntryVectorSearch } from '../engine/hybrid/entry-vector-search.js';
 import { HybridSearchError, type HybridSearchResult } from '../engine/hybrid/types.js';
 import { checkSearchBudget, maskSearchResults, maskHybridResult } from './search-guard.js';
 import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
@@ -82,6 +83,7 @@ async function runHybridSearch(
 ): Promise<string> {
   const service = new HybridSearchService({
     db: engine.getAdapter(), engine, embedder: EmbeddingService.getInstance(),
+    entryVectors: createEntryVectorSearch(engine.getAdapter()),
   });
   const scopeNorm = resolveScope(parsed.scope);
   try {

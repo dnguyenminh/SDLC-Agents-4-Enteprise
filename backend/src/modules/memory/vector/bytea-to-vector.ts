@@ -19,10 +19,12 @@ export const EMBEDDING_DIMENSIONS = 384;
  * constructor throws on a misaligned offset.
  */
 export function bytesToFloat32Array(
-  raw: Buffer,
+  raw: Buffer | Uint8Array,
   expectedDims: number = EMBEDDING_DIMENSIONS,
 ): Float32Array | null {
-  if (!Buffer.isBuffer(raw)) return null;
+  // The SQLite driver returns a BLOB as a plain Uint8Array, pg returns a Buffer:
+  // both are real byte containers (SA4E-467 G7 — the SQLite exact scan never decoded a row).
+  if (!(raw instanceof Uint8Array)) return null;
   if (raw.byteLength !== expectedDims * 4) return null;
   const copy = Buffer.from(raw);
   if (copy.byteOffset % 4 === 0) {
@@ -46,7 +48,7 @@ function readFloat32Le(raw: Buffer, dims: number): Float32Array {
  * Returns null when the buffer is not decodable (wrong length / non-finite).
  */
 export function decodeFloat32Vector(
-  raw: Buffer,
+  raw: Buffer | Uint8Array,
   expectedDims: number = EMBEDDING_DIMENSIONS,
 ): DecodedVector | null {
   const values = bytesToFloat32Array(raw, expectedDims);

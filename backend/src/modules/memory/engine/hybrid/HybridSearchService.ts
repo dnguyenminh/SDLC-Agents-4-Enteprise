@@ -14,6 +14,7 @@ import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdap
 import type { MemoryEngine } from '../core.js';
 import type { ScopeContext } from '../../models.js';
 import { VectorLeg } from './legs/VectorLeg.js';
+import type { EntryVectorSeam } from './entry-vector-search.js';
 import { Bm25Leg } from './legs/Bm25Leg.js';
 import { GraphLeg } from './legs/GraphLeg.js';
 import { guardQueryEmbedding } from './QueryEmbedGuard.js';
@@ -37,6 +38,8 @@ export interface HybridSearchDeps {
   readonly db: DatabaseAdapter;
   readonly engine: MemoryEngine;
   readonly embedder: EmbeddingSeam;
+  /** SA4E-467 (B-20): the entry-level vector corpus (ANN + exact-scan fallback). */
+  readonly entryVectors?: EntryVectorSeam;
 }
 
 /** The query embedding outcome: a guarded vector, or the embedder failure (degrade). */
@@ -51,7 +54,7 @@ export class HybridSearchService {
   private readonly packager: ContextPackager;
 
   constructor(private readonly deps: HybridSearchDeps) {
-    this.vectorLeg = new VectorLeg(deps.db);
+    this.vectorLeg = new VectorLeg(deps.db, deps.entryVectors);
     this.bm25Leg = new Bm25Leg(deps.engine);
     this.graphLeg = new GraphLeg(deps.db);
     this.fusion = new RrfFusionStage(deps.db);

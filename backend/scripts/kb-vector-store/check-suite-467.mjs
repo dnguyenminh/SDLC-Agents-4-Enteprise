@@ -45,7 +45,6 @@ const SUITES = [
   'src/modules/memory/vector/__tests__/migration-008.test.ts',
   'src/modules/memory/vector/__tests__/model-space-guard.test.ts',
   'src/modules/memory/vector/__tests__/provenance.test.ts',
-  'src/modules/memory/vector/__tests__/vector-drain.test.ts',
   'src/modules/memory/vector/__tests__/vector-migrate.it.test.ts',
   'src/modules/memory/vector/__tests__/vector-search.test.ts',
   'src/modules/memory/vector/__tests__/vector-store.test.ts',

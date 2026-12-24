@@ -17,7 +17,8 @@ export async function createTables(client: Client): Promise<void> {
       content TEXT NOT NULL DEFAULT '',
       type TEXT NOT NULL DEFAULT 'CONTEXT',
       source TEXT,
-      vector BYTEA
+      vector BYTEA,
+      project_id TEXT
     )`);
   await client.query(`
     CREATE TABLE IF NOT EXISTS knowledge_vectors (

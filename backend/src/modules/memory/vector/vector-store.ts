@@ -12,12 +12,12 @@ import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
 import { EMBEDDING_DIMENSIONS } from './bytea-to-vector.js';
 import {
   toKnowledgeVectorRow,
-  toSearchHit,
   type AnnSearchHit,
   type ExactCandidate,
   type StoreRow,
 } from './vector-store-mapper.js';
 import { collectExactCandidates } from './vector-store-exact.js';
+import { runAnnQuery, type AnnQueryOptions } from './vector-store-ann.js';
 import { buildUpsertParams, buildUpsertSql } from './vector-store-sql.js';
 import { assertUpsertModelSpace } from './vector-store-guard.js';
 import {
@@ -116,39 +116,13 @@ export class KbVectorStore {
   }
 
   /**
-   * The indexed ANN path (TDD §4.9 Q-1). PostgreSQL only.
-   *
-   * The `SET LOCAL hnsw.ef_search` and the SELECT MUST run on the SAME
-   * connection — otherwise a pooled connection loses the knob (TDD §9.6).
-   * `model` + `dimensions` are selected so the application can re-validate
-   * EVERY returned row (TDD §7.3 R-5 — defence in depth).
+   * The indexed ANN path (TDD §4.9 Q-1). PostgreSQL only. B-20: the optional
+   * `projectId` narrows the corpus in SQL (see `vector-store-ann.ts`).
    */
-  async annSearch(
-    queryLiteral: string,
-    options: { limit: number; efSearch: number; model: string },
-  ): Promise<AnnSearchHit[]> {
+  async annSearch(queryLiteral: string, options: AnnQueryOptions): Promise<AnnSearchHit[]> {
     if (!this.isPostgres) throw new Error('ANN search requires PostgreSQL + pgvector');
-    const ef = Math.min(Math.max(Math.trunc(options.efSearch), 10), 1000);
-    const limit = Math.min(Math.max(Math.trunc(options.limit), 1), 100);
-    return this.db.transactionAsync(async () => {
-      await this.db.runAsync(`SET LOCAL hnsw.ef_search = ${ef}`);
-      const rows = await this.db.allAsync<StoreRow>(
-        `SELECT v.entry_id, v.embedding <=> ?::vector AS distance, v.model, v.dimensions,
-                e.source, e.type, e.summary
-         FROM knowledge_vectors v
-         JOIN knowledge_entries e ON e.id = v.entry_id
-         WHERE v.embedding IS NOT NULL
-           AND v.needs_reindex = false
-           AND v.dimensions = ?
-           AND v.model = ?
-         ORDER BY v.embedding <=> ?::vector
-         LIMIT ?`,
-        [queryLiteral, EMBEDDING_DIMENSIONS, options.model, queryLiteral, limit],
-      );
-      return rows.map((row) => toSearchHit(row, 'ann'));
-    });
+    return runAnnQuery(this.db, queryLiteral, options);
   }
-
   /**
    * The count of the rows the read filter EXCLUDES (AC-A.7).
    *
@@ -183,13 +157,16 @@ export class KbVectorStore {
    * The dimension / model validation happens in the application so a mismatch
    * is SKIPPED and counted (AC-A.7), not silently filtered away by SQL.
    */
-  async exactCandidates(): Promise<ExactCandidate[]> {
+  async exactCandidates(projectId?: string): Promise<ExactCandidate[]> {
+    // B-20: the project predicate narrows the corpus in SQL (never in RAM).
+    const projectSql = projectId ? 'AND e.project_id = ?' : '';
     const rows = await this.db.allAsync<StoreRow>(
       `SELECT v.entry_id, v.vector, v.model, v.dimensions, e.source, e.type, e.summary
        FROM knowledge_vectors v
        JOIN knowledge_entries e ON e.id = v.entry_id
-       WHERE v.needs_reindex = false AND v.vector IS NOT NULL
+       WHERE v.needs_reindex = false AND v.vector IS NOT NULL ${projectSql}
        ORDER BY v.entry_id`,
+      projectId ? [projectId] : [],
     );
     return collectExactCandidates(rows, this.metrics, this.logger);
   }

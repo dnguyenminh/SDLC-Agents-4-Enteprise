@@ -1,0 +1,79 @@
+{
+  "kind": "TEST_RUN_NOT_PRODUCTION",
+  "story": "SA4E-467",
+  "ac": "A.2",
+  "generatedBy": "vector/__tests__/kb-vector-drain-apply.it.test.ts",
+  "target": {
+    "server": "UAT PostgreSQL",
+    "database": "sa4e_db_uat",
+    "isolatedSchema": "sa4e_467_it_44644_99651",
+    "pgVersion": "PostgreSQL 16.13",
+    "pgvector": "0.8.2"
+  },
+  "statusBefore": {
+    "PENDING": 7
+  },
+  "statusAfter": {
+    "COMPLETED": 4,
+    "FAILED": 3
+  },
+  "nonCompletedRows": [
+    {
+      "entry_id": 4,
+      "status": "FAILED",
+      "error_class": "invalid_json",
+      "error": "invalid_json: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "retry_count": 0,
+      "dead": true
+    },
+    {
+      "entry_id": 5,
+      "status": "FAILED",
+      "error_class": null,
+      "error": "boom",
+      "retry_count": 1,
+      "dead": false
+    },
+    {
+      "entry_id": 7,
+      "status": "FAILED",
+      "error_class": "entry_not_found",
+      "error": "entry_not_found: the knowledge_entries row for entry_id 7 no longer exists",
+      "retry_count": 0,
+      "dead": true
+    }
+  ],
+  "report": {
+    "claimed": 7,
+    "completed": 4,
+    "failed": 1,
+    "deadLettered": 2,
+    "errors": [
+      {
+        "taskId": 5,
+        "error": "invalid_json: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+      },
+      {
+        "taskId": 7,
+        "error": "boom"
+      },
+      {
+        "taskId": 6,
+        "error": "entry_not_found: the knowledge_entries row for entry_id 7 no longer exists",
+        "errorClass": "entry_not_found"
+      }
+    ],
+    "payloadStale": 1,
+    "payloadStaleRows": [
+      {
+        "taskId": 7,
+        "entry_id": 5,
+        "payloadLen": 4,
+        "currentLen": 19,
+        "payloadHashPrefix": "81f52337",
+        "currentHashPrefix": "3ba560f6"
+      }
+    ]
+  },
+  "note": "Production drain is a user action (see documents/SA4E-467 runbook); this artefact proves the drain code path only."
+}

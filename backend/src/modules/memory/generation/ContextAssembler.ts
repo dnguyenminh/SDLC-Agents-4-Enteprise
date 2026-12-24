@@ -7,6 +7,7 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { ScopeContext } from '../models.js';
 import { HybridSearchService } from '../engine/hybrid/HybridSearchService.js';
+import { createEntryVectorSearch } from '../engine/hybrid/entry-vector-search.js';
 import { HybridSearchError } from '../engine/hybrid/types.js';
 import type { MemoryEngine } from '../engine/core.js';
 import type { EmbeddingSeam } from '../engine/hybrid/HybridSearchService.js';
@@ -29,7 +30,7 @@ export function hybridRetrievalSeam(
   db: DatabaseAdapter, engine: MemoryEngine, embedder: EmbeddingSeam,
   budgetTokens: number, logger?: Logger,
 ): RetrievalFn {
-  const hybrid = new HybridSearchService({ db, engine, embedder });
+  const hybrid = new HybridSearchService({ db, engine, embedder, entryVectors: createEntryVectorSearch(db) });
   return async (query, scopeCtx) => {
     try {
       const result = await hybrid.search({ query, scopeCtx, budgetTokens });

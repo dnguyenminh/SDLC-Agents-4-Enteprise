@@ -37,6 +37,14 @@ export const ANN_TIMEOUT_MS = 2000;
 /** The exact-scan timeout — 10 000 ms (TDD §7.4). */
 export const EXACT_SCAN_TIMEOUT_MS = 10000;
 
+/** The resolved knobs of one search (B-20: carries the project predicate). */
+interface SearchKnobs {
+  limit: number;
+  efSearch: number;
+  model: string;
+  projectId?: string;
+}
+
 /** The search service contract (TDD §5.2). */
 export interface KbVectorSearchService {
   search(queryVector: Float32Array, options?: VectorSearchOptions): Promise<VectorSearchResult>;
@@ -71,43 +79,53 @@ export class VectorSearchService implements KbVectorSearchService {
    *
    * The ANN path is attempted first when it is available; every failure or
    * unavailability degrades to the exact scan and sets `degraded = true`.
+   * B-20: `options.projectId` narrows BOTH strategies in SQL.
    */
   async search(
     queryVector: Float32Array,
     options: VectorSearchOptions = {},
   ): Promise<VectorSearchResult> {
-    const limit = options.limit ?? DEFAULT_SEARCH_LIMIT;
-    const efSearch = options.efSearch ?? DEFAULT_EF_SEARCH;
-    const model = options.model ?? DEFAULT_ACTIVE_MODEL;
+    const knobs = {
+      limit: options.limit ?? DEFAULT_SEARCH_LIMIT,
+      efSearch: options.efSearch ?? DEFAULT_EF_SEARCH,
+      model: options.model ?? DEFAULT_ACTIVE_MODEL,
+      projectId: options.projectId,
+    };
     const skipped: SkipCounters = { dimension: 0, model: 0 };
-
-    if (queryVector.length !== EMBEDDING_DIMENSIONS) {
-      skipped.dimension = 1;
-      this.logger.warn(
-        { queryDims: queryVector.length, expected: EMBEDDING_DIMENSIONS, component: 'KbVectorSearch' },
-        'Query vector dimension mismatch — the query is skipped',
-      );
-      return { hits: [], mode: 'exact_scan_fallback', degraded: false, skipped };
-    }
-
-    if (this.store.isPostgres && this.breaker.isAvailable() && (await this.annUsable())) {
-      const hits = await this.tryAnn(queryVector, { limit, efSearch, model }, skipped);
-      if (hits) {
-        await this.countExcluded(model, skipped);
-        return { hits, mode: 'ann', degraded: false, skipped };
-      }
-    } else if (this.store.isPostgres) {
-      this.logger.warn(
-        { fallback: 'exact_scan', breaker: this.breaker.snapshot(), component: 'KbVectorSearch' },
-        'The ANN path is unavailable — falling back to the exact-scan strategy',
-      );
-    }
-
-    const hits = await this.exactScan(queryVector, model, limit, skipped);
+    if (queryVector.length !== EMBEDDING_DIMENSIONS) return this.refuseQuery(queryVector, skipped);
+    const annHits = await this.attemptAnn(queryVector, knobs, skipped);
+    if (annHits) return { hits: annHits, mode: 'ann', degraded: false, skipped };
+    const hits = await this.exactScan(queryVector, knobs, skipped);
     this.metrics.recordDegraded();
     return { hits, mode: 'exact_scan_fallback', degraded: true, skipped };
   }
 
+  /** A query of the wrong dimension is skipped + logged (never scored). */
+  private refuseQuery(queryVector: Float32Array, skipped: SkipCounters): VectorSearchResult {
+    skipped.dimension = 1;
+    this.logger.warn(
+      { queryDims: queryVector.length, expected: EMBEDDING_DIMENSIONS, component: 'KbVectorSearch' },
+      'Query vector dimension mismatch — the query is skipped',
+    );
+    return { hits: [], mode: 'exact_scan_fallback', degraded: false, skipped };
+  }
+
+  /** The ANN attempt when it is usable — null means "degrade to the exact scan" (logged). */
+  private async attemptAnn(
+    queryVector: Float32Array, knobs: SearchKnobs, skipped: SkipCounters,
+  ): Promise<VectorSearchHit[] | null> {
+    if (!this.store.isPostgres) return null;
+    if (this.breaker.isAvailable() && (await this.annUsable())) {
+      const hits = await this.tryAnn(queryVector, knobs, skipped);
+      if (hits) await this.countExcluded(knobs.model, skipped);
+      return hits;
+    }
+    this.logger.warn(
+      { fallback: 'exact_scan', breaker: this.breaker.snapshot(), component: 'KbVectorSearch' },
+      'The ANN path is unavailable — falling back to the exact-scan strategy',
+    );
+    return null;
+  }
   /**
    * true when the HNSW index is present.
    *
@@ -137,7 +155,7 @@ export class VectorSearchService implements KbVectorSearchService {
   /** The ANN attempt — null when it failed (the caller degrades). */
   private async tryAnn(
     queryVector: Float32Array,
-    options: { limit: number; efSearch: number; model: string },
+    options: SearchKnobs,
     skipped: SkipCounters,
   ): Promise<VectorSearchHit[] | null> {
     try {
@@ -163,12 +181,12 @@ export class VectorSearchService implements KbVectorSearchService {
   /** The exact-scan strategy — the O(N) in-RAM cosine scan. */
   private async exactScan(
     queryVector: Float32Array,
-    model: string,
-    limit: number,
+    knobs: SearchKnobs,
     skipped: SkipCounters,
   ): Promise<VectorSearchHit[]> {
+    const { model, limit } = knobs;
     const candidates = await withTimeout(
-      this.store.exactCandidates(),
+      this.store.exactCandidates(knobs.projectId),
       EXACT_SCAN_TIMEOUT_MS,
       'exact_scan',
     );

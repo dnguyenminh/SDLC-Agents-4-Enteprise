@@ -67,7 +67,7 @@ export type ExactCandidateResult =
 /** Decode a DB row into an exact-scan candidate (the reason when it fails). */
 export function toExactCandidate(row: StoreRow): ExactCandidateResult {
   const raw = row.vector;
-  const decoded = decodeFloat32Vector(raw as Buffer);
+  const decoded = decodeFloat32Vector(raw as Uint8Array);
   if (!decoded) return { ok: false, reason: undecodableReason(raw) };
   return {
     ok: true,
@@ -85,7 +85,7 @@ export function toExactCandidate(row: StoreRow): ExactCandidateResult {
 
 /** The reason a stored bytea could not be decoded (TDD §6.2 — data corruption). */
 function undecodableReason(raw: unknown): string {
-  if (!Buffer.isBuffer(raw)) return 'not_a_buffer';
+  if (!(raw instanceof Uint8Array)) return 'not_a_buffer';
   if (raw.byteLength !== EMBEDDING_DIMENSIONS * 4) return 'unexpected_byte_length';
   return 'non_finite_component';
 }

@@ -85,24 +85,6 @@ export interface VectorSearchResult {
   readonly skipped: { dimension: number; model: number };
 }
 
-/** Drain knobs (TDD §5.2, §11.2). */
-export interface VectorDrainOptions {
-  readonly limit: number;
-  readonly batchSize: number;
-  readonly concurrency: number;
-  readonly dryRun: boolean;
-}
-
-/** The drain report (TDD §5.2, §11.2 D-7). */
-export interface VectorDrainReport {
-  readonly claimed: number;
-  readonly completed: number;
-  readonly failed: number;
-  readonly deadLettered: number;
-  readonly skipped: number;
-  readonly errors: Array<{ taskId: number; error: string }>;
-}
-
 /** The migration report (TDD §6.3). */
 export interface MigrateReport {
   mode: string;
