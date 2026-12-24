@@ -1611,3 +1611,14 @@ Deviations and clarifications introduced by this FSD relative to **BRD v2.0** (`
 - **Scope confirmation**: 11 AC2.x (§A.1) nguyên văn; 55 ICT rows (15 hybrid + 40 sub-design) giữ nguyên số lượng; 19 TCs giữ nguyên; S-1…S-13 giữ nguyên; R-01…R-16 giữ nguyên; hybrid/packaging/tool-fix/degrade contracts không đổi — chỉ sửa factual (anchors, claims vocabulary, schema thật, guard-code sources, admin status).
 
 **FSD-Amend DONE**: v2.1 complete — 8 DISCREPANCY findings RESOLVED (H1/H2/M1–M4/L1/L2) + các anchor sai tự verify được sửa; đồng bộ TDD v2.0 §3.2/§4/§5.1.5/§5.1.7/§5.1.9/§6.2/§6.5; KHÔNG đổi scope.
+
+
+## Addendum — SA4E-459 Wave A: kbRag configuration section
+
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+
+| API | Behaviour |
+|---|---|
+| GET /api/admin/config | `config.kbRag.hybridSearchEnabled` + `config.kbRagMeta.hybridSearchEnabled` {source: env/admin/default, locked, requiresRestart=false, envVar, defaultValue} |
+| PATCH /api/admin/config/kbRag/hybridSearchEnabled | zod-validated boolean (true/false/1/0); 400 invalid; 404 unknown key; 409 `LOCKED_BY_ENV` when env is set; 401/403 without auth or CONFIG_EDIT / read-only role; history row + audit row; hot reload |
+| POST /api/admin/config/kbRag/reset | writes an empty history row per admin-set key ⇒ back to default |

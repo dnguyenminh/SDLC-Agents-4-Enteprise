@@ -26,7 +26,7 @@ describe('SA4E-461 UT — ToolDescriptionSync (IC-49/AC2.7)', () => {
     // The old description promised "BM25 + vector + graph" while the code
     // was FTS-only — the sync test pins the honest description.
     expect(def.description).toContain('lexical FTS (BM25)');
-    expect(def.description).toContain('KB_HYBRID_SEARCH_ENABLED=1');
+    expect(def.description).toContain('kbRag.hybridSearchEnabled');
     expect(def.description).toContain('RRF');
     expect(def.description).toContain('PROJECT_CONTEXT_REQUIRED');
     expect(def.description).toContain('fail-closed');
@@ -39,7 +39,7 @@ describe('SA4E-461 UT — ToolDescriptionSync (IC-49/AC2.7)', () => {
     expect(defs.length).toBeGreaterThanOrEqual(2);
     for (const def of defs) {
       expect(def.description).toContain('lexical FTS (BM25)');
-      expect(def.description).toContain('KB_HYBRID_SEARCH_ENABLED=1');
+      expect(def.description).toContain('kbRag.hybridSearchEnabled');
       expect(def.description).toContain('PROJECT_CONTEXT_REQUIRED');
       expect(def.description).not.toMatch(/^Hybrid search across KB/);
     }

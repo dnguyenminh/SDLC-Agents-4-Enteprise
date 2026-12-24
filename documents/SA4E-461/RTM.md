@@ -259,3 +259,14 @@ RTM này truy vết mọi requirement của BRD v2.0, FSD v2.1 và TDD v2.4 sang
 ---
 
 **End of RTM.**
+
+
+## Addendum — SA4E-459 Wave A
+
+| Requirement | Test |
+|---|---|
+| BR-W2-A1 (toggle in screen, no restart) | IT-KBRAG-02, IT-KBRAG-09..10 |
+| BR-W2-A2 (history) | IT-KBRAG-02 |
+| BR-W2-A3 (env lock) | UT-KBRAG-03, IT-KBRAG-06 |
+| AC2.7/BR-W2-10 (description truthful) | UT-TDS-01/01b |
+| Isolation two users / held / degrade | GATE-A1, B1, B2, D1, PG-A1, B1, D1 |

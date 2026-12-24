@@ -633,3 +633,14 @@ SELECT version FROM kb_schema_ledger ORDER BY version;
 ---
 
 **End of DPG — SA4E-461 Wave 2 (planning artefact; execution pending DEV Phase 5 + C7 gate + User approval).**
+
+## Addendum — SA4E-459 Wave A: operating the hybrid setting
+
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+
+| Step | Action |
+|---|---|
+| Turn on for one environment | Admin screen → Configuration → kbRag → tick hybridSearchEnabled (applies immediately), or set `KB_HYBRID_SEARCH_ENABLED=1` and restart (env locks the key) |
+| Roll back | Untick, or `POST /api/admin/config/kbRag/reset`, or `KB_HYBRID_SEARCH_ENABLED=0` |
+| Verify | `GET /api/admin/config` ⇒ `kbRag.hybridSearchEnabled` + `kbRagMeta.source`; Recent Changes lists the change |
+| Default of later Part B settings | off in the shipped default; opt in per environment |

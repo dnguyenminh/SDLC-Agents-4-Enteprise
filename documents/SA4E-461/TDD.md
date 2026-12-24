@@ -1639,3 +1639,18 @@ Metrics (FSD §8.3): isolation rate 100%, cross-project leak 0, auth coverage 10
 - **TDD-Amend v2.4 DONE**: v2.4 complete. Không sửa application code; không đụng BRD/FSD/SECURITY/STP/STC/RTM/DPG/RLN/STATUS/RUN-LOG/diagrams (chỉ TDD.md theo mission scope). Version 1.56.0 giữ nguyên; không tag/push/merge/VSIX; không docker; **không probe/ghi DB** (thiết kế static — facts UAT trích từ SM investigation RUN-LOG §18/§19 read-only 2026-12-20). Working tree có modified files session khác (SA4E-454) — không add/revert; commit pathspec-scoped chỉ `documents/SA4E-461/TDD.md`.
 
 **End of TDD.**
+
+## Addendum — SA4E-459 Wave A: config layer for the hybrid flag
+
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+
+| Component | File |
+|---|---|
+| zod schema + key table (KB_RAG_KEYS) | backend/src/config/kb-rag/kb-rag-schema.ts |
+| Resolver (env > admin > default, never throws) | backend/src/config/kb-rag/kb-rag-resolver.ts |
+| Sync store, startup load, event subscription | backend/src/config/kb-rag/kb-rag-store.ts (`loadKbRagFromDb` called from index.ts after `initAdapters`) |
+| Models | backend/src/config/kb-rag/models/KbRagSetting.ts |
+| Admin glue (merge, PATCH check, reset) | backend/src/server/routes/admin/config-kbrag.ts |
+| Event | `Events.KB_RAG_CONFIG_CHANGED = 'kbrag:config:changed'` |
+| Consumer | hybrid-config.ts `isHybridSearchEnabled()` ⇒ `getKbRag().hybridSearchEnabled` (no raw process.env) |
+| History retention | config_changes prune keeps the latest row per (section,key), so persisted settings survive the 50-row prune |

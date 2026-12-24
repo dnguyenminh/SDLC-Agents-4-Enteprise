@@ -2,6 +2,7 @@
 import { loadConfig } from '../../../config/index.js';
 import { loadPersistedLLMConfig, getLatestConfigValue } from '../../../admin/admin-db.js';
 import type { AdminContext } from './context.js';
+import { mergeKbRag } from './config-kbrag.js';
 import { authRuntimeOverrides } from '../../../config/EntraConfig.js';
 import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
 import { EMBEDDING_DIMENSIONS } from '../../../engine/parsers/embedding/EmbeddingBackend.js';
@@ -20,12 +21,18 @@ export async function getEffectiveConfig(ctx: AdminContext): Promise<Record<stri
   try { await mergeIndexLimitOverrides(base); } catch (err) { ctx.logger.debug({ err, context: 'indexlimit-config' }, 'DB not ready for indexLimit config — using env defaults'); }
   try { await mergeAuthOverrides(base); } catch (err) { ctx.logger.debug({ err, context: 'auth-config' }, 'DB not ready for auth config — using env defaults'); }
 
-  // Runtime in-memory overrides (from PATCH calls in current session) always win
+  applyRuntimeOverrides(base, ctx);
+  // SA4E-459: kbRag = env > admin > default (config/kb-rag), applied AFTER the runtime
+  // overrides so an env lock always wins; meta (source/locked/restart) rides in kbRagMeta.
+  base.kbRagMeta = mergeKbRag(base) as Record<string, any>;
+  return base;
+}
+/** Runtime in-memory overrides (from PATCH calls in the current session) win over persisted values. */
+function applyRuntimeOverrides(base: Record<string, Record<string, any>>, ctx: AdminContext): void {
   for (const [section, keys] of Object.entries(ctx.configOverrides)) {
     if (!base[section]) base[section] = {};
     for (const [key, val] of Object.entries(keys)) base[section][key] = val;
   }
-  return base;
 }
 
 async function mergeLlmOverrides(base: Record<string, Record<string, any>>): Promise<void> {

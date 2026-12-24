@@ -518,3 +518,10 @@ RTM đầy đủ nằm tại **`documents/SA4E-461/RTM.md`** (file riêng, forma
 ---
 
 **End of STP.**
+
+
+## Addendum — SA4E-459 Wave A: test scope for the hybrid setting
+
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+
+Levels: UT (resolver/store), IT-API (admin routes on real SQLite admin DB), IT (hybrid gate on SQLite), IT-PG (UAT database, isolated schema `sa4e_459_gate_<uuid>`, dropped after the run).

@@ -2417,3 +2417,15 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 **End of STC.**
 
 
+
+
+## Addendum — SA4E-459 Wave A test cases
+
+| TC | File | Checks |
+|---|---|---|
+| UT-KBRAG-01..07 | backend/src/config/kb-rag/__tests__/kb-rag-resolver.test.ts | default, admin > default, env > admin + locked (1/true/0/FALSE), invalid env warned + ignored, zod validation, store hot update / clear, runtime env wins |
+| IT-KBRAG-01..08 | backend/src/server/routes/__tests__/admin.config-kbrag.test.ts | GET meta, PATCH on/off hot + history, 0/1 strings, 400 invalid, 404 unknown key, 409 LOCKED_BY_ENV, reset, 401, SPA renders toggle |
+| IT-KBRAG-09..10 | backend/src/server/routes/__tests__/admin.config-kbrag-search.test.ts | PATCH switches handleSearch hybrid ↔ legacy without restart |
+| GATE-00, A1, B1, B2, D1 | backend/src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts | two users same project, held exclusion on vector+graph, resolved hold, embedding failure ⇒ lexical-only + warn |
+| PG-00, A1, B1, D1 | backend/src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.pg.test.ts | same on PostgreSQL UAT isolated schema |
+| UT-TDS-01/01b | backend/src/modules/orchestration/__tests__/ToolDescriptionSync.test.ts | mem_search description names `kbRag.hybridSearchEnabled` |

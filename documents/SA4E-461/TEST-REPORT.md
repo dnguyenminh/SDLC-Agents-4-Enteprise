@@ -256,3 +256,16 @@ Tất cả evidence tại `documents/SA4E-461/evidence/` (commit `a4b91b25` — 
 ---
 
 *Report này do QA Agent tạo (Round B, 2026-12-21), sở hữu TEST-REPORT thay skeleton SM. Mọi số liệu PASS/FAIL đến từ chạy thật Round A (commit `a4b91b25`, HEAD `adde964a`) — không simulate. Round B không sửa code, không đụng DB; prod `sa4e_db` zero-write intact.*
+
+
+## Addendum — SA4E-459 Wave A run (2026-12-24)
+
+| Suite | Result |
+|---|---|
+| kb-rag-resolver.test.ts | PASS |
+| admin.config-kbrag.test.ts | 8/8 PASS |
+| admin.config-kbrag-search.test.ts | 2/2 PASS |
+| HybridDefaultGate.test.ts (SQLite) | 5/5 PASS |
+| HybridDefaultGate.pg.test.ts (UAT isolated schema) | 4/4 PASS, executed |
+| ToolDescriptionSync.test.ts | PASS |
+| Default-on decision | kept OFF — see evidence/hybrid-default-gate.md |

@@ -11,6 +11,7 @@ import { getFileAccessBoundaryPath } from './config/index.js';
 import { ModuleRegistry } from './modules/ModuleRegistry.js';
 import { ModuleFactory } from './modules/ModuleFactory.js';
 import { initAdapters } from './admin/db/core.js';
+import { initKbRagConfig } from './server/routes/admin/config-kbrag.js';
 import { ensureSa4e215Tables } from './database/schema-registry/ensure-sa4e-215.js';
 import { ensureSa4e237Tables } from './database/schema-registry/ensure-sa4e-237.js';
 import { ensureSa4e276 } from './database/schema-registry/ensure-sa4e-276.js';
@@ -69,6 +70,9 @@ async function main() {
 
   // --- Init DB adapters first ---
   await initAdapters();
+
+  // --- SA4E-459: load persisted kbRag settings (hybrid flag) from the admin DB ---
+  await initKbRagConfig();
 
   // --- SA4E-215: ensure owned tables exist (mcp_servers, decisions) ---
   // MUST succeed - required for McpServerConfigRepository / McpClientManager

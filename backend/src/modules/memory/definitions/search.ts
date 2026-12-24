@@ -9,8 +9,8 @@ export const TIER1_TOOLS = [
     // SA4E-461 IC-49 (AC2.7/BR-W2-10): the description matches the shipped
     // behaviour bit-for-bit — the default path is lexical FTS (BM25) +
     // composite scoring with the Pega graph fallback; the hybrid 3-leg RRF
-    // path (BM25 + vector + graph) runs when KB_HYBRID_SEARCH_ENABLED=1
-    // (H6: dark by default until the C7/C8 exposure gate). Description and
+    // path (BM25 + vector + graph) runs when the setting kbRag.hybridSearchEnabled is on (default off)
+    // (SA4E-459 Wave A: admin config screen setting, env KB_HYBRID_SEARCH_ENABLED overrides). Description and
     // code change ship in the SAME commit.
     description: MEM_SEARCH_DESCRIPTION,
     inputSchema: {

@@ -1,15 +1,29 @@
-# SA4E-461 — OPEN DECISION for the user: default of `KB_HYBRID_SEARCH_ENABLED`
+# SA4E-461 — Default of the hybrid search setting (`kbRag.hybridSearchEnabled`)
 
-**Status: UNCHANGED (default = dark / lexical-only). No agent decided this.**
+**Status (SA4E-459 Wave A, 2026-12-24): the setting is now configurable in the backend admin config screen. Shipped default = OFF, because the default-on gate is not fully green.**
 
 | Item | Value |
 |---|---|
-| Flag | `KB_HYBRID_SEARCH_ENABLED` (`backend/src/modules/memory/engine/hybrid/hybrid-config.ts`) |
-| Current default | off. Only the exact value `1` enables the hybrid RRF path (BM25 + vector + graph) |
-| Effect of off | `mem_search` keeps the legacy FTS (BM25) + composite path; the vector leg and the packaged context are NOT reachable by real callers |
-| Effect of on | `mem_search` runs the 3-leg RRF fusion with project/scope filters, source-labelled packaged context and a `degraded` flag |
-| Why it is open | The epic AC2.x describe hybrid retrieval as the shipped `mem_search` behaviour; the DPG §5.3 keeps it dark until the C7/C8 gate evidence. Flipping the default is a product/rollout decision |
+| Setting | `kbRag.hybridSearchEnabled` — backend admin screen, Configuration → `kbRag` (toggle) |
+| API | `PATCH /api/admin/config/kbRag/hybridSearchEnabled` `{ "value": true|false }`, history in `GET /api/admin/config/history`, reset `POST /api/admin/config/kbRag/reset` |
+| Env override | `KB_HYBRID_SEARCH_ENABLED` = `1/true/0/false`. When set it wins and the key is locked in the screen (PATCH ⇒ 409 `LOCKED_BY_ENV`). Invalid env values are ignored with a warning |
+| Precedence | env > admin screen value > default |
+| Restart | not required (hot reload through `Events.KB_RAG_CONFIG_CHANGED`) |
+| Code | `backend/src/config/kb-rag/` (schema, resolver, store); `hybrid-config.ts` reads `getKbRag()` only |
+| Effect of off | `mem_search` = lexical FTS (BM25) + composite with the Pega graph fallback (text output) |
+| Effect of on | `mem_search` = 3-leg RRF (BM25 + vector + graph), scope + held filters at fusion, packaged context, `degraded` flag (JSON envelope) |
 
-Options for the user: (A) keep dark until the C7/C8 gate evidence is accepted (today); (B) default on after the gate; (C) default on in UAT only, via the environment.
+## Why the default is not on
 
-What was fixed independently of this decision (all behind the flag): the `mem_search` description is now truthful in BOTH definitions (`definitions/mem-search-description.ts`), a failing query embedder degrades to lexical-only with `degraded: true` + reason, foreign model/dimension vectors are skipped with a counted warning, one entry is ranked once with its best chunk, and the source label uses the matching chunk.
+The default-on gate items (two users same project, held-entry exclusion on every leg, PG on a UAT isolated schema, embedding failure ⇒ lexical-only + warning) all pass — evidence: `evidence/hybrid-default-gate.md`. The default stays off for these exact reasons:
+
+1. `SA4E-461-TwoProjectIsolation.test.ts` TC-02a and TC-02b (the existing two-project isolation suite, real ONNX embedder) time out at 60 s on this machine, with the flag on or off. The plan requires this suite green before flipping.
+2. With the default on, existing `mem_search` contracts break:
+   - `ExplicitZeroResult.test.ts` UT-EZR-03 — the hybrid path answers a JSON envelope instead of `No knowledge found "…"`.
+   - `MemSearchScopeAndPending.it.test.ts` — the hybrid path ignores `include_pending` (no pending block).
+   - `SA4E-331-CrossProjectIsolation.test.ts` — the vector leg fails with `no such table: knowledge_chunk` on databases without migration 010, and the 4 mem_search tests fail.
+   - `IncludeWorkerFindings.it.test.ts` E-6 / E-9 — time out (real embedder per call).
+
+## To flip the default to on
+
+Fix 1 (make TC-02a/b deterministic or within budget), and make the hybrid path keep the legacy contracts of 2 (zero-result text, pending block, graceful vector leg when the chunk tables are absent), then change `HYBRID_SEARCH_DEFAULT` to `true` and rerun the gate. Until then admins can turn it on per environment from the screen or with `KB_HYBRID_SEARCH_ENABLED=1`.

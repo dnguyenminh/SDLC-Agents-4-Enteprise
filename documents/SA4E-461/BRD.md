@@ -684,3 +684,14 @@ Wave 2 sẵn sàng sign-off khi:
 7. Shared D44 dossier và traceability matrix hoàn tất.
 
 **End of BRD.**
+
+
+## Addendum — SA4E-459 Wave A: hybrid search setting
+
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| BR-W2-A1 | An administrator can turn hybrid KB search on or off from the backend configuration screen, without a restart | Toggle in the kbRag section changes the next mem_search call |
+| BR-W2-A2 | Every change is recorded with old value, new value, user and time | Change appears in Recent Changes |
+| BR-W2-A3 | When the environment variable is set, the screen shows the value as locked | Toggle disabled, badge 'set by env … (locked)' |

@@ -1,19 +1,18 @@
 /**
- * SA4E-461 Wave 2 — the hybrid-surface feature flag (H6 non-exposure).
+ * SA4E-461 Wave 2 / SA4E-459 Wave A - the hybrid-surface feature flag.
  *
- * DPG §5.3: the hybrid `mem_search` behaviour is NOT enabled for real
- * callers until the C7 gate evidence lands (QA execution + C8 posture).
- * The flag keeps the surface DARK by default in every environment; the
- * legacy FTS + composite path stays the shipped behaviour until flipped.
- *
- * TDD §10.6 sanctions the config gate ("nếu SM yêu cầu canary → gate bằng
- * config env (DEV đề xuất, TDD không bắt buộc)").
+ * The flag is the `kbRag.hybridSearchEnabled` setting, editable in the backend
+ * admin config screen (PATCH /api/admin/config/kbRag/hybridSearchEnabled,
+ * hot-reloaded, no restart). Precedence: env KB_HYBRID_SEARCH_ENABLED
+ * (1/true/0/false) > admin value > default (see config/kb-rag/kb-rag-schema.ts).
+ * No raw process.env read happens here.
  */
+import { getKbRag } from '../../../../config/kb-rag/kb-rag-store.js';
 
-/** The environment variable that enables the hybrid path (exact '1'). */
+/** The environment variable that overrides (and locks) the setting. */
 export const HYBRID_SEARCH_ENV_VAR = 'KB_HYBRID_SEARCH_ENABLED';
 
-/** Is the hybrid search path enabled? Fail-closed: only an exact '1'. */
-export function isHybridSearchEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (env[HYBRID_SEARCH_ENV_VAR] ?? '') === '1';
+/** Is the hybrid search path enabled? Read through the config layer. */
+export function isHybridSearchEnabled(): boolean {
+  return getKbRag().hybridSearchEnabled;
 }

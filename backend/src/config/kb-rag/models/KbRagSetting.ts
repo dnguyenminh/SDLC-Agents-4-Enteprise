@@ -1,0 +1,40 @@
+/** SA4E-459 Wave A — models for the `kbRag` admin config section. */
+
+/** Where the effective value of a setting came from (precedence env > admin > default). */
+export type KbRagSource = 'env' | 'admin' | 'default';
+
+/** Static definition of one editable kbRag setting. */
+export interface KbRagSettingDef {
+  key: string;
+  /** Environment variable that overrides the admin value (and locks the key in the screen). */
+  envVar: string;
+  type: 'boolean';
+  defaultValue: boolean;
+  requiresRestart: boolean;
+  description: string;
+}
+
+/** Effective values of every kbRag setting. */
+export interface KbRagSettings {
+  hybridSearchEnabled: boolean;
+}
+
+/** Per-key resolution metadata shown by the admin screen. */
+export interface KbRagMetaEntry {
+  source: KbRagSource;
+  /** true when env wins: the key is read-only in the screen. */
+  locked: boolean;
+  requiresRestart: boolean;
+  envVar: string;
+  defaultValue: boolean;
+  description: string;
+}
+
+/** Persisted (admin screen) raw values keyed by setting key; strings as stored in config_changes. */
+export type KbRagPersisted = Record<string, string | undefined>;
+
+/** Result of resolving every setting. */
+export interface KbRagResolution {
+  values: KbRagSettings;
+  meta: Record<keyof KbRagSettings, KbRagMetaEntry>;
+}
