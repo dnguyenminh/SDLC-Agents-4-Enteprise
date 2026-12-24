@@ -9,13 +9,13 @@
  * the applied rows can never disagree.
  */
 
-import { decodeFloat32Vector, toPgVectorLiteral } from './bytea-to-vector.js';
+import { decodeFloat32Vector } from './bytea-to-vector.js';
+import { migratedPlanRow, skippedPlanRow } from './vector-migration-rows.js';
 import {
   buildEmbeddingText,
   classifyLegacyVector,
   contentHash,
   HASH_BACKEND_MODEL,
-  skipRowIdentity,
 } from './provenance.js';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { assertMigrationModelSpace } from './vector-migration-guard.js';
@@ -62,8 +62,6 @@ export interface MigrationPlan {
   rows: MigrationPlanRow[];
 }
 
-/** The expected dimensionality of the store. */
-const DIMENSIONS = 384;
 
 /**
  * Build the migration plan of the given legacy rows.
@@ -90,51 +88,26 @@ export function planLegacyMigration(
     byType: {},
     rows: [],
   };
-  for (const row of rows) {
-    const type = row.type ?? 'unknown';
-    plan.byType[type] = (plan.byType[type] ?? 0) + 1;
-    const decoded = decodeFloat32Vector(row.vector);
-    const verdict = classifyLegacyVector(decoded, activeModel);
-    const text = buildEmbeddingText(row.summary, row.content);
-    const hash = contentHash(text);
-    if (verdict.kind === 'migratable' && decoded) {
-      plan.migrated += 1;
-      plan.rows.push({
-        entryId: row.id,
-        bytes: row.vector,
-        embedding: toPgVectorLiteral(decoded.values),
-        model: activeModel,
-        dimensions: DIMENSIONS,
-        contentHash: hash,
-        source: row.source ?? null,
-        backendKind: 'onnx',
-        needsReindex: false,
-        provenanceSource: 'legacy_bytea_converted',
-        provenanceConfidence: 'measured',
-      });
-      continue;
-    }
-    plan.skipped += 1;
-    const reason = verdict.kind === 'skip' ? verdict.reason : 'unknown';
-    plan.skippedByReason[reason] = (plan.skippedByReason[reason] ?? 0) + 1;
-    const identity = skipRowIdentity(reason);
-    plan.rows.push({
-      entryId: row.id,
-      bytes: row.vector,
-      embedding: null,
-      model: identity.model,
-      dimensions: DIMENSIONS,
-      contentHash: hash,
-      source: row.source ?? null,
-      backendKind: identity.backendKind,
-      needsReindex: identity.needsReindex,
-      provenanceSource: identity.provenanceSource,
-      provenanceConfidence: 'measured',
-    });
-  }
+  for (const row of rows) recordLegacyRow(plan, row, activeModel);
   return plan;
 }
-
+/** Classify one legacy row and append its plan row + counters to the plan. */
+function recordLegacyRow(plan: MigrationPlan, row: LegacyVectorRow, activeModel: string): void {
+  const type = row.type ?? 'unknown';
+  plan.byType[type] = (plan.byType[type] ?? 0) + 1;
+  const decoded = decodeFloat32Vector(row.vector);
+  const verdict = classifyLegacyVector(decoded, activeModel);
+  const hash = contentHash(buildEmbeddingText(row.summary, row.content));
+  if (verdict.kind === 'migratable' && decoded) {
+    plan.migrated += 1;
+    plan.rows.push(migratedPlanRow(row, decoded.values, activeModel, hash));
+    return;
+  }
+  const reason = verdict.kind === 'skip' ? verdict.reason : 'unknown';
+  plan.skipped += 1;
+  plan.skippedByReason[reason] = (plan.skippedByReason[reason] ?? 0) + 1;
+  plan.rows.push(skippedPlanRow(row, reason, hash));
+}
 /** The UPSERT statement of the migration (the `ON CONFLICT` needs the D-2 index). */
 export const MIGRATION_UPSERT_SQL = `INSERT INTO knowledge_vectors
   (entry_id, vector, embedding, model, dimensions, content_hash, source,

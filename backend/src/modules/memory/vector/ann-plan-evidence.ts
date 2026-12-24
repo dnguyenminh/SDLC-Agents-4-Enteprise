@@ -143,56 +143,50 @@ export function evaluateAnnPlan(
   proofRejection: ProofRejection | null = null,
   artifactPath: string | null = null,
 ): AnnPlanVerdict {
-  const usesIndex = planUsesAnnIndex(explainPlan);
   // F-11 — the heuristic values are PUBLISHED (with their label); they NEVER
   // decide the verdict.
   const heuristic = heuristicOf(explainPlan);
+  const decision = decideV7(explainPlan, searchableRows, benchmarkProof, proofRejection);
+  return {
+    ...decision,
+    searchableRows,
+    threshold: ANN_PLAN_CORPUS_THRESHOLD,
+    proofRejection,
+    artifactPath,
+    ...heuristic,
+  };
+}
+/** The V-7 decision of one run: the verdict, its published value and the proof it rests on. */
+function decideV7(
+  explainPlan: string,
+  searchableRows: number,
+  benchmarkProof: BenchmarkPlanProof | null,
+  proofRejection: ProofRejection | null,
+): Pick<AnnPlanVerdict, 'passed' | 'actual' | 'benchmarkProof'> {
   if (searchableRows >= ANN_PLAN_CORPUS_THRESHOLD) {
-    return {
-      passed: usesIndex,
-      actual: usesIndex ? 'index scan' : 'seq scan',
-      searchableRows,
-      threshold: ANN_PLAN_CORPUS_THRESHOLD,
-      benchmarkProof,
-      proofRejection,
-      artifactPath,
-      ...heuristic,
-    };
+    const usesIndex = planUsesAnnIndex(explainPlan);
+    return { passed: usesIndex, actual: usesIndex ? 'index scan' : 'seq scan', benchmarkProof };
   }
   if (benchmarkProof) {
     // G-3 — BOTH arms must be proven: the ANN arm used the HNSW index AND the
     // exact arm really was a sequential scan (otherwise the comparison
     // degenerates into "index vs index", P-7).
     const passed = benchmarkProof.usesIndex && benchmarkProof.usesSeqScan;
-    const actual = passed
-      ? `index scan (the ≥${ANN_PLAN_CORPUS_THRESHOLD} corpus of ${benchmarkProof.file})`
-      : `seq scan (the ≥${ANN_PLAN_CORPUS_THRESHOLD} corpus of ${benchmarkProof.file})`;
+    const kind = passed ? 'index scan' : 'seq scan';
     return {
       passed,
-      actual,
-      searchableRows,
-      threshold: ANN_PLAN_CORPUS_THRESHOLD,
+      actual: `${kind} (the ≥${ANN_PLAN_CORPUS_THRESHOLD} corpus of ${benchmarkProof.file})`,
       benchmarkProof,
-      proofRejection,
-      artifactPath,
-      ...heuristic,
     };
   }
-  const actual = proofRejection
-    ? `not measured (corpus ${searchableRows} < ${ANN_PLAN_CORPUS_THRESHOLD} — the benchmark artefact `
-      + `was REJECTED: ${proofRejection.code}: ${proofRejection.reason})`
-    : `not measured (corpus ${searchableRows} < ${ANN_PLAN_CORPUS_THRESHOLD} — no benchmark artefact)`;
-  return {
-    // F-10 — no admissible ≥10k proof ⇒ V-7 is NOT MEASURED (`null`): it
-    // never passes by default (TDD §4.8.3 V-7 clause (iii) + S-6) and it is
-    // not a failure either (the small corpus is not the subject of V-7).
-    passed: null,
-    actual,
-    searchableRows,
-    threshold: ANN_PLAN_CORPUS_THRESHOLD,
-    benchmarkProof: null,
-    proofRejection,
-    artifactPath,
-    ...heuristic,
-  };
+  // F-10 — no admissible ≥10k proof ⇒ V-7 is NOT MEASURED (`null`): it never
+  // passes by default (TDD §4.8.3 V-7 clause (iii) + S-6) and it is not a
+  // failure either (the small corpus is not the subject of V-7).
+  return { passed: null, actual: notMeasuredText(searchableRows, proofRejection), benchmarkProof: null };
+}
+/** The published "not measured" value — names the REJECTED artefact when there was one. */
+function notMeasuredText(searchableRows: number, proofRejection: ProofRejection | null): string {
+  const head = `not measured (corpus ${searchableRows} < ${ANN_PLAN_CORPUS_THRESHOLD}`;
+  if (!proofRejection) return `${head} — no benchmark artefact)`;
+  return `${head} — the benchmark artefact was REJECTED: ${proofRejection.code}: ${proofRejection.reason})`;
 }

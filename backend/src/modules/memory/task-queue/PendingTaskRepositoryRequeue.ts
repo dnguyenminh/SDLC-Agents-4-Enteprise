@@ -21,7 +21,7 @@
  * `completed_at`, R4 `content_hash`); this class owns the ORCHESTRATION.
  */
 import { PendingTaskRepositoryRequeueRows } from './PendingTaskRepositoryRequeueRows.js';
-import type { RequeueCandidateWindow } from './PendingTaskRepositoryRequeueRows.js';
+import type { FailedCandidate, RequeueCandidateWindow } from './PendingTaskRepositoryRequeueRows.js';
 import { decideDeadLetter } from './dead-letter.js';
 
 export type { FailedCandidate, RequeueCandidateWindow } from './PendingTaskRepositoryRequeueRows.js';
@@ -89,49 +89,56 @@ export class PendingTaskRepositoryRequeue extends PendingTaskRepositoryRequeueRo
     if (!options?.projectScope) {
       throw new Error('retryAllFailed: projectScope is required (D-SEC-02/D-SEC-03)');
     }
-    const raw = typeof options.limit === 'number' && Number.isFinite(options.limit)
-      ? Math.trunc(options.limit) : RETRY_ALL_MAX_LIMIT;
-    const limit = Math.min(Math.max(raw, 1), RETRY_ALL_MAX_LIMIT);
     const now = options.now ?? new Date();
-    const allowContextOverflow = options.allowContextOverflow ?? false;
-    const report: RetryAllFailedReport = {
-      requeued: 0, deadLettered: 0, skippedTerminal: 0,
-      skippedContextOverflow: 0, skippedDeadLettered: 0,
-      skippedDuplicateLive: 0, skippedUnhashable: 0, scanned: 0,
-      window: { scanned: 0, actionable: 0, skippedContextOverflow: 0, scanTruncated: false, byClass: {} },
-      byClass: {},
-    };
-
+    const report = emptyRetryReport();
     const selection = await this.selectRequeueCandidates({
       projectScope: options.projectScope,
-      limit,
+      limit: clampRetryLimit(options.limit),
       taskTypes: options.taskTypes,
-      allowContextOverflow,
+      allowContextOverflow: options.allowContextOverflow ?? false,
     });
     report.window = selection.window;
     report.scanned = selection.window.scanned;
     report.skippedContextOverflow = selection.window.skippedContextOverflow;
-
-    for (const candidate of selection.candidates) {
-      const decision = decideDeadLetter(candidate.error);
-      report.byClass[decision.errorClass] = (report.byClass[decision.errorClass] ?? 0) + 1;
-      if (decision.action === 'dead_letter') {
-        const deadLettered = await this.deadLetterRow(candidate, decision.errorClass);
-        if (deadLettered) report.deadLettered += 1;
-        else report.skippedTerminal += 1;
-        continue;
-      }
-      // R2 — a LIVE row for the same (entry_id, task_type) already exists ⇒
-      // SKIP (the worker would enrich the same entry twice). It is a data
-      // condition, NOT a system error.
-      if (await this.hasLiveDuplicate(candidate)) {
-        report.skippedDuplicateLive += 1;
-        continue;
-      }
-      const outcome = await this.requeueRow(candidate, decision.errorClass, now);
-      report.requeued += 1;
-      if (outcome.unhashable) report.skippedUnhashable += 1;
-    }
+    for (const candidate of selection.candidates) await this.applyCandidate(candidate, report, now);
     return report;
   }
+  /** Dead-letter, skip or re-queue ONE failed row and count it in the report. */
+  private async applyCandidate(
+    candidate: FailedCandidate, report: RetryAllFailedReport, now: Date,
+  ): Promise<void> {
+    const decision = decideDeadLetter(candidate.error);
+    report.byClass[decision.errorClass] = (report.byClass[decision.errorClass] ?? 0) + 1;
+    if (decision.action === 'dead_letter') {
+      const deadLettered = await this.deadLetterRow(candidate, decision.errorClass);
+      if (deadLettered) report.deadLettered += 1;
+      else report.skippedTerminal += 1;
+      return;
+    }
+    // R2 — a LIVE row for the same (entry_id, task_type) already exists ⇒
+    // SKIP (the worker would enrich the same entry twice). It is a data
+    // condition, NOT a system error.
+    if (await this.hasLiveDuplicate(candidate)) {
+      report.skippedDuplicateLive += 1;
+      return;
+    }
+    const outcome = await this.requeueRow(candidate, decision.errorClass, now);
+    report.requeued += 1;
+    if (outcome.unhashable) report.skippedUnhashable += 1;
+  }
+}
+/** A zeroed retry report. */
+function emptyRetryReport(): RetryAllFailedReport {
+  return {
+    requeued: 0, deadLettered: 0, skippedTerminal: 0,
+    skippedContextOverflow: 0, skippedDeadLettered: 0,
+    skippedDuplicateLive: 0, skippedUnhashable: 0, scanned: 0,
+    window: { scanned: 0, actionable: 0, skippedContextOverflow: 0, scanTruncated: false, byClass: {} },
+    byClass: {},
+  };
+}
+/** The row limit of one retry: a finite integer in [1, RETRY_ALL_MAX_LIMIT] (default = max). */
+function clampRetryLimit(limit: number | undefined): number {
+  const raw = typeof limit === 'number' && Number.isFinite(limit) ? Math.trunc(limit) : RETRY_ALL_MAX_LIMIT;
+  return Math.min(Math.max(raw, 1), RETRY_ALL_MAX_LIMIT);
 }

@@ -131,39 +131,33 @@ export class TaskWorker {
     if (!this.running) { this.finishShutdown(); return; }
     this.lastPollAt = new Date().toISOString();
     try {
-      const concurrency = this.config.concurrency ?? 1;
-      const tasks = await this.repo.claimBatch(concurrency);
-      if (tasks.length === 0) {
-        this.consecutiveEmpty++;
-        // SA4E-209: Periodic scan for unenriched symbols when queue is idle
-        if (this.consecutiveEmpty === 5) {
-          await scanForUnenrichedSymbols(this.engine, this.logger);
-        }
-        const delay = Math.min(
-          this.config.baseInterval * Math.pow(2, this.consecutiveEmpty),
-          this.config.maxInterval);
-        this.schedulePoll(delay);
-        return;
-      }
-      this.consecutiveEmpty = 0;
-      this.processing = true;
-      // Run all claimed tasks concurrently — keeps GPU busy between token batches
-      const batchStart = Date.now();
-      await Promise.allSettled(tasks.map(task => this.processTask(task)));
-      const batchDuration = Date.now() - batchStart;
-      this.processing = false;
-      if (!this.running) { this.finishShutdown(); return; }
-      // Fast-path: if batch completed in <500ms (skipped/cached), poll immediately
-      // This avoids wasting 2s delay between already-enriched entries
-      const delay = batchDuration < 500 ? 0 : this.config.baseInterval;
-      this.schedulePoll(delay);
+      const tasks = await this.repo.claimBatch(this.config.concurrency ?? 1);
+      const delay = tasks.length === 0 ? await this.idleDelay() : await this.runBatch(tasks);
+      if (delay !== null) this.schedulePoll(delay);
     } catch (err) {
       this.processing = false;
       this.logger.error({ err }, 'Poll cycle error');
       this.schedulePoll(this.config.baseInterval * 2);
     }
   }
-
+  /** Empty queue: back off exponentially; SA4E-209 scans for unenriched symbols once when idle. */
+  private async idleDelay(): Promise<number> {
+    this.consecutiveEmpty++;
+    if (this.consecutiveEmpty === 5) await scanForUnenrichedSymbols(this.engine, this.logger);
+    return Math.min(this.config.baseInterval * Math.pow(2, this.consecutiveEmpty), this.config.maxInterval);
+  }
+  /** Run the claimed tasks concurrently (keeps the GPU busy); returns the next poll delay, or null after shutdown. */
+  private async runBatch(tasks: PendingTask[]): Promise<number | null> {
+    this.consecutiveEmpty = 0;
+    this.processing = true;
+    const batchStart = Date.now();
+    await Promise.allSettled(tasks.map(task => this.processTask(task)));
+    const batchDuration = Date.now() - batchStart;
+    this.processing = false;
+    if (!this.running) { this.finishShutdown(); return null; }
+    // Fast-path: a batch under 500ms (skipped/cached) polls immediately — no 2s wait between already-enriched entries.
+    return batchDuration < 500 ? 0 : this.config.baseInterval;
+  }
   private finishShutdown(): void {
     this.logger.info('TaskWorker stopped');
     this.shutdownResolve?.();

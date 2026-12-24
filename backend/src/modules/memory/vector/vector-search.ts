@@ -126,14 +126,7 @@ export class VectorSearchService implements KbVectorSearchService {
     );
     return null;
   }
-  /**
-   * true when the HNSW index is present.
-   *
-   * The probe is NOT cached: a cached answer hid the index state for up to
-   * 5 seconds ⇒ a search could still use the ANN path (or the exact scan)
-   * after the index was dropped or created. The probe is one cheap catalog
-   * query and it keeps the read path honest.
-   */
+  /** true when the HNSW index is present — NOT cached (a cached answer hid a dropped/created index for up to 5s). */
   private async annUsable(): Promise<boolean> {
     return this.store.annIndexPresent();
   }
@@ -198,9 +191,4 @@ export class VectorSearchService implements KbVectorSearchService {
   }
 }
 
-export {
-  AnnCircuitBreaker,
-  BREAKER_FAILURE_THRESHOLD,
-  BREAKER_OPEN_MS,
-  type BreakerSnapshot,
-};
+export { AnnCircuitBreaker, BREAKER_FAILURE_THRESHOLD, BREAKER_OPEN_MS, type BreakerSnapshot };

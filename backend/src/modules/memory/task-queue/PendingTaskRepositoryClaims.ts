@@ -12,6 +12,7 @@ import type { PendingTask, CreateTaskInput } from './models.js';
 import { TaskStatus } from './models.js';
 import { PendingTaskRepositoryBase } from './PendingTaskRepositoryBase.js';
 import { computeContentHash } from './content-hash.js';
+import { buildDedupeQuery, buildInsertStatement } from './pending-task-create-sql.js';
 
 /** The create + claim paths of the repository. */
 export class PendingTaskRepositoryClaims extends PendingTaskRepositoryBase {
@@ -27,40 +28,21 @@ export class PendingTaskRepositoryClaims extends PendingTaskRepositoryBase {
   async create(input: CreateTaskInput): Promise<number> {
     const hasHash = await this.hasColumn('content_hash');
     const contentHash = hasHash ? computeContentHash(input.payload) : '';
-    const dedupeSql = hasHash
-      ? `SELECT id FROM pending_tasks WHERE entry_id = ? AND task_type = ? AND content_hash = ?
-           AND status IN (?, ?) LIMIT 1`
-      : `SELECT id FROM pending_tasks WHERE entry_id = ? AND task_type = ?
-           AND status IN (?, ?) LIMIT 1`;
-    const dedupeParams = hasHash
-      ? [input.entry_id, input.task_type, contentHash, TaskStatus.PENDING, TaskStatus.PROCESSING]
-      : [input.entry_id, input.task_type, TaskStatus.PENDING, TaskStatus.PROCESSING];
-    const existing = await this.db.getAsync<{ id: number }>(dedupeSql, dedupeParams);
+    const dedupe = buildDedupeQuery(input, hasHash, contentHash);
+    const existing = await this.db.getAsync<{ id: number }>(dedupe.sql, dedupe.params);
     if (existing) return existing.id;
-
-    const columns = hasHash
-      ? 'task_type, entry_id, status, payload, content_hash, max_retries, project_id, priority, created_at'
-      : 'task_type, entry_id, status, payload, max_retries, project_id, priority, created_at';
-    const params: unknown[] = [
-      input.task_type, input.entry_id, TaskStatus.PENDING, JSON.stringify(input.payload),
-    ];
-    if (hasHash) params.push(contentHash);
-    params.push(input.max_retries ?? 3, input.project_id ?? null, input.priority ?? 0);
+    const insert = buildInsertStatement(input, hasHash, contentHash, this.dialect.now());
     try {
-      const result = await this.db.runAsync(
-        `INSERT INTO pending_tasks (${columns}) VALUES (?, ?, ?, ?, ${hasHash ? '?, ' : ''}?, ?, ?, ${this.dialect.now()})`,
-        params,
-      );
+      const result = await this.db.runAsync(insert.sql, insert.params);
       return result.lastInsertRowid as number;
     } catch (err) {
       // The partial unique index is the safety net for a concurrent create.
       if (!isUniqueViolation(err)) throw err;
-      const race = await this.db.getAsync<{ id: number }>(dedupeSql, dedupeParams);
+      const race = await this.db.getAsync<{ id: number }>(dedupe.sql, dedupe.params);
       if (!race) throw err;
       return race.id;
     }
   }
-
   async claimNext(): Promise<PendingTask | null> {
     const task = await this.db.getAsync<PendingTask>(
       `SELECT * FROM pending_tasks WHERE status = ? AND ${await this.backoffGate()}
