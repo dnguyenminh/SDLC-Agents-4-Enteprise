@@ -38,8 +38,22 @@ export interface CoordinatorGateState {
   readOnly?: boolean;
 }
 
-/** Mutating file tools blocked when a turn runs in `accessMode: 'read-only'`. */
-export const READ_ONLY_BLOCKED_TOOLS: ReadonlySet<string> = new Set(['write', 'edit']);
+/**
+ * Tools that change workspace files — blocked when a turn runs in
+ * `accessMode: 'read-only'`.
+ *
+ * SA4E-445 (Antigravity session 01a2a83a, OBPM): the turn was read-only
+ * ("plan only, do not change code"), yet the MCP bridge tool
+ * `stream_write_file` wrote 4 scratch files into the repo root — only the SDK
+ * `write`/`edit` were listed. Every bridge tool that writes a file joins them.
+ */
+export const READ_ONLY_BLOCKED_TOOLS: ReadonlySet<string> = new Set([
+  'write', 'edit',
+  'stream_write_file', // writes/appends any workspace file
+  'embed_image', // writes the embedded markdown to `output_path`
+  'drawio_export_png', // writes the PNG next to the diagram
+  'drawio_auto_layout', // rewrites the .drawio file in place
+]);
 
 /** Strip write/edit from an allowlist when a turn runs in `read-only` accessMode. */
 export function filterToolsForAccessMode(
@@ -62,7 +76,9 @@ export function coordinatorGateToolCallOutcome(
   if (state.readOnly && READ_ONLY_BLOCKED_TOOLS.has(toolName)) {
     return {
       block: true,
-      reason: `Turn accessMode is 'read-only' — '${toolName}' is disabled for this turn. Answer in chat without modifying files.`,
+      reason: `Turn accessMode is 'read-only' — '${toolName}' is disabled for this turn (no workspace file may be created or changed, `
+        + 'not even a scratch script). Answer in chat. For a one-off computation run inline code with sandbox_exec '
+        + '["-c", "<code>"] (python) / ["-e", "<code>"] (node) — the user is asked to allow it.',
     };
   }
   if (!state.closed) return undefined;
