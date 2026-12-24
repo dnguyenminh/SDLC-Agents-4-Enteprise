@@ -8,11 +8,14 @@
  * `sufficient:false` + `evaluation_failed` — the gate is never bypassed,
  * TC-206/TC-207/TC-303).
  */
+import pino from 'pino';
+import type { LLMMessage } from '../llm/types.js';
 import type { LLMClient } from './LLMClient.js';
 import type { RetrievedContextSegment, SufficiencyEvaluation } from './types.js';
 import { estimateTokens, LLM_BUDGETS } from './types.js';
 import { buildSufficiencyMessages, parseSufficiencyJson } from './PromptBuilder.js';
 
+const logger = pino({ name: 'enough-context-evaluator' });
 const STOPWORDS = new Set(['và', 'của', 'các', 'là', 'những', 'gì', 'the', 'a', 'an', 'of', 'what', 'is', 'are']);
 
 /** Extract lowercased key terms (len > 2, no stopwords) from a query. */
@@ -90,23 +93,18 @@ export class EnoughContextEvaluator {
     query: string, segments: readonly RetrievedContextSegment[],
     budgetTokens: number, score: number,
   ): Promise<SufficiencyEvaluation> {
-    const llm = this.llm!;
     let promptTokens = 0;
     for (let attempt = 0; attempt <= LLM_BUDGETS.sufficiency.maxRetries; attempt++) {
       const messages = buildSufficiencyMessages(query, segments, budgetTokens);
       promptTokens = estimateTokens(messages.map((m) => m.content).join(''));
-      try {
-        const reply = await llm.complete(messages, LLM_BUDGETS.sufficiency);
-        const verdict = parseSufficiencyJson(reply.content);
-        if (verdict) {
-          return {
-            sufficient: verdict.sufficient, reason: verdict.reason || 'llm_verdict',
-            missing_info: verdict.missing_info, score,
-            tokens_used: promptTokens + estimateTokens(reply.content),
-          };
-        }
-      } catch {
-        break; // LLM failure → fail-safe below (TC-206)
+      const outcome = await this.askVerdict(messages);
+      if (outcome === 'llm_failed') break; // LLM failure → fail-safe below (TC-206)
+      if (outcome) {
+        return {
+          sufficient: outcome.verdict.sufficient, reason: outcome.verdict.reason || 'llm_verdict',
+          missing_info: outcome.verdict.missing_info, score,
+          tokens_used: promptTokens + estimateTokens(outcome.content),
+        };
       }
     }
     return {
@@ -114,5 +112,18 @@ export class EnoughContextEvaluator {
       missing_info: 'verdict unavailable', score, tokens_used: promptTokens,
       evaluation_failed: true,
     };
+  }
+  /** One LLM call: the parsed verdict, null when the reply is malformed (retry), 'llm_failed' when the call threw (logged). */
+  private async askVerdict(messages: LLMMessage[]): Promise<{
+    verdict: NonNullable<ReturnType<typeof parseSufficiencyJson>>; content: string;
+  } | null | 'llm_failed'> {
+    try {
+      const reply = await this.llm!.complete(messages, LLM_BUDGETS.sufficiency);
+      const verdict = parseSufficiencyJson(reply.content);
+      return verdict ? { verdict, content: reply.content } : null;
+    } catch (err) {
+      logger.warn({ err }, 'sufficiency LLM call failed — fail-safe evaluation_failed (TC-206)');
+      return 'llm_failed';
+    }
   }
 }

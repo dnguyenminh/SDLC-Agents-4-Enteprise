@@ -91,12 +91,7 @@ export class RrfFusionStage {
     for (const row of rows) {
       if (validateReadAccess({ ...legScope, createdAt: '' }, row)) resolved.set(row.id, row);
     }
-    // TDD §5.1.5: a candidate that is not a live, in-scope, unheld entry is
-    // DROPPED — counted in a debug log, never silent.
-    const dropped = live.length - resolved.size;
-    if (dropped > 0) {
-      logger.debug({ dropped }, '[hybrid-fusion] candidates without a live in-scope entry dropped');
-    }
+    logDropped(live.length - resolved.size);
     return resolved;
   }
   /** finalScore = fusedScore × compositeScore (BR-W2-05, multiplicative). */
@@ -167,4 +162,8 @@ function buildLegRankIndex(legs: readonly LegResult[]): Map<number, number> {
     });
   }
   return ranks;
+}
+/** TDD §5.1.5: a candidate that is not a live, in-scope, unheld entry is DROPPED — counted in a debug log, never silent. */
+function logDropped(dropped: number): void {
+  if (dropped > 0) logger.debug({ dropped }, '[hybrid-fusion] candidates without a live in-scope entry dropped');
 }

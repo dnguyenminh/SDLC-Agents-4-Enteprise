@@ -57,13 +57,8 @@ export function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRoute
   registerMcpConfigRoutes(app, options);
 }
 
-/** SA4E-217 rate-limit config, SA4E-387 enrichment and the KB / Pega API groups. */
-function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
-  // SA4E-217: Rate limit config API
-  app.route('/api/v1', createRateLimitConfigRoutes(options.logger));
-  app.route('/api/v1', createEnrichmentRoutes(options.logger, options.registry));
-
-  app.route('/api/v1', createKbApiRoutes(options.registry, options.logger, options.engineDeps));
+/** SA4E-467 vector store v2, SA4E-460 chunk-store/quarantine/audit and SA4E-462 generation surfaces. */
+function mountKbStoreRoutes(app: Hono, options: HttpServerOptions): void {
   // SA4E-467: the operational endpoints of the KB vector store v2 (pgvector/HNSW).
   app.route('/api/v1', createKbVectorRoutes(getDbAdapter(), options.logger));
   // SA4E-460 (H6): the chunk-store, the quarantine and the audit surfaces.
@@ -80,6 +75,15 @@ function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
       return mem?.status === 'ready' && mem.getEngine ? mem.getEngine() : null;
     },
   }));
+}
+/** SA4E-217 rate-limit config, SA4E-387 enrichment and the KB / Pega API groups. */
+function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
+  // SA4E-217: Rate limit config API
+  app.route('/api/v1', createRateLimitConfigRoutes(options.logger));
+  app.route('/api/v1', createEnrichmentRoutes(options.logger, options.registry));
+
+  app.route('/api/v1', createKbApiRoutes(options.registry, options.logger, options.engineDeps));
+  mountKbStoreRoutes(app, options);
   app.route('/api/v1', createPegaApiRoutes(options.registry, options.logger));
 
   // SA4E-92: NDJSON streaming ingest — constant memory regardless of batch size

@@ -31,7 +31,12 @@ export async function safeExec(adapter: DatabaseAdapter, sql: string): Promise<v
 
 /** Steps 1–3 — the files / symbols / body_embeddings tables. */
 export async function ensurePgIndexTables(adapter: DatabaseAdapter): Promise<void> {
-  // 1. Ensure files table exists with correct columns
+  await ensureFilesTable(adapter);
+  await ensureSymbolsTable(adapter);
+  await ensureBodyEmbeddingsTable(adapter);
+}
+/** 1. The files table with the correct columns. */
+async function ensureFilesTable(adapter: DatabaseAdapter): Promise<void> {
   await adapter.execAsync(`
       CREATE TABLE IF NOT EXISTS files (
         id SERIAL PRIMARY KEY,
@@ -48,7 +53,9 @@ export async function ensurePgIndexTables(adapter: DatabaseAdapter): Promise<voi
     `);
   await safeExec(adapter, `CREATE UNIQUE INDEX IF NOT EXISTS idx_files_project_path ON files(project_id, path)`);
 
-  // 2. Ensure symbols table
+}
+/** 2. The symbols table. */
+async function ensureSymbolsTable(adapter: DatabaseAdapter): Promise<void> {
   await adapter.execAsync(`
       CREATE TABLE IF NOT EXISTS symbols (
         id SERIAL PRIMARY KEY,
@@ -67,7 +74,9 @@ export async function ensurePgIndexTables(adapter: DatabaseAdapter): Promise<voi
       )
     `);
 
-  // 3. Ensure body_embeddings table (SA4E-104: project_id + UNIQUE constraint)
+}
+/** 3. The body_embeddings table (SA4E-104: project_id + UNIQUE constraint). */
+async function ensureBodyEmbeddingsTable(adapter: DatabaseAdapter): Promise<void> {
   await adapter.execAsync(`
       CREATE TABLE IF NOT EXISTS body_embeddings (
         id SERIAL PRIMARY KEY,

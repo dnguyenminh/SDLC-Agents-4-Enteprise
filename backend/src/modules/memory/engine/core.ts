@@ -58,6 +58,21 @@ export class MemoryEngine extends MemoryEngineScopeTools {
 
   /** FTS search. No explicit type → WORKER_FINDING excluded; filters narrow by source prefix/tags. */
   async search(query: string, limit = 10, tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters, options?: SearchFilterOptions): Promise<SearchResult[]> {
+    const { clauses, params } = await this.buildSearchFilter(tier, type, scopeCtx, filters, options);
+    const legacyResults = await this.searchByEngine(query, clauses, params, limit, tier, type, scopeCtx, filters, options);
+    // Pega symbols are not knowledge entries — skip them for narrowed searches
+    // (and for the hybrid BM25 leg, SA4E-461: different id space — GraphLeg rides Pega).
+    if (options?.skipPegaDualRead || type || filters?.sourcePrefix || filters?.tags?.length) return legacyResults;
+
+    // SA4E-171: Dual-read — also search symbols_fts for Pega rules
+    const pegaResults = await searchPegaSymbols(this.adapter, query, limit, scopeCtx);
+    return mergeDedupResults(legacyResults, pegaResults, limit);
+  }
+
+  /** The WHERE clauses + params of an FTS search: liveness, hold exclusion, tier/type, filters, scope. */
+  private async buildSearchFilter(
+    tier?: string, type?: string, scopeCtx?: ScopeContext, filters?: SearchFilters, options?: SearchFilterOptions,
+  ): Promise<{ clauses: string[]; params: unknown[] }> {
     const clauses: string[] = [
       'ke.archived = 0',
       this.dialect.expiryCheck('ke.expires_at'),
@@ -72,17 +87,8 @@ export class MemoryEngine extends MemoryEngineScopeTools {
       clauses.push(this.buildScopeClause(scopeCtx, 'ke'));
       params.push(...this.buildScopeParams(scopeCtx));
     }
-
-    const legacyResults = await this.searchByEngine(query, clauses, params, limit, tier, type, scopeCtx, filters, options);
-    // Pega symbols are not knowledge entries — skip them for narrowed searches
-    // (and for the hybrid BM25 leg, SA4E-461: different id space — GraphLeg rides Pega).
-    if (options?.skipPegaDualRead || type || filters?.sourcePrefix || filters?.tags?.length) return legacyResults;
-
-    // SA4E-171: Dual-read — also search symbols_fts for Pega rules
-    const pegaResults = await searchPegaSymbols(this.adapter, query, limit, scopeCtx);
-    return mergeDedupResults(legacyResults, pegaResults, limit);
+    return { clauses, params };
   }
-
   /** Engine-specific FTS query dispatch (sqlite / postgresql / mysql fallback). */
   private async searchByEngine(
     query: string, clauses: string[], params: unknown[], limit: number,

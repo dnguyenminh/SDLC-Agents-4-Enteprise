@@ -14,11 +14,13 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import pino from 'pino';
 import { evidenceDir } from './kb-vector-drift-artefact.js';
 
 /** The artefact file (written by `migrate-vectors.mjs`). */
 export const MIGRATION_ARTEFACT = 'kb-vector-migrate-apply.report.json';
 
+const logger = pino({ name: 'kb-vector-migration-artefact' });
 /** The unmeasured shape — every counter is explicitly null. */
 const UNMEASURED = {
   measured: false,
@@ -29,7 +31,7 @@ const UNMEASURED = {
   measuredAt: null,
 };
 
-/** Read the stored migration measurement (the unmeasured shape when absent). */
+/** Read the stored migration measurement (the unmeasured shape when absent or unreadable — the cause is logged). */
 export function readMigrationArtefact(
   dir?: string,
   database?: string | null,
@@ -44,16 +46,21 @@ export function readMigrationArtefact(
     // numbers. An unknown database ⇒ the artefact does not apply.
     const measuredOn = parsed.engine?.database ?? null;
     if (!database || !measuredOn || measuredOn !== database) return { ...UNMEASURED };
-    return {
-      measured: true,
-      migrated: Number(parsed.migrated ?? 0),
-      skipped: Number(parsed.skipped ?? 0),
-      // The REASON vocabulary (N6) — never the provenance vocabulary.
-      skippedByReason: parsed.skippedByReason ?? {},
-      mismatchByReason: parsed.mismatchByReason ?? {},
-      measuredAt: parsed.measuredAt ?? null,
-    };
-  } catch {
+    return toMeasured(parsed);
+  } catch (err) {
+    logger.warn({ err }, '[KbVector] the migration artefact is unreadable — reported as unmeasured');
     return { ...UNMEASURED };
   }
+}
+/** The measured shape of a valid artefact. */
+function toMeasured(parsed: Record<string, any>): Record<string, unknown> {
+  return {
+    measured: true,
+    migrated: Number(parsed.migrated ?? 0),
+    skipped: Number(parsed.skipped ?? 0),
+    // The REASON vocabulary (N6) — never the provenance vocabulary.
+    skippedByReason: parsed.skippedByReason ?? {},
+    mismatchByReason: parsed.mismatchByReason ?? {},
+    measuredAt: parsed.measuredAt ?? null,
+  };
 }

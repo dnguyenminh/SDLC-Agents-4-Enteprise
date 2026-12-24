@@ -57,23 +57,29 @@ export class RefusalHandler {
     };
     const reason = `${detail.message} Đã thử: ${this.describeSources(input.attemptedActions)}.` +
       (input.missingInfo ? ` Thiếu: ${input.missingInfo.slice(0, 120)}.` : '');
-    return {
-      success: false,
-      refusal: true,
-      answer: 'Không đủ dữ liệu',
-      refusal_detail: detail,
-      reason,
-      attempted_actions: input.attemptedActions,
-      rounds_executed: input.roundsExecuted,
-      citations: [],
-      loop_log: input.loopLog,
-      loopTrace: input.loopTrace,
-    };
+    return refusalBody(detail, reason, input);
   }
-
   /** Which refinement sources were attempted (human-readable, TC-006). */
   private describeSources(attempted: readonly LoopAction[]): string {
     if (attempted.length === 0) return 'không có nguồn bổ sung nào khả dụng';
     return attempted.join(', ');
   }
+}
+/** The structured refusal payload (success=false, no citations, the loop log + trace for the audit). */
+function refusalBody(
+  detail: RefusalDetail, reason: string,
+  input: { attemptedActions: readonly LoopAction[]; roundsExecuted: number; loopLog: unknown[]; loopTrace: unknown[] },
+): Record<string, unknown> {
+  return {
+    success: false,
+    refusal: true,
+    answer: 'Không đủ dữ liệu',
+    refusal_detail: detail,
+    reason,
+    attempted_actions: input.attemptedActions,
+    rounds_executed: input.roundsExecuted,
+    citations: [],
+    loop_log: input.loopLog,
+    loopTrace: input.loopTrace,
+  };
 }
