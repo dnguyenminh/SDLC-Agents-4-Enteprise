@@ -14,6 +14,8 @@ OpenCode expose tool theo tên server:
 - **Direct tool mode:** `<server-name>_<tool>` — ví dụ `<server-name>_find_tools`
 - **Code Mode (mặc định):** `tools.<server-name>.<tool>` — ví dụ `tools.<server-name>.find_tools`
 
+Ngoài OpenCode (SDLC chat của extension trong Kiro / Antigravity / VS Code): tool hiện **đúng tên capability**, không có prefix — `find_tools`, `execute_dynamic_tool`, `code_search`, `mem_search`, ... `toolName` bên trong `execute_dynamic_tool` LUÔN là tên trần (vd `code_search`), KHÔNG BAO GIỜ là `code_intel_code_search`.
+
 Trước khi gọi, xác định tên thực tế:
 
 1. Nhìn danh sách tool trong session hiện tại — tìm các capability `find_tools`, `execute_dynamic_tool`, `mem_search`, ...
