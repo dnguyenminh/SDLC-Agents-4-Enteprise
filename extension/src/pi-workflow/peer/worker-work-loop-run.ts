@@ -106,6 +106,9 @@ async function continueWorkerWork(
 ): Promise<void> {
   const exploration = exploreThinking(host, onThinking, sessionCtx, onToolEvent);
   while (true) {
+    // A cut/stale turn must not start a compaction (minutes long, not abortable)
+    // — the live zombie compacted + resumed AFTER its watchdog cut.
+    if (stopped(sessionCtx)) break;
     const recovered = await armDot85Recovery(host, state, sessionCtx, onToolEvent);
     if (continuationBlocked(state, sessionCtx, recovered)) break;
     // SA4E-445 JJ12: resetTurn between turns — thinking of turn N+1 must never
