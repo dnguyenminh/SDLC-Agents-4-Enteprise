@@ -6,11 +6,13 @@
  * (TDD §3.7). Streaming emits the completed answer in SSE-sized chunks — the
  * LLMService facade has no native token stream (documented deviation).
  */
+import pino from 'pino';
 import type { LLMService } from '../llm/LLMService.js';
 import type { LLMMessage, LLMResponse } from '../llm/types.js';
 import { ErrorClassifier } from '../llm/error-classifier.js';
 import { GenerationError } from './types.js';
 
+const logger = pino({ name: 'llm-client' });
 /** Per-call budget (TDD §6.4). */
 export interface LlmCallBudget {
   timeoutMs: number;
@@ -76,7 +78,8 @@ export class LLMClient {
   async isAvailable(): Promise<boolean> {
     try {
       return await this.service.isAvailable();
-    } catch {
+    } catch (err) {
+      logger.warn({ err }, 'LLMClient.isAvailable: availability probe failed — reporting unavailable');
       return false;
     }
   }

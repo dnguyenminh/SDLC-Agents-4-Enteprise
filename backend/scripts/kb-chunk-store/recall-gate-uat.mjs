@@ -172,7 +172,7 @@ async function main() {
     console.log(report);
     return { exitCode: 0, payload: metrics };
   } finally {
-    await conn.adapter.disconnect().catch(() => {});
+    await conn.adapter.disconnect().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
   }
 }
 

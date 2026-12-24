@@ -37,7 +37,7 @@ async function runStatementsOrRollback(client, statements) {
   try {
     await runStatements(client, statements);
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
+    await client.query('ROLLBACK').catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
     throw new ChunkMigrationFailure(
       'KB_CHUNK_APPLY_FAILED',
       `the controlled apply failed and was rolled back: ${err?.message ?? err}`,
@@ -53,7 +53,7 @@ async function writeLedgerOrRollback(client, ledger) {
       ledger.backup_ref, ledger.statement_count, ledger.checksum,
     ]);
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
+    await client.query('ROLLBACK').catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
     throw new RefusalError(
       'KB_CHUNK_LEDGER_WRITE_FAILED',
       `the ledger row could not be written — the transaction was rolled back: ${err?.message ?? err}`,

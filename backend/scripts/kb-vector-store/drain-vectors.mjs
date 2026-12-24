@@ -109,8 +109,8 @@ try {
   refuse(err);
 } finally {
   if (conn) {
-    try { if (lockTaken) await releaseAdvisoryLock(conn.client); } catch { /* ignore */ }
-    await conn.client.end().catch(() => undefined);
+    try { if (lockTaken) await releaseAdvisoryLock(conn.client); } catch (e) { console.error('[cleanup] releaseAdvisoryLock failed: ' + (e?.message ?? e)); }
+    await conn.client.end().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
   }
 }
 

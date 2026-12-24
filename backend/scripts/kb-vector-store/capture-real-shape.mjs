@@ -84,5 +84,5 @@ try {
 } catch (err) {
   refuse(err);
 } finally {
-  if (conn) await conn.client.end().catch(() => undefined);
+  if (conn) await conn.client.end().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
 }

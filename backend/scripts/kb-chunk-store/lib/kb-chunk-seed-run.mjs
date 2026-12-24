@@ -46,7 +46,7 @@ export async function readHealthCounters(adapter) {
          WHERE NOT EXISTS (SELECT 1 FROM knowledge_chunk c WHERE c.id = v.chunk_id)) AS vectors_without_chunk,
        (SELECT count(*) FROM knowledge_chunk_vector
          WHERE project_id IS NULL OR project_id = '') AS vector_rows_missing_project`,
-  ).catch(() => null);
+  );
   return {
     chunks_without_vector: Number(row?.chunks_without_vector ?? 0),
     vectors_without_chunk: Number(row?.vectors_without_chunk ?? 0),

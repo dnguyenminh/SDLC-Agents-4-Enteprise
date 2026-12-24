@@ -34,7 +34,7 @@ export async function runChunkMigration(context) {
       mode, env, client: conn.client, measuredDatabase: conn.measuredDatabase,
     });
   } finally {
-    await conn.client.end().catch(() => {});
+    await conn.client.end().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
   }
 }
 

@@ -28,7 +28,10 @@ export async function getWorkerProgress(repo: PendingTaskRepository): Promise<{ 
   try {
     const payload = JSON.parse(active.payload);
     return { file: payload.filePath || payload.file_path || payload.source || null };
-  } catch { return null; }
+  } catch (err) {
+    lifecycleLogger.warn({ err, taskId: active.id }, '[task-lifecycle] progress payload is not valid JSON');
+    return null;
+  }
 }
 
 /**

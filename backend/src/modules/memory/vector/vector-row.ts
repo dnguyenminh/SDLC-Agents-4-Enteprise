@@ -8,10 +8,12 @@
  * The `embedding` column belongs to the statement whenever the SCHEMA has it:
  * a quarantined write must CLEAR the stale value of the row (P1).
  */
+import pino from 'pino';
 import { toPgVectorLiteral } from './bytea-to-vector.js';
 import type { LiveEmbeddingWrite } from './masked-write.js';
 import type { LiveProvenance, VectorSqlRunner } from './vector-writer.js';
 
+const logger = pino({ name: 'vector-row' });
 /** The per-runner cache of the `embedding` column probe. */
 const embeddingColumnProbe = new WeakMap<object, Promise<boolean>>();
 
@@ -27,7 +29,12 @@ export async function hasPgVectorColumn(db: VectorSqlRunner): Promise<boolean> {
     `SELECT column_name FROM information_schema.columns
       WHERE table_schema = current_schema() AND table_name = 'knowledge_vectors'
         AND column_name = 'embedding'`,
-  ).then((rows) => rows.length > 0).catch(() => false);
+  ).then((rows) => rows.length > 0).catch((err) => {
+    // A failed probe is NOT a verdict: evict the cached rejection (so the next call re-probes) and fail loudly.
+    embeddingColumnProbe.delete(db);
+    logger.error({ err }, 'knowledge_vectors.embedding column probe failed');
+    throw err;
+  });
   embeddingColumnProbe.set(db, probe);
   return probe;
 }

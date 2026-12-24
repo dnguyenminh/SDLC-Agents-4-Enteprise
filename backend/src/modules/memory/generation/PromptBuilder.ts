@@ -139,7 +139,9 @@ export function parseSufficiencyJson(text: string): {
       reason: typeof parsed.reason === 'string' ? parsed.reason : '',
       missing_info: typeof parsed.missing_info === 'string' ? parsed.missing_info : '',
     };
-  } catch {
+  } catch (err) {
+    // null = unparseable verdict: the caller treats it as "not sufficient" (fail-closed) — never silent.
+    logger.warn({ err }, 'parseSufficiencyJson: LLM verdict is not valid JSON');
     return null;
   }
 }

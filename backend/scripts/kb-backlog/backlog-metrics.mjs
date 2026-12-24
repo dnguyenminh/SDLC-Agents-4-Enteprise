@@ -72,5 +72,5 @@ try {
 } catch (err) {
   refuse(err);
 } finally {
-  if (conn?.adapter) await conn.adapter.disconnect().catch(() => undefined);
+  if (conn?.adapter) await conn.adapter.disconnect().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
 }

@@ -6,12 +6,14 @@
  * and NO vector. An open hold is never searchable. `reason_detail` is masked
  * before it is stored, and every transition carries the reviewer actor.
  */
+import pino from 'pino';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { Actor } from './ActorResolver.js';
 import type { TrustTier } from './TrustTierClassifier.js';
 import { getGovernedMasker } from './GovernedMasker.js';
 import { GovernedAuditWriter } from './GovernedAuditWriter.js';
 
+const logger = pino({ name: 'quarantine-service' });
 export type QuarantineState = 'quarantined' | 'blocked';
 
 export type QuarantineResolution = 'promoted' | 'dismissed';
@@ -161,7 +163,9 @@ export class QuarantineService {
     try {
       const result = await this.masker.maskForStorage(detail);
       return result.maskedText;
-    } catch {
+    } catch (err) {
+      // Fail closed: the detail is replaced, never stored raw — and the failure is logged (no detail text).
+      logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'quarantine reason detail masking failed — stored as [REDACTED]');
       return '[REDACTED]';
     }
   }

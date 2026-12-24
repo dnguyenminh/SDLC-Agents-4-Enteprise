@@ -174,7 +174,7 @@ async function main() {
     const result = profile.cleanup ? await runCleanup(conn) : await runSeed(conn, profile);
     return result;
   } finally {
-    await conn.adapter.disconnect().catch(() => {});
+    await conn.adapter.disconnect().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
   }
 }
 

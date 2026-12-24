@@ -189,7 +189,7 @@ async function run() {
     console.log(`summary:    ${SUMMARY}`);
     process.exitCode = summary.passed ? 0 : 1;
   } finally {
-    await conn.client.end().catch(() => undefined);
+    await conn.client.end().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
   }
 }
 

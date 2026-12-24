@@ -80,7 +80,7 @@ export async function connectSeedDatabase(env = process.env) {
     if (!guard.ok) throw new RefusalError(guard.code, guard.reason, { measuredDatabase: measured });
     return { adapter, measuredDatabase: measured, database: targetDatabase(env) };
   } catch (err) {
-    await adapter.disconnect().catch(() => {});
+    await adapter.disconnect().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
     throw err;
   }
 }
@@ -90,7 +90,7 @@ export async function assertChunk020Applied(adapter) {
   const rows = await adapter.allAsync(
     `SELECT column_name FROM information_schema.columns
       WHERE table_name = 'knowledge_chunk_vector' AND column_name = 'project_id'`,
-  ).catch(() => []);
+  );
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new RefusalError('KB_CHUNK_PREREQUISITE_MISSING',
       'migration 020 is not applied — knowledge_chunk_vector.project_id is missing');
@@ -105,7 +105,7 @@ export async function assertChunk020Applied(adapter) {
 export async function assertSourceUniqueIndex(adapter) {
   const rows = await adapter.allAsync(
     `SELECT indexname FROM pg_indexes WHERE indexname = 'idx_ke_source_project_unique'`,
-  ).catch(() => []);
+  );
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new RefusalError('KB_CHUNK_PREREQUISITE_MISSING',
       'migration 005 is not applied — idx_ke_source_project_unique is missing '

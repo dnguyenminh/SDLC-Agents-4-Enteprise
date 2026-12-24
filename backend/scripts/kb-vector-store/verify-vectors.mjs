@@ -82,7 +82,7 @@ try {
 } catch (err) {
   refuse(err);
 } finally {
-  if (conn) await conn.client.end().catch(() => undefined);
+  if (conn) await conn.client.end().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
 }
 
 /** The V-1 … V-11 checklist. */

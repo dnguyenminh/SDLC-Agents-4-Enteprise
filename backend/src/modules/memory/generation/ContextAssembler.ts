@@ -22,9 +22,10 @@ export type RetrievalFn = (
 
 /**
  * The production seam — HybridSearchService packaged segments (TDD §6.1).
- * Retrieval failures degrade to an empty context WITH a structured log —
- * never a thrown error out of the assembler (the sufficiency gate handles
- * the "no context" case honestly).
+ * A fail-closed REFUSAL of the hybrid search (HybridSearchError) yields an empty
+ * context with a structured log (the sufficiency gate then refuses honestly).
+ * Any OTHER failure is logged and RETHROWN — an infrastructure error must not
+ * be reported to the user as "not enough data".
  */
 export function hybridRetrievalSeam(
   db: DatabaseAdapter, engine: MemoryEngine, embedder: EmbeddingSeam,
@@ -36,8 +37,11 @@ export function hybridRetrievalSeam(
       const result = await hybrid.search({ query, scopeCtx, budgetTokens });
       return result.packaged?.segments ?? [];
     } catch (err) {
-      if (err instanceof HybridSearchError) logger?.warn({ code: err.code }, 'hybrid retrieval refused');
-      else logger?.error({ err: err instanceof Error ? err.message : String(err) }, 'hybrid retrieval failed');
+      if (!(err instanceof HybridSearchError)) {
+        logger?.error({ err: err instanceof Error ? err.message : String(err) }, 'hybrid retrieval failed');
+        throw err;
+      }
+      logger?.warn({ code: err.code }, 'hybrid retrieval refused');
       return [];
     }
   };
