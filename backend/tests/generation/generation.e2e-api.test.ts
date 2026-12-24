@@ -27,6 +27,8 @@ function makeJwt(sub = 'e2e-user', role = 'user'): string {
 
 function makeMockDB(): DatabaseAdapter {
   return {
+    // SA4E-474: SelfLearningService -> ScopePromotionService builds a DialectHelper from the engine.
+    getEngine: () => 'sqlite',
     query: vi.fn().mockResolvedValue({ rows: [] }),
     get: vi.fn().mockResolvedValue(undefined),
     all: vi.fn().mockResolvedValue([]),
@@ -39,7 +41,9 @@ function makeMockDB(): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-const silentLogger = { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any;
+// Pino-shaped: child() returns itself (ScopePromotionService calls it).
+const silentLogger: any = { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+silentLogger.child = () => silentLogger;
 
 let app: Hono;
 let token: string;

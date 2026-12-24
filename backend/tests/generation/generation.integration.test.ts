@@ -19,9 +19,17 @@ const makeSegment = (overrides: Partial<any> = {}) => ({
   score: 0.9,
 });
 
+/** Mock pino-shaped logger: child() returns itself (ScopePromotionService calls it). */
+function makeMockLogger(): any {
+  const log: any = { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+  log.child = () => log;
+  return log;
+}
 /** Mock DB adapter — covers the queries GenerationService + audit make. */
 function makeMockDB(): DatabaseAdapter {
   return {
+    // SA4E-474: SelfLearningService -> ScopePromotionService builds a DialectHelper from the engine.
+    getEngine: () => 'sqlite',
     query: vi.fn().mockResolvedValue({ rows: [] }),
     get: vi.fn().mockResolvedValue(undefined),
     all: vi.fn().mockResolvedValue([]),
@@ -45,7 +53,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-1 — no LLM → structured refusal (NOT_ENOUGH_CONTEXT), not a crash', async () => {
-    const service = new GenerationService({ db, llm: null, engine: null, embedder: null, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, llm: null, engine: null, embedder: null, logger: makeMockLogger() });
     const result = await service.generate({ query: 'how does the generation pipeline work', projectId: 'proj-1', actor: 'user-1' });
 
     // ACTUAL shape: refusal is a BOOLEAN marker; details live in refusal_detail
@@ -59,19 +67,19 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-2 — projectId required: missing → PROJECT_CONTEXT_REQUIRED thrown (fail-closed)', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     await expect(service.generate({ query: 'test', projectId: '', actor: 'user-1' }))
       .rejects.toMatchObject({ code: 'PROJECT_CONTEXT_REQUIRED' });
   });
 
   it('IT-3 — invalid query rejected (INVALID_QUERY or failure)', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const result = await service.generate({ query: '', projectId: 'proj-1', actor: 'user-1' });
     expect(result.success).toBe(false);
   });
 
   it('IT-4 — loop trace present in every response', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const result = await service.generate({ query: 'pipeline question', projectId: 'proj-1', actor: 'user-1' });
     expect(result.loopTrace).toBeDefined();
     expect(Array.isArray(result.loopTrace)).toBe(true);
@@ -85,7 +93,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-5 — cache: second identical call returns faster (cache hit)', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const req = { query: 'cache integration test query', projectId: 'proj-1', actor: 'user-1' };
 
     const r1 = await service.generate(req);
@@ -99,7 +107,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-6 — different projectIds → separate cache entries (isolation)', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const r1 = await service.generate({ query: 'isolation cache query', projectId: 'proj-a', actor: 'u1' });
     const r2 = await service.generate({ query: 'isolation cache query', projectId: 'proj-b', actor: 'u1' });
     // both succeed independently (no cross-tenant cache leak)
@@ -108,7 +116,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-7 — governed audit writer receives events (db.run called)', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     await service.generate({ query: 'audit trail query', projectId: 'proj-1', actor: 'user-1' });
     // B-22: GovernedAuditWriter persists via db — at least one write happened
     const dbAny = db as any;
@@ -118,7 +126,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-8 — latencyMs measured and non-negative', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const result = await service.generate({ query: 'latency query', projectId: 'proj-1', actor: 'user-1' });
     expect(result.latencyMs).toBeGreaterThanOrEqual(0);
   });
@@ -127,7 +135,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
     const service = new GenerationService({
       db,
       config: { loopMaxRounds: 1 },
-      logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any,
+      logger: makeMockLogger(),
     });
     const result = await service.generate({ query: 'bounded loop query', projectId: 'proj-1', actor: 'user-1' });
     // loopTrace records rounds incl. the initial evaluate — hard bound at 5
@@ -136,7 +144,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-10 — refusal_detail carries evaluatorScore below threshold', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const result = await service.generate({ query: 'xyzzy unrelated gibberish', projectId: 'proj-1', actor: 'user-1' });
     if (!result.success && (result as any).refusal_detail) {
       expect((result as any).refusal_detail.evaluatorScore).toBeLessThan(0.65);
@@ -147,7 +155,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
     const service = new GenerationService({
       db,
       config: { evaluatorThreshold: 0.99 },
-      logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any,
+      logger: makeMockLogger(),
     });
     const result = await service.generate({ query: 'strict threshold query', projectId: 'proj-1', actor: 'user-1' });
     // with threshold 0.99 and no LLM, refusal is nearly certain
@@ -155,7 +163,7 @@ describe('IT — GenerationService with heuristic-only evaluator (no LLM)', () =
   });
 
   it('IT-12 — service exposes health probe (module readiness)', async () => {
-    const service = new GenerationService({ db, logger: { level: 'silent', info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as any });
+    const service = new GenerationService({ db, logger: makeMockLogger() });
     const health = await (service as any).healthProbe?.probe?.() ?? (service as any).health();
     // health probe returns a shape (exact fields verified in unit-adjacent tests)
     expect(health).toBeDefined();

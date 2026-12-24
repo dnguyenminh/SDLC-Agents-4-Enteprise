@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { resolveSharedModelCache } from './tests/shared-model-cache.js';
 
 /**
  * The `TC-600` suite asserts a WALL-CLOCK latency budget (p95 < 5 ms, FSD §8).
@@ -101,6 +102,12 @@ export default defineConfig({
     testTimeout: 60000,
     passWithNoTests: true,
     setupFiles: ['./tests/vitest.setup.ts'],
+    // SA4E-459 C2: one shared ONNX model cache for every worker. Without it each
+    // file's temp workspace had an empty cache and re-downloaded the 129 MB model
+    // (the measured cause of the route/ONNX hook timeouts). globalSetup warms the
+    // cache once in the main process so workers never race-download.
+    env: { TRANSFORMERS_CACHE: resolveSharedModelCache() },
+    globalSetup: ['./tests/vitest.global-setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
