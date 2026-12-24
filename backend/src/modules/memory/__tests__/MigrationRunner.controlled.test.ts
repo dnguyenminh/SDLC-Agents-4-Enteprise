@@ -30,10 +30,10 @@ describe('SA4E-460 UT — the controlled-only registry (C2)', () => {
 
   afterEach(async () => { await db.disconnect(); });
 
-  it('UT-MRC-01: the controlled registry owns versions 9 and 10', () => {
-    expect(listControlledMigrationVersions()).toEqual([9, 10]);
+  it('UT-MRC-01: the controlled registry owns versions 9, 10 and 22', () => {
+    expect(listControlledMigrationVersions()).toEqual([9, 10, 22]);
     expect(CONTROLLED_MIGRATIONS.map((migration) => migration.name)).toEqual([
-      'pending_task_backlog', 'add_knowledge_chunk',
+      'pending_task_backlog', 'add_knowledge_chunk', 'generation_tables',
     ]);
   });
 

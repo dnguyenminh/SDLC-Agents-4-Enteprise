@@ -6,9 +6,7 @@
  * fail-soft: log + continue (TC-214).
  */
 import type { ScopeContext } from '../models.js';
-import type { EnoughContextEvaluator } from './EnoughContextEvaluator.js';
-import type { ContextAssembler } from './ContextAssembler.js';
-import type { LLMClient } from './LLMClient.js';
+import type { LoopActionDeps } from './LoopActionDeps.js';
 import type {
   LoopAction, LoopLogEntry, LoopRound, RetrievedContextSegment,
   SufficiencyEvaluation, TerminationReason,
@@ -16,21 +14,7 @@ import type {
 import { estimateTokens, LLM_BUDGETS } from './types.js';
 import { buildQueryRewritePrompt } from './PromptBuilder.js';
 
-export interface LoopActionDeps {
-  evaluator: EnoughContextEvaluator;
-  assembler: ContextAssembler;
-  llm: LLMClient | null;
-  /** Action 1 — KnowledgeService thread history (TC-312). */
-  memoryFn?: (
-    query: string, sessionId: string | undefined, scopeCtx: ScopeContext,
-    current?: readonly RetrievedContextSegment[],
-  ) => Promise<RetrievedContextSegment[]>;
-  /** Action 2 — Wave-3 reranker seam (SA4E-469), heuristic fallback inside. */
-  rerankFn?: (segments: RetrievedContextSegment[], query: string) => Promise<RetrievedContextSegment[]>;
-  /** Action 3 — tighten metadata filters (never weakens isolation, TC-103). */
-  filterFn?: (segments: RetrievedContextSegment[], query: string) => Promise<RetrievedContextSegment[]>;
-}
-
+export type { LoopActionDeps } from './LoopActionDeps.js';
 export interface LoopConfig {
   maxRounds: number;
   tokenBudget: number;
