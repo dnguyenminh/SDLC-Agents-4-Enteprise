@@ -54,6 +54,9 @@ export interface IngestFileResponse {
   entries?: number;
   file?: string;
   reason?: string;
+  /** SA4E-460: 'degraded' when the entry was stored but its chunks were not (fail closed, never silent). */
+  chunk_status?: 'degraded';
+  chunk_error?: string;
 }
 
 export function unconvertibleMessage(filePath: string, reason: string): string {

@@ -16,6 +16,7 @@ import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { logger } from './crud-shared.js';
 import { tierForType, inferOwner } from './helpers.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
+import { KB_CHUNK_MAX_CHARS } from '../chunking/KbChunkingService.js';
 
 /** The raw arguments of a `mem_ingest` call. */
 export type IngestArgs = Record<string, unknown>;
@@ -60,6 +61,15 @@ export async function markEnrichmentPending(adapter: DatabaseAdapter, entryId: n
 }
 
 /**
+ * SA4E-460 — the LEGACY entry-level vector (one vector per entry, table
+ * knowledge_vectors, read by the entry-level ANN path of SA4E-467) is the
+ * embedding of the first KB_CHUNK_MAX_CHARS characters. The chunk vectors
+ * (knowledge_chunk_vector, hybrid VectorLeg) cover the WHOLE text, so the two
+ * never disagree on content: the legacy vector is a bounded summary of the head.
+ */
+export const LEGACY_VECTOR_MAX_CHARS = KB_CHUNK_MAX_CHARS;
+
+/**
  * B-19 (TDD §7.2): the vector payload is the MASKED text.
  *
  * The order is `detect → mask → embed` — the raw body never reaches the
@@ -75,7 +85,7 @@ export async function createMaskedVectorTask(
   }
   await taskRepo.create({
     task_type: TaskType.VECTOR_EMBEDDING, entry_id: entryId,
-    payload: { entry_id: entryId, text: masked.slice(0, 4000) },
+    payload: { entry_id: entryId, text: masked.slice(0, LEGACY_VECTOR_MAX_CHARS) },
   });
 }
 

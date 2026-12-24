@@ -29,6 +29,7 @@ import {
 import { AstBodyChunkSource, getChunkTreeProvider } from './AstBodyChunkSource.js';
 import { KbChunkingService } from './KbChunkingService.js';
 import { ChunkPublisher } from './chunk-publisher.js';
+import { headingPathAt, locateChunkOffsets } from './heading-path.js';
 import type { ChunkDraft } from './ChunkMetadata.js';
 import type {
   GovernedChunkDeps,
@@ -93,11 +94,20 @@ export class GovernedChunkIngest {
         headingPath: input.headingPath, type: input.type, tier: input.tier,
         scope: input.scope, projectId: input.projectId, actor: input.actor, trustTier,
       });
-      for (const chunk of set.chunks) {
-        drafts.push({ ...chunk, metadata: { ...chunk.metadata, chunkIndex: drafts.length } });
+      const paths = this.headingPaths(body, set.chunks, input.headingPath);
+      for (const [index, chunk] of set.chunks.entries()) {
+        const metadata = { ...chunk.metadata, chunkIndex: drafts.length, headingPath: paths[index] };
+        drafts.push({ ...chunk, metadata });
       }
     }
     return drafts;
+  }
+
+  /** The heading path of every chunk — the caller's path wins, else the real markdown headings. */
+  private headingPaths(body: string, chunks: ChunkDraft[], explicit?: string): string[] {
+    if (explicit) return chunks.map(() => explicit);
+    const offsets = locateChunkOffsets(body, chunks.map((chunk) => chunk.body));
+    return offsets.map((offset) => headingPathAt(body, offset));
   }
 
   /** Embed + guard BEFORE the transaction — a refusal writes ZERO vectors. */
@@ -143,7 +153,8 @@ function emptyResult(entryId: number, skipped: string): GovernedIngestResult {
 /** Is the chunk schema present in the live database? */
 export async function chunkSchemaAvailable(db: DatabaseAdapter): Promise<boolean> {
   const reader = createAdapterSchemaReader(db);
-  return reader.tableExists('knowledge_chunk').catch(() => false);
+  // A probe failure propagates: the caller reports a degraded status (never a silent 'absent').
+  return reader.tableExists('knowledge_chunk');
 }
 
 /**
@@ -151,6 +162,9 @@ export async function chunkSchemaAvailable(db: DatabaseAdapter): Promise<boolean
  *
  * The chunk schema arrives with the controlled migration 010 ⇒ a database
  * that has not been migrated keeps the shipped behaviour (no chunk rows).
+ * A FAILED ingest is returned as a typed ailed result — never as 
+ull,
+ * so the caller can report a degraded status to the user (fail closed).
  */
 export async function ingestChunksIfAvailable(
   db: DatabaseAdapter, input: GovernedChunkIngestInput,
@@ -161,6 +175,14 @@ export async function ingestChunksIfAvailable(
   } catch (err) {
     logger.error({ err, entryId: input.entryId, component: 'GovernedChunkIngest' },
       '[chunk-ingest] The governed chunk ingest failed — the entry keeps no chunk (fail closed)');
-    return null;
+    return failedResult(input.entryId, err);
   }
+}
+
+/** The typed result of a failed chunk ingest. */
+function failedResult(entryId: number, err: unknown): GovernedIngestResult {
+  return {
+    ...emptyResult(entryId, 'KB_CHUNK_INGEST_FAILED'),
+    failed: true, error: err instanceof Error ? err.message : String(err),
+  };
 }

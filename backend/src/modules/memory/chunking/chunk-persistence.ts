@@ -13,6 +13,21 @@ const CHUNK_COLUMNS = `entry_id, source_file_path, page, heading_path, chunk_ind
   content_hash, type, tier, scope, project_id, actor, actor_source, trust_tier,
   quarantine_state, masked, body`;
 
+/**
+ * Remove the chunks of an entry (vectors + holds + rows) — the idempotent re-ingest.
+ * Runs INSIDE the publish transaction: the old set is replaced by the new one, or
+ * (on any failure) the transaction rolls back and the old set stays. The FK cascade
+ * is NOT relied on (SQLite needs the pragma) — every child is deleted explicitly.
+ * @returns the number of chunk rows removed
+ */
+export async function deleteChunksForEntry(db: DatabaseAdapter, entryId: number): Promise<number> {
+  const owned = '(SELECT id FROM knowledge_chunk WHERE entry_id = ?)';
+  await db.runAsync(`DELETE FROM knowledge_chunk_vector WHERE chunk_id IN ${owned}`, [entryId]);
+  await db.runAsync(`DELETE FROM knowledge_quarantine WHERE chunk_id IN ${owned}`, [entryId]);
+  const result = await db.runAsync('DELETE FROM knowledge_chunk WHERE entry_id = ?', [entryId]);
+  return Number(result.changes ?? 0);
+}
+
 /** Insert the chunk rows — the id of every chunk is returned. */
 export async function insertChunkRows(
   db: DatabaseAdapter, drafts: ChunkDraft[], entryId: number, state: ChunkQuarantineState,

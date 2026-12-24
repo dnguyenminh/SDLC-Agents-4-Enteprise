@@ -19,7 +19,7 @@ import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
 import { deleteStaleIngestFileData } from './ingest-file-cleanup.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
-import { ingestProjectFileChunks } from './chunk-ingest-wiring.js';
+import { ingestProjectFileChunks, chunkDegradedMessage } from './chunk-ingest-wiring.js';
 import { createMaskedVectorTask, markEnrichmentPending } from './ingest-entry-support.js';
 import { resolveIngestFilePath } from './ingest-file-path.js';
 import type { MultiWorktreePathResolver } from '../../../shared/multi-worktree-path-resolver.js';
@@ -60,8 +60,13 @@ export async function runIngestFile(
   await deleteStaleIngestFileData(engine, scopeCtx, path.filePath);
   const record = await insertIngestFile(engine, scopeCtx, workspace, a, path.filePath, content.text);
   await enrichIngestFile(engine, record, opts);
-  await finishIngestFile(engine, scopeCtx, a, path.filePath, record);
-  return JSON.stringify({ status: 'ingested', entries: 1, file: path.filePath } satisfies IngestFileResponse);
+  const chunkWarning = await finishIngestFile(engine, scopeCtx, a, path.filePath, record);
+  const response: IngestFileResponse = { status: 'ingested', entries: 1, file: path.filePath };
+  if (chunkWarning) {
+    response.chunk_status = 'degraded';
+    response.chunk_error = chunkWarning;
+  }
+  return JSON.stringify(response);
 }
 
 /** Insert the entry of the file (the full document, the first heading as summary). */
@@ -115,15 +120,16 @@ async function enrichIngestFile(
 async function finishIngestFile(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args,
   filePath: string, record: IngestFileRecord,
-): Promise<void> {
+): Promise<string | null> {
   await upsertGraphNode(record.id, record.summary, record.type, scopeCtx?.projectId ?? null);
   await extractFileIngestEdges(engine, record, filePath, scopeCtx?.projectId ?? null);
   await auditIngestFile(engine, scopeCtx, a, record.scope, record.injectionCount);
-  await ingestProjectFileChunks(engine, scopeCtx, {
+  const chunks = await ingestProjectFileChunks(engine, scopeCtx, {
     id: record.id, text: record.cleanText, sourceFilePath: filePath,
     scope: record.scope, type: record.type, args: a,
   });
   if (record.sectionCount > 5) triggerBulkIngest(engine);
+  return chunkDegradedMessage(chunks);
 }
 
 /** SA4E-250 — the edge extraction of the file (non-blocking). */

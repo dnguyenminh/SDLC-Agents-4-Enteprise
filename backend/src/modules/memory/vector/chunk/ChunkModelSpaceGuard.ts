@@ -78,9 +78,11 @@ export class ChunkModelSpaceGuard {
 
   /** The distinct models of the searchable chunk corpus. */
   private async readCorpusModels(): Promise<string[]> {
+    // Fail closed: a corpus that cannot be read propagates — the caller refuses the write
+    // (a swallowed probe would publish a vector into an unknown model space).
     const rows = await this.db.allAsync<{ model: string }>(
       'SELECT DISTINCT model FROM knowledge_chunk_vector WHERE needs_reindex = FALSE',
-    ).catch(() => []);
+    );
     return rows.map((row) => row.model).filter(Boolean).sort();
   }
 }

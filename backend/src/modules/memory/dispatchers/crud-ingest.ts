@@ -11,7 +11,7 @@ import { upsertGraphNode } from './crud-shared.js';
 import { validateRuleCard } from '../rule-card.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 import type { Actor } from '../security/ActorResolver.js';
-import { ingestInlineChunks } from './chunk-ingest-wiring.js';
+import { ingestInlineChunks, chunkDegradedMessage } from './chunk-ingest-wiring.js';
 import { protectIngestText } from './ingest-protect.js';
 import {
   buildIngestFields, createMaskedVectorTask, extractIngestEdges, insertEntryRow,
@@ -40,10 +40,10 @@ export async function handleIngest(
   // SA4E-445 v2.11: rule-card metadata validation (fail-open — warn, never block).
   const warning = validateRuleCard(fields.type, fields.tags);
   const id = await insertEntry(engine, dbAdapter, tagAnalyzer, fields, embeddingAvailable);
-  await afterInsert(engine, scopeCtx, a, fields, id, protectedText.injectionPatterns.length);
+  const chunkWarning = await afterInsert(engine, scopeCtx, a, fields, id, protectedText.injectionPatterns.length);
   const failure = await applySupersession(engine, a, id);
   if (failure) return failure;
-  return ingestResponse(fields, id, warning);
+  return ingestResponse(fields, id, [warning, chunkWarning].filter(Boolean).join(' ') || null);
 }
 
 /** The insert of the entry — inside the task transaction, or without it. */
@@ -87,14 +87,15 @@ async function insertWithoutTasks(
 async function afterInsert(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args,
   fields: IngestFields, id: number, injectionCount: number,
-): Promise<void> {
+): Promise<string | null> {
   const actor = resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId });
   await auditIngest(engine, scopeCtx, actor, id, fields.scope, injectionCount);
   await upsertGraphNode(id, fields.summary, fields.type, scopeCtx?.projectId ?? null);
   await extractIngestEdges(engine, id, fields.content, fields.source, fields.tags, fields.type, scopeCtx?.projectId ?? null);
   // SA4E-460 — an INLINE source has no verifiable provenance ⇒ the trust tier
   // holds the entry before the chunking.
-  await ingestInlineChunks(engine, scopeCtx, { id, text: fields.content, sourceFilePath: fields.source ?? 'inline', scope: fields.scope, type: fields.type, args: a });
+  const chunks = await ingestInlineChunks(engine, scopeCtx, { id, text: fields.content, sourceFilePath: fields.source ?? 'inline', scope: fields.scope, type: fields.type, args: a });
+  return chunkDegradedMessage(chunks);
 }
 
 /** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST operation. */

@@ -16,7 +16,7 @@ import {
   ChunkVectorWriter,
   type ChunkEmbedding,
 } from '../vector/chunk/ChunkVectorWriter.js';
-import { insertChunkRows } from './chunk-persistence.js';
+import { deleteChunksForEntry, insertChunkRows } from './chunk-persistence.js';
 import type { ChunkDraft } from './ChunkMetadata.js';
 import type { GovernedChunkIngestInput, GovernedIngestResult } from './chunk-types.js';
 
@@ -32,6 +32,7 @@ export class ChunkPublisher {
     input: GovernedChunkIngestInput, drafts: ChunkDraft[], embeddings: ChunkEmbedding[],
   ): Promise<GovernedIngestResult> {
     return this.db.transactionAsync(async () => {
+      await deleteChunksForEntry(this.db, input.entryId); // idempotent re-ingest (same transaction)
       const ids = await insertChunkRows(this.db, drafts, input.entryId, 'none');
       // BR-W2-16 (TDD §5.8.1): the stamp rides the SAME trusted input as the
       // chunk rows — `input.projectId` is the ScopeContext value, one
@@ -53,6 +54,7 @@ export class ChunkPublisher {
     input: GovernedChunkIngestInput, drafts: ChunkDraft[], verdict: ChunkGuardResult,
   ): Promise<GovernedIngestResult> {
     return this.db.transactionAsync(async () => {
+      await deleteChunksForEntry(this.db, input.entryId); // idempotent re-ingest (same transaction)
       const ids = await insertChunkRows(this.db, drafts, input.entryId, 'quarantined');
       await this.holdChunks(input, drafts, ids, verdict);
       return {

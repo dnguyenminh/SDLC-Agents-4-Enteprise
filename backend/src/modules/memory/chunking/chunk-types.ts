@@ -36,6 +36,10 @@ export interface GovernedIngestResult {
   chunksQuarantined: number;
   held: boolean;
   skipped: string | null;
+  /** SA4E-460: true when the chunk ingest failed — the entry keeps no chunk (degraded). */
+  failed?: boolean;
+  /** The failure message of a failed chunk ingest. */
+  error?: string;
 }
 
 /** The collaborators of the ingest — every one of them is injectable. */
