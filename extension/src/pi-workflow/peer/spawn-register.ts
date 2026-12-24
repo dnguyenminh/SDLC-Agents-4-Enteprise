@@ -8,6 +8,7 @@ import { readProviderTurnConfig } from '../pi-provider-config-bridge.js';
 import { getSessionHostGatewayContext, getLearnedNCtx } from './session-gateway.js';
 import { resolveAgentPersona, type AgentPersonaInfo } from './agent-persona.js';
 import type { PeerBus } from './bus.js';
+import { inheritsReadOnly } from './turn-access-mode.js';
 
 /**
  * The first REAL model id (never the 'auto' placeholder).
@@ -168,6 +169,7 @@ function buildRegistryEntry(
   };
 }
 
+
 /** Register the spawned tab in the peer registry (the single identity source). */
 export function registerSpawnedTab(
   bus: PeerBus, callerTabId: string, newTabId: string, workspaceRoot: string,
@@ -176,6 +178,9 @@ export function registerSpawnedTab(
   const agent = resolveAgentPersona(opts.role, workspaceRoot);
   const agentName = buildAgentName(agent.name, opts.title);
   const plan = planWorkerModel(bus, callerTabId, opts, agent);
-  const entry = buildRegistryEntry(bus, callerTabId, workspaceRoot, opts, agent, agentName, plan);
+  // SA4E-445: a child never gains more access than the turn that spawned it.
+  const callerEntry = bus.deps.registry.getEntry(callerTabId) as { readOnly?: boolean } | undefined;
+  const effective = { ...opts, readOnly: inheritsReadOnly(callerTabId, opts.readOnly, callerEntry?.readOnly) };
+  const entry = buildRegistryEntry(bus, callerTabId, workspaceRoot, effective, agent, agentName, plan);
   bus.deps.registry.register(newTabId, entry as any);
 }

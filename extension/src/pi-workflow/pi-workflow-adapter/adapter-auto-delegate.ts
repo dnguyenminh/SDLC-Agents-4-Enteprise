@@ -19,18 +19,11 @@ import { decideStrategy, shouldAskStrategy } from '../peer/strategy-decider.js';
 import type { DelegationMode } from '../peer/delegation-spawn.js';
 import { describeWorkspaceShape } from './adapter-workspace-shape.js';
 
-/** SA4E-454: per-tab accessMode from the latest StrategyDecider decision (default 'write'). */
-const turnAccessModes = new Map<string, 'read-only' | 'write'>();
+import { setTurnAccessMode } from '../peer/turn-access-mode.js';
 
-/** Read the resolved accessMode for a tab's current turn (fail-open 'write'). */
-export function getTurnAccessMode(tabId: string): 'read-only' | 'write' {
-  return turnAccessModes.get(tabId) ?? 'write';
-}
-
-/** Record the accessMode for a tab's current turn (also reset at turn start). */
-export function setTurnAccessMode(tabId: string, mode: 'read-only' | 'write'): void {
-  turnAccessModes.set(tabId, mode);
-}
+// SA4E-445: the map lives in peer/turn-access-mode.ts (shared with spawn
+// registration); re-exported here for existing importers.
+export { getTurnAccessMode, setTurnAccessMode } from '../peer/turn-access-mode.js';
 
 /** The explicit context of the auto-delegation guardrails. */
 export interface AutoDelegateCtx {
