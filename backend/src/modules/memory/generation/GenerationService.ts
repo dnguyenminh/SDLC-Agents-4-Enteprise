@@ -13,17 +13,17 @@ import { ContentMasker } from '../masking/maskers/ContentMasker.js';
 import { PiiDetector } from '../masking/detectors/PiiDetector.js';
 import { CredentialDetector } from '../masking/detectors/CredentialDetector.js';
 import type { EmbeddingSeam } from '../engine/hybrid/HybridSearchService.js';
-import type { MemoryEngine } from '../engine/core.js';
 import { EnoughContextEvaluator } from './EnoughContextEvaluator.js';
 import { EnoughContextLoop, type LoopOutcome } from './EnoughContextLoop.js';
-import { ContextAssembler, hybridRetrievalSeam } from './ContextAssembler.js';
+import { ContextAssembler } from './ContextAssembler.js';
+import { buildRetrievalSeam, buildMemoryFn, rerankByTerms, filterByTerms, type RetrievalSources } from './GenerationSeams.js';
 import { CitationExtractor } from './CitationExtractor.js';
 import { RefusalHandler } from './RefusalHandler.js';
 import { GenerationCache } from './GenerationCache.js';
 import { GenerationJobs } from './GenerationJobs.js';
 import { GenerationMetricsCollector } from './GenerationMetrics.js';
 import { GenerationHealthProbe, type GenerationHealth } from './GenerationHealth.js';
-import { LLMClient } from './LLMClient.js';
+import { LLMClient } from './LLMClient.js'; // thin facade adapter
 import { buildGenerationMessages } from './PromptBuilder.js';
 import {
   clampLoopOptions, DEFAULT_GENERATION_CONFIG, LLM_BUDGETS, GenerationError,
@@ -33,7 +33,7 @@ import {
 export interface GenerationServiceDeps {
   db: DatabaseAdapter;
   llm?: LLMService | null;
-  engine?: MemoryEngine | null;
+  engine?: RetrievalSources['engine']; // engine or lazy provider
   embedder?: EmbeddingSeam | null;
   config?: Partial<GenerationConfig>;
   logger?: Logger;
@@ -69,19 +69,19 @@ export class GenerationService {
     this.config = { ...DEFAULT_GENERATION_CONFIG, ...deps.config };
     this.logger = deps.logger ?? pino({ level: 'silent' });
     this.llm = deps.llm ? new LLMClient(deps.llm) : null;
-    const seam = deps.engine && deps.embedder
-      ? hybridRetrievalSeam(deps.db, deps.engine, deps.embedder, this.config.loopTokenBudget, this.logger)
-      : null;
+    const seam = buildRetrievalSeam(deps, this.config.loopTokenBudget, this.logger);
     this.assembler = new ContextAssembler(seam, this.logger);
     this.evaluator = new EnoughContextEvaluator(this.llm, this.config.evaluatorThreshold);
-    this.loop = new EnoughContextLoop({ evaluator: this.evaluator, assembler: this.assembler, llm: this.llm });
+    this.loop = new EnoughContextLoop({
+      evaluator: this.evaluator, assembler: this.assembler, llm: this.llm,
+      memoryFn: buildMemoryFn(seam), rerankFn: rerankByTerms, filterFn: filterByTerms,
+    });
     this.cache = new GenerationCache(this.config.cacheTtlSeconds);
     this.jobs = new GenerationJobs(deps.db);
     this.healthProbe = new GenerationHealthProbe(deps.db, this.llm, this.config, this.logger);
     this.audit = new GovernedAuditWriter(deps.db);
   }
 
-  /** The main pipeline (TDD §3.3). */
   async generate(req: GenerateRequest): Promise<GenerateResponse> {
     const t0 = Date.now();
     const projectId = this.requireProject(req.projectId);

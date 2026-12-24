@@ -48,8 +48,16 @@
       "docxExport": ["STC-v1.0-SA4E-462.docx", "RTM-v1.0-SA4E-462.docx"]
     },
     "implementation": {
-      "status": "not_started",
-      "agent": "dev-agent"
+      "status": "in_progress",
+      "agent": "dev-agent",
+      "note": "2026-12-24 honest status: generation module (generation/*), migration 022, POST/GET /api/v1/generate (health, metrics, :id, SSE, async job) and MCP mem_generate are implemented and committed on branch SA4E-445. Loop seams memoryFn/rerankFn/filterFn are wired (GenerationSeams.ts); retrieval reuses HybridSearchService -> ContextPackager (BudgetAllocator + TokenBudgetManager). Fixed: CitationExtractor never validated a citation (marker was part of the quote). AC3.7 unmounted rag stub (routes/rag.ts, summary-tree, async-queue) removed; async job path is generation/GenerationJobs.",
+      "remainingGaps": [
+        "No real-LLM evidence (all tests use a scripted fake LLM)",
+        "UG.md still has [EVIDENCE REQUIRED] markers",
+        "IngressScanner / OutputGuard / rate limit (SA4E-463 scope) not yet in the pipeline",
+        "Functions > 20 lines in GenerationService.answer etc. (code-standards item pending)",
+        "Production migration 022 not applied (user action)"
+      ]
     },
     "user_guide": {
       "status": "done",
@@ -61,8 +69,9 @@
       "docxExport": "UG-v1.0-SA4E-462.docx"
     },
     "testing": {
-      "status": "not_started",
-      "agent": "qa-agent"
+      "status": "in_progress",
+      "agent": "qa-agent",
+      "note": "2026-12-24: added fake-LLM tests: generation/__tests__/GenerationService.citations.it.test.ts (citations + citations/generation_citations rows, fabricated marker stripped, refusal, fail-closed project), GenerationSeams.test.ts, server/routes/__tests__/generate-routes.it.test.ts (/health, /metrics RBAC, sync, SSE, async job, mem_generate). No TEST-REPORT.md and no real-LLM / PG run yet."
     },
     "deployment": {
       "status": "not_started",
@@ -95,5 +104,5 @@
     { "id": "OI-06", "title": "Loop config defaults (max_rounds=3, token_budget=4000) — confirm", "owner": "platform-team", "dueAt": "At TDD", "status": "open" },
     { "id": "OI-07", "title": "Async generation needed? (job table + status route)", "owner": "sa-agent", "dueAt": "At TDD", "status": "open" }
   ],
-  "lastUpdated": "2026-12-22T00:00:00Z"
+  "lastUpdated": "2026-12-24T00:00:00Z"
 }

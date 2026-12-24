@@ -25,6 +25,7 @@ import { handleSmartIngest, handleSmartIngestCleanup } from './smart-ingest.js';
 import { handleProcedure, handleSkillCapture, handleSkillExecute } from './procedure.js';
 import { handleLearn } from './learning.js';
 import { handleFindSkill } from './skills.js';
+import { handleGenerate } from './generate.js';
 
 type Args = Record<string, unknown>;
 
@@ -82,7 +83,7 @@ const HANDLER_REGISTRY: Record<string, ToolHandlerFn> = {
   mem_attachments:          (_ctx, a) => p(handleAttachments(a)),
   mem_discover:             (_ctx, a) => p(handleDiscover(a)),
   mem_tags:                 (ctx, a) => p(handleTags(ctx.engine, ctx.tagAnalyzer, a)),
-  mem_citations:            (_ctx, a) => p(handleCitations(a)),
+  mem_citations:            (ctx, a) => p(handleCitations(a, ctx.dbAdapter)),
   mem_conversation:         (_ctx, a) => p(handleConversation(a)),
   mem_scoring:              (_ctx, a) => p(handleScoring(a)),
   mem_admin:                (ctx, a) => p(handleAdmin(ctx.engine, { ...a, _queryLayer: ctx.queryLayer, _workspace: ctx.workspace })),
@@ -100,6 +101,7 @@ const HANDLER_REGISTRY: Record<string, ToolHandlerFn> = {
   mem_skill_list_shared:    (ctx, a) => p(handleProcedure(ctx.engine, ctx.scopeCtx, { action: 'list_shared', ...a })),
   mem_learn:                (ctx, a) => p(handleLearn(ctx.engine, ctx.scopeCtx, a)),
   find_skill:               (ctx, a) => p(handleFindSkill(ctx.workspace, a)),
+  mem_generate:             (ctx, a) => p(handleGenerate(ctx, a)),
 };
 
 export class MemoryToolDispatcher {

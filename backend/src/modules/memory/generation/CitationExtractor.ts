@@ -26,16 +26,28 @@ function normalizeWhitespace(text: string): string {
   return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** The sentence around the marker — the candidate verbatim quote. */
+/** Start index of the sentence that ends at `text.length` (`. ` or newline). */
+function sentenceStartOf(text: string): number {
+  return Math.max(text.lastIndexOf('. '), text.lastIndexOf('\n')) + 1;
+}
+/**
+ * The sentence the marker cites — the candidate verbatim quote. A marker
+ * written AFTER the sentence's period (`... seconds. [3]`) cites the sentence
+ * before it; a mid-sentence marker cites the sentence around it. The marker
+ * itself is never part of the quote (it would never match the segment).
+ */
 function quoteAround(answer: string, markerStart: number): string {
-  const before = answer.slice(0, markerStart);
-  const sentenceStart = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n')) + 1;
+  const before = answer.slice(0, markerStart).trimEnd();
+  if (before.endsWith('.')) {
+    const body = before.slice(0, -1);
+    const start = sentenceStartOf(body);
+    return normalizeWhitespace(body.slice(start).replace(MARKER_RE, ' ') + '.');
+  }
+  const start = sentenceStartOf(before);
   const after = answer.indexOf('. ', markerStart);
   const end = after === -1 ? answer.length : after + 1;
-  return normalizeWhitespace(answer.slice(sentenceStart, end));
-}
-
-/** Build the `file#page/heading, chunk N` verify string (TC-406). */
+  return normalizeWhitespace(answer.slice(start, end).replace(MARKER_RE, ' '));
+}/** Build the `file#page/heading, chunk N` verify string (TC-406). */
 export function citationContext(segment: RetrievedContextSegment): string {
   const src = segment.source;
   const file = src?.source_file ?? 'UNKNOWN';

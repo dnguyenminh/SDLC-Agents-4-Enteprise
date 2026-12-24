@@ -8,6 +8,8 @@
 import { Hono } from 'hono';
 import type { HttpServerOptions } from './HttpRouteRegistrar.js';
 import type { ToolRouter } from '../tool-router/ToolRouter.js';
+import { LLMService } from '../modules/memory/llm/LLMService.js';
+import type { MemoryEngine } from '../modules/memory/engine/core.js';
 import { createHealthRoute } from './routes/health.js';
 import { createToolsRoute } from './routes/tools.js';
 import { createApiRoute } from './routes/api.js';
@@ -21,6 +23,7 @@ import { createSsoDynamicRoutes } from './routes/auth/sso-dynamic.js';
 import { createSsoProviderRoutes } from './routes/auth/sso-provider.js';
 import { createKbApiRoutes, createToolsApiRoutes } from './routes/kb-api.js';
 import { createKbVectorRoutes } from './routes/kb-vector-routes.js';
+import { createGenerationRoutes } from './routes/generate-routes.js';
 import { createKbChunkRoutes } from '../modules/memory/server/routes/kb-chunk-routes.js';
 import { createKbQuarantineRoutes } from '../modules/memory/server/routes/kb-quarantine-routes.js';
 import { createKbAuditRoutes } from '../modules/memory/server/routes/kb-audit-routes.js';
@@ -68,6 +71,15 @@ function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
   app.route('/api/v1', createKbChunkRoutes(getDbAdapter(), options.logger));
   app.route('/api/v1', createKbQuarantineRoutes(getDbAdapter(), options.logger));
   app.route('/api/v1', createKbAuditRoutes(getDbAdapter(), options.logger));
+  // SA4E-462: the generation surface (sync/SSE/async + metrics + job status).
+  app.route('/api/v1', createGenerationRoutes({
+    db: getDbAdapter(), logger: options.logger, llm: new LLMService(),
+    // Lazy: the memory module may still be booting when the routes mount.
+    engine: () => {
+      const mem = options.registry.getModule('memory') as { status?: string; getEngine?: () => MemoryEngine } | undefined;
+      return mem?.status === 'ready' && mem.getEngine ? mem.getEngine() : null;
+    },
+  }));
   app.route('/api/v1', createPegaApiRoutes(options.registry, options.logger));
 
   // SA4E-92: NDJSON streaming ingest — constant memory regardless of batch size

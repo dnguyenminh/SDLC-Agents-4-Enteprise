@@ -21,7 +21,10 @@ export interface LoopActionDeps {
   assembler: ContextAssembler;
   llm: LLMClient | null;
   /** Action 1 — KnowledgeService thread history (TC-312). */
-  memoryFn?: (query: string, sessionId?: string) => Promise<RetrievedContextSegment[]>;
+  memoryFn?: (
+    query: string, sessionId: string | undefined, scopeCtx: ScopeContext,
+    current?: readonly RetrievedContextSegment[],
+  ) => Promise<RetrievedContextSegment[]>;
   /** Action 2 — Wave-3 reranker seam (SA4E-469), heuristic fallback inside. */
   rerankFn?: (segments: RetrievedContextSegment[], query: string) => Promise<RetrievedContextSegment[]>;
   /** Action 3 — tighten metadata filters (never weakens isolation, TC-103). */
@@ -146,7 +149,9 @@ export class EnoughContextLoop {
   /** Action 1 — prepend recent conversation turns (TC-312). */
   private async actionMemory(state: LoopState): Promise<RetrievedContextSegment[]> {
     if (!this.deps.memoryFn) return [];
-    const history = await this.deps.memoryFn(state.query, state.config.sessionId);
+    const history = await this.deps.memoryFn(
+      state.query, state.config.sessionId, state.scopeCtx, state.context,
+    );
     if (history.length === 0) return [];
     return this.deps.assembler.assemble(state.query, state.scopeCtx, [...history, ...state.context]);
   }
