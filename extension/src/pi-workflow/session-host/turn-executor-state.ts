@@ -14,6 +14,7 @@ import { resolveEvidenceSessionKey } from './session-evidence-store.js';
 import type { TurnPumpContext } from './turn-pump.js';
 import type { SessionTier } from './types.js';
 import type { TurnOriginTracker } from '../peer/types.js';
+import type { IPreTurnRetrieval } from '../../chat/engine/rag-grader/pre-turn-gate.js';
 
 /** The state shared by every turn of one session host. */
 export interface TurnState {
@@ -51,6 +52,8 @@ export interface TurnState {
   setToolsLocked?: (locked: boolean, lockAllTools?: boolean) => void;
   /** SA4E-454 m3 review P1 (Bug #4): this host is a VERIFIER — cap its tool calls at 20. */
   isVerifier?: boolean;
+  /** SA4E-472: Self-RAG gate run before the tool loop of a USER turn (absent = no retrieval). */
+  retrievalGate?: IPreTurnRetrieval;
 }
 
 /** The inputs of the state (what the caller knows). */
@@ -71,6 +74,8 @@ export interface TurnStateInput {
   onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
   /** SA4E-454 m3 review P1 (Bug #4): verifier host flag → guard tool-call cap. */
   isVerifier?: boolean;
+  /** SA4E-472: Self-RAG gate run before the tool loop of a USER turn (absent = no retrieval). */
+  retrievalGate?: IPreTurnRetrieval;
 }
 
 /** The pump context of the session host (the evidence key is resolved ONCE). */
@@ -109,6 +114,7 @@ export function createTurnState(input: TurnStateInput): TurnState {
     },
     ...(input.setToolsLocked ? { setToolsLocked: input.setToolsLocked } : {}),
     ...(input.isVerifier ? { isVerifier: true } : {}),
+    ...(input.retrievalGate ? { retrievalGate: input.retrievalGate } : {}),
   };
   return state;
 }

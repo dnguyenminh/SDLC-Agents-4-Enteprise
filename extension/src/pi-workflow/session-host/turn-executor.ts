@@ -16,6 +16,7 @@ import type { SessionHost, SessionTier, SessionTurnOptions, SessionTurnResult } 
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget.js';
 import type { TurnOriginTracker } from '../peer/types.js';
+import type { IPreTurnRetrieval } from '../../chat/engine/rag-grader/pre-turn-gate.js';
 
 /** Builds SessionHost.promptTurn with history-aware auto-chunking and single-flight locking. */
 export function createSessionPromptTurn(
@@ -26,6 +27,7 @@ export function createSessionPromptTurn(
   onWorkingStatus?: (working: boolean, label: string) => void,
   onContextUsage?: (usedTokens: number, maxTokens?: number) => void,
   isVerifier?: boolean,
+  retrievalGate?: IPreTurnRetrieval,
 ): SessionHost['promptTurn'] {
   const state = createTurnState({
     session, tier, budget, getFile, turnOrigin, strictScratchpad, workspaceRoot, tabId,
@@ -33,6 +35,7 @@ export function createSessionPromptTurn(
     ...(onWorkingStatus ? { onWorkingStatus } : {}),
     ...(onContextUsage ? { onContextUsage } : {}),
     ...(isVerifier ? { isVerifier: true } : {}),
+    ...(retrievalGate ? { retrievalGate } : {}),
   });
   // S-03 (SEC-01/C1 L2): single-flight FIFO lock per session host.
   let inFlight: Promise<unknown> = Promise.resolve();

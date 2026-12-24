@@ -16,6 +16,7 @@ import type { PeerSessionWiring } from './peer-approval.js';
 import type { SessionHost, SessionHostOptions } from './types.js';
 import type { EngineSessionPin } from './types.js';
 import type { SessionTier } from './types-tier.js';
+import { createPreTurnRetrievalGate } from '../../chat/engine/rag-grader/pre-turn-gate.js';
 
 /** The budget of the session (the token budget of the turn). */
 type HostBudget = Parameters<typeof createSessionPromptTurn>[2];
@@ -73,6 +74,10 @@ function promptTurnOf(input: HostSurfaceInput): SessionHost['promptTurn'] {
     opts.onContextUsage,
     // SA4E-454 m3 review P1 (Bug #4): verifier host → 20-call guard cap even at 128K.
     opts.isVerifier === true,
+    // SA4E-472: Self-RAG gate before the tool loop (flag in admin config; OFF = no-op).
+    createPreTurnRetrievalGate({
+      workspaceRoot: opts.workspaceRoot, mcpBridge: opts.mcpBridge, engineSessionConfig: opts.engineSessionConfig,
+    }),
   );
 }
 
