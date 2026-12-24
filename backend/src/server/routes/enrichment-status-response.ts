@@ -120,7 +120,8 @@ async function getRecentFailures(
         error: (t as any).error || 'Unknown error',
       };
     });
-  } catch {
-    return [];
+  } catch (err) {
+    logger.error({ err }, '[EnrichmentStatus] recent failures lookup failed');
+    throw err;
   }
 }

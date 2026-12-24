@@ -11,6 +11,8 @@ import { DialectHelper } from '../../../../database/dialect/DialectHelper.js';
 import type { ChunkMigrationEngine } from '../010-add-knowledge-chunk-ddl.js';
 import type { ChunkSchemaReader } from './ChunkSchemaReconciler.js';
 import type { ChunkSchemaLedgerRow } from './ChunkSchemaLedger.js';
+import pino from 'pino';
+const logger = pino({ name: 'chunk-schema-reader' });
 
 /** The ledger columns the reconciler reads. */
 const LEDGER_COLUMNS = 'version, name, applied_at, applied_by, backup_ref, statement_count, checksum';
@@ -66,7 +68,8 @@ async function columnExists(
   try {
     const rows = await db.allAsync<{ name?: string; column_name?: string }>(dialect.columnExistsQuery(table));
     return rows.some((row) => (row.name ?? row.column_name) === column);
-  } catch {
+  } catch (err) {
+    logger.warn({ err, table, column }, '[chunk-schema-reader] column probe failed — reported ABSENT (fail closed)');
     return false;
   }
 }
@@ -81,7 +84,8 @@ async function readLedgerRow(
       [version],
     );
     return row ? mapLedgerRow(row) : null;
-  } catch {
+  } catch (err) {
+    logger.warn({ err, version }, '[chunk-schema-reader] ledger read failed — reported as no ledger row');
     return null;
   }
 }

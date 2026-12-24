@@ -11,6 +11,7 @@
  * READ ONLY: two SELECTs, no mutation, no transaction.
  */
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import { isMissingTableError } from '../../database/errors/missing-relation.js';
 import { ChunkSchemaReconciler } from '../../modules/memory/migrations/chunk/ChunkSchemaReconciler.js';
 import { createAdapterSchemaReader, toChunkMigrationEngine } from '../../modules/memory/migrations/chunk/ChunkSchemaReader.js';
 
@@ -71,9 +72,18 @@ export async function buildVectorC2Extension(db: DatabaseAdapter): Promise<Vecto
   };
 }
 
+/** One counter row; ONLY a missing table yields null (zeroes) — any other database error propagates. */
+async function readOptionalRow(db: DatabaseAdapter, sql: string): Promise<Record<string, unknown> | null> {
+  try {
+    return (await db.getAsync<Record<string, unknown>>(sql)) ?? null;
+  } catch (err) {
+    if (!isMissingTableError(err)) throw err;
+    return null;
+  }
+}
 /** The chunk counters — a missing chunk table yields zeroes, not an error. */
 async function readChunkCounters(db: DatabaseAdapter): Promise<VectorChunkCounters> {
-  const row = await db.getAsync<Record<string, unknown>>(CHUNK_SQL).catch(() => null);
+  const row = await readOptionalRow(db, CHUNK_SQL);
   return {
     chunk_rows: count(row?.chunk_rows),
     chunk_vectors: count(row?.chunk_vectors),

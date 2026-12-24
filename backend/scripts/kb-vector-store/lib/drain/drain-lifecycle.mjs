@@ -185,7 +185,8 @@ async function restorePending(conn, task, cause) {
       `UPDATE pending_tasks SET status = 'PENDING', started_at = NULL, error = $1,
               next_attempt_at = $2 WHERE id = $3`,
       [message, backoff.nextAttemptAt, task.id]);
-  } catch {
+  } catch (err) {
+    if (err?.code !== '42703') throw err; // ONLY a missing next_attempt_at column (pre-009 schema) falls back
     await conn.client.query(
       `UPDATE pending_tasks SET status = 'PENDING', started_at = NULL, error = $1 WHERE id = $2`,
       [message, task.id]);

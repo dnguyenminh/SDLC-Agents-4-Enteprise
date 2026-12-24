@@ -6,7 +6,9 @@
  * can leak through the chunk, the quarantine or the audit surface.
  */
 import type { Context } from 'hono';
+import pino from 'pino';
 import { getUserPermissions } from '../../../../admin/db/groups.js';
+const logger = pino({ name: 'kb-route-scope' });
 
 /** The Hono environment of the routes (the JWT binds the project context). */
 export type KbChunkEnv = { Variables: { projectContext: any } };
@@ -37,7 +39,8 @@ export async function hasKbPromote(userId: string): Promise<boolean> {
   try {
     const perms = await getUserPermissions(userId);
     return perms.some((entry) => entry.permissionId === 'KB_PROMOTE');
-  } catch {
+  } catch (err) {
+    logger.warn({ err, userId }, '[kb-route-scope] permission lookup failed — KB_PROMOTE denied (fail closed)');
     return false;
   }
 }

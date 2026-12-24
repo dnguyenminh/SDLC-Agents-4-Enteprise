@@ -15,6 +15,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import pino from 'pino';
+const logger = pino({ name: 'kb-vector-drift-artefact' });
 
 /** The artefact file (written by `verify-vectors.mjs`). */
 export const DRIFT_ARTEFACT = 'kb-vector-drift.json';
@@ -85,7 +87,8 @@ export function readDriftArtefact(dir?: string): Record<string, unknown> {
       populationFilter: populationFilterOf(parsed),
       populationSource: parsed.populationSource ?? DRIFT_POPULATION_SOURCE,
     };
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, '[KbVector] the drift artefact is unreadable — reported as unmeasured');
     return { ...UNMEASURED };
   }
 }

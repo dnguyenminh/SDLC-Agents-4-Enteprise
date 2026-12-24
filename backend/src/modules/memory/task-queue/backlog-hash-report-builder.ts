@@ -99,17 +99,23 @@ function analysisFields(ctx: BuildContext) {
     unclassifiedMultiRowGroups: Math.max(
       0, analysis.multiRowEntryGroups - analysis.duplicateEntryGroups - analysis.selfResolvingPairs.length,
     ),
-    resolvedDuplicates: input.budget,
-    remainingDuplicateGroups: remaining,
-    hashedRows: input.hashedRows,
-    hashed: input.hashedRows,
-    unhashable: input.unhashableRows,
+    ...resolutionFields(input, remaining),
     selfResolvingPairs: analysis.selfResolvingPairs.length,
     selfResolvingPairDetails: analysis.selfResolvingPairs,
     budgetExhausted,
     nextAttemptRequired: remaining > 0 || budgetExhausted,
     groupsResolved: input.groupsResolved,
     hardStopGroups: analysis.hardStops,
+  };
+}
+/** What the run resolved/hashed and what is left. */
+function resolutionFields(input: ReportInput, remaining: number) {
+  return {
+    resolvedDuplicates: input.budget,
+    remainingDuplicateGroups: remaining,
+    hashedRows: input.hashedRows,
+    hashed: input.hashedRows,
+    unhashable: input.unhashableRows,
   };
 }
 /** The live-row / duplicate-group counters of one analysis. */

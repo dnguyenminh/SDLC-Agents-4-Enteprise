@@ -6,6 +6,7 @@
  */
 
 import type { SyncDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import { isMissingTableError } from '../../database/errors/missing-relation.js';
 
 export * from './migrations/controlled-migrations.js';
 
@@ -94,8 +95,9 @@ export class MigrationRunner {
     try {
       return (this.db.all<{ version: number }>('SELECT version FROM schema_migrations ORDER BY version'))
         .map(r => r.version);
-    } catch {
-      return []; // Table doesn't exist yet
+    } catch (err) {
+      if (!isMissingTableError(err)) throw err; // only "table doesn't exist yet" is tolerated
+      return [];
     }
   }
 

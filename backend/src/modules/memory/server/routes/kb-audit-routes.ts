@@ -103,6 +103,6 @@ async function hasAttributionColumns(db: DatabaseAdapter): Promise<boolean> {
           AND column_name IN ('project_id', 'actor', 'actor_source')`
     : `SELECT name AS column_name FROM pragma_table_info('memory_audit')
         WHERE name IN ('project_id', 'actor', 'actor_source')`;
-  const rows = await db.allAsync<{ column_name: string }>(sql).catch(() => []);
+  const rows = await db.allAsync<{ column_name: string }>(sql); // a probe failure is a real error — it propagates
   return rows.length >= 3;
 }

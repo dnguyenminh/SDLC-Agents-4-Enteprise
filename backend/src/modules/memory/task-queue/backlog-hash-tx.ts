@@ -17,6 +17,8 @@
  * transaction with a ROLLBACK and REPORTS whether it really happened.
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import pino from 'pino';
+const logger = pino({ name: 'backlog-hash-tx' });
 
 /** Run `fn` inside a transaction — COMMIT on success, ROLLBACK on any failure. */
 export async function runInTransaction<T>(
@@ -29,7 +31,7 @@ export async function runInTransaction<T>(
     await db.execAsync('COMMIT');
     return result;
   } catch (err) {
-    await db.execAsync('ROLLBACK').catch(() => undefined);
+    await db.execAsync('ROLLBACK').catch((rollbackErr) => logger.error({ err: rollbackErr }, '[backlog-hash-tx] ROLLBACK failed'));
     throw err;
   }
 }
@@ -125,7 +127,8 @@ async function issueRollback(db: DatabaseAdapter): Promise<boolean> {
   try {
     await db.execAsync('ROLLBACK');
     return true;
-  } catch {
+  } catch (err) {
+    logger.error({ err }, '[backlog-hash-tx] ROLLBACK failed — reported as not rolled back');
     return false;
   }
 }

@@ -10,6 +10,7 @@
  * reaches the chunk-vector READ path.
  */
 import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
+import { isMissingTableError } from '../../../../database/errors/missing-relation.js';
 import { ChunkSchemaReconciler } from '../../migrations/chunk/ChunkSchemaReconciler.js';
 import { createAdapterSchemaReader, toChunkMigrationEngine } from '../../migrations/chunk/ChunkSchemaReader.js';
 import { ChunkModelSpaceGuard } from '../../vector/chunk/ChunkModelSpaceGuard.js';
@@ -137,9 +138,18 @@ function mapSchemaVerdict(reconciliation: Awaited<ReturnType<typeof reconcileChu
   };
 }
 
+/** One counter row; ONLY a missing table yields null (zeroes) — any other database error propagates. */
+async function readOptionalRow(db: DatabaseAdapter, sql: string): Promise<Record<string, unknown> | null> {
+  try {
+    return (await db.getAsync<Record<string, unknown>>(sql)) ?? null;
+  } catch (err) {
+    if (!isMissingTableError(err)) throw err;
+    return null;
+  }
+}
 /** The integrity counters — a missing chunk table yields zeroes, not an error. */
 async function readHealthCounters(db: DatabaseAdapter): Promise<Record<string, number>> {
-  const row = await db.getAsync<Record<string, unknown>>(HEALTH_SQL).catch(() => null);
+  const row = await readOptionalRow(db, HEALTH_SQL);
   return {
     chunks_without_vector: count(row?.chunks_without_vector),
     vectors_without_chunk: count(row?.vectors_without_chunk),

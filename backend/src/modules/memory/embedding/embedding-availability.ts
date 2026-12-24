@@ -16,6 +16,8 @@
  */
 import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
 import { loadConfig } from '../../../config/index.js';
+import pino from 'pino';
+const logger = pino({ name: 'embedding-availability' });
 
 /** The measured state of the embedding backend. */
 export interface EmbeddingAvailability {
@@ -47,7 +49,8 @@ export function getEmbeddingAvailability(): EmbeddingAvailability {
 function readConfiguredModel(): string | null {
   try {
     return loadConfig().embeddingModelId ?? null;
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, '[embedding-availability] the embedding model id could not be read from the config');
     return null;
   }
 }

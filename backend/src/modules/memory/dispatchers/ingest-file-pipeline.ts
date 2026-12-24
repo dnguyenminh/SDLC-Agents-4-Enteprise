@@ -164,5 +164,5 @@ async function auditIngestFile(
 function triggerBulkIngest(engine: MemoryEngine): void {
   const epochSvc = new EpochService(engine.getAdapter(), logger);
   const epochId = `epoch-ingest-${Date.now()}`;
-  epochSvc.trigger('BULK_INGEST', epochId).catch(() => {});
+  epochSvc.trigger('BULK_INGEST', epochId).catch((err) => logger.warn({ err, epochId }, '[ingest-file] BULK_INGEST epoch trigger failed'));
 }
