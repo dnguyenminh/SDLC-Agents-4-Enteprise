@@ -79,14 +79,21 @@ describe('SA4E-460 — idempotent re-ingest + degraded status', () => {
   });
 
   it('UT-DEGRADED-01: a failing ingest returns a typed failed result, not null', async () => {
-    await db.exec('DROP TABLE knowledge_chunk_vector');
-    const result = await ingestChunksIfAvailable(adapter, inputFor(1, 'p1'));
+    // The schema probe itself fails (lost connection): the caller must see a degraded result.
+    const broken = new Proxy(adapter, {
+      get(target, prop, receiver) {
+        if (prop === 'allAsync' || prop === 'getAsync') {
+          return async () => { throw new Error('connection lost'); };
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const result = await ingestChunksIfAvailable(broken, inputFor(1, 'p1'));
     expect(result).not.toBeNull();
     expect(result?.failed).toBe(true);
     expect(result?.skipped).toBe('KB_CHUNK_INGEST_FAILED');
-    expect(result?.error).toBeTruthy();
+    expect(result?.error).toContain('connection lost');
   });
-
   it('UT-GUARD-01: the guard fails closed when the corpus cannot be read', async () => {
     await db.exec('DROP TABLE knowledge_chunk_vector');
     const guard = new ChunkModelSpaceGuard(adapter);
