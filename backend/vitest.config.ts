@@ -39,6 +39,13 @@ const HEAVY_INTEGRATION_FILES = [
   // SA4E-418 wall-clock budget (< 500ms @ 10k files) — must be measured on an
   // idle machine, same reasoning as the perf-latency project above.
   'src/engine/map/__tests__/repo-map-service.test.ts',
+  // SA4E-467 I-7 runs the REAL exact scan under its production 10 s budget
+  // (EXACT_SCAN_TIMEOUT_MS): 5.25 s measured alone, > 10 s under the parallel
+  // pool (PG CPU shared with the other pgvector suites) — budget kept, run idle.
+  'src/modules/memory/vector/__tests__/kb-ann-search.it.test.ts',
+  // SA4E-478 real WebFetcher + in-process http server under a 2 s fetch budget:
+  // 394 ms alone, TIMEOUT under the parallel pool (event-loop starvation).
+  'src/modules/memory/ingest/web/__tests__/web-ingest.e2e.test.ts',
 ];
 
 /**

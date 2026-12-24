@@ -1,12 +1,13 @@
 /**
  * SA4E-413 / SA4E-414 — Git revision discovery & repository/commit/snapshot bootstrap.
- * Uses execFileSync (shell:false) with a deterministic non-git workspace fallback.
+ * Git calls go through snapshot-git-runner (shell:false). The deterministic non-git
+ * fallback applies ONLY when git answered "not a repository", never on a timeout.
  */
 
-import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import * as path from 'node:path';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import { runGit } from './snapshot-git-runner.js';
 
 export interface GitRevisionInfo {
   commitSha: string;
@@ -27,16 +28,6 @@ export interface BootstrapResult {
   alreadyReady: boolean;
 }
 
-function runGit(workspace: string, args: string[]): string | null {
-  try {
-    return execFileSync('git', args, {
-      cwd: workspace, encoding: 'utf8', timeout: 3000, windowsHide: true,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return null;
-  }
-}
 
 function fallbackRevision(workspace: string, fileFingerprints: string[]): GitRevisionInfo {
   const digest = createHash('sha256')
