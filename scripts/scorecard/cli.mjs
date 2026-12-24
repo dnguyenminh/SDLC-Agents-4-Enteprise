@@ -15,7 +15,7 @@ import { loadSession, mapEntriesToTranscripts, rowsFromEntries } from './session
 import { round1, round2 } from './util.mjs';
 
 export function parseArgs(argv) {
-  const o = { coordTabId: null, prev: null, tag: null, outFile: null, gates: null, coordFile: null, repoRoot: REPO, quiet: false };
+  const o = { coordTabId: null, prev: null, tag: null, outFile: null, gates: null, coordFile: null, repoRoot: REPO, quiet: false, replayFixtures: null, replay: null, replayLatest: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--prev') o.prev = argv[++i];
@@ -25,10 +25,16 @@ export function parseArgs(argv) {
     else if (a === '--coord-file') o.coordFile = argv[++i];
     else if (a === '--repo-root') o.repoRoot = path.resolve(argv[++i]);
     else if (a === '--quiet') o.quiet = true;
+    // SA4E-445 Contract C: offline replay scoring over sanitized fixtures.
+    else if (a === '--replay-fixtures') o.replayFixtures = argv[++i];
+    // SA4E-445 Contract C: score ONE fixture file / the LATEST session (.jsonl).
+    else if (a === '--replay') o.replay = argv[++i];
+    else if (a === '--replay-latest') o.replayLatest = true;
     else if (!a.startsWith('--') && !o.coordTabId) o.coordTabId = a;
     else throw new Error(`Unknown argument: ${a}`);
   }
-  if (!o.coordTabId) throw new Error('Usage: node scripts/uat-scorecard.mjs <coordTabId> [--prev f.json] [--tag name] [--out f.json] [--gates f.json] [--coord-file <transcript.jsonl>] [--repo-root dir] [--quiet]');
+  if (o.replayFixtures || o.replay || o.replayLatest) return o; // replay mode needs no coordTabId
+  if (!o.coordTabId) throw new Error('Usage: node scripts/uat-scorecard.mjs <coordTabId> [--prev f.json] [--tag name] [--out f.json] [--gates f.json] [--coord-file <transcript.jsonl>] [--repo-root dir] [--quiet] [--replay-fixtures <dir> | --replay <file.jsonl> | --replay-latest]');
   return o;
 }
 
@@ -119,6 +125,30 @@ function writeScorecard(outFile, sc) {
 
 export async function main() {
   const args = parseArgs(process.argv.slice(2));
+  // SA4E-445 Contract C — offline replay mode: score fixtures, exit non-zero on blocking failure.
+  if (args.replayFixtures) {
+    const dir = path.isAbsolute(args.replayFixtures)
+      ? args.replayFixtures
+      : path.join(REPO, 'extension', 'src', 'pi-workflow', '__tests__', 'fixtures', 'session-replays');
+    const { scoreReplayFixtures } = await import('./replay-invariants.mjs');
+    const { exitCode } = scoreReplayFixtures(dir, { quiet: args.quiet });
+    process.exitCode = exitCode;
+    return;
+  }
+  // SA4E-445 Contract C — score ONE fixture (--replay <file>) or the LATEST
+  // session/fixture (--replay-latest: .pi/sessions mới nhất, fallback fixtures).
+  if (args.replay || args.replayLatest) {
+    const { scoreReplayFile, latestReplayFile } = await import('./replay-invariants.mjs');
+    const file = args.replay
+      ? (path.isAbsolute(args.replay) ? args.replay : path.join(args.repoRoot, args.replay))
+      : latestReplayFile(args.repoRoot);
+    if (!file || !fs.existsSync(file)) {
+      throw new Error(`Không xác định được replay file — ${file ?? 'không có .jsonl nào trong .pi/sessions lẫn fixtures/session-replays'}`);
+    }
+    const result = scoreReplayFile(file, { quiet: args.quiet });
+    process.exitCode = result.blockingFailed ? 1 : 0;
+    return;
+  }
   const ctx = loadContext(args);
   const rawMetrics = computeAllMetrics(ctx);
   const metrics = buildMetrics(rawMetrics.g1, rawMetrics.g2, rawMetrics.g3, rawMetrics.g4, rawMetrics.g5);
