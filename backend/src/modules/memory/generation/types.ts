@@ -7,6 +7,7 @@
  * the authenticated context — never from a request body.
  */
 import type { ContextSegment } from '../engine/hybrid/types.js';
+import { TokenBudgetManager } from '../../../engine/context/token-budget-manager.js';
 
 /** Wave 2 packaged context segment — the generation input contract. */
 export type RetrievedContextSegment = ContextSegment;
@@ -174,9 +175,14 @@ export const DEFAULT_GENERATION_CONFIG: Readonly<GenerationConfig> = {
   streamingEnabled: bool(process.env.GENERATION_STREAMING_ENABLED, true),
 };
 
-/** ~1 token per 4 chars — the same accounting basis as TokenBudgetManager. */
+/**
+ * AC3.8: the ONE token estimator (TokenBudgetManager, ~3 chars/token) — the
+ * generation path no longer keeps its own char/4 copy, which under-estimated.
+ * @param text - the text to measure (null-safe)
+ * @returns the estimated token count
+ */
 export function estimateTokens(text: string): number {
-  return Math.ceil((text ?? '').length / 4);
+  return TokenBudgetManager.estimateTokens(text ?? '');
 }
 
 /**

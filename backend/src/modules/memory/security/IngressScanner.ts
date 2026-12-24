@@ -39,5 +39,36 @@ export function scanForInjection(text: string): InjectionScanResult {
       return `${MARK_OPEN}${match}${MARK_CLOSE}`;
     });
   }
+  sanitized = markEncodedInjections(sanitized, found);
   return { flagged: found.size > 0, patterns: [...found], sanitized };
+}
+/**
+ * A base64 run long enough to hide an instruction (24 chars ≈ 18 decoded bytes).
+ * Shorter runs are ids/hashes and are not worth decoding.
+ */
+const BASE64_RUN = /(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{24,}={0,2}(?![A-Za-z0-9+/=])/g;
+/** Decoded text must be mostly printable to count as a hidden instruction (not binary). */
+const PRINTABLE_RATIO = 0.9;
+/**
+ * AC4.11 base64 injection: an instruction encoded as base64 bypasses the plain
+ * rules, so every long base64 run is decoded and rescanned. A hit marks the
+ * ENCODED span (the text stays as-is, only wrapped) and records BASE64_INJECTION.
+ */
+function markEncodedInjections(text: string, found: Set<string>): string {
+  return text.replace(BASE64_RUN, (run: string, offset: number, whole: string) => {
+    if (whole.slice(Math.max(0, offset - MARK_OPEN.length), offset) === MARK_OPEN) return run;
+    const decoded = decodePrintable(run);
+    if (!decoded || !RULES.some((rule) => new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', '')).test(decoded))) {
+      return run;
+    }
+    found.add('BASE64_INJECTION');
+    return `${MARK_OPEN}${run}${MARK_CLOSE}`;
+  });
+}
+/** The UTF-8 decoding of a base64 run, or null when it is not printable text. */
+function decodePrintable(run: string): string | null {
+  const decoded = Buffer.from(run, 'base64').toString('utf8');
+  if (decoded.length === 0) return null;
+  const printable = decoded.replace(/[^\x20-\x7E\u00A0-\uFFFC\n\r\t]/g, '').length;
+  return printable / decoded.length >= PRINTABLE_RATIO ? decoded : null;
 }

@@ -17,6 +17,7 @@ import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter
 import { getGovernedMasker, type GovernedMasker } from '../security/GovernedMasker.js';
 import { TrustTierClassifier, persistedTrustTier, type TrustDecision, type TrustTier } from '../security/TrustTierClassifier.js';
 import { QuarantineService } from '../security/QuarantineService.js';
+import { detectSuspiciousContent } from '../security/SuspiciousContentDetector.js';
 import { GovernedAuditWriter } from '../security/GovernedAuditWriter.js';
 import { createAdapterSchemaReader } from '../migrations/chunk/ChunkSchemaReader.js';
 import { ChunkModelSpaceGuard } from '../vector/chunk/ChunkModelSpaceGuard.js';
@@ -64,10 +65,12 @@ export class GovernedChunkIngest {
 
   /** The governed ingest of one entry. */
   async ingest(input: GovernedChunkIngestInput): Promise<GovernedIngestResult> {
+    // SA4E-463 §4.2: suspicious content of an untrusted source is an ingress signal ⇒ block + audit.
+    const signals = [...(input.signals ?? []), ...detectSuspiciousContent(input.text, input.sourceKind)];
     const decision = this.trust.classify({
       sourceKind: input.sourceKind,
       insideAllowedRoot: input.insideAllowedRoot,
-      signals: input.signals,
+      signals,
       webAllowlisted: input.webAllowlisted,
     });
     if (decision.action !== 'allow') return this.holdEntry(input, decision);
