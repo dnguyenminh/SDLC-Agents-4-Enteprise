@@ -1948,3 +1948,12 @@ backend/src/routes/__tests__/
 ---
 
 *End of STC — SA4E-462 v1.0 (2026-12-22). 79 test cases: 10 happy + 5 alt + 15 exception + 16 BR + 6 boundary + 5 NFR + 6 integration + 3 regression + 3 PBT + 8 E2E-API + 2 SIT. Next: BA review gate → SM approval → TDD sign-off (EN-2) → Phase 6 execution.*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `tests/generation/*` | UT/IT | Passed |
+| `M/generation/__tests__/GenerationService.citations.it.test.ts` | UT/IT | Passed |
+| `GenerationService.antihack.it.test.ts` | UT/IT | Passed |
+| `server/routes/__tests__/generate-routes.it.test.ts` | UT/IT | Passed |
+

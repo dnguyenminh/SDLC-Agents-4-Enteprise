@@ -206,3 +206,17 @@ All test executions must produce evidence stored at:
 ---
 
 *End of RTM — SA4E-474 v1.0 (QA Agent, 2026-12-22). Ready for BA Review Gate.*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| H.1 Citation thật, citation giả không ghi | PASS | `M/self-learning/*`, `GenerationAnswerStage.ts` | `self-learning.integration.test.ts` | |
+| H.2 Điểm thay đổi theo tín hiệu | PASS | `QualityScoreWriter.ts` | `self-learning.unit.test.ts` | |
+| H.3 Ứng viên vào hàng chờ, duyệt USER→PROJECT | PASS | `promotion/scan-queue.ts` | integration + `admin.self-learning.test.ts` | |
+| H.4 Cooldown + rác | PASS | | integration, `ScopePromotionService.test.ts` | |
+| H.5 `mem_outcome` đổi điểm và thứ hạng | PASS | `OutcomeStrategy`, `CompositeScorer.prime` | integration | |
+| H.6 Bốn bộ đếm qua API/CLI | PASS | `GET /api/admin/kb/self-learning/stats`, `kb:selflearning:stats` | route test; ảnh thật trang KB Quality (UG 474) | |
+| H.7 Không PII | PASS | | masking test | |
+| H.8 Parity | PASS | | `self-learning.parity.test.ts` (PG) | |
+| H.9 Bằng chứng | PASS | | `evidence/ac-test-map.md` | LLM giả; luồng không cần LLM thật để ghi bảng |
+

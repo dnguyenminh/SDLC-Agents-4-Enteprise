@@ -1255,3 +1255,11 @@ Per BRD §3.3 C7 and Implementation Plan: evidence must come from real build; sa
 ---
 
 **End of FSD**
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.selfRagEnabled (mặc định TẮT), selfRagRetrieveThreshold 0.5, selfRagSegmentThreshold 0.6, selfRagMaxRetryRounds 2, selfRagRetryTokenBudget 2000, selfRagGraderTimeoutMs 2000. Extension đọc từ GET /api/admin/config (cache 30 s).
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-selfrag.png](diagrams/screenshot-config-kbrag-selfrag.png)
+

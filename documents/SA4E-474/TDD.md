@@ -1523,3 +1523,17 @@ async function maskText(text: string): Promise<string> {
 ---
 
 *End of TDD — SA4E-474 v1.0 (SA Agent, 2026-12-22). Next phase: QA Test Planning (STP/STC) after SM review.*
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/self-learning/* (SelfLearningService, QualityScoreWriter, SelfLearningStats), M/promotion/scan-queue.ts, M/generation/GenerationAnswerStage.ts, admin KB Quality page` (`M/` = `backend/src/modules/memory/`).
+- Wave B2 (684355d4).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+
+![Luồng cấu hình kbRag](diagrams/kbrag-config-flow.png)
+
+### Diagram Index (Addendum)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Luồng cấu hình kbRag (màn hình → PATCH → history/audit → EventBus → store → tính năng) | [kbrag-config-flow.png](diagrams/kbrag-config-flow.png) | [kbrag-config-flow.drawio](diagrams/kbrag-config-flow.drawio) |
+

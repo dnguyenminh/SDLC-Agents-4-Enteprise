@@ -74,3 +74,10 @@ Tags: `sa4e-463`, `sa4e-459`, `kb-rag-pipeline`, `wave1`, `anti-hack`, `ba-agent
 | Date | Agent | Action | Files |
 |------|-------|--------|-------|
 | 2026-12-23 | SM | Close-out: Jira transition In Progress → Done (41) + comment (Wave 1 shared dossier SA4E-460, entry conditions C2/B-19/B-22) | Jira |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 14 files / 89 passed / 0 failed / 0 skipped, 10 Jira attachments, KB ingest | ✅ 11/11 PASS |

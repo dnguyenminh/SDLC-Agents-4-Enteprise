@@ -1822,3 +1822,17 @@ sequenceDiagram
 ---
 
 *End of TDD — SA4E-469 v1.0 (2026-12-22) — SA Agent.*
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/rerank/*, M/engine/hybrid/HybridPostStages.ts, scripts/kb-reranker/*` (`M/` = `backend/src/modules/memory/`).
+- Wave B1 (3a666c5e). Mô hình đổi từ MiniLM (tiếng Anh, −3,2 % NDCG) sang bge-reranker-v2-m3 (+14,7 %).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+
+![Luồng cấu hình kbRag](diagrams/kbrag-config-flow.png)
+
+### Diagram Index (Addendum)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Luồng cấu hình kbRag (màn hình → PATCH → history/audit → EventBus → store → tính năng) | [kbrag-config-flow.png](diagrams/kbrag-config-flow.png) | [kbrag-config-flow.drawio](diagrams/kbrag-config-flow.drawio) |
+

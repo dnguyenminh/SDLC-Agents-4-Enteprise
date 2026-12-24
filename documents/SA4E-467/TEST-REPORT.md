@@ -452,3 +452,14 @@ The wrong-space fixture (every cosine ≈ **0.20**, `r_pop = 1.0`) fails **both*
 Executed from `backend/` on 2026-12-24: `npx tsc --noEmit` clean; `npx vitest run src/engine/retrieval src/modules/memory/migrations src/modules/memory/engine src/modules/memory/dispatchers src/modules/memory/task-queue src/database/migration`: 72 files, 447 tests passed, 0 failed; `npx vitest run src/modules/memory/vector ...` part of the 787-test run, 0 failures in the vector folder.
 
 The sign-off above (2026-12-18) holds for the mechanism on UAT. Changes since then: ANN wired into search, one drain, parity and migrate-twice tests. Production `sa4e_db` has not been migrated: A.1/A.3 stay UAT-only until the user runs the steps in `user-actions.md`.
+
+
+## Addendum 2026-12-24 — kết quả chạy thật (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Hạng mục | Kết quả |
+|---|---|
+| Lệnh | `cd backend; npx vitest run src/modules/memory src/server/routes src/admin src/modules/orchestration src/config src/engine/db src/database src/engine/retrieval src/engine/context tests/generation` với `TEST_PG_URL` = UAT (schema tách biệt) |
+| Toàn bộ | 1.100 file, 2.941 test: 2.940 đạt, 0 lỗi, 1 skip (SA4E-413, ngoài phạm vi, cần DATABASE_URL) |
+| Riêng SA4E-467 | 38 file, 319 test đạt, 0 lỗi, 0 skip |
+| `npx tsc --noEmit` | 0 lỗi |
+| Verdict AC | 11 PASS, 1 PARTIAL (A.2 apply production) |
+

@@ -337,3 +337,12 @@ All metrics are computed by the harness (AC-C.1) on the **same fixture, same cor
 
 ---
 *End of BRD — SA4E-469 v1.0 (2026-12-22) — BA Agent.*
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **8/8 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.rerankerEnabled (mặc định TẮT), rerankerModelId (onnx-community/bge-reranker-v2-m3-ONNX, cần restart), rerankerTopIn 50, rerankerTopOut 10, rerankerTimeoutMs 3000, rerankerCacheTtlSec 300; trạng thái chỉ đọc kbRagStatus.rerankerModelPresent. Chỉ chạy khi hybridSearchEnabled cũng bật.
+- Thay đổi: Wave B1 (3a666c5e). Mô hình đổi từ MiniLM (tiếng Anh, −3,2 % NDCG) sang bge-reranker-v2-m3 (+14,7 %).
+- Việc production (không tự thực hiện): Tải mô hình một lần trên máy production: cd backend; npm run kb:reranker:fetch (≈544 MB, kiểm mã băm với evidence/model-manifest.json). Mô hình đã có trong .code-intel/models-cache của workspace.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

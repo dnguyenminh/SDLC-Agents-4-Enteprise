@@ -1823,3 +1823,11 @@ FSD §9.1 lists 15 refusal-code families (vector side + backlog side). This tabl
 ---
 
 **Prepared by:** QA Agent · 2026-12-18 · QA gate re-run baseline HEAD `35c7f7b4` (artefacts committed on top of `b6e9d389`) · 60 test cases · BA verdict APPROVED.
+
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `M/vector/__tests__/* (40 file PG, thực thi)` | UT/IT/PG parity | Passed |
+| `tests/integration/sa4e-467-kb-vector.it.test.ts` | UT/IT | Passed |
+

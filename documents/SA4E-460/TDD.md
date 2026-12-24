@@ -897,3 +897,9 @@ No open question changes signed Wave 1 scope. Each has a concrete default so DEV
 - [x] C2 removes boot auto-apply and fails health on mismatch; B-19 call sites/order and B-22 actor/sentinel/audit rules are explicit; AC4.6 uses the truthful two-branch signature.
 - [x] H6, Q3, Q6 and Q7 are binding; all 21 ACs plus three gate rows map to test/evidence; E2E architecture, Runtime Profile, Screen Inventory and feature verification points are present.
 - [x] Production remains zero-write and UAT is the only writable target.
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/chunking/KbChunkingService.ts, M/chunking/page-markers.ts, M/chunking/GovernedChunkIngest.ts, M/vector/chunk/ChunkVectorWriter.ts, M/masking/maskers/ContentMasker.ts, M/server/routes/kb-chunk-routes.ts` (`M/` = `backend/src/modules/memory/`).
+- Wave C: page từ marker trang (49655ecd). Wave D: che khóa khi phát hiện chồng nhau (17d28922); IT-460-PG-01 chạy trên schema tách biệt UAT (d4ea1cef).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+

@@ -1753,3 +1753,13 @@ async function scanCandidates(): Promise<number> {
 ---
 
 *End of FSD — SA4E-474 v1.1 (TA Agent Technical Enrichment, 2026-12-22). Next phase: SA Design (TDD) after SM dispatch.*
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.selfLearningEnabled (mặc định TẮT), selfLearningCooldownDays 30, selfLearningJunkQualityFloor 20, selfLearningMinSummaryChars 3.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-selflearning.png](diagrams/screenshot-config-kbrag-selflearning.png)
+
+![screenshot-kb-quality-selflearning.png](diagrams/screenshot-kb-quality-selflearning.png)
+

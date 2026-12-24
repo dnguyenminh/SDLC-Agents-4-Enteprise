@@ -1642,3 +1642,17 @@ npm run db:migrate -- --env=prod --target-version=21
 ---
 
 *End of TDD v1.0 — SA4E-473. Next: SM review → DEV Implementation → QA STP/STC.*
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/ingest/multimodal/* (DrawioDescriber, OcrVlmExtractor, MultimodalIngestService), M/dispatchers/ingest-multimodal.ts, ingest-file-pipeline.ts, ingest-provenance.ts` (`M/` = `backend/src/modules/memory/`).
+- Wave B3 (805738e1). Wave D: parity PG chạy lần đầu (17d28922).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+
+![Luồng cấu hình kbRag](diagrams/kbrag-config-flow.png)
+
+### Diagram Index (Addendum)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Luồng cấu hình kbRag (màn hình → PATCH → history/audit → EventBus → store → tính năng) | [kbrag-config-flow.png](diagrams/kbrag-config-flow.png) | [kbrag-config-flow.drawio](diagrams/kbrag-config-flow.drawio) |
+

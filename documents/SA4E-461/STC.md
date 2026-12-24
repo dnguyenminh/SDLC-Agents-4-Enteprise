@@ -2429,3 +2429,16 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | GATE-00, A1, B1, B2, D1 | backend/src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts | two users same project, held exclusion on vector+graph, resolved hold, embedding failure ⇒ lexical-only + warn |
 | PG-00, A1, B1, D1 | backend/src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.pg.test.ts | same on PostgreSQL UAT isolated schema |
 | UT-TDS-01/01b | backend/src/modules/orchestration/__tests__/ToolDescriptionSync.test.ts | mem_search description names `kbRag.hybridSearchEnabled` |
+
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `server/routes/__tests__/admin.config-kbrag.test.ts` | UT/IT | Passed |
+| `admin.config-kbrag-search.test.ts` | UT/IT | Passed |
+| `config/kb-rag/__tests__/kb-rag-resolver.test.ts` | UT/IT | Passed |
+| `kb-rag-store.test.ts` | UT/IT | Passed |
+| `engine/hybrid/__tests__/* (HybridDefaultGate, HybridDefaultGate.pg, HybridSearchService.chunk-schema, RecallParaphraseVi, QueryEmbedGuard, RrfFusion, ContextPackager, DegradeHandler)` | UT/IT/PG parity | Passed |
+| `__tests__/SA4E-461-TwoProjectIsolation.test.ts (TC-01..06)` | UT/IT | Passed |
+| `orchestration ToolDescriptionSync.test.ts` | UT/IT | Passed |
+

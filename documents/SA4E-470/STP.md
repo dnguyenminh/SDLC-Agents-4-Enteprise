@@ -398,3 +398,9 @@ New → Open → In Progress → Fixed → Ready for Retest → Verified → Clo
 ![CRAG Data Model](diagrams/crag-data-model.png)
 ![CRAG System Context](diagrams/crag-system-context.png)
 ![CRAG Use Case](diagrams/crag-use-case.png)
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 4 file, 24 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: crag/__tests__/crag-branches.test.ts; crag-search.it.test.ts; crag-eval.test.ts; crag-pg.test.ts (PG).
+

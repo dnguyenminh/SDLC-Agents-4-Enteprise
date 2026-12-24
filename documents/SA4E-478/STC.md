@@ -3765,3 +3765,15 @@ web_ingest:
 ---
 
 *End of STC Document*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `ingest/web/__tests__/SsrfGuard.unit.test.ts` | UT/IT | Passed |
+| `WebFetcher.it.test.ts` | UT/IT | Passed |
+| `WebIngestService.it.test.ts` | UT/IT | Passed |
+| `web-ingest.e2e.test.ts` | UT/IT | Passed |
+| `HtmlToMarkdown.unit.test.ts` | UT/IT | Passed |
+| `ingest/__tests__/multimodal-web.parity.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `admin.config-kbrag-b3.test.ts` | UT/IT | Passed |
+

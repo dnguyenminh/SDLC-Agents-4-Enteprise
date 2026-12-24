@@ -28,3 +28,10 @@ Epic: SA4E-459 — KB RAG Pipeline · Wave 3 (song song SA4E-469 + SA4E-471) · 
 | 2026-12-23 | SM | Reconciled STATUS.json (stale NOT STARTED → DONE); DISCREPANCY documented (TDD re-anchor K10, OI-470.5 deferred) | STATUS.json |
 | 2026-12-23 | SM | Exported DOCX BRD/FSD/STP/STC/RTM/UG v1.0; attached 7 DOCX + TDD docx + 12 drawio lên Jira | Jira |
 | 2026-12-23 | SM | Jira transition To Do → Done (41) + close-out comment | Jira |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 4 files / 24 passed / 0 failed / 0 skipped, 11 Jira attachments, KB ingest | ✅ 9/9 PASS |

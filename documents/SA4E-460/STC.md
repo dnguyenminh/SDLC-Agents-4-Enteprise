@@ -2501,3 +2501,17 @@
 **Postconditions:** D44 artifact set complete; all documents validated; SM sign-off; Jira close-out; Wave 1 ready for Phase 6 gate.
 
 ---
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `chunking/__tests__/KbChunkingService.test.ts` | UT/IT | Passed |
+| `page-markers.test.ts` | UT/IT | Passed |
+| `GovernedChunkIngest.test.ts` | UT/IT | Passed |
+| `GovernedChunkIngest.idempotent.test.ts` | UT/IT | Passed |
+| `GovernedChunkIngest.idempotent-pg.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `BR16-write-path-stamp-pg.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `masking/__tests__/ContentMasker.overlap.test.ts` | UT/IT | Passed |
+| `llm-initializer.ac15.test.ts` | UT/IT | Passed |
+| `embedding-availability.ac15.test.ts` | UT/IT | Passed |
+

@@ -149,3 +149,18 @@ A row is signed only when:
 - AC-A.9: "migrate twice" test M-9 in `vector/__tests__/vector-migrate.it.test.ts` (PG; runs only against a reachable PG).
 - AC-A.10: one drain implementation remains (the `.mjs` runner); the unused `vector-drain.ts` copy was merged.
 - AC-A.2: the apply artefact does not exist for production. Production migration is a user action (`.agents/tasks/sa4e-459-fixes/user-actions.md`, P-1..P-5).
+
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| A.1 / A.1b / A.1c | PASS | `scripts/kb-vector-store/*` | UAT evidence `documents/SA4E-467/evidence/` | |
+| A.2 Drain VECTOR_EMBEDDING về 0 | PARTIAL (giải thích) | Một đường drain duy nhất (`scripts/kb-vector-store/lib/drain`) | drain plan/apply tests | Blocker: production-only (apply ghi dữ liệu, cần cửa sổ bảo trì) — `user-actions.md` P-1..P-5 |
+| A.3 HNSW + planner dùng index | PASS | migration 008 | UAT EXPLAIN evidence | |
+| A.4 / A.5 p95 ≥5×, recall ≥0,95 | PASS | ANN | UAT benchmark evidence | |
+| A.6 Index lỗi ⇒ exact-scan + log | PASS | `vector-search.ts`, `ann-circuit-breaker.ts` | `kb-ann-search.it.test.ts` (PG) | |
+| A.7 Sai dim/model ⇒ skip + log | PASS | `vector-search.ts` | IT PG | |
+| A.8 Idempotent | PASS | migrate | migrate-twice (M-9) | |
+| A.9 Parity SQLite + PG | PASS | | `kb-vector-b20-parity.it` + 40 file PG (thực thi) | |
+| A.10 UT + IT chạy thật | PASS | | 319 test của 467, PG thật | |
+

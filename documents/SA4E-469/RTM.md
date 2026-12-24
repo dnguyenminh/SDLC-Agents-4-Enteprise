@@ -262,3 +262,17 @@
 ---
 
 *End of RTM — SA4E-469 v1.0 (2026-12-22) — QA Agent.*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| C.1 Harness + ≥30 câu tiếng Việt | PASS | `M/rerank/eval/fixtures/vi-paraphrase-30.json` (32 câu) | `rerank-hybrid.it.test.ts` "C.1-C.4" | |
+| C.2 NDCG@10 +≥10 % | PASS | `M/rerank/*`, `engine/hybrid/HybridPostStages.ts` | +14,7 % (`evidence/rerank-eval.md`) | Đổi mô hình sang `bge-reranker-v2-m3` (MiniLM tiếng Anh −3,2 %) |
+| C.3 recall@10 giảm ≤2 % | PASS | | 0 % | |
+| C.4 Ngưỡng p95 có tài liệu | PASS | `RERANK_P95_THRESHOLD_MS` 2500 | evidence | |
+| C.5 Thiếu/lỗi mô hình ⇒ RRF + cảnh báo | PASS | rerank stage | `rerank-stage.test.ts` (MODEL_ABSENT/SCORER_ERROR/TIMEOUT/BAD_SCORES) | |
+| C.6 Không hồi quy code path | PASS | | `engine/retrieval`, `engine/context` trong lần chạy 7.1 | |
+| C.7 Cache theo hash, log không PII | PASS | | `rerank-stage.test.ts` "C.7" | |
+| C.8 Offline | PASS | `allowRemoteModels=false`, mô hình trong `.code-intel/models-cache` | `rerank-hybrid.it.test.ts` "C.8" | Máy production cần tải mô hình một lần (`npm run kb:reranker:fetch`) |
+| Parity / màn hình cấu hình | PASS | `kbRag.reranker*`, `kbRagStatus.rerankerModelPresent` | `rerank-pg.test.ts` (PG), `admin.config-kbrag-b1.test.ts` | |
+

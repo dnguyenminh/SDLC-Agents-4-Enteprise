@@ -385,3 +385,9 @@ All test execution evidence (screenshots, logs, DB query results) stored at:
 `documents/KB-RAG-PIPELINE/evidence/phase-2-self-learning/`
 
 Per AC-H.9 and BRD K8 (D44 dossier management at wave level).
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 9 file, 64 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: self-learning/__tests__/self-learning.unit.test.ts; self-learning.integration.test.ts; self-learning.parity.test.ts (PG); admin.self-learning.test.ts; ScopePromotionService.test.ts; admin.config-kbrag-b2.test.ts.
+

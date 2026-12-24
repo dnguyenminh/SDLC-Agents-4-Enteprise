@@ -695,3 +695,12 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 | BR-W2-A1 | An administrator can turn hybrid KB search on or off from the backend configuration screen, without a restart | Toggle in the kbRag section changes the next mem_search call |
 | BR-W2-A2 | Every change is recorded with old value, new value, user and time | Change appears in Recent Changes |
 | BR-W2-A3 | When the environment variable is set, the screen shows the value as locked | Toggle disabled, badge 'set by env … (locked)' |
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **11/11 PASS + DoD màn hình PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT. Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
+- Thay đổi: Wave A: cờ trên màn hình cấu hình (e0508ce6). Wave D: HYBRID_CHUNK_SCHEMA_MISSING khi DB chưa có kho chunk (2af48357); TC-04..06 chạy trên PG schema tách biệt (d4ea1cef).
+- Việc production (không tự thực hiện): Quyết định bật cờ trên production (mặc định tắt); production cần migration 010/020 trước khi bật.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

@@ -1,226 +1,58 @@
-# User Guide — SA4E-460: Knowledge Chunks API
+# User Guide — Kho chunk của KB: tài liệu dài được chia đoạn và tìm theo nghĩa
 
-## Overview
+> Dành cho: người dùng `mem_ingest` / `mem_ingest_file` và người vận hành backend · Phiên bản: 2.0 (2026-12-24) · UAT: migration 010 đã áp trên UAT · Ticket: SA4E-460 (Epic SA4E-459)
 
-This guide documents the Knowledge Chunks API endpoints introduced in SA4E-460 Wave 1. These endpoints provide REST access to chunk storage, quarantine management, and audit logging functionality.
+## 1. Tính năng này làm gì?
 
-## Prerequisites
+Khi bạn đưa một tài liệu dài vào KB, hệ thống chia nó thành nhiều đoạn (chunk) theo tiêu đề, che khóa bí mật và thông tin cá nhân, rồi tạo một vector cho mỗi đoạn. Nhờ đó tìm kiếm hybrid (SA4E-461) trả về đúng đoạn khớp câu hỏi, kèm vị trí: tiêu đề chứa đoạn (`heading_path`) và trang (`page`, khi file gốc có đánh dấu trang). Đưa lại cùng tài liệu không tạo đoạn trùng.
 
-- Backend server running on port 48721 (default)
-- JWT authentication token with appropriate permissions
-- Project ID with write access to knowledge stores
+Tính năng cần kho chunk (migration 010/020) đã được cài trên database. Chưa cài thì tài liệu vẫn được lưu như trước, chỉ không có đoạn.
 
-## API Endpoints
+## 2. Kiểm tra kho chunk đã sẵn sàng chưa
 
-### KB Chunk Stats
+| Bước | Thao tác | Kết quả mong đợi |
+|---|---|---|
+| 1 | Gọi `GET /api/v1/kb/chunk/health` với token đăng nhập | HTTP 200, `status: healthy`, `verdict: PASS` khi đã cài |
+| 2 | Xem khối `embedding` | `available: true`, `llm_independent: true` (tạo vector không cần LLM) |
+| 3 | Gọi `GET /api/v1/kb/chunk/stats` | Số đoạn, số vector, số đoạn bị giữ, số vector lệch mô hình |
 
-**Endpoint:** `GET /api/v1/kb/chunk/stats`
+Kết quả thật trên máy thử mới chưa cài kho chunk (2026-12-24, HEAD `2af48357`):
 
-Returns project-scoped chunk statistics including counts of chunks, vectors, and integrity metrics.
-
-**Authentication:** Required (JWT)
-
-**Query Parameters:**
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| project_id | string | Optional. Filter to specific project (default: authenticated project) |
-| limit | number | Optional. Maximum results (100-1000, default: 100) |
-
-**Response (200 OK):**
-
-```json
-{
-  "data": {
-    "project_id": "string",
-    "chunks": number,
-    "chunk_vectors": number,
-    "entries_with_chunks": number,
-    "distinct_models": number,
-    "dimension_mismatches": number,
-    "needs_reindex": number,
-    "quarantined": number,
-    "blocked": number,
-    "missing_metadata_fields": number,
-    "orphan_vectors": number
-  },
-  "error": null
-}
+```text
+GET /api/v1/kb/chunk/health -> 503
+"status": "unhealthy", "schema": { "verdict": "ABSENT" },
+"checks": { "chunk_table_present": false, ... },
+"embedding": { "backend": "onnx", "available": true, "llm_independent": true,
+               "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2" }
 ```
 
-**Error Responses:**
+Bằng chứng cài đặt trên UAT: `evidence/dev-migration-010-uat.log`.
 
-| Status | Code | Message |
-|--------|------|---------|
-| 403 | KB_PROJECT_SCOPE_REQUIRED | Missing project scope |
-| 403 | KB_PROJECT_SCOPE_MISMATCH | Cross-project request rejected |
+## 3. Đưa một tài liệu dài vào KB
 
-### KB Chunk Health
+| Bước | Thao tác | Kết quả mong đợi |
+|---|---|---|
+| 1 | `mem_ingest_file` với một file markdown dài (trên 4000 ký tự) | `status: ingested` |
+| 2 | Gọi lại `GET /api/v1/kb/chunk/stats` | `chunks` tăng nhiều hơn 1, `chunk_vectors` bằng `chunks` |
+| 3 | Đưa lại cùng file | Số đoạn không đổi (không tạo trùng) |
 
-**Endpoint:** `GET /api/v1/kb/chunk/health`
+## 4. Xử lý sự cố
 
-Returns the schema health verdict and integrity checks for the chunk store.
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| `/kb/chunk/health` trả 503, `verdict: ABSENT` | Database chưa cài kho chunk | Người vận hành chạy `npm run kb:chunk:migrate:plan` rồi `:apply` theo DPG |
+| `/kb/chunk/stats` trả 500 `INTERNAL_ERROR` | Thường là kho chunk chưa cài (xem `/health`) | Kiểm tra `/kb/chunk/health` trước |
+| Trả 403 `KB_PROJECT_SCOPE_MISMATCH` | Hỏi số liệu của dự án khác | Chỉ xem dự án của mình |
+| `dimension_mismatches` > 0 | Có vector của mô hình khác | Người vận hành chạy lại tạo vector theo DPG |
+| `page` để trống | File gốc không có đánh dấu trang | Bình thường; `heading_path` vẫn có |
 
-**Authentication:** Required (JWT)
+## 5. FAQ
 
-**Response (200 OK):**
+- **Khóa bí mật có nằm trong vector không?** Không. Văn bản được che trước khi tạo vector.
+- **LLM tắt thì sao?** Vẫn tạo được vector; mô hình vector chạy trên máy, không phụ thuộc LLM.
+- **Web ingest?** Thuộc SA4E-478 (UG riêng).
 
-```json
-{
-  "data": {
-    "status": "healthy" | "unhealthy",
-    "schema": {
-      "ledger_version": number | null,
-      "live_version": number | null,
-      "verdict": "PASS" | "FAIL" | "ABSENT",
-      "reason_code": string | null
-    },
-    "checks": {
-      "chunk_table_present": boolean,
-      "chunk_vector_table_present": boolean,
-      "quarantine_table_present": boolean,
-      "ledger_row_present": boolean,
-      "boot_path_is_read_only": boolean,
-      "cardinality_ok": boolean,
-      "model_space_uniform": boolean
-    },
-    "counters": { ... }
-  },
-  "error": null
-}
-```
+## 6. Tài liệu liên quan
 
-### KB Quarantine List
-
-**Endpoint:** `GET /api/v1/kb/quarantine`
-
-Lists quarantined chunks for the project with optional state filtering.
-
-**Authentication:** Required (JWT)
-
-**Query Parameters:**
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| state | string | Optional. Filter by state: `quarantined` or `blocked` |
-| project_id | string | Optional. Filter to specific project |
-
-**Response (200 OK):**
-
-```json
-{
-  "data": {
-    "rows": [
-      {
-        "quarantine_id": number,
-        "entry_id": number | null,
-        "project_id": string | null,
-        "state": string | null,
-        "reason_code": string | null,
-        "trust_tier": string | null,
-        "actor": string | null,
-        "actor_source": string | null,
-        "created_at": string | null,
-        "reviewed_by": string | null,
-        "reviewed_at": string | null,
-        "resolution": string | null
-      }
-    ],
-    "count": number
-  },
-  "error": null
-}
-```
-
-### KB Audit Log
-
-**Endpoint:** `GET /api/v1/kb/audit`
-
-Returns the project-scoped audit trail of knowledge operations.
-
-**Authentication:** Required (JWT)
-
-**Query Parameters:**
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| project_id | string | Optional. Filter to specific project |
-
-**Response (200 OK):**
-
-```json
-{
-  "data": {
-    "rows": [
-      {
-        "operation": string,
-        "entry_id": number,
-        "project_id": string,
-        "actor": string,
-        "actor_source": string,
-        "session_id": string,
-        "details": string
-      }
-    ],
-    "count": number
-  },
-  "error": null
-}
-```
-
-## Authentication
-
-All KB endpoints require valid JWT authentication. Obtain a token via the authentication endpoints:
-
-- **Token Endpoint:** `POST /auth/login` or `POST /auth/unified`
-- **Required Scopes:** `KB_READ` for stats/health endpoints
-
-## Database Schema
-
-Migration 010 creates the following tables:
-
-| Table | Description |
-|-------|-------------|
-| `knowledge_chunk` | Core chunk storage with masked content |
-| `knowledge_chunk_vector` | Embedding vectors for similarity search |
-| `knowledge_quarantine` | Quarantined/unverified chunks |
-| `kb_schema_ledger` | Migration state tracking |
-
-## B-22 Attribution Columns
-
-All tables include attribution columns for audit trails:
-
-- `project_id` - Project ownership
-- `actor` - User/service that performed the action
-- `actor_source` - Authentication source (`explicit`, `session`, `sentinel`)
-
-## Test Results Summary
-
-All 10 integration tests passed:
-
-| Test | Status |
-|------|--------|
-| TS-08: Chunk stats route verification | ✅ PASS |
-| TS-09: Chunk vector verification | ✅ PASS |
-| TS-11: Stats endpoint verification | ✅ PASS |
-| TS-12: Quarantine endpoint verification | ✅ PASS |
-| TS-13: Audit endpoint verification | ✅ PASS |
-| TS-14: Authorization verification | ✅ PASS |
-
-**Command:**
-```bash
-cd backend && npm test -- tests/integration/sa4e-460-knowledge-chunks.it.test.ts
-```
-
-**Test Output:**
-```
-Test Files  1 passed (1)
-Tests       10 passed (10)
-Duration    2.81s
-```
-
-## See Also
-
-- TDD §7.6 TS-8..TS-14 for detailed test specifications
-- FSD §3.6.6-3.6.10 for API design contracts
-- Migration 010 DDL for schema details
+- BRD / FSD / TDD / STP / STC / RTM / TEST-REPORT / DPG / SECURITY-ASSESSMENT của SA4E-460 (chi tiết API nằm trong FSD §3.6.6–3.6.7)
+- `evidence/`; lời gọi thật: `documents/SA4E-459/evidence/ug-transcripts.md`

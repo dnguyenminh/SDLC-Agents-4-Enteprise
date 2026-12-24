@@ -2821,3 +2821,14 @@ Contains: test run logs, DB query results, screenshots (E2E-UI), performance met
 ---
 
 *End of STC — SA4E-474 v1.0 (QA Agent, 2026-12-22). Next: BA Review Gate, then Test Execution (Phase 6).*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `self-learning/__tests__/self-learning.unit.test.ts` | UT/IT | Passed |
+| `self-learning.integration.test.ts` | UT/IT | Passed |
+| `self-learning.parity.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `admin.self-learning.test.ts` | UT/IT | Passed |
+| `ScopePromotionService.test.ts` | UT/IT | Passed |
+| `admin.config-kbrag-b2.test.ts` | UT/IT | Passed |
+

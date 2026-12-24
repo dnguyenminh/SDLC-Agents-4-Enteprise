@@ -340,3 +340,11 @@ None — this is an engine-side node; the chat UX is unchanged (explicitly out o
 | Fail-open | On grader failure, fall back to the previous behaviour (retrieve) instead of blocking |
 | CRAG | Corrective RAG — detects weak retrieval and corrects it (query rewrite / fallback); owned by SA4E-470 |
 | Source label | The per-segment provenance label (file + page/heading + chunk id) from SA4E-461 |
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **7 PASS, 1 PARTIAL (F.8 LLM thật)** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.selfRagEnabled (mặc định TẮT), selfRagRetrieveThreshold 0.5, selfRagSegmentThreshold 0.6, selfRagMaxRetryRounds 2, selfRagRetryTokenBudget 2000, selfRagGraderTimeoutMs 2000. Extension đọc từ GET /api/admin/config (cache 30 s).
+- Thay đổi: Wave B2 (684355d4), nối vào đường turn production (7ab9bf29).
+- Việc production (không tự thực hiện): Chạy với LLM không-production để lấy bằng chứng (U-C1).
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

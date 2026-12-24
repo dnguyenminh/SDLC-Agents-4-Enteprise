@@ -462,3 +462,12 @@ The canonical Wave 0' diagram pair is owned by the epic (`documents/SA4E-459/dia
 ---
 
 *End of BRD — SA4E-468 v1.0 (retro-fit baseline, 2026-12-22). Sources: Jira SA4E-468, TDD v1.4, Wave BRD `04e20d51`, Epic BRD `01ba0538`, QA `747c3222`, Security `c15ef45f`, SM close-out comment 12430.*
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **8 PASS, 5 PARTIAL (apply UAT/production, bộ câu hỏi có nhãn, migration 009)** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: Cờ theo lời gọi include_worker_findings (mặc định không đổi).
+- Thay đổi: Wave C: bằng chứng "trước" trên UAT (drain plan read-only). Wave D: không đổi code.
+- Việc production (không tự thực hiện): U-C3 drain apply trên UAT; P-8..P-11 (ngưỡng Q-1, requeue 15.372 dòng, xử lý trùng + backfill content_hash trước migration 009, đo impact cờ).
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

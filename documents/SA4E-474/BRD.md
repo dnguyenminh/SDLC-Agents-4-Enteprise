@@ -408,3 +408,12 @@ Additional criterion: cross-agent citations ≥ 2 (+20 pts, rules.ts:77-81).
 ---
 
 *End of BRD — SA4E-474 v1.0 (BA Agent, 2026-12-22). Next phase: FSD (Phase 2) after SM dispatch; story remains To Do in Jira until SM transitions it.*
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **9/9 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.selfLearningEnabled (mặc định TẮT), selfLearningCooldownDays 30, selfLearningJunkQualityFloor 20, selfLearningMinSummaryChars 3.
+- Thay đổi: Wave B2 (684355d4).
+- Việc production (không tự thực hiện): Không có; bật cờ khi muốn.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

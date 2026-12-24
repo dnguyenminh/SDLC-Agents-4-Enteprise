@@ -1733,3 +1733,10 @@ N/A — CLI only.
 ---
 
 *End of FSD — SA4E-468 v1.0 (2026-12-22). Next: TA enrichment → SA design (TDD) → QA test planning.*
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: Cờ theo lời gọi include_worker_findings (mặc định không đổi).
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+

@@ -182,3 +182,9 @@ The authoritative Wave 1 STP (`documents/SA4E-460/STP.md` v1.0) covers SA4E-463 
 ---
 
 **End of index.** For the complete test plan, strategy, scope, schedule, resources, risks, defect management, metrics, and RTM, go to the authoritative shared Wave 1 STP: [`documents/SA4E-460/STP.md`](../SA4E-460/STP.md).
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 14 file, 89 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: security/__tests__/exploit-evidence.test.ts (14); chunking/__tests__/GovernedChunkIngest.suspicious.test.ts (4); masking/__tests__/ContentMasker.overlap.test.ts (3); shared/__tests__/per-tool-base-dir.mem-ingest.test.ts S4-S7; ingest/web/__tests__/WebFetcher.it.test.ts.
+

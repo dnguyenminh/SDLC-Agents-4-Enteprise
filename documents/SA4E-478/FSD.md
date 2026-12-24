@@ -1255,3 +1255,11 @@ web_ingest:
 ---
 
 **End of FSD**
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.webIngestEnabled (mặc định TẮT), webIngestAllowlist (rỗng = từ chối hết), webIngestMaxBytes 2000000, webIngestTimeoutMs 10000, webIngestMaxRedirects 3, webIngestRetries 2, webIngestMassInsertMax 20.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-webingest.png](diagrams/screenshot-config-kbrag-webingest.png)
+

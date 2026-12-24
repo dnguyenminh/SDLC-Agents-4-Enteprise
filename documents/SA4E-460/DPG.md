@@ -538,3 +538,11 @@ Guard refusal exit 2 when conditions not met (zero writes).
 | `KB_CHUNK_ROLLBACK_NOT_SUPPORTED` | Migration 010 is forward-only; no `down -v` / `DROP` / rollback branch |
 
 ---
+
+## Addendum 2026-12-24 — triển khai (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Mặc định khi phát hành: Không có cờ riêng. Cần kho chunk (controlled migration 010/020) trên database.
+- Lý do mặc định: hành vi truy xuất mới phải được bật có chủ đích (opt-in); mọi tính năng đã được test với cờ bật.
+- Việc production (người dùng thực hiện): P-6 re-ingest nếu muốn heading_path cho entry cũ; migration 010/020 trên production trong cửa sổ bảo trì.
+- Rollback: tắt cờ trong Configuration → kbRag (có hiệu lực ngay, không restart) hoặc bỏ biến môi trường rồi restart; dữ liệu không bị xóa.
+- Sanity sau triển khai: `GET /api/admin/config` có mục `kbRag` và `kbRagStatus`; `GET /api/v1/kb/chunk/health` = 200 trên DB đã có kho chunk.
+

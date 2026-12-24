@@ -163,3 +163,20 @@ The authoritative Wave 1 RTM (`documents/SA4E-460/RTM.md` v1.0) maps all 61 appl
 ## Verified status (2026-12-24)
 
 The ✅ marks above for AC4.1, AC4.2 and AC4.9 were not backed by executing tests when written. They are now backed by the automated tests listed in [TEST-REPORT.md](TEST-REPORT.md). AC4.10 and AC4.11 remain open (no exploit evidence files, no path-traversal/base64/redirect tests). AC4.3 is closed for entries, FTS, search output and answers; search_log and cache scans are not covered.
+
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| AC4.1 Prompt injection không chi phối | PASS | `M/security/IngressScanner.ts` (gồm base64) | `IngressScanner` tests, `exploit-evidence.test.ts`; lời gọi thật: chỉ dẫn bị đánh dấu `«untrusted: …»` | |
+| AC4.2 Output chứa chỉ dẫn/dữ liệu ngoài scope bị chặn + log | PASS | `SuspiciousContentDetector.ts`, `OutputGuard.ts` | `GovernedChunkIngest.suspicious.test.ts` (4), OutputGuard tests | |
+| AC4.3 Mask trước embed, không còn bí mật ở đâu | PASS | `ContentMasker.ts` (sửa `17d28922`), `GovernedMasker.ts` | `exploit-evidence.test.ts` (quét mọi bảng + FTS), `ContentMasker.overlap.test.ts`; lời gọi thật `[REDACTED]` trọn vẹn | |
+| AC4.4 Chưa kiểm không index; nhiễm ⇒ block + audit | PASS | `QuarantineService.ts`, `TrustTierClassifier.ts` | quarantine tests, `multimodal-guardrails.it`, `WebIngestService.it` | |
+| AC4.5 content_hash + source + ingested_at + actor; idempotent | PASS | B-22 attribution, `GovernedChunkIngest.ts` | `BR16-write-path-stamp` (SQLite + PG), `idempotent-pg` | |
+| AC4.6 Cách ly tenant | PASS | như AC2.6 | TC-01..06 (SQLite + PG) | |
+| AC4.7 Đổi backend ⇒ reindex; sai dim ⇒ skip + log | PASS | `VectorLeg.countForeignSpaceVectors` | `HybridSearch.fixes461.test.ts` | |
+| AC4.8 Audit INGEST/SEARCH/ANSWER/CITATION | PASS | `GovernedAuditWriter.ts`, `GenerationAnswerStage.ts` (ANSWER) | governed-audit tests, `GenerationService.antihack.it.test.ts` (ANSWER) | |
+| AC4.9 Rate limit + giới hạn độ dài + budget | PASS | `RateLimiter.ts`, `dispatchers/search-guard.ts` | RateLimiter + search-guard tests | Rate limit theo process (in-memory), ghi trong TDD |
+| AC4.10 Threat model + test khai thác + gate | PASS | — | `exploit-evidence.test.ts` (14); SECURITY-ASSESSMENT 463 (addendum Wave D) | |
+| AC4.11 UT + security test, gồm traversal/base64/redirect | PASS | — | `per-tool-base-dir.mem-ingest.test.ts` S4–S7, `exploit-evidence.test.ts`, `WebFetcher.it.test.ts` (redirect) | |
+

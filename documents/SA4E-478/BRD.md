@@ -233,3 +233,12 @@ The Jira description lists 7 mandatory requirements; they are the entry gates of
 | Implementation plan (gap A6, scope item 10) | `documents/KB-RAG-PIPELINE/IMPLEMENTATION_PLAN.md` |
 | Workstream status | `documents/KB-RAG-PIPELINE/STATUS.json` |
 | Wave 1 DPG / RLN | `documents/SA4E-459/DPG.md`, `documents/SA4E-459/RLN.md` |
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **8/8 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.webIngestEnabled (mặc định TẮT), webIngestAllowlist (rỗng = từ chối hết), webIngestMaxBytes 2000000, webIngestTimeoutMs 10000, webIngestMaxRedirects 3, webIngestRetries 2, webIngestMassInsertMax 20.
+- Thay đổi: Wave B3 (805738e1). Wave D: parity PG chạy lần đầu (17d28922).
+- Việc production (không tự thực hiện): Chọn allowlist cho production (chỉ tên miền tin cậy) trước khi bật.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

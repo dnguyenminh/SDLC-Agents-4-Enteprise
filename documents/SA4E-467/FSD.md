@@ -997,3 +997,11 @@ The targets are milestone-based; the SM fixes the calendar dates in the wave pla
 { "data": { "legacyTextDrift": { "population": 2010, "populationFilter": "provenance_source = 'legacy_bytea_converted'", "populationSource": "legacy_bytea_converted" } }, "error": null }
 ```
 
+
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: Không có cờ riêng; đường ANN cấp entry chạy khi kbRag.hybridSearchEnabled bật.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+

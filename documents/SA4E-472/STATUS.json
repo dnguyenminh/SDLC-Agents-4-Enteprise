@@ -41,5 +41,17 @@
     ]
   },
   "createdAt": "2026-12-22",
-  "lastUpdated": "2026-12-22T05:55:26+07:00"
+  "lastUpdated": "2026-12-22T05:55:26+07:00",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "7 PASS, 1 PARTIAL (F.8 LLM thật)",
+    "tests": "extension 4 files / 30 passed (total extension 103 files / 764 passed)",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 10,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
 }

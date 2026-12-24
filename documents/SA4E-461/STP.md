@@ -525,3 +525,10 @@ RTM đầy đủ nằm tại **`documents/SA4E-461/RTM.md`** (file riêng, forma
 Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
 
 Levels: UT (resolver/store), IT-API (admin routes on real SQLite admin DB), IT (hybrid gate on SQLite), IT-PG (UAT database, isolated schema `sa4e_459_gate_<uuid>`, dropped after the run).
+
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 23 file, 118 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: server/routes/__tests__/admin.config-kbrag.test.ts; admin.config-kbrag-search.test.ts; config/kb-rag/__tests__/kb-rag-resolver.test.ts; kb-rag-store.test.ts; engine/hybrid/__tests__/* (HybridDefaultGate, HybridDefaultGate.pg, HybridSearchService.chunk-schema, RecallParaphraseVi, QueryEmbedGuard, RrfFusion, ContextPackager, DegradeHandler); __tests__/SA4E-461-TwoProjectIsolation.test.ts (TC-01..06); orchestration ToolDescriptionSync.test.ts.
+

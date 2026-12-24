@@ -76,5 +76,17 @@
     "Cap nhat Wave 1 BRD 10.1: chi duong dan toi SA4E-478 (khong doi trang thái AC1.8)"
   ],
   "createdAt": "2026-12-22T00:00:00Z",
-  "updatedAt": "2026-12-22T00:00:00Z"
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "8/8 PASS",
+    "tests": "5 files / 107 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 11,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
 }

@@ -92,5 +92,17 @@
     "perStoryDocuments": { "TEST-REPORT": "documents/SA4E-463/TEST-REPORT.md (real tests only)", "SECURITY": "documents/SA4E-460/SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md (shared, D44)", "DPG_RLN": "documents/SA4E-459/DPG.md + RLN.md (shared)" },
     "acStatus": { "AC4.1": "PASS automated", "AC4.2": "PASS automated", "AC4.3": "PASS entries/FTS/search output/answers", "AC4.4": "PASS BM25 + fusion", "AC4.6": "PASS SQLite incl. fusion scope; PG not run", "AC4.8": "PASS", "AC4.9": "PASS in-memory per process", "AC4.10": "NOT closed", "AC4.11": "NOT closed" },
     "waveStatusNote": "Earlier CLOSE_OUT_PENDING text above is historical; Jira Done does not mean AC4.10/AC4.11 are evidenced."
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "11/11 PASS",
+    "tests": "14 files / 89 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 10,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
   }
 }

@@ -454,3 +454,10 @@ Dates beyond Wave 0' remain SM-controlled; no calendar date is invented in this 
 ---
 
 **Prepared by:** QA Agent · 2026-12-18 · QA gate re-run baseline HEAD `35c7f7b4` (artefacts committed on top of `b6e9d389`) · package version `1.56.0` unchanged · BA verdict APPROVED.
+
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 38 file, 319 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: M/vector/__tests__/* (40 file PG, thực thi); tests/integration/sa4e-467-kb-vector.it.test.ts.
+

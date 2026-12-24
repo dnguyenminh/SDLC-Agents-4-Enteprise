@@ -2937,3 +2937,10 @@ rowsAfterRollback: id 1190900 content_hash='' · id 1226108 content_hash=''   �
 ---
 
 **End of SA4E-468 TDD (v1.3, delta — amended v1.3, SA4E-459 wave 0' — post-R7 / post-R7.1).**
+
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/task-queue/* (backlog-drain, backlog-metrics, corpus-metrics, dead-letter, PendingTaskRepositoryClaims), scripts/kb-backlog/*, M/search-filters.ts` (`M/` = `backend/src/modules/memory/`).
+- Wave C: bằng chứng "trước" trên UAT (drain plan read-only). Wave D: không đổi code.
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+

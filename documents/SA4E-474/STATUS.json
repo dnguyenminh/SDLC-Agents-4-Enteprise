@@ -26,5 +26,17 @@
     "deployment": { "status": "not_started" }
   },
   "notes": "Wave 5 story of epic SA4E-459. Blocked in practice by dependencies SA4E-461 (Wave 2, To Do) and SA4E-462 (Wave 4, To Do) — both must close before DEV. Prod sa4e_db ZERO-WRITE until final user deploy approval (User Master Directive 2026-12-17). D44: dossier managed at wave level.",
-  "lastUpdated": "2026-12-22T00:00:00Z"
+  "lastUpdated": "2026-12-22T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "9/9 PASS",
+    "tests": "9 files / 64 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 14,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
 }

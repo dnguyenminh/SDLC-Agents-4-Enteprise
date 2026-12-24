@@ -2158,3 +2158,13 @@ export DATABASE_URL="postgresql://user:pass@localhost:5432/sa4e_test"
 ---
 
 *End of STC — SA4E-468 v1.0 (2026-12-22)*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `M/task-queue/__tests__/* (PendingTaskRepository.dedupe, corpus-metrics, backlog-drain, dead-letter*, backoff)` | UT/IT | Passed |
+| `migrations/__tests__/009-pending-task-backlog.dedupe.test.ts` | UT/IT | Passed |
+| `__tests__/IncludeWorkerFindings.*` | UT/IT | Passed |
+| `WorkerFindingFilters.it.test.ts` | UT/IT | Passed |
+| `database DialectHelper.pg.it D34` | UT/IT/PG parity | Passed |
+

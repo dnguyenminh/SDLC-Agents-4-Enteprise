@@ -109,3 +109,14 @@ The 10-13 route tests above are the only content of the original report. They do
 - Anti-hack tests for SA4E-463: see `documents/SA4E-463/TEST-REPORT.md`.
 
 `npx tsc --noEmit` is clean. Pre-existing timeouts in 5 `src/server/routes` engine suites (7 tests) also occur on the baseline commit and are unrelated to chunking.
+
+
+## Addendum 2026-12-24 — kết quả chạy thật (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Hạng mục | Kết quả |
+|---|---|
+| Lệnh | `cd backend; npx vitest run src/modules/memory src/server/routes src/admin src/modules/orchestration src/config src/engine/db src/database src/engine/retrieval src/engine/context tests/generation` với `TEST_PG_URL` = UAT (schema tách biệt) |
+| Toàn bộ | 1.100 file, 2.941 test: 2.940 đạt, 0 lỗi, 1 skip (SA4E-413, ngoài phạm vi, cần DATABASE_URL) |
+| Riêng SA4E-460 | 14 file, 62 test đạt, 0 lỗi, 0 skip |
+| `npx tsc --noEmit` | 0 lỗi |
+| Verdict AC | 10/10 PASS |
+

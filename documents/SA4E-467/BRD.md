@@ -655,3 +655,12 @@
 | Canonical evidence set (commit `ac3b0db8`) | `documents/SA4E-467/evidence/` |
 | Diagrams (business flow, use case) | `documents/SA4E-459/diagrams/` |
 | Jira tickets | https://jiraassist.atlassian.net/browse/SA4E-467 · https://jiraassist.atlassian.net/browse/SA4E-468 |
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **11 PASS, 1 PARTIAL (A.2 apply production)** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: Không có cờ riêng; đường ANN cấp entry chạy khi kbRag.hybridSearchEnabled bật.
+- Thay đổi: Wave C: một đường drain; parity PG thật. Wave D: không đổi code.
+- Việc production (không tự thực hiện): P-1..P-5: backup, kb:vector:migrate:plan/apply, kb:vector:drain:plan/apply (REINDEX khóa ACCESS EXCLUSIVE), kb:vector:verify.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

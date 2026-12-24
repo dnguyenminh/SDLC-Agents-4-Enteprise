@@ -1274,3 +1274,11 @@ The Activity Diagram illustrates the complete CRAG corrective loop orchestration
 ---
 
 *End of FSD — SA4E-470 v1.0 (Draft). Prepared by BA Agent + TA Agent for SM review and SA design.*
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.cragEnabled (mặc định TẮT), cragThreshold 0.35, cragMaxRounds 2, cragTokenBudget 1200.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-crag.png](diagrams/screenshot-config-kbrag-crag.png)
+

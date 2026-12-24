@@ -403,3 +403,24 @@ The full procedure, the decision criteria and the "do NOT roll back" list are in
 - `KB_HYBRID_SEARCH_ENABLED` stays OFF by default. The default is an open decision for the user (`documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md`).
 - Chunk re-ingest replaces chunks. Old entries are not re-chunked automatically.
 - Not done: production vector migration and drain, backlog drain, real-LLM evidence. See `AC-VERIFICATION-REPORT.md`, section "Sau khi sửa".
+
+## Release notes — SA4E-459 hoàn thiện (2026-12-24, nhánh SA4E-445, chưa phát hành)
+
+### Tính năng mới (đều tắt mặc định, bật trong Configuration → kbRag, không cần restart)
+- **Tìm kiếm hybrid** (SA4E-461): `kbRag.hybridSearchEnabled` / env `KB_HYBRID_SEARCH_ENABLED`.
+- **Reranker** (SA4E-469): mô hình đa ngôn ngữ `bge-reranker-v2-m3`, NDCG@10 +14,7 % trên câu hỏi tiếng Việt.
+- **CRAG** (SA4E-470): trả "không đủ dữ liệu" kèm lý do thay vì kết quả không liên quan.
+- **Doc-graph** (SA4E-471): liên kết tài liệu tự cập nhật khi ingest/sửa/xóa; đi 2 bước khi tìm kiếm.
+- **Self-RAG** (SA4E-472): chat tự quyết có cần tra KB.
+- **Multimodal ingest** (SA4E-473): draw.io, Office, ảnh, PDF scan.
+- **Self-learning** (SA4E-474): citation thật, điểm chất lượng, hàng chờ nâng cấp; bộ đếm ở trang KB Quality.
+- **Web ingest** (SA4E-478): allowlist, chống SSRF, giữ quarantine chờ duyệt.
+
+### Sửa lỗi trong đợt hoàn thiện
+- Che khóa bí mật không còn để lộ đuôi khóa khi các mẫu phát hiện chồng nhau (SA4E-463, `17d28922`).
+- Bật hybrid trên DB chưa có kho chunk trả lỗi rõ `HYBRID_CHUNK_SCHEMA_MISSING` thay vì lỗi SQLite (SA4E-461, `2af48357`).
+- Cạnh doc-graph trên PostgreSQL không còn luôn bằng 0 (SA4E-471).
+- CRAG không che lỗi tìm kiếm thật (SA4E-470).
+
+### Việc cần làm khi phát hành
+Xem `.agents/tasks/sa4e-459-complete/user-actions.md` (migration 010/020/022/009, apply backfill/drain, tải mô hình reranker, chọn allowlist web).

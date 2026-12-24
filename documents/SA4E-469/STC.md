@@ -3452,3 +3452,12 @@ documents/KB-RAG-PIPELINE/evidence/phase-1-reranker/
 ---
 
 *End of STC — SA4E-469 v1.0 (2026-12-22) — QA Agent.*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `rerank/__tests__/rerank-stage.test.ts` | UT/IT | Passed |
+| `rerank-hybrid.it.test.ts` | UT/IT | Passed |
+| `rerank-pg.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `server/routes/__tests__/admin.config-kbrag-b1.test.ts` | UT/IT | Passed |
+

@@ -382,3 +382,9 @@ All defects logged in Jira with:
 - Test fixtures for HTML responses are maintained in `backend/tests/fixtures/web/`
 
 ---
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 5 file, 107 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: ingest/web/__tests__/SsrfGuard.unit.test.ts; WebFetcher.it.test.ts; WebIngestService.it.test.ts; web-ingest.e2e.test.ts; HtmlToMarkdown.unit.test.ts; ingest/__tests__/multimodal-web.parity.test.ts (PG); admin.config-kbrag-b3.test.ts.
+

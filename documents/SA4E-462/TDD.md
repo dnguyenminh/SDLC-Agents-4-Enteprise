@@ -607,3 +607,9 @@ No circuit breaker new component in Phase 3 — LLMService adapters already own 
 - Retrieval evidence dual-write via `evidence-ids` + `agent-persistence.retrieval_evidence` (FR-W4-06 reuse requirement).
 
 ---
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/generation/* (PromptBuilder, EnoughContextEvaluator, EnoughContextLoop, CitationExtractor, GenerationAnswerStage, GenerationService, types.ts)` (`M/` = `backend/src/modules/memory/`).
+- Wave C: một bộ ước lượng token (72b75e0b); xác nhận /api/rag đã gỡ.
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+

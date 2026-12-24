@@ -522,3 +522,9 @@ Ma trận đầy đủ: **`documents/SA4E-462/RTM.md` v1.0** — gồm:
 ---
 
 *End of STP — SA4E-462 v1.0 (2026-12-23). Companion: STC.md v1.0 (79 TC), RTM.md v1.0, testdata/*.csv (7 files). Next: BA review gate → SM approval → chờ TDD sign-off (EN-2) → execution Phase 6.*
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 9 file, 89 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: tests/generation/*; M/generation/__tests__/GenerationService.citations.it.test.ts; GenerationService.antihack.it.test.ts; server/routes/__tests__/generate-routes.it.test.ts.
+

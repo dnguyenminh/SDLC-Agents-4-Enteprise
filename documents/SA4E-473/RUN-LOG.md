@@ -42,3 +42,10 @@
 | 2026-12-23 | SM | Fixed drawio XML syntax: er-diagram (unwrapped nested audit2 cell), test-execution-flow (raw & → &amp;) — mechanical repair, content unchanged | diagrams/er-diagram.drawio, diagrams/test-execution-flow.drawio |
 | 2026-12-23 | qa-agent | Regenerated test-coverage.drawio (46 cells, export-blocker fix) + PNG 133KB valid; KB ingested | diagrams/test-coverage.* |
 | 2026-12-23 | SM | Exported DOCX FSD/STP/STC/RTM/UG v1.0 (STP re-export sau regen); attached 7 DOCX + 9 drawio lên Jira; transition To Do → Done (41) + close-out comment | Jira, *.docx |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 8 files / 74 passed / 0 failed / 0 skipped, 11 Jira attachments, KB ingest | ✅ 9/9 PASS |

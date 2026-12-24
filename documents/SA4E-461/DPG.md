@@ -644,3 +644,12 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 | Roll back | Untick, or `POST /api/admin/config/kbRag/reset`, or `KB_HYBRID_SEARCH_ENABLED=0` |
 | Verify | `GET /api/admin/config` ⇒ `kbRag.hybridSearchEnabled` + `kbRagMeta.source`; Recent Changes lists the change |
 | Default of later Part B settings | off in the shipped default; opt in per environment |
+
+
+## Addendum 2026-12-24 — triển khai (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Mặc định khi phát hành: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT. Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
+- Lý do mặc định: hành vi truy xuất mới phải được bật có chủ đích (opt-in); mọi tính năng đã được test với cờ bật.
+- Việc production (người dùng thực hiện): Quyết định bật cờ trên production (mặc định tắt); production cần migration 010/020 trước khi bật.
+- Rollback: tắt cờ trong Configuration → kbRag (có hiệu lực ngay, không restart) hoặc bỏ biến môi trường rồi restart; dữ liệu không bị xóa.
+- Sanity sau triển khai: `GET /api/admin/config` có mục `kbRag` và `kbRagStatus`; `GET /api/v1/kb/chunk/health` = 200 trên DB đã có kho chunk.
+

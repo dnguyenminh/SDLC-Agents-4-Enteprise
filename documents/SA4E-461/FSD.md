@@ -1622,3 +1622,16 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 | GET /api/admin/config | `config.kbRag.hybridSearchEnabled` + `config.kbRagMeta.hybridSearchEnabled` {source: env/admin/default, locked, requiresRestart=false, envVar, defaultValue} |
 | PATCH /api/admin/config/kbRag/hybridSearchEnabled | zod-validated boolean (true/false/1/0); 400 invalid; 404 unknown key; 409 `LOCKED_BY_ENV` when env is set; 401/403 without auth or CONFIG_EDIT / read-only role; history row + audit row; hot reload |
 | POST /api/admin/config/kbRag/reset | writes an empty history row per admin-set key ⇒ back to default |
+
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT. Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-hybrid.png](diagrams/screenshot-config-kbrag-hybrid.png)
+
+![screenshot-config-kbrag-hybrid-on.png](diagrams/screenshot-config-kbrag-hybrid-on.png)
+
+![screenshot-config-kbrag-status.png](diagrams/screenshot-config-kbrag-status.png)
+

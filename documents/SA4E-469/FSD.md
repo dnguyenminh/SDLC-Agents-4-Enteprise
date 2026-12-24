@@ -740,3 +740,13 @@ interface GroundTruthItem {
 ---
 
 *End of FSD — SA4E-469 v1.0 (2026-12-22) — TA Agent.*
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.rerankerEnabled (mặc định TẮT), rerankerModelId (onnx-community/bge-reranker-v2-m3-ONNX, cần restart), rerankerTopIn 50, rerankerTopOut 10, rerankerTimeoutMs 3000, rerankerCacheTtlSec 300; trạng thái chỉ đọc kbRagStatus.rerankerModelPresent. Chỉ chạy khi hybridSearchEnabled cũng bật.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-reranker.png](diagrams/screenshot-config-kbrag-reranker.png)
+
+![screenshot-config-kbrag-status.png](diagrams/screenshot-config-kbrag-status.png)
+

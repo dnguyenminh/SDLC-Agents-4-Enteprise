@@ -23,3 +23,10 @@ Fresh retry session. Verification of attempt-1 artifacts before completing the d
 | Date | Agent | Action | Files |
 |------|-------|--------|-------|
 | 2026-12-23 | SM | Exported DOCX BRD/STP/STC v1.0; attached 6 DOCX + 9 drawio lên Jira; transition To Do → Done (41) + close-out comment | Jira, *.docx |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests extension 4 files / 30 passed (total extension 103 files / 764 passed), 10 Jira attachments, KB ingest | ✅ 7 PASS, 1 PARTIAL (F.8 LLM thật) |

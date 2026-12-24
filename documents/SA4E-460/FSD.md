@@ -2328,3 +2328,11 @@ The draw.io source is `documents/SA4E-460/diagrams/state.drawio`; it is a draw.i
 | SC-6 | The four draw.io diagrams validate; the three new PNGs carry the PNG magic bytes | pass |
 | SC-7 | No file outside `documents/SA4E-460/` is modified; the BA's business-flow diagram is untouched | pass |
 | SC-8 | The package version stays at 1.56.0; no tag, no push, no merge | pass |
+
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: Không có cờ riêng. Cần kho chunk (controlled migration 010/020) trên database.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+

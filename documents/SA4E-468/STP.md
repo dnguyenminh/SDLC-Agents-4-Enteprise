@@ -390,3 +390,9 @@ New → Open → In Progress → Fixed → Ready for Retest → Verified → Clo
 ---
 
 *End of STP — SA4E-468 v1.0 (2026-12-22)*
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 39 file, 268 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: M/task-queue/__tests__/* (PendingTaskRepository.dedupe, corpus-metrics, backlog-drain, dead-letter*, backoff); migrations/__tests__/009-pending-task-backlog.dedupe.test.ts; __tests__/IncludeWorkerFindings.*; WorkerFindingFilters.it.test.ts; database DialectHelper.pg.it D34.
+

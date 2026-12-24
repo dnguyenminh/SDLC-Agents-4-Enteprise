@@ -328,3 +328,12 @@ The "before" behaviour that SA4E-470 must change, with shipped-code anchors:
 ---
 
 *End of BRD — SA4E-470 v1.0 (Draft). Prepared by BA Agent for SM review. Jira attachment, DOCX export and ticket transition are SM responsibilities (Jira MCP connector not available to this session).*
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **9/9 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.cragEnabled (mặc định TẮT), cragThreshold 0.35, cragMaxRounds 2, cragTokenBudget 1200.
+- Thay đổi: Wave B1 (3a666c5e); lỗi hybrid không bị che thành "không đủ dữ liệu" (c45834f4).
+- Việc production (không tự thực hiện): Không có; bật cờ khi muốn.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

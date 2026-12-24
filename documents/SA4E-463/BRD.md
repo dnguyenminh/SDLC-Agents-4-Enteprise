@@ -276,3 +276,11 @@ Risks extracted from shared BRD §6.1 that bear on SA4E-463 (full wave risk regi
 | 1.0 | 2026-12-22 | BA Agent | Create per-story INDEX for SA4E-463 (User-approved alternative to a standalone BRD, which the D44 decision and Wave 1 BRD §1.1 prohibit). Contains ticket metadata, objectives, scope summary, AC4.1–AC4.11 verbatim summary, stakeholders, risks and pointers into the shared Wave 1 dossier. No requirement content is restated or amended here. |
 
 **End of index.** For requirements, interpretation, traceability and sign-off, go to [`documents/SA4E-460/BRD.md`](../SA4E-460/BRD.md).
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **11/11 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: Luôn bật, không có cờ.
+- Thay đổi: Wave C: SuspiciousContentDetector + base64 (72b75e0b). Wave D: sửa che khóa trên phát hiện chồng nhau (17d28922).
+- Việc production (không tự thực hiện): Không có thao tác production riêng.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

@@ -186,3 +186,17 @@
 ---
 
 *End of RTM v1.0 — SA4E-473*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| G.1 Định dạng drawio/docx/pptx/xlsx/ảnh/PDF scan | PASS | `M/ingest/multimodal/*` | `multimodal-ingest.it.test.ts` | |
+| G.2 drawio không cần mô hình | PASS | `DrawioDescriber.ts` | `drawio-describer.unit.test.ts` (60 file thật); lời gọi thật `ingested` | |
+| G.3 OCR trước, VLM sau, ghi method | PASS | `OcrVlmExtractor.ts` | `multimodal-real-ocr.it.test.ts` (tesseract thật), `multimodal-e2e-fake-llm.test.ts` | VLM thật chưa chạy (không có LLM) — U-C1; cơ chế + OCR thật đã kiểm |
+| G.4 Provenance | PASS | `ingest-provenance.ts` | `ProvenanceSchema` IT | |
+| G.5 Quarantine/sanitize, không bypass | PASS | `ingestResolvedContent` | `multimodal-guardrails.it.test.ts` | |
+| G.6 Giới hạn kích thước/thời gian, argv có cấu trúc | PASS | | guardrails IT | |
+| G.7 Lỗi tường minh, 0 entry | PASS | | guardrails IT (UNSUPPORTED_TYPE, EXTRACTION_EMPTY, FILE_NOT_FOUND, OCR_VLM_NOT_CONFIGURED, INVALID_DRAWIO) | |
+| G.8 Chunk từ văn bản | PASS | | multimodal IT | |
+| G.9 Test theo định dạng + parity | PASS | | `multimodal-web.parity.test.ts` (PG thực thi lần đầu trong Wave D) | |
+

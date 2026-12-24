@@ -78,3 +78,10 @@
 | Wave 1 (`460` + `463`) | ⏭ **kế tiếp** — BRD → FSD → TDD gọn → **DEV (bắt buộc kèm C2 + B-19 + B-22)** → QA + Security |
 | Prod | 🔒 `sa4e_db` — zero-write **về dữ liệu vector/KB**; O-1 đã khai báo, chưa deploy |
 | Version | `1.56.0` — giữ nguyên; không push/tag/merge/publish VSIX |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 38 files / 319 passed / 0 failed / 0 skipped, 8 Jira attachments, KB ingest | ✅ 11 PASS, 1 PARTIAL (A.2 apply production) |

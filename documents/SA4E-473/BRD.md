@@ -343,3 +343,12 @@ Additionally (project DoD, D44): the Wave 5 document set (BRD/FSD/TDD/STP/STC/TE
 ---
 
 *End of BRD v1.0 — SA4E-473. Next: SM review → (Wave 5 opens) TA FSD → SA TDD.*
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **9/9 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: kbRag.multimodalMaxBytes 20000000, multimodalConvertTimeoutMs 30000, multimodalOcrMinChars 20, multimodalVlmEnabled (bật); trạng thái kbRagStatus.ocrProviderStatus.
+- Thay đổi: Wave B3 (805738e1). Wave D: parity PG chạy lần đầu (17d28922).
+- Việc production (không tự thực hiện): Cài tesseract (+pdftoppm) hoặc cấu hình LLM đọc ảnh trên production nếu cần ảnh/PDF scan; nếu không, trạng thái là not_configured và ảnh bị từ chối rõ ràng.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

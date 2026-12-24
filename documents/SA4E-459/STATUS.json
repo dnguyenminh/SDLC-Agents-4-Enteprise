@@ -129,5 +129,170 @@
       "prodDb": "sa4e_db ZERO-WRITE — không có thao tác DB nào trong run này",
       "gitRules": "commit pathspec tường minh"
     }
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "head": "d4ea1cef",
+    "backendTests": "1100 files / 2941 tests: 2940 passed, 0 failed, 1 skipped (SA4E-413, needs DATABASE_URL)",
+    "tsc": "backend 0 errors, extension 0 errors",
+    "stories": {
+      "SA4E-460": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "10/10 PASS",
+        "tests": "14 files / 62 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 9,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-461": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "11/11 PASS + DoD màn hình PASS",
+        "tests": "23 files / 118 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 16,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-462": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "8 PASS, 1 PARTIAL (AC3.9 cần LLM thật)",
+        "tests": "9 files / 89 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 19,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-463": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "11/11 PASS",
+        "tests": "14 files / 89 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 10,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-467": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "11 PASS, 1 PARTIAL (A.2 apply production)",
+        "tests": "38 files / 319 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 8,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-468": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "8 PASS, 5 PARTIAL (apply UAT/production, bộ câu hỏi có nhãn, migration 009)",
+        "tests": "39 files / 268 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 8,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-469": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "8/8 PASS",
+        "tests": "4 files / 30 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 11,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-470": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "9/9 PASS",
+        "tests": "4 files / 24 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 11,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-471": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "9/9 PASS",
+        "tests": "7 files / 36 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 10,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-472": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "7 PASS, 1 PARTIAL (F.8 LLM thật)",
+        "tests": "extension 4 files / 30 passed (total extension 103 files / 764 passed)",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 10,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-473": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "9/9 PASS",
+        "tests": "8 files / 74 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 11,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-474": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "9/9 PASS",
+        "tests": "9 files / 64 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 14,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      },
+      "SA4E-478": {
+        "updatedAt": "2026-12-24T23:59:00+07:00",
+        "branch": "SA4E-445",
+        "head": "d4ea1cef",
+        "acVerdict": "8/8 PASS",
+        "tests": "5 files / 107 passed / 0 failed / 0 skipped",
+        "pgParity": "executed on sa4e_db_uat isolated schemas",
+        "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+        "jiraAttachments": 11,
+        "jiraTransition": "not performed (recommendation in user-actions.md)",
+        "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+      }
+    },
+    "note": "SA4E-460/RUN-LOG.md, SA4E-461/RUN-LOG.md and SA4E-461/STATUS.json carried pre-existing uncommitted edits by another session; their Wave D record is kept here."
   }
 }

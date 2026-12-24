@@ -437,3 +437,9 @@ New → Open → In Progress → Fixed → Ready for Retest → Verified → Clo
 | **Overall** | **61** | **61** | **100%** |
 
 ---
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 14 file, 62 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: chunking/__tests__/KbChunkingService.test.ts; page-markers.test.ts; GovernedChunkIngest.test.ts; GovernedChunkIngest.idempotent.test.ts; GovernedChunkIngest.idempotent-pg.test.ts (PG); BR16-write-path-stamp-pg.test.ts (PG); masking/__tests__/ContentMasker.overlap.test.ts; llm-initializer.ac15.test.ts; embedding-availability.ac15.test.ts.
+

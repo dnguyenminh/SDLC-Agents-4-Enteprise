@@ -562,3 +562,12 @@ Theo Jira §Evidence + IMPLEMENTATION_PLAN §3.3, bằng chứng cần thu thậ
 ---
 
 *End of BRD — SA4E-462 v1.0 (2026-12-22). Next artifacts theo D44: FSD (TA enrichment) → TDD (SA, gồm quyết định generator boundary + schema citations) → STP/STC (QA) → execution.*
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **8 PASS, 1 PARTIAL (AC3.9 cần LLM thật)** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: Không có cờ kbRag riêng; dùng LLM cấu hình trong mục llm.
+- Thay đổi: Wave C: một bộ ước lượng token (72b75e0b); xác nhận /api/rag đã gỡ.
+- Việc production (không tự thực hiện): Migration 022 trên UAT rồi production; chạy với LLM không-production để lấy bằng chứng UG (U-C1).
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

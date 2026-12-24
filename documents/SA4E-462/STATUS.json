@@ -109,5 +109,17 @@
     "date": "2026-12-24",
     "documents": "TEST-REPORT.md and SECURITY-ASSESSMENT.md added; DPG/RLN shared at documents/SA4E-459/; UG.md keeps [EVIDENCE REQUIRED] markers until a real-LLM run exists",
     "run": "tsc --noEmit clean; generation tests green in the 113-file run (0 generation failures)"
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "8 PASS, 1 PARTIAL (AC3.9 cần LLM thật)",
+    "tests": "9 files / 89 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 19,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
   }
 }

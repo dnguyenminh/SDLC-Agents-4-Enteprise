@@ -396,3 +396,9 @@ New → Open → In Progress → Fixed → Ready for Retest → Verified → Clo
 | E2E-API | Chat subgraph invocation via REST; verify gate decisions end-to-end | Automated | vitest + fetch |
 | E2E-UI | Browser UI E2E (Playwright, VS Code extension chat webview) | Automated | Playwright |
 | SIT | Manual exploratory / edge cases only | Manual | Browser |
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): extension: 4 file gate Self-RAG, 30 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: extension: chat/engine/__tests__/rag-grader-nodes.test.ts; rag-grader.e2e.test.ts; pi-agent/__tests__/retrieval-gate.integration.test.ts; pi-workflow/session-host/__tests__/turn-executor-retrieval-gate.composition.test.ts; backend admin.config-kbrag-b2.test.ts.
+

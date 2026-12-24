@@ -343,3 +343,9 @@ New → Open → In Progress → Fixed → Ready for Retest → Verified → Clo
 - Real test fixtures exist in repository (drawio files) or will be provided by QA
 - No new UI is required — testing is via MCP tool `mem_ingest_file`
 - Version remains 1.56.0; no production DB writes during testing
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 8 file, 74 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: ingest/__tests__/multimodal-ingest.it.test.ts; multimodal-real-ocr.it.test.ts; drawio-describer.unit.test.ts; ocr-vlm-extractor.unit.test.ts; multimodal-e2e-fake-llm.test.ts; multimodal-guardrails.it.test.ts; multimodal-web.parity.test.ts (PG); admin.config-kbrag-b3.test.ts.
+

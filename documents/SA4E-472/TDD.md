@@ -1577,3 +1577,17 @@ All diagrams exported to PNG and embedded in this document. Source `.drawio` fil
 ---
 
 **End of TDD**
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `extension/src/chat/engine/rag-grader-nodes.ts, chat/engine/rag-grader/*, pi-agent/models/RetrievalGate.ts, pi-workflow/session-host/create-host-surface.ts` (`M/` = `backend/src/modules/memory/`).
+- Wave B2 (684355d4), nối vào đường turn production (7ab9bf29).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+
+![Luồng cấu hình kbRag](diagrams/kbrag-config-flow.png)
+
+### Diagram Index (Addendum)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Luồng cấu hình kbRag (màn hình → PATCH → history/audit → EventBus → store → tính năng) | [kbrag-config-flow.png](diagrams/kbrag-config-flow.png) | [kbrag-config-flow.drawio](diagrams/kbrag-config-flow.drawio) |
+

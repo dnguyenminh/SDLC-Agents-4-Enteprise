@@ -580,3 +580,12 @@ Wave 1 is ready for sign-off when:
 6. No production vector/KB write occurred and the release remains 1.56.0.
 
 **End of BRD.**
+
+
+## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Verdict AC: **10/10 PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
+- Cấu hình: Không có cờ riêng. Cần kho chunk (controlled migration 010/020) trên database.
+- Thay đổi: Wave C: page từ marker trang (49655ecd). Wave D: che khóa khi phát hiện chồng nhau (17d28922); IT-460-PG-01 chạy trên schema tách biệt UAT (d4ea1cef).
+- Việc production (không tự thực hiện): P-6 re-ingest nếu muốn heading_path cho entry cũ; migration 010/020 trên production trong cửa sổ bảo trì.
+- Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
+

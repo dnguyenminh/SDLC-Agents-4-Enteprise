@@ -270,3 +270,16 @@
 ---
 
 *End of RTM — SA4E-471 v1.0*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| E.1 Backfill không rỗng + log theo strategy | PASS | `M/doc-graph/*`, `scripts/kb-doc-graph/backfill.mjs` | `doc-graph-backfill.test.ts`; UAT 11 cạnh | Apply production: P-12 |
+| E.2 Idempotent | PASS | migration 011 unique index | `011-kb-graph-unique-index.test.ts`; UAT lần 2 = 0 | |
+| E.3 Ingest/update/delete, 0 cạnh mồ côi | PASS | `edge-on-ingest.ts`, `refreshEntry` | `doc-graph-lifecycle.test.ts` "E.3" ×4 | |
+| E.4 / E.5 Độ sâu 2 (trần 3), ground truth | PASS | `HybridPostStages.ts` | `doc-graph-multi-hop.test.ts` | |
+| E.6 entry_id + chunk_id | PASS | | "E.6" | |
+| E.7 Trần node + cảnh báo | PASS | `docGraphNodeCap` | "E.7" | |
+| E.8 Parity | PASS | | `doc-graph-pg.test.ts` (PG) | |
+| E.9 UT + IT + bằng chứng thật | PASS | | `evidence/doc-graph-evidence.md`, `backfill-*.report.json` | |
+

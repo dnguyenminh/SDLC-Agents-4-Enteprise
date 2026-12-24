@@ -72,3 +72,10 @@
 |------|-------|--------|-------|
 | 2026-12-23 | qa-agent | Created STP diagrams test-coverage (82 cells) + test-execution-flow (38 cells) drawio+png; STP image refs fixed; KB ingested ×2 | diagrams/test-coverage.*, diagrams/test-execution-flow.* |
 | 2026-12-23 | SM | Exported STP-v1.0-SA4E-462.docx (sanitize YAML + embed 2 images); attached STP + 2 drawio lên Jira; transition To Do → In Progress (docs complete, DEV next) | STP docx, Jira |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 9 files / 89 passed / 0 failed / 0 skipped, 19 Jira attachments, KB ingest | ✅ 8 PASS, 1 PARTIAL (AC3.9 cần LLM thật) |

@@ -598,3 +598,267 @@ Chi tiết tại `.agents/tasks/sa4e-459-fixes/user-actions.md`.
 
 ### 6.6 Chưa triển khai
 Các story SA4E-469, 470, 471, 472, 473, 474, 478 đã Done trên Jira nhưng không có code. Không triển khai trong đợt này. SA4E-478 (web ingest) cũng là đích của AC1.8.
+
+## 7. Sau khi hoàn thiện (Wave A → D, 2026-12-24)
+
+> Phạm vi: mọi AC của 13 story SA4E-460, 461, 462, 463, 467, 468, 469, 470, 471, 472, 473, 474, 478 (464–466, 475–477 không thuộc đợt này: 475/476 chỉ có TEST-REPORT cũ, không có thay đổi code). Nhánh `SA4E-445`, commit cuối `d4ea1cef`. Quy ước đường dẫn: `M/` = `backend/src/modules/memory/`. Không chạy migration/drain/apply nào trên production `sa4e_db`; mọi test PostgreSQL chạy trên `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*`, `sa4e_459_gate_*`, `sa4e_467_it_*`), xóa CASCADE sau khi chạy.
+
+### 7.1 Kết quả kiểm tra cuối (chạy lại trong Wave D)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `cd backend; npx tsc --noEmit` | 0 lỗi |
+| `cd extension; npx tsc --noEmit -p .` | 0 lỗi |
+| Vitest backend, `TEST_PG_URL` = `sa4e_db_uat` (schema tách biệt): `src/modules/memory src/server/routes src/admin src/modules/orchestration src/config src/engine/db src/database src/engine/retrieval src/engine/context tests/generation`, HEAD `d4ea1cef`, bắt đầu 23:27:46 | **1.100 file, 2.941 test: 2.940 đạt, 0 lỗi, 1 skip.** Skip duy nhất: `engine/db/__tests__/migration-v6-v8-pg.it.test.ts` (SA4E-413, ngoài phạm vi) chỉ chạy với `DATABASE_URL`; không đặt biến này để không bao giờ trỏ vào DB production |
+| Các bộ PG-parity (đã thực thi, không skip) | `HybridDefaultGate.pg` 4, `SA4E-461-TwoProjectIsolation` TC-04..06 (mới chạy được trong Wave D), `GovernedChunkIngest.idempotent-pg` 1 + `BR16-write-path-stamp-pg` 2 (mới chạy được), `crag-pg` 2, `doc-graph-pg` 3, `rerank-pg` 1, `self-learning.parity` PG 1, `multimodal-web.parity` PG 1 (lần đầu chạy được, xem 7.3), `engine-runtime-pg.it` 1, 40 file PG của `M/vector` |
+| Vitest extension (SA4E-472): `src/session-host src/chat/engine src/pi-agent` | 103 file, 764 test đạt; 4 file gate Self-RAG 30/30 |
+| `npm run lint:lines` | PASSED |
+| `fnlen.cjs` trên file đổi trong Wave D | Không có hàm mới > 20 dòng |
+
+Số test theo ticket (đếm từ báo cáo JSON của lần chạy trên, theo đường dẫn file test):
+
+| Ticket | File | Test đạt | Lỗi | Skip |
+|---|---|---|---|---|
+| 460 | 14 | 62 | 0 | 0 |
+| 461 | 23 | 118 | 0 | 0 |
+| 462 | 9 | 89 | 0 | 0 |
+| 463 | 14 | 89 | 0 | 0 |
+| 467 | 38 | 319 | 0 | 0 |
+| 468 | 39 | 268 | 0 | 0 |
+| 469 | 4 | 30 | 0 | 0 |
+| 470 | 4 | 24 | 0 | 0 |
+| 471 | 7 | 36 | 0 | 0 |
+| 472 (extension) | 4 | 30 | 0 | 0 |
+| 473 | 8 | 74 | 0 | 0 |
+| 474 | 9 | 64 | 0 | 0 |
+| 478 | 5 | 107 | 0 | 0 |
+
+### 7.2 Lỗi mới phát hiện và đã sửa trong Wave D (khi thu bằng chứng UG trên bản build thật)
+
+| Commit | Lỗi | Root cause | Test tái hiện |
+|---|---|---|---|
+| `17d28922` | Che khóa bí mật để lộ đuôi khóa (`api_key=sk-live-…0000` lưu thành `[REDACTED]00`) — AC4.3 | `ContentMasker` thay các phát hiện chồng nhau từ phải sang trái bằng offset gốc; phát hiện con (số điện thoại/thẻ trên dãy số) thay trước làm lệch vùng của phát hiện cha | `M/masking/__tests__/ContentMasker.overlap.test.ts` (lỗi trước khi sửa, đạt sau khi sửa) |
+| `17d28922` | Nhánh PostgreSQL của parity 473/478 chưa từng chạy; khi chạy thì lỗi `type "vector" does not exist` và thiếu unique index `(source, project_id)` | `setupIsolatedPg` đặt `search_path` chỉ gồm schema tách biệt (kiểu pgvector nằm ở `public`); probe của migration 005 không theo schema | `M/ingest/__tests__/multimodal-web.parity.test.ts` PG leg đạt |
+| `2af48357` | Bật `hybridSearchEnabled` trên DB chưa cài kho chunk (SQLite mới) làm `mem_search` lỗi thô `no such table: knowledge_chunk` | `ContextPackager.loadChunkMeta` đọc `knowledge_chunk` dù startup đã báo chunk schema ABSENT | `M/engine/hybrid/__tests__/HybridSearchService.chunk-schema.test.ts` (2 lỗi trước, 2 đạt sau); mã mới `HYBRID_CHUNK_SCHEMA_MISSING` |
+| `d4ea1cef` | TC-04..06 (461), IT-460-PG-01, BR16-IT-1b/2b luôn skip | Gắn cứng vào stack `sa4e_db_test@5433` cần file secret production | Chuyển sang harness schema tách biệt `setupHybridPg`; cả 6 test thực thi và đạt |
+| `d4ea1cef` | `engine-runtime-pg.it` timeout 60 s trong pool 1.100 file (1,7 s khi chạy riêng) | Tranh chấp PG + CPU trong pool song song | Đưa vào project `heavy-integration` chạy tuần tự (cùng cách Wave C) |
+
+### 7.3 Quyết định cờ hybrid (A5) và mục 6.4
+
+`kbRag.hybridSearchEnabled` (env `KB_HYBRID_SEARCH_ENABLED`) nằm trong màn hình Configuration của backend (nút **kbRag**), sửa được, có lịch sử thay đổi, không cần restart, env thắng và khóa dòng. Mặc định **TẮT**. Bốn mục gate A5 đều xanh (hai user cùng project, entry bị hold trên mọi leg, PG, embed lỗi ⇒ lexical-only kèm cảnh báo), nhưng bật mặc định làm đổi kết quả của bốn bộ test hành vi `mem_search` đã phát hành (ExplicitZeroResult, MemSearchScopeAndPending, SA4E-331, IncludeWorkerFindings). Lý do chi tiết: `documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md`, `evidence/hybrid-default-gate.md`. Mục 6.4 coi như đã giải quyết: cờ đã có trên màn hình, người dùng tự bật khi muốn. Test màn hình: `server/routes/__tests__/admin.config-kbrag.test.ts`, `admin.config-kbrag-search.test.ts` (PATCH đổi đường đi của `handleSearch` không cần restart). Ảnh thật: `documents/SA4E-461/diagrams/screenshot-config-kbrag-hybrid*.png`.
+
+Mục 6.6 ("469–474, 478 không có code") không còn đúng: cả bảy story đã được triển khai trong Wave B1–B3 (`3a666c5e`, `c45834f4`, `684355d4`, `7ab9bf29`, `805738e1`).
+
+### 7.4 Bảng AC theo story
+
+Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại chỉ làm được ngoài môi trường này, có tên blocker.
+
+#### SA4E-460 — Chunking + metadata + vector theo chunk
+
+| AC | Verdict | Code | Test (đã chạy 2026-12-24) | Ghi chú |
+|---|---|---|---|---|
+| AC1.1 Tài liệu dài ⇒ nhiều chunk, đủ metadata | PASS | `M/chunking/KbChunkingService.ts` (Chunker + heading_path), `M/chunking/page-markers.ts` (page từ marker) | `chunking/__tests__/KbChunkingService.test.ts`, `page-markers.test.ts` (6) | `page` NULL khi file gốc không có marker trang (hành vi có tài liệu) |
+| AC1.2 1 chunk = 1 vector 384, lưu model/dim, không cắt | PASS | `M/vector/chunk/ChunkVectorWriter.ts`, `ChunkModelSpaceGuard.ts`; đường chunk không cắt | `GovernedChunkIngest.test.ts` UT-GCI-01..05, `BR16-write-path-stamp-pg` (PG) | Vector cấp entry của 467 (`knowledge_vectors`) là biểu diễn riêng cho search cấp entry, không phải vector chunk |
+| AC1.3 Query cùng model/dim, fail-closed | PASS | `M/engine/hybrid/QueryEmbedGuard.ts` | `QueryEmbedGuard.test.ts` UT-QEG-01..07 | |
+| AC1.4 Re-ingest không trùng, dọn theo thứ tự FK | PASS | `GovernedChunkIngest.ts` (xóa chunk cũ trước khi ghi, `1d7c0891`) | `GovernedChunkIngest.idempotent.test.ts`, `idempotent-pg.test.ts` IT-460-PG-01 (PG, thực thi) | |
+| AC1.5 LLM down vẫn có vector | PASS | `M/embedding/embedding-wiring.ts`, `llm/LLMInitializer.ts` | `llm-initializer.ac15.test.ts`, `embedding-availability.ac15.test.ts`; health thật `embedding.llm_independent: true` (UG §2) | |
+| AC1.6 Chunker/BodyExtractor dùng thật | PASS | `AstBodyChunkSource.ts`, `KbChunkingService.ts` | `AstBodyChunkSource.test.ts`, `body-extractor.test.ts` | |
+| AC1.7 Mask trước embedding | PASS | `GovernedChunkIngest.ts` (resolve → mask → split → embed), `masking/maskers/ContentMasker.ts` (sửa chồng nhau `17d28922`) | `GovernedChunkIngest.test.ts` UT-GCI-05, `ContentMasker.overlap.test.ts`, `governed-masking-call-sites.test.ts` | |
+| AC1.8 Web ingest (nếu triển khai) | PASS | Triển khai ở SA4E-478 | Xem bảng 478 | |
+| AC1.9 Parity SQLite + PG chunk/vector | PASS | `chunk-persistence.ts`, `ChunkVectorWriter.ts` theo engine | `multimodal-web.parity` (PG: chunks = vectors), `idempotent-pg`, `BR16-write-path-stamp-pg`, `HybridDefaultGate.pg` | |
+| AC1.10 Test từng AC + bằng chứng chạy thật | PASS | — | Các test trên; `evidence/dev-migration-010-uat.log`; lời gọi thật `SA4E-459/evidence/ug-transcripts.md` | |
+
+#### SA4E-461 — Hybrid retrieval
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| AC2.1 Paraphrase, đo trước/sau | PASS | `M/engine/hybrid/HybridSearchService.ts`, `legs/VectorLeg.ts` | `RecallParaphraseVi.test.ts` (recall@10 0,955 vs FTS 0,000), `ParaphraseSearch.test.ts` | Bật qua `kbRag.hybridSearchEnabled` (mặc định tắt, 7.3) |
+| AC2.2 Model/dim fail-closed + log | PASS | `QueryEmbedGuard.ts` | UT-QEG-01..07, UT-HSS-03/04 | |
+| AC2.3 RRF 3 leg, filter fail-closed | PASS | `RrfFusionStage.ts` (scope áp lại khi fuse, `d861ad6c`), `HybridFilterPipeline.ts` | UT-RRF-01..06, UT-FBP-03, `HybridDefaultGate` (SQLite + PG-A1) | |
+| AC2.4 Filter trước khi phân trang | PASS | `HybridSearchService.searchWithAntiStarvation` | UT-FBP-01..05b | |
+| AC2.5 Đóng gói context + nhãn nguồn | PASS | `ContextPackager.ts` (nhãn theo chunk khớp, `34b7b536`) | UT-CP-01..04, UT-HSS-07 | |
+| AC2.6 Cách ly tenant 3 leg | PASS | `VectorLeg`, `Bm25Leg`, `GraphLeg` | `SA4E-461-TwoProjectIsolation` TC-01..03 (SQLite), TC-04..06 (PG, thực thi trong Wave D); `HybridDefaultGate.pg` PG-A1 | |
+| AC2.7 Mô tả tool khớp code | PASS | `definitions/search.ts`, `mem-search-description.ts` (cờ + mặc định) | `ToolDescriptionSync.test.ts` | |
+| AC2.8 Thiếu project ⇒ lỗi rõ | PASS | `dispatchers/search.ts`, `HybridSearchService.search` | UT-HSS-02; lời gọi thật `PROJECT_CONTEXT_REQUIRED` | |
+| AC2.9 Parity SQLite + PG | PASS | `curated-helpers.ts`, `vector-decode.ts` | TC-04..06 (PG), `HybridDefaultGate.pg`, `crag-pg`, `rerank-pg` (cùng kết quả hai engine) | |
+| AC2.10 Vector lỗi ⇒ degrade + log | PASS | `DegradeHandler.ts`, embed lỗi ⇒ lexical-only (`34b7b536`); thiếu kho chunk ⇒ `HYBRID_CHUNK_SCHEMA_MISSING` (`2af48357`) | UT-DH-01..06, `HybridDefaultGate` D1 (SQLite + PG), `HybridSearchService.chunk-schema.test.ts` | |
+| AC2.11 UT + IT + recall tiếng Việt | PASS | — | Các test trên; recall gate UAT trong TEST-REPORT 461 | |
+| Cờ trên màn hình cấu hình (DoD 4) | PASS | `config/kb-rag/*`, `server/routes/admin/config-kbrag.ts`, `config-patch.ts`, `viewer/admin/index.html` | `admin.config-kbrag.test.ts`, `admin.config-kbrag-search.test.ts`, `kb-rag-resolver.test.ts`, `kb-rag-store.test.ts`; ảnh thật trong UG | |
+
+#### SA4E-462 — Generation
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| AC3.1 Prompt 3 phần, chỉ dựa context | PASS | `M/generation/PromptBuilder.ts` | `tests/generation` UT | |
+| AC3.2 "Đủ context?" + vòng lặp | PASS | `EnoughContextEvaluator.ts`, `EnoughContextLoop.ts`, `GenerationSeams.ts` | IT với LLM giả | |
+| AC3.3 Dừng theo vòng + token | PASS | `EnoughContextLoop.ts` | UT loop | |
+| AC3.4 Citation thật, loại citation sai | PASS | `CitationExtractor.ts` (`6886a3e0`) | `CitationExtractor` UT, `GenerationService.citations.it.test.ts` | |
+| AC3.5 Bảng `citations` được ghi | PASS | `GenerationAnswerStage.ts` | `GenerationService.citations.it.test.ts` | |
+| AC3.6 Thiếu context ⇒ "không đủ dữ liệu" | PASS | `GenerationAnswerStage.ts` | IT | |
+| AC3.7 `/api/rag` stub | PASS | Đã gỡ (`c8a64403`) | grep 0 kết quả trong backend/extension/viewer | |
+| AC3.8 Không helper trùng | PASS | `generation/types.ts` dùng `TokenBudgetManager` (`72b75e0b`) | `tests/generation` | |
+| AC3.9 UT + IT + E2E + bằng chứng chạy thật | PARTIAL (giải thích) | — | UT/IT/E2E với LLM giả đạt (89 test) | Blocker: máy này không có LLM không-production (đã kiểm `LLM_*`, Ollama 11434). UG 462 giữ `[EVIDENCE REQUIRED]` có lý do. Bước làm: `user-actions.md` U-C1 |
+
+#### SA4E-463 — Anti-hack hardening
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| AC4.1 Prompt injection không chi phối | PASS | `M/security/IngressScanner.ts` (gồm base64) | `IngressScanner` tests, `exploit-evidence.test.ts`; lời gọi thật: chỉ dẫn bị đánh dấu `«untrusted: …»` | |
+| AC4.2 Output chứa chỉ dẫn/dữ liệu ngoài scope bị chặn + log | PASS | `SuspiciousContentDetector.ts`, `OutputGuard.ts` | `GovernedChunkIngest.suspicious.test.ts` (4), OutputGuard tests | |
+| AC4.3 Mask trước embed, không còn bí mật ở đâu | PASS | `ContentMasker.ts` (sửa `17d28922`), `GovernedMasker.ts` | `exploit-evidence.test.ts` (quét mọi bảng + FTS), `ContentMasker.overlap.test.ts`; lời gọi thật `[REDACTED]` trọn vẹn | |
+| AC4.4 Chưa kiểm không index; nhiễm ⇒ block + audit | PASS | `QuarantineService.ts`, `TrustTierClassifier.ts` | quarantine tests, `multimodal-guardrails.it`, `WebIngestService.it` | |
+| AC4.5 content_hash + source + ingested_at + actor; idempotent | PASS | B-22 attribution, `GovernedChunkIngest.ts` | `BR16-write-path-stamp` (SQLite + PG), `idempotent-pg` | |
+| AC4.6 Cách ly tenant | PASS | như AC2.6 | TC-01..06 (SQLite + PG) | |
+| AC4.7 Đổi backend ⇒ reindex; sai dim ⇒ skip + log | PASS | `VectorLeg.countForeignSpaceVectors` | `HybridSearch.fixes461.test.ts` | |
+| AC4.8 Audit INGEST/SEARCH/ANSWER/CITATION | PASS | `GovernedAuditWriter.ts`, `GenerationAnswerStage.ts` (ANSWER) | governed-audit tests, `GenerationService.antihack.it.test.ts` (ANSWER) | |
+| AC4.9 Rate limit + giới hạn độ dài + budget | PASS | `RateLimiter.ts`, `dispatchers/search-guard.ts` | RateLimiter + search-guard tests | Rate limit theo process (in-memory), ghi trong TDD |
+| AC4.10 Threat model + test khai thác + gate | PASS | — | `exploit-evidence.test.ts` (14); SECURITY-ASSESSMENT 463 (addendum Wave D) | |
+| AC4.11 UT + security test, gồm traversal/base64/redirect | PASS | — | `per-tool-base-dir.mem-ingest.test.ts` S4–S7, `exploit-evidence.test.ts`, `WebFetcher.it.test.ts` (redirect) | |
+
+#### SA4E-467 — KB Vector Store v2
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| A.1 / A.1b / A.1c | PASS | `scripts/kb-vector-store/*` | UAT evidence `documents/SA4E-467/evidence/` | |
+| A.2 Drain VECTOR_EMBEDDING về 0 | PARTIAL (giải thích) | Một đường drain duy nhất (`scripts/kb-vector-store/lib/drain`) | drain plan/apply tests | Blocker: production-only (apply ghi dữ liệu, cần cửa sổ bảo trì) — `user-actions.md` P-1..P-5 |
+| A.3 HNSW + planner dùng index | PASS | migration 008 | UAT EXPLAIN evidence | |
+| A.4 / A.5 p95 ≥5×, recall ≥0,95 | PASS | ANN | UAT benchmark evidence | |
+| A.6 Index lỗi ⇒ exact-scan + log | PASS | `vector-search.ts`, `ann-circuit-breaker.ts` | `kb-ann-search.it.test.ts` (PG) | |
+| A.7 Sai dim/model ⇒ skip + log | PASS | `vector-search.ts` | IT PG | |
+| A.8 Idempotent | PASS | migrate | migrate-twice (M-9) | |
+| A.9 Parity SQLite + PG | PASS | | `kb-vector-b20-parity.it` + 40 file PG (thực thi) | |
+| A.10 UT + IT chạy thật | PASS | | 319 test của 467, PG thật | |
+
+#### SA4E-468 — Backlog drain + corpus visibility
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| B.1 Phân loại 15.372 failed trước khi xử lý | PASS | `M/task-queue/backlog-drain.ts` (plan) | drain tests; `evidence/phase-0-backlog/drain-plan-uat-read-only.log` | |
+| B.2 failed CODE_ENRICHMENT về 0 không xóa dòng | PARTIAL (giải thích) | requeue/dead-letter | drain/requeue tests | Blocker: ghi dữ liệu UAT/production — U-C3, P-8..P-10 |
+| B.3 pending dưới ngưỡng + log drain | PARTIAL (giải thích) | `backlog-metrics-thresholds.ts` | drain tests | Blocker như B.2; ngưỡng Q-1 chờ SM duyệt |
+| B.4 Drain idempotent, không trùng | PASS | `PendingTaskRepositoryClaims.ts`, index `idx_pending_tasks_dedupe` | `009-…dedupe.test.ts`, `PendingTaskRepository.dedupe.test.ts` (create() hai lần, `5fe2a9c2`), `backlog-drain.test.ts` | |
+| B.5 Dead-letter + metric | PASS | `dead-letter.ts` | `dead-letter*.test.ts`, `DialectHelper.pg.it` D34 (PG) | |
+| B.6 Tỷ lệ searchable theo type | PASS | `M/task-queue/corpus-metrics.ts` | `corpus-metrics.test.ts`; UAT `metrics-uat-read-only.json` (searchableRatio 0,1577) | |
+| B.7 Metric CLI trên DB thật | PASS | `scripts/kb-backlog/backlog-metrics.mjs` | UAT read-only run (`metrics-uat-read-only.json`, có `entriesByType`) | |
+| B.8 Test dedupe/backoff/visibility | PASS | | 268 test của 468 | |
+| B.9 Log drain + metric trước/sau | PARTIAL (giải thích) | | "Trước" có trên UAT | Blocker: "sau" cần một lần APPLY trên UAT — U-C3 |
+| B.10 / B.11 Cờ `include_worker_findings` | PASS | `search-filters.ts`, `search-filter-sql.ts` | `IncludeWorkerFindings.{unit,it}`, `WorkerFindingFilters.it` | |
+| B.12 Đo impact trước/sau cờ | PARTIAL (giải thích) | | | Blocker: cần bộ câu hỏi có nhãn (worker finding nào là đúng) do PO cung cấp — P-11. Không phải lỗi code |
+| B.13 (TDD) Dedupe thật trên DB | PARTIAL (giải thích) | index 009 | probe tests SQLite thật | UAT đang có `duplicateLiveTasks = 1` vì migration 009 chưa áp; áp 009 là thao tác ghi dữ liệu — P-10 |
+
+#### SA4E-469 — Reranker
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| C.1 Harness + ≥30 câu tiếng Việt | PASS | `M/rerank/eval/fixtures/vi-paraphrase-30.json` (32 câu) | `rerank-hybrid.it.test.ts` "C.1-C.4" | |
+| C.2 NDCG@10 +≥10 % | PASS | `M/rerank/*`, `engine/hybrid/HybridPostStages.ts` | +14,7 % (`evidence/rerank-eval.md`) | Đổi mô hình sang `bge-reranker-v2-m3` (MiniLM tiếng Anh −3,2 %) |
+| C.3 recall@10 giảm ≤2 % | PASS | | 0 % | |
+| C.4 Ngưỡng p95 có tài liệu | PASS | `RERANK_P95_THRESHOLD_MS` 2500 | evidence | |
+| C.5 Thiếu/lỗi mô hình ⇒ RRF + cảnh báo | PASS | rerank stage | `rerank-stage.test.ts` (MODEL_ABSENT/SCORER_ERROR/TIMEOUT/BAD_SCORES) | |
+| C.6 Không hồi quy code path | PASS | | `engine/retrieval`, `engine/context` trong lần chạy 7.1 | |
+| C.7 Cache theo hash, log không PII | PASS | | `rerank-stage.test.ts` "C.7" | |
+| C.8 Offline | PASS | `allowRemoteModels=false`, mô hình trong `.code-intel/models-cache` | `rerank-hybrid.it.test.ts` "C.8" | Máy production cần tải mô hình một lần (`npm run kb:reranker:fetch`) |
+| Parity / màn hình cấu hình | PASS | `kbRag.reranker*`, `kbRagStatus.rerankerModelPresent` | `rerank-pg.test.ts` (PG), `admin.config-kbrag-b1.test.ts` | |
+
+#### SA4E-470 — CRAG
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| D.1 Ngưỡng + log điểm | PASS | `M/crag/*`, `kbRag.cragThreshold` | `crag-branches.test.ts` "D.1" | |
+| D.2 Paraphrase ngoài Pega trước/sau | PASS | `QueryRewriter.ts` | `crag-search.it.test.ts`, `crag-eval.test.ts`, `evidence/crag-eval.md` | |
+| D.3 / D.6 Ngoài scope ⇒ "không đủ dữ liệu" + lý do + nguồn | PASS | `crag-search.ts` | `crag-branches.test.ts` "D.3/D.6"; lời gọi thật (UG §3) | |
+| D.4 Thứ tự fallback + log nguồn | PASS | `FallbackChain.ts` | "D.4" tests | |
+| D.5 Giới hạn vòng + budget | PASS | | "D.5" | |
+| D.6 lỗi thật không bị che (B1-1) | PASS | `crag-search.ts` (`c45834f4`) | "B1-1" unit + IT | |
+| D.7 Tie-breaker | PASS | | "D.7" | |
+| D.8 UT + IT mỗi nhánh + PG | PASS | | `crag-pg.test.ts` (PG) | |
+| D.9 Số đo bằng harness | PASS | `npm run kb:crag:eval` | `crag-eval.test.ts` | |
+
+#### SA4E-471 — Doc-graph
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| E.1 Backfill không rỗng + log theo strategy | PASS | `M/doc-graph/*`, `scripts/kb-doc-graph/backfill.mjs` | `doc-graph-backfill.test.ts`; UAT 11 cạnh | Apply production: P-12 |
+| E.2 Idempotent | PASS | migration 011 unique index | `011-kb-graph-unique-index.test.ts`; UAT lần 2 = 0 | |
+| E.3 Ingest/update/delete, 0 cạnh mồ côi | PASS | `edge-on-ingest.ts`, `refreshEntry` | `doc-graph-lifecycle.test.ts` "E.3" ×4 | |
+| E.4 / E.5 Độ sâu 2 (trần 3), ground truth | PASS | `HybridPostStages.ts` | `doc-graph-multi-hop.test.ts` | |
+| E.6 entry_id + chunk_id | PASS | | "E.6" | |
+| E.7 Trần node + cảnh báo | PASS | `docGraphNodeCap` | "E.7" | |
+| E.8 Parity | PASS | | `doc-graph-pg.test.ts` (PG) | |
+| E.9 UT + IT + bằng chứng thật | PASS | | `evidence/doc-graph-evidence.md`, `backfill-*.report.json` | |
+
+#### SA4E-472 — Self-RAG gate (extension)
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| F.1 Node trước tool loop | PASS | `extension/src/chat/engine/rag-grader-nodes.ts`, `create-host-surface.ts` (`7ab9bf29`) | `turn-executor-retrieval-gate.composition.test.ts` | |
+| F.2 Bỏ qua tra cứu khi không cần | PASS | | `rag-grader-nodes.test.ts`, composition SKIP | |
+| F.3 Chấm từng đoạn, bỏ đoạn lạc đề | PASS | | segment scoring tests | |
+| F.4 Retry có giới hạn + log | PASS | | retry tests, `rag-grader.e2e.test.ts` | |
+| F.5 Suite cũ xanh | PASS | | extension 103 file / 764 test | |
+| F.6 Log quyết định, không nội dung nhạy cảm | PASS | | log redaction test | |
+| F.7 Tài liệu Langgraph khớp code | PASS | `documents/SA4E-125/Langgraph-Module-Reference.md` | | |
+| F.8 Test mỗi nhánh + bằng chứng chạy thật | PARTIAL (giải thích) | | Mọi nhánh quyết định có test (LLM giả) | Blocker: không có LLM không-production — U-C1 |
+| Màn hình cấu hình | PASS | `kbRag.selfRag*` | `admin.config-kbrag-b2.test.ts`; ảnh thật UG 472 | |
+
+#### SA4E-473 — Multimodal ingest
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| G.1 Định dạng drawio/docx/pptx/xlsx/ảnh/PDF scan | PASS | `M/ingest/multimodal/*` | `multimodal-ingest.it.test.ts` | |
+| G.2 drawio không cần mô hình | PASS | `DrawioDescriber.ts` | `drawio-describer.unit.test.ts` (60 file thật); lời gọi thật `ingested` | |
+| G.3 OCR trước, VLM sau, ghi method | PASS | `OcrVlmExtractor.ts` | `multimodal-real-ocr.it.test.ts` (tesseract thật), `multimodal-e2e-fake-llm.test.ts` | VLM thật chưa chạy (không có LLM) — U-C1; cơ chế + OCR thật đã kiểm |
+| G.4 Provenance | PASS | `ingest-provenance.ts` | `ProvenanceSchema` IT | |
+| G.5 Quarantine/sanitize, không bypass | PASS | `ingestResolvedContent` | `multimodal-guardrails.it.test.ts` | |
+| G.6 Giới hạn kích thước/thời gian, argv có cấu trúc | PASS | | guardrails IT | |
+| G.7 Lỗi tường minh, 0 entry | PASS | | guardrails IT (UNSUPPORTED_TYPE, EXTRACTION_EMPTY, FILE_NOT_FOUND, OCR_VLM_NOT_CONFIGURED, INVALID_DRAWIO) | |
+| G.8 Chunk từ văn bản | PASS | | multimodal IT | |
+| G.9 Test theo định dạng + parity | PASS | | `multimodal-web.parity.test.ts` (PG thực thi lần đầu trong Wave D) | |
+
+#### SA4E-474 — Self-learning
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| H.1 Citation thật, citation giả không ghi | PASS | `M/self-learning/*`, `GenerationAnswerStage.ts` | `self-learning.integration.test.ts` | |
+| H.2 Điểm thay đổi theo tín hiệu | PASS | `QualityScoreWriter.ts` | `self-learning.unit.test.ts` | |
+| H.3 Ứng viên vào hàng chờ, duyệt USER→PROJECT | PASS | `promotion/scan-queue.ts` | integration + `admin.self-learning.test.ts` | |
+| H.4 Cooldown + rác | PASS | | integration, `ScopePromotionService.test.ts` | |
+| H.5 `mem_outcome` đổi điểm và thứ hạng | PASS | `OutcomeStrategy`, `CompositeScorer.prime` | integration | |
+| H.6 Bốn bộ đếm qua API/CLI | PASS | `GET /api/admin/kb/self-learning/stats`, `kb:selflearning:stats` | route test; ảnh thật trang KB Quality (UG 474) | |
+| H.7 Không PII | PASS | | masking test | |
+| H.8 Parity | PASS | | `self-learning.parity.test.ts` (PG) | |
+| H.9 Bằng chứng | PASS | | `evidence/ac-test-map.md` | LLM giả; luồng không cần LLM thật để ghi bảng |
+
+#### SA4E-478 — Web ingest
+
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| 1.8.1 Allowlist trước khi fetch, log, 0 bản ghi | PASS | `M/ingest/web/WebIngestService.ts` | `WebIngestService.it.test.ts`, `web-ingest.e2e.test.ts`; lời gọi thật `DISABLED`/`DOMAIN_NOT_ALLOWED` | |
+| 1.8.2 URL ⇒ markdown ⇒ entry | PASS | `HtmlToMarkdown.ts` | IT/E2E/UT | |
+| 1.8.3 Provenance | PASS | | `WebProvenanceSchema` IT | |
+| 1.8.4 SSRF | PASS | `SsrfGuard.ts` (DNS pin, mọi hop) | `SsrfGuard.unit.test.ts`, `WebFetcher.it.test.ts` | |
+| 1.8.5 Vòng đời fetch | PASS | `WebFetcher.ts` | `WebFetcher.it.test.ts` | |
+| 1.8.6 Hardening | PASS | | `WebIngestService.it.test.ts` | |
+| 1.8.7 Mass insert | PASS | `MassInsertDetector.ts` | IT | |
+| 1.8.8 Idempotent | PASS | | IT | |
+| Parity / màn hình cấu hình | PASS | `kbRag.webIngest*` | `multimodal-web.parity` (PG), `admin.config-kbrag-b3.test.ts` | |
+
+### 7.5 Tổng hợp
+
+| Story | AC | PASS | PARTIAL (giải thích) | FAIL |
+|---|---|---|---|---|
+| 460 | 10 | 10 | 0 | 0 |
+| 461 | 11 (+ DoD màn hình) | 11 | 0 | 0 |
+| 462 | 9 | 8 | 1 (AC3.9: LLM thật) | 0 |
+| 463 | 11 | 11 | 0 | 0 |
+| 467 | 12 | 11 | 1 (A.2: production apply) | 0 |
+| 468 | 12 + B.13 | 8 | 5 (B.2, B.3, B.9: apply UAT/prod; B.12: bộ câu hỏi có nhãn; B.13: migration 009) | 0 |
+| 469 | 8 | 8 | 0 | 0 |
+| 470 | 9 | 9 | 0 | 0 |
+| 471 | 9 | 9 | 0 | 0 |
+| 472 | 8 | 7 | 1 (F.8: LLM thật) | 0 |
+| 473 | 9 | 9 | 0 | 0 |
+| 474 | 9 | 9 | 0 | 0 |
+| 478 | 8 | 8 | 0 | 0 |
+
+Không còn FAIL. Mọi PARTIAL đều có blocker ngoài môi trường này (production/UAT apply, LLM thật, dữ liệu nhãn). Việc cho bạn: `.agents/tasks/sa4e-459-complete/user-actions.md`.

@@ -158,3 +158,13 @@ All integration tests use **Hono `app.request()` with real routing**, **real Pos
 ---
 
 **End of index.** For the complete test cases (TC-001 to TC-215, PBT-01 to PBT-05, IT-01 to IT-30, E2E-API-01 to E2E-API-20, E2E-UI-01 to E2E-UI-08, SIT-01 to SIT-12), test data CSVs, integration test code pointers, and full traceability, go to the authoritative shared Wave 1 STC: [`documents/SA4E-460/STC.md`](../SA4E-460/STC.md).
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `security/__tests__/exploit-evidence.test.ts (14)` | UT/IT | Passed |
+| `chunking/__tests__/GovernedChunkIngest.suspicious.test.ts (4)` | UT/IT | Passed |
+| `masking/__tests__/ContentMasker.overlap.test.ts (3)` | UT/IT | Passed |
+| `shared/__tests__/per-tool-base-dir.mem-ingest.test.ts S4-S7` | UT/IT | Passed |
+| `ingest/web/__tests__/WebFetcher.it.test.ts` | UT/IT | Passed |
+

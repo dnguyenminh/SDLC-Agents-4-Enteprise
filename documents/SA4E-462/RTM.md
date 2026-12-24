@@ -156,3 +156,17 @@
 ---
 
 *End of RTM — SA4E-462 v1.0 (2026-12-22). Companion: STP.md v1.0, STC.md v1.0, testdata/*.csv. Next: BA review gate → SM approval → TDD sign-off → Phase 6 execution cập nhật Status từng dòng kèm evidence thật.*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| AC3.1 Prompt 3 phần, chỉ dựa context | PASS | `M/generation/PromptBuilder.ts` | `tests/generation` UT | |
+| AC3.2 "Đủ context?" + vòng lặp | PASS | `EnoughContextEvaluator.ts`, `EnoughContextLoop.ts`, `GenerationSeams.ts` | IT với LLM giả | |
+| AC3.3 Dừng theo vòng + token | PASS | `EnoughContextLoop.ts` | UT loop | |
+| AC3.4 Citation thật, loại citation sai | PASS | `CitationExtractor.ts` (`6886a3e0`) | `CitationExtractor` UT, `GenerationService.citations.it.test.ts` | |
+| AC3.5 Bảng `citations` được ghi | PASS | `GenerationAnswerStage.ts` | `GenerationService.citations.it.test.ts` | |
+| AC3.6 Thiếu context ⇒ "không đủ dữ liệu" | PASS | `GenerationAnswerStage.ts` | IT | |
+| AC3.7 `/api/rag` stub | PASS | Đã gỡ (`c8a64403`) | grep 0 kết quả trong backend/extension/viewer | |
+| AC3.8 Không helper trùng | PASS | `generation/types.ts` dùng `TokenBudgetManager` (`72b75e0b`) | `tests/generation` | |
+| AC3.9 UT + IT + E2E + bằng chứng chạy thật | PARTIAL (giải thích) | — | UT/IT/E2E với LLM giả đạt (89 test) | Blocker: máy này không có LLM không-production (đã kiểm `LLM_*`, Ollama 11434). UG 462 giữ `[EVIDENCE REQUIRED]` có lý do. Bước làm: `user-actions.md` U-C1 |
+

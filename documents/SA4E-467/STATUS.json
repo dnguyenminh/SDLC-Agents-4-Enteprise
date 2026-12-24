@@ -413,5 +413,17 @@
     "run": "tsc --noEmit clean; vitest 72 files 447 passed in retrieval/migrations/engine/dispatchers/task-queue/database-migration; vector folder 0 failures in the 113-file run",
     "productionState": "sa4e_db NOT migrated (0 rows knowledge_vectors, no embedding column, no HNSW). A.1/A.3 UAT-only; A.2 apply artefact for prod is a user action",
     "userActions": ".agents/tasks/sa4e-459-fixes/user-actions.md P-1..P-5"
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "11 PASS, 1 PARTIAL (A.2 apply production)",
+    "tests": "38 files / 319 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 8,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
   }
 }

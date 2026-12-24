@@ -4368,3 +4368,12 @@ documents/SA4E-470/evidence/
 ---
 
 *End of STC — SA4E-470 v1.0 (Draft). Prepared by QA Agent.*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `crag/__tests__/crag-branches.test.ts` | UT/IT | Passed |
+| `crag-search.it.test.ts` | UT/IT | Passed |
+| `crag-eval.test.ts` | UT/IT | Passed |
+| `crag-pg.test.ts (PG)` | UT/IT/PG parity | Passed |
+

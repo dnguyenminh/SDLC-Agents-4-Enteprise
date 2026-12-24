@@ -1529,3 +1529,10 @@ interface PromptTemplates {
 ---
 
 *End of FSD — SA4E-462 v1.0 (2026-12-22). Next: TDD by SA Agent (must resolve OI-01 through OI-07).*
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: Không có cờ kbRag riêng; dùng LLM cấu hình trong mục llm.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+

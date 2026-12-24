@@ -23,3 +23,10 @@
 | Date | Agent | Action | Files |
 |------|-------|--------|-------|
 | 2026-12-23 | SM | Exported DOCX BRD/FSD/STP/STC/RTM v1.0; attached 6 files + 9 drawio lên Jira (TDD đã attach trước đó); ticket đã Done sẵn — không transition | Jira, *.docx |
+
+
+## 2026-12-24 — SA4E-459 Wave D (documents + evidence + Jira attach)
+
+| # | Timestamp | Agent | Phase | Action | Result |
+|---|---|---|---|---|---|
+| D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 39 files / 268 passed / 0 failed / 0 skipped, 8 Jira attachments, KB ingest | ✅ 8 PASS, 5 PARTIAL (apply UAT/production, bộ câu hỏi có nhãn, migration 009) |

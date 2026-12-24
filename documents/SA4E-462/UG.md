@@ -252,3 +252,7 @@ UG này ở trạng thái pre-implementation. Trước khi chuyển sang **Activ
 | `documents/SA4E-462/FSD.md` | Đặc tả chức năng (FR-W4-01…09) |
 | `documents/SA4E-462/TDD.md` | Thiết kế kỹ thuật — nguồn của mọi schema trong UG này |
 | `documents/SA4E-462/RUN-LOG.md` | Lịch sử thực hiện ticket |
+
+## 8. Cập nhật 2026-12-24 (SA4E-459 Wave D)
+
+Các mục `[EVIDENCE REQUIRED]` ở trên vẫn giữ nguyên có chủ đích: máy chạy đợt này không có LLM không-production (đã kiểm biến `LLM_*` trong `backend/.env*` và shell, Ollama tại 127.0.0.1:11434 không chạy). Mọi luồng của Generation Service đã được kiểm bằng LLM giả (89 test đạt, xem TEST-REPORT). Cách lấy bằng chứng thật: `.agents/tasks/sa4e-459-complete/user-actions.md`, mục U-C1.

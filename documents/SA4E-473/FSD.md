@@ -1636,3 +1636,13 @@ async function extractWithOcrVlm(filePath: string, ext: string): Promise<OcrVlmR
 ---
 
 *End of FSD v1.1 — SA4E-473. Next: SM review → SA TDD → DEV Implementation → QA STP/STC.*
+
+## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Cấu hình người dùng thấy: kbRag.multimodalMaxBytes 20000000, multimodalConvertTimeoutMs 30000, multimodalOcrMinChars 20, multimodalVlmEnabled (bật); trạng thái kbRagStatus.ocrProviderStatus.
+- Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
+- Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
+
+![screenshot-config-kbrag-multimodal.png](diagrams/screenshot-config-kbrag-multimodal.png)
+
+![screenshot-config-kbrag-status.png](diagrams/screenshot-config-kbrag-status.png)
+

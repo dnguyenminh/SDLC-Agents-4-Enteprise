@@ -1654,3 +1654,18 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 | Event | `Events.KB_RAG_CONFIG_CHANGED = 'kbrag:config:changed'` |
 | Consumer | hybrid-config.ts `isHybridSearchEnabled()` ⇒ `getKbRag().hybridSearchEnabled` (no raw process.env) |
 | History retention | config_changes prune keeps the latest row per (section,key), so persisted settings survive the 50-row prune |
+
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `config/kb-rag/*, server/routes/admin/config-kbrag.ts, config-patch.ts, config-effective.ts, viewer/admin/index.html, M/engine/hybrid/* (HybridSearchService, RrfFusionStage, ContextPackager, DegradeHandler, QueryEmbedGuard, legs/*)` (`M/` = `backend/src/modules/memory/`).
+- Wave A: cờ trên màn hình cấu hình (e0508ce6). Wave D: HYBRID_CHUNK_SCHEMA_MISSING khi DB chưa có kho chunk (2af48357); TC-04..06 chạy trên PG schema tách biệt (d4ea1cef).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+
+![Luồng cấu hình kbRag](diagrams/kbrag-config-flow.png)
+
+### Diagram Index (Addendum)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Luồng cấu hình kbRag (màn hình → PATCH → history/audit → EventBus → store → tính năng) | [kbrag-config-flow.png](diagrams/kbrag-config-flow.png) | [kbrag-config-flow.drawio](diagrams/kbrag-config-flow.drawio) |
+

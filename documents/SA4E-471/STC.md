@@ -2307,3 +2307,13 @@ KB_GRAPH_MAX_DEPTH=2
 KB_GRAPH_NODE_CAP=100
 DATABASE_URL=postgresql://user:pass@localhost:5432/sa4e_db_uat
 ```
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `doc-graph/__tests__/doc-graph-lifecycle.test.ts` | UT/IT | Passed |
+| `doc-graph-backfill.test.ts` | UT/IT | Passed |
+| `doc-graph-multi-hop.test.ts` | UT/IT | Passed |
+| `doc-graph-pg.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `migrations/__tests__/011-kb-graph-unique-index.test.ts` | UT/IT | Passed |
+

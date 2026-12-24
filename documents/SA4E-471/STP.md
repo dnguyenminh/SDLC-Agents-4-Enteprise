@@ -363,3 +363,9 @@ Test data CSV files are located at `documents/SA4E-471/testdata/`:
 - `audit-log-testdata.csv` — Audit trail verification test data
 
 Each CSV includes `test_case_id` column mapping to STC test cases for traceability.
+
+## Addendum 2026-12-24 — phạm vi và môi trường test đã chạy (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Môi trường: SQLite (in-memory) + PostgreSQL `sa4e_db_uat` trong schema tách biệt (`sa4e_pg_rt_*` / `sa4e_459_gate_*`), xóa CASCADE sau mỗi lần chạy; production `sa4e_db` không bị chạm.
+- Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 7 file, 36 test đạt, 0 lỗi, 0 skip.
+- Bộ test chính: doc-graph/__tests__/doc-graph-lifecycle.test.ts; doc-graph-backfill.test.ts; doc-graph-multi-hop.test.ts; doc-graph-pg.test.ts (PG); migrations/__tests__/011-kb-graph-unique-index.test.ts.
+

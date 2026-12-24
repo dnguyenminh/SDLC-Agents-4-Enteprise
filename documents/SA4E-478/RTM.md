@@ -394,3 +394,17 @@
 ---
 
 *End of RTM Document*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| 1.8.1 Allowlist trước khi fetch, log, 0 bản ghi | PASS | `M/ingest/web/WebIngestService.ts` | `WebIngestService.it.test.ts`, `web-ingest.e2e.test.ts`; lời gọi thật `DISABLED`/`DOMAIN_NOT_ALLOWED` | |
+| 1.8.2 URL ⇒ markdown ⇒ entry | PASS | `HtmlToMarkdown.ts` | IT/E2E/UT | |
+| 1.8.3 Provenance | PASS | | `WebProvenanceSchema` IT | |
+| 1.8.4 SSRF | PASS | `SsrfGuard.ts` (DNS pin, mọi hop) | `SsrfGuard.unit.test.ts`, `WebFetcher.it.test.ts` | |
+| 1.8.5 Vòng đời fetch | PASS | `WebFetcher.ts` | `WebFetcher.it.test.ts` | |
+| 1.8.6 Hardening | PASS | | `WebIngestService.it.test.ts` | |
+| 1.8.7 Mass insert | PASS | `MassInsertDetector.ts` | IT | |
+| 1.8.8 Idempotent | PASS | | IT | |
+| Parity / màn hình cấu hình | PASS | `kbRag.webIngest*` | `multimodal-web.parity` (PG), `admin.config-kbrag-b3.test.ts` | |
+

@@ -34,3 +34,14 @@ The RTM marks AC4.1, AC4.2 and AC4.9 as covered by TC-011/012/308/604/709, TC-01
 - `OutputGuard` blocks credentials and system-prompt echo. A citation marker that is not in the retrieved context is stripped with a warning (existing TC-209 behaviour), not blocked.
 - Injection patterns are a fixed English/Vietnamese list; novel phrasings are not detected.
 - The ingest masker also masks PII (emails, phone numbers) in stored content. This changes what `mem_ingest` stores for such text.
+
+
+## Addendum 2026-12-24 — kết quả chạy thật (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Hạng mục | Kết quả |
+|---|---|
+| Lệnh | `cd backend; npx vitest run src/modules/memory src/server/routes src/admin src/modules/orchestration src/config src/engine/db src/database src/engine/retrieval src/engine/context tests/generation` với `TEST_PG_URL` = UAT (schema tách biệt) |
+| Toàn bộ | 1.100 file, 2.941 test: 2.940 đạt, 0 lỗi, 1 skip (SA4E-413, ngoài phạm vi, cần DATABASE_URL) |
+| Riêng SA4E-463 | 14 file, 89 test đạt, 0 lỗi, 0 skip |
+| `npx tsc --noEmit` | 0 lỗi |
+| Verdict AC | 11/11 PASS |
+

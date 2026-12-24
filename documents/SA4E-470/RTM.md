@@ -215,3 +215,17 @@
 ---
 
 *End of RTM — SA4E-470 v1.0 (Draft).*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| D.1 Ngưỡng + log điểm | PASS | `M/crag/*`, `kbRag.cragThreshold` | `crag-branches.test.ts` "D.1" | |
+| D.2 Paraphrase ngoài Pega trước/sau | PASS | `QueryRewriter.ts` | `crag-search.it.test.ts`, `crag-eval.test.ts`, `evidence/crag-eval.md` | |
+| D.3 / D.6 Ngoài scope ⇒ "không đủ dữ liệu" + lý do + nguồn | PASS | `crag-search.ts` | `crag-branches.test.ts` "D.3/D.6"; lời gọi thật (UG §3) | |
+| D.4 Thứ tự fallback + log nguồn | PASS | `FallbackChain.ts` | "D.4" tests | |
+| D.5 Giới hạn vòng + budget | PASS | | "D.5" | |
+| D.6 lỗi thật không bị che (B1-1) | PASS | `crag-search.ts` (`c45834f4`) | "B1-1" unit + IT | |
+| D.7 Tie-breaker | PASS | | "D.7" | |
+| D.8 UT + IT mỗi nhánh + PG | PASS | | `crag-pg.test.ts` (PG) | |
+| D.9 Số đo bằng harness | PASS | `npm run kb:crag:eval` | `crag-eval.test.ts` | |
+

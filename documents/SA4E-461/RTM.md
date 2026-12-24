@@ -270,3 +270,21 @@ RTM này truy vết mọi requirement của BRD v2.0, FSD v2.1 và TDD v2.4 sang
 | BR-W2-A3 (env lock) | UT-KBRAG-03, IT-KBRAG-06 |
 | AC2.7/BR-W2-10 (description truthful) | UT-TDS-01/01b |
 | Isolation two users / held / degrade | GATE-A1, B1, B2, D1, PG-A1, B1, D1 |
+
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| AC2.1 Paraphrase, đo trước/sau | PASS | `M/engine/hybrid/HybridSearchService.ts`, `legs/VectorLeg.ts` | `RecallParaphraseVi.test.ts` (recall@10 0,955 vs FTS 0,000), `ParaphraseSearch.test.ts` | Bật qua `kbRag.hybridSearchEnabled` (mặc định tắt, 7.3) |
+| AC2.2 Model/dim fail-closed + log | PASS | `QueryEmbedGuard.ts` | UT-QEG-01..07, UT-HSS-03/04 | |
+| AC2.3 RRF 3 leg, filter fail-closed | PASS | `RrfFusionStage.ts` (scope áp lại khi fuse, `d861ad6c`), `HybridFilterPipeline.ts` | UT-RRF-01..06, UT-FBP-03, `HybridDefaultGate` (SQLite + PG-A1) | |
+| AC2.4 Filter trước khi phân trang | PASS | `HybridSearchService.searchWithAntiStarvation` | UT-FBP-01..05b | |
+| AC2.5 Đóng gói context + nhãn nguồn | PASS | `ContextPackager.ts` (nhãn theo chunk khớp, `34b7b536`) | UT-CP-01..04, UT-HSS-07 | |
+| AC2.6 Cách ly tenant 3 leg | PASS | `VectorLeg`, `Bm25Leg`, `GraphLeg` | `SA4E-461-TwoProjectIsolation` TC-01..03 (SQLite), TC-04..06 (PG, thực thi trong Wave D); `HybridDefaultGate.pg` PG-A1 | |
+| AC2.7 Mô tả tool khớp code | PASS | `definitions/search.ts`, `mem-search-description.ts` (cờ + mặc định) | `ToolDescriptionSync.test.ts` | |
+| AC2.8 Thiếu project ⇒ lỗi rõ | PASS | `dispatchers/search.ts`, `HybridSearchService.search` | UT-HSS-02; lời gọi thật `PROJECT_CONTEXT_REQUIRED` | |
+| AC2.9 Parity SQLite + PG | PASS | `curated-helpers.ts`, `vector-decode.ts` | TC-04..06 (PG), `HybridDefaultGate.pg`, `crag-pg`, `rerank-pg` (cùng kết quả hai engine) | |
+| AC2.10 Vector lỗi ⇒ degrade + log | PASS | `DegradeHandler.ts`, embed lỗi ⇒ lexical-only (`34b7b536`); thiếu kho chunk ⇒ `HYBRID_CHUNK_SCHEMA_MISSING` (`2af48357`) | UT-DH-01..06, `HybridDefaultGate` D1 (SQLite + PG), `HybridSearchService.chunk-schema.test.ts` | |
+| AC2.11 UT + IT + recall tiếng Việt | PASS | — | Các test trên; recall gate UAT trong TEST-REPORT 461 | |
+| Cờ trên màn hình cấu hình (DoD 4) | PASS | `config/kb-rag/*`, `server/routes/admin/config-kbrag.ts`, `config-patch.ts`, `viewer/admin/index.html` | `admin.config-kbrag.test.ts`, `admin.config-kbrag-search.test.ts`, `kb-rag-resolver.test.ts`, `kb-rag-store.test.ts`; ảnh thật trong UG | |
+

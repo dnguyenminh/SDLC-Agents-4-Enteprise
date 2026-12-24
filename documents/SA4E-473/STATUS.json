@@ -74,5 +74,17 @@
     "TA/BA FSD Wave 5 (D44: 1 bo ho so cho 472+473+474)",
     "SA TDD → DEV → QA/Security theo D44",
     "DOCX export + Jira attach (SM)"
-  ]
+  ],
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "9/9 PASS",
+    "tests": "8 files / 74 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 11,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
 }

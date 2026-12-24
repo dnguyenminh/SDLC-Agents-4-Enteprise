@@ -2310,3 +2310,13 @@ extension/src/
 | E2E-API-XX | REST endpoint E2E (real server) | ✅ Automated | vitest + fetch | `*.e2e.test.ts` |
 | E2E-UI-XX | Browser UI E2E (Playwright) | ✅ Automated | Playwright | `tests/e2e/*.ui.e2e.test.ts` |
 | SIT-XX | Manual exploratory only | ❌ Manual | Browser | N/A |
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `extension: chat/engine/__tests__/rag-grader-nodes.test.ts` | UT/IT | Passed |
+| `rag-grader.e2e.test.ts` | UT/IT | Passed |
+| `pi-agent/__tests__/retrieval-gate.integration.test.ts` | UT/IT | Passed |
+| `pi-workflow/session-host/__tests__/turn-executor-retrieval-gate.composition.test.ts` | UT/IT | Passed |
+| `backend admin.config-kbrag-b2.test.ts` | UT/IT | Passed |
+

@@ -182,3 +182,20 @@
 ---
 
 *End of RTM — SA4E-468 v1.0 (2026-12-22)*
+
+## Addendum 2026-12-24 — ma trận truy vết AC → test → kết quả (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| AC | Verdict | Code | Test | Ghi chú |
+|---|---|---|---|---|
+| B.1 Phân loại 15.372 failed trước khi xử lý | PASS | `M/task-queue/backlog-drain.ts` (plan) | drain tests; `evidence/phase-0-backlog/drain-plan-uat-read-only.log` | |
+| B.2 failed CODE_ENRICHMENT về 0 không xóa dòng | PARTIAL (giải thích) | requeue/dead-letter | drain/requeue tests | Blocker: ghi dữ liệu UAT/production — U-C3, P-8..P-10 |
+| B.3 pending dưới ngưỡng + log drain | PARTIAL (giải thích) | `backlog-metrics-thresholds.ts` | drain tests | Blocker như B.2; ngưỡng Q-1 chờ SM duyệt |
+| B.4 Drain idempotent, không trùng | PASS | `PendingTaskRepositoryClaims.ts`, index `idx_pending_tasks_dedupe` | `009-…dedupe.test.ts`, `PendingTaskRepository.dedupe.test.ts` (create() hai lần, `5fe2a9c2`), `backlog-drain.test.ts` | |
+| B.5 Dead-letter + metric | PASS | `dead-letter.ts` | `dead-letter*.test.ts`, `DialectHelper.pg.it` D34 (PG) | |
+| B.6 Tỷ lệ searchable theo type | PASS | `M/task-queue/corpus-metrics.ts` | `corpus-metrics.test.ts`; UAT `metrics-uat-read-only.json` (searchableRatio 0,1577) | |
+| B.7 Metric CLI trên DB thật | PASS | `scripts/kb-backlog/backlog-metrics.mjs` | UAT read-only run (`metrics-uat-read-only.json`, có `entriesByType`) | |
+| B.8 Test dedupe/backoff/visibility | PASS | | 268 test của 468 | |
+| B.9 Log drain + metric trước/sau | PARTIAL (giải thích) | | "Trước" có trên UAT | Blocker: "sau" cần một lần APPLY trên UAT — U-C3 |
+| B.10 / B.11 Cờ `include_worker_findings` | PASS | `search-filters.ts`, `search-filter-sql.ts` | `IncludeWorkerFindings.{unit,it}`, `WorkerFindingFilters.it` | |
+| B.12 Đo impact trước/sau cờ | PARTIAL (giải thích) | | | Blocker: cần bộ câu hỏi có nhãn (worker finding nào là đúng) do PO cung cấp — P-11. Không phải lỗi code |
+| B.13 (TDD) Dedupe thật trên DB | PARTIAL (giải thích) | index 009 | probe tests SQLite thật | UAT đang có `duplicateLiveTasks = 1` vì migration 009 chưa áp; áp 009 là thao tác ghi dữ liệu — P-10 |
+

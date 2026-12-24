@@ -2452,3 +2452,16 @@ echo "Manual step: Place real test files in this directory"
 ---
 
 *End of STC v1.0 — SA4E-473*
+
+## Addendum 2026-12-24 — test case đã thực thi (SA4E-459 Wave D, HEAD `d4ea1cef`)
+| Test file | Mức | Kết quả 2026-12-24 |
+|---|---|---|
+| `ingest/__tests__/multimodal-ingest.it.test.ts` | UT/IT | Passed |
+| `multimodal-real-ocr.it.test.ts` | UT/IT | Passed |
+| `drawio-describer.unit.test.ts` | UT/IT | Passed |
+| `ocr-vlm-extractor.unit.test.ts` | UT/IT | Passed |
+| `multimodal-e2e-fake-llm.test.ts` | UT/IT | Passed |
+| `multimodal-guardrails.it.test.ts` | UT/IT | Passed |
+| `multimodal-web.parity.test.ts (PG)` | UT/IT/PG parity | Passed |
+| `admin.config-kbrag-b3.test.ts` | UT/IT | Passed |
+

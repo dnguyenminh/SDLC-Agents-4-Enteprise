@@ -3428,3 +3428,10 @@ No DML, no DDL and no `ANALYZE` was issued against prod during this session. The
 ---
 
 **End of SA4E-467 TDD (v1.0, delta).**
+
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `scripts/kb-vector-store/*, M/vector/* (vector-search.ts, ann-circuit-breaker.ts, entry-vector-search)` (`M/` = `backend/src/modules/memory/`).
+- Wave C: một đường drain; parity PG thật. Wave D: không đổi code.
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+

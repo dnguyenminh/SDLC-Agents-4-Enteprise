@@ -298,3 +298,9 @@ All diagrams are in `documents/SA4E-460/diagrams/` and referenced from the share
 ---
 
 **End of index.** For the complete technical design, schemas, DDL, class interfaces, pipeline logic, security design, and sign-off status, go to the authoritative shared Wave 1 TDD: [`documents/SA4E-460/TDD.md`](../SA4E-460/TDD.md).
+
+## Addendum 2026-12-24 — thiết kế as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
+- Module: `M/security/* (IngressScanner, SuspiciousContentDetector, OutputGuard, RateLimiter, QuarantineService, TrustTierClassifier, GovernedMasker, GovernedAuditWriter), M/masking/maskers/ContentMasker.ts, M/dispatchers/search-guard.ts` (`M/` = `backend/src/modules/memory/`).
+- Wave C: SuspiciousContentDetector + base64 (72b75e0b). Wave D: sửa che khóa trên phát hiện chồng nhau (17d28922).
+- Mọi tính năng kbRag đọc cấu hình qua `getKbRag()` (không đọc `process.env` trực tiếp); thứ tự ưu tiên env > admin > default.
+
