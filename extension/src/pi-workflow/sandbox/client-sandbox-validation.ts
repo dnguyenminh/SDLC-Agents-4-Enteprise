@@ -54,8 +54,33 @@ export function validateSandboxArgs(executable: string, args: string[], opts: Sa
   if (opts.allowArgMetachars === true) return;
   args.forEach((arg, i) => {
     if (SHELL_METACHARS.test(arg)) {
-      throw new SandboxViolationError('SHELL_METACHARS_FORBIDDEN', `arg[${i}]=${arg}`);
+      throw new SandboxViolationError('SHELL_METACHARS_FORBIDDEN', `arg[${i}]=${arg}${inlineCodeHint(name, i, arg)}`);
     }
   });
+}
+
+/** The flag that marks inline code for an interpreter (node -e, python -c). */
+const INLINE_CODE_FLAG: Record<string, string> = { node: '-e', python: '-c', python3: '-c' };
+
+/**
+ * Guidance when an interpreter got inline CODE as its first argument.
+ *
+ * SA4E-445 (live Antigravity session 01a2a817, 2026-12-24): the model passed
+ * `["import pathlib; …"]` / `["const fs=require('fs');…"]` as arg[0]. node and
+ * python read arg[0] as a script FILE, so the call could never work, and the
+ * bare SHELL_METACHARS_FORBIDDEN refusal named no valid alternative: 9 variants
+ * later REPETITIVE_TOOL_FAILURE stopped the turn. The hint names the one
+ * supported path: the `-e`/`-c` flag, which the user may allow in the chat.
+ * @param name - normalised executable name
+ * @param index - position of the offending argument
+ * @param arg - the offending argument
+ * @returns the hint text ('' when the argument is not inline code as arg[0])
+ */
+function inlineCodeHint(name: string, index: number, arg: string): string {
+  const flag = INLINE_CODE_FLAG[name];
+  if (!flag || index !== 0 || arg.startsWith('-')) return '';
+  return ` — ${name} reads its first argument as a script FILE, so inline code there can never run. ` +
+    `Pass inline code as ["${flag}", "<code>"]: the user is asked to allow it in the chat. ` +
+    'Do not retry other variants of this call.';
 }
 

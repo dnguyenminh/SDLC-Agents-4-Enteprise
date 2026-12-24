@@ -1,0 +1,61 @@
+/**
+ * SA4E-470 — mem_search with corrective retrieval (kbRag.cragEnabled). The KB retrieval is the existing
+ * path (hybrid when enabled, else the legacy engine search), masked at source; CRAG then evaluates,
+ * rewrites and falls back. Narrowed searches (type/source/tags/module filter) skip the fallbacks so a
+ * filter is never widened. With the flag off this module is not reached.
+ */
+import { getKbRag } from '../../../config/kb-rag/kb-rag-store.js';
+import type { MemoryEngine } from '../engine/core.js';
+import { isHybridSearchEnabled } from '../engine/hybrid/hybrid-config.js';
+import { HybridSearchError } from '../engine/hybrid/types.js';
+import type { ScopeContext, SearchResult } from '../models.js';
+import type { ParsedSearchFilters } from '../search-filters.js';
+import { auditSearch, buildHybridOptions, createHybridService } from '../dispatchers/search-hybrid.js';
+import { maskHybridResult, maskSearchResults } from '../dispatchers/search-guard.js';
+import { applyScopeFilter, resolveScope, scopeFetchLimit } from '../dispatchers/search-scope.js';
+import { CorrectiveRetrievalService } from './CorrectiveRetrievalService.js';
+import { defaultFallbackChain } from './FallbackChain.js';
+import { QueryRewriter } from './QueryRewriter.js';
+import { getCragLlm } from './crag-llm.js';
+import { formatCragJson, formatCragText } from './crag-format.js';
+import type { CragItem } from './models/CragTypes.js';
+type Args = Record<string, unknown>;
+/** A KB search result as a CRAG item (also used by the eval harness). */
+export const toItem = (r: SearchResult): CragItem => ({
+  id: String(r.entry.id), entryId: r.entry.id, type: r.entry.type, summary: r.entry.summary ?? '',
+  content: r.entry.content ?? '', source: r.entry.source ?? '', score: r.score, origin: 'kb_semantic',
+});
+/** KB retrieval through the legacy engine search (masked, scope-filtered). */
+async function legacyRetrieve(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters, query: string): Promise<CragItem[]> {
+  const scope = resolveScope(parsed.scope);
+  const limit = (a.limit as number) ?? 10;
+  const hits = await engine.search(query, scopeFetchLimit(limit, scope), a.tier as string, parsed.type, scopeCtx, parsed.filters,
+    { includeWorkerFindings: parsed.includeWorkerFindings === true });
+  return (await maskSearchResults(applyScopeFilter(hits, scope).slice(0, limit))).map(toItem);
+}
+/** KB retrieval through the hybrid service (masked); a fail-closed refusal yields no items. */
+async function hybridRetrieve(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters, query: string): Promise<CragItem[]> {
+  const service = createHybridService(engine);
+  try {
+    const res = await maskHybridResult(await service.search(buildHybridOptions(scopeCtx, { ...a, query }, parsed, resolveScope(parsed.scope))));
+    return res.results.map((r) => toItem(r));
+  } catch (err) {
+    if (err instanceof HybridSearchError) return [];
+    throw err;
+  }
+}
+/** Run mem_search with corrective retrieval. */
+export async function runCorrectiveSearch(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters): Promise<string> {
+  const k = getKbRag();
+  const query = a.query as string;
+  const hybrid = isHybridSearchEnabled();
+  const narrowed = Boolean(parsed.type || parsed.filters.sourcePrefix || parsed.filters.tags || parsed.filters.module);
+  const retrieve = (q: string) => (hybrid ? hybridRetrieve : legacyRetrieve)(engine, scopeCtx, a, parsed, q);
+  const fallbacks = narrowed ? [] : defaultFallbackChain(engine.getAdapter(), scopeCtx.projectId!, (a.limit as number) ?? 10);
+  const service = new CorrectiveRetrievalService({ retrieve, rewriter: new QueryRewriter(getCragLlm()), fallbacks },
+    { threshold: k.cragThreshold, maxRounds: k.cragMaxRounds, tokenBudget: k.cragTokenBudget });
+  const outcome = await service.run(query);
+  await auditSearch(engine, scopeCtx, a, resolveScope(parsed.scope));
+  for (const i of outcome.items) if (i.entryId !== undefined) await engine.recordAccess(i.entryId);
+  return hybrid ? formatCragJson(query, outcome) : formatCragText(query, outcome, Boolean(a.detail));
+}

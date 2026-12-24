@@ -22,6 +22,7 @@ import { resolveLegResults, type ResolvedLegs } from './DegradeHandler.js';
 import { RrfFusionStage } from './RrfFusionStage.js';
 import { HybridFilterPipeline, type HybridFilterParams } from './HybridFilterPipeline.js';
 import { ContextPackager } from './ContextPackager.js';
+import { HybridPostStages } from './HybridPostStages.js';
 import {
   HYBRID_DEFAULT_LIMIT, HYBRID_MAX_CANDIDATES, HYBRID_OVERFETCH,
   HybridSearchError, type HybridResult, type HybridSearchOptions,
@@ -52,6 +53,7 @@ export class HybridSearchService {
   private readonly fusion: RrfFusionStage;
   private readonly filterPipeline: HybridFilterPipeline;
   private readonly packager: ContextPackager;
+  private readonly stages: HybridPostStages;
 
   constructor(private readonly deps: HybridSearchDeps) {
     this.vectorLeg = new VectorLeg(deps.db, deps.entryVectors);
@@ -60,6 +62,7 @@ export class HybridSearchService {
     this.fusion = new RrfFusionStage(deps.db);
     this.filterPipeline = new HybridFilterPipeline(deps.db);
     this.packager = new ContextPackager(deps.db);
+    this.stages = new HybridPostStages(deps.db, this.fusion);
   }
 
   /** Run one hybrid search — throws HybridSearchError on a fail-closed refusal. */
@@ -86,14 +89,16 @@ export class HybridSearchService {
       type: options.type, tier: options.tier, scope: options.scope, filters: options.filters,
     };
     const hasFilters = hasAnyFilter(filterParams);
-    let n = hasFilters ? Math.min(limit * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES) : limit;
+    // SA4E-469: the legs deliver the rerank window (RRF top-N) when the reranker is on.
+    let n = this.stages.window(hasFilters ? Math.min(limit * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES) : limit);
     for (;;) {
       const resolved = await this.runLegs(options, embedding, n);
-      const { ranked } = await this.fusion.fuse(resolved.legs, options.scopeCtx);
+      const { ranked } = await this.stages.fuse(resolved.legs, options.scopeCtx);
       const filtered = hasFilters ? await this.filterPipeline.apply(ranked, filterParams) : ranked;
       const exhausted = resolved.legs.every((leg) => leg.rankedEntryIds.length < n);
       if (!hasFilters || filtered.length >= limit || exhausted || n >= HYBRID_MAX_CANDIDATES) {
-        return this.buildResult(filtered, filtered.slice(0, limit), resolved, options);
+        const staged = await this.stages.rerank(options.query, filtered);
+        return this.buildResult(staged.results, staged.results.slice(0, limit), resolved, options, staged.rerank);
       }
       n = Math.min(n * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES);
     }
@@ -138,6 +143,7 @@ export class HybridSearchService {
     paged: readonly HybridResult[],
     resolved: ResolvedLegs,
     options: HybridSearchOptions,
+    rerank?: HybridSearchResult['rerank'],
   ): Promise<HybridSearchResult> {
     const packaged = options.budgetTokens !== undefined
       ? await this.packager.package(paged as HybridResult[], options.budgetTokens)
@@ -149,6 +155,7 @@ export class HybridSearchService {
       leg_errors: resolved.legErrors,
       packaged,
       total_candidates: filtered.length,
+      ...(rerank ? { rerank } : {}),
     };
   }
 }

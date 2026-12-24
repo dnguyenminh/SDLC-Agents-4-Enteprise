@@ -1,0 +1,26 @@
+{
+  "database": "sa4e_db_uat",
+  "schema": "sa4e_459_gate_a7571759fa014ccbad403af90ebcbfa3",
+  "migration011": {
+    "columnsAdded": [
+      "source_chunk_id",
+      "target_chunk_id"
+    ],
+    "duplicatesRemoved": 0,
+    "uniqueIndexReady": true
+  },
+  "mode": "apply",
+  "entriesScanned": 9,
+  "edgesFound": 11,
+  "edgesNew": 11,
+  "edgesInserted": 11,
+  "byStrategy": {
+    "ticket-ref": 5,
+    "belongs-to": 2,
+    "class-name-ref": 2,
+    "file-path-ref": 2
+  },
+  "durationMs": 70,
+  "edgesInTable": 11,
+  "at": "2026-12-24T12:29:01.235Z"
+}

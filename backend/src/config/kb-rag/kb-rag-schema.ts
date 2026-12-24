@@ -1,10 +1,10 @@
 /**
- * SA4E-459 Wave A — zod schema + key table for the `kbRag` admin config section.
- * Later waves append rows to KB_RAG_KEYS (and fields to the schema).
+ * SA4E-459 — zod schema + key table for the `kbRag` admin config section.
+ * Every flag/number of the KB RAG features (hybrid, reranker, CRAG, doc-graph) lives here
+ * so the backend admin config screen exposes all of them (one table = one source of truth).
  */
 import { z } from 'zod';
-import type { KbRagSettingDef } from './models/KbRagSetting.js';
-
+import type { KbRagSettingDef, KbRagValue } from './models/KbRagSetting.js';
 /**
  * Accepts a boolean or the strings 1/true/0/false (case-insensitive) and
  * normalises to boolean. Anything else fails validation.
@@ -17,37 +17,62 @@ export const KbBooleanSchema = z.union([z.boolean(), z.string()]).transform((v, 
   ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'must be true/false (or 1/0)' });
   return z.NEVER;
 });
-
 /** Shipped default of hybrid search. Decided by the A5 gate: kept OFF, see documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md. */
 export const HYBRID_SEARCH_DEFAULT = false;
-
+const flag = (key: string, envVar: string, defaultValue: boolean, description: string): KbRagSettingDef =>
+  ({ key, envVar, type: 'boolean', defaultValue, requiresRestart: false, description });
+const int = (key: string, envVar: string, defaultValue: number, min: number, max: number, description: string): KbRagSettingDef =>
+  ({ key, envVar, type: 'integer', defaultValue, min, max, requiresRestart: false, description });
+/**
+ * SA4E-469 default cross-encoder: multilingual (the KB is Vietnamese). The English ms-marco MiniLM lowered
+ * NDCG@10 on the Vietnamese fixture (documents/SA4E-469/evidence/rerank-eval.*.json); this one met all targets.
+ */
+export const RERANKER_DEFAULT_MODEL = 'onnx-community/bge-reranker-v2-m3-ONNX';
 /** Definition table of the editable kbRag settings. */
 export const KB_RAG_KEYS: readonly KbRagSettingDef[] = [
-  {
-    key: 'hybridSearchEnabled',
-    envVar: 'KB_HYBRID_SEARCH_ENABLED',
-    type: 'boolean',
-    defaultValue: HYBRID_SEARCH_DEFAULT,
-    requiresRestart: false,
-    description: 'mem_search hybrid retrieval (BM25 + vector + graph fused by RRF). Off = legacy FTS + composite.',
-  },
+  flag('hybridSearchEnabled', 'KB_HYBRID_SEARCH_ENABLED', HYBRID_SEARCH_DEFAULT,
+    'mem_search hybrid retrieval (BM25 + vector + graph fused by RRF). Off = legacy FTS + composite.'),
+  flag('rerankerEnabled', 'KB_RERANKER_ENABLED', false,
+    'SA4E-469: cross-encoder rerank of the RRF top-N (hybrid path only). Missing model = plain RRF + warning.'),
+  { key: 'rerankerModelId', envVar: 'KB_RERANKER_MODEL', type: 'string', defaultValue: RERANKER_DEFAULT_MODEL,
+    requiresRestart: true, description: 'SA4E-469: ONNX cross-encoder model id in the models cache (restart to reload).' },
+  int('rerankerTopIn', 'KB_RERANKER_TOP_IN', 50, 1, 200, 'SA4E-469: RRF candidates fed to the cross-encoder.'),
+  int('rerankerTopOut', 'KB_RERANKER_TOP_OUT', 10, 1, 100, 'SA4E-469: results kept after reranking.'),
+  int('rerankerTimeoutMs', 'KB_RERANKER_TIMEOUT_MS', 3000, 50, 60000, 'SA4E-469: rerank deadline; on timeout plain RRF order is returned.'),
+  int('rerankerCacheTtlSec', 'KB_RERANKER_CACHE_TTL_SEC', 300, 0, 86400, 'SA4E-469: rerank result cache TTL (0 = no cache).'),
+  flag('cragEnabled', 'KB_CRAG_ENABLED', false,
+    'SA4E-470: corrective RAG (evaluate retrieval, rewrite query, fallback chain) for mem_search.'),
+  { key: 'cragThreshold', envVar: 'KB_CRAG_THRESHOLD', type: 'number', defaultValue: 0.35, min: 0, max: 1,
+    requiresRestart: false, description: 'SA4E-470: minimum retrieval-evaluator score to accept results.' },
+  int('cragMaxRounds', 'KB_CRAG_MAX_ROUNDS', 2, 0, 5, 'SA4E-470: max query-rewrite rounds.'),
+  int('cragTokenBudget', 'KB_CRAG_TOKEN_BUDGET', 1200, 500, 20000, 'SA4E-470: LLM token budget for all rewrite rounds of one query.'),
+  flag('docGraphEnabled', 'KB_DOC_GRAPH_ENABLED', false,
+    'SA4E-471: multi-hop document-graph expansion of mem_search results (hybrid path).'),
+  int('docGraphMaxDepth', 'KB_DOC_GRAPH_MAX_DEPTH', 2, 1, 3, 'SA4E-471: hop depth (ceiling 3).'),
+  int('docGraphNodeCap', 'KB_DOC_GRAPH_NODE_CAP', 200, 1, 5000, 'SA4E-471: max nodes visited per expansion (warning on cut).'),
 ];
-
 /** Settings schema (parsed output = effective values). */
-export const KbRagSettingsSchema = z.object({
-  hybridSearchEnabled: KbBooleanSchema,
-});
-
+export const KbRagSettingsSchema = z.object(Object.fromEntries(
+  KB_RAG_KEYS.map((d) => [d.key, zodFor(d)]),
+) as Record<string, z.ZodTypeAny>);
+/** The zod schema validating one setting definition's value. */
+export function zodFor(def: KbRagSettingDef): z.ZodTypeAny {
+  if (def.type === 'boolean') return KbBooleanSchema;
+  if (def.type === 'string') return z.string().trim().min(1, 'must not be empty').max(200);
+  const base = z.coerce.number().finite();
+  const num = def.type === 'integer' ? base.int('must be an integer') : base;
+  return num.min(def.min ?? -Infinity, `must be >= ${def.min}`).max(def.max ?? Infinity, `must be <= ${def.max}`);
+}
 /** Look up a definition by key. */
 export function findKbRagDef(key: string): KbRagSettingDef | undefined {
   return KB_RAG_KEYS.find((d) => d.key === key);
 }
-
 /** Validate one key/value pair. Returns the normalised value or an error message. */
-export function validateKbRagValue(key: string, value: unknown): { ok: true; value: boolean } | { ok: false; error: string } {
+export function validateKbRagValue(key: string, value: unknown): { ok: true; value: KbRagValue } | { ok: false; error: string } {
   const def = findKbRagDef(key);
   if (!def) return { ok: false, error: `Unknown kbRag key "${key}"` };
-  const parsed = KbBooleanSchema.safeParse(value);
+  if (value === '' || value === null || value === undefined) return { ok: false, error: `${key}: value required` };
+  const parsed = zodFor(def).safeParse(value);
   if (!parsed.success) return { ok: false, error: `${key}: ${parsed.error.issues[0]?.message ?? 'invalid value'}` };
-  return { ok: true, value: parsed.data };
+  return { ok: true, value: parsed.data as KbRagValue };
 }

@@ -2,7 +2,7 @@
 import { loadConfig } from '../../../config/index.js';
 import { loadPersistedLLMConfig, getLatestConfigValue } from '../../../admin/admin-db.js';
 import type { AdminContext } from './context.js';
-import { mergeKbRag } from './config-kbrag.js';
+import { mergeKbRag, mergeKbRagStatus } from './config-kbrag.js';
 import { authRuntimeOverrides } from '../../../config/EntraConfig.js';
 import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
 import { EMBEDDING_DIMENSIONS } from '../../../engine/parsers/embedding/EmbeddingBackend.js';
@@ -25,6 +25,7 @@ export async function getEffectiveConfig(ctx: AdminContext): Promise<Record<stri
   // SA4E-459: kbRag = env > admin > default (config/kb-rag), applied AFTER the runtime
   // overrides so an env lock always wins; meta (source/locked/restart) rides in kbRagMeta.
   base.kbRagMeta = mergeKbRag(base) as Record<string, any>;
+  try { await mergeKbRagStatus(base); } catch (err) { ctx.logger.warn({ err, context: 'kbrag-status' }, 'kbRag status rows unavailable'); }
   return base;
 }
 /** Runtime in-memory overrides (from PATCH calls in the current session) win over persisted values. */

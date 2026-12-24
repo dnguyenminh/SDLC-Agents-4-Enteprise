@@ -97,6 +97,8 @@ export interface HybridResult {
   readonly matchedChunkId?: number;
   /** The legs that contributed (for transparency + recall metrics). */
   readonly contributing: ReadonlyArray<{ source: string; rank: number }>;
+  /** SA4E-469: cross-encoder score when the rerank stage reordered this result. */
+  readonly rerankScore?: number;
 }
 
 /** The hybrid search outcome (FSD §6.3 Output). */
@@ -110,6 +112,8 @@ export interface HybridSearchResult {
   /** IC-48: packaged context — present when budgetTokens was requested. */
   readonly packaged: PackagedContext | null;
   readonly total_candidates: number;
+  /** SA4E-469: rerank outcome (absent when the reranker flag is off). */
+  readonly rerank?: { readonly applied: boolean; readonly reason?: string; readonly cacheHit: boolean; readonly elapsedMs: number };
 }
 
 /** The fail-closed refusal of the hybrid search — carries a contract code. */

@@ -111,6 +111,6 @@ export async function extractIngestEdges(
       entryId: id, content, source: source ?? null, tags, type, projectId,
     });
   } catch (err) {
-    logger.warn({ err }, '[edge-on-ingest] Non-blocking edge extraction failed');
+    logger.error({ err }, '[edge-on-ingest] Edge extraction failed (ingest kept; run kb:docgraph:backfill to repair)');
   }
 }

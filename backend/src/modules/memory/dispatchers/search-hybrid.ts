@@ -30,14 +30,18 @@ export async function auditSearch(
     sessionId: engine.getSessionId(),
   });
 }
+/** The production HybridSearchService of an engine (shared with the SA4E-470 CRAG retrieval). */
+export function createHybridService(engine: MemoryEngine): HybridSearchService {
+  return new HybridSearchService({
+    db: engine.getAdapter(), engine, embedder: EmbeddingService.getInstance(),
+    entryVectors: createEntryVectorSearch(engine.getAdapter()),
+  });
+}
 /** The hybrid search run — JSON envelope with results + degrade + packaging. */
 export async function runHybridSearch(
   engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters,
 ): Promise<string> {
-  const service = new HybridSearchService({
-    db: engine.getAdapter(), engine, embedder: EmbeddingService.getInstance(),
-    entryVectors: createEntryVectorSearch(engine.getAdapter()),
-  });
+  const service = createHybridService(engine);
   const scopeNorm = resolveScope(parsed.scope);
   try {
     const result = await service.search(buildHybridOptions(scopeCtx, a, parsed, scopeNorm));
@@ -54,7 +58,7 @@ export async function runHybridSearch(
   }
 }
 /** The HybridSearchService options of one mem_search call. */
-function buildHybridOptions(
+export function buildHybridOptions(
   scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters, scope: ReturnType<typeof resolveScope>,
 ) {
   return {
@@ -79,6 +83,7 @@ function formatHybridRow(r: HybridSearchResult['results'][number]) {
     scope: r.entry.scope ?? 'USER',
     source: r.entry.source,
     score: Number(r.score.toFixed(4)),
+    ...(r.rerankScore !== undefined ? { rerankScore: Number(r.rerankScore.toFixed(4)) } : {}),
     matchType: r.matchType,
     contributing: r.contributing,
   };
@@ -94,6 +99,7 @@ function formatHybridOutput(result: HybridSearchResult, query: string): string {
       leg_errors: result.leg_errors,
       packaged: result.packaged,
       total_candidates: result.total_candidates,
+      ...(result.rerank ? { rerank: result.rerank } : {}),
     },
     error: null,
   });

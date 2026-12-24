@@ -17,6 +17,8 @@ import { formatPendingBlock, queryPendingEntries } from './search-pending.js';
 import { isHybridSearchEnabled } from '../engine/hybrid/hybrid-config.js';
 import { auditSearch, formatProjectContextRequired, runHybridSearch } from './search-hybrid.js';
 import { checkSearchBudget, maskSearchResults } from './search-guard.js';
+import { getKbRag } from '../../../config/kb-rag/kb-rag-store.js';
+import { runCorrectiveSearch } from '../crag/crag-search.js';
 
 type Args = Record<string, unknown>;
 
@@ -40,16 +42,21 @@ function validateSearchRequest(scopeCtx: ScopeContext | undefined, a: Args): Sea
   if (!wf.ok) return { refusal: `Error: ${wf.error}` };
   return { parsed };
 }
+/** Flag-gated paths: corrective retrieval (SA4E-470), then hybrid (SA4E-461). null = legacy path. */
+async function routeFlaggedSearch(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters): Promise<string | null> {
+  if (getKbRag().cragEnabled) return runCorrectiveSearch(engine, scopeCtx, a, parsed);
+  if (isHybridSearchEnabled()) return runHybridSearch(engine, scopeCtx, a, parsed);
+  return null;
+}
 export async function handleSearch(engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args): Promise<string> {
   const query = a.query as string;
   const request = validateSearchRequest(scopeCtx, a);
   if ('refusal' in request) return request.refusal;
   const { parsed } = request;
   const projectId = scopeCtx!.projectId!;
-  // SA4E-461 Wave 2: the hybrid path rides behind the H6 flag (dark by
-  // default — DPG §5.3; exposure gated on QA execution + C8). The legacy
-  // path below is untouched when the flag is off.
-  if (isHybridSearchEnabled()) return runHybridSearch(engine, scopeCtx!, a, parsed);
+  // SA4E-461 / SA4E-470: the hybrid and corrective paths ride behind kbRag flags; the legacy path below is untouched when both are off.
+  const routed = await routeFlaggedSearch(engine, scopeCtx!, a, parsed);
+  if (routed !== null) return routed;
   const scopeNorm = resolveScope(parsed.scope);
   const narrowed = Boolean(parsed.type || parsed.filters.sourcePrefix || parsed.filters.tags || parsed.filters.module);
   const hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, parsed.filters, { includeWorkerFindings: parsed.includeWorkerFindings === true });

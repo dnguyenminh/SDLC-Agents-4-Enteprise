@@ -64,7 +64,7 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
         nodes,
       );
       expect(edges).toHaveLength(1);
-      expect(edges[0]).toEqual({
+      expect(edges[0]).toMatchObject({
         sourceId: 99, targetId: 1, label: 'DISCUSSES', weight: 0.5,
       });
     });
@@ -119,7 +119,7 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
         nodes,
       );
       expect(edges).toHaveLength(1);
-      expect(edges[0]).toEqual({
+      expect(edges[0]).toMatchObject({
         sourceId: 99, targetId: 5, label: 'BELONGS_TO', weight: 0.6,
       });
     });
@@ -141,7 +141,7 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
         nodes,
       );
       expect(edges).toHaveLength(1);
-      expect(edges[0]).toEqual({
+      expect(edges[0]).toMatchObject({
         sourceId: 99, targetId: 1, label: 'DISCUSSES', weight: 0.5,
       });
     });

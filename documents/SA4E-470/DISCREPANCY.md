@@ -83,3 +83,16 @@ The following items were **verified as aligned** between FSD and actual codebase
 ---
 
 *End of Discrepancy Report — SA4E-470 v1.0*
+---
+
+## Implementation divergences vs Jira (DEV, SA4E-459 Wave B1, 2026-12-24)
+
+Jira re-fetched through the code-intelligence MCP (`jira_get_issue`).
+
+| # | Jira says | Implementation | Reason |
+|---|---|---|---|
+| 1 | AC-D.1 log the score "for every KB search" | Scores are logged on the corrective path (`kbRag.cragEnabled` on); off = previous behaviour, no evaluator | Plan: new behaviour opt-in (default off) |
+| 2 | Fallback `code_search / search_symbols` | Code link reads the project's code index (`code_symbol`, the index `search_symbols` uses) with a lexical match; no snapshot pin is available inside mem_search | `search_symbols` requires a session pin |
+| 3 | Evidence in `documents/KB-RAG-PIPELINE/evidence/phase-1-crag/` | `documents/SA4E-470/evidence/` + pointer | One evidence folder per story |
+| 4 | M-470.2 with the real LLM | Harness uses a fake LLM (fixture rewrites); real-LLM measurement is a user action | Offline, deterministic tests |
+| 5 | Out-of-scope always labelled | 2/4 out-of-scope eval questions still accepted (lexical evaluator, see `evidence/crag-eval.md`) | Known limit, proposal recorded |

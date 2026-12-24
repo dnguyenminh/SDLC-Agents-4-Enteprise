@@ -6,6 +6,9 @@
 import { getLatestConfigValue, recordConfigChange } from '../../../admin/admin-db.js';
 import { KB_RAG_KEYS, validateKbRagValue } from '../../../config/kb-rag/kb-rag-schema.js';
 import { getKbRagResolution, loadKbRagFromDb, subscribeKbRagStore } from '../../../config/kb-rag/kb-rag-store.js';
+import type { KbRagValue } from '../../../config/kb-rag/models/KbRagSetting.js';
+import { getDbAdapter } from '../../../admin/db/core.js';
+import { isRerankerModelPresent } from '../../../modules/memory/rerank/CrossEncoderScorer.js';
 import { bus, Events } from '../../../shared/EventBus.js';
 
 /** Load persisted kbRag values and subscribe to changes. Call after the admin DB is ready. */
@@ -22,9 +25,20 @@ export function mergeKbRag(base: Record<string, Record<string, any>>): Record<st
   return meta;
 }
 
+/**
+ * Read-only status rows shown next to the kbRag settings (not editable): the cross-encoder model is in the
+ * cache (SA4E-469) and the number of doc-graph edges (SA4E-471).
+ */
+export async function mergeKbRagStatus(base: Record<string, Record<string, any>>): Promise<void> {
+  const row = await getDbAdapter().getAsync<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM knowledge_graph_edges');
+  base.kbRagStatus = {
+    rerankerModelPresent: isRerankerModelPresent(getKbRagResolution().values.rerankerModelId),
+    docGraphEdgeCount: Number(row?.cnt ?? 0),
+  };
+}
 /** Validation outcome for a PATCH on the kbRag section. */
 export type KbRagPatchCheck =
-  | { ok: true; value: boolean }
+  | { ok: true; value: KbRagValue }
   | { ok: false; status: 400 | 409; body: Record<string, unknown> };
 
 /** Validate a PATCH value (zod) and reject keys locked by an environment variable. */

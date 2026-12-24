@@ -74,6 +74,8 @@ CREATE TABLE IF NOT EXISTS knowledge_graph_edges (
   relation TEXT NOT NULL,
   weight REAL NOT NULL DEFAULT 1.0,
   metadata TEXT,
+  source_chunk_id INTEGER DEFAULT NULL,
+  target_chunk_id INTEGER DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (source_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE,
   FOREIGN KEY (target_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE

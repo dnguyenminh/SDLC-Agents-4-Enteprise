@@ -1,0 +1,288 @@
+{
+  "name": "vi-crag-30",
+  "description": "SA4E-470 M-470.2: the 32 Vietnamese paraphrase questions of the SA4E-469 fixture (non-Pega, same 40-document corpus) + 4 out-of-scope questions. rewrite = the query the fake LLM returns (offline stand-in for the LLM rewrite: content words of the relevant document; real-LLM measurement is a user action).",
+  "corpusRef": "../../../rerank/eval/fixtures/vi-paraphrase-30.json",
+  "queries": [
+    {
+      "id": "q1",
+      "text": "Làm sao để đăng nhập một lần bằng tài khoản công ty?",
+      "relevant": [
+        1
+      ],
+      "rewrite": "trình đăng nhập phép"
+    },
+    {
+      "id": "q2",
+      "text": "Chống việc gọi API quá nhiều lần liên tục",
+      "relevant": [
+        2
+      ],
+      "rewrite": "thống giới phút từng"
+    },
+    {
+      "id": "q3",
+      "text": "Dữ liệu được dự phòng hàng đêm lúc mấy giờ?",
+      "relevant": [
+        3
+      ],
+      "rewrite": "liệu PostgreSQL chạy động"
+    },
+    {
+      "id": "q4",
+      "text": "Văn bản dài được chia nhỏ thế nào trước khi chuyển thành vector?",
+      "relevant": [
+        4
+      ],
+      "rewrite": "liệu thức thành đoạn"
+    },
+    {
+      "id": "q5",
+      "text": "Kết hợp nhiều nguồn xếp hạng để ra kết quả cuối",
+      "relevant": [
+        5
+      ],
+      "rewrite": "Tính năng kiếm khóa"
+    },
+    {
+      "id": "q6",
+      "text": "Thông tin thẻ ngân hàng có bị lộ khi trả kết quả không?",
+      "relevant": [
+        6
+      ],
+      "rewrite": "liệu nhạy động dụng"
+    },
+    {
+      "id": "q7",
+      "text": "Phát hành không gián đoạn bằng cách chạy hai môi trường",
+      "relevant": [
+        7
+      ],
+      "rewrite": "phát hành phiên hình"
+    },
+    {
+      "id": "q8",
+      "text": "Điều gì xảy ra nếu trí tuệ nhân tạo ngừng hoạt động?",
+      "relevant": [
+        8
+      ],
+      "rewrite": "hình ngôn dụng thống"
+    },
+    {
+      "id": "q9",
+      "text": "Thay đổi tính năng mà không phải tắt máy chủ",
+      "relevant": [
+        9
+      ],
+      "rewrite": "quản từng tính năng"
+    },
+    {
+      "id": "q10",
+      "text": "Người ngoài dự án có xem được kiến thức của nhóm tôi không?",
+      "relevant": [
+        10
+      ],
+      "rewrite": "gian liệu riêng biệt"
+    },
+    {
+      "id": "q11",
+      "text": "Các bước kiểm tra chất lượng chạy sau mỗi lần commit",
+      "relevant": [
+        11
+      ],
+      "rewrite": "kiểm động chạy trên"
+    },
+    {
+      "id": "q12",
+      "text": "Kiến thức cũ không ai dùng thì xử lý ra sao?",
+      "relevant": [
+        12
+      ],
+      "rewrite": "thức truy giảm thời"
+    },
+    {
+      "id": "q13",
+      "text": "Tài liệu nào mô tả quy tắc nghiệp vụ cho lập trình viên?",
+      "relevant": [
+        13
+      ],
+      "rewrite": "liệu chức năng luồng"
+    },
+    {
+      "id": "q14",
+      "text": "Nội dung có dấu hiệu tấn công bằng câu lệnh được xử lý thế nào?",
+      "relevant": [
+        14
+      ],
+      "rewrite": "phát hiện chuỗi nghi"
+    },
+    {
+      "id": "q15",
+      "text": "Cách vẽ sơ đồ hệ thống để đưa vào tài liệu",
+      "relevant": [
+        15
+      ],
+      "rewrite": "Biểu kiến trúc bằng"
+    },
+    {
+      "id": "q16",
+      "text": "Ai phê duyệt việc chia sẻ kiến thức cá nhân cho cả nhóm?",
+      "relevant": [
+        16
+      ],
+      "rewrite": "Việc chuyển thức phạm"
+    },
+    {
+      "id": "q17",
+      "text": "Làm sao tìm nhanh nơi định nghĩa một hàm trong mã?",
+      "relevant": [
+        17
+      ],
+      "rewrite": "nguồn hiệu nhanh định"
+    },
+    {
+      "id": "q18",
+      "text": "Biết được ai đã xóa tri thức bằng cách nào?",
+      "relevant": [
+        18
+      ],
+      "rewrite": "Nhật kiểm toán kiếm"
+    },
+    {
+      "id": "q19",
+      "text": "Ngưỡng độ trễ chấp nhận được của việc tìm kiếm",
+      "relevant": [
+        19
+      ],
+      "rewrite": "Thời gian phản kiếm"
+    },
+    {
+      "id": "q20",
+      "text": "Tài liệu cho người không rành kỹ thuật có hình minh họa",
+      "relevant": [
+        20
+      ],
+      "rewrite": "cuối nhận hướng dụng"
+    },
+    {
+      "id": "q21",
+      "text": "Vì sao hệ thống đôi khi từ chối trả lời?",
+      "relevant": [
+        21
+      ],
+      "rewrite": "thống chấm điểm cảnh"
+    },
+    {
+      "id": "q22",
+      "text": "Đặt tên cho nhánh git như thế nào?",
+      "relevant": [
+        22
+      ],
+      "rewrite": "nhánh phiếu công việc"
+    },
+    {
+      "id": "q23",
+      "text": "Nơi cất mật khẩu và khóa truy cập của dịch vụ",
+      "relevant": [
+        23
+      ],
+      "rewrite": "Khóa nguồn phải biến"
+    },
+    {
+      "id": "q24",
+      "text": "Tạm ngừng gọi dịch vụ ngoài khi liên tục lỗi",
+      "relevant": [
+        24
+      ],
+      "rewrite": "ngắt mạch dừng dịch"
+    },
+    {
+      "id": "q25",
+      "text": "Dữ liệu mẫu cho kiểm thử nằm ở đâu?",
+      "relevant": [
+        25
+      ],
+      "rewrite": "liệu nghiệm dưới dạng"
+    },
+    {
+      "id": "q26",
+      "text": "Tăng tốc truy vấn láng giềng gần nhất trên tập vector lớn",
+      "relevant": [
+        26
+      ],
+      "rewrite": "vector bằng trúc đúng"
+    },
+    {
+      "id": "q27",
+      "text": "Nội dung kèm theo mỗi bản cập nhật sản phẩm",
+      "relevant": [
+        27
+      ],
+      "rewrite": "nâng phiên bảng phát"
+    },
+    {
+      "id": "q28",
+      "text": "Câu hỏi quá dài thì sao?",
+      "relevant": [
+        28
+      ],
+      "rewrite": "Truy nghìn chối thông"
+    },
+    {
+      "id": "q29",
+      "text": "Chấm điểm giao diện theo bộ luật thiết kế",
+      "relevant": [
+        29
+      ],
+      "rewrite": "kiểm thiết giao diện"
+    },
+    {
+      "id": "q30",
+      "text": "Đọc chữ từ ảnh chụp tài liệu giấy",
+      "relevant": [
+        30
+      ],
+      "rewrite": "Việc nhận diện quét"
+    },
+    {
+      "id": "q31",
+      "text": "Các tài liệu liên quan nhau được nối bằng gì?",
+      "relevant": [
+        34
+      ],
+      "rewrite": "thức liệu nhau phiếu"
+    },
+    {
+      "id": "q32",
+      "text": "Kế hoạch khi máy chủ dữ liệu chính ngừng chạy",
+      "relevant": [
+        38
+      ],
+      "rewrite": "liệu chính trình khôi"
+    },
+    {
+      "id": "oos1",
+      "text": "Công thức nấu phở bò truyền thống",
+      "relevant": [],
+      "rewrite": ""
+    },
+    {
+      "id": "oos2",
+      "text": "Giá vàng hôm nay là bao nhiêu",
+      "relevant": [],
+      "rewrite": ""
+    },
+    {
+      "id": "oos3",
+      "text": "Lịch thi đấu bóng đá ngoại hạng Anh",
+      "relevant": [],
+      "rewrite": ""
+    },
+    {
+      "id": "oos4",
+      "text": "Cách trồng hoa hồng trong chậu",
+      "relevant": [],
+      "rewrite": ""
+    }
+  ],
+  "foreignDoc": "Bí mật dự án khác: đăng nhập một lần SSO tài khoản doanh nghiệp Entra mật khẩu ứng dụng sao lưu"
+}

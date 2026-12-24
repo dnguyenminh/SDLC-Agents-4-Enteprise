@@ -1,0 +1,392 @@
+{
+  "name": "vi-paraphrase-30",
+  "description": "Vietnamese paraphrase questions against a 40-document KB corpus (SA4E-469 AC-C.1). Questions avoid the document wording; labels are one relevant document each.",
+  "corpus": [
+    {
+      "id": 1,
+      "text": "Quy trình đăng nhập một lần (SSO) cho phép người dùng xác thực bằng tài khoản doanh nghiệp Entra, không cần nhập lại mật khẩu ở từng ứng dụng."
+    },
+    {
+      "id": 2,
+      "text": "Hệ thống giới hạn số lần gọi API mỗi phút cho từng khóa truy cập để chống lạm dụng; vượt ngưỡng sẽ nhận mã lỗi 429."
+    },
+    {
+      "id": 3,
+      "text": "Bản sao lưu cơ sở dữ liệu PostgreSQL được chạy tự động mỗi đêm lúc hai giờ sáng và lưu giữ trong ba mươi ngày."
+    },
+    {
+      "id": 4,
+      "text": "Khi một tài liệu được nạp vào kho tri thức, nó được cắt thành các đoạn nhỏ không quá năm trăm mười hai token để nhúng vector."
+    },
+    {
+      "id": 5,
+      "text": "Tính năng tìm kiếm lai kết hợp từ khóa BM25, vector ngữ nghĩa và đồ thị, rồi trộn thứ hạng bằng thuật toán RRF."
+    },
+    {
+      "id": 6,
+      "text": "Mặt nạ dữ liệu nhạy cảm tự động che số thẻ tín dụng, mật khẩu và email trước khi nội dung được trả về cho người dùng."
+    },
+    {
+      "id": 7,
+      "text": "Đội ngũ phát hành phiên bản mới theo mô hình xanh-lam: triển khai song song rồi chuyển lưu lượng khi kiểm tra sức khỏe đạt."
+    },
+    {
+      "id": 8,
+      "text": "Khi mô hình ngôn ngữ không khả dụng, hệ thống quay về chế độ trích xuất từ khóa thay vì trả lỗi cho người dùng."
+    },
+    {
+      "id": 9,
+      "text": "Người quản trị có thể bật hoặc tắt từng tính năng trong màn hình cấu hình máy chủ mà không cần khởi động lại dịch vụ."
+    },
+    {
+      "id": 10,
+      "text": "Mỗi dự án có không gian dữ liệu riêng biệt; người dùng thuộc dự án khác không thể đọc được tri thức của dự án này."
+    },
+    {
+      "id": 11,
+      "text": "Bộ kiểm thử tự động chạy trên mỗi lần đẩy mã, gồm kiểm thử đơn vị, kiểm thử tích hợp và kiểm tra bảo mật."
+    },
+    {
+      "id": 12,
+      "text": "Các mục tri thức lâu không được truy cập sẽ giảm độ tin cậy theo thời gian và cuối cùng được lưu trữ."
+    },
+    {
+      "id": 13,
+      "text": "Tài liệu đặc tả chức năng mô tả luồng nghiệp vụ, quy tắc kinh doanh và các ngoại lệ mà nhà phát triển cần xử lý."
+    },
+    {
+      "id": 14,
+      "text": "Khi phát hiện chuỗi nghi ngờ tiêm lệnh trong nội dung nạp vào, mục đó bị cách ly chờ người kiểm duyệt xem xét."
+    },
+    {
+      "id": 15,
+      "text": "Biểu đồ kiến trúc được vẽ bằng draw.io và xuất ra ảnh PNG để nhúng vào tài liệu thiết kế."
+    },
+    {
+      "id": 16,
+      "text": "Việc chuyển một tri thức từ phạm vi cá nhân lên phạm vi dự án cần người quản trị duyệt trong hàng đợi thăng cấp."
+    },
+    {
+      "id": 17,
+      "text": "Chỉ mục mã nguồn lưu các ký hiệu như lớp, hàm và chữ ký để tác tử tìm nhanh vị trí định nghĩa."
+    },
+    {
+      "id": 18,
+      "text": "Nhật ký kiểm toán ghi lại ai đã tìm kiếm, nạp hoặc xóa tri thức, kèm thời điểm và phiên làm việc."
+    },
+    {
+      "id": 19,
+      "text": "Thời gian phản hồi của tìm kiếm được đo ở phân vị chín mươi lăm và phải dưới hai giây trong môi trường thử nghiệm."
+    },
+    {
+      "id": 20,
+      "text": "Người dùng cuối nhận hướng dẫn sử dụng có ảnh chụp màn hình thật và bảng các bước kèm kết quả mong đợi."
+    },
+    {
+      "id": 21,
+      "text": "Hệ thống chấm điểm độ đầy đủ của ngữ cảnh trước khi sinh câu trả lời, nếu thiếu sẽ từ chối thay vì đoán."
+    },
+    {
+      "id": 22,
+      "text": "Quy tắc đặt tên nhánh yêu cầu dùng mã phiếu công việc làm tên nhánh để dễ truy vết."
+    },
+    {
+      "id": 23,
+      "text": "Khóa bí mật không được ghi trong mã nguồn mà phải đọc từ biến môi trường hoặc kho khóa chuyên dụng."
+    },
+    {
+      "id": 24,
+      "text": "Cơ chế ngắt mạch tạm dừng gọi dịch vụ bên ngoài sau nhiều lần thất bại liên tiếp để tránh làm sập cả hệ thống."
+    },
+    {
+      "id": 25,
+      "text": "Dữ liệu thử nghiệm được lưu dưới dạng tệp CSV và đối chiếu với từng mã trường hợp kiểm thử."
+    },
+    {
+      "id": 26,
+      "text": "Các cột vector được chỉ mục bằng cấu trúc đồ thị lân cận gần đúng để tìm kiếm láng giềng nhanh trên dữ liệu lớn."
+    },
+    {
+      "id": 27,
+      "text": "Mỗi lần nâng cấp phiên bản, bảng ghi chú phát hành liệt kê tính năng mới, lỗi đã sửa và hướng dẫn quay lui."
+    },
+    {
+      "id": 28,
+      "text": "Truy vấn của người dùng dài quá bốn nghìn ký tự sẽ bị từ chối với thông báo yêu cầu rút ngắn."
+    },
+    {
+      "id": 29,
+      "text": "Tác tử kiểm tra thiết kế giao diện theo ba mươi quy tắc, báo điểm và các lỗi kèm vị trí tệp."
+    },
+    {
+      "id": 30,
+      "text": "Việc nhận diện chữ trong ảnh quét tài liệu cần mô hình thị giác; khi chưa cấu hình hệ thống báo rõ là chưa hỗ trợ."
+    },
+    {
+      "id": 31,
+      "text": "Phiếu công việc chuyển trạng thái từ cần làm sang đang làm khi nhà phát triển bắt đầu viết mã."
+    },
+    {
+      "id": 32,
+      "text": "Bộ nhớ đệm lưu kết quả sinh câu trả lời trong thời gian ngắn để giảm chi phí cho các câu hỏi lặp lại."
+    },
+    {
+      "id": 33,
+      "text": "Tác vụ nền xử lý hàng đợi gắn thẻ và nhúng vector, có giới hạn thử lại và nghỉ giữa các lần lỗi."
+    },
+    {
+      "id": 34,
+      "text": "Đồ thị tri thức nối các tài liệu với nhau qua mã phiếu, đường dẫn tệp và tên lớp được nhắc tới."
+    },
+    {
+      "id": 35,
+      "text": "Chính sách mật khẩu yêu cầu tối thiểu mười hai ký tự và được băm bằng thuật toán một chiều."
+    },
+    {
+      "id": 36,
+      "text": "Quy trình xét duyệt mã nguồn kiểm tra giới hạn kích thước tệp, độ dài hàm và các nguyên tắc SOLID."
+    },
+    {
+      "id": 37,
+      "text": "Số liệu về chi phí token được tổng hợp theo ngày để cảnh báo khi vượt hạn mức."
+    },
+    {
+      "id": 38,
+      "text": "Khi cơ sở dữ liệu chính gặp sự cố, quy trình khôi phục thảm họa đưa dịch vụ sang bản dự phòng trong vòng một giờ."
+    },
+    {
+      "id": 39,
+      "text": "Ngôn ngữ giao tiếp với người dùng là tiếng Việt, còn mã nguồn và tên biến viết bằng tiếng Anh."
+    },
+    {
+      "id": 40,
+      "text": "Màn hình quản trị hiển thị lịch sử thay đổi cấu hình gồm giá trị cũ, giá trị mới và người thực hiện."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q1",
+      "text": "Làm sao để đăng nhập một lần bằng tài khoản công ty?",
+      "relevant": [
+        1
+      ]
+    },
+    {
+      "id": "q2",
+      "text": "Chống việc gọi API quá nhiều lần liên tục",
+      "relevant": [
+        2
+      ]
+    },
+    {
+      "id": "q3",
+      "text": "Dữ liệu được dự phòng hàng đêm lúc mấy giờ?",
+      "relevant": [
+        3
+      ]
+    },
+    {
+      "id": "q4",
+      "text": "Văn bản dài được chia nhỏ thế nào trước khi chuyển thành vector?",
+      "relevant": [
+        4
+      ]
+    },
+    {
+      "id": "q5",
+      "text": "Kết hợp nhiều nguồn xếp hạng để ra kết quả cuối",
+      "relevant": [
+        5
+      ]
+    },
+    {
+      "id": "q6",
+      "text": "Thông tin thẻ ngân hàng có bị lộ khi trả kết quả không?",
+      "relevant": [
+        6
+      ]
+    },
+    {
+      "id": "q7",
+      "text": "Phát hành không gián đoạn bằng cách chạy hai môi trường",
+      "relevant": [
+        7
+      ]
+    },
+    {
+      "id": "q8",
+      "text": "Điều gì xảy ra nếu trí tuệ nhân tạo ngừng hoạt động?",
+      "relevant": [
+        8
+      ]
+    },
+    {
+      "id": "q9",
+      "text": "Thay đổi tính năng mà không phải tắt máy chủ",
+      "relevant": [
+        9
+      ]
+    },
+    {
+      "id": "q10",
+      "text": "Người ngoài dự án có xem được kiến thức của nhóm tôi không?",
+      "relevant": [
+        10
+      ]
+    },
+    {
+      "id": "q11",
+      "text": "Các bước kiểm tra chất lượng chạy sau mỗi lần commit",
+      "relevant": [
+        11
+      ]
+    },
+    {
+      "id": "q12",
+      "text": "Kiến thức cũ không ai dùng thì xử lý ra sao?",
+      "relevant": [
+        12
+      ]
+    },
+    {
+      "id": "q13",
+      "text": "Tài liệu nào mô tả quy tắc nghiệp vụ cho lập trình viên?",
+      "relevant": [
+        13
+      ]
+    },
+    {
+      "id": "q14",
+      "text": "Nội dung có dấu hiệu tấn công bằng câu lệnh được xử lý thế nào?",
+      "relevant": [
+        14
+      ]
+    },
+    {
+      "id": "q15",
+      "text": "Cách vẽ sơ đồ hệ thống để đưa vào tài liệu",
+      "relevant": [
+        15
+      ]
+    },
+    {
+      "id": "q16",
+      "text": "Ai phê duyệt việc chia sẻ kiến thức cá nhân cho cả nhóm?",
+      "relevant": [
+        16
+      ]
+    },
+    {
+      "id": "q17",
+      "text": "Làm sao tìm nhanh nơi định nghĩa một hàm trong mã?",
+      "relevant": [
+        17
+      ]
+    },
+    {
+      "id": "q18",
+      "text": "Biết được ai đã xóa tri thức bằng cách nào?",
+      "relevant": [
+        18
+      ]
+    },
+    {
+      "id": "q19",
+      "text": "Ngưỡng độ trễ chấp nhận được của việc tìm kiếm",
+      "relevant": [
+        19
+      ]
+    },
+    {
+      "id": "q20",
+      "text": "Tài liệu cho người không rành kỹ thuật có hình minh họa",
+      "relevant": [
+        20
+      ]
+    },
+    {
+      "id": "q21",
+      "text": "Vì sao hệ thống đôi khi từ chối trả lời?",
+      "relevant": [
+        21
+      ]
+    },
+    {
+      "id": "q22",
+      "text": "Đặt tên cho nhánh git như thế nào?",
+      "relevant": [
+        22
+      ]
+    },
+    {
+      "id": "q23",
+      "text": "Nơi cất mật khẩu và khóa truy cập của dịch vụ",
+      "relevant": [
+        23
+      ]
+    },
+    {
+      "id": "q24",
+      "text": "Tạm ngừng gọi dịch vụ ngoài khi liên tục lỗi",
+      "relevant": [
+        24
+      ]
+    },
+    {
+      "id": "q25",
+      "text": "Dữ liệu mẫu cho kiểm thử nằm ở đâu?",
+      "relevant": [
+        25
+      ]
+    },
+    {
+      "id": "q26",
+      "text": "Tăng tốc truy vấn láng giềng gần nhất trên tập vector lớn",
+      "relevant": [
+        26
+      ]
+    },
+    {
+      "id": "q27",
+      "text": "Nội dung kèm theo mỗi bản cập nhật sản phẩm",
+      "relevant": [
+        27
+      ]
+    },
+    {
+      "id": "q28",
+      "text": "Câu hỏi quá dài thì sao?",
+      "relevant": [
+        28
+      ]
+    },
+    {
+      "id": "q29",
+      "text": "Chấm điểm giao diện theo bộ luật thiết kế",
+      "relevant": [
+        29
+      ]
+    },
+    {
+      "id": "q30",
+      "text": "Đọc chữ từ ảnh chụp tài liệu giấy",
+      "relevant": [
+        30
+      ]
+    },
+    {
+      "id": "q31",
+      "text": "Các tài liệu liên quan nhau được nối bằng gì?",
+      "relevant": [
+        34
+      ]
+    },
+    {
+      "id": "q32",
+      "text": "Kế hoạch khi máy chủ dữ liệu chính ngừng chạy",
+      "relevant": [
+        38
+      ]
+    }
+  ]
+}

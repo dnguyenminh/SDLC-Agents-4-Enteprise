@@ -5,6 +5,7 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { migrate009PendingTaskBacklog } from './009-pending-task-backlog.js';
 import { applyChunkMigration } from './010-add-knowledge-chunk.js';
+import { applyKbGraphMigration011, KB_GRAPH_UNIQUE_NAME, KB_GRAPH_UNIQUE_VERSION } from './011-kb-graph-unique-index.js';
 import { applyGenerationMigration022 } from './022-generation-tables.js';
 /**
  * The CONTROLLED-ONLY registry — SA4E-460 / C2 (TDD §4.6).
@@ -44,6 +45,12 @@ export const CONTROLLED_MIGRATIONS: readonly ControlledMigration[] = [
     }),
   },
   {
+    version: KB_GRAPH_UNIQUE_VERSION,
+    name: KB_GRAPH_UNIQUE_NAME,
+    owner: 'SA4E-471',
+    apply: (db: DatabaseAdapter) => applyKbGraphMigration011(db),
+  },
+  {
     version: 22,
     name: 'generation_tables',
     owner: 'SA4E-462',
@@ -77,4 +84,3 @@ export async function runControlledMigration(
   if (!migration) throw new Error(`no controlled migration registered for version ${version}`);
   return migration.apply(db, options);
 }
-

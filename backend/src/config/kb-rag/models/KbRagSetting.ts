@@ -1,24 +1,41 @@
-/** SA4E-459 Wave A — models for the `kbRag` admin config section. */
-
+/** SA4E-459 — models for the `kbRag` admin config section. */
 /** Where the effective value of a setting came from (precedence env > admin > default). */
 export type KbRagSource = 'env' | 'admin' | 'default';
-
+/** Value kinds an admin setting can hold. */
+export type KbRagValue = boolean | number | string;
 /** Static definition of one editable kbRag setting. */
 export interface KbRagSettingDef {
   key: string;
   /** Environment variable that overrides the admin value (and locks the key in the screen). */
   envVar: string;
-  type: 'boolean';
-  defaultValue: boolean;
+  type: 'boolean' | 'integer' | 'number' | 'string';
+  defaultValue: KbRagValue;
+  /** Inclusive bounds for integer/number settings. */
+  min?: number;
+  max?: number;
   requiresRestart: boolean;
   description: string;
 }
-
 /** Effective values of every kbRag setting. */
 export interface KbRagSettings {
   hybridSearchEnabled: boolean;
+  /** SA4E-469 cross-encoder reranker. */
+  rerankerEnabled: boolean;
+  rerankerModelId: string;
+  rerankerTopIn: number;
+  rerankerTopOut: number;
+  rerankerTimeoutMs: number;
+  rerankerCacheTtlSec: number;
+  /** SA4E-470 corrective RAG. */
+  cragEnabled: boolean;
+  cragThreshold: number;
+  cragMaxRounds: number;
+  cragTokenBudget: number;
+  /** SA4E-471 KB doc-graph. */
+  docGraphEnabled: boolean;
+  docGraphMaxDepth: number;
+  docGraphNodeCap: number;
 }
-
 /** Per-key resolution metadata shown by the admin screen. */
 export interface KbRagMetaEntry {
   source: KbRagSource;
@@ -26,13 +43,11 @@ export interface KbRagMetaEntry {
   locked: boolean;
   requiresRestart: boolean;
   envVar: string;
-  defaultValue: boolean;
+  defaultValue: KbRagValue;
   description: string;
 }
-
 /** Persisted (admin screen) raw values keyed by setting key; strings as stored in config_changes. */
 export type KbRagPersisted = Record<string, string | undefined>;
-
 /** Result of resolving every setting. */
 export interface KbRagResolution {
   values: KbRagSettings;

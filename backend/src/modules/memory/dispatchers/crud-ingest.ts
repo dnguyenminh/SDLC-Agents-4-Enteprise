@@ -91,10 +91,11 @@ async function afterInsert(
   const actor = resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId });
   await auditIngest(engine, scopeCtx, actor, id, fields.scope, injectionCount);
   await upsertGraphNode(id, fields.summary, fields.type, scopeCtx?.projectId ?? null);
-  await extractIngestEdges(engine, id, fields.content, fields.source, fields.tags, fields.type, scopeCtx?.projectId ?? null);
   // SA4E-460 — an INLINE source has no verifiable provenance ⇒ the trust tier
   // holds the entry before the chunking.
   const chunks = await ingestInlineChunks(engine, scopeCtx, { id, text: fields.content, sourceFilePath: fields.source ?? 'inline', scope: fields.scope, type: fields.type, args: a });
+  // SA4E-471: edges AFTER the chunks so every edge can carry the chunk ids (AC-E.6).
+  await extractIngestEdges(engine, id, fields.content, fields.source, fields.tags, fields.type, scopeCtx?.projectId ?? null);
   return chunkDegradedMessage(chunks);
 }
 

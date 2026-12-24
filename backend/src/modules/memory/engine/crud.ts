@@ -6,6 +6,8 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
 import { reconcileOrphanGraphNodes } from './graph-cleanup.js';
+import { EdgeLifecycle } from '../doc-graph/EdgeLifecycle.js';
+import { hasEdgeTable } from '../doc-graph/EdgeWriter.js';
 import type { KnowledgeEntry, GraphEdge } from '../models.js';
 
 export class MemoryEngineCrud {
@@ -132,10 +134,17 @@ export class MemoryEngineCrud {
     return this.adapter.getAsync<KnowledgeEntry>('SELECT * FROM knowledge_entries WHERE id = ?', [id]);
   }
 
+  /** SA4E-471 AC-E.3: edges + entry in ONE transaction (0 orphans); the table probe runs before it. */
+  private async deleteEntryWithEdges(id: number): Promise<void> {
+    const edges = await hasEdgeTable(this.adapter);
+    await this.adapter.transactionAsync(async () => {
+      if (edges) await new EdgeLifecycle(this.adapter).removeEntry(id);
+      await this.adapter.runAsync('DELETE FROM knowledge_entries WHERE id = ?', [id]);
+    });
+  }
   async deleteEntry(id: number): Promise<void> {
     // Delete FK-dependent records first (CASCADE may not work in all SQLite configurations)
     try { await this.adapter.runAsync('DELETE FROM knowledge_vectors WHERE entry_id = ?', [id]); } catch { /* non-fatal */ }
-    try { await this.adapter.runAsync('DELETE FROM knowledge_graph_edges WHERE source_id = ? OR target_id = ?', [id, id]); } catch { /* non-fatal */ }
     try { await this.adapter.runAsync('DELETE FROM consolidation_log WHERE entry_id = ?', [id]); } catch { /* non-fatal */ }
     try { await this.adapter.runAsync('DELETE FROM citations WHERE entry_id = ?', [id]); } catch { /* non-fatal */ }
     try { await this.adapter.runAsync('DELETE FROM entry_quality_scores WHERE entry_id = ?', [id]); } catch { /* non-fatal */ }
@@ -143,7 +152,7 @@ export class MemoryEngineCrud {
     try { await this.adapter.runAsync('DELETE FROM entry_outcomes WHERE entry_id = ?', [id]); } catch { /* non-fatal */ }
     try { await this.adapter.runAsync('DELETE FROM scope_promotion_log WHERE entry_id = ?', [id]); } catch { /* non-fatal */ }
     try { await this.adapter.runAsync('DELETE FROM contradiction_log WHERE entry_id_a = ? OR entry_id_b = ?', [id, id]); } catch { /* non-fatal */ }
-    await this.adapter.runAsync('DELETE FROM knowledge_entries WHERE id = ?', [id]);
+    await this.deleteEntryWithEdges(id);
     // Cascade: remove corresponding graph node (same unified DB — SA4E-49)
     try {
       await this.adapter.runAsync(`DELETE FROM graph_nodes WHERE entry_id = ?`, [`doc-${id}`]);

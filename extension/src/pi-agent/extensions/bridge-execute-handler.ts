@@ -46,7 +46,10 @@ function validateChainedTarget(params: Record<string, unknown>) {
   if (typeof inner !== "string" || !TOOL_ALLOWLIST.has(inner)) {
     return {
       isError: true,
-      content: [{ type: 'text' as const, text: `Dynamic tool chaining denied: '${String(inner)}' is not allowlisted` }],
+      // SA4E-445 (live session 01a2a817): the model guessed `code_intel_code_search`
+      // twice; naming the allowed targets lets it self-correct on the next call.
+      content: [{ type: 'text' as const, text: `Dynamic tool chaining denied: '${String(inner)}' is not allowlisted. `
+        + `Allowed targets (exact names): ${[...TOOL_ALLOWLIST].join(', ')}. Do not retry other names.` }],
       details: { error: 'chaining_denied', toolName: DYNAMIC_TOOL_NAME, target: String(inner) },
     };
   }

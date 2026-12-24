@@ -122,12 +122,13 @@ async function finishIngestFile(
   filePath: string, record: IngestFileRecord,
 ): Promise<string | null> {
   await upsertGraphNode(record.id, record.summary, record.type, scopeCtx?.projectId ?? null);
-  await extractFileIngestEdges(engine, record, filePath, scopeCtx?.projectId ?? null);
   await auditIngestFile(engine, scopeCtx, a, record.scope, record.injectionCount);
   const chunks = await ingestProjectFileChunks(engine, scopeCtx, {
     id: record.id, text: record.cleanText, sourceFilePath: filePath,
     scope: record.scope, type: record.type, args: a,
   });
+  // SA4E-471: edges AFTER the chunks so every edge can carry the chunk ids (AC-E.6).
+  await extractFileIngestEdges(engine, record, filePath, scopeCtx?.projectId ?? null);
   if (record.sectionCount > 5) triggerBulkIngest(engine);
   return chunkDegradedMessage(chunks);
 }
@@ -142,7 +143,7 @@ async function extractFileIngestEdges(
       tags: record.tags, type: record.type, projectId,
     });
   } catch (err) {
-    logger.warn({ err }, '[edge-on-ingest] Non-blocking edge extraction failed for file ingest');
+    logger.error({ err }, '[edge-on-ingest] Edge extraction failed for file ingest (ingest kept; run kb:docgraph:backfill to repair)');
   }
 }
 

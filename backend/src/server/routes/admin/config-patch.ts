@@ -69,6 +69,7 @@ function validateAuthKey(section: string, key: string, value: unknown, c: Contex
 function validatePatchValue(section: string, key: string, value: unknown, c: Context): Response | { value: unknown } {
   const invalid = validateAuthKey(section, key, value, c);
   if (invalid) return invalid;
+  if (section === 'kbRagStatus') return c.json({ error: 'kbRagStatus rows are read-only' }, 400);
   if (section !== 'kbRag') return { value };
   const chk = checkKbRagPatch(key, value);
   return chk.ok ? { value: chk.value } : c.json(chk.body, chk.status);

@@ -169,7 +169,9 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     );
     for (const target of ['stream_write_file', 'drawio_export_png', 'orchestration_status', 'embed_image']) {
       const denied = await handler('id-ec9', { tool_name: target, arguments: {} });
-      expect(denied.content[0].text).toBe(`Dynamic tool chaining denied: '${target}' is not allowlisted`);
+      expect(denied.content[0].text).toMatch(new RegExp(`^Dynamic tool chaining denied: '${target}' is not allowlisted\\.`));
+      // SA4E-445: the refusal names the exact allowed targets so the model self-corrects.
+      expect(denied.content[0].text).toContain('Allowed targets (exact names): jira_get_issue, mem_search');
       expect(denied.details).toMatchObject({
         error: 'chaining_denied', toolName: 'execute_dynamic_tool', target,
       });

@@ -156,7 +156,7 @@ export function createAdminContext(logger: Logger, registry?: any): AdminContext
       server: ['port', 'host'],
       embedding: ['model', 'dimensions'],
       llm: ['provider', 'baseUrl'],
-      kbRag: [],
+      kbRag: ['rerankerModelId'],
     },
     kbLinks: {},
     kbTags: {},
