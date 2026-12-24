@@ -65,7 +65,7 @@ export async function setupIsolatedPg(): Promise<IsolatedPgHarness | { skipReaso
   const client = admin.client;
   const schema = `sa4e_pg_rt_${randomUUID().replace(/-/g, '')}`;
   await client.query(`CREATE SCHEMA "${schema}"`);
-  const adapter = new PostgresAdapter({ ...parsePgUrl(url), searchPath: schema, pool: { min: 1, max: 4 } });
+  const adapter = new PostgresAdapter({ ...parsePgUrl(url), searchPath: `${schema},public`, pool: { min: 1, max: 4 } });
   await adapter.connect();
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-pg-rt-'));
   return { schema, adapter, admin: client, workspace, cleanup: makeCleanup(adapter, client, schema, workspace) };

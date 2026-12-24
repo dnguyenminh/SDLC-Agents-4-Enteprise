@@ -73,6 +73,10 @@ describe('multimodal + web ingest parity', () => {
       h = await setupIsolatedPg();
       if ('skipReason' in h) { console.warn(`[SA4E-473/478 PG parity] SKIPPED: ${h.skipReason}`); return; }
       await ensurePostgresMemorySchema(h.adapter);
+      // Migration 005's DDL: its pg_indexes probe is not schema-scoped, so it would see the index of
+      // `public` and skip; the isolated schema needs the (source, project_id) upsert target itself.
+      await h.adapter.execAsync(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_ke_source_project_unique ON knowledge_entries (source, project_id) WHERE source IS NOT NULL');
       await applyChunkMigration(h.adapter, OPTS);
       await applyChunkMigration020(h.adapter, OPTS);
     }, 60_000);
