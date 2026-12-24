@@ -120,4 +120,59 @@ describe('disk-cross-check', () => {
     const warningLines = warningBlock.split('\n').filter(l => l.includes('dup.ts') && l.trim().startsWith('-'));
     expect(warningLines.length).toBe(1);
   });
+
+  // SA4E-445 Contract C — FUTURE-PLAN GUARD: a file announced as a PLAN does
+  // not exist YET BY DESIGN; it must never be labeled a false claim.
+  it('extractFileLineClaims: SKIPS "will create <file>" plan items', () => {
+    const claims = extractFileLineClaims('Next we will create drawio-routing.ts with ~120 lines');
+    expect(claims).toEqual([]);
+  });
+
+  it('extractFileLineClaims: SKIPS Vietnamese plan items ("sẽ tạo")', () => {
+    const claims = extractFileLineClaims('Bước tiếp theo: sẽ tạo file memory-router.ts');
+    expect(claims).toEqual([]);
+  });
+
+  it('extractFileLineClaims: SKIPS a plan table row ("| will create x.ts | new |")', () => {
+    const claims = extractFileLineClaims('| File | Status |\n|---|---|\n| will create planned-module.ts | new |');
+    expect(claims).toEqual([]);
+  });
+
+  it('extractFileLineClaims: STILL verifies existing files (guard does not over-block)', () => {
+    const claims = extractFileLineClaims('Reviewed coordinator-tool-gate.ts:42 and found the bug');
+    expect(claims).toHaveLength(1);
+    expect(claims[0].filePath).toBe('coordinator-tool-gate.ts');
+    expect(claims[0].line).toBe(42);
+  });
+
+  it('crossCheckAndAnnotate: plan item gets NO [UNVERIFIED] label', () => {
+    const text = '## Plan\nWe will create new-service.ts and add ~200 lines.';
+    const result = crossCheckAndAnnotate(tmpDir, text);
+    expect(result).not.toContain('[UNVERIFIED');
+    expect(result).not.toContain('FALSE claim');
+  });
+
+  it('extractFileLineClaims: SKIPS "will create FILE X.ts (N lines)" (filler word between verb and ref)', () => {
+    // The task's own example — "file" sits between the verb and the reference.
+    const claims = extractFileLineClaims('I will create file drawio-routing.ts (499 lines) for the router.');
+    expect(claims.find(c => c.filePath.includes('drawio-routing'))).toBeUndefined();
+  });
+
+  it('extractFileLineClaims: SKIPS a "**Planned files:**" table row (header announcement)', () => {
+    const text = '**Planned files:**\n| File | LOC |\n|------|-----|\n| drawio-routing.ts | 499 |';
+    const claims = extractFileLineClaims(text);
+    expect(claims.find(c => c.filePath.includes('drawio-routing'))).toBeUndefined();
+  });
+
+  it('crossCheckAndAnnotate: plan item silent WHILE an asserted-missing file still warns', () => {
+    const text = [
+      'I will create file drawio-routing.ts (499 lines) for the router.',
+      'Reviewed missing-real.ts (10 lines) — it has a bug.',
+    ].join('\n');
+    const result = crossCheckAndAnnotate(tmpDir, text);
+    const warningBlock = result.split('**Disk Cross-Check Warnings:**')[1] || '';
+    expect(warningBlock).not.toContain('drawio-routing.ts'); // plan item: NO warning
+    expect(warningBlock).toContain('[UNVERIFIED: file not found on disk]'); // asserted-missing: warned
+    expect(warningBlock).toContain('missing-real.ts');
+  });
 });

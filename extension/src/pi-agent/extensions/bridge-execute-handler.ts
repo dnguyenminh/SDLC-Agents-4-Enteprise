@@ -12,6 +12,14 @@ import {
   isDiscoveryTool,
   validateParams,
 } from './tool-definitions';
+import {
+  approvalDenied,
+  bridgeErrorResult,
+  chainedTargetDenied,
+  chainingDenied,
+  snapshotMismatch,
+  validationDenied,
+} from './bridge-denials';
 import type { BridgeOptions, BridgeAuditEntry } from './mcp-bridge-extension';
 import type { EngineSessionPin } from '../engine-session-client';
 
@@ -26,32 +34,23 @@ export function bridgeRequiresApproval(toolName: string): boolean {
   return requiresApproval(toolName);
 }
 
-/** Deny message for blocked dynamic-chaining calls. */
-function chainingDenied(toolName: string) {
-  return {
-    isError: true,
-    content: [{ type: 'text' as const, text: `Dynamic tool chaining is disabled: ${toolName} requires explicit opt-in` }],
-    details: { error: 'chaining_denied', toolName },
-  };
-}
-
-/** Check the inner tool target of an allowed dynamic-chaining call. */
+/**
+ * Check the inner tool target of an allowed dynamic-chaining call.
+ *
+ * Contract unification: the dynamic tool's registered schema (live MCP tools/list →
+ * server schema; static registry fallback) and the agent/harness emit the inner tool
+ * name under `toolName`, while legacy registry paths used `tool_name`. Read both so
+ * the chain validation resolves the real target (root-cause fix for
+ * "Dynamic tool chaining denied: 'undefined' is not allowlisted").
+ *
+ * SA4E-445 Contract B: the denial is built by `chainedTargetDenied` (top-level
+ * isError + the 3-part message naming the allowed targets — live session
+ * 01a2a817: the model guessed `code_intel_code_search` twice).
+ */
 function validateChainedTarget(params: Record<string, unknown>) {
-  // Contract unification: the dynamic tool's registered schema (live MCP tools/list →
-  // server schema; static registry fallback) and the agent/harness emit the inner tool
-  // name under `toolName`, while legacy registry paths used `tool_name`. Read both so
-  // the chain validation resolves the real target (root-cause fix for
-  // "Dynamic tool chaining denied: 'undefined' is not allowlisted").
   const inner = (params.toolName as string | undefined) || (params.tool_name as string | undefined);
   if (typeof inner !== "string" || !TOOL_ALLOWLIST.has(inner)) {
-    return {
-      isError: true,
-      // SA4E-445 (live session 01a2a817): the model guessed `code_intel_code_search`
-      // twice; naming the allowed targets lets it self-correct on the next call.
-      content: [{ type: 'text' as const, text: `Dynamic tool chaining denied: '${String(inner)}' is not allowlisted. `
-        + `Allowed targets (exact names): ${[...TOOL_ALLOWLIST].join(', ')}. Do not retry other names.` }],
-      details: { error: 'chaining_denied', toolName: DYNAMIC_TOOL_NAME, target: String(inner) },
-    };
+    return chainedTargetDenied(inner);
   }
   return null;
 }
@@ -66,15 +65,6 @@ async function checkApproval(
   if (!options?.approvalHook) return { approved: true, decision: "auto-approved" };
   const ok = await options.approvalHook(toolName, params);
   return ok ? { approved: true, decision: "approved" } : { approved: false, decision: "denied" };
-}
-
-/** Reject response when caller supplies an index_snapshot_id that drifts from the session pin. */
-function snapshotMismatch(toolName: string, expected: string, actual: string) {
-  return {
-    isError: true,
-    content: [{ type: 'text' as const, text: `SNAPSHOT_MISMATCH: expected '${expected}', got '${actual}'` }],
-    details: { error: 'SNAPSHOT_MISMATCH', toolName, expected, actual },
-  };
 }
 
 /** Auto-fill missing { session_id, index_snapshot_id } and reject snapshot drift (SA4E-420/426). */
@@ -150,10 +140,9 @@ export function createExecuteHandler(
     // Validate parameters before execution
     const validation = validateParams(parametersSchema as any, effectiveParams);
     if (!validation.valid) {
-      return {
-        content: [{ type: 'text' as const, text: `Validation failed: ${validation.error}` }],
-        details: { error: 'validation', toolName },
-      };
+      // SA4E-445 Contract B: was a SILENT denial (no isError) — now top-level
+      // isError + the 3-part message (what/why/next).
+      return validationDenied(toolName, validation.error ?? 'unknown validation failure');
     }
     // Even when opted in, the chained target must be allowlisted.
     if (toolName === DYNAMIC_TOOL_NAME) {
@@ -167,10 +156,9 @@ export function createExecuteHandler(
     const { approved, decision } = await checkApproval(toolName, effectiveParams, options);
     audit({ toolName, argKeys: Object.keys(effectiveParams), decision });
     if (!approved) {
-      return {
-        content: [{ type: 'text' as const, text: `Tool call denied by approval: ${toolName}` }],
-        details: { error: 'approval_denied', toolName },
-      };
+      // SA4E-445 Contract B: was a SILENT denial (no isError) — now top-level
+      // isError + the 3-part message (what/why/next).
+      return approvalDenied(toolName);
     }
 
     try {
@@ -182,11 +170,9 @@ export function createExecuteHandler(
       };
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
-      // Propagate error clearly, do not swallow
-      return {
-        content: [{ type: 'text' as const, text: `Error invoking ${toolName}: ${errorMessage}` }],
-        details: { error: 'mcp_error', toolName, cause: errorMessage },
-      };
+      // SA4E-445 Contract B: was a SILENT denial (no isError) — now top-level
+      // isError + the 3-part message (what/why/next); never swallowed.
+      return bridgeErrorResult(toolName, errorMessage);
     }
   };
 }

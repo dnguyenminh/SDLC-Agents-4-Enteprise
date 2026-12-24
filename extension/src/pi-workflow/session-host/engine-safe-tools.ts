@@ -13,6 +13,7 @@ import { createTwoFilesPatch } from 'diff';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { executeStagedPatch, type PatchApprovalGate, type StagedPatchExecutionResult } from '../../pi-agent/engine-patch-bridge.js';
 import type { EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
+import { formatDenial } from './denial-message.js';
 
 // sandbox_exec moved to sandbox-exec-tool.ts (200-line limit); re-exported for existing imports.
 export { SANDBOX_EXEC_TOOL_NAME, buildSandboxExecTool, type SandboxExecToolOptions } from './sandbox-exec-tool.js';
@@ -64,14 +65,28 @@ function applyEditsToContent(original: string, edits: Array<{ oldText: string; n
   return out + original.slice(cursor);
 }
 
-function formatPatchOutcome(relPath: string, res: StagedPatchExecutionResult): { content: Array<{ type: 'text'; text: string }>; details: unknown } {
+/**
+ * SA4E-445 Contract B: a rejected/failed staged patch is a DENIAL — it must
+ * carry `isError: true` at the TOP level (the loop guards read result.isError;
+ * a details-only flag is invisible to them) + the 3-part message.
+ */
+function formatPatchOutcome(relPath: string, res: StagedPatchExecutionResult): { content: Array<{ type: 'text'; text: string }>; details: unknown; isError: boolean } {
   if (res.ok && res.status === 'APPLIED') {
-    return { content: [{ type: 'text', text: `Staged patch applied to ${relPath} (changeSetId=${res.changeSetId})` }], details: res };
+    return { content: [{ type: 'text', text: `Staged patch applied to ${relPath} (changeSetId=${res.changeSetId})` }], details: res, isError: false };
   }
-  const msg = res.status === 'DISCARDED'
-    ? `Staged patch discarded for ${relPath} (changeSetId=${res.changeSetId ?? 'none'}): approval rejected`
-    : `Staged patch failed for ${relPath}: ${res.errorCode ?? 'ERROR'} ${res.errorMessage ?? ''}`.trim();
-  return { content: [{ type: 'text', text: msg }], details: { ...res, isError: true } };
+  const denied = res.status === 'DISCARDED';
+  const text = formatDenial({
+    what: denied
+      ? `Staged patch discarded for ${relPath} (changeSetId=${res.changeSetId ?? 'none'})`
+      : `Staged patch failed for ${relPath}: ${(res.errorCode ?? 'ERROR')} ${(res.errorMessage ?? '')}`.trim(),
+    why: denied
+      ? 'the patch approval gate rejected the change (no approval was granted)'
+      : 'the engine could not apply the staged patch',
+    nextStep: denied
+      ? 'do not retry the same patch — request approval explicitly or choose a different change.'
+      : 'fix the reported condition and retry once; if it persists, report the error instead of looping.',
+  });
+  return { content: [{ type: 'text', text }], details: { ...res, isError: true }, isError: true };
 }
 
 async function runStagedFileMutation(

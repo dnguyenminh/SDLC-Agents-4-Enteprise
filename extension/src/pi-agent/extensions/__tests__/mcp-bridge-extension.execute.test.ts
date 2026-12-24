@@ -68,8 +68,10 @@ describe('MCP Bridge Extension', () => {
 
       const result = await executeHandler('test-id', { issue_key: 'SA4E-316' });
 
-      expect(result.content[0].text).toContain('Error invoking jira_get_issue');
+      // SA4E-445 Contract B: tool name quoted + TOP-LEVEL isError (was silent).
+      expect(result.content[0].text).toContain("Error invoking 'jira_get_issue'");
       expect(result.content[0].text).toContain('MCP wrapper unavailable');
+      expect((result as { isError?: boolean }).isError).toBe(true);
       expect(result.details?.error).toBe('mcp_error');
     });
 

@@ -13,6 +13,7 @@ import { debugLog } from '../../debug-logger';
 import { formatListing, listNearestExistingDir } from '../parent-dir-listing.js';
 import { suggestExistingPaths } from '../path-suggestion.js';
 import { directoryKey, dirKeyOfDir, EnoentDirectoryTracker, ENOENT_LS_FORCE_AFTER } from './enoent-directory-tracker.js';
+import { formatDenial } from './denial-message.js';
 import {
   LsInputSchema, ReadCodeBlockInputSchema, ReadInputSchema,
   type FeedbackBlock, type FeedbackCallEvent, type FeedbackResultEvent, type FeedbackResultPatch,
@@ -68,19 +69,31 @@ export class EnoentFeedback {
     const abs = this.absOf(e.input);
     if (!abs || fs.existsSync(abs)) return undefined;
     // SA4E-445 W6: block any file that already failed with FILE_NOT_FOUND.
+    // Contract B: 3-part denial. The `ALREADY_MISSING` / `FILE_NOT_FOUND`
+    // markers are load-bearing — the failure classifier scans for them.
     const fileKey = path.resolve(abs).toLowerCase();
     if (this.missedFiles.has(fileKey)) {
       const listing = formatListing(listNearestExistingDir(this.workspaceRoot, abs));
       return {
         block: true,
-        reason: `ALREADY_MISSING: "${abs}" already failed with FILE_NOT_FOUND earlier in this session. Do NOT read or cite this path again — pick an exact existing file from ${listing}`,
+        reason: formatDenial({
+          what: `ALREADY_MISSING: "${abs}" already failed with FILE_NOT_FOUND earlier in this session`,
+          why: 'the file does not exist — reading it again will fail again',
+          nextStep: `do NOT read or cite this path again — pick an exact existing file from ${listing}`,
+        }),
       };
     }
     const dir = path.dirname(abs);
     if (!this.tracker.mustListFirst(dirKeyOfDir(dir))) return undefined;
+    // Contract B: 3-part denial. `ENOENT` + `Run ls on` are load-bearing
+    // (the failure classifier's BLOCKED_LS_FIRST check scans for both).
     return {
       block: true,
-      reason: `${ENOENT_LS_FORCE_AFTER} reads in ${dir} failed with ENOENT. Run ls on ${dir} first, then read an exact name from the listing.`,
+      reason: formatDenial({
+        what: `${ENOENT_LS_FORCE_AFTER} reads in ${dir} failed with ENOENT`,
+        why: 'the directory has never been listed this session — further blind guesses keep missing',
+        nextStep: `Run ls on ${dir} first, then read an exact name from the listing.`,
+      }),
     };
   }
 

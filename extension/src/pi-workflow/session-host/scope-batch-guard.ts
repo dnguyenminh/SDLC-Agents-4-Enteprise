@@ -15,6 +15,7 @@
  */
 import * as path from 'node:path';
 import { parseBatchScope, type BatchScope } from '../peer/delegation-scope-batch.js';
+import { formatDenial } from './denial-message.js';
 
 /** How many DISTINCT files outside the batch the worker may still read. */
 export const MAX_BATCH_EXTERNAL_DEPS = 2;
@@ -80,11 +81,16 @@ export class BatchScopeGuard {
       this.externalReads.add(key);
       return undefined;
     }
+    // SA4E-445 Contract B: 3-part denial (what / why / next). The
+    // `BATCH_SCOPE_LIMIT` rule id is load-bearing (tests + the model's
+    // learned correction scan for it).
     return {
       block: true,
-      reason: `BATCH_SCOPE_LIMIT: Assigned batch is ONLY [${[...this.batchFiles].join(', ')}] `
-        + `(+ at most ${MAX_BATCH_EXTERNAL_DEPS} imported dependency files). Stop exploring other files — `
-        + 'submit_finding any verified defects in your assigned files and write your final report.',
+      reason: formatDenial({
+        what: `BATCH_SCOPE_LIMIT: '${toolName}' target is outside your assigned batch`,
+        why: `the batch lock allows ONLY [${[...this.batchFiles].join(', ')}] (+ at most ${MAX_BATCH_EXTERNAL_DEPS} imported dependency files)`,
+        nextStep: 'stop exploring other files — submit_finding any verified defects in your assigned files and write your final report.',
+      }),
     };
   }
 }

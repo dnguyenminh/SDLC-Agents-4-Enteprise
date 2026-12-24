@@ -27,7 +27,9 @@ describe('SA4E-364 — buildMcpBridgeAgentTools over the real McpBridge transpor
     const t0 = performance.now();
     const result = await memSearch.execute('it-1', { query: 'personalized rules' });
     const dtMs = performance.now() - t0;
-    expect(result.content[0].text).toBe('Error invoking mem_search: MCP Server is not running.');
+    // SA4E-445 Contract B: legacy prefix kept (tool name quoted) + TOP-LEVEL isError (was silent).
+    expect(result.content[0].text).toContain("Error invoking 'mem_search': MCP Server is not running.");
+    expect((result as { isError?: boolean }).isError).toBe(true);
     expect(result.details).toMatchObject({ error: 'mcp_error', toolName: 'mem_search' });
     expect(manager.invokeTool).not.toHaveBeenCalled(); // fail-closed before transport
     expect(dtMs).toBeLessThan(50); // N-4 sanity — local check, zero network

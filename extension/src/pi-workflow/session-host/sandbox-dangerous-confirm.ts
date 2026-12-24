@@ -29,9 +29,10 @@ export interface DangerousArgInfo {
   cwd: string;
 }
 
-/** The refusal after the user denied the rule in this session. */
+/** The refusal after the user denied the rule in this session (Contract B: what/why/next). */
 export const DENIED_FOR_SESSION_TEXT =
-  'User denied DANGEROUS_ARG_FORBIDDEN for this session — do not retry this blocked pattern.';
+  'User denied DANGEROUS_ARG_FORBIDDEN for this session — the approval policy was exercised and rejected. '
+  + 'Next: do not retry this blocked pattern; choose a different valid approach.';
 
 /**
  * Resolve a DANGEROUS_ARG_FORBIDDEN call: refuse, or ask the user and run.

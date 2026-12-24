@@ -12,6 +12,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { formatDenial } from './denial-message.js';
 
 /** True when `target` is the scope dir or a descendant of it. */
 export function withinScope(scopeDir: string, target: string): boolean {
@@ -55,7 +56,18 @@ export function isScopeParent(scopeDir: string, target: string): boolean {
   return target === path.dirname(scopeDir);
 }
 
-/** The one-line OUT_OF_SCOPE reason shown to the model for `raw`. */
+/**
+ * The OUT_OF_SCOPE reason shown to the model for `raw`.
+ *
+ * SA4E-445 Contract B: 3-part denial (what / why / next). The load-bearing
+ * tokens stay: the `OUT_OF_SCOPE` rule id (the failure classifier + tests
+ * scan for it), the scope with its trailing slash, the raw target, and the
+ * `ONLY` boundary.
+ */
 export function outOfScopeReason(assignedScope: string, raw: string): string {
-  return `OUT_OF_SCOPE: Your assigned scope is "${assignedScope}/". "${raw}" is outside your scope — inspect files inside "${assignedScope}/" ONLY.`;
+  return formatDenial({
+    what: `OUT_OF_SCOPE: "${raw}" is outside your scope`,
+    why: `your assigned scope is "${assignedScope}/" — reading outside it burns context on files you must not cite`,
+    nextStep: `inspect files inside "${assignedScope}/" ONLY.`,
+  });
 }

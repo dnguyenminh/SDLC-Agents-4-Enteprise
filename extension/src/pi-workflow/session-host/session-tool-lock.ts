@@ -36,6 +36,7 @@ import {
   applyCoordinatorToolGate, createCoordinatorGateState, isHighWindowContext,
   type CoordinatorGateState,
 } from './coordinator-tool-gate.js';
+import { formatDenial } from './denial-message.js';
 
 /** The tools a REPORT-ONLY turn still keeps (CC3). */
 export const SYNTHESIS_KEPT_TOOLS: readonly string[] = ['submit_finding'];
@@ -88,9 +89,17 @@ export function toolLockCallOutcome(
   state.consecutiveBlocks += 1;
   // Hard Guardrail #1: >2 consecutive rejects in this turn ⇒ stop the loop now.
   const terminate = state.consecutiveBlocks > MAX_CONSECUTIVE_LOCKED_CALLS;
+  // SA4E-445 Contract B: 3-part denial (what / why / next). The SDK wraps
+  // `{block:true, reason}` into a top-level isError result.
   return {
     block: true,
-    reason: `Synthesis turn is report-only: '${toolName}' blocked (${state.consecutiveBlocks} consecutive in this turn).`,
+    reason: formatDenial({
+      what: `Synthesis turn is report-only: '${toolName}' blocked (${state.consecutiveBlocks} consecutive in this turn)`,
+      why: 'the report-only turn finalizes verified evidence — exploration tools are locked for its duration',
+      nextStep: terminate
+        ? 'the tool loop stops now — write the final report from the findings already collected.'
+        : 'write the final report from the findings already collected, or call a kept tool (submit_finding).',
+    }),
     terminate,
   };
 }
