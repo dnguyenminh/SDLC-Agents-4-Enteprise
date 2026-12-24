@@ -13,6 +13,8 @@
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import { COORDINATOR_ALLOW_TOOLS } from '../peer/constants.js';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
+import { formatDenial } from './denial-message.js';
+import { isAllowedInReadOnlyMode, readOnlyGateVerdict } from './tool-capability-registry.js';
 
 /** Structural slice of AgentSession used by the gate (keeps the SDK out of tests). */
 export interface ActiveToolSetter {
@@ -39,29 +41,29 @@ export interface CoordinatorGateState {
 }
 
 /**
- * Tools that change workspace files — blocked when a turn runs in
- * `accessMode: 'read-only'`.
+ * SA4E-445 Contract A — legacy alias kept for existing imports.
+ * The GATE now consults the capability registry (fail-closed) instead of this
+ * blocklist; this set is only the explicitly-known mutating tools.
  *
  * SA4E-445 (Antigravity session 01a2a83a, OBPM): the turn was read-only
  * ("plan only, do not change code"), yet the MCP bridge tool
  * `stream_write_file` wrote 4 scratch files into the repo root — only the SDK
- * `write`/`edit` were listed. Every bridge tool that writes a file joins them.
+ * `write`/`edit` were listed. The registry inverts the default: an UNDECLARED
+ * tool is mutating too, so no future writer can slip through.
  */
-export const READ_ONLY_BLOCKED_TOOLS: ReadonlySet<string> = new Set([
-  'write', 'edit',
-  'stream_write_file', // writes/appends any workspace file
-  'embed_image', // writes the embedded markdown to `output_path`
-  'drawio_export_png', // writes the PNG next to the diagram
-  'drawio_auto_layout', // rewrites the .drawio file in place
-]);
+export { KNOWN_MUTATING_TOOLS as READ_ONLY_BLOCKED_TOOLS } from './tool-capability-registry.js';
 
-/** Strip write/edit from an allowlist when a turn runs in `read-only` accessMode. */
+/**
+ * Strip non-read-only tools from an allowlist when a turn runs in `read-only`.
+ * FAIL-CLOSED (Contract A): a tool not declared 'read-only'/'sandbox-gated' in
+ * the capability registry is removed — including unknown/future tools.
+ */
 export function filterToolsForAccessMode(
   allowlist: readonly string[],
   accessMode?: 'read-only' | 'write',
 ): string[] {
   if (accessMode !== 'read-only') return [...allowlist];
-  return allowlist.filter((name) => !READ_ONLY_BLOCKED_TOOLS.has(name));
+  return allowlist.filter((name) => isAllowedInReadOnlyMode(name));
 }
 
 /** Create the shared coordinator-gate state of one host. */
@@ -73,19 +75,21 @@ export function createCoordinatorGateState(allowlist: readonly string[]): Coordi
 export function coordinatorGateToolCallOutcome(
   state: CoordinatorGateState, toolName: string,
 ): { block: true; reason: string } | undefined {
-  if (state.readOnly && READ_ONLY_BLOCKED_TOOLS.has(toolName)) {
-    return {
-      block: true,
-      reason: `Turn accessMode is 'read-only' — '${toolName}' is disabled for this turn (no workspace file may be created or changed, `
-        + 'not even a scratch script). Answer in chat. For a one-off computation run inline code with sandbox_exec '
-        + '["-c", "<code>"] (python) / ["-e", "<code>"] (node) — the user is asked to allow it.',
-    };
+  if (state.readOnly) {
+    const reason = readOnlyGateVerdict(toolName);
+    if (reason) return { block: true, reason };
   }
   if (!state.closed) return undefined;
   if (coordinatorActiveTools(state.allowlist, true).includes(toolName)) return undefined;
+  // Contract B — the 3-part standard (what / why / next). The `Coordinator gate
+  // closed` prefix is load-bearing: the fidelity + budget tests scan for it.
   return {
     block: true,
-    reason: `Coordinator gate closed: '${toolName}' is disabled during delegation/synthesis (nCtx>16K keeps tool schemas). Do NOT read files directly — call worker_findings_recall or write the final report from the findings already collected.`,
+    reason: formatDenial({
+      what: `Coordinator gate closed: '${toolName}' is disabled during delegation/synthesis (nCtx>16K keeps tool schemas)`,
+      why: 'the coordinator is waiting for its delegated children — reading files directly duplicates the work its workers own',
+      nextStep: 'call worker_findings_recall or write the final report from the findings already collected.',
+    }),
   };
 }
 
