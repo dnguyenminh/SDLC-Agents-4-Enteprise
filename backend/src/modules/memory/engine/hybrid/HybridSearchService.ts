@@ -23,6 +23,7 @@ import { RrfFusionStage } from './RrfFusionStage.js';
 import { HybridFilterPipeline, type HybridFilterParams } from './HybridFilterPipeline.js';
 import { ContextPackager } from './ContextPackager.js';
 import { HybridPostStages } from './HybridPostStages.js';
+import { chunkSchemaAvailable } from '../../chunking/GovernedChunkIngest.js';
 import {
   HYBRID_DEFAULT_LIMIT, HYBRID_MAX_CANDIDATES, HYBRID_OVERFETCH,
   HybridSearchError, type HybridResult, type HybridSearchOptions,
@@ -74,8 +75,21 @@ export class HybridSearchService {
       throw new HybridSearchError('PROJECT_CONTEXT_REQUIRED',
         'Project context required — authenticated project_id/scope missing. This is a caller error, not an empty result set.');
     }
+    await this.requireChunkSchema();
     const embedding = await this.embedQuery(query, scopeCtx);
     return this.searchWithAntiStarvation(options, embedding);
+  }
+
+  /**
+   * Step 0b: the hybrid path reads `knowledge_chunk` (packaging labels) — a database without the controlled
+   * migration 010 must get an actionable refusal, not a raw "no such table" driver error.
+   * @throws HybridSearchError HYBRID_CHUNK_SCHEMA_MISSING when the chunk schema is not installed
+   */
+  private async requireChunkSchema(): Promise<void> {
+    if (await chunkSchemaAvailable(this.deps.db)) return;
+    throw new HybridSearchError('HYBRID_CHUNK_SCHEMA_MISSING',
+      'Hybrid search needs the KB chunk store (controlled migration 010/020), which is not installed on this database. '
+      + 'Apply it (npm run kb:chunk:migrate:apply) or turn kbRag.hybridSearchEnabled off in the admin Configuration screen.');
   }
   /**
    * Steps 2–5: legs → degrade → fusion → filters → paging. The anti-starvation
