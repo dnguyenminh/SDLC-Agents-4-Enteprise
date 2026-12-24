@@ -232,6 +232,19 @@ agent_step → [tool_use] → execute_tools → agent_step (loop)
                                         → [TOOL_NEEDED] → execute_tools
 ```
 
+### Self-RAG retrieval gate (SA4E-472)
+Node `RetrievalGraderNode` in `extension/src/chat/engine/rag-grader-nodes.ts` (helpers in `chat/engine/rag-grader/`) runs BEFORE the tool loop, at the pre-loop retrieval point (`PiSessionFactory.retrieveContext`). It reuses `ContextRetriever` (retrieval) and `computeFaithfulness` (segment scoring); the answer-level `verify_response` / loop guards / `CircuitBreaker` / `SessionBudgetGate` are unchanged.
+```
+query -> [gate on?] -no-> ContextRetriever.retrieve (as before)
+              |yes
+      necessity score < retrieveThreshold -> SKIP_RETRIEVE (retriever NOT called, context = none)
+              |>=
+      retrieve -> score each segment (token coverage) -> drop segments < segmentThreshold
+              |avg score low and rounds > 0
+      RETRIEVE_THEN_RETRY: rewrite query -> re-retrieve (<= maxRetryRounds, <= retryTokenBudget) -> keep best
+      grader error / timeout -> fail-open RETRIEVE (logged)
+```
+Settings are NOT copied into the extension: `AdminConfigGateSettingsSource` reads `kbRag.selfRag*` from the backend `GET /api/admin/config` (cache 30 s; backend unreachable => gate off). Every decision is logged as `RetrievalDecisionRecord` (query hash only) and feeds the false-block-rate metric (skip followed by a KB tool call in the same session).
 ---
 
 ## 6. Engine (`engine/`)

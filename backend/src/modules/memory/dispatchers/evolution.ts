@@ -11,6 +11,7 @@
 
 import type { MemoryEngine } from '../engine/core.js';
 import { OutcomeService } from '../evolution/OutcomeService.js';
+import { learnFromOutcome } from '../self-learning/OutcomeLearning.js';
 import { EpochService } from '../evolution/EpochService.js';
 import { InstinctConfigService } from '../evolution/InstinctConfigService.js';
 import { InstinctPromotionService } from '../evolution/InstinctPromotionService.js';
@@ -52,6 +53,7 @@ export async function handleOutcome(engine: MemoryEngine, a: Args): Promise<stri
       const promoResult = await promotionSvc.checkAndPromote(entryId);
       promoted = promoResult.promoted;
     }
+    const selfLearning = await learnFromOutcome(adapter, entryId, logger); // SA4E-474 AC-H.5
 
     return JSON.stringify({
       recorded: result.recorded,
@@ -59,6 +61,7 @@ export async function handleOutcome(engine: MemoryEngine, a: Args): Promise<stri
       new_outcome_factor: round(result.new_outcome_factor),
       total_outcomes: result.total_outcomes,
       promoted,
+      self_learning: selfLearning,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

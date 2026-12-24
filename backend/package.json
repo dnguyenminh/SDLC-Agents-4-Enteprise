@@ -59,6 +59,7 @@
     "kb:docgraph:backfill:plan": "tsx scripts/kb-doc-graph/backfill.mjs --plan",
     "kb:docgraph:backfill:apply": "tsx scripts/kb-doc-graph/backfill.mjs --apply",
     "kb:crag:eval": "tsx scripts/kb-crag/run-eval.mjs",
+    "kb:selflearning:stats": "tsx scripts/kb-self-learning/stats.mjs",
     "kb:chunk:migrate:plan": "tsx scripts/kb-chunk-store/chunk-migrate.mjs --plan",
     "kb:chunk:migrate:apply": "tsx scripts/kb-chunk-store/chunk-migrate.mjs --apply",
     "kb:chunk:migrate:verify": "tsx scripts/kb-chunk-store/chunk-migrate.mjs --verify",

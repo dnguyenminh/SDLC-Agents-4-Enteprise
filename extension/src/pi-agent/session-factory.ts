@@ -3,6 +3,12 @@ import { SessionConfig, SessionResult } from './types';
 import { logger } from '../logger';
 import type { ContextRetriever } from './context-retriever';
 import type { RetrievalResult } from './context-retrieval/types';
+import type { GateRequest, GatedRetrieval } from '../chat/engine/rag-grader-nodes';
+
+/** SA4E-472: the Self-RAG gate that decides whether (and how) to retrieve before the tool loop. */
+export interface IRetrievalGate {
+  run(req: GateRequest): Promise<GatedRetrieval>;
+}
 
 export interface PiSdk {
   SessionManager: {
@@ -23,7 +29,8 @@ export interface ISessionFactory {
 export class PiSessionFactory implements ISessionFactory {
   constructor(
     private readonly resolver: IWorkspaceRootResolver,
-    private readonly contextRetriever?: ContextRetriever
+    private readonly contextRetriever?: ContextRetriever,
+    private readonly retrievalGate?: IRetrievalGate
   ) {}
 
   async createSession(sdk: PiSdk, options: SessionCreationOptions = {}): Promise<SessionResult> {
@@ -47,6 +54,7 @@ export class PiSessionFactory implements ISessionFactory {
   private async retrieveContext(options: SessionCreationOptions): Promise<RetrievalResult | undefined> {
     if (!this.contextRetriever || !options.query) return undefined;
     try {
+      if (this.retrievalGate) return (await this.retrievalGate.run({ query: options.query, topK: options.topK })).result;
       return await this.contextRetriever.retrieve(options.query, options.topK);
     } catch (err) {
       logger.warn('Context retrieval failed, continuing without context', {

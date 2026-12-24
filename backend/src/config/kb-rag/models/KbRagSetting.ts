@@ -35,6 +35,18 @@ export interface KbRagSettings {
   docGraphEnabled: boolean;
   docGraphMaxDepth: number;
   docGraphNodeCap: number;
+  /** SA4E-472 Self-RAG retrieval gate. */
+  selfRagEnabled: boolean;
+  selfRagRetrieveThreshold: number;
+  selfRagSegmentThreshold: number;
+  selfRagMaxRetryRounds: number;
+  selfRagRetryTokenBudget: number;
+  selfRagGraderTimeoutMs: number;
+  /** SA4E-474 self-learning loop. */
+  selfLearningEnabled: boolean;
+  selfLearningCooldownDays: number;
+  selfLearningJunkQualityFloor: number;
+  selfLearningMinSummaryChars: number;
 }
 /** Per-key resolution metadata shown by the admin screen. */
 export interface KbRagMetaEntry {

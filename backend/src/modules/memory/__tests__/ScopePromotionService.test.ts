@@ -1,6 +1,6 @@
 /**
  * Unit Tests — ScopePromotionService (KSA-295)
- * Covers: scan criteria, queue, approve, reject (no cooldown), promoteOnMerge, requestShared.
+ * Covers: scan criteria, queue, approve, reject (cooldown, SA4E-474), promoteOnMerge, requestShared.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
@@ -106,7 +106,7 @@ describe('ScopePromotionService', () => {
   });
 
   describe('reject', () => {
-    it('no cooldown — entry re-scannable', async () => {
+    it('SA4E-474 AC-H.4: reject keeps the scope and sets a cooldown (entry NOT re-scannable)', async () => {
       const id = seedEntry(db, { access_count: 8, quality_score: 80 });
       addCitation(db, id, 'a1');
       addCitation(db, id, 'a2');
@@ -115,7 +115,8 @@ describe('ScopePromotionService', () => {
       const e = await db.get<any>('SELECT scope FROM knowledge_entries WHERE id = ?', [id]);
       expect(e.scope).toBe('USER');
       const q = await db.get<any>('SELECT cooldown_until FROM kb_promotion_queue WHERE entry_id = ?', [id]);
-      expect(q.cooldown_until).toBeNull();
+      expect(Date.parse(q.cooldown_until)).toBeGreaterThan(Date.now());
+      expect(await svc.scanForPromotionCandidates()).toHaveLength(0);
     });
   });
 

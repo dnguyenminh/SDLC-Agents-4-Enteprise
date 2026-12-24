@@ -16,6 +16,7 @@ import { CredentialDetector } from '../masking/detectors/CredentialDetector.js';
 import type { LLMClient } from './LLMClient.js';
 import type { LoopOutcome } from './EnoughContextLoop.js';
 import type { CitationExtractor } from './CitationExtractor.js';
+import type { SelfLearningService } from '../self-learning/SelfLearningService.js';
 import type { GenerationMetricsCollector } from './GenerationMetrics.js';
 import { buildGenerationMessages } from './PromptBuilder.js';
 import { LLM_BUDGETS, GenerationError, type GenerateRequest, type GenerateResponse } from './types.js';
@@ -46,6 +47,8 @@ export interface AnswerStageDeps {
   citations: CitationExtractor;
   metrics: GenerationMetricsCollector;
   logger: Logger;
+  /** SA4E-474: scores cited entries + queues promotion candidates (no-op while the flag is off). */
+  selfLearning?: SelfLearningService;
 }
 
 export class GenerationAnswerStage {
@@ -63,6 +66,7 @@ export class GenerationAnswerStage {
     if (!verdict.allowed) return this.block(call, verdict);
     const validation = this.deps.citations.extractAndValidate(raw, call.outcome.context);
     const persisted = await this.deps.citations.persistCitations(this.deps.db, call.answerId, call.projectId, validation.valid);
+    const learnWarnings = await this.learn(validation.valid.map((c) => c.entryId));
     const answer = maskAnswer(validation.cleanedAnswer.trim());
     await this.auditAnswer(call, false, persisted.persisted);
     for (const c of validation.valid) await this.auditCitation(call, c.entryId, c.chunkId ?? null);
@@ -70,9 +74,24 @@ export class GenerationAnswerStage {
     this.deps.metrics.record(latencyMs, call.outcome.rounds.length - 1, validation.valid.length, false);
     return {
       success: true, answer, refusal: false, citations: validation.valid,
-      warnings: [...validation.warnings, ...persisted.warnings],
+      warnings: [...validation.warnings, ...persisted.warnings, ...learnWarnings],
       loop_log: call.outcome.log, loopTrace: call.outcome.rounds, answer_id: call.answerId, latencyMs,
     };
+  }
+
+  /**
+   * SA4E-474: feed the cited entries to the self-learning loop. A failure never fails the answer;
+   * it is logged at error level and surfaced as a response warning (not swallowed).
+   */
+  private async learn(entryIds: number[]): Promise<string[]> {
+    if (!this.deps.selfLearning || entryIds.length === 0) return [];
+    try {
+      await this.deps.selfLearning.run(entryIds);
+      return [];
+    } catch (err) {
+      this.deps.logger.error({ err: msg(err) }, 'self-learning pass failed');
+      return [`self-learning skipped: ${msg(err).slice(0, 64)}`];
+    }
   }
 
   /** The generation LLM call — a failure is a loud RAG_GENERATION_FAILED. */

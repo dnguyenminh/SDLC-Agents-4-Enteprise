@@ -50,6 +50,20 @@ export const KB_RAG_KEYS: readonly KbRagSettingDef[] = [
     'SA4E-471: multi-hop document-graph expansion of mem_search results (hybrid path).'),
   int('docGraphMaxDepth', 'KB_DOC_GRAPH_MAX_DEPTH', 2, 1, 3, 'SA4E-471: hop depth (ceiling 3).'),
   int('docGraphNodeCap', 'KB_DOC_GRAPH_NODE_CAP', 200, 1, 5000, 'SA4E-471: max nodes visited per expansion (warning on cut).'),
+  flag('selfRagEnabled', 'KB_SELF_RAG_ENABLED', false,
+    'SA4E-472: Self-RAG gate - grade whether a question needs retrieval before the tool loop (fail-open: grader error = retrieve).'),
+  { key: 'selfRagRetrieveThreshold', envVar: 'KB_SELF_RAG_RETRIEVE_THRESHOLD', type: 'number', defaultValue: 0.5, min: 0, max: 1,
+    requiresRestart: false, description: 'SA4E-472: necessity score at or above which retrieval runs (below = skip).' },
+  { key: 'selfRagSegmentThreshold', envVar: 'KB_SELF_RAG_SEGMENT_THRESHOLD', type: 'number', defaultValue: 0.6, min: 0, max: 1,
+    requiresRestart: false, description: 'SA4E-472: per-segment relevance score below which a retrieved segment is dropped.' },
+  int('selfRagMaxRetryRounds', 'KB_SELF_RAG_MAX_RETRY_ROUNDS', 2, 0, 5, 'SA4E-472: max query-rewrite retrieval rounds after a low score.'),
+  int('selfRagRetryTokenBudget', 'KB_SELF_RAG_RETRY_TOKEN_BUDGET', 2000, 100, 20000, 'SA4E-472: token budget shared by all retry rounds of one question.'),
+  int('selfRagGraderTimeoutMs', 'KB_SELF_RAG_GRADER_TIMEOUT_MS', 2000, 50, 30000, 'SA4E-472: grader deadline; on timeout the gate fails open (retrieve).'),
+  flag('selfLearningEnabled', 'KB_SELF_LEARNING_ENABLED', false,
+    'SA4E-474: after an answer or a mem_outcome, score the cited entries (quality_scores) and queue promotion candidates (kb_promotion_queue).'),
+  int('selfLearningCooldownDays', 'KB_SELF_LEARNING_COOLDOWN_DAYS', 30, 1, 365, 'SA4E-474: days a REJECTED promotion candidate is not re-proposed.'),
+  int('selfLearningJunkQualityFloor', 'KB_SELF_LEARNING_JUNK_QUALITY_FLOOR', 20, 0, 100, 'SA4E-474: entries scored below this never enter the promotion queue.'),
+  int('selfLearningMinSummaryChars', 'KB_SELF_LEARNING_MIN_SUMMARY_CHARS', 3, 1, 200, 'SA4E-474: entries with a shorter summary are junk and never enter the promotion queue.'),
 ];
 /** Settings schema (parsed output = effective values). */
 export const KbRagSettingsSchema = z.object(Object.fromEntries(

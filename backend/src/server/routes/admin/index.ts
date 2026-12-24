@@ -14,6 +14,7 @@ import { createKbGraphSpatialRoutes } from './kb-graph-spatial.js';
 import { createKbTagsRoutes } from './kb-tags.js';
 import { createKbOperationsRoutes } from './kb-operations.js';
 import { createKbQualityRoutes } from './kb-quality.js';
+import { createSelfLearningRoutes } from './self-learning.js';
 import { createAnalyticsRoutes } from './analytics.js';
 import { createSseRoutes } from './sse.js';
 import { createMcpCrudRoutes } from './mcp-crud.js';
@@ -118,6 +119,7 @@ export function createAdminRoute(logger: Logger, registry?: any): Hono {
   app.route('/', createKbTagsRoutes(ctx));
   app.route('/', createKbOperationsRoutes(ctx));
   app.route('/', createKbQualityRoutes(ctx));
+  app.route('/', createSelfLearningRoutes(ctx));
   app.route('/', createAnalyticsRoutes(ctx));
   app.route('/', createSseRoutes(ctx));
   app.route('/', createDatabaseRoutes(ctx));

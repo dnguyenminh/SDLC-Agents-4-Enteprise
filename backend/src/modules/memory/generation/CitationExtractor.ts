@@ -10,6 +10,7 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { RetrievedContextSegment, Citation, InvalidCitation } from './types.js';
 import { hasTrustedLabel } from './PromptBuilder.js';
+import { maskForEmbedding } from '../security/GovernedMasker.js';
 
 export interface CitationValidation {
   valid: Citation[];
@@ -147,10 +148,11 @@ export class CitationExtractor {
     db: DatabaseAdapter, answerId: string, projectId: string, citation: Citation,
   ): Promise<void> {
     const citedBy = `answer:${answerId}`;
+    const context = await maskForEmbedding(citation.context); // AC-H.7: no PII/secret in citations.context
     await db.runAsync(
       `INSERT INTO citations (entry_id, cited_by, context) VALUES (?, ?, ?)
        ON CONFLICT (entry_id, cited_by, context) DO NOTHING`,
-      [citation.entryId, citedBy, citation.context],
+      [citation.entryId, citedBy, context],
     );
     await db.runAsync(
       `INSERT INTO generation_citations

@@ -68,7 +68,20 @@ export class RrfFusionStage {
     const ordered = sortFused(fused);
     const entries = await this.resolveEntries(ordered.map((hit) => Number(hit.chunkId)), scopeCtx);
     const legRanks = buildLegRankIndex(legs);
+    await this.primeScorer([...entries.keys()]);
     return { ranked: this.applyComposite(ordered, entries, legRanks, buildBestChunkIndex(legs)) };
+  }
+
+  /**
+   * SA4E-474: preload outcome factors (the only way PostgreSQL gets them). A failure is logged and the
+   * scorer falls back to its sync path / neutral prior — same degrade policy as finalScore().
+   */
+  private async primeScorer(ids: readonly number[]): Promise<void> {
+    try {
+      await this.scorer.prime(ids);
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, '[hybrid-fusion] outcome priming failed - neutral outcome factor');
+    }
   }
 
   /** Resolve the fused ids to in-scope, searchable knowledge_entries rows. */

@@ -23,6 +23,7 @@ import { GenerationJobs } from './GenerationJobs.js';
 import { GenerationMetricsCollector } from './GenerationMetrics.js';
 import { GenerationHealthProbe, type GenerationHealth } from './GenerationHealth.js';
 import { LLMClient } from './LLMClient.js'; // thin facade adapter
+import { SelfLearningService } from '../self-learning/SelfLearningService.js';
 import { GenerationAnswerStage, type AnswerCall } from './GenerationAnswerStage.js';
 import {
   clampLoopOptions, DEFAULT_GENERATION_CONFIG, GenerationError,
@@ -71,7 +72,7 @@ export class GenerationService {
     this.jobs = new GenerationJobs(deps.db);
     this.healthProbe = new GenerationHealthProbe(deps.db, this.llm, this.config, this.logger);
     this.limiter = deps.rateLimiter ?? new RateLimiter(GENERATE_RATE_LIMIT);
-    this.answerStage = new GenerationAnswerStage({ db: deps.db, llm: this.llm, citations: this.citations, metrics: this.metrics, logger: this.logger });
+    this.answerStage = new GenerationAnswerStage({ db: deps.db, llm: this.llm, citations: this.citations, metrics: this.metrics, logger: this.logger, selfLearning: new SelfLearningService(deps.db, this.logger) });
   }
 
   async generate(req: GenerateRequest): Promise<GenerateResponse> {
