@@ -16,6 +16,7 @@ import { missingFileNote, missingRepoFiles, repoFilesOf } from './report-missing
 import { missingBareFiles, missingBareFilesWithoutLine } from './report-missing-bare-files.js';
 import { missingPathGlobNote, missingPathGlobs } from './report-missing-path-globs.js';
 import { fileExists } from './finding-verify-scan.js';
+import { planSectionMask } from './report-proposal-context.js';
 
 /** A markdown table row (used to replace a fabricated row instead of noting it). */
 const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
@@ -92,9 +93,11 @@ export function downgradeMissingCitations(lines: readonly string[], out: string[
  */
 export function labelMissingBareFileNames(lines: readonly string[], out: string[], root: string): number {
   let labelled = 0;
+  // SA4E-445 (session 01a2a83a): a name in a PLAN section is a file to create.
+  const plan = planSectionMask(lines);
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (isExemptLine(lines[i]!)) continue;
+    if (plan[i] || isExemptLine(lines[i]!)) continue;
     const missing = missingBareFilesWithoutLine(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingFileNote(missing)}`;
@@ -109,9 +112,10 @@ export function labelMissingBareFileNames(lines: readonly string[], out: string[
  */
 export function labelMissingPathGlobs(lines: readonly string[], out: string[], root: string): number {
   let labelled = 0;
+  const plan = planSectionMask(lines); // a glob in a PLAN section is a target layout
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (isExemptLine(lines[i]!)) continue;
+    if (plan[i] || isExemptLine(lines[i]!)) continue;
     const missing = missingPathGlobs(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingPathGlobNote(missing)}`;
