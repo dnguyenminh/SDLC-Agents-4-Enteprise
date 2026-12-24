@@ -16,6 +16,7 @@
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
+import pino from 'pino';
 import { backfillContentHash } from './009-pending-task-backlog-backfill.js';
 import {
   addColumnStatements, BACKLOG_INDEX_STATEMENTS, DEDUPE_INDEX_NAME,
@@ -26,6 +27,8 @@ export {
   DEDUPE_INDEX_NAME, ERROR_CLASS_INDEX_NAME, NEXT_ATTEMPT_INDEX_NAME,
 } from './009-pending-task-backlog-ddl.js';
 export { backfillContentHash } from './009-pending-task-backlog-backfill.js';
+
+const logger = pino({ name: 'migration-009' });
 
 /** The default number of rows the backfill hashes per run. */
 export const DEFAULT_BACKFILL_LIMIT = 20_000;
@@ -89,10 +92,13 @@ export async function migrate009PendingTaskBacklog(
       indexesCreated.push(indexNameOf(sql));
       statements.push(sql.trim().split('\n')[0]);
     } catch (err) {
-      console.warn('[migration-009] index creation failed (non-fatal):', (err as Error).message);
+      handleIndexFailure(sql, err);
     }
   }
   const dedupeIndexReady = await hasIndex(db, dialect, DEDUPE_INDEX_NAME);
+  if (!dedupeIndexReady) {
+    throw new Error(`[migration-009] the dedupe index ${DEDUPE_INDEX_NAME} is not present after the migration — refusing to report success`);
+  }
 
   return {
     engine: db.getEngine(),
@@ -106,6 +112,19 @@ export async function migrate009PendingTaskBacklog(
   };
 }
 
+/**
+ * An index that cannot be created: the DEDUPE index is the safety net of the
+ * create path (AC-B.4) — its failure FAILS the migration (SA4E-468 G6). The
+ * two dashboard/backoff indexes only speed up reads: logged, not fatal.
+ */
+function handleIndexFailure(sql: string, err: unknown): void {
+  const name = indexNameOf(sql);
+  if (name === DEDUPE_INDEX_NAME) {
+    throw new Error(`[migration-009] cannot create the dedupe index ${name}: ${(err as Error).message}`);
+  }
+  logger.warn({ err, index: name }, '[migration-009] a non-critical index could not be created');
+}
+
 /** The columns of `pending_tasks` in the live schema. */
 async function readColumns(db: DatabaseAdapter, dialect: DialectHelper): Promise<Set<string>> {
   const rows = await db.allAsync<{ name: string }>(dialect.columnExistsQuery('pending_tasks'));
@@ -117,7 +136,9 @@ async function readDatabase(db: DatabaseAdapter): Promise<string> {
   try {
     const row = await db.getAsync<{ db: string }>('SELECT current_database() AS db');
     return row?.db ?? '';
-  } catch {
+  } catch (err) {
+    // SQLite has no current_database(): the name stays empty, the cause is logged.
+    logger.debug({ err }, '[migration-009] current_database() is not available');
     return '';
   }
 }
@@ -150,7 +171,9 @@ export async function hasIndex(db: DatabaseAdapter, dialect: DialectHelper, name
       `SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type = 'index' AND name = ?`, [name],
     );
     return Number(row?.cnt ?? 0) > 0;
-  } catch {
+  } catch (err) {
+    // Fail closed (the index is reported MISSING) but never silent.
+    logger.warn({ err, index: name }, '[migration-009] the index probe failed — reported as missing');
     return false;
   }
 }

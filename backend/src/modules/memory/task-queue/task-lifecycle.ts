@@ -13,6 +13,10 @@ import type { TaskWorkerConfig } from './TaskWorkerConfig.js';
 import type { TaskWorkerStats } from './TaskWorker.js';
 import { decideDeadLetter } from './dead-letter.js';
 import { computeBackoff } from './backoff.js';
+import { isMissingColumnError } from './missing-column.js';
+import pino from 'pino';
+
+const lifecycleLogger = pino({ name: 'task-lifecycle' });
 
 /** Upper bound for parallel task processing — guards against runaway config. */
 export const MAX_CONCURRENCY = 64;
@@ -107,17 +111,23 @@ export async function handleTaskError(repo: PendingTaskRepository, task: Pending
 }
 
 /**
- * Set the dead-letter marker — fail-soft.
+ * Set the dead-letter marker — fail-soft ONLY for a missing column.
  *
  * Without the marker column there is no dead-letter at all; the row stays
- * FAILED (it is never silently re-queued) and the worker keeps running.
+ * FAILED (it is never silently re-queued) and the worker keeps running. Any
+ * OTHER database error is logged and rethrown (SA4E-468 G6).
  */
 async function deadLetter(
   repo: PendingTaskRepository, taskId: number, errorClass: string, error: string,
 ): Promise<void> {
   try {
     await repo.markTaskDeadLettered(taskId, errorClass, error);
-  } catch {
+  } catch (err) {
+    if (!isMissingColumnError(err)) {
+      lifecycleLogger.error({ err, taskId, errorClass }, '[task-lifecycle] dead-letter write failed');
+      throw err;
+    }
     // The marker column is missing — the row stays FAILED for inspection.
+    lifecycleLogger.warn({ taskId, errorClass }, '[task-lifecycle] dead-letter marker column missing — row stays FAILED');
   }
 }

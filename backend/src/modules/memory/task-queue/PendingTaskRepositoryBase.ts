@@ -5,6 +5,9 @@
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { DialectHelper } from '../../../database/dialect/DialectHelper.js';
+import pino from 'pino';
+
+const baseLogger = pino({ name: 'pending-task-repository' });
 
 /** Base class owning the adapter + dialect helpers shared by all query groups. */
 export abstract class PendingTaskRepositoryBase {
@@ -32,8 +35,11 @@ export abstract class PendingTaskRepositoryBase {
         this.dialect.columnExistsQuery('pending_tasks'),
       );
       this.columnsCache = new Set(rows.map((row) => row.name));
-    } catch {
-      this.columnsCache = new Set();
+    } catch (err) {
+      // A failed probe must NOT look like 'no column exists' (every write would
+      // silently drop its columns): log and rethrow (SA4E-468 G6).
+      baseLogger.error({ err }, '[pending-tasks] the column probe failed');
+      throw err;
     }
     return this.columnsCache;
   }

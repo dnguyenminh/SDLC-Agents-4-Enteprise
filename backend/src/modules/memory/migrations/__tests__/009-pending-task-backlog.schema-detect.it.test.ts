@@ -85,11 +85,12 @@ describe('SA4E-468 D34 — the index feature-detect is schema-aware (real Postgr
     await createForeignIndex(pg);
     await insertDuplicateLiveRows(pg);
 
-    const result = await migrate009PendingTaskBacklog(pg.adapter, { backfill: false });
+    // SA4E-468 G6: the dedupe index cannot be built (duplicate live rows) => the migration FAILS.
+    await expect(migrate009PendingTaskBacklog(pg.adapter, { backfill: false }))
+      .rejects.toThrow(/cannot create the dedupe index/);
 
     expect(await indexesIn(pg.client, otherSchema, DEDUPE_INDEX_NAME)).toBe(1);
     expect(await indexesIn(pg.client, pg.schema, DEDUPE_INDEX_NAME)).toBe(0);
-    expect(result.dedupeIndexReady).toBe(false);
   });
 
   it('D34 — the index of the CURRENT schema is still detected (no regression)', async (ctx) => {

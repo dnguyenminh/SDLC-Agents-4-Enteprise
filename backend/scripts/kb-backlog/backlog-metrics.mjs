@@ -16,6 +16,9 @@ import {
   collectBacklogMetrics,
 } from '../../src/modules/memory/task-queue/backlog-metrics.ts';
 import {
+  collectCorpusMetrics,
+} from '../../src/modules/memory/task-queue/corpus-metrics.ts';
+import {
   BACKLOG_TASK_TYPES,
 } from '../../src/modules/memory/task-queue/backlog-drain.ts';
 import { connect, preflight } from './lib/kb-backlog-db.mjs';
@@ -51,7 +54,9 @@ try {
     projectId: PROJECT || null,
     taskTypes: TASK_TYPES,
   });
-  console.log(JSON.stringify({ ...snapshot, engine }, null, 2));
+  // AC-B.6/B.7: the corpus visibility (entries by type, searchable ratio, vector count) — read-only.
+  const corpus = await collectCorpusMetrics(conn.adapter, { projectId: PROJECT || null });
+  console.log(JSON.stringify({ ...snapshot, corpus, engine }, null, 2));
   // R5 — the live duplicates are a DATA CONDITION (the legacy rows have an
   // empty content_hash ⇒ the partial unique index does not protect them).
   // It is reported, NEVER treated as a script error.

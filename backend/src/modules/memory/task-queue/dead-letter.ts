@@ -116,6 +116,9 @@ export function decideDeadLetter(error: string | null | undefined): DeadLetterDe
   };
 }
 
+/** The code of the typed error thrown when the dead-letter marker column is absent. */
+export const DEAD_LETTER_MARKER_MISSING_CODE = 'DEAD_LETTER_MARKER_MISSING';
+
 /**
  * Mark a task as dead-lettered: terminal, retained for inspection, excluded
  * from every retry path. The status stays FAILED (models.ts:13-18).
@@ -164,8 +167,17 @@ async function readPendingTaskColumns(
  */
 function requireMarkerColumn(columns: Set<string>): void {
   if (!columns.has('dead_lettered_at')) {
-    throw new Error(
+    throw new DeadLetterMarkerMissingError(
       'dead_letter: pending_tasks.dead_lettered_at is missing — apply the pending_tasks migrations before dead-lettering',
     );
+  }
+}
+
+/** The typed "marker column missing" error — the ONLY dead-letter failure the fail-soft paths tolerate. */
+export class DeadLetterMarkerMissingError extends Error {
+  readonly code = DEAD_LETTER_MARKER_MISSING_CODE;
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeadLetterMarkerMissingError';
   }
 }

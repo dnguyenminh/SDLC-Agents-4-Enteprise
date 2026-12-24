@@ -24,6 +24,10 @@ import { PendingTaskRepositoryWrites } from './PendingTaskRepositoryWrites.js';
 import { computeBackoff } from './backoff.js';
 import { computeContentHashFromStored } from './content-hash.js';
 import { decideDeadLetter } from './dead-letter.js';
+import { isMissingColumnError } from './missing-column.js';
+import pino from 'pino';
+
+const rowsLogger = pino({ name: 'pending-task-requeue-rows' });
 
 /** A candidate row of the re-queue. */
 export interface FailedCandidate {
@@ -166,9 +170,17 @@ export class PendingTaskRepositoryRequeueRows extends PendingTaskRepositoryWrite
     try {
       await this.markTaskDeadLettered(candidate.id, errorClass, candidate.error ?? '');
       return true;
-    } catch {
-      // The marker column is missing ⇒ there is no dead-letter at all. The row
+    } catch (err) {
+      // Only a MISSING marker column is tolerated (SA4E-468 G6); any other
+      // database error is logged and rethrown — the caller must not believe
+      // the row was dead-lettered.
+      if (!isMissingColumnError(err)) {
+        rowsLogger.error({ err, taskId: candidate.id, errorClass }, '[requeue] dead-letter write failed');
+        throw err;
+      }
+      // The marker column is missing: there is no dead-letter at all. The row
       // stays FAILED (it is NEVER re-queued — that is the defect being fixed).
+      rowsLogger.warn({ taskId: candidate.id, errorClass }, '[requeue] dead-letter marker column missing — row stays FAILED');
       return false;
     }
   }

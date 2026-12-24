@@ -11,6 +11,9 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { TaskStatus } from './models.js';
 import { decideDeadLetter } from './dead-letter.js';
+import pino from 'pino';
+
+const probeLogger = pino({ name: 'backlog-measure' });
 
 /** The measured state of one project. */
 export interface BacklogMeasurement {
@@ -114,8 +117,10 @@ async function readColumns(db: DatabaseAdapter): Promise<Set<string>> {
             WHERE table_schema = current_schema() AND table_name = 'pending_tasks'`,
     );
     return new Set(rows.map((row) => row.name));
-  } catch {
-    return new Set();
+  } catch (err) {
+    // A failed probe must NOT look like 'no column exists' (SA4E-468 G6).
+    probeLogger.error({ err }, '[backlog] the pending_tasks column probe failed');
+    throw err;
   }
 }
 

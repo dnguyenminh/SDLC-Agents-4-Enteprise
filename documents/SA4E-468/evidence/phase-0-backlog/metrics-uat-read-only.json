@@ -1,0 +1,112 @@
+{
+  "measuredAt": "2026-12-24T03:22:10.271Z",
+  "projectId": null,
+  "queue": {
+    "byStatus": {
+      "PENDING": 9134,
+      "PROCESSING": 0,
+      "COMPLETED": 83249,
+      "FAILED": 15372
+    },
+    "byStatusAndType": {
+      "COMPLETED": {
+        "CODE_ENRICHMENT": 55731,
+        "TAG_ENRICHMENT": 27518
+      },
+      "FAILED": {
+        "CODE_ENRICHMENT": 15372
+      },
+      "PENDING": {
+        "CODE_ENRICHMENT": 3911,
+        "TAG_ENRICHMENT": 5223
+      }
+    },
+    "pendingByType": {
+      "CODE_ENRICHMENT": 3911,
+      "TAG_ENRICHMENT": 5223
+    },
+    "failedByErrorClass": {
+      "symbol_not_found": 292,
+      "duplicate_live": 49,
+      "context_overflow": 14886,
+      "network": 91,
+      "provider_5xx": 53,
+      "invalid_utf8": 1
+    },
+    "failedNonTerminal": 15302,
+    "failedDeadLettered": 70,
+    "contextOverflow": 14886,
+    "duplicateLiveTasks": 1,
+    "liveRowsWithoutHash": 468,
+    "backlogDeferred": 0,
+    "oldestPendingAgeSec": 2809201
+  },
+  "thresholds": {
+    "pendingMax": 100,
+    "failedNonTerminalMax": 0,
+    "contextOverflowMax": 0,
+    "duplicateLiveTasksMax": 0,
+    "passed": false,
+    "violations": [
+      {
+        "metric": "queue.pending",
+        "actual": 9134,
+        "threshold": 100
+      },
+      {
+        "metric": "queue.failedNonTerminal",
+        "actual": 15302,
+        "threshold": 0
+      },
+      {
+        "metric": "queue.contextOverflow",
+        "actual": 14886,
+        "threshold": 0
+      },
+      {
+        "metric": "queue.duplicateLiveTasks",
+        "actual": 1,
+        "threshold": 0
+      }
+    ]
+  },
+  "corpus": {
+    "measuredAt": "2026-12-24T03:22:11.274Z",
+    "projectId": null,
+    "totalEntries": 34638,
+    "entriesByType": {
+      "DOCUMENT": 12,
+      "PEGA_SCHEMA_ENRICHED": 170,
+      "WORKER_FINDING": 28590,
+      "DESIGN": 1,
+      "SECURITY_ASSESSMENT": 1,
+      "ERROR_PATTERN": 17,
+      "WORKER_TASK": 586,
+      "API_DESIGN": 1,
+      "ARCHITECTURE": 511,
+      "PROCEDURE": 1059,
+      "CONTEXT": 2147,
+      "IMPLEMENTATION_SUMMARY": 12,
+      "SPECIFICATION": 5,
+      "LESSON_LEARNED": 233,
+      "DECISION": 28,
+      "IMPLEMENTATION": 1,
+      "REQUIREMENT": 932,
+      "PEGA_SCHEMA": 332
+    },
+    "searchableEntries": 5462,
+    "searchableRatio": 0.1577,
+    "hiddenTypes": [
+      "WORKER_FINDING",
+      "WORKER_TASK"
+    ],
+    "vectorCount": 2835,
+    "vectorCoverage": 0.519
+  },
+  "engine": {
+    "database": "sa4e_db_uat",
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  }
+}

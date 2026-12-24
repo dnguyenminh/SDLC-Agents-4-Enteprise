@@ -15,6 +15,9 @@
  */
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { computeContentHashFromStored } from '../task-queue/content-hash.js';
+import pino from 'pino';
+
+const logger = pino({ name: 'migration-009-backfill' });
 
 /** The batch size of the backfill UPDATE (bounded parameter count). */
 const BACKFILL_BATCH = 200;
@@ -73,7 +76,8 @@ export async function backfillContentHash(
       );
       backfilled += batch.length;
     } catch (err) {
-      console.warn('[migration-009] backfill batch failed (non-fatal):', (err as Error).message);
+      // The rows keep the empty hash (safe: outside the index) and are COUNTED as skipped in the result.
+      logger.warn({ err, rows: batch.length }, '[migration-009] a backfill batch failed — its rows keep the empty hash');
       skipped += batch.length;
     }
   }
