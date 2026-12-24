@@ -14,9 +14,11 @@
  * component replaces the other. Scoring failure falls back to the raw fused
  * score WITH a warn (mirror of `core.ts applyCompositeScoring`).
  *
- * S-13: fusion NEVER sees cross-project candidates — every leg binds its
- * project predicate EARLY, so fusion does not re-check (single
- * responsibility; the isolation tests prove it end-to-end).
+ * Tenant isolation (S-13): every leg binds its project predicate early, and
+ * fusion RE-APPLIES the shared buildReadFilter / validateReadAccess when it
+ * resolves candidates: the vector and graph legs bind only the project, so a
+ * WORKSPACE row of another user or an ungranted SHARED row must be dropped here.
+ * Entries with an open quarantine hold are dropped too (B-19).
  */
 import pino from 'pino';
 import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
@@ -24,10 +26,12 @@ import { DialectHelper } from '../../../../database/dialect/DialectHelper.js';
 import {
   fuseRankedList, type HybridHit,
 } from '../../../../engine/retrieval/retrieval-types.js';
-import type { KnowledgeEntry } from '../../models.js';
+import type { KnowledgeEntry, ScopeContext } from '../../models.js';
+import { buildReadFilter, validateReadAccess } from '../../IsolationLayer.js';
+import { notHeldClause } from '../quarantine-hold-sql.js';
 import { CompositeScorer } from '../../evolution/CompositeScorer.js';
 import type { CompositeScoreOptions } from '../../evolution/models.js';
-import type { HybridResult, LegResult } from './types.js';
+import { toLegScope, type HybridResult, type LegResult } from './types.js';
 
 const logger = pino({ name: 'hybrid-fusion' });
 
@@ -50,42 +54,51 @@ export class RrfFusionStage {
 
   /**
    * Fuse + resolve + composite-score the leg results.
+   * @param scopeCtx the authenticated scope — candidates outside it are dropped.
    * @returns the ranked candidates (NOT sliced — paging happens after the
    *   filter pipeline; the anti-starvation loop lives in the service).
    */
-  async fuse(legs: readonly LegResult[]): Promise<{ ranked: HybridResult[] }> {
+  async fuse(
+    legs: readonly LegResult[], scopeCtx: ScopeContext,
+  ): Promise<{ ranked: HybridResult[] }> {
     const fused = new Map<string, HybridHit>();
     for (const leg of legs) {
       fuseRankedList(fused, fusionSource(leg.leg), leg.rankedEntryIds.map(String));
     }
     const ordered = sortFused(fused);
-    const entries = await this.resolveEntries(ordered.map((hit) => Number(hit.chunkId)));
+    const entries = await this.resolveEntries(ordered.map((hit) => Number(hit.chunkId)), scopeCtx);
     const legRanks = buildLegRankIndex(legs);
     return { ranked: this.applyComposite(ordered, entries, legRanks) };
   }
 
-  /** Resolve the fused ids to knowledge_entries rows (archived/expiry out). */
-  private async resolveEntries(ids: readonly number[]): Promise<Map<number, KnowledgeEntry>> {
+  /** Resolve the fused ids to in-scope, searchable knowledge_entries rows. */
+  private async resolveEntries(
+    ids: readonly number[], scopeCtx: ScopeContext,
+  ): Promise<Map<number, KnowledgeEntry>> {
     const resolved = new Map<number, KnowledgeEntry>();
     const live = ids.filter((id) => Number.isInteger(id) && id > 0);
     if (live.length === 0) return resolved;
-    const placeholders = live.map(() => '?').join(',');
+    const legScope = toLegScope(scopeCtx);
+    const scope = buildReadFilter({ ...legScope, createdAt: '' });
+    const held = await notHeldClause(this.db, 'knowledge_entries.id');
     const rows = await this.db.allAsync<KnowledgeEntry>(
       `SELECT * FROM knowledge_entries
-        WHERE id IN (${placeholders}) AND archived = 0
-          AND ${this.dialect.expiryCheck('expires_at')}`,
-      live,
+        WHERE id IN (${live.map(() => '?').join(',')}) AND archived = 0
+          AND ${this.dialect.expiryCheck('expires_at')}
+          AND ${scope.clause} AND ${held}`,
+      [...live, ...scope.params],
     );
-    for (const row of rows) resolved.set(row.id, row);
-    // TDD §5.1.5: a candidate that does not map to an entry is DROPPED —
-    // counted in a debug log, never silent.
-    const dropped = live.length - rows.length;
+    for (const row of rows) {
+      if (validateReadAccess({ ...legScope, createdAt: '' }, row)) resolved.set(row.id, row);
+    }
+    // TDD §5.1.5: a candidate that is not a live, in-scope, unheld entry is
+    // DROPPED — counted in a debug log, never silent.
+    const dropped = live.length - resolved.size;
     if (dropped > 0) {
-      logger.debug({ dropped }, '[hybrid-fusion] candidates without a live entry dropped');
+      logger.debug({ dropped }, '[hybrid-fusion] candidates without a live in-scope entry dropped');
     }
     return resolved;
   }
-
   /** finalScore = fusedScore × compositeScore (BR-W2-05, multiplicative). */
   private applyComposite(
     ordered: readonly HybridHit[],

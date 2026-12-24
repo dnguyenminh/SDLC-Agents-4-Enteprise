@@ -91,7 +91,7 @@ export class HybridSearchService {
         this.graphLeg.search(query, projectId, n),
       ]);
       const resolved = resolveLegResults(settled, scopeCtx);
-      const { ranked } = await this.fusion.fuse(resolved.legs);
+      const { ranked } = await this.fusion.fuse(resolved.legs, scopeCtx);
       const filtered = hasOptionalFilters ? await this.filterPipeline.apply(ranked, filterParams) : ranked;
       const exhausted = resolved.legs.every((leg) => leg.rankedEntryIds.length < n);
       if (!hasOptionalFilters || filtered.length >= limit || exhausted || n >= HYBRID_MAX_CANDIDATES) {

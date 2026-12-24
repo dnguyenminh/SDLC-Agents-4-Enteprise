@@ -12,8 +12,10 @@ import { RrfFusionStage, sortFused } from '../RrfFusionStage.js';
 import { RRF_K, fuseRankedList, type HybridHit } from '../../../../../engine/retrieval/retrieval-types.js';
 import { makeHybridDb, seedProject } from './hybrid-test-fixtures.js';
 import type { LegResult } from '../types.js';
+import type { ScopeContext } from '../../../models.js';
 
 const PROJECT = 'proj-rrf';
+const SCOPE = { projectId: PROJECT, userId: 'user-1' } as ScopeContext;
 
 describe('SA4E-461 UT — RrfFusionStage (IC-45/AC2.3)', () => {
   let db: SqliteAdapter;
@@ -38,7 +40,7 @@ describe('SA4E-461 UT — RrfFusionStage (IC-45/AC2.3)', () => {
       { leg: 'vector', rankedEntryIds: [ids[1], ids[2]] },
       { leg: 'graph', rankedEntryIds: [ids[2], ids[0]] },
     ];
-    const { ranked } = await stage.fuse(legs);
+    const { ranked } = await stage.fuse(legs, SCOPE);
     const byId = new Map(ranked.map((r) => [r.entry.id, r]));
     // ids[0]: bm25 rank1 + graph rank2; ids[1]: bm25 rank2 + vector rank1;
     // ids[2]: vector rank2 + graph rank1 — every entry has 2 contributors.
@@ -62,8 +64,8 @@ describe('SA4E-461 UT — RrfFusionStage (IC-45/AC2.3)', () => {
     // confidence 0.5 => 0.5, 1.0 => 1.0, so the ratio is ~0.5.
     await db.runAsync('UPDATE knowledge_entries SET confidence = 1.0 WHERE id = ?', [ids[0]]);
     await db.runAsync('UPDATE knowledge_entries SET confidence = 0.5 WHERE id = ?', [ids[1]]);
-    const high = await stage.fuse([{ leg: 'bm25', rankedEntryIds: [ids[0]] }]);
-    const low = await stage.fuse([{ leg: 'bm25', rankedEntryIds: [ids[1]] }]);
+    const high = await stage.fuse([{ leg: 'bm25', rankedEntryIds: [ids[0]] }], SCOPE);
+    const low = await stage.fuse([{ leg: 'bm25', rankedEntryIds: [ids[1]] }], SCOPE);
     expect(high.ranked[0].matchType).toBe('hybrid-rrf');
     expect(high.ranked[0].score).toBeGreaterThan(0);
     expect(low.ranked[0].score).toBeLessThan(high.ranked[0].score);
@@ -75,14 +77,14 @@ describe('SA4E-461 UT — RrfFusionStage (IC-45/AC2.3)', () => {
       { leg: 'bm25', rankedEntryIds: [ids[0]] },
       { leg: 'graph', rankedEntryIds: [999999] }, // no such knowledge_entries row
     ];
-    const { ranked } = await stage.fuse(legs);
+    const { ranked } = await stage.fuse(legs, SCOPE);
     expect(ranked.map((r) => r.entry.id)).toEqual([ids[0]]);
   });
 
   it('UT-RRF-05: archived entries never surface (consistent with the legacy path)', async () => {
     await db.runAsync('UPDATE knowledge_entries SET archived = 1 WHERE id = ?', [ids[1]]);
     const legs: LegResult[] = [{ leg: 'bm25', rankedEntryIds: [ids[0], ids[1], ids[2]] }];
-    const { ranked } = await stage.fuse(legs);
+    const { ranked } = await stage.fuse(legs, SCOPE);
     expect(ranked.map((r) => r.entry.id)).not.toContain(ids[1]);
   });
 

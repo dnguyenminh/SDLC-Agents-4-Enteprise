@@ -22,6 +22,7 @@ import { MemoryEngineScopeTools } from './MemoryEngineScopeTools.js';
 import type { SearchFilters } from '../search-filters.js';
 import { buildFilterSql, reportFtsError, type SearchFilterOptions } from './search-filter-sql.js';
 import { scoreFtsRows, ftsFallbackRows } from './composite-scoring.js';
+import { notHeldClause } from './quarantine-hold-sql.js';
 
 export class MemoryEngine extends MemoryEngineScopeTools {
   private compositeScorer: CompositeScorer;
@@ -60,6 +61,7 @@ export class MemoryEngine extends MemoryEngineScopeTools {
     const clauses: string[] = [
       'ke.archived = 0',
       this.dialect.expiryCheck('ke.expires_at'),
+      await notHeldClause(this.adapter, 'ke.id'), // B-19: an open hold is never searchable
     ];
     const params: unknown[] = [];
     if (tier) { clauses.push('ke.tier = ?'); params.push(tier); }
