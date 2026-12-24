@@ -11,7 +11,7 @@
  *     consume. UAT 2026-11-27: the security reviewer read 81 files and ran
  *     3h39′ on one scope.
  */
-import { WORKER_FILE_BUDGET, WORKER_TIME_BUDGET_MIN, workerBudgetLimits } from './worker-budget.js';
+import { WORKER_FILE_BUDGET, workerBudgetLimits } from './worker-budget.js';
 import { DELEGATION_TOTAL_BUDGET_MS } from './constants.js';
 
 export { DELEGATION_TOTAL_BUDGET_MS };
@@ -48,7 +48,7 @@ export function budgetExpired(startedAt: number, budgetMs: number = delegationBu
 export function workerBudgetLines(nCtx?: number): string {
   const maxFiles = workerBudgetLimits(nCtx).maxFiles || WORKER_FILE_BUDGET;
   return (
-    `WORK BUDGET: inspect at most ${WORKER_TIME_BUDGET_MIN} minutes and ${maxFiles} files; ` +
+    `WORK BUDGET: at most ${maxFiles} files; follow the STOP RULES; ` +
     'stop reading and REPORT what you verified — a partial verified report beats a complete unverified one.'
   );
 }

@@ -36,9 +36,16 @@ describe('SA4E-454 m3 Bug #4 — budgetStop: the verifier branches', () => {
     expect(stop).toMatchObject({ kind: 'tools', limit: 20, used: 20 });
   });
 
-  it('verifier: 241s elapsed → kind "time" with the 240_000 ms cap', () => {
-    const stop = budgetStop(Date.now() - 241_000, { text: 'x' }, { isVerifier: true });
-    expect(stop).toMatchObject({ kind: 'time', limit: 240_000 });
+  it('verifier: 241s elapsed → NO time stop by default (progress budget only)', () => {
+    expect(budgetStop(Date.now() - 241_000, { text: 'x' }, { isVerifier: true })).toBeUndefined();
+  });
+
+  it('verifier: the time cap still applies when ops opt in (SDLC_VERIFIER_TIME_BUDGET_MIN=4)', () => {
+    process.env.SDLC_VERIFIER_TIME_BUDGET_MIN = '4';
+    try {
+      const stop = budgetStop(Date.now() - 241_000, { text: 'x' }, { isVerifier: true });
+      expect(stop).toMatchObject({ kind: 'time', limit: 240_000 });
+    } finally { delete process.env.SDLC_VERIFIER_TIME_BUDGET_MIN; }
   });
 
   it('doer: 100 tool calls + 241s elapsed → undefined (budget 100% unchanged)', () => {

@@ -49,7 +49,8 @@ describe('SA4E-454 dot 8.5.2 Muc 1 — Nhánh A: headroom → compact → resume
     );
     expect(compact).toHaveBeenCalledTimes(1); // the resume prompt RAN (dot 8.5 bug broke here)
     expect(host.promptTurn).toHaveBeenCalledTimes(1);
-    expect(host.promptTurn.mock.calls[0][0]).toBe(COMPACT_RESUME_PROMPT);
+    // The continuation = the resume prompt + the [BUDGET STATUS] line (worker-stop-rules.ts).
+    expect(host.promptTurn.mock.calls[0][0].startsWith(COMPACT_RESUME_PROMPT)).toBe(true);
     const comp = events.filter((e) => e.name === 'context-compaction');
     expect(comp.map((e) => e.phase)).toEqual(['start', 'end']); // dot 8.7 pair
     const block = comp.find((e) => e.result !== undefined);
@@ -69,7 +70,7 @@ describe('SA4E-454 dot 8.5.2 Muc 1 — Nhánh A: headroom → compact → resume
     );
     expect(compact).toHaveBeenCalledTimes(1);
     const prompts = host.promptTurn.mock.calls.map((c) => String(c[0]));
-    expect(prompts.some((p) => p === COMPACT_RESUME_PROMPT)).toBe(false);
+    expect(prompts.some((p) => p.startsWith(COMPACT_RESUME_PROMPT))).toBe(false);
     expect(res.text).toContain('synthesized report');
   });
 });
@@ -88,7 +89,7 @@ describe('SA4E-454 dot 8.5.2 Muc 1 — Nhánh B: aborted < 80% → thinking-cap 
     // call #1 = the thinking-cap continue; call #2 = the forced report turn
     // (the continued turn stopped cleanly with a real report → no synthesis).
     expect(host.promptTurn).toHaveBeenCalledTimes(2);
-    expect(host.promptTurn.mock.calls[0][0]).toBe(THINKING_CAP_CONTINUE_PROMPT);
+    expect(host.promptTurn.mock.calls[0][0].startsWith(THINKING_CAP_CONTINUE_PROMPT)).toBe(true);
     expect(res.text).toContain('FINDINGS: 1');
   });
 

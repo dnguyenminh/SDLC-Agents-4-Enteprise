@@ -57,10 +57,12 @@ describe('delegation budget — the wall-clock ceiling', () => {
 });
 
 describe('worker budget — what one worker may consume', () => {
-  it('states the file + time ceiling in the brief', () => {
+  // No wall-clock ceiling any more: the worker follows the STOP RULES (worker-stop-rules.ts).
+  it('states the file ceiling + the STOP RULES pointer in the brief, no minutes', () => {
     const lines = workerBudgetLines();
     expect(lines).toContain('25 files');
-    expect(lines).toContain('20 minutes');
+    expect(lines).toContain('STOP RULES');
+    expect(lines).not.toMatch(/minute/);
     expect(lines).toContain('REPORT');
   });
 });

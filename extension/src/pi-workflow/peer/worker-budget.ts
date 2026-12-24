@@ -10,8 +10,17 @@
 /** Max files one worker may inspect before it must report. */
 export const WORKER_FILE_BUDGET = 25;
 
-/** Max minutes one worker may spend before it must report. */
-export const WORKER_TIME_BUDGET_MIN = 20;
+/**
+ * Wall-clock work budget of one worker (minutes). DEFAULT 0 = DISABLED.
+ *
+ * LIVE 2026-12-24 (worker `5a39e444`): the 20-minute ceiling cut a worker that
+ * was still progressing — on a local LLM the clock mostly measures model latency
+ * (one compaction took 41 min), and the cut threw away 22 minutes of evidence.
+ * The worker now decides WHEN to stop from the STOP RULES + the BUDGET STATUS
+ * line (worker-stop-rules.ts); the host keeps the file/context budgets and the
+ * idle watchdog (no progress at all). `SDLC_WORKER_TIME_BUDGET_MIN` re-enables it.
+ */
+export const WORKER_TIME_BUDGET_MIN = 0;
 
 /** Max findings one worker reports (keeps the report verifiable). */
 export const WORKER_MAX_FINDINGS = 8;
@@ -21,12 +30,13 @@ export const WORKER_MAX_FINDINGS = 8;
  *
  * UAT 2026-12-14: a round-2 verifier ran 16+ minutes with 50+ tool calls on
  * ONE scope (113 report lines) — it never stopped exploring. A verifier only
- * re-checks cited file:line pairs, so it gets a hard cap of 20 tool calls
- * OR 4 minutes (240_000 ms); past the cap the loop stops and runs the
- * verdict synthesis turn straight away.
+ * re-checks cited file:line pairs, so it gets a cap of 20 tool calls (a
+ * PROGRESS budget); past the cap the loop stops and runs the verdict
+ * synthesis turn straight away. The time cap defaults to 0 (disabled — same
+ * reason as WORKER_TIME_BUDGET_MIN); `SDLC_VERIFIER_TIME_BUDGET_MIN` re-enables it.
  */
 export const WORKER_VERIFIER_MAX_TOOL_CALLS = 20;
-export const WORKER_VERIFIER_TIME_BUDGET_MIN = 4;
+export const WORKER_VERIFIER_TIME_BUDGET_MIN = 0;
 
 /** Max file paths echoed into a retry brief (the "already checked" list). */
 export const MAX_COVERED_FILES_IN_BRIEF = 40;

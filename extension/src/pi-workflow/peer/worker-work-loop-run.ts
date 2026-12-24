@@ -19,6 +19,7 @@ import {
   shouldContinueWork,
 } from './worker-work-loop-policy.js';
 import { compactAndResume } from './worker-compaction-resume.js';
+import { withBudgetStatus } from './worker-stop-rules.js';
 import {
   applyTurn, continuationOptions, initialState, reportContext, stopped,
 } from './worker-work-loop-state.js';
@@ -114,7 +115,7 @@ async function continueWorkerWork(
     // SA4E-445 JJ12: resetTurn between turns — thinking of turn N+1 must never
     // be concatenated onto the tail of turn N's thinking.
     resetThinking?.();
-    const prompt = await continuationPromptOf(state, sessionCtx, onToolEvent);
+    const prompt = withBudgetStatus(await continuationPromptOf(state, sessionCtx, onToolEvent), state, sessionCtx);
     const next = await host.promptTurn(
       prompt, continuationOptions(opts, state), exploration.toolEvents ?? onToolEvent, exploration.sink,
     );

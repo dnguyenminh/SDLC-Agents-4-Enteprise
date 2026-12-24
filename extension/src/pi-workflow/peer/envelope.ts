@@ -7,6 +7,7 @@
  */
 import { WORKER_TOOL_GUIDANCE } from './worker-tool-guidance.js';
 import { buildWorkerReportProtocol } from './worker-report-protocol.js';
+import { stopRulesFor } from './worker-stop-rules.js';
 
 export interface PeerPromptEnvelope {
   v: 1;
@@ -100,6 +101,8 @@ export function wrapPeerTaskPrompt(header: PeerPromptEnvelope, message: string, 
     'concrete findings (file:line) IN ENGLISH — your reply is an internal protocol artifact, the coordinator localises it. ' +
     'Do NOT stop at a plan.' + guidanceSuffix,
     ...(hasProtocol ? [] : [buildWorkerReportProtocol('audit')]),
+    // The worker decides WHEN to stop from these rules (no wall-clock cut).
+    ...stopRulesFor(message),
     ...(coordinatorId ? [coordinatorLine(coordinatorId)] : []),
     TASK_BEGIN_MARKER,
     message,
