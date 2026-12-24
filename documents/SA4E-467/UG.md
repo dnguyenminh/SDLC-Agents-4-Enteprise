@@ -4,6 +4,8 @@
 > **UAT:** ✅ PASS trên `sa4e_db_uat` (PostgreSQL 16.13 · pgvector 0.8.2) · **Ticket:** SA4E-467
 > **Bằng chứng:** số liệu trong tài liệu lấy từ các lần chạy thật trên UAT (transcript trong `evidence/`) — §5 (API vận hành) được **chụp lại ngày 2026-12-18 trên build hiện tại**; §3–§4 là transcript của lần chạy ngày 2026-12-16.
 
+> ✅ **Đã kiểm lại ngày 2026-12-25 trên build hiện tại (commit code `d4ea1cef`, sau commit `54533576` ngày 2026-12-24).** Chạy lại `npm run kb:vector:verify` (chỉ đọc) trên `sa4e_db_uat`: các mục V-1b, V-1c, V-1d, V-2, V-3, V-4, V-5, V-5b, V-6', V-7, V-9, V-10 đạt; `staleNeedsReindex: 0`; pgvector `0.8.2`. Commit `54533576` đổi cách tìm kiếm nội bộ dùng chỉ mục HNSW và gộp lệnh drain về một bản `.mjs`. Các lệnh và kết quả ở §3 đến §5 không đổi với người dùng. Riêng mục V-1 báo fail, xem dòng đầu của bảng §6.
+
 Kho tri thức đã chuyển sang tìm kiếm vector gần nhất (ANN) bằng `pgvector` + chỉ mục HNSW thay vì quét toàn bộ bảng. Tài liệu này hướng dẫn bạn **chạy lệnh vận hành**, **kiểm tra kết quả** và **xử lý khi lệnh từ chối chạy**.
 
 > ⚠️ **Prod (`sa4e_db`) chưa được đụng tới.** Mọi lệnh ghi dữ liệu đều mặc định **PLAN** (không ghi) và chỉ ghi khi đủ **3 điều kiện** đồng thời.
@@ -362,6 +364,7 @@ X-Project-Id: default
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |-----------|------------|------------|
+| `kb:vector:verify` thoát mã 1, mục `V-1` báo `passed: false` (`expected: 2591`, `actual: 2835`), kết quả thật ngày 2026-12-25 | `V-1` so tổng số dòng với con số lúc migrate lần đầu (2591). Từ đó UAT có thêm 244 dòng live nên tổng là 2835. Các mục an toàn dữ liệu (V-1c, V-2, V-3, V-5, V-9) đều đạt | Không phải hỏng dữ liệu. Coi `failed: ["V-1"]` là chênh lệch đã biết; kiểm `staleNeedsReindex: 0` và `hashRowsInOnnxColumn: 0` qua `/api/v1/kb/vector/stats`. Đổi giá trị kỳ vọng của V-1 là quyết định của người phụ trách |
 | `KB_VECTOR_WRITE_NOT_ALLOWED` (exit 2) | Chưa bật quyền ghi | `$env:KB_VECTOR_ALLOW_WRITE='1'` rồi chạy lại |
 | `KB_VECTOR_BACKUP_NOT_VERIFIED` (exit 2) | Chưa xác nhận có backup | Chạy `npm run db:uat:backup` trước, rồi `$env:KB_VECTOR_BACKUP_VERIFIED='1'` |
 | `KB_VECTOR_PROD_NOT_ALLOWED` (exit 2) | Đang trỏ prod mà không có `KB_VECTOR_ALLOW_PROD=1` | Trỏ `KB_VECTOR_TARGET_DB=sa4e_db_uat`; chỉ dùng prod khi có chỉ thị rõ ràng từ SM |

@@ -1,0 +1,20 @@
+[
+  {
+    "ticket": "SA4E-462",
+    "doc": "UG",
+    "embed": true,
+    "export": true,
+    "attach": true,
+    "ingest": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"UG-v2.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlfo"
+  },
+  {
+    "ticket": "SA4E-459",
+    "doc": "AC-VERIFICATION-REPORT",
+    "embed": true,
+    "export": true,
+    "attach": true,
+    "ingest": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: AC-VERIFICATION-REPORT-v2.1-SA4E-459.docx\",\"artifacts\":[{\"name\":\"AC-VERIFICATION-REPORT-v2.1-SA4E-459.docx"
+  }
+]

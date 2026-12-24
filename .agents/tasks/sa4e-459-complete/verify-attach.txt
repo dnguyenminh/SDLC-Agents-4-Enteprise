@@ -1,0 +1,5 @@
+ingest467: {"status":"ingested","entries":1,"file":"c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\UG.md"}
+SA4E-467 v2.1 count: 1
+SA4E-468 v2.1 count: 1
+SA4E-459 v2.1 count: 2
+SA4E-462 v2.1 count: 2

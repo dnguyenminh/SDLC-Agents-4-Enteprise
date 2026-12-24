@@ -85,3 +85,4 @@
 | # | Timestamp | Agent | Phase | Action | Result |
 |---|---|---|---|---|---|
 | D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 38 files / 319 passed / 0 failed / 0 skipped, 8 Jira attachments, KB ingest | ✅ 11 PASS, 1 PARTIAL (A.2 apply production) |
+| D-2 | 2026-12-25 00:20 | dev-agent | 5.5 | Gate-D fix: chạy lại kb:vector:verify (chỉ đọc, UAT) trên build sau commit 54533576; UG ghi nhận kiểm lại, thêm dòng V-1 vào bảng sự cố; UG-v2.1 DOCX đính kèm Jira, ingest KB | ✅ V-1 báo fail do tổng dòng 2835 so với 2591 cũ, các mục an toàn đạt |

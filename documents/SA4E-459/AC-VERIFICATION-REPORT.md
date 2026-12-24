@@ -591,9 +591,9 @@ Không có gap nào gây hỏng dữ liệu hoặc rò rỉ đã chứng minh đ
 
 ### 6.5 Việc production dành cho bạn
 Chi tiết tại `.agents/tasks/sa4e-459-fixes/user-actions.md`.
-- P-1..P-5 (467): backup `sa4e_db`, `kb:vector:migrate:plan` rồi `:apply`, `kb:vector:drain:plan` rồi `:apply` (REINDEX khóa ACCESS EXCLUSIVE, làm trong cửa sổ bảo trì), `kb:vector:verify`, quyết định cờ hybrid.
-- P-6, P-7 (460): re-ingest hàng loạt nếu muốn `heading_path` cho entry cũ; chạy test PG chunk trên `sa4e_db_test` @ localhost:5433.
-- P-8..P-11 (468): SM duyệt ngưỡng Q-1; drain/requeue 15.372 dòng CODE_ENRICHMENT trên UAT trước rồi production sau `npm run db:backup`; xử lý dòng trùng và backfill `content_hash` trước migration 009; đo impact cờ worker-findings (AC-B.12).
+- P-1, P-3 (467): backup `sa4e_db`, `kb:vector:migrate:plan` rồi `:apply`, `kb:vector:drain:plan` rồi `:apply` (REINDEX khóa ACCESS EXCLUSIVE, làm trong cửa sổ bảo trì), `kb:vector:verify`, quyết định cờ hybrid.
+- P-2, P-11 (460/461): re-ingest hàng loạt nếu muốn `heading_path` cho entry cũ; cài kho chunk (migration 010 + 020) trong cửa sổ bảo trì (P-2).
+- P-5..P-7 (468): SM duyệt ngưỡng Q-1; drain/requeue 15.372 dòng CODE_ENRICHMENT trên UAT trước rồi production sau `npm run db:backup`; xử lý dòng trùng và backfill `content_hash` trước migration 009; đo impact cờ worker-findings (AC-B.12).
 - Thêm: áp migration 022 (generation) trên UAT rồi production; chạy LLM thật để điền evidence UG 462; chạy các test PG bị skip.
 
 ### 6.6 Chưa triển khai
@@ -720,7 +720,7 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 | AC | Verdict | Code | Test | Ghi chú |
 |---|---|---|---|---|
 | A.1 / A.1b / A.1c | PASS | `scripts/kb-vector-store/*` | UAT evidence `documents/SA4E-467/evidence/` | |
-| A.2 Drain VECTOR_EMBEDDING về 0 | PARTIAL (giải thích) | Một đường drain duy nhất (`scripts/kb-vector-store/lib/drain`) | drain plan/apply tests | Blocker: production-only (apply ghi dữ liệu, cần cửa sổ bảo trì) — `user-actions.md` P-1..P-5 |
+| A.2 Drain VECTOR_EMBEDDING về 0 | PARTIAL (giải thích) | Một đường drain duy nhất (`scripts/kb-vector-store/lib/drain`) | drain plan/apply tests | Blocker: production-only (apply ghi dữ liệu, cần cửa sổ bảo trì) — `user-actions.md` P-1, P-3 |
 | A.3 HNSW + planner dùng index | PASS | migration 008 | UAT EXPLAIN evidence | |
 | A.4 / A.5 p95 ≥5×, recall ≥0,95 | PASS | ANN | UAT benchmark evidence | |
 | A.6 Index lỗi ⇒ exact-scan + log | PASS | `vector-search.ts`, `ann-circuit-breaker.ts` | `kb-ann-search.it.test.ts` (PG) | |
@@ -734,17 +734,17 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 | AC | Verdict | Code | Test | Ghi chú |
 |---|---|---|---|---|
 | B.1 Phân loại 15.372 failed trước khi xử lý | PASS | `M/task-queue/backlog-drain.ts` (plan) | drain tests; `evidence/phase-0-backlog/drain-plan-uat-read-only.log` | |
-| B.2 failed CODE_ENRICHMENT về 0 không xóa dòng | PARTIAL (giải thích) | requeue/dead-letter | drain/requeue tests | Blocker: ghi dữ liệu UAT/production — U-C3, P-8..P-10 |
+| B.2 failed CODE_ENRICHMENT về 0 không xóa dòng | PARTIAL (giải thích) | requeue/dead-letter | drain/requeue tests | Blocker: ghi dữ liệu UAT/production — P-5, P-6, P-7 (user-actions.md mục 1 và mục 4) |
 | B.3 pending dưới ngưỡng + log drain | PARTIAL (giải thích) | `backlog-metrics-thresholds.ts` | drain tests | Blocker như B.2; ngưỡng Q-1 chờ SM duyệt |
 | B.4 Drain idempotent, không trùng | PASS | `PendingTaskRepositoryClaims.ts`, index `idx_pending_tasks_dedupe` | `009-…dedupe.test.ts`, `PendingTaskRepository.dedupe.test.ts` (create() hai lần, `5fe2a9c2`), `backlog-drain.test.ts` | |
 | B.5 Dead-letter + metric | PASS | `dead-letter.ts` | `dead-letter*.test.ts`, `DialectHelper.pg.it` D34 (PG) | |
 | B.6 Tỷ lệ searchable theo type | PASS | `M/task-queue/corpus-metrics.ts` | `corpus-metrics.test.ts`; UAT `metrics-uat-read-only.json` (searchableRatio 0,1577) | |
 | B.7 Metric CLI trên DB thật | PASS | `scripts/kb-backlog/backlog-metrics.mjs` | UAT read-only run (`metrics-uat-read-only.json`, có `entriesByType`) | |
 | B.8 Test dedupe/backoff/visibility | PASS | | 268 test của 468 | |
-| B.9 Log drain + metric trước/sau | PARTIAL (giải thích) | | "Trước" có trên UAT | Blocker: "sau" cần một lần APPLY trên UAT — U-C3 |
+| B.9 Log drain + metric trước/sau | PARTIAL (giải thích) | | "Trước" có trên UAT | Blocker: "sau" cần một lần APPLY trên UAT — P-6 (user-actions.md mục 1) |
 | B.10 / B.11 Cờ `include_worker_findings` | PASS | `search-filters.ts`, `search-filter-sql.ts` | `IncludeWorkerFindings.{unit,it}`, `WorkerFindingFilters.it` | |
-| B.12 Đo impact trước/sau cờ | PARTIAL (giải thích) | | | Blocker: cần bộ câu hỏi có nhãn (worker finding nào là đúng) do PO cung cấp — P-11. Không phải lỗi code |
-| B.13 (TDD) Dedupe thật trên DB | PARTIAL (giải thích) | index 009 | probe tests SQLite thật | UAT đang có `duplicateLiveTasks = 1` vì migration 009 chưa áp; áp 009 là thao tác ghi dữ liệu — P-10 |
+| B.12 Đo impact trước/sau cờ | PARTIAL (giải thích) | | | Blocker: cần bộ câu hỏi có nhãn (worker finding nào là đúng) do PO cung cấp — user-actions.md mục 4 (bộ câu hỏi có nhãn từ PO). Không phải lỗi code |
+| B.13 (TDD) Dedupe thật trên DB | PARTIAL (giải thích) | index 009 | probe tests SQLite thật | UAT đang có `duplicateLiveTasks = 1` vì migration 009 chưa áp; áp 009 là thao tác ghi dữ liệu — P-5 |
 
 #### SA4E-469 — Reranker
 
@@ -778,7 +778,7 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 
 | AC | Verdict | Code | Test | Ghi chú |
 |---|---|---|---|---|
-| E.1 Backfill không rỗng + log theo strategy | PASS | `M/doc-graph/*`, `scripts/kb-doc-graph/backfill.mjs` | `doc-graph-backfill.test.ts`; UAT 11 cạnh | Apply production: P-12 |
+| E.1 Backfill không rỗng + log theo strategy | PASS | `M/doc-graph/*`, `scripts/kb-doc-graph/backfill.mjs` | `doc-graph-backfill.test.ts`; UAT 11 cạnh | Apply production: P-8 |
 | E.2 Idempotent | PASS | migration 011 unique index | `011-kb-graph-unique-index.test.ts`; UAT lần 2 = 0 | |
 | E.3 Ingest/update/delete, 0 cạnh mồ côi | PASS | `edge-on-ingest.ts`, `refreshEntry` | `doc-graph-lifecycle.test.ts` "E.3" ×4 | |
 | E.4 / E.5 Độ sâu 2 (trần 3), ground truth | PASS | `HybridPostStages.ts` | `doc-graph-multi-hop.test.ts` | |
@@ -798,7 +798,7 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 | F.5 Suite cũ xanh | PASS | | extension 103 file / 764 test | |
 | F.6 Log quyết định, không nội dung nhạy cảm | PASS | | log redaction test | |
 | F.7 Tài liệu Langgraph khớp code | PASS | `documents/SA4E-125/Langgraph-Module-Reference.md` | | |
-| F.8 Test mỗi nhánh + bằng chứng chạy thật | PARTIAL (giải thích) | | Mọi nhánh quyết định có test (LLM giả) | Blocker: không có LLM không-production — U-C1 |
+| F.8 Test mỗi nhánh + bằng chứng chạy thật | PARTIAL (giải thích) | | Mọi nhánh quyết định có test (LLM giả) | Blocker: không có LLM không-production — user-actions.md mục 4 (U-C1) |
 | Màn hình cấu hình | PASS | `kbRag.selfRag*` | `admin.config-kbrag-b2.test.ts`; ảnh thật UG 472 | |
 
 #### SA4E-473 — Multimodal ingest
@@ -807,7 +807,7 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 |---|---|---|---|---|
 | G.1 Định dạng drawio/docx/pptx/xlsx/ảnh/PDF scan | PASS | `M/ingest/multimodal/*` | `multimodal-ingest.it.test.ts` | |
 | G.2 drawio không cần mô hình | PASS | `DrawioDescriber.ts` | `drawio-describer.unit.test.ts` (60 file thật); lời gọi thật `ingested` | |
-| G.3 OCR trước, VLM sau, ghi method | PASS | `OcrVlmExtractor.ts` | `multimodal-real-ocr.it.test.ts` (tesseract thật), `multimodal-e2e-fake-llm.test.ts` | VLM thật chưa chạy (không có LLM) — U-C1; cơ chế + OCR thật đã kiểm |
+| G.3 OCR trước, VLM sau, ghi method | PASS | `OcrVlmExtractor.ts` | `multimodal-real-ocr.it.test.ts` (tesseract thật), `multimodal-e2e-fake-llm.test.ts` | VLM thật chưa chạy (không có LLM) — user-actions.md mục 4 (U-C1); cơ chế + OCR thật đã kiểm |
 | G.4 Provenance | PASS | `ingest-provenance.ts` | `ProvenanceSchema` IT | |
 | G.5 Quarantine/sanitize, không bypass | PASS | `ingestResolvedContent` | `multimodal-guardrails.it.test.ts` | |
 | G.6 Giới hạn kích thước/thời gian, argv có cấu trúc | PASS | | guardrails IT | |
@@ -843,22 +843,7 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 | 1.8.8 Idempotent | PASS | | IT | |
 | Parity / màn hình cấu hình | PASS | `kbRag.webIngest*` | `multimodal-web.parity` (PG), `admin.config-kbrag-b3.test.ts` | |
 
-### 7.5 Tổng hợp
-
-| Story | AC | PASS | PARTIAL (giải thích) | FAIL |
-|---|---|---|---|---|
-| 460 | 10 | 10 | 0 | 0 |
-| 461 | 11 (+ DoD màn hình) | 11 | 0 | 0 |
-| 462 | 9 | 8 | 1 (AC3.9: LLM thật) | 0 |
-| 463 | 11 | 11 | 0 | 0 |
-| 467 | 12 | 11 | 1 (A.2: production apply) | 0 |
-| 468 | 12 + B.13 | 8 | 5 (B.2, B.3, B.9: apply UAT/prod; B.12: bộ câu hỏi có nhãn; B.13: migration 009) | 0 |
-| 469 | 8 | 8 | 0 | 0 |
-| 470 | 9 | 9 | 0 | 0 |
-| 471 | 9 | 9 | 0 | 0 |
-| 472 | 8 | 7 | 1 (F.8: LLM thật) | 0 |
-| 473 | 9 | 9 | 0 | 0 |
-| 474 | 9 | 9 | 0 | 0 |
-| 478 | 8 | 8 | 0 | 0 |
-
-Không còn FAIL. Mọi PARTIAL đều có blocker ngoài môi trường này (production/UAT apply, LLM thật, dữ liệu nhãn). Việc cho bạn: `.agents/tasks/sa4e-459-complete/user-actions.md`.
+### 7.5 Làm mới UG sau review wave D (2026-12-25)
+- SA4E-462 UG: viết lại theo chuẩn end-user với transcript thật (401 `AUTH_REQUIRED`, 400 `PROJECT_CONTEXT_REQUIRED`, 400 `INVALID_QUERY`, 403 `ADMIN_REQUIRED`, từ chối `ALL_ROUNDS_FAILED` khi không có LLM). AC3.9 vẫn PARTIAL: chỉ bước nhận câu trả lời thật có trích dẫn cần LLM, giữ `[EVIDENCE REQUIRED]`.
+- SA4E-468 UG: viết lại với User Actions và transcript thật của `kb:backlog:metrics`, `drain:plan`, `requeue:plan`, `hash:plan` và các lỗi từ chối; bỏ bảng biến cấu hình, lớp lỗi và endpoint (nằm ở TDD).
+- SA4E-467 UG: chạy lại `kb:vector:verify` trên build hiện tại; ghi nhận V-1 fail do tổng dòng tăng (2591 thành 2835), các mục an toàn đạt.

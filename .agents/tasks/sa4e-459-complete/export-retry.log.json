@@ -1,0 +1,44 @@
+[
+  {
+    "ticket": "461",
+    "file": "documents/SA4E-461/DPG-v1.1-SA4E-461.docx",
+    "export": true,
+    "attach": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml."
+  },
+  {
+    "ticket": "462",
+    "file": "documents/SA4E-462/STP-v1.1-SA4E-462.docx",
+    "export": true,
+    "attach": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml."
+  },
+  {
+    "ticket": "462",
+    "file": "documents/SA4E-462/RTM-v1.1-SA4E-462.docx",
+    "export": true,
+    "attach": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml."
+  },
+  {
+    "ticket": "467",
+    "file": "documents/SA4E-467/FSD-v1.1-SA4E-467.docx",
+    "export": true,
+    "attach": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml."
+  },
+  {
+    "ticket": "467",
+    "file": "documents/SA4E-467/TDD-v1.1-SA4E-467.docx",
+    "export": true,
+    "attach": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml."
+  },
+  {
+    "ticket": "467",
+    "file": "documents/SA4E-467/STP-v1.1-SA4E-467.docx",
+    "export": true,
+    "attach": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml."
+  }
+]

@@ -1,0 +1,3600 @@
+[
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\BRD-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/BRD-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":668"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/BRD-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12146\",\n    \"id\": \"12146\",\n    \"filename\": \"BRD-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 3 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\FSD-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/FSD-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":124"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/FSD-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12147\",\n    \"id\": \"12147\",\n    \"filename\": \"FSD-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\TDD-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/TDD-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":941"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/TDD-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12148\",\n    \"id\": \"12148\",\n    \"filename\": \"TDD-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\STP-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/STP-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":286"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/STP-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12149\",\n    \"id\": \"12149\",\n    \"filename\": \"STP-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\STP.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\STC-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/STC-v1.1-SA4E-460.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-460.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-460.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":149601}],"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/STC-v1.1-SA4E-460.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12150\",\n    \"id\": \"12150\",\n    \"filename\": \"STC-v1.1-SA4E-460.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\STC.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\RTM-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/RTM-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":193"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/RTM-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12151\",\n    \"id\": \"12151\",\n    \"filename\": \"RTM-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\UG-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/UG-v2.0-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-460.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":17006"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/UG-v2.0-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12152\",\n    \"id\": \"12152\",\n    \"filename\": \"UG-v2.0-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\UG.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/TEST-REPORT-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/TEST-REPORT-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12153\",\n    \"id\": \"12153\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "460",
+    "step": "embed",
+    "file": "documents/SA4E-460/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 2 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-460\\DPG-embedded.md"
+  },
+  {
+    "ticket": "460",
+    "step": "export",
+    "file": "documents/SA4E-460/DPG-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-460.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-460.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":314"
+  },
+  {
+    "ticket": "460",
+    "step": "attach",
+    "file": "documents/SA4E-460/DPG-v1.1-SA4E-460.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12154\",\n    \"id\": \"12154\",\n    \"filename\": \"DPG-v1.1-SA4E-460.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "460",
+    "step": "ingest",
+    "file": "documents/SA4E-460/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-460\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\BRD-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/BRD-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":228"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/BRD-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12155\",\n    \"id\": \"12155\",\n    \"filename\": \"BRD-v1.1-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 9 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\FSD-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/FSD-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":285"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/FSD-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12156\",\n    \"id\": \"12156\",\n    \"filename\": \"FSD-v1.1-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 6 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\TDD-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/TDD-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":293"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/TDD-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12157\",\n    \"id\": \"12157\",\n    \"filename\": \"TDD-v1.1-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\STP-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/STP-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":539"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/STP-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12158\",\n    \"id\": \"12158\",\n    \"filename\": \"STP-v1.1-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\STP.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\STC-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/STC-v1.1-SA4E-461.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-461.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-461.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":196830}],"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/STC-v1.1-SA4E-461.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12159\",\n    \"id\": \"12159\",\n    \"filename\": \"STC-v1.1-SA4E-461.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\STC.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\RTM-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/RTM-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":444"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/RTM-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12160\",\n    \"id\": \"12160\",\n    \"filename\": \"RTM-v1.1-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 3 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\UG-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/UG-v2.0-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-461.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":40791"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/UG-v2.0-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12161\",\n    \"id\": \"12161\",\n    \"filename\": \"UG-v2.0-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\UG.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/TEST-REPORT-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-461.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-461.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "461",
+    "step": "attach",
+    "file": "documents/SA4E-461/TEST-REPORT-v1.1-SA4E-461.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12162\",\n    \"id\": \"12162\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-461.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "embed",
+    "file": "documents/SA4E-461/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-461\\DPG-embedded.md"
+  },
+  {
+    "ticket": "461",
+    "step": "export",
+    "file": "documents/SA4E-461/DPG-v1.1-SA4E-461.docx",
+    "ok": false,
+    "detail": "Error executing tool export_docx: Pandoc died with exitcode \"64\" during conversion: Error parsing YAML metadata at \"C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmp6q17mche.md\" (line 168, column 1):\r\nYAML parse exception at line 3, "
+  },
+  {
+    "ticket": "461",
+    "step": "ingest",
+    "file": "documents/SA4E-461/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-461\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "context-packaging-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12163\",\n    \"id\": \"12163\",\n    \"filename\": \"context-packaging-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/a"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "hybrid-rrf-fusion-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12164\",\n    \"id\": \"12164\",\n    \"filename\": \"hybrid-rrf-fusion-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/a"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "jwt-auth-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12165\",\n    \"id\": \"12165\",\n    \"filename\": \"jwt-auth-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12166\",\n    \"id\": \"12166\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "predicate-iscovery.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12167\",\n    \"id\": \"12167\",\n    \"filename\": \"predicate-iscovery.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "two-project-isolation-test.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12168\",\n    \"id\": \"12168\",\n    \"filename\": \"two-project-isolation-test.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/re"
+  },
+  {
+    "ticket": "461",
+    "step": "attach-drawio",
+    "file": "wave2-data-model-erd.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12169\",\n    \"id\": \"12169\",\n    \"filename\": \"wave2-data-model-erd.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\BRD-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/BRD-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":799"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/BRD-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12170\",\n    \"id\": \"12170\",\n    \"filename\": \"BRD-v1.1-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\FSD-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/FSD-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":523"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/FSD-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12171\",\n    \"id\": \"12171\",\n    \"filename\": \"FSD-v1.1-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 5 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\TDD-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/TDD-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":180"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/TDD-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12172\",\n    \"id\": \"12172\",\n    \"filename\": \"TDD-v1.1-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\STP-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/STP-v1.1-SA4E-462.docx",
+    "ok": false,
+    "detail": "Error executing tool export_docx: Pandoc died with exitcode \"64\" during conversion: Error parsing YAML metadata at \"C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmpauerdltp.md\" (line 104, column 1):\r\nYAML parse exception at line 5, "
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\STP.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\STC-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/STC-v1.1-SA4E-462.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-462.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-462.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":119284}],"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/STC-v1.1-SA4E-462.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12173\",\n    \"id\": \"12173\",\n    \"filename\": \"STC-v1.1-SA4E-462.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\STC.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\RTM-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/RTM-v1.1-SA4E-462.docx",
+    "ok": false,
+    "detail": "Error executing tool export_docx: Pandoc died with exitcode \"64\" during conversion: Error parsing YAML metadata at \"C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmpan1ngzka.md\" (line 92, column 1):\r\nYAML parse exception at line 3, c"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\UG-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/UG-v2.0-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-462.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":24372"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/UG-v2.0-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12174\",\n    \"id\": \"12174\",\n    \"filename\": \"UG-v2.0-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\UG.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/TEST-REPORT-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/TEST-REPORT-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12175\",\n    \"id\": \"12175\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\DPG-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/DPG-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":151"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/DPG-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12176\",\n    \"id\": \"12176\",\n    \"filename\": \"DPG-v1.1-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "embed",
+    "file": "documents/SA4E-462/SECURITY-ASSESSMENT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-462\\SECURITY-ASSESSMENT-embedded.md"
+  },
+  {
+    "ticket": "462",
+    "step": "export",
+    "file": "documents/SA4E-462/SECURITY-ASSESSMENT-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: SECURITY-ASSESSMENT-v1.1-SA4E-462.docx\",\"artifacts\":[{\"name\":\"SECURITY-ASSESSMENT-v1.1-SA4E-462.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordp"
+  },
+  {
+    "ticket": "462",
+    "step": "attach",
+    "file": "documents/SA4E-462/SECURITY-ASSESSMENT-v1.1-SA4E-462.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12177\",\n    \"id\": \"12177\",\n    \"filename\": \"SECURITY-ASSESSMENT-v1.1-SA4E-462.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.n"
+  },
+  {
+    "ticket": "462",
+    "step": "ingest",
+    "file": "documents/SA4E-462/SECURITY-ASSESSMENT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-462\\\\SECURITY-ASSESSMENT.md\"}"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "architecture.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12178\",\n    \"id\": \"12178\",\n    \"filename\": \"architecture.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "business-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12179\",\n    \"id\": \"12179\",\n    \"filename\": \"business-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "component.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12180\",\n    \"id\": \"12180\",\n    \"filename\": \"component.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?acc"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "data-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12181\",\n    \"id\": \"12181\",\n    \"filename\": \"data-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?acc"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "db-schema.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12182\",\n    \"id\": \"12182\",\n    \"filename\": \"db-schema.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?acc"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "sequence-query.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12183\",\n    \"id\": \"12183\",\n    \"filename\": \"sequence-query.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "state-query.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12184\",\n    \"id\": \"12184\",\n    \"filename\": \"state-query.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?a"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "system-context.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12185\",\n    \"id\": \"12185\",\n    \"filename\": \"system-context.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "462",
+    "step": "attach-drawio",
+    "file": "use-case.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12186\",\n    \"id\": \"12186\",\n    \"filename\": \"use-case.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?acco"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\BRD-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/BRD-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":658"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/BRD-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12187\",\n    \"id\": \"12187\",\n    \"filename\": \"BRD-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\FSD-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/FSD-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":281"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/FSD-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12188\",\n    \"id\": \"12188\",\n    \"filename\": \"FSD-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\TDD-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/TDD-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":274"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/TDD-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12189\",\n    \"id\": \"12189\",\n    \"filename\": \"TDD-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\STP-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/STP-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":228"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/STP-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12190\",\n    \"id\": \"12190\",\n    \"filename\": \"STP-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\STP.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\STC-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/STC-v1.1-SA4E-463.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-463.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-463.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":14438}],\""
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/STC-v1.1-SA4E-463.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12191\",\n    \"id\": \"12191\",\n    \"filename\": \"STC-v1.1-SA4E-463.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\STC.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\RTM-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/RTM-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":217"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/RTM-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12192\",\n    \"id\": \"12192\",\n    \"filename\": \"RTM-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\UG-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/UG-v1.0-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v1.0-SA4E-463.docx\",\"artifacts\":[{\"name\":\"UG-v1.0-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":16879"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/UG-v1.0-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12193\",\n    \"id\": \"12193\",\n    \"filename\": \"UG-v1.0-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\UG.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/TEST-REPORT-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/TEST-REPORT-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12194\",\n    \"id\": \"12194\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\DPG-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/DPG-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":150"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/DPG-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12195\",\n    \"id\": \"12195\",\n    \"filename\": \"DPG-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "463",
+    "step": "embed",
+    "file": "documents/SA4E-463/SECURITY-ASSESSMENT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-463\\SECURITY-ASSESSMENT-embedded.md"
+  },
+  {
+    "ticket": "463",
+    "step": "export",
+    "file": "documents/SA4E-463/SECURITY-ASSESSMENT-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: SECURITY-ASSESSMENT-v1.1-SA4E-463.docx\",\"artifacts\":[{\"name\":\"SECURITY-ASSESSMENT-v1.1-SA4E-463.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordp"
+  },
+  {
+    "ticket": "463",
+    "step": "attach",
+    "file": "documents/SA4E-463/SECURITY-ASSESSMENT-v1.1-SA4E-463.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12196\",\n    \"id\": \"12196\",\n    \"filename\": \"SECURITY-ASSESSMENT-v1.1-SA4E-463.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.n"
+  },
+  {
+    "ticket": "463",
+    "step": "ingest",
+    "file": "documents/SA4E-463/SECURITY-ASSESSMENT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-463\\\\SECURITY-ASSESSMENT.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\BRD-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/BRD-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":133"
+  },
+  {
+    "ticket": "467",
+    "step": "attach",
+    "file": "documents/SA4E-467/BRD-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12197\",\n    \"id\": \"12197\",\n    \"filename\": \"BRD-v1.1-SA4E-467.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\FSD-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/FSD-v1.1-SA4E-467.docx",
+    "ok": false,
+    "detail": "Error executing tool export_docx: Pandoc died with exitcode \"64\" during conversion: Error parsing YAML metadata at \"C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmpblfsx2di.md\" (line 30, column 1):\r\nYAML parse exception at line 5, c"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\TDD-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/TDD-v1.1-SA4E-467.docx",
+    "ok": false,
+    "detail": "Error executing tool export_docx: Pandoc died with exitcode \"64\" during conversion: Error parsing YAML metadata at \"C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmpm3s0d5vb.md\" (line 252, column 1):\r\nYAML parse exception at line 7, "
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\STP-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/STP-v1.1-SA4E-467.docx",
+    "ok": false,
+    "detail": "Error executing tool export_docx: Pandoc died with exitcode \"64\" during conversion: Error parsing YAML metadata at \"C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmp3i8a29tt.md\" (line 87, column 1):\r\nYAML parse exception at line 5, c"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\STP.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\STC-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/STC-v1.1-SA4E-467.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-467.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-467.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":124050}],"
+  },
+  {
+    "ticket": "467",
+    "step": "attach",
+    "file": "documents/SA4E-467/STC-v1.1-SA4E-467.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12198\",\n    \"id\": \"12198\",\n    \"filename\": \"STC-v1.1-SA4E-467.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\STC.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\RTM-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/RTM-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":260"
+  },
+  {
+    "ticket": "467",
+    "step": "attach",
+    "file": "documents/SA4E-467/RTM-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12199\",\n    \"id\": \"12199\",\n    \"filename\": \"RTM-v1.1-SA4E-467.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/TEST-REPORT-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "467",
+    "step": "attach",
+    "file": "documents/SA4E-467/TEST-REPORT-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12200\",\n    \"id\": \"12200\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-467.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "467",
+    "step": "embed",
+    "file": "documents/SA4E-467/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\DPG-embedded.md"
+  },
+  {
+    "ticket": "467",
+    "step": "export",
+    "file": "documents/SA4E-467/DPG-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-467.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-467.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":151"
+  },
+  {
+    "ticket": "467",
+    "step": "attach",
+    "file": "documents/SA4E-467/DPG-v1.1-SA4E-467.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12201\",\n    \"id\": \"12201\",\n    \"filename\": \"DPG-v1.1-SA4E-467.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "467",
+    "step": "ingest",
+    "file": "documents/SA4E-467/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-467\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\BRD-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/BRD-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":132"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/BRD-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12202\",\n    \"id\": \"12202\",\n    \"filename\": \"BRD-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\FSD-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/FSD-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":612"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/FSD-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12203\",\n    \"id\": \"12203\",\n    \"filename\": \"FSD-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\TDD-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/TDD-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":199"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/TDD-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12204\",\n    \"id\": \"12204\",\n    \"filename\": \"TDD-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\STP-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/STP-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":720"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/STP-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12205\",\n    \"id\": \"12205\",\n    \"filename\": \"STP-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\STP.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\STC-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/STC-v1.1-SA4E-468.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-468.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-468.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":110439}],"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/STC-v1.1-SA4E-468.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12206\",\n    \"id\": \"12206\",\n    \"filename\": \"STC-v1.1-SA4E-468.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\STC.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\RTM-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/RTM-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":219"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/RTM-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12207\",\n    \"id\": \"12207\",\n    \"filename\": \"RTM-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/TEST-REPORT-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/TEST-REPORT-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12208\",\n    \"id\": \"12208\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "468",
+    "step": "embed",
+    "file": "documents/SA4E-468/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-468\\DPG-embedded.md"
+  },
+  {
+    "ticket": "468",
+    "step": "export",
+    "file": "documents/SA4E-468/DPG-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-468.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-468.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":151"
+  },
+  {
+    "ticket": "468",
+    "step": "attach",
+    "file": "documents/SA4E-468/DPG-v1.1-SA4E-468.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12209\",\n    \"id\": \"12209\",\n    \"filename\": \"DPG-v1.1-SA4E-468.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "468",
+    "step": "ingest",
+    "file": "documents/SA4E-468/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-468\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\BRD-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/BRD-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":319"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/BRD-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12210\",\n    \"id\": \"12210\",\n    \"filename\": \"BRD-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 4 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\FSD-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/FSD-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":833"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/FSD-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12211\",\n    \"id\": \"12211\",\n    \"filename\": \"FSD-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 7 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\TDD-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/TDD-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":314"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/TDD-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12212\",\n    \"id\": \"12212\",\n    \"filename\": \"TDD-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\STP-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/STP-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":918"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/STP-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12213\",\n    \"id\": \"12213\",\n    \"filename\": \"STP-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\STP.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\STC-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/STC-v1.1-SA4E-469.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-469.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-469.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":184360}],"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/STC-v1.1-SA4E-469.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12214\",\n    \"id\": \"12214\",\n    \"filename\": \"STC-v1.1-SA4E-469.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\STC.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\RTM-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/RTM-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":208"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/RTM-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12215\",\n    \"id\": \"12215\",\n    \"filename\": \"RTM-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\UG-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/UG-v2.0-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-469.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":27852"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/UG-v2.0-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12216\",\n    \"id\": \"12216\",\n    \"filename\": \"UG-v2.0-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\UG.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/TEST-REPORT-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/TEST-REPORT-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12217\",\n    \"id\": \"12217\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\DPG-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/DPG-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":153"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/DPG-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12218\",\n    \"id\": \"12218\",\n    \"filename\": \"DPG-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "embed",
+    "file": "documents/SA4E-469/SECURITY-REVIEW-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-469\\SECURITY-REVIEW-embedded.md"
+  },
+  {
+    "ticket": "469",
+    "step": "export",
+    "file": "documents/SA4E-469/SECURITY-REVIEW-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: SECURITY-REVIEW-v1.1-SA4E-469.docx\",\"artifacts\":[{\"name\":\"SECURITY-REVIEW-v1.1-SA4E-469.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessin"
+  },
+  {
+    "ticket": "469",
+    "step": "attach",
+    "file": "documents/SA4E-469/SECURITY-REVIEW-v1.1-SA4E-469.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12219\",\n    \"id\": \"12219\",\n    \"filename\": \"SECURITY-REVIEW-v1.1-SA4E-469.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/r"
+  },
+  {
+    "ticket": "469",
+    "step": "ingest",
+    "file": "documents/SA4E-469/SECURITY-REVIEW.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-469\\\\SECURITY-REVIEW.md\"}"
+  },
+  {
+    "ticket": "469",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12220\",\n    \"id\": \"12220\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\BRD-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/BRD-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":612"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/BRD-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12221\",\n    \"id\": \"12221\",\n    \"filename\": \"BRD-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 4 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\FSD-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/FSD-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":153"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/FSD-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12222\",\n    \"id\": \"12222\",\n    \"filename\": \"FSD-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\TDD-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/TDD-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":659"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/TDD-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12223\",\n    \"id\": \"12223\",\n    \"filename\": \"TDD-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 8 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\STP-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/STP-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":381"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/STP-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12224\",\n    \"id\": \"12224\",\n    \"filename\": \"STP-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\STP.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\STC-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/STC-v1.1-SA4E-470.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-470.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-470.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":143978}],"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/STC-v1.1-SA4E-470.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12225\",\n    \"id\": \"12225\",\n    \"filename\": \"STC-v1.1-SA4E-470.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\STC.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\RTM-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/RTM-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":215"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/RTM-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12226\",\n    \"id\": \"12226\",\n    \"filename\": \"RTM-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\UG-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/UG-v2.0-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-470.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":14289"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/UG-v2.0-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12227\",\n    \"id\": \"12227\",\n    \"filename\": \"UG-v2.0-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\UG.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/TEST-REPORT-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/TEST-REPORT-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12228\",\n    \"id\": \"12228\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "embed",
+    "file": "documents/SA4E-470/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-470\\DPG-embedded.md"
+  },
+  {
+    "ticket": "470",
+    "step": "export",
+    "file": "documents/SA4E-470/DPG-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-470.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-470.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":151"
+  },
+  {
+    "ticket": "470",
+    "step": "attach",
+    "file": "documents/SA4E-470/DPG-v1.1-SA4E-470.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12229\",\n    \"id\": \"12229\",\n    \"filename\": \"DPG-v1.1-SA4E-470.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "470",
+    "step": "ingest",
+    "file": "documents/SA4E-470/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-470\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "470",
+    "step": "attach-drawio",
+    "file": "crag-data-model-simple.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12230\",\n    \"id\": \"12230\",\n    \"filename\": \"crag-data-model-simple.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/a"
+  },
+  {
+    "ticket": "470",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12231\",\n    \"id\": \"12231\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\BRD-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/BRD-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":270"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/BRD-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12232\",\n    \"id\": \"12232\",\n    \"filename\": \"BRD-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 5 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\FSD-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/FSD-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":767"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/FSD-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12233\",\n    \"id\": \"12233\",\n    \"filename\": \"FSD-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 6 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\TDD-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/TDD-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":322"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/TDD-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12234\",\n    \"id\": \"12234\",\n    \"filename\": \"TDD-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\STP-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/STP-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":607"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/STP-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12235\",\n    \"id\": \"12235\",\n    \"filename\": \"STP-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\STP.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\STC-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/STC-v1.1-SA4E-471.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-471.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-471.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":131319}],"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/STC-v1.1-SA4E-471.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12236\",\n    \"id\": \"12236\",\n    \"filename\": \"STC-v1.1-SA4E-471.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\STC.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\RTM-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/RTM-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":216"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/RTM-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12237\",\n    \"id\": \"12237\",\n    \"filename\": \"RTM-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\UG-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/UG-v2.0-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-471.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":27495"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/UG-v2.0-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12238\",\n    \"id\": \"12238\",\n    \"filename\": \"UG-v2.0-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\UG.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/TEST-REPORT-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/TEST-REPORT-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12239\",\n    \"id\": \"12239\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "embed",
+    "file": "documents/SA4E-471/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-471\\DPG-embedded.md"
+  },
+  {
+    "ticket": "471",
+    "step": "export",
+    "file": "documents/SA4E-471/DPG-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-471.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-471.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":152"
+  },
+  {
+    "ticket": "471",
+    "step": "attach",
+    "file": "documents/SA4E-471/DPG-v1.1-SA4E-471.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12240\",\n    \"id\": \"12240\",\n    \"filename\": \"DPG-v1.1-SA4E-471.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "471",
+    "step": "ingest",
+    "file": "documents/SA4E-471/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-471\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "471",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12241\",\n    \"id\": \"12241\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\BRD-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/BRD-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":594"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/BRD-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12242\",\n    \"id\": \"12242\",\n    \"filename\": \"BRD-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\FSD-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/FSD-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":179"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/FSD-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12243\",\n    \"id\": \"12243\",\n    \"filename\": \"FSD-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\TDD-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/TDD-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":667"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/TDD-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12244\",\n    \"id\": \"12244\",\n    \"filename\": \"TDD-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\STP-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/STP-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":118"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/STP-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12245\",\n    \"id\": \"12245\",\n    \"filename\": \"STP-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\STP.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\STC-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/STC-v1.1-SA4E-472.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-472.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-472.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":126494}],"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/STC-v1.1-SA4E-472.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12246\",\n    \"id\": \"12246\",\n    \"filename\": \"STC-v1.1-SA4E-472.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\STC.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\RTM-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/RTM-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":153"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/RTM-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12247\",\n    \"id\": \"12247\",\n    \"filename\": \"RTM-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\UG-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/UG-v2.0-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-472.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":14543"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/UG-v2.0-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12248\",\n    \"id\": \"12248\",\n    \"filename\": \"UG-v2.0-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\UG.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/TEST-REPORT-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/TEST-REPORT-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12249\",\n    \"id\": \"12249\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "embed",
+    "file": "documents/SA4E-472/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-472\\DPG-embedded.md"
+  },
+  {
+    "ticket": "472",
+    "step": "export",
+    "file": "documents/SA4E-472/DPG-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-472.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-472.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":152"
+  },
+  {
+    "ticket": "472",
+    "step": "attach",
+    "file": "documents/SA4E-472/DPG-v1.1-SA4E-472.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12250\",\n    \"id\": \"12250\",\n    \"filename\": \"DPG-v1.1-SA4E-472.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "472",
+    "step": "ingest",
+    "file": "documents/SA4E-472/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-472\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "472",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12251\",\n    \"id\": \"12251\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\BRD-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/BRD-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":100"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/BRD-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12252\",\n    \"id\": \"12252\",\n    \"filename\": \"BRD-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\FSD-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/FSD-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":317"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/FSD-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12253\",\n    \"id\": \"12253\",\n    \"filename\": \"FSD-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\TDD-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/TDD-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":670"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/TDD-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12254\",\n    \"id\": \"12254\",\n    \"filename\": \"TDD-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\STP-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/STP-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":290"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/STP-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12255\",\n    \"id\": \"12255\",\n    \"filename\": \"STP-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\STP.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\STC-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/STC-v1.1-SA4E-473.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-473.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-473.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":130975}],"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/STC-v1.1-SA4E-473.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12256\",\n    \"id\": \"12256\",\n    \"filename\": \"STC-v1.1-SA4E-473.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\STC.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\RTM-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/RTM-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":219"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/RTM-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12257\",\n    \"id\": \"12257\",\n    \"filename\": \"RTM-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\UG-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/UG-v2.0-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-473.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":27659"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/UG-v2.0-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12258\",\n    \"id\": \"12258\",\n    \"filename\": \"UG-v2.0-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\UG.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/TEST-REPORT-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/TEST-REPORT-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12259\",\n    \"id\": \"12259\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\DPG-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/DPG-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":152"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/DPG-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12260\",\n    \"id\": \"12260\",\n    \"filename\": \"DPG-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "embed",
+    "file": "documents/SA4E-473/SECURITY-REVIEW-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-473\\SECURITY-REVIEW-embedded.md"
+  },
+  {
+    "ticket": "473",
+    "step": "export",
+    "file": "documents/SA4E-473/SECURITY-REVIEW-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: SECURITY-REVIEW-v1.1-SA4E-473.docx\",\"artifacts\":[{\"name\":\"SECURITY-REVIEW-v1.1-SA4E-473.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessin"
+  },
+  {
+    "ticket": "473",
+    "step": "attach",
+    "file": "documents/SA4E-473/SECURITY-REVIEW-v1.1-SA4E-473.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12261\",\n    \"id\": \"12261\",\n    \"filename\": \"SECURITY-REVIEW-v1.1-SA4E-473.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/r"
+  },
+  {
+    "ticket": "473",
+    "step": "ingest",
+    "file": "documents/SA4E-473/SECURITY-REVIEW.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-473\\\\SECURITY-REVIEW.md\"}"
+  },
+  {
+    "ticket": "473",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12262\",\n    \"id\": \"12262\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\BRD-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/BRD-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":130"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/BRD-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12263\",\n    \"id\": \"12263\",\n    \"filename\": \"BRD-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\FSD-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/FSD-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":288"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/FSD-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12264\",\n    \"id\": \"12264\",\n    \"filename\": \"FSD-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 12 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\TDD-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/TDD-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":607"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/TDD-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12265\",\n    \"id\": \"12265\",\n    \"filename\": \"TDD-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\STP-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/STP-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":181"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/STP-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12266\",\n    \"id\": \"12266\",\n    \"filename\": \"STP-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\STP.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\STC-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/STC-v1.1-SA4E-474.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-474.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-474.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":165020}],"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/STC-v1.1-SA4E-474.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12267\",\n    \"id\": \"12267\",\n    \"filename\": \"STC-v1.1-SA4E-474.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\STC.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\RTM-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/RTM-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":222"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/RTM-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12268\",\n    \"id\": \"12268\",\n    \"filename\": \"RTM-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 2 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\UG-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/UG-v2.0-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-474.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":24594"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/UG-v2.0-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12269\",\n    \"id\": \"12269\",\n    \"filename\": \"UG-v2.0-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\UG.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/TEST-REPORT-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/TEST-REPORT-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12270\",\n    \"id\": \"12270\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "embed",
+    "file": "documents/SA4E-474/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-474\\DPG-embedded.md"
+  },
+  {
+    "ticket": "474",
+    "step": "export",
+    "file": "documents/SA4E-474/DPG-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-474.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-474.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":151"
+  },
+  {
+    "ticket": "474",
+    "step": "attach",
+    "file": "documents/SA4E-474/DPG-v1.1-SA4E-474.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12271\",\n    \"id\": \"12271\",\n    \"filename\": \"DPG-v1.1-SA4E-474.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "474",
+    "step": "ingest",
+    "file": "documents/SA4E-474/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-474\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "474",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12272\",\n    \"id\": \"12272\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "474",
+    "step": "attach-drawio",
+    "file": "mermaid-architecture.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12273\",\n    \"id\": \"12273\",\n    \"filename\": \"mermaid-architecture.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api"
+  },
+  {
+    "ticket": "474",
+    "step": "attach-drawio",
+    "file": "mermaid-class.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12274\",\n    \"id\": \"12274\",\n    \"filename\": \"mermaid-class.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user"
+  },
+  {
+    "ticket": "474",
+    "step": "attach-drawio",
+    "file": "mermaid-sequence.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12275\",\n    \"id\": \"12275\",\n    \"filename\": \"mermaid-sequence.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/u"
+  },
+  {
+    "ticket": "474",
+    "step": "attach-drawio",
+    "file": "mermaid-state.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12276\",\n    \"id\": \"12276\",\n    \"filename\": \"mermaid-state.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/BRD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\BRD-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/BRD-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: BRD-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"BRD-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":269"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/BRD-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12277\",\n    \"id\": \"12277\",\n    \"filename\": \"BRD-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/BRD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\BRD.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/FSD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 5 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\FSD-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/FSD-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: FSD-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"FSD-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":157"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/FSD-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12278\",\n    \"id\": \"12278\",\n    \"filename\": \"FSD-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/FSD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\FSD.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/TDD-embedded.md",
+    "ok": true,
+    "detail": "Embedded 4 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\TDD-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/TDD-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TDD-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"TDD-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":325"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/TDD-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12279\",\n    \"id\": \"12279\",\n    \"filename\": \"TDD-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/TDD.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\TDD.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/STP-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\STP-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/STP-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: STP-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"STP-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":327"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/STP-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12280\",\n    \"id\": \"12280\",\n    \"filename\": \"STP-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/STP.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\STP.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/STC-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 1 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\STC-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/STC-v1.1-SA4E-478.xlsx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to XLSX: STC-v1.1-SA4E-478.xlsx\",\"artifacts\":[{\"name\":\"STC-v1.1-SA4E-478.xlsx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"size\":213482}],"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/STC-v1.1-SA4E-478.xlsx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12281\",\n    \"id\": \"12281\",\n    \"filename\": \"STC-v1.1-SA4E-478.xlsx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/STC.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\STC.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/RTM-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\RTM-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/RTM-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RTM-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"RTM-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":250"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/RTM-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12282\",\n    \"id\": \"12282\",\n    \"filename\": \"RTM-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/RTM.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\RTM.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/UG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\UG-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/UG-v2.0-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: UG-v2.0-SA4E-478.docx\",\"artifacts\":[{\"name\":\"UG-v2.0-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":14653"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/UG-v2.0-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12283\",\n    \"id\": \"12283\",\n    \"filename\": \"UG-v2.0-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/use"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/UG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\UG.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/TEST-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\TEST-REPORT-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/TEST-REPORT-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: TEST-REPORT-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"TEST-REPORT-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.docu"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/TEST-REPORT-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12284\",\n    \"id\": \"12284\",\n    \"filename\": \"TEST-REPORT-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/TEST-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\TEST-REPORT.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/DPG-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\DPG-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/DPG-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: DPG-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"DPG-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":151"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/DPG-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12285\",\n    \"id\": \"12285\",\n    \"filename\": \"DPG-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/DPG.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\DPG.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "embed",
+    "file": "documents/SA4E-478/SECURITY-REVIEW-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-478\\SECURITY-REVIEW-embedded.md"
+  },
+  {
+    "ticket": "478",
+    "step": "export",
+    "file": "documents/SA4E-478/SECURITY-REVIEW-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: SECURITY-REVIEW-v1.1-SA4E-478.docx\",\"artifacts\":[{\"name\":\"SECURITY-REVIEW-v1.1-SA4E-478.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessin"
+  },
+  {
+    "ticket": "478",
+    "step": "attach",
+    "file": "documents/SA4E-478/SECURITY-REVIEW-v1.1-SA4E-478.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12286\",\n    \"id\": \"12286\",\n    \"filename\": \"SECURITY-REVIEW-v1.1-SA4E-478.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/r"
+  },
+  {
+    "ticket": "478",
+    "step": "ingest",
+    "file": "documents/SA4E-478/SECURITY-REVIEW.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-478\\\\SECURITY-REVIEW.md\"}"
+  },
+  {
+    "ticket": "478",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12287\",\n    \"id\": \"12287\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "459",
+    "step": "embed",
+    "file": "documents/SA4E-459/RLN-embedded.md",
+    "ok": true,
+    "detail": "Embedded 1 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-459\\RLN-embedded.md"
+  },
+  {
+    "ticket": "459",
+    "step": "export",
+    "file": "documents/SA4E-459/RLN-v1.1-SA4E-459.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: RLN-v1.1-SA4E-459.docx\",\"artifacts\":[{\"name\":\"RLN-v1.1-SA4E-459.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"size\":867"
+  },
+  {
+    "ticket": "459",
+    "step": "attach",
+    "file": "documents/SA4E-459/RLN-v1.1-SA4E-459.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12288\",\n    \"id\": \"12288\",\n    \"filename\": \"RLN-v1.1-SA4E-459.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/us"
+  },
+  {
+    "ticket": "459",
+    "step": "ingest",
+    "file": "documents/SA4E-459/RLN.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-459\\\\RLN.md\"}"
+  },
+  {
+    "ticket": "459",
+    "step": "embed",
+    "file": "documents/SA4E-459/AC-VERIFICATION-REPORT-embedded.md",
+    "ok": true,
+    "detail": "Embedded 0 image(s), skipped 0 → c:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-459\\AC-VERIFICATION-REPORT-embedded.md"
+  },
+  {
+    "ticket": "459",
+    "step": "export",
+    "file": "documents/SA4E-459/AC-VERIFICATION-REPORT-v1.1-SA4E-459.docx",
+    "ok": true,
+    "detail": "{\"success\":true,\"summary\":\"Exported Markdown to DOCX: AC-VERIFICATION-REPORT-v1.1-SA4E-459.docx\",\"artifacts\":[{\"name\":\"AC-VERIFICATION-REPORT-v1.1-SA4E-459.docx\",\"mime_type\":\"application/vnd.openxmlformats-officedocument"
+  },
+  {
+    "ticket": "459",
+    "step": "attach",
+    "file": "documents/SA4E-459/AC-VERIFICATION-REPORT-v1.1-SA4E-459.docx",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12289\",\n    \"id\": \"12289\",\n    \"filename\": \"AC-VERIFICATION-REPORT-v1.1-SA4E-459.docx\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassia"
+  },
+  {
+    "ticket": "459",
+    "step": "ingest",
+    "file": "documents/SA4E-459/AC-VERIFICATION-REPORT.md",
+    "ok": true,
+    "detail": "{\"status\":\"ingested\",\"entries\":1,\"file\":\"c:\\\\projects\\\\kiro\\\\SDLC-Agents-4-Enterprise\\\\documents\\\\SA4E-459\\\\AC-VERIFICATION-REPORT.md\"}"
+  },
+  {
+    "ticket": "459",
+    "step": "attach-drawio",
+    "file": "business-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12290\",\n    \"id\": \"12290\",\n    \"filename\": \"business-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user"
+  },
+  {
+    "ticket": "459",
+    "step": "attach-drawio",
+    "file": "deployment.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12291\",\n    \"id\": \"12291\",\n    \"filename\": \"deployment.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?ac"
+  },
+  {
+    "ticket": "459",
+    "step": "attach-drawio",
+    "file": "kbrag-config-flow.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12292\",\n    \"id\": \"12292\",\n    \"filename\": \"kbrag-config-flow.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/"
+  },
+  {
+    "ticket": "459",
+    "step": "attach-drawio",
+    "file": "use-case.drawio",
+    "ok": true,
+    "detail": "[\n  {\n    \"self\": \"https://jiraassist.atlassian.net/rest/api/2/attachment/12293\",\n    \"id\": \"12293\",\n    \"filename\": \"use-case.drawio\",\n    \"author\": {\n      \"self\": \"https://jiraassist.atlassian.net/rest/api/2/user?acco"
+  }
+]

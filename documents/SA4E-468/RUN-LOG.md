@@ -30,3 +30,4 @@
 | # | Timestamp | Agent | Phase | Action | Result |
 |---|---|---|---|---|---|
 | D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 39 files / 268 passed / 0 failed / 0 skipped, 8 Jira attachments, KB ingest | ✅ 8 PASS, 5 PARTIAL (apply UAT/production, bộ câu hỏi có nhãn, migration 009) |
+| D-2 | 2026-12-25 00:20 | dev-agent | 5.5 | Gate-D fix: UG viết lại theo chuẩn end-user (v2.1) từ lệnh chạy thật (metrics, drain/requeue/hash plan, từ chối apply, include_worker_findings); bỏ bảng cấu hình/lớp lỗi/endpoint; UG-v2.1 DOCX đính kèm Jira, ingest KB | ✅ không ghi dữ liệu nào |

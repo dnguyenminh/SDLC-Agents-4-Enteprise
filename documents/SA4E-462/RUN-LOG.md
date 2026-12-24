@@ -79,3 +79,4 @@
 | # | Timestamp | Agent | Phase | Action | Result |
 |---|---|---|---|---|---|
 | D-1 | 2026-12-24 23:59 | dev-agent | 5.5 / 6 | Docs as-built addendum (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG), UG end-user format, tests 9 files / 89 passed / 0 failed / 0 skipped, 19 Jira attachments, KB ingest | ✅ 8 PASS, 1 PARTIAL (AC3.9 cần LLM thật) |
+| D-2 | 2026-12-25 00:20 | dev-agent | 5.5 | Gate-D fix: UG viết lại theo chuẩn end-user (v2.1) với transcript thật từ instance thử riêng (401/400/403, từ chối ALL_ROUNDS_FAILED khi không có LLM); bỏ các tuyên bố "chưa implement"; UG-v2.1 DOCX đính kèm Jira, ingest KB | ✅ AC3.9 vẫn PARTIAL (cần LLM thật) |
