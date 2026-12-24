@@ -49,41 +49,50 @@ export async function backfillContentHash(
   );
   if (rows.length === 0) return { backfilled: 0, backfillSkipped: 0 };
 
-  const taken = await liveHashKeys(db);
+  const plan = planBackfill(rows, await liveHashKeys(db));
   let backfilled = 0;
-  let skipped = 0;
-  const pending: Array<{ id: number; hash: string }> = [];
-  for (const row of rows) {
-    const hash = computeContentHashFromStored(row.payload);
-    if (!hash) { skipped += 1; continue; }
-    if (isLive(row.status)) {
-      const key = `${row.entry_id}|${row.task_type}|${hash}`;
-      if (taken.has(key)) { skipped += 1; continue; }
-      taken.add(key);
-    }
-    pending.push({ id: row.id, hash });
-  }
-  for (const batch of chunk(pending, BACKFILL_BATCH)) {
-    const cases = batch.map(() => 'WHEN ? THEN ?').join(' ');
-    const params: unknown[] = [];
-    for (const item of batch) params.push(item.id, item.hash);
-    for (const item of batch) params.push(item.id);
-    try {
-      await db.runAsync(
-        `UPDATE pending_tasks SET content_hash = CASE id ${cases} ELSE content_hash END
-          WHERE id IN (${batch.map(() => '?').join(', ')})`,
-        params,
-      );
-      backfilled += batch.length;
-    } catch (err) {
-      // The rows keep the empty hash (safe: outside the index) and are COUNTED as skipped in the result.
-      logger.warn({ err, rows: batch.length }, '[migration-009] a backfill batch failed — its rows keep the empty hash');
-      skipped += batch.length;
-    }
+  let skipped = plan.skipped;
+  for (const batch of chunk(plan.pending, BACKFILL_BATCH)) {
+    if (await writeBatch(db, batch)) backfilled += batch.length;
+    else skipped += batch.length;
   }
   return { backfilled, backfillSkipped: skipped };
 }
-
+/** Decide which rows get a hash: unparsable payloads and live duplicates keep the empty hash. */
+function planBackfill(
+  rows: Array<{ id: number; entry_id: number; task_type: string; payload: string; status: string }>,
+  taken: Set<string>,
+): { pending: Array<{ id: number; hash: string }>; skipped: number } {
+  const pending: Array<{ id: number; hash: string }> = [];
+  let skipped = 0;
+  for (const row of rows) {
+    const hash = computeContentHashFromStored(row.payload);
+    const key = `${row.entry_id}|${row.task_type}|${hash}`;
+    if (!hash || (isLive(row.status) && taken.has(key))) { skipped += 1; continue; }
+    if (isLive(row.status)) taken.add(key);
+    pending.push({ id: row.id, hash });
+  }
+  return { pending, skipped };
+}
+/** One batched UPDATE; false (logged, rows COUNTED as skipped by the caller) when it fails. */
+async function writeBatch(db: DatabaseAdapter, batch: Array<{ id: number; hash: string }>): Promise<boolean> {
+  const cases = batch.map(() => 'WHEN ? THEN ?').join(' ');
+  const params: unknown[] = [];
+  for (const item of batch) params.push(item.id, item.hash);
+  for (const item of batch) params.push(item.id);
+  try {
+    await db.runAsync(
+      `UPDATE pending_tasks SET content_hash = CASE id ${cases} ELSE content_hash END
+        WHERE id IN (${batch.map(() => '?').join(', ')})`,
+      params,
+    );
+    return true;
+  } catch (err) {
+    // The rows keep the empty hash (safe: outside the index) and are COUNTED as skipped in the result.
+    logger.warn({ err, rows: batch.length }, '[migration-009] a backfill batch failed — its rows keep the empty hash');
+    return false;
+  }
+}
 /** The dedupe keys already carried by a LIVE row (the index would reject a duplicate). */
 async function liveHashKeys(db: DatabaseAdapter): Promise<Set<string>> {
   const rows = await db.allAsync<{ entry_id: number; task_type: string; content_hash: string }>(

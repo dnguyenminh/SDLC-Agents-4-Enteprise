@@ -61,57 +61,58 @@ export async function migrate009PendingTaskBacklog(
 ): Promise<PendingTaskBacklogMigrationResult> {
   const dialect = new DialectHelper(db.getEngine());
   const statements: string[] = [];
-  const before = await readColumns(db, dialect);
-
-  // 1) The columns — add the missing ones.
-  const columnsAdded: string[] = [];
-  for (const sql of addColumnStatements(db.getEngine())) {
-    const column = columnOf(sql);
-    if (before.has(column)) continue;
-    try {
-      await db.execAsync(sql);
-      columnsAdded.push(column);
-      statements.push(sql.trim().split('\n')[0]);
-    } catch (err) {
-      if (!isDuplicateColumn(err)) throw err;
-    }
-  }
-
-  // 2) The backfill — the hash of the pre-existing CODE_ENRICHMENT rows.
-  const limit = Math.max(0, Math.trunc(options.backfillLimit ?? DEFAULT_BACKFILL_LIMIT));
-  const taskType = options.backfillTaskType ?? 'CODE_ENRICHMENT';
-  const backfill = options.backfill === false
-    ? { backfilled: 0, backfillSkipped: 0 }
-    : await backfillContentHash(db, taskType, limit);
-
-  // 3) The indexes — the dedupe index is the safety net of the create path.
-  const indexesCreated: string[] = [];
-  for (const sql of BACKLOG_INDEX_STATEMENTS) {
-    try {
-      await db.execAsync(sql);
-      indexesCreated.push(indexNameOf(sql));
-      statements.push(sql.trim().split('\n')[0]);
-    } catch (err) {
-      handleIndexFailure(sql, err);
-    }
-  }
+  const columnsAdded = await addMissingColumns(db, await readColumns(db, dialect), statements); // 1) the columns
+  const backfill = options.backfill === false ? { backfilled: 0, backfillSkipped: 0 } : await runBackfill(db, options); // 2)
+  const indexesCreated = await createIndexes(db, statements); // 3) the indexes
   const dedupeIndexReady = await hasIndex(db, dialect, DEDUPE_INDEX_NAME);
   if (!dedupeIndexReady) {
     throw new Error(`[migration-009] the dedupe index ${DEDUPE_INDEX_NAME} is not present after the migration — refusing to report success`);
   }
-
   return {
     engine: db.getEngine(),
     database: await readDatabase(db),
     columnsAdded,
     indexesCreated,
-    backfilled: backfill.backfilled,
-    backfillSkipped: backfill.backfillSkipped,
+    ...backfill,
     dedupeIndexReady,
     statements,
   };
 }
-
+/** The backfill — the hash of the pre-existing CODE_ENRICHMENT rows (bounded by `backfillLimit`). */
+function runBackfill(db: DatabaseAdapter, options: Migrate009Options) {
+  const limit = Math.max(0, Math.trunc(options.backfillLimit ?? DEFAULT_BACKFILL_LIMIT));
+  return backfillContentHash(db, options.backfillTaskType ?? 'CODE_ENRICHMENT', limit);
+}
+/** Add the missing columns (an already-existing column from a concurrent run is tolerated). */
+async function addMissingColumns(db: DatabaseAdapter, before: Set<string>, statements: string[]): Promise<string[]> {
+  const added: string[] = [];
+  for (const sql of addColumnStatements(db.getEngine())) {
+    const column = columnOf(sql);
+    if (before.has(column)) continue;
+    try {
+      await db.execAsync(sql);
+      added.push(column);
+      statements.push(sql.trim().split('\n')[0]);
+    } catch (err) {
+      if (!isDuplicateColumn(err)) throw err;
+    }
+  }
+  return added;
+}
+/** Create the indexes — the dedupe index is the safety net of the create path (its failure fails the migration). */
+async function createIndexes(db: DatabaseAdapter, statements: string[]): Promise<string[]> {
+  const created: string[] = [];
+  for (const sql of BACKLOG_INDEX_STATEMENTS) {
+    try {
+      await db.execAsync(sql);
+      created.push(indexNameOf(sql));
+      statements.push(sql.trim().split('\n')[0]);
+    } catch (err) {
+      handleIndexFailure(sql, err);
+    }
+  }
+  return created;
+}
 /**
  * An index that cannot be created: the DEDUPE index is the safety net of the
  * create path (AC-B.4) — its failure FAILS the migration (SA4E-468 G6). The
