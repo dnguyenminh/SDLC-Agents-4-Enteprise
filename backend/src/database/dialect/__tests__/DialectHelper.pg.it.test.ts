@@ -15,7 +15,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { createPgFixture, type PgFixture } from '../../../modules/memory/vector/__tests__/pg-fixture.js';
 import { createPendingTasks, insertVectorTask } from '../../../modules/memory/vector/__tests__/pg-fixture-tasks.js';
 import { NO_PG_REASON, requireDependency } from '../../../modules/memory/vector/__tests__/skip-guard.js';
-import { markDeadLettered } from '../../../modules/memory/task-queue/dead-letter.js';
+import { markDeadLettered, DeadLetterMarkerMissingError, DEAD_LETTER_MARKER_MISSING_CODE } from '../../../modules/memory/task-queue/dead-letter.js';
 import { migrate009PendingTaskBacklog } from '../../../modules/memory/migrations/009-pending-task-backlog.js';
 
 let fixture: PgFixture | null = null;
@@ -62,7 +62,8 @@ describe('SA4E-468 D34 — the feature-detect is schema-aware (real PostgreSQL, 
     // NOT the raw driver error of the schema-blind detect.
     expect(failure!.message).not.toMatch(/column "dead_lettered_at" does not exist/i);
     expect(failure!.message).not.toMatch(/ER_BAD_FIELD_ERROR/);
-    expect((failure as { code?: string }).code).toBeUndefined();
+    // The typed fail-closed error carries its own code (not a driver code).
+    expect((failure as { code?: string }).code).toBe(DEAD_LETTER_MARKER_MISSING_CODE);
   });
 
   it('D34 — the multi-schema happy path still works (the marker columns are detected)', async (ctx) => {
