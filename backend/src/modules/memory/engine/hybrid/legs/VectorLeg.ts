@@ -57,16 +57,7 @@ export class VectorLeg {
       logger.warn('VectorLeg called without projectId — refusing (fail-closed)');
       return { leg: 'vector', rankedEntryIds: [] };
     }
-    const rows = await this.db.allAsync<ChunkVectorRow>(
-      `SELECT kcv.chunk_id, kc.entry_id, kcv.embedding
-         FROM knowledge_chunk_vector kcv
-         JOIN knowledge_chunk kc ON kc.id = kcv.chunk_id
-        WHERE kcv.project_id = ?
-          AND NOT kcv.needs_reindex
-          AND kcv.dimensions = ?
-          AND kcv.model = ?`,
-      [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL],
-    );
+    const rows = await this.loadProjectRows(projectId);
     const skippedVectors = await this.countForeignSpaceVectors(projectId);
     const chunkHits = this.scoreRows(rows, queryToBuffer(queryVector), projectId);
     const best = this.bestPerEntry([...chunkHits, ...await this.entryLevelHits(queryVector, projectId, limit)]);
@@ -76,6 +67,20 @@ export class VectorLeg {
       similarities: new Map(sliced.map((s) => [s.entryId, s.similarity])),
       bestChunks: new Map(sliced.filter((s) => s.chunkId > 0).map((s) => [s.entryId, s.chunkId])),
     };
+  }
+
+  /** The project's current-model chunk vectors (reindex-pending and foreign-space rows excluded). */
+  private loadProjectRows(projectId: string): Promise<ChunkVectorRow[]> {
+    return this.db.allAsync<ChunkVectorRow>(
+      `SELECT kcv.chunk_id, kc.entry_id, kcv.embedding
+         FROM knowledge_chunk_vector kcv
+         JOIN knowledge_chunk kc ON kc.id = kcv.chunk_id
+        WHERE kcv.project_id = ?
+          AND NOT kcv.needs_reindex
+          AND kcv.dimensions = ?
+          AND kcv.model = ?`,
+      [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL],
+    );
   }
 
   /**

@@ -39,37 +39,17 @@ export function resolveLegResults(
 ): ResolvedLegs {
   const legs: LegResult[] = [];
   const legErrors: LegError[] = [];
-  let degraded = false;
   let degradeReason: string | null = null;
-
   settled.forEach((outcome, index) => {
-    const legName = legNameAt(index);
     if (outcome.status === 'fulfilled') {
       legs.push(outcome.value);
       return;
     }
-    const reason = errorMessage(outcome.reason);
-    if (legName === 'vector') {
-      // IC-55: mandatory structured log — EVERY degrade event, no dedupe.
-      logger.warn(
-        {
-          operation: 'HYBRID_SEARCH_VECTOR_DEGRADE', reason,
-          timestamp: new Date().toISOString(),
-          actor: scopeCtx.userId ?? 'anonymous', project_id: scopeCtx.projectId ?? null,
-        },
-        'vector leg failed — degrading to the remaining legs',
-      );
-      degraded = true;
-      degradeReason = reason;
-      return;
-    }
-    logger.error(
-      { leg: legName, reason, project_id: scopeCtx.projectId ?? null },
-      'HYBRID_LEG_ERROR',
-    );
-    legErrors.push({ leg: legName, reason });
+    const failure = recordLegFailure(legNameAt(index), outcome.reason, scopeCtx);
+    if (failure.leg === 'vector') degradeReason = failure.reason;
+    else legErrors.push(failure);
   });
-
+  const degraded = degradeReason !== null;
   if (legs.length === 0) {
     throw new HybridSearchError('HYBRID_ALL_LEGS_FAILED',
       `all retrieval legs failed: ${legErrors.map((e) => `${e.leg}: ${e.reason}`).join('; ')}`);
@@ -77,6 +57,29 @@ export function resolveLegResults(
   return { legs, legErrors, degraded, degradeReason };
 }
 
+/** Log one failed leg (vector = degrade warn, others = HYBRID_LEG_ERROR) and describe it. */
+function recordLegFailure(
+  leg: 'vector' | 'bm25' | 'graph', rejection: unknown, scopeCtx: ScopeContext,
+): LegError {
+  const reason = errorMessage(rejection);
+  if (leg === 'vector') {
+    logVectorDegrade(reason, scopeCtx);
+  } else {
+    logger.error({ leg, reason, project_id: scopeCtx.projectId ?? null }, 'HYBRID_LEG_ERROR');
+  }
+  return { leg, reason };
+}
+/** IC-55: mandatory structured log — EVERY degrade event, no dedupe. */
+function logVectorDegrade(reason: string, scopeCtx: ScopeContext): void {
+  logger.warn(
+    {
+      operation: 'HYBRID_SEARCH_VECTOR_DEGRADE', reason,
+      timestamp: new Date().toISOString(),
+      actor: scopeCtx.userId ?? 'anonymous', project_id: scopeCtx.projectId ?? null,
+    },
+    'vector leg failed — degrading to the remaining legs',
+  );
+}
 /** The leg order of the allSettled call — kept in ONE place (types.ts). */
 function legNameAt(index: number): 'vector' | 'bm25' | 'graph' {
   return (['vector', 'bm25', 'graph'] as const)[index];

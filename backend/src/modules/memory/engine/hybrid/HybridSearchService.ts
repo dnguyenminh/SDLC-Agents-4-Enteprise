@@ -71,18 +71,25 @@ export class HybridSearchService {
       throw new HybridSearchError('PROJECT_CONTEXT_REQUIRED',
         'Project context required — authenticated project_id/scope missing. This is a caller error, not an empty result set.');
     }
+    const embedding = await this.embedQuery(query, scopeCtx);
+    return this.searchWithAntiStarvation(options, embedding);
+  }
+  /**
+   * Steps 2–5: legs → degrade → fusion → filters → paging. The anti-starvation
+   * loop (IC-47) re-runs with a wider window while filters keep dropping candidates.
+   */
+  private async searchWithAntiStarvation(
+    options: HybridSearchOptions, embedding: EmbedOutcome,
+  ): Promise<HybridSearchResult> {
     const limit = options.limit ?? HYBRID_DEFAULT_LIMIT;
     const filterParams: HybridFilterParams = {
       type: options.type, tier: options.tier, scope: options.scope, filters: options.filters,
     };
     const hasFilters = hasAnyFilter(filterParams);
-    const embedding = await this.embedQuery(query, scopeCtx);
-    // Steps 2–5: legs → degrade → fusion → filters → paging. The anti-starvation
-    // loop (IC-47) re-runs with a wider window while filters keep dropping candidates.
     let n = hasFilters ? Math.min(limit * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES) : limit;
     for (;;) {
       const resolved = await this.runLegs(options, embedding, n);
-      const { ranked } = await this.fusion.fuse(resolved.legs, scopeCtx);
+      const { ranked } = await this.fusion.fuse(resolved.legs, options.scopeCtx);
       const filtered = hasFilters ? await this.filterPipeline.apply(ranked, filterParams) : ranked;
       const exhausted = resolved.legs.every((leg) => leg.rankedEntryIds.length < n);
       if (!hasFilters || filtered.length >= limit || exhausted || n >= HYBRID_MAX_CANDIDATES) {
@@ -90,9 +97,7 @@ export class HybridSearchService {
       }
       n = Math.min(n * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES);
     }
-  }
-
-  /**
+  }  /**
    * Step 1 (IC-41): the query embed with the fail-closed model+dimension guard.
    * A guard REJECT (wrong model / dimension / hash fallback) stays a refusal —
    * a wrong similarity is never returned. An embedder that FAILS (throws) is a

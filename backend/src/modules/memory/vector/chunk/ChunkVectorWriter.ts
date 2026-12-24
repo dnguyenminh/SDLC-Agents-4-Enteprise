@@ -80,9 +80,17 @@ export class ChunkVectorWriter {
     const pg = this.db.getEngine() === 'postgresql';
     const values = new Float32Array(row.embedding.vector);
     const embedding = pg ? toPgVectorLiteral(values) : Buffer.from(values.buffer);
-    const now = pg ? 'NOW()' : "datetime('now')";
-    const reindex = pg ? 'FALSE' : '0';
-    const sql = `INSERT INTO knowledge_chunk_vector
+    await this.db.runAsync(buildChunkVectorUpsertSql(pg), [
+      row.chunkId, embedding, row.embedding.modelId, row.embedding.vector.length,
+      row.contentHash, actor.actor, actor.actorSource, row.projectId,
+    ]);
+  }
+}
+/** The engine-specific chunk-vector UPSERT statement (pg: `::vector`, NOW(); SQLite: datetime). */
+function buildChunkVectorUpsertSql(pg: boolean): string {
+  const now = pg ? 'NOW()' : "datetime('now')";
+  const reindex = pg ? 'FALSE' : '0';
+  return `INSERT INTO knowledge_chunk_vector
       (chunk_id, embedding, model, dimensions, content_hash, backend_kind, needs_reindex,
        provenance_source, provenance_confidence, embedded_at, actor, actor_source, project_id)
       VALUES (?, ${pg ? '?::vector' : '?'}, ?, ?, ?, 'onnx', ${reindex},
@@ -95,13 +103,7 @@ export class ChunkVectorWriter {
         provenance_confidence = excluded.provenance_confidence,
         embedded_at = excluded.embedded_at, actor = excluded.actor,
         actor_source = excluded.actor_source, project_id = excluded.project_id`;
-    await this.db.runAsync(sql, [
-      row.chunkId, embedding, row.embedding.modelId, row.embedding.vector.length,
-      row.contentHash, actor.actor, actor.actorSource, row.projectId,
-    ]);
-  }
 }
-
 /** The production embedder — the shipped `EmbeddingService` (not rewritten). */
 export class EmbeddingServiceChunkEmbedder implements ChunkEmbedder {
   constructor(private readonly service = EmbeddingService.getInstance()) {}
