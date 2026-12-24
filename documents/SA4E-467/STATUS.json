@@ -405,5 +405,13 @@
       "B-5 evidence gap -> re-run on new build before Wave 6",
       "Q-D-3 + D15 -> SA amend TDD 467"
     ]
+  },
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "commit": "54533576",
+    "changes": "entry-level ANN wired into hybrid vector leg with project predicate (flag-gated); single drain (.mjs); b20 parity + migrate-twice (M-9) tests",
+    "run": "tsc --noEmit clean; vitest 72 files 447 passed in retrieval/migrations/engine/dispatchers/task-queue/database-migration; vector folder 0 failures in the 113-file run",
+    "productionState": "sa4e_db NOT migrated (0 rows knowledge_vectors, no embedding column, no HNSW). A.1/A.3 UAT-only; A.2 apply artefact for prod is a user action",
+    "userActions": ".agents/tasks/sa4e-459-fixes/user-actions.md P-1..P-5"
   }
 }

@@ -1021,3 +1021,6 @@ The following are **approved, non-blocking** items for release 1.56.0. The full 
 - **Amend 1.1 (O-1)** touches only `DPG.md` and `RLN.md` — no new file, no diagram change, no CI/CD, Dockerfile or infra-config change.
 - Release version stays **1.56.0**: no bump, no tag, no merge, no VSIX publish.
 - The deployment itself is **not executed** by this document. Production writes happen only after the User's final approval. The only production access performed while writing this document was the **read-only** catalogue inspection of `10.2.2`.
+
+## Amend 1.2 (2026-12-24): SA4E-459 fixes
+Pre-deploy additions: apply migration 022 (generation tables) on UAT first, after a backup. Then follow the user actions P-1..P-11 in `.agents/tasks/sa4e-459-fixes/user-actions.md` (vector migrate and drain, backlog drain, migration 009 pre-conditions). Verify `GET /api/v1/generate/health` answers 200 and `GET /api/v1/generate/metrics` requires a role. Rollback: restore the backup taken before the migration.

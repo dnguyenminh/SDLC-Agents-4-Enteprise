@@ -104,5 +104,10 @@
     { "id": "OI-06", "title": "Loop config defaults (max_rounds=3, token_budget=4000) — confirm", "owner": "platform-team", "dueAt": "At TDD", "status": "open" },
     { "id": "OI-07", "title": "Async generation needed? (job table + status route)", "owner": "sa-agent", "dueAt": "At TDD", "status": "open" }
   ],
-  "lastUpdated": "2026-12-24T00:00:00Z"
+  "lastUpdated": "2026-12-24T00:00:00Z",
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "documents": "TEST-REPORT.md and SECURITY-ASSESSMENT.md added; DPG/RLN shared at documents/SA4E-459/; UG.md keeps [EVIDENCE REQUIRED] markers until a real-LLM run exists",
+    "run": "tsc --noEmit clean; generation tests green in the 113-file run (0 generation failures)"
+  }
 }

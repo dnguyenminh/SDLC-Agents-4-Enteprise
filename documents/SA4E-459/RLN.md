@@ -397,3 +397,9 @@ The full procedure, the decision criteria and the "do NOT roll back" list are in
 | 18 | Rollback target (previous digest + fresh backup path) reachable | DPG `8.3` | ☐ |
 | 19 | Final approval for the production writes recorded | this table | ☐ |
 | 20 | **Prod schema state (O-1) acknowledged and re-verified** — `pending_tasks` has 20 columns + the 3 migration-009 indexes; **no** schema rollback was performed | RLN `4.4` + DPG `7.5` / PROD-2a output | ☐ **Required** |
+
+## Amend 1.2 (2026-12-24): SA4E-459 fixes
+- New runtime surface: `POST/GET /api/v1/generate` (`/health`, `/metrics`, `/:id`, SSE, async job), MCP `mem_generate`, migration 022. Anti-hack controls (ingress scan, output guard, query cap, rate limit, masking) are part of the ingest, search and generation paths.
+- `KB_HYBRID_SEARCH_ENABLED` stays OFF by default. The default is an open decision for the user (`documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md`).
+- Chunk re-ingest replaces chunks. Old entries are not re-chunked automatically.
+- Not done: production vector migration and drain, backlog drain, real-LLM evidence. See `AC-VERIFICATION-REPORT.md`, section "Sau khi sửa".

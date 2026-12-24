@@ -92,3 +92,16 @@ This RTM maps every requirement from BRD, FSD, and TDD to its corresponding test
 6. No requirement is left untested; every source requirement has ≥ 1 corresponding test case ID in STC.md.
 7. Deviations F-9/F-10/F-11 are documented and accepted; they do not reduce RTM coverage.
 8. Cross-session blocker F-12 (verified-findings-store.ts untracked) is tracked separately and does not affect AC sign-off.
+## Sync after the SA4E-459 fixes (2026-12-24)
+This section corrects the ✅ marks above. A ✅ means "mapped to a planned case"; the rows below state which AC has a test that executes today. Authoritative per-AC verdicts: `documents/SA4E-459/AC-VERIFICATION-REPORT.md`, section "Sau khi sửa".
+
+| AC | Real automated test now | Remaining gap |
+|---|---|---|
+| AC1.1 | `chunking/__tests__/KbChunkingService.test.ts`; `GovernedChunkIngest.idempotent.test.ts` (heading_path stored) | `page` stays NULL (no page source); the AC is met for heading_path only |
+| AC1.2 | `GovernedChunkIngest.test.ts` | Legacy entry vector (`slice(0,4000)`) kept for entry-level search; reconciled in the report |
+| AC1.3 | `QueryEmbedGuard.test.ts`; `ChunkModelSpaceGuard` fail-closed test | none on SQLite |
+| AC1.4 | `GovernedChunkIngest.idempotent.test.ts` (ingest twice, one chunk set), `chunk-persistence.test.ts` | PG variant `GovernedChunkIngest.idempotent-pg.test.ts` skips when `sa4e_db_test` is unreachable |
+| AC1.9 | SQLite only | PG chunk ingest not executed |
+| AC4.1, AC4.2, AC4.9 | `security/__tests__/AntiHack.test.ts`, `dispatchers/__tests__/anti-hack.it.test.ts`, `generation/__tests__/GenerationService.antihack.it.test.ts` | TC ids in the rows above are planned cases, not executed ones. See `documents/SA4E-463/TEST-REPORT.md` |
+| AC4.3, AC4.4, AC4.6 | `anti-hack.it.test.ts`, `search.quarantine.test.ts`, `RrfFusionStage.scope.test.ts` | PG not run |
+| AC4.10, AC4.11 | none | no exploit evidence under `documents/SA4E-460/evidence/` |

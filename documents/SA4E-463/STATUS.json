@@ -85,5 +85,12 @@
     { "date": "2026-12-22", "event": "BA subagent created per-story tracking set (BRD index + STATUS.json + RUN-LOG.md) after surfacing D44 conflict and receiving User approval for the index option" }
   ],
   "updatedAt": "2026-12-22T00:00:00Z",
-  "updatedBy": "BA Agent (per-story index creation)"
+  "updatedBy": "BA Agent (per-story index creation)",
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "commits": ["4c4daf88 ingress scanner, output guard, rate limit, masking, audit", "d861ad6c scope filter in RRF fusion, exclude held entries"],
+    "perStoryDocuments": { "TEST-REPORT": "documents/SA4E-463/TEST-REPORT.md (real tests only)", "SECURITY": "documents/SA4E-460/SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md (shared, D44)", "DPG_RLN": "documents/SA4E-459/DPG.md + RLN.md (shared)" },
+    "acStatus": { "AC4.1": "PASS automated", "AC4.2": "PASS automated", "AC4.3": "PASS entries/FTS/search output/answers", "AC4.4": "PASS BM25 + fusion", "AC4.6": "PASS SQLite incl. fusion scope; PG not run", "AC4.8": "PASS", "AC4.9": "PASS in-memory per process", "AC4.10": "NOT closed", "AC4.11": "NOT closed" },
+    "waveStatusNote": "Earlier CLOSE_OUT_PENDING text above is historical; Jira Done does not mean AC4.10/AC4.11 are evidenced."
+  }
 }

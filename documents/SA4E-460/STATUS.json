@@ -2,17 +2,17 @@
   "wave": "1",
   "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
   "coordinator": "sm-agent",
-  "updatedAt": "2026-12-21T08:00:00Z",
-  "waveStatus": "CLOSE_OUT_PENDING",
+  "updatedAt": "2026-12-23T00:00:00Z",
+  "waveStatus": "CLOSED",
   "closeOutStatus": {
     "phase": "7. Deployment Close-out",
-    "status": "IN_PROGRESS",
-    "reason": "All Wave 1 documents complete — awaiting DOCX export and Jira close-out",
+    "status": "COMPLETE",
+    "reason": "Wave 1 dossier complete; SA4E-460 transitioned Done (2026-12-23). SA4E-463 Done trước đó.",
     "documentsComplete": true,
-    "docxExport": "PENDING",
-    "jiraAttachments": "PENDING",
-    "jiraTransitions": "PENDING",
-    "epicUpdate": "PENDING"
+    "docxExport": "DONE — 8 DOCX mới (BRD/STP/STC/RTM/TEST-REPORT/SECURITY-REVIEW/SECURITY-ASSESSMENT/UG v1.0) + 2 sẵn có (FSD-v1.1, TDD-v1)",
+    "jiraAttachments": "DONE — 15 files attached (10 DOCX + 5 drawio)",
+    "jiraTransitions": "DONE — SA4E-460 In Progress → Done (transition Done, 2026-12-23, kèm comment evidence)",
+    "epicUpdate": "PENDING — chờ SA4E-461 (deploy) + SA4E-462 (implement) close rồi Epic close"
   },
   "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
   "stories": [
@@ -141,5 +141,13 @@
     "Transition tickets to Done",
     "Update Epic SA4E-459 status",
     "Update RUN-LOG.md with close-out entry"
-  ]
+  ],
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "scope": "SA4E-460 + SA4E-463 (Wave 1)",
+    "realTests": "chunking GovernedChunkIngest.idempotent (UT-IDEMP-01/02, UT-HEAD-01, UT-DEGRADED-01, UT-GUARD-01), chunk-persistence.test; anti-hack AntiHack.test, anti-hack.it.test, RrfFusionStage.scope.test, search.quarantine.test",
+    "run": "tsc --noEmit clean; vitest 113 files 787 passed / 7 failed (engine route timeouts, same on baseline b45ed150) / 3 skipped; second run 72 files 447 passed",
+    "notClosed": ["AC1.1 page (always null)", "AC1.9 PG chunk ingest not run", "AC4.10/AC4.11 no exploit evidence", "AC4.6 PG variants not run"],
+    "docs": "RTM.md and TEST-REPORT.md carry a sync section; AC verdicts in documents/SA4E-459/AC-VERIFICATION-REPORT.md"
+  }
 }

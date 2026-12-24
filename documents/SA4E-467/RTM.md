@@ -143,3 +143,9 @@ A row is signed only when:
 ---
 
 **Prepared by:** QA Agent · 2026-12-18 · QA gate re-run baseline HEAD `35c7f7b4` (artefacts committed on top of `b6e9d389`) · BA verdict APPROVED.
+
+## Sync after the SA4E-459 fixes (2026-12-24)
+- AC-A.3 / A.6: the entry-level ANN search is now called from the hybrid vector leg with a project predicate (B-20), only when `KB_HYBRID_SEARCH_ENABLED` is on. Test: `vector/__tests__/kb-vector-b20-parity.it.test.ts` (SQLite and PG top-k parity; the PG part skips when PG is unreachable).
+- AC-A.9: "migrate twice" test M-9 in `vector/__tests__/vector-migrate.it.test.ts` (PG; runs only against a reachable PG).
+- AC-A.10: one drain implementation remains (the `.mjs` runner); the unused `vector-drain.ts` copy was merged.
+- AC-A.2: the apply artefact does not exist for production. Production migration is a user action (`.agents/tasks/sa4e-459-fixes/user-actions.md`, P-1..P-5).

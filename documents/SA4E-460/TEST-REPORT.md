@@ -100,3 +100,12 @@ npm test
 ## Conclusion
 
 All test cases passed successfully. The implementation follows the TDD specification for Wave 1 endpoints and properly enforces JWT authentication and project scoping.
+## Sync after the SA4E-459 fixes (2026-12-24)
+The 10-13 route tests above are the only content of the original report. They do not run an ingest. Tests added by the fixes (all executed 2026-12-24, `backend/`, `npx vitest run src/modules/memory/chunking src/modules/memory/vector src/modules/memory/security`: part of 113 files / 787 passed in the combined run, 0 failures in these folders):
+
+- `chunking/__tests__/GovernedChunkIngest.idempotent.test.ts`: re-ingest of the same entry replaces its chunks and vectors; a failing ingest returns a degraded status and the entry keeps no chunk.
+- `chunking/__tests__/chunk-persistence.test.ts`: engine-specific insert, no try-fallback in a transaction.
+- `GovernedChunkIngest.idempotent-pg.test.ts`: skipped with a reason, PostgreSQL test stack not reachable.
+- Anti-hack tests for SA4E-463: see `documents/SA4E-463/TEST-REPORT.md`.
+
+`npx tsc --noEmit` is clean. Pre-existing timeouts in 5 `src/server/routes` engine suites (7 tests) also occur on the baseline commit and are unrelated to chunking.

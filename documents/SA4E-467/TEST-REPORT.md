@@ -447,3 +447,8 @@ The wrong-space fixture (every cosine ≈ **0.20**, `r_pop = 1.0`) fails **both*
 
 **Signed:** QA Agent · 2026-12-18 · baseline HEAD `89dae3c9` · version `1.56.0`
 **Verdict:** **APPROVED** — Wave 0' is CLOSED; the conditions **C-1 / C-2 / C-3** are **CLOSED and independently re-verified** (the recommended **C-4** remains open and does not block the wave).
+
+## Sync after the SA4E-459 fixes (2026-12-24)
+Executed from `backend/` on 2026-12-24: `npx tsc --noEmit` clean; `npx vitest run src/engine/retrieval src/modules/memory/migrations src/modules/memory/engine src/modules/memory/dispatchers src/modules/memory/task-queue src/database/migration`: 72 files, 447 tests passed, 0 failed; `npx vitest run src/modules/memory/vector ...` part of the 787-test run, 0 failures in the vector folder.
+
+The sign-off above (2026-12-18) holds for the mechanism on UAT. Changes since then: ANN wired into search, one drain, parity and migrate-twice tests. Production `sa4e_db` has not been migrated: A.1/A.3 stay UAT-only until the user runs the steps in `user-actions.md`.
