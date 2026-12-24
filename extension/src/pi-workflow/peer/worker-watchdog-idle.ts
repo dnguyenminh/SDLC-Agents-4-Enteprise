@@ -12,6 +12,8 @@
  */
 import { debugLog } from '../../debug-logger.js';
 import { probeWorkerLiveness, type LivenessProbe } from '../session-host/worker-liveness-probe.js';
+import { publishLivenessNotice } from './worker-liveness-notice.js';
+import type { PeerRegistryEntry } from './types.js';
 
 /** The per-turn memory of the liveness checks. */
 export interface IdleCheckState {
@@ -50,12 +52,12 @@ export function decideFromProbe(probe: LivenessProbe, state: IdleCheckState): Id
 
 /**
  * Run ONE liveness check of a silent worker.
- * @param tabId the worker tab (log line only)
+ * @param peer the worker (its tab + the coordinator tab that sees the notice)
  * @param state the per-turn check memory
  * @param probe the probe (default: the LLM server probe)
  */
 export async function checkSilentWorker(
-  tabId: string, state: IdleCheckState, probe: LivenessProbeFn = probeOverride ?? probeWorkerLiveness,
+  peer: PeerRegistryEntry, state: IdleCheckState, probe: LivenessProbeFn = probeOverride ?? probeWorkerLiveness,
 ): Promise<IdleDecision> {
   let result: LivenessProbe;
   try {
@@ -64,6 +66,7 @@ export async function checkSilentWorker(
     result = { verdict: 'unreachable', detail: `liveness probe failed: ${(err as Error).message}` };
   }
   const decision = decideFromProbe(result, state);
-  debugLog(`[WorkerWatchdog] worker ${tabId} silent — liveness=${result.verdict} (${result.detail}) → ${decision.kill ? 'KILL' : `keep (check #${state.extensions ?? 0})`}`);
+  publishLivenessNotice(peer, result, { kill: decision.kill, check: state.extensions ?? 0, ...(decision.kill ? { reason: decision.reason } : {}) });
+  debugLog(`[WorkerWatchdog] worker ${peer.tabId} silent — liveness=${result.verdict} (${result.detail}) → ${decision.kill ? 'KILL' : `keep (check #${state.extensions ?? 0})`}`);
   return decision;
 }

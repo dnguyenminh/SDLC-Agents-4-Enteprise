@@ -89,7 +89,7 @@ function checkGuards(g: WatchdogGuards): void {
 /** Silent for the idle window: ASK the LLM server first, kill only a dead worker. */
 async function askThenDecide(g: WatchdogGuards): Promise<void> {
   g.idle.probing = true;
-  const decision = await checkSilentWorker(g.peer.tabId, g.idle);
+  const decision = await checkSilentWorker(g.peer, g.idle);
   g.idle.probing = false;
   if (!g.slot?.isCurrent() || g.fired) return;
   // Alive: the idle clock restarts — the next check is one full window later.
