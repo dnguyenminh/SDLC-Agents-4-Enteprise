@@ -1,50 +1,34 @@
 /**
- * SA4E-460 — idempotent chunk re-ingest on PostgreSQL (TEST-STACK only:
- * sa4e_db_test @ localhost:5433; PROD `sa4e_db` is never touched). The suite
- * SKIPS WITH A REASON when the stack is unreachable — never a silent pass.
+ * SA4E-460 — idempotent chunk re-ingest on PostgreSQL (isolated schema on the UAT/test PostgreSQL,
+ * dropped after the run; PROD `sa4e_db` is never touched). The suite SKIPS WITH A REASON only when no PG
+ * target is configured — never a silent pass.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { TestContext } from 'vitest';
-import { PostgresAdapter } from '../../../../database/adapters/PostgresAdapter.js';
+import type { PostgresAdapter } from '../../../../database/adapters/PostgresAdapter.js';
+import { setupHybridPg, type HybridPgHarness } from '../../engine/hybrid/__tests__/hybrid-pg-isolated-schema.js';
 import { GovernedChunkIngest } from '../GovernedChunkIngest.js';
 import { AstBodyChunkSource, NoTreeProvider } from '../AstBodyChunkSource.js';
 import { fakeEmbedder, inputFor } from './br16-stamp-fixtures.js';
 
 const PG_SKIP_REASON =
-  'the PostgreSQL test stack (sa4e_db_test @ localhost:5433, migration 020 applied) '
-  + 'is not reachable — the chunk-ingest PG run is skipped, never silently passed';
+  'no PostgreSQL target configured (TEST_PG_URL / DATABASE_URL / UAT credential store) '
+  + '— the chunk-ingest PG run is skipped, never silently passed';
 
-describe('SA4E-460 — chunk re-ingest is idempotent (PostgreSQL test stack)', () => {
+describe('SA4E-460 — chunk re-ingest is idempotent (PostgreSQL, isolated schema)', () => {
   let adapter: PostgresAdapter | null = null;
   let projectId = '';
 
+  let harness: HybridPgHarness | null = null;
   beforeAll(async () => {
     projectId = `proj-460-pg-${Date.now().toString(36)}`;
-    try {
-      adapter = new PostgresAdapter({
-        host: 'localhost', port: 5433, username: 'sa4e_user',
-        password: 'sa4e_test_password', database: 'sa4e_db_test', ssl: false,
-      });
-      await adapter.connect();
-      const rows = await adapter.allAsync<{ column_name: string }>(
-        `SELECT column_name FROM information_schema.columns
-          WHERE table_name = 'knowledge_chunk_vector' AND column_name = 'project_id'`);
-      if (rows.length === 0) { await adapter.disconnect(); adapter = null; }
-    } catch {
-      await adapter?.disconnect().catch(() => {});
-      adapter = null;
-    }
+    // SA4E-459 wave D: isolated schema on the UAT/test PG (memory schema + 010/020), dropped CASCADE after.
+    const h = await setupHybridPg();
+    if ('skipReason' in h) return;
+    harness = h;
+    adapter = h.adapter;
   }, 60_000);
-
-  afterAll(async () => {
-    if (!adapter) return;
-    await adapter.runAsync(
-      'DELETE FROM knowledge_chunk_vector WHERE chunk_id IN (SELECT id FROM knowledge_chunk WHERE project_id = ?)',
-      [projectId]);
-    await adapter.runAsync('DELETE FROM knowledge_chunk WHERE project_id = ?', [projectId]);
-    await adapter.runAsync('DELETE FROM knowledge_entries WHERE project_id = ?', [projectId]);
-    await adapter.disconnect();
-  });
+  afterAll(async () => { await harness?.cleanup(); });
 
   it('IT-460-PG-01: ingesting the same entry twice keeps 2 chunks + 2 vectors', async (ctx: TestContext) => {
     if (!adapter) ctx.skip(PG_SKIP_REASON);

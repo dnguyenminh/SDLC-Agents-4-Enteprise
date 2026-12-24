@@ -24,8 +24,8 @@ import {
 import { deterministicVector } from '../engine/hybrid/__tests__/hybrid-test-fixtures.js';
 
 const PG_SKIP_REASON =
-  'the PostgreSQL test stack (sa4e_db_test @ localhost:5433, migration 020 applied) '
-  + 'is not reachable — the two-project isolation PG run is skipped, never silently passed';
+  'no PostgreSQL target configured (TEST_PG_URL / DATABASE_URL / UAT credential store) '
+  + '— the two-project isolation PG run is skipped, never silently passed';
 
 /** A service over the corpus adapter with the REAL embedder (ONNX). */
 function serviceOver(db: IsolationCorpus['db']): HybridSearchService {
@@ -92,7 +92,7 @@ describe('SA4E-461 IT — two-project isolation (SQLite, 3 legs)', () => {
   });
 });
 
-describe('SA4E-461 IT — two-project isolation (PostgreSQL test stack)', () => {
+describe('SA4E-461 IT — two-project isolation (PostgreSQL, isolated schema)', () => {
   let corpus: IsolationCorpus | null = null;
 
   beforeAll(async () => {

@@ -2,56 +2,37 @@
  * SA4E-461 BR-W2-16 — write-path stamp tests, PostgreSQL legs (TDD §5.8.1,
  * §7.8 — BR16-IT-1 stamp correctness + BR16-IT-2 fail-closed rollback).
  *
- * PostgreSQL: the TEST-STACK database (sa4e_db_test, compose project
- * `sa4e-test`, port 5433) — the fixture returns null when unreachable / 020
- * unapplied and the suite SKIPS WITH A REASON (SA4E-467 U-20 pattern — never
- * a silent pass). PROD (`sa4e_db`) is NEVER touched by this suite.
+ * PostgreSQL: an isolated schema on the UAT/test PostgreSQL (setupHybridPg, memory schema + 010/020,
+ * dropped CASCADE after the run) — the suite SKIPS WITH A REASON only when no PG target is configured
+ * (SA4E-467 U-20 pattern — never a silent pass). PROD (`sa4e_db`) is NEVER touched by this suite.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { TestContext } from 'vitest';
-import { PostgresAdapter } from '../../../../database/adapters/PostgresAdapter.js';
+import type { PostgresAdapter } from '../../../../database/adapters/PostgresAdapter.js';
+import { setupHybridPg, type HybridPgHarness } from '../../engine/hybrid/__tests__/hybrid-pg-isolated-schema.js';
 import { GovernedChunkIngest } from '../GovernedChunkIngest.js';
 import { AstBodyChunkSource, NoTreeProvider } from '../AstBodyChunkSource.js';
 import { buildChunkStats } from '../../server/routes/kb-chunk-stats.js';
 import { fakeEmbedder, inputFor } from './br16-stamp-fixtures.js';
 
 const PG_SKIP_REASON =
-  'the PostgreSQL test stack (sa4e_db_test @ localhost:5433, migration 020 applied) '
-  + 'is not reachable — the stamp PG run is skipped, never silently passed';
+  'no PostgreSQL target configured (TEST_PG_URL / DATABASE_URL / UAT credential store) '
+  + '— the stamp PG run is skipped, never silently passed';
 
-describe('SA4E-461 BR16-IT-1/2 — write-path stamp (PostgreSQL test stack)', () => {
+describe('SA4E-461 BR16-IT-1/2 — write-path stamp (PostgreSQL, isolated schema)', () => {
   let adapter: PostgresAdapter | null = null;
   let projectId = '';
 
+  let harness: HybridPgHarness | null = null;
   beforeAll(async () => {
     projectId = `proj-br16-pg-${Date.now().toString(36)}`;
-    try {
-      adapter = new PostgresAdapter({
-        host: 'localhost', port: 5433, username: 'sa4e_user',
-        password: 'sa4e_test_password', database: 'sa4e_db_test', ssl: false,
-      });
-      await adapter.connect();
-      const rows = await adapter.allAsync<{ column_name: string }>(
-        `SELECT column_name FROM information_schema.columns
-          WHERE table_name = 'knowledge_chunk_vector' AND column_name = 'project_id'`,
-      );
-      if (rows.length === 0) { await adapter.disconnect(); adapter = null; }
-    } catch {
-      await adapter?.disconnect().catch(() => {});
-      adapter = null;
-    }
+    // SA4E-459 wave D: isolated schema on the UAT/test PG (memory schema + 010/020), dropped CASCADE after.
+    const h = await setupHybridPg();
+    if ('skipReason' in h) return;
+    harness = h;
+    adapter = h.adapter;
   }, 60_000);
-
-  afterAll(async () => {
-    if (!adapter) return;
-    await adapter.runAsync(
-      'DELETE FROM knowledge_chunk_vector WHERE chunk_id IN (SELECT id FROM knowledge_chunk WHERE project_id = ?)',
-      [projectId],
-    );
-    await adapter.runAsync('DELETE FROM knowledge_chunk WHERE project_id = ?', [projectId]);
-    await adapter.runAsync('DELETE FROM knowledge_entries WHERE project_id = ?', [projectId]);
-    await adapter.disconnect();
-  });
+  afterAll(async () => { await harness?.cleanup(); });
 
   /** Insert one entry row with the run-unique id (the MAX+1 fixture pattern). */
   async function insertEntry(db: PostgresAdapter): Promise<number> {

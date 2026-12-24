@@ -46,6 +46,9 @@ const HEAVY_INTEGRATION_FILES = [
   // SA4E-478 real WebFetcher + in-process http server under a 2 s fetch budget:
   // 394 ms alone, TIMEOUT under the parallel pool (event-loop starvation).
   'src/modules/memory/ingest/web/__tests__/web-ingest.e2e.test.ts',
+  // DEFECT-LIVE-07 full engine runtime on live PostgreSQL (runs only with TEST_PG_URL): 1.7 s alone and green
+  // in the 83-file PG run, 60 s TIMEOUT inside the 1,100-file parallel pool (shared PG + CPU) — run idle.
+  'src/engine/db/__tests__/engine-runtime-pg.it.test.ts',
 ];
 
 /**

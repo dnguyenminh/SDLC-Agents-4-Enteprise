@@ -2,12 +2,14 @@
  * SA4E-461 Wave 2 — two-project isolation fixtures (K10, FSD §6.2).
  *
  * SQLite: the in-memory hybrid schema (makeHybridDb) + the deterministic
- * seed corpus. PostgreSQL: the TEST-STACK database (`sa4e_db_test`, compose
- * project `sa4e-test`, port 5433) — the fixture returns null when the target
- * is unreachable or the 020 schema is not applied, and the caller skips WITH
- * a reason (the SA4E-467 U-20 pattern — never a silent pass).
+ * seed corpus. PostgreSQL (SA4E-459 wave D): an ISOLATED schema on the UAT/test
+ * PostgreSQL (`setupHybridPg`: `sa4e_459_gate_<uuid>`, memory schema + chunk
+ * migrations 010/020, dropped CASCADE on cleanup, never `public`/prod). The
+ * fixture returns null only when no PG target is configured, and the caller
+ * skips WITH a reason; a configured but failing target throws (never a silent pass).
  */
-import { PostgresAdapter } from '../../../../../database/adapters/PostgresAdapter.js';
+import type { PostgresAdapter } from '../../../../../database/adapters/PostgresAdapter.js';
+import { setupHybridPg } from './hybrid-pg-isolated-schema.js';
 import type { DatabaseAdapter } from '../../../../../database/adapters/DatabaseAdapter.js';
 import { deterministicVector, makeHybridDb, seedProject } from './hybrid-test-fixtures.js';
 
@@ -21,9 +23,7 @@ export interface IsolationCorpus {
   cleanup?(): Promise<void>;
 }
 
-/** The PostgreSQL target of the isolation fixture (test stack — never prod). */
-export const PG_TEST_URL = process.env.TEST_PG_URL
-  ?? 'postgresql://sa4e_user:sa4e_test_password@localhost:5433/sa4e_db_test';
+
 
 /** Seed the SQLite corpus: two projects, 50 vectors each (FSD §6.2 methodology). */
 export async function seedSqliteCorpus(
@@ -56,30 +56,14 @@ export async function createPgIsolationCorpus(
 ): Promise<IsolationCorpus | null> {
   const projectIdA = `proj-iso-pg-a-${runId}`;
   const projectIdB = `proj-iso-pg-b-${runId}`;
-  let adapter: PostgresAdapter | null = null;
-  try {
-    adapter = new PostgresAdapter({
-      host: 'localhost', port: 5433, username: 'sa4e_user',
-      password: 'sa4e_test_password', database: 'sa4e_db_test', ssl: false,
-    });
-    await adapter.connect();
-    if (!(await schemaReady(adapter))) return null;
-    const entriesA = await seedPgProject(adapter, projectIdA, 5);
-    const entriesB = await seedPgProject(adapter, projectIdB, 4);
-    return {
-      projectIdA, projectIdB, entriesA, entriesB, db: adapter,
-      cleanup: async () => {
-        await adapter!.runAsync('DELETE FROM knowledge_chunk_vector WHERE chunk_id IN (SELECT id FROM knowledge_chunk WHERE project_id IN (?, ?))', [projectIdA, projectIdB]);
-        await adapter!.runAsync('DELETE FROM knowledge_chunk WHERE project_id IN (?, ?)', [projectIdA, projectIdB]);
-        await adapter!.runAsync('DELETE FROM knowledge_entries WHERE project_id IN (?, ?)', [projectIdA, projectIdB]);
-      },
-    };
-  } catch {
-    await adapter?.disconnect?.().catch(() => {});
-    return null;
-  }
+  const harness = await setupHybridPg();
+  if ('skipReason' in harness) return null;
+  if (!(await schemaReady(harness.adapter))) { await harness.cleanup(); return null; }
+  const entriesA = await seedPgProject(harness.adapter, projectIdA, 5);
+  const entriesB = await seedPgProject(harness.adapter, projectIdB, 4);
+  // The whole isolated schema is dropped — no row-level cleanup on a shared database.
+  return { projectIdA, projectIdB, entriesA, entriesB, db: harness.adapter, cleanup: harness.cleanup };
 }
-
 /** Is the 020 schema applied (chunk vector table + project_id column)? */
 async function schemaReady(adapter: PostgresAdapter): Promise<boolean> {
   try {
