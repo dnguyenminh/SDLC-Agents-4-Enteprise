@@ -68,6 +68,8 @@ describe('describeWorkspaceShape — the decider sees the UI / API / specialist 
     expect(shape.length).toBeLessThanOrEqual(360);
     for (const root of ['backend/src', 'extension/src', 'e2e/src']) expect(shape).toContain(root);
     expect(shape).toContain('extension/webview-assets');
-    for (const hint of ['modules', 'routes', 'chat-panel', 'auth', 'mcp']) expect(shape).toContain(hint);
+    // The API hint is `server`: c8a64403 (SA4E-462) deleted the unmounted
+    // `backend/src/routes` stub; the HTTP routes live in `backend/src/server`.
+    for (const hint of ['modules', 'server', 'chat-panel', 'auth', 'mcp']) expect(shape).toContain(hint);
   });
 });
