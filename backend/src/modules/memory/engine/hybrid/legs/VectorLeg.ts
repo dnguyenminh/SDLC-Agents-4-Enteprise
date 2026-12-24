@@ -33,6 +33,9 @@ interface ChunkVectorRow {
   embedding: unknown;
 }
 
+/** The scored best chunk of one entry. */
+interface BestChunk { entryId: number; chunkId: number; similarity: number }
+
 export class VectorLeg {
   constructor(private readonly db: DatabaseAdapter) {}
 
@@ -41,7 +44,7 @@ export class VectorLeg {
    * @param queryVector the guarded 384-dim query embedding (number[]).
    * @param projectId the authenticated project — REQUIRED (fail-closed).
    * @param limit overfetch size (the service multiplies by OVERFETCH).
-   * @returns the leg result — ranked ENTRY ids (fusion key) + similarities.
+   * @returns the leg result — ranked ENTRY ids (fusion key), similarities and the best chunk per entry.
    */
   async search(queryVector: readonly number[], projectId: string, limit: number): Promise<LegResult> {
     if (!projectId) {
@@ -49,7 +52,6 @@ export class VectorLeg {
       logger.warn('VectorLeg called without projectId — refusing (fail-closed)');
       return { leg: 'vector', rankedEntryIds: [] };
     }
-    const queryBuffer = queryToBuffer(queryVector);
     const rows = await this.db.allAsync<ChunkVectorRow>(
       `SELECT kcv.chunk_id, kc.entry_id, kcv.embedding
          FROM knowledge_chunk_vector kcv
@@ -60,18 +62,52 @@ export class VectorLeg {
           AND kcv.model = ?`,
       [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL],
     );
-    const scored = this.scoreRows(rows, queryBuffer, projectId);
-    scored.sort((a, b) => b.similarity - a.similarity || a.entryId - b.entryId);
-    const sliced = scored.slice(0, limit);
-    const similarities = new Map<number, number>(sliced.map((s) => [s.entryId, s.similarity]));
-    return { leg: 'vector', rankedEntryIds: sliced.map((s) => s.entryId), similarities };
+    const skippedVectors = await this.countForeignSpaceVectors(projectId);
+    const best = this.bestPerEntry(this.scoreRows(rows, queryToBuffer(queryVector), projectId));
+    const sliced = best.slice(0, limit);
+    return {
+      leg: 'vector', rankedEntryIds: sliced.map((s) => s.entryId), skippedVectors,
+      similarities: new Map(sliced.map((s) => [s.entryId, s.similarity])),
+      bestChunks: new Map(sliced.map((s) => [s.entryId, s.chunkId])),
+    };
+  }
+
+  /** One entry = its BEST chunk; the list is ordered by similarity (entry id breaks ties). */
+  private bestPerEntry(scored: readonly BestChunk[]): BestChunk[] {
+    const byEntry = new Map<number, BestChunk>();
+    for (const row of scored) {
+      const current = byEntry.get(row.entryId);
+      if (!current || row.similarity > current.similarity) byEntry.set(row.entryId, row);
+    }
+    return [...byEntry.values()].sort((a, b) => b.similarity - a.similarity || a.entryId - b.entryId);
+  }
+
+  /**
+   * The stored vectors of the project that live in ANOTHER model space (wrong
+   * model or dimension). They are never scored (a cross-space cosine is
+   * meaningless) — but the skip is EXPLICIT: a warn with the count, and the
+   * count rides on the leg result.
+   */
+  private async countForeignSpaceVectors(projectId: string): Promise<number> {
+    const row = await this.db.getAsync<{ n: number | string }>(
+      `SELECT COUNT(*) AS n FROM knowledge_chunk_vector kcv
+        WHERE kcv.project_id = ? AND NOT kcv.needs_reindex
+          AND (kcv.dimensions <> ? OR kcv.model <> ?)`,
+      [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL],
+    );
+    const skipped = Number(row?.n ?? 0);
+    if (skipped > 0) {
+      logger.warn(
+        { projectId, skipped, expectedModel: DEFAULT_ACTIVE_MODEL, expectedDimensions: EMBEDDING_DIMENSIONS },
+        '[hybrid-vector-leg] skipping vectors of another model/dimension (reindex required)',
+      );
+    }
+    return skipped;
   }
 
   /** Score every decodable row — corrupt vectors are skipped WITH a log. */
-  private scoreRows(
-    rows: readonly ChunkVectorRow[], queryBuffer: Buffer, projectId: string,
-  ): Array<{ entryId: number; similarity: number }> {
-    const scored: Array<{ entryId: number; similarity: number }> = [];
+  private scoreRows(rows: readonly ChunkVectorRow[], queryBuffer: Buffer, projectId: string): BestChunk[] {
+    const scored: BestChunk[] = [];
     for (const row of rows) {
       const buffer = toVectorBuffer(row.embedding);
       const bytes = buffer ? buffer.byteLength : null;
@@ -83,7 +119,7 @@ export class VectorLeg {
         continue;
       }
       // Double-defense: cosineSimilarity throws on a dimension mismatch.
-      scored.push({ entryId: row.entry_id, similarity: cosineSimilarity(queryBuffer, buffer) });
+      scored.push({ entryId: row.entry_id, chunkId: row.chunk_id, similarity: cosineSimilarity(queryBuffer, buffer) });
     }
     return scored;
   }

@@ -10,6 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { TIER1_TOOLS } from '../../memory/definitions/search.js';
+import { TOOL_DEFINITIONS } from '../../memory/tool-definitions.js';
 import { getKbGraphToolDefinitions } from '../../kb-graph/kb-graph-tool-definitions.js';
 import { MemoryToolSearchService } from '../MemoryToolSearchService.js';
 import { OrchestrationModule } from '../OrchestrationModule.js';
@@ -33,6 +34,17 @@ describe('SA4E-461 UT — ToolDescriptionSync (IC-49/AC2.7)', () => {
     expect(def.inputSchema.properties.max_context_tokens).toBeDefined();
   });
 
+  it('UT-TDS-01b: EVERY mem_search definition carries the truthful description (no drift)', () => {
+    const defs = [...TIER1_TOOLS, ...TOOL_DEFINITIONS].filter((t) => t.name === 'mem_search');
+    expect(defs.length).toBeGreaterThanOrEqual(2);
+    for (const def of defs) {
+      expect(def.description).toContain('lexical FTS (BM25)');
+      expect(def.description).toContain('KB_HYBRID_SEARCH_ENABLED=1');
+      expect(def.description).toContain('PROJECT_CONTEXT_REQUIRED');
+      expect(def.description).not.toMatch(/^Hybrid search across KB/);
+    }
+    expect(new Set(defs.map((d) => d.description)).size).toBe(1);
+  });
   it('UT-TDS-02: kb_graph_query description discloses ranking + scope (IC-50)', () => {
     const def = getKbGraphToolDefinitions().find((t) => t.name === 'kb_graph_query')!;
     expect(def.description).toContain('RANKED');

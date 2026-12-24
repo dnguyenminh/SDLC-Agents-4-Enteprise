@@ -1,6 +1,7 @@
 /** Tier 1 tool definitions — high-frequency standalone tools. */
 
 import { baseDirSchemaProperties } from '../../../shared/base-dir-schema.js';
+import { MEM_SEARCH_DESCRIPTION } from './mem-search-description.js';
 
 export const TIER1_TOOLS = [
   {
@@ -11,10 +12,7 @@ export const TIER1_TOOLS = [
     // path (BM25 + vector + graph) runs when KB_HYBRID_SEARCH_ENABLED=1
     // (H6: dark by default until the C7/C8 exposure gate). Description and
     // code change ship in the SAME commit.
-    description: 'Search local workspace memory. Default: lexical FTS (BM25) + composite scoring with Pega graph fallback. '
-      + 'When KB_HYBRID_SEARCH_ENABLED=1: hybrid RRF retrieval across BM25 + vector + graph legs (RRF_K=60, composite score preserved), '
-      + 'fail-closed project/scope filters, source-labelled packaged context, and a degraded flag when the vector leg fails. '
-      + 'Missing project context => PROJECT_CONTEXT_REQUIRED error (never a silent empty result).',
+    description: MEM_SEARCH_DESCRIPTION,
     inputSchema: {
       type: 'object',
       properties: {

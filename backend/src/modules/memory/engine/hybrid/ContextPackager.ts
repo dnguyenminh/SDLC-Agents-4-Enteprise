@@ -42,14 +42,33 @@ export class ContextPackager {
    * @param budgetTokens the token budget (IC-48).
    */
   async package(ranked: readonly HybridResult[], budgetTokens: number): Promise<PackagedContext> {
-    const metaByEntry = await this.loadFirstChunkMeta(ranked.map((r) => r.entry.id));
+    const metaByEntry = await this.loadChunkMeta(ranked);
     const manifest: PackagingManifestEntry[] = [];
+    const { merged, labels } = this.labelResults(ranked, metaByEntry, manifest);
+    // Progressive disclosure (BudgetAllocator) — full → signature → reference.
+    const allocated = this.allocator.allocate(merged, budgetTokens);
+    this.recordBudgetExclusions(merged, allocated, manifest);
+    // Token accounting (TokenBudgetManager) — sections + included/excluded.
+    const assembled = new TokenBudgetManager(budgetTokens).assemble(
+      { context_segments: { content: allocated, priority: 1 }, packaging_manifest: { content: manifest, priority: 2 } },
+      budgetTokens,
+    );
+    const segments = allocated.map((a) => toSegment(a, labels));
+    return {
+      segments, total_tokens: assembled.tokenCount, disclosures: segments.map((s) => s.disclosure_level),
+      manifest, included: assembled.included, excluded: assembled.excluded,
+    };
+  }
+
+  /** SA decision: no source metadata => excluded WITH a manifest record. */
+  private labelResults(
+    ranked: readonly HybridResult[], metaByEntry: ReadonlyMap<number, ChunkMeta>,
+    manifest: PackagingManifestEntry[],
+  ): { merged: MergedResult[]; labels: Map<number, ContextSegment['source']> } {
     const merged: MergedResult[] = [];
     const labels = new Map<number, ContextSegment['source']>();
-
     for (const result of ranked) {
       const meta = metaByEntry.get(result.entry.id);
-      // SA decision: no source metadata => excluded WITH a manifest record.
       if (!meta || !meta.source_file_path) {
         manifest.push({ entry_id: result.entry.id, reason: 'MISSING_SOURCE_METADATA' });
         continue;
@@ -57,45 +76,30 @@ export class ContextPackager {
       merged.push(toMergedResult(result, meta));
       labels.set(result.entry.id, toSourceLabel(meta));
     }
+    return { merged, labels };
+  }
 
-    // Progressive disclosure (BudgetAllocator) — full → signature → reference.
-    const allocated = this.allocator.allocate(merged, budgetTokens);
+  /** A result the allocator dropped is a visible BUDGET_EXHAUSTED record. */
+  private recordBudgetExclusions(
+    merged: readonly MergedResult[], allocated: readonly AllocatedResult[],
+    manifest: PackagingManifestEntry[],
+  ): void {
     const allocatedIds = new Set(allocated.map((a) => a.id).filter((id): id is number => id !== undefined));
     for (const entry of merged) {
       if (entry.id !== undefined && !allocatedIds.has(entry.id)) {
         manifest.push({ entry_id: entry.id, reason: 'BUDGET_EXHAUSTED' });
       }
     }
-
-    // Token accounting (TokenBudgetManager) — sections + included/excluded.
-    const assembled = new TokenBudgetManager(budgetTokens).assemble(
-      {
-        context_segments: { content: allocated, priority: 1 },
-        packaging_manifest: { content: manifest, priority: 2 },
-      },
-      budgetTokens,
-    );
-
-    const segments: ContextSegment[] = allocated.map((a) => ({
-      content: a.content,
-      disclosure_level: a.detail,
-      source: labels.get(a.id as number)!,
-    }));
-
-    return {
-      segments,
-      total_tokens: assembled.tokenCount,
-      disclosures: segments.map((s) => s.disclosure_level),
-      manifest,
-      included: assembled.included,
-      excluded: assembled.excluded,
-    };
   }
 
-  /** The FIRST chunk (lowest chunk_index) of each entry — batched. */
-  private async loadFirstChunkMeta(entryIds: readonly number[]): Promise<Map<number, ChunkMeta>> {
+  /**
+   * The source metadata of each entry: the chunk that MATCHED the query (vector
+   * leg) — or, when only the lexical/graph legs hit, the FIRST chunk (lowest
+   * chunk_index). The label never points at an unrelated chunk of a hit entry.
+   */
+  private async loadChunkMeta(ranked: readonly HybridResult[]): Promise<Map<number, ChunkMeta>> {
     const byEntry = new Map<number, ChunkMeta>();
-    const live = entryIds.filter((id) => Number.isInteger(id) && id > 0);
+    const live = ranked.map((r) => r.entry.id).filter((id) => Number.isInteger(id) && id > 0);
     if (live.length === 0) return byEntry;
     const rows = await this.db.allAsync<ChunkMeta>(
       `SELECT entry_id, id AS chunk_id, source_file_path, page, heading_path, chunk_index
@@ -103,13 +107,22 @@ export class ContextPackager {
         ORDER BY chunk_index ASC`,
       live,
     );
+    const matched = new Map(ranked.map((r) => [r.entry.id, r.matchedChunkId]));
+    const first = new Map<number, ChunkMeta>();
     for (const row of rows) {
-      if (!byEntry.has(row.entry_id)) byEntry.set(row.entry_id, row); // first chunk wins
+      if (!first.has(row.entry_id)) first.set(row.entry_id, row); // rows are ordered by chunk_index
+      if (matched.get(row.entry_id) === row.chunk_id) byEntry.set(row.entry_id, row);
     }
+    // No (or a deleted) matched chunk => the first chunk of the entry.
+    for (const [entryId, row] of first) if (!byEntry.has(entryId)) byEntry.set(entryId, row);
     return byEntry;
   }
 }
 
+/** One packaged segment of an allocated result. */
+function toSegment(a: AllocatedResult, labels: ReadonlyMap<number, ContextSegment['source']>): ContextSegment {
+  return { content: a.content, disclosure_level: a.detail, source: labels.get(a.id as number)! };
+}
 /** Map a ranked result + chunk meta to the BudgetAllocator input shape. */
 function toMergedResult(result: HybridResult, meta: ChunkMeta): MergedResult {
   const entry = result.entry;

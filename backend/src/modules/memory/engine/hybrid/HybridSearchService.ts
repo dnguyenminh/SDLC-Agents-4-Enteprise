@@ -12,6 +12,7 @@
 import pino from 'pino';
 import type { DatabaseAdapter } from '../../../../database/adapters/DatabaseAdapter.js';
 import type { MemoryEngine } from '../core.js';
+import type { ScopeContext } from '../../models.js';
 import { VectorLeg } from './legs/VectorLeg.js';
 import { Bm25Leg } from './legs/Bm25Leg.js';
 import { GraphLeg } from './legs/GraphLeg.js';
@@ -37,6 +38,9 @@ export interface HybridSearchDeps {
   readonly engine: MemoryEngine;
   readonly embedder: EmbeddingSeam;
 }
+
+/** The query embedding outcome: a guarded vector, or the embedder failure (degrade). */
+type EmbedOutcome = { readonly vector: readonly number[] } | { readonly failure: Error };
 
 export class HybridSearchService {
   private readonly vectorLeg: VectorLeg;
@@ -64,43 +68,62 @@ export class HybridSearchService {
       throw new HybridSearchError('PROJECT_CONTEXT_REQUIRED',
         'Project context required — authenticated project_id/scope missing. This is a caller error, not an empty result set.');
     }
-    const projectId = scopeCtx.projectId;
     const limit = options.limit ?? HYBRID_DEFAULT_LIMIT;
-
-    // Step 1 (IC-41): query embed with the fail-closed model+dimension guard.
-    const embedding = await this.deps.embedder.generateEmbeddingDetailed(query);
-    const guard = guardQueryEmbedding(embedding, scopeCtx);
-    if (!guard.ok) throw new HybridSearchError(guard.code, guard.message);
-
     const filterParams: HybridFilterParams = {
       type: options.type, tier: options.tier, scope: options.scope, filters: options.filters,
     };
-    const hasOptionalFilters = hasAnyFilter(filterParams);
-
-    // Steps 2–5: legs → degrade → fusion → filters → paging. The
-    // anti-starvation loop (IC-47) re-runs with a wider overfetch window
-    // while filters keep dropping candidates and candidates remain.
-    let n = hasOptionalFilters ? Math.min(limit * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES) : limit;
+    const hasFilters = hasAnyFilter(filterParams);
+    const embedding = await this.embedQuery(query, scopeCtx);
+    // Steps 2–5: legs → degrade → fusion → filters → paging. The anti-starvation
+    // loop (IC-47) re-runs with a wider window while filters keep dropping candidates.
+    let n = hasFilters ? Math.min(limit * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES) : limit;
     for (;;) {
-      const settled = await Promise.allSettled<LegResult>([
-        this.vectorLeg.search(guard.vector, projectId, n),
-        this.bm25Leg.search(query, scopeCtx, {
-          limit: n, tier: options.tier, type: options.type,
-          filters: options.filters, includeWorkerFindings: options.includeWorkerFindings,
-        }),
-        this.graphLeg.search(query, projectId, n),
-      ]);
-      const resolved = resolveLegResults(settled, scopeCtx);
+      const resolved = await this.runLegs(options, embedding, n);
       const { ranked } = await this.fusion.fuse(resolved.legs, scopeCtx);
-      const filtered = hasOptionalFilters ? await this.filterPipeline.apply(ranked, filterParams) : ranked;
+      const filtered = hasFilters ? await this.filterPipeline.apply(ranked, filterParams) : ranked;
       const exhausted = resolved.legs.every((leg) => leg.rankedEntryIds.length < n);
-      if (!hasOptionalFilters || filtered.length >= limit || exhausted || n >= HYBRID_MAX_CANDIDATES) {
+      if (!hasFilters || filtered.length >= limit || exhausted || n >= HYBRID_MAX_CANDIDATES) {
         return this.buildResult(filtered, filtered.slice(0, limit), resolved, options);
       }
       n = Math.min(n * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES);
     }
   }
 
+  /**
+   * Step 1 (IC-41): the query embed with the fail-closed model+dimension guard.
+   * A guard REJECT (wrong model / dimension / hash fallback) stays a refusal —
+   * a wrong similarity is never returned. An embedder that FAILS (throws) is a
+   * vector-leg failure: the search degrades to the lexical legs (IC-55) with the
+   * structured warning and `degraded: true` — never an exception, never silent.
+   */
+  private async embedQuery(query: string, scopeCtx: ScopeContext): Promise<EmbedOutcome> {
+    let embedding: { vector: number[]; modelId: string };
+    try {
+      embedding = await this.deps.embedder.generateEmbeddingDetailed(query);
+    } catch (err) {
+      return { failure: new Error(`query embedding failed: ${err instanceof Error ? err.message : String(err)}`) };
+    }
+    const guard = guardQueryEmbedding(embedding, scopeCtx);
+    if (!guard.ok) throw new HybridSearchError(guard.code, guard.message);
+    return { vector: guard.vector };
+  }
+
+  /** The three legs in parallel; a failed embedding is a rejected vector leg (degrade handler logs it). */
+  private async runLegs(options: HybridSearchOptions, embedding: EmbedOutcome, n: number): Promise<ResolvedLegs> {
+    const { query, scopeCtx } = options;
+    const vector = 'failure' in embedding
+      ? Promise.reject(embedding.failure)
+      : this.vectorLeg.search(embedding.vector, scopeCtx.projectId!, n);
+    const settled = await Promise.allSettled<LegResult>([
+      vector,
+      this.bm25Leg.search(query, scopeCtx, {
+        limit: n, tier: options.tier, type: options.type,
+        filters: options.filters, includeWorkerFindings: options.includeWorkerFindings,
+      }),
+      this.graphLeg.search(query, scopeCtx.projectId!, n),
+    ]);
+    return resolveLegResults(settled, scopeCtx);
+  }
   /** Assemble the response — packaging runs only when a budget is requested. */
   private async buildResult(
     filtered: readonly HybridResult[],

@@ -22,6 +22,10 @@ export interface LegResult {
   readonly rankedEntryIds: readonly number[];
   /** Vector leg only: cosine similarity per entry id. */
   readonly similarities?: ReadonlyMap<number, number>;
+  /** Vector leg only: the BEST-matching chunk id per entry id (the source label of the segment). */
+  readonly bestChunks?: ReadonlyMap<number, number>;
+  /** Vector leg only: stored vectors skipped for a wrong model/dimension (never silent). */
+  readonly skippedVectors?: number;
 }
 
 /** A leg that failed — surfaced, never swallowed (IC-43, AC2.9). */
@@ -89,6 +93,8 @@ export interface HybridResult {
   /** finalScore = fusedScore × compositeScore (BR-W2-05, multiplicative). */
   readonly score: number;
   readonly matchType: string;
+  /** The chunk that matched the query (vector leg) — absent when only the lexical/graph legs hit. */
+  readonly matchedChunkId?: number;
   /** The legs that contributed (for transparency + recall metrics). */
   readonly contributing: ReadonlyArray<{ source: string; rank: number }>;
 }

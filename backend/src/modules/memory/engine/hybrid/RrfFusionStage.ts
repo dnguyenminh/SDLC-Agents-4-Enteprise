@@ -68,7 +68,7 @@ export class RrfFusionStage {
     const ordered = sortFused(fused);
     const entries = await this.resolveEntries(ordered.map((hit) => Number(hit.chunkId)), scopeCtx);
     const legRanks = buildLegRankIndex(legs);
-    return { ranked: this.applyComposite(ordered, entries, legRanks) };
+    return { ranked: this.applyComposite(ordered, entries, legRanks, buildBestChunkIndex(legs)) };
   }
 
   /** Resolve the fused ids to in-scope, searchable knowledge_entries rows. */
@@ -104,26 +104,34 @@ export class RrfFusionStage {
     ordered: readonly HybridHit[],
     entries: ReadonlyMap<number, KnowledgeEntry>,
     legRanks: ReadonlyMap<number, number>,
+    bestChunks: ReadonlyMap<number, number>,
   ): HybridResult[] {
-    const options: CompositeScoreOptions = {};
     const results: HybridResult[] = [];
     for (const hit of ordered) {
       const entryId = Number(hit.chunkId);
       const entry = entries.get(entryId);
       if (!entry) continue; // dropped upstream — defensive
       const ftsRank = legRanks.get(entryId) ?? hit.contributing[0]?.rank ?? 1;
-      let score: number;
-      try {
-        const { score: composite } = this.scorer.computeCompositeScore(entry, ftsRank, options);
-        score = hit.fusedScore * composite;
-      } catch (err) {
-        // Fallback (mirror core.ts applyCompositeScoring): raw fused score.
-        logger.warn({ err: (err as Error).message, entryId }, '[hybrid-fusion] composite scoring failed — raw fused score');
-        score = hit.fusedScore;
-      }
-      results.push({ entry, score, matchType: 'hybrid-rrf', contributing: hit.contributing });
+      const score = this.finalScore(hit, entry, ftsRank);
+      results.push({
+        entry, score, matchType: 'hybrid-rrf', contributing: hit.contributing,
+        matchedChunkId: bestChunks.get(entryId),
+      });
     }
     return results;
+  }
+
+  /** The multiplicative final score — a scoring failure keeps the raw fused score (warn). */
+  private finalScore(hit: HybridHit, entry: KnowledgeEntry, ftsRank: number): number {
+    const options: CompositeScoreOptions = {};
+    try {
+      const { score: composite } = this.scorer.computeCompositeScore(entry, ftsRank, options);
+      return hit.fusedScore * composite;
+    } catch (err) {
+      // Fallback (mirror core.ts applyCompositeScoring): raw fused score.
+      logger.warn({ err: (err as Error).message, entryId: entry.id }, '[hybrid-fusion] composite scoring failed — raw fused score');
+      return hit.fusedScore;
+    }
   }
 }
 
@@ -137,6 +145,15 @@ export function sortFused(fused: ReadonlyMap<string, HybridHit>): HybridHit[] {
     if (Math.abs(diff) < FUSION_TIE_EPSILON) return Number(a.chunkId) - Number(b.chunkId);
     return diff;
   });
+}
+
+/** The best-matching chunk of each entry (only the vector leg knows it). */
+function buildBestChunkIndex(legs: readonly LegResult[]): Map<number, number> {
+  const chunks = new Map<number, number>();
+  for (const leg of legs) {
+    for (const [entryId, chunkId] of leg.bestChunks ?? []) chunks.set(entryId, chunkId);
+  }
+  return chunks;
 }
 
 /** The best (minimum) rank of each entry across the legs — the ftsRank input. */
