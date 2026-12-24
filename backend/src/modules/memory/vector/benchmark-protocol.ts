@@ -100,6 +100,22 @@ export interface RatioConfidenceInterval {
   readonly seed: number;
 }
 
+/** One bootstrap resample: draw `pairs` paired indexes, return the NET p95 ratio exact / ANN. */
+function resampledNetRatio(
+  rand: () => number, exactMedians: readonly number[], annMedians: readonly number[],
+  pairs: number, [exactOverhead, annOverhead]: readonly [number, number],
+): number {
+  const exactSample: number[] = [];
+  const annSample: number[] = [];
+  for (let i = 0; i < pairs; i += 1) {
+    const index = Math.floor(rand() * pairs);
+    exactSample.push(exactMedians[index]);
+    annSample.push(annMedians[index]);
+  }
+  const exactNet = netP95(percentile([...exactSample].sort((a, b) => a - b), 0.95), exactOverhead);
+  const annNet = netP95(percentile([...annSample].sort((a, b) => a - b), 0.95), annOverhead);
+  return exactNet / annNet;
+}
 /**
  * P-8 — the bootstrap 95 % CI of the NET ratio.
  *
@@ -119,8 +135,7 @@ export function bootstrapRatioCI(
 ): RatioConfidenceInterval {
   const resamples = Math.max(1, options.resamples ?? 10000);
   const seed = options.seed ?? 20261216;
-  const exactOverhead = options.exactOverheadMs ?? 0;
-  const annOverhead = options.annOverheadMs ?? 0;
+  const overheads = [options.exactOverheadMs ?? 0, options.annOverheadMs ?? 0] as const;
   const pairs = Math.min(exactMedians.length, annMedians.length);
   if (pairs === 0) {
     return { pointEstimate: 0, lower: 0, upper: 0, resamples, seed };
@@ -128,16 +143,7 @@ export function bootstrapRatioCI(
   const rand = mulberry32(seed);
   const ratios: number[] = [];
   for (let r = 0; r < resamples; r += 1) {
-    const exactSample: number[] = [];
-    const annSample: number[] = [];
-    for (let i = 0; i < pairs; i += 1) {
-      const index = Math.floor(rand() * pairs);
-      exactSample.push(exactMedians[index]);
-      annSample.push(annMedians[index]);
-    }
-    const exactNet = netP95(percentile([...exactSample].sort((a, b) => a - b), 0.95), exactOverhead);
-    const annNet = netP95(percentile([...annSample].sort((a, b) => a - b), 0.95), annOverhead);
-    ratios.push(exactNet / annNet);
+    ratios.push(resampledNetRatio(rand, exactMedians, annMedians, pairs, overheads));
   }
   ratios.sort((a, b) => a - b);
   return {

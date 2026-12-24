@@ -28,6 +28,18 @@ export interface LimitsInput {
 /** The corpus size below which the ANN speed-up is NOT demonstrated (TDD §9.3 D-4). */
 export const SMALL_CORPUS_ROWS = 10_000;
 
+/** The mandatory entries (TDD §9.3.4): corpus, QS-A, QS-B, overhead convention, drift symmetry. */
+function mandatoryLimits(corpusRows: number, corpusIsSynthetic: boolean): string[] {
+  return [
+    corpusIsSynthetic
+      ? 'the corpus is synthetic (real ONNX vectors over realistic text): the ANN/exact comparison proves the INDEX behaviour, not the production ranking quality'
+      : `the corpus is the production corpus (${corpusRows} searchable rows): the comparison mixes the migrated rows and the live rows`,
+    'the query set QS-A is synthetic (held-out): the ranking agreement on the production distribution is shown by the supplementary set QS-B',
+    'the real query set QS-B is supplementary (ranking only): its latency is not meaningful, the 5x verdict comes from QS-A',
+    'the raw p95 includes the fixed per-transaction overhead (BEGIN + SET LOCAL + COMMIT); p95RatioNet is the same comparison with the measured overhead subtracted from BOTH sides',
+    'the corpus of the migrated rows keeps its historical recipe — the drift affects both sides of the comparison equally, so it cannot bias the recall',
+  ];
+}
 /**
  * The `limits[]` of the artefact.
  *
@@ -37,15 +49,7 @@ export const SMALL_CORPUS_ROWS = 10_000;
  */
 export function buildLimits(options: LimitsInput): string[] {
   const { corpusRows, corpusIsSynthetic, interim, staleRows } = options;
-  const limits = [
-    corpusIsSynthetic
-      ? 'the corpus is synthetic (real ONNX vectors over realistic text): the ANN/exact comparison proves the INDEX behaviour, not the production ranking quality'
-      : `the corpus is the production corpus (${corpusRows} searchable rows): the comparison mixes the migrated rows and the live rows`,
-    'the query set QS-A is synthetic (held-out): the ranking agreement on the production distribution is shown by the supplementary set QS-B',
-    'the real query set QS-B is supplementary (ranking only): its latency is not meaningful, the 5x verdict comes from QS-A',
-    'the raw p95 includes the fixed per-transaction overhead (BEGIN + SET LOCAL + COMMIT); p95RatioNet is the same comparison with the measured overhead subtracted from BOTH sides',
-    'the corpus of the migrated rows keeps its historical recipe — the drift affects both sides of the comparison equally, so it cannot bias the recall',
-  ];
+  const limits = mandatoryLimits(corpusRows, corpusIsSynthetic);
   if (!corpusIsSynthetic && corpusRows < SMALL_CORPUS_ROWS) {
     limits.push(
       `the corpus holds ${corpusRows} searchable rows — below ${SMALL_CORPUS_ROWS} rows the planner `

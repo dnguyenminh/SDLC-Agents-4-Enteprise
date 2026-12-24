@@ -53,26 +53,27 @@ export function validateAnnRows(
   const hits: VectorSearchHit[] = [];
   const skips: RowSkip[] = [];
   for (const row of rows) {
-    if (row.model !== model) {
-      skipped.model += 1;
-      skips.push({
-        entryId: row.entryId, reason: 'model_mismatch', expected: model, actual: row.model,
-      });
-      continue;
-    }
-    if (row.dimensions !== EMBEDDING_DIMENSIONS) {
-      skipped.dimension += 1;
-      skips.push({
-        entryId: row.entryId, reason: 'dimension_mismatch',
-        expected: EMBEDDING_DIMENSIONS, actual: row.dimensions,
-      });
-      continue;
-    }
-    hits.push(row);
+    const skip = rowSkip(row, model);
+    if (!skip) { hits.push(row); continue; }
+    if (skip.reason === 'model_mismatch') skipped.model += 1;
+    else skipped.dimension += 1;
+    skips.push(skip);
   }
   return { hits, skips };
 }
-
+/** Why a returned row must be skipped (the model mismatch wins), or null when it is valid. */
+function rowSkip(row: AnnSearchHit, model: string): RowSkip | null {
+  if (row.model !== model) {
+    return { entryId: row.entryId, reason: 'model_mismatch', expected: model, actual: row.model };
+  }
+  if (row.dimensions !== EMBEDDING_DIMENSIONS) {
+    return {
+      entryId: row.entryId, reason: 'dimension_mismatch',
+      expected: EMBEDDING_DIMENSIONS, actual: row.dimensions,
+    };
+  }
+  return null;
+}
 /**
  * Score the candidates against the query vector.
  *

@@ -10,18 +10,23 @@ export type NowExpression = string;
 
 /** The UPSERT statement (the `ON CONFLICT (entry_id)` target needs D-2). */
 export function buildUpsertSql(isPostgres: boolean, now: NowExpression): string {
-  if (isPostgres) {
-    return `INSERT INTO knowledge_vectors
-      (entry_id, vector, embedding, model, dimensions, content_hash, source,
-       backend_kind, needs_reindex, provenance_source, provenance_confidence, embedded_at)
-      VALUES (?, ?, ?::vector, ?, ?, ?, ?, ?, ?, ?, ?, ${now})
-      ON CONFLICT (entry_id) DO UPDATE SET
-        vector = EXCLUDED.vector, embedding = EXCLUDED.embedding, model = EXCLUDED.model,
-        dimensions = EXCLUDED.dimensions, content_hash = EXCLUDED.content_hash,
-        source = EXCLUDED.source, backend_kind = EXCLUDED.backend_kind,
-        needs_reindex = EXCLUDED.needs_reindex, provenance_source = EXCLUDED.provenance_source,
-        provenance_confidence = EXCLUDED.provenance_confidence, embedded_at = EXCLUDED.embedded_at`;
-  }
+  return isPostgres ? buildPgUpsertSql(now) : buildSqliteUpsertSql(now);
+}
+/** PostgreSQL form — carries the `embedding` pgvector column. */
+function buildPgUpsertSql(now: NowExpression): string {
+  return `INSERT INTO knowledge_vectors
+    (entry_id, vector, embedding, model, dimensions, content_hash, source,
+     backend_kind, needs_reindex, provenance_source, provenance_confidence, embedded_at)
+    VALUES (?, ?, ?::vector, ?, ?, ?, ?, ?, ?, ?, ?, ${now})
+    ON CONFLICT (entry_id) DO UPDATE SET
+      vector = EXCLUDED.vector, embedding = EXCLUDED.embedding, model = EXCLUDED.model,
+      dimensions = EXCLUDED.dimensions, content_hash = EXCLUDED.content_hash,
+      source = EXCLUDED.source, backend_kind = EXCLUDED.backend_kind,
+      needs_reindex = EXCLUDED.needs_reindex, provenance_source = EXCLUDED.provenance_source,
+      provenance_confidence = EXCLUDED.provenance_confidence, embedded_at = EXCLUDED.embedded_at`;
+}
+/** SQLite form — no `embedding` column, the BLOB `vector` stays the ANN source. */
+function buildSqliteUpsertSql(now: NowExpression): string {
   return `INSERT INTO knowledge_vectors
     (entry_id, vector, model, dimensions, content_hash, source,
      backend_kind, needs_reindex, provenance_source, provenance_confidence, embedded_at)

@@ -29,6 +29,20 @@ function clampLimit(value: number): number {
   return Math.min(Math.max(Math.trunc(value), 1), 100);
 }
 
+/** The cosine top-k statement; `model` + `dimensions` are selected so the application re-validates every row. */
+function buildAnnSql(projectSql: string): string {
+  return `SELECT v.entry_id, v.embedding <=> ?::vector AS distance, v.model, v.dimensions,
+              e.source, e.type, e.summary
+         FROM knowledge_vectors v
+         JOIN knowledge_entries e ON e.id = v.entry_id
+        WHERE v.embedding IS NOT NULL
+          AND v.needs_reindex = false
+          AND v.dimensions = ?
+          AND v.model = ?
+          ${projectSql}
+        ORDER BY v.embedding <=> ?::vector
+        LIMIT ?`;
+}
 /**
  * Run the ANN query. The `SET LOCAL` and the SELECT share ONE transaction
  * (one connection) — otherwise a pooled connection loses the knob.
@@ -44,20 +58,7 @@ export async function runAnnQuery(
   params.push(queryLiteral, clampLimit(options.limit));
   return db.transactionAsync(async () => {
     await db.runAsync(`SET LOCAL hnsw.ef_search = ${ef}`);
-    const rows = await db.allAsync<StoreRow>(
-      `SELECT v.entry_id, v.embedding <=> ?::vector AS distance, v.model, v.dimensions,
-              e.source, e.type, e.summary
-         FROM knowledge_vectors v
-         JOIN knowledge_entries e ON e.id = v.entry_id
-        WHERE v.embedding IS NOT NULL
-          AND v.needs_reindex = false
-          AND v.dimensions = ?
-          AND v.model = ?
-          ${projectSql}
-        ORDER BY v.embedding <=> ?::vector
-        LIMIT ?`,
-      params,
-    );
+    const rows = await db.allAsync<StoreRow>(buildAnnSql(projectSql), params);
     return rows.map((row) => toSearchHit(row, 'ann'));
   });
 }

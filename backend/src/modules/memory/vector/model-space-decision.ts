@@ -56,6 +56,10 @@ export class KbVectorModelMismatchError extends Error {
   }
 }
 
+/** The refusal verdict of the guard. */
+function refuse(models: string[], activeModel: string, reason: string): ModelSpaceGuard {
+  return { ok: false, code: MODEL_MISMATCH_CODE, reason, corpusModels: models, activeModel };
+}
 /**
  * Check the corpus against the active model.
  *
@@ -68,24 +72,12 @@ export function checkModelSpace(state: ModelSpaceState): ModelSpaceGuard {
   const pass = { ok: true, code: null, reason: null, corpusModels: models, activeModel: state.activeModel };
   if (models.length === 0) return pass;
   if (models.length > 1) {
-    return {
-      ok: false,
-      code: MODEL_MISMATCH_CODE,
-      reason: `the searchable corpus holds ${models.length} vector spaces (${models.join(', ')}) — `
-        + `the target model ${state.activeModel} would create a mixed space`,
-      corpusModels: models,
-      activeModel: state.activeModel,
-    };
+    return refuse(models, state.activeModel, `the searchable corpus holds ${models.length} vector spaces (${models.join(', ')}) — `
+      + `the target model ${state.activeModel} would create a mixed space`);
   }
   if (models[0] !== state.activeModel) {
-    return {
-      ok: false,
-      code: MODEL_MISMATCH_CODE,
-      reason: `the target model ${state.activeModel} does not match the corpus space ${models[0]} — `
-        + 'writing an embedding now would create a second vector space',
-      corpusModels: models,
-      activeModel: state.activeModel,
-    };
+    return refuse(models, state.activeModel, `the target model ${state.activeModel} does not match the corpus space ${models[0]} — `
+      + 'writing an embedding now would create a second vector space');
   }
   return pass;
 }
