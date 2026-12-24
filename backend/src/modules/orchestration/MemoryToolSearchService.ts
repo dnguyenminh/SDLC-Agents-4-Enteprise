@@ -29,46 +29,50 @@ export class MemoryToolSearchService implements ToolSearchService {
 
   async search(query: string, topK: number, threshold?: number): Promise<ToolSearchResult[]> {
     try {
-      const queryVector = await EmbeddingService.getInstance().generateEmbedding(query);
-      // Tokenizer parity with tool-labels.tokensOf: underscores split
-      // (`mem_ingest` → mem, ingest) so an underscored query still matches the
-      // underscore-free label tokens (SA4E-369 follow-up).
-      const qTokens = new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? []);
-      const rows = await this.adapter.allAsync<McpToolRow>(
-        'SELECT name, description, schema_json, vector, labels FROM mcp_tools',
-      );
-
-      let scored = rows.map(r => {
-        let score = 0;
-        if (r.vector) {
-          const floatArray = new Float32Array(r.vector.buffer, r.vector.byteOffset, r.vector.byteLength / 4);
-          score = EmbeddingService.getInstance().cosineSimilarity(queryVector, Array.from(floatArray));
-        }
-        score += labelBoost(qTokens, r.labels ?? '');
-        return {
-          name: r.name,
-          description: r.description,
-          schema: JSON.parse(r.schema_json) as Record<string, unknown>,
-          score,
-        };
-      });
-
+      const scored = await this.scoreTools(query);
       // SA4E-461 IC-51 (AC2.7): the declared threshold is HONOURED — results
       // below it are filtered BEFORE the top-k slice (the handler used to
       // ignore the declared `threshold` param entirely).
-      if (threshold !== undefined && Number.isFinite(threshold)) {
-        scored = scored.filter(r => r.score >= threshold);
-      }
-
-      scored.sort((a, b) => b.score - a.score);
-      return scored.slice(0, topK);
+      const kept = threshold !== undefined && Number.isFinite(threshold)
+        ? scored.filter(r => r.score >= threshold) : scored;
+      return kept.sort((a, b) => b.score - a.score).slice(0, topK);
     } catch (err) {
+      // A search failure is NOT "no tools": log and rethrow so the caller reports the error.
       this.logger.error({ err, query }, 'MemoryToolSearchService: vector search failed');
-      return [];
+      throw err;
     }
   }
+  /** Score every registered tool: cosine similarity of the query vector + the label keyword boost. */
+  private async scoreTools(query: string): Promise<ToolSearchResult[]> {
+    const embedding = EmbeddingService.getInstance();
+    const queryVector = await embedding.generateEmbedding(query);
+    // Tokenizer parity with tool-labels.tokensOf: underscores split
+    // (`mem_ingest` → mem, ingest) so an underscored query still matches the
+    // underscore-free label tokens (SA4E-369 follow-up).
+    const qTokens = new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+    const rows = await this.adapter.allAsync<McpToolRow>(
+      'SELECT name, description, schema_json, vector, labels FROM mcp_tools',
+    );
+    return rows.map(r => toScoredTool(r, queryVector, qTokens, embedding));
+  }
 }
-
+/** One tool row → its search result: cosine similarity (when the row has a vector) + the label boost. */
+function toScoredTool(
+  r: McpToolRow, queryVector: number[], qTokens: Set<string>, embedding: EmbeddingService,
+): ToolSearchResult {
+  let score = 0;
+  if (r.vector) {
+    const floatArray = new Float32Array(r.vector.buffer, r.vector.byteOffset, r.vector.byteLength / 4);
+    score = embedding.cosineSimilarity(queryVector, Array.from(floatArray));
+  }
+  score += labelBoost(qTokens, r.labels ?? '');
+  return {
+    name: r.name,
+    description: r.description,
+    schema: JSON.parse(r.schema_json) as Record<string, unknown>,
+    score,
+  };
+}
 /** Keyword-hit boost: each exact label token matched by a query token adds 0.15,
  *  capped at 0.35 — enough to outrank weak cosine noise, never a hard override. */
 function labelBoost(qTokens: Set<string>, labels: string): number {

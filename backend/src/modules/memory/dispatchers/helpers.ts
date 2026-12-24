@@ -72,29 +72,35 @@ export async function readFileContent(
   const format = classifyFormat({ filePath });
   const providedContent = a.content as string | undefined;
   const contentBase64 = a.content_base64 as string | undefined;
-
   if (format === 'markdown' || format === 'text') {
     const text = contentBase64 ? Buffer.from(contentBase64, 'base64').toString('utf-8') : providedContent;
-    if (!text) {
-      const resolved = resolvePath(filePath, workspace);
-      if (resolved === null || !fs.existsSync(resolved)) {
-        // SEC-01: null (outside workspace — unreachable post-gate, defensive)
-        // and a missing file share the Format-1 not-found response.
-        return { ok: false, response: `Error: file not found — ${resolved ?? path.resolve(filePath)}` };
-      }
-      return { ok: true, text: await fs.promises.readFile(resolved, 'utf-8') };
-    }
-    return { ok: true, text };
-  } else if (contentBase64 && contentBase64.trim().length > 0) {
-    return { ok: true, text: Buffer.from(contentBase64, 'base64').toString('utf-8') };
-  } else if (providedContent && providedContent.trim().length > 0) {
-    return { ok: true, text: providedContent };
-  } else {
-    const resolved = resolvePath(filePath, workspace);
-    if (resolved === null || !fs.existsSync(resolved)) return { ok: false, response: unconvertibleMessage(filePath, 'no-tool') };
-    if (!resolver) return { ok: false, response: unconvertibleMessage(filePath, 'no-tool') };
-    const res = await resolver.resolve({ filePath: resolved, ext: normalizeExt(filePath) });
-    if (!res.ok) return { ok: false, response: unconvertibleMessage(filePath, res.reason) };
-    return { ok: true, text: res.markdown };
+    return text ? { ok: true, text } : readWorkspaceText(filePath, workspace);
   }
+  if (contentBase64 && contentBase64.trim().length > 0) {
+    return { ok: true, text: Buffer.from(contentBase64, 'base64').toString('utf-8') };
+  }
+  if (providedContent && providedContent.trim().length > 0) return { ok: true, text: providedContent };
+  return convertWithTool(filePath, workspace, resolver);
+}
+/** Markdown/text without inline content: read the workspace file. */
+async function readWorkspaceText(filePath: string, workspace: string): Promise<ReadOutcome> {
+  const resolved = resolvePath(filePath, workspace);
+  if (resolved === null || !fs.existsSync(resolved)) {
+    // SEC-01: null (outside workspace — unreachable post-gate, defensive)
+    // and a missing file share the Format-1 not-found response.
+    return { ok: false, response: `Error: file not found — ${resolved ?? path.resolve(filePath)}` };
+  }
+  return { ok: true, text: await fs.promises.readFile(resolved, 'utf-8') };
+}
+/** Other formats without inline content: convert the workspace file with a registered tool. */
+async function convertWithTool(
+  filePath: string, workspace: string, resolver?: ConvertToolResolver,
+): Promise<ReadOutcome> {
+  const resolved = resolvePath(filePath, workspace);
+  if (resolved === null || !fs.existsSync(resolved) || !resolver) {
+    return { ok: false, response: unconvertibleMessage(filePath, 'no-tool') };
+  }
+  const res = await resolver.resolve({ filePath: resolved, ext: normalizeExt(filePath) });
+  if (!res.ok) return { ok: false, response: unconvertibleMessage(filePath, res.reason) };
+  return { ok: true, text: res.markdown };
 }

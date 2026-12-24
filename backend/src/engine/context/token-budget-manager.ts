@@ -71,23 +71,24 @@ export class TokenBudgetManager {
       return content.substring(0, maxChars) + '\n... (truncated)';
     }
 
-    if (Array.isArray(content)) {
-      let chars = 0;
-      const result: any[] = [];
-      for (const item of content) {
-        const itemStr = JSON.stringify(item);
-        if (chars + itemStr.length > maxChars) break;
-        result.push(item);
-        chars += itemStr.length;
-      }
-      return result;
-    }
-
+    if (Array.isArray(content)) return this.truncateArrayToChars(content, maxChars);
     const text = JSON.stringify(content);
     if (text.length <= maxChars) return content;
     return text.substring(0, maxChars);
   }
 
+  /** Keep the leading items whose JSON fits in `maxChars`. */
+  private truncateArrayToChars(items: any[], maxChars: number): any[] {
+    let chars = 0;
+    const result: any[] = [];
+    for (const item of items) {
+      const itemStr = JSON.stringify(item);
+      if (chars + itemStr.length > maxChars) break;
+      result.push(item);
+      chars += itemStr.length;
+    }
+    return result;
+  }
   /**
    * Assemble multiple sections into a result within token budget.
    * Sections are sorted by priority (lower = higher priority).
@@ -104,33 +105,24 @@ export class TokenBudgetManager {
     let usedTokens = 0;
     const included: string[] = [];
     const excluded: string[] = [];
-
     for (const [key, { content }] of sorted) {
-      const tokens = this.estimateTokens(content);
-
-      if (usedTokens + tokens <= budget) {
-        result[key] = content;
-        usedTokens += tokens;
-        included.push(key);
-      } else if (Array.isArray(content) && content.length > 0) {
-        // Try truncation for arrays
-        const remaining = budget - usedTokens;
-        const truncated = this.truncateArray(content, remaining);
-        if (truncated.length > 0) {
-          result[key] = truncated;
-          usedTokens += this.estimateTokens(truncated);
-          included.push(`${key} (truncated: ${truncated.length}/${content.length})`);
-          continue;
-        }
-        excluded.push(key);
-      } else {
-        excluded.push(key);
-      }
+      const placed = this.place(content, budget - usedTokens);
+      if (!placed) { excluded.push(key); continue; }
+      result[key] = placed.content;
+      usedTokens += placed.tokens;
+      included.push(placed.truncated ? `${key} (truncated: ${placed.content.length}/${content.length})` : key);
     }
-
     return { result, tokenCount: usedTokens, included, excluded };
   }
 
+  /** Fit a section into the remaining tokens: whole, or (arrays only) truncated; null when nothing fits. */
+  private place(content: any, remaining: number): { content: any; tokens: number; truncated: boolean } | null {
+    const tokens = this.estimateTokens(content);
+    if (tokens <= remaining) return { content, tokens, truncated: false };
+    if (!Array.isArray(content) || content.length === 0) return null;
+    const truncated = this.truncateArray(content, remaining);
+    return truncated.length > 0 ? { content: truncated, tokens: this.estimateTokens(truncated), truncated: true } : null;
+  }
   private truncateArray(arr: any[], tokenBudget: number): any[] {
     const result: any[] = [];
     let used = 0;
