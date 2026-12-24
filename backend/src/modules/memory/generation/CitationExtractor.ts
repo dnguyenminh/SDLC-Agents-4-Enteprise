@@ -25,6 +25,10 @@ const MARKER_RE = /\[([^\][\s]{1,64})\]/g;
 function normalizeWhitespace(text: string): string {
   return (text ?? '').replace(/\s+/g, ' ').trim();
 }
+/** Normalize + close the gap a removed [id] marker leaves before punctuation. */
+function normalizeQuote(text: string): string {
+  return normalizeWhitespace(text).replace(/\s+([.,;:!?])/g, '$1');
+}
 
 /** Start index of the sentence that ends at `text.length` (`. ` or newline). */
 function sentenceStartOf(text: string): number {
@@ -41,12 +45,12 @@ function quoteAround(answer: string, markerStart: number): string {
   if (before.endsWith('.')) {
     const body = before.slice(0, -1);
     const start = sentenceStartOf(body);
-    return normalizeWhitespace(body.slice(start).replace(MARKER_RE, ' ') + '.');
+    return normalizeQuote(body.slice(start).replace(MARKER_RE, ' ') + '.');
   }
   const start = sentenceStartOf(before);
   const after = answer.indexOf('. ', markerStart);
   const end = after === -1 ? answer.length : after + 1;
-  return normalizeWhitespace(answer.slice(start, end).replace(MARKER_RE, ' '));
+  return normalizeQuote(answer.slice(start, end).replace(MARKER_RE, ' '));
 }/** Build the `file#page/heading, chunk N` verify string (TC-406). */
 export function citationContext(segment: RetrievedContextSegment): string {
   const src = segment.source;

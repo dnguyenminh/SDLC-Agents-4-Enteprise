@@ -138,13 +138,12 @@ describe('EnoughContextEvaluator — heuristic (FR-02, TDD §3.4)', () => {
 describe('CitationExtractor (FR-03, TDD §3.6)', () => {
   const extractor = new CitationExtractor({} as any);
 
-  it('valid citation: sentence incl. marker verbatim in segment content', () => {
+  it('valid citation: sentence (without [id] marker) found verbatim in segment content', () => {
     const answer = 'Use the generation module for answers [42].';
     const segments = [seg({
       entryId: 42,
-      // NOTE: quoteAround extracts the sentence INCLUDING the marker — so the
-      // segment content must contain the sentence with the marker verbatim.
-      content: 'Use the generation module for answers [42].',
+      // The extractor validates the quote WITHOUT the [id] marker (fix 3ed77afa).
+      content: 'Use the generation module for answers.',
     })];
     const result = extractor.extractAndValidate(answer, segments);
     expect(result.valid).toHaveLength(1);
@@ -187,10 +186,10 @@ describe('CitationExtractor (FR-03, TDD §3.6)', () => {
   });
 
   it('multiple markers in one answer handled independently', () => {
-    const answer = 'First [1]. Second [2].';
+    const answer = 'First claim here [1]. Second claim here [2].';
     const segments = [
-      seg({ entryId: 1, content: 'First [1].' }),
-      seg({ entryId: 2, content: 'Second [2].' }),
+      seg({ entryId: 1, content: 'First claim here.' }),
+      seg({ entryId: 2, content: 'Second claim here.' }),
     ];
     const result = extractor.extractAndValidate(answer, segments);
     expect(result.valid.length).toBe(2);
