@@ -11,7 +11,7 @@ import { EnoentFeedback } from './tool-feedback-enoent.js';
 import { PathCaseTracker } from './path-case.js';
 import { BatchScopeGuard } from './scope-batch-guard.js';
 import { isScopeParent, outOfScopeReason, resolveBareScopePath, withinScope } from './scope-decision.js';
-import { codeSearchScopePatch, listOutputCapPatch, lsFullPathPatch } from './tool-feedback-scope.js';
+import { codeSearchScopePatch, emptySkeletonPatch, listOutputCapPatch, lsFullPathPatch } from './tool-feedback-scope.js';
 import { memSearchPatch } from './mem-search-offload.js';
 import { toolOutputCapPatch } from './tool-output-cap.js';
 import { ResultRepeatDedupe } from './result-repeat-dedupe.js';
@@ -161,6 +161,7 @@ class ToolFeedback {
     if (e.toolName === 'find' || e.toolName === 'ls') patch = listOutputCapPatch(e, patch);
     // Q8: `code_search` reports matchesInScope (extension-side, no backend change).
     if (!patch && e.toolName === 'code_search' && !e.isError) patch = codeSearchScopePatch(this.workspaceRoot, this.assignedScope, e);
+    patch ??= emptySkeletonPatch(this.workspaceRoot, e); // engine has no skeleton → say so + next step
     // SA4E-445 Vòng 2.5 + vá 4: a `mem_search` payload is compacted (raw → temp-KB)
     // only when chat + payload cross the tier threshold; the headroom includes the
     // results accepted in THIS turn, so a second `mem_search` sees the first one.

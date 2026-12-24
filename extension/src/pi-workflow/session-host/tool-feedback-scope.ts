@@ -106,3 +106,7 @@ export function listOutputCapPatch(e: FeedbackResultEvent, prior?: FeedbackResul
   const note = `\n\n[truncated: showing ${kept.length} of ${lines.length} lines (${omitted} omitted) — narrow path or pattern to see more]`;
   return { content: [{ type: 'text', text: kept.join('\n') + note }] };
 }
+
+// SA4E-445: the empty-skeleton patch is re-exported here so the feedback
+// extension keeps ONE import of its result patches (200-line file gate).
+export { emptySkeletonPatch } from './empty-skeleton-patch.js';
