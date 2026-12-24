@@ -8,10 +8,9 @@ import pino from 'pino';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { ScopeContext } from '../models.js';
 import type { LLMService } from '../llm/LLMService.js';
-import { GovernedAuditWriter } from '../security/GovernedAuditWriter.js';
-import { ContentMasker } from '../masking/maskers/ContentMasker.js';
-import { PiiDetector } from '../masking/detectors/PiiDetector.js';
-import { CredentialDetector } from '../masking/detectors/CredentialDetector.js';
+import { scanForInjection } from '../security/IngressScanner.js';
+import { RateLimiter, GENERATE_RATE_LIMIT } from '../security/RateLimiter.js';
+import { QUERY_MAX_LENGTH } from '../security/models/AntiHack.js';
 import type { EmbeddingSeam } from '../engine/hybrid/HybridSearchService.js';
 import { EnoughContextEvaluator } from './EnoughContextEvaluator.js';
 import { EnoughContextLoop, type LoopOutcome } from './EnoughContextLoop.js';
@@ -24,9 +23,9 @@ import { GenerationJobs } from './GenerationJobs.js';
 import { GenerationMetricsCollector } from './GenerationMetrics.js';
 import { GenerationHealthProbe, type GenerationHealth } from './GenerationHealth.js';
 import { LLMClient } from './LLMClient.js'; // thin facade adapter
-import { buildGenerationMessages } from './PromptBuilder.js';
+import { GenerationAnswerStage, type AnswerCall } from './GenerationAnswerStage.js';
 import {
-  clampLoopOptions, DEFAULT_GENERATION_CONFIG, LLM_BUDGETS, GenerationError,
+  clampLoopOptions, DEFAULT_GENERATION_CONFIG, GenerationError,
   type GenerateRequest, type GenerateResponse, type GenerationConfig,
 } from './types.js';
 
@@ -37,17 +36,8 @@ export interface GenerationServiceDeps {
   embedder?: EmbeddingSeam | null;
   config?: Partial<GenerationConfig>;
   logger?: Logger;
-}
-
-/** B-19 output masking — PII + credentials masked before the answer leaves. */
-function maskAnswer(answer: string): string {
-  const masker = new ContentMasker();
-  const detections = [...new PiiDetector().detect(answer), ...new CredentialDetector().detect(answer)];
-  return masker.applyMasking(answer, detections, 'USER', 'INTERNAL', false);
-}
-
-function msg(err: unknown): string {
-  return err instanceof Error ? err.message.slice(0, 200) : String(err);
+  /** AC4.9: per project+actor limiter (default 10 burst, 1 per 6 s). */
+  rateLimiter?: RateLimiter;
 }
 
 export class GenerationService {
@@ -62,7 +52,8 @@ export class GenerationService {
   private readonly cache: GenerationCache;
   private readonly jobs: GenerationJobs;
   private readonly healthProbe: GenerationHealthProbe;
-  private readonly audit: GovernedAuditWriter;
+  private readonly answerStage: GenerationAnswerStage;
+  private readonly limiter: RateLimiter;
   private readonly logger: Logger;
 
   constructor(private readonly deps: GenerationServiceDeps) {
@@ -79,63 +70,55 @@ export class GenerationService {
     this.cache = new GenerationCache(this.config.cacheTtlSeconds);
     this.jobs = new GenerationJobs(deps.db);
     this.healthProbe = new GenerationHealthProbe(deps.db, this.llm, this.config, this.logger);
-    this.audit = new GovernedAuditWriter(deps.db);
+    this.limiter = deps.rateLimiter ?? new RateLimiter(GENERATE_RATE_LIMIT);
+    this.answerStage = new GenerationAnswerStage({ db: deps.db, llm: this.llm, citations: this.citations, metrics: this.metrics, logger: this.logger });
   }
 
   async generate(req: GenerateRequest): Promise<GenerateResponse> {
     const t0 = Date.now();
     const projectId = this.requireProject(req.projectId);
-    const scopeCtx: ScopeContext = { projectId, userId: req.actor };
+    this.admit(req, projectId);
     const cacheKey = GenerationCache.key(req.query, projectId);
     const cached = this.cache.get(cacheKey);
     if (cached) return { ...(cached as unknown as GenerateResponse), cache_hit: true, latencyMs: Date.now() - t0 };
-    const answerId = crypto.randomUUID();
+    // AC4.1: the question is DATA — injection spans are marked, never obeyed.
+    const scan = scanForInjection(req.query);
+    const safeReq: GenerateRequest = { ...req, query: scan.sanitized };
+    const { outcome, tokenBudget } = await this.runLoop(safeReq, projectId);
+    const call: AnswerCall = { req: safeReq, outcome, answerId: crypto.randomUUID(), projectId, tokenBudget, t0 };
+    await this.answerStage.auditContextBuild(call, scan.flagged);
+    if (outcome.terminated !== 'sufficient') return this.refuse(call);
+    const response = await this.answerStage.run(call);
+    if (response.success) this.cache.set(cacheKey, { ...response });
+    return response;
+  }
+
+  /** AC4.9 — query-length cap (413) and per project+actor rate limit (429). */
+  private admit(req: GenerateRequest, projectId: string): void {
+    if (req.query.length > QUERY_MAX_LENGTH) {
+      throw new GenerationError('QUERY_TOO_LONG', `query is ${req.query.length} chars, the maximum is ${QUERY_MAX_LENGTH}`);
+    }
+    const decision = this.limiter.consume(`${projectId}:${req.actor}`);
+    if (!decision.allowed) {
+      throw new GenerationError('RATE_LIMITED', `too many generation requests, retry in ${Math.ceil(decision.retryAfterMs / 1000)}s`);
+    }
+  }
+
+  /** Assemble the context and run the bounded enough-context loop. */
+  private async runLoop(req: GenerateRequest, projectId: string): Promise<{ outcome: LoopOutcome; tokenBudget: number }> {
+    const scopeCtx: ScopeContext = { projectId, userId: req.actor };
     const context = await this.assembler.assemble(req.query, scopeCtx, req.segments);
     const { maxRounds, tokenBudget } = clampLoopOptions(req.options?.loopRounds, undefined);
     const outcome = await this.loop.run(req.query, context, scopeCtx, {
       maxRounds, tokenBudget, enabledActions: ['memory', 'rerank', 'filter', 'rewrite'],
       sessionId: req.sessionId,
     });
-    if (outcome.terminated !== 'sufficient') {
-      return this.refuse(req, outcome, answerId, projectId, t0);
-    }
-    const response = await this.answer(req, outcome, answerId, projectId, tokenBudget, t0);
-    this.cache.set(cacheKey, { ...response });
-    return response;
-  }
-
-  /** The ACCEPT path — generation LLM → citations → masking → audit. */
-  private async answer(
-    req: GenerateRequest, outcome: LoopOutcome,
-    answerId: string, projectId: string, tokenBudget: number, t0: number,
-  ): Promise<GenerateResponse> {
-    if (!this.llm) throw new GenerationError('LLM_UNAVAILABLE', 'no LLM provider configured');
-    const messages = buildGenerationMessages(req.query, outcome.context, tokenBudget);
-    let raw: string;
-    try {
-      raw = (await this.llm.complete(messages, LLM_BUDGETS.generation)).content;
-    } catch (err) {
-      this.metrics.recordLlmError();
-      throw new GenerationError('RAG_GENERATION_FAILED', `generation llm failed: ${msg(err)}`);
-    }
-    const validation = this.citations.extractAndValidate(raw, outcome.context);
-    const persisted = await this.citations.persistCitations(this.deps.db, answerId, projectId, validation.valid);
-    const answer = maskAnswer(validation.cleanedAnswer.trim());
-    await this.auditAnswer(req, answerId, projectId, false, outcome, persisted.persisted);
-    const latencyMs = Date.now() - t0;
-    this.metrics.record(latencyMs, outcome.rounds.length - 1, validation.valid.length, false);
-    return {
-      success: true, answer, refusal: false, citations: validation.valid,
-      warnings: [...validation.warnings, ...persisted.warnings],
-      loop_log: outcome.log, loopTrace: outcome.rounds, answer_id: answerId, latencyMs,
-    };
+    return { outcome, tokenBudget };
   }
 
   /** The REFUSE path — structured refusal + audit (FR-05). */
-  private refuse(
-    req: GenerateRequest, outcome: LoopOutcome,
-    answerId: string, projectId: string, t0: number,
-  ): GenerateResponse {
+  private async refuse(call: AnswerCall): Promise<GenerateResponse> {
+    const { outcome, req, t0 } = call;
     const evaluation = outcome.finalEvaluation;
     const body = this.refusals.build({
       terminated: outcome.terminated,
@@ -145,32 +128,11 @@ export class GenerationService {
       roundsExecuted: Math.max(0, outcome.rounds.length - 1),
       loopLog: outcome.log, loopTrace: outcome.rounds, query: req.query,
     }) as unknown as Omit<GenerateResponse, 'latencyMs'>;
-    void this.auditAnswer(req, answerId, projectId, true, outcome, 0);
+    await this.answerStage.auditAnswer(call, true, 0);
     const latencyMs = Date.now() - t0;
     this.metrics.record(latencyMs, outcome.rounds.length - 1, 0, true);
-    return { ...body, answer_id: answerId, latencyMs };
+    return { ...body, answer_id: call.answerId, latencyMs };
   }
-
-  /** B-22 audit — counts/codes only, never raw content (TDD §8.3). */
-  private async auditAnswer(
-    req: GenerateRequest, answerId: string, projectId: string,
-    refused: boolean, outcome: LoopOutcome, citationCount: number,
-  ): Promise<void> {
-    try {
-      await this.audit.write({
-        operation: 'ANSWER', projectId, scope: 'PROJECT',
-        actor: { actor: req.actor, actorSource: 'session' },
-        sessionId: req.sessionId ?? null,
-        details: {
-          ANSWER_ID: answerId.toUpperCase(), REFUSED: refused, ROUNDS: outcome.rounds.length,
-          CITATIONS: citationCount, SCORE: outcome.finalEvaluation.score,
-        },
-      });
-    } catch (err) {
-      this.logger.warn({ err: msg(err) }, 'generation audit write failed (non-fatal)');
-    }
-  }
-
   /** AC4.6 fail-closed isolation — no project context, no generation. */
   private requireProject(projectId: string | undefined): string {
     if (!projectId || !projectId.trim()) throw new GenerationError('PROJECT_CONTEXT_REQUIRED', 'Thiếu project context');

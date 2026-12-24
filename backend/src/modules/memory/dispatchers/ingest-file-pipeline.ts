@@ -9,6 +9,7 @@ import type { MemoryEngine } from '../engine/core.js';
 import type { KBScope, ScopeContext } from '../models.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import { protectIngestText } from './ingest-protect.js';
 import { tierForType, readFileContent, type IngestFileResponse } from './helpers.js';
 import { PendingTaskRepository } from '../task-queue/PendingTaskRepository.js';
 import { TaskType } from '../task-queue/models.js';
@@ -44,6 +45,7 @@ interface IngestFileRecord {
   source: string;
   sectionCount: number;
   structuredMap?: string;
+  injectionCount: number;
 }
 
 /** Run the whole file ingest (the handler of `mem_ingest_file`). */
@@ -67,11 +69,15 @@ async function insertIngestFile(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, workspace: string,
   a: Args, filePath: string, text: string,
 ): Promise<IngestFileRecord> {
-  const cleanText = text.split('\x00').join('');
+  const rawText = text.split('\x00').join('');
   const type = (a.type as string) ?? 'CONTEXT';
   const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
   const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
-  const tags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
+  const rawTags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
+  // SA4E-463: mask secrets/PII + mark injection BEFORE the file text is stored.
+  const guarded = await protectIngestText(rawText, '', rawTags);
+  const cleanText = guarded.content;
+  const tags = guarded.tags;
   const sections = cleanText.split(/^#{1,3}\s+/m).filter(s => s.trim());
   const summary = (sections[0] ?? cleanText).split('\n')[0]?.trim().slice(0, 120) || filePath;
   const structuredMap = buildStructuredMap(workspace, filePath);
@@ -79,7 +85,7 @@ async function insertIngestFile(
     content: cleanText, summary, type, tier: tierForType(type), scope,
     user_id: userId, project_id: scopeCtx?.projectId ?? null, source: filePath, tags,
   });
-  return { id, cleanText, type, scope, tags, summary, source: filePath, sectionCount: sections.length, structuredMap };
+  return { id, cleanText, type, scope, tags, summary, source: filePath, sectionCount: sections.length, structuredMap, injectionCount: guarded.injectionPatterns.length };
 }
 
 /** The structured map of the file (the git metadata, when it is known). */
@@ -112,7 +118,7 @@ async function finishIngestFile(
 ): Promise<void> {
   await upsertGraphNode(record.id, record.summary, record.type, scopeCtx?.projectId ?? null);
   await extractFileIngestEdges(engine, record, filePath, scopeCtx?.projectId ?? null);
-  await auditIngestFile(engine, scopeCtx, a, record.scope);
+  await auditIngestFile(engine, scopeCtx, a, record.scope, record.injectionCount);
   await ingestProjectFileChunks(engine, scopeCtx, {
     id: record.id, text: record.cleanText, sourceFilePath: filePath,
     scope: record.scope, type: record.type, args: a,
@@ -136,7 +142,7 @@ async function extractFileIngestEdges(
 
 /** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST_FILE operation. */
 async function auditIngestFile(
-  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args, scope: KBScope,
+  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args, scope: KBScope, injectionCount: number,
 ): Promise<void> {
   await writeGovernedAudit(engine.getAdapter(), {
     operation: 'INGEST_FILE',
@@ -144,6 +150,7 @@ async function auditIngestFile(
     scope,
     actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),
     sessionId: engine.getSessionId(),
+    details: injectionCount > 0 ? { INJECTION_FLAGGED: true, INJECTION_PATTERNS: injectionCount } : undefined,
   });
 }
 

@@ -12,6 +12,7 @@ import type { MemoryEngine } from '../engine/core.js';
 import type { EmbeddingSeam } from '../engine/hybrid/HybridSearchService.js';
 import type { Logger } from 'pino';
 import type { RetrievedContextSegment } from './types.js';
+import { hardenSegments } from './ContextHardening.js';
 
 /** The retrieval seam — the Wave 2 query pipeline (HybridSearchService). */
 export type RetrievalFn = (
@@ -83,12 +84,13 @@ export class ContextAssembler {
   async assemble(
     query: string, scopeCtx: ScopeContext, provided?: readonly RetrievedContextSegment[],
   ): Promise<RetrievedContextSegment[]> {
-    if (provided && provided.length > 0) return dedupeAndOrder(provided);
+    if (provided && provided.length > 0) return hardenSegments(dedupeAndOrder(provided));
     if (!this.retrieve) {
       this.logger?.warn({ query_length: query.length }, 'no retrieval seam and no provided segments — empty context');
       return [];
     }
     const retrieved = await this.retrieve(query, scopeCtx);
-    return dedupeAndOrder(retrieved);
+    // SA4E-463: mask + mark injection on every retrieved segment.
+    return hardenSegments(dedupeAndOrder(retrieved));
   }
 }

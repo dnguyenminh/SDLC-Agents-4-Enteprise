@@ -53,6 +53,8 @@ export interface HybridSearchOptions {
 export interface ContextSegment {
   readonly content: string;
   readonly disclosure_level: 'full' | 'signature' | 'reference';
+  /** SA4E-463: the content carried injection patterns and was marked untrusted. */
+  readonly injection_flagged?: boolean;
   readonly source: {
     readonly source_file: string | null;
     readonly page_or_heading: string | null;

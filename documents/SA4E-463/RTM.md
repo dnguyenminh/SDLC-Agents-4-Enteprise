@@ -158,3 +158,8 @@ The authoritative Wave 1 RTM (`documents/SA4E-460/RTM.md` v1.0) maps all 61 appl
 ---
 
 **End of index.** For the complete Requirements Traceability Matrix (61 requirements, 100% coverage, all test case mappings, detailed breakdown, and notes), go to the authoritative shared Wave 1 RTM: [`documents/SA4E-460/RTM.md`](../SA4E-460/RTM.md).
+---
+
+## Verified status (2026-12-24)
+
+The ✅ marks above for AC4.1, AC4.2 and AC4.9 were not backed by executing tests when written. They are now backed by the automated tests listed in [TEST-REPORT.md](TEST-REPORT.md). AC4.10 and AC4.11 remain open (no exploit evidence files, no path-traversal/base64/redirect tests). AC4.3 is closed for entries, FTS, search output and answers; search_log and cache scans are not covered.

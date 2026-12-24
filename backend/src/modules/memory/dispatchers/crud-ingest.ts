@@ -12,6 +12,7 @@ import { validateRuleCard } from '../rule-card.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
 import type { Actor } from '../security/ActorResolver.js';
 import { ingestInlineChunks } from './chunk-ingest-wiring.js';
+import { protectIngestText } from './ingest-protect.js';
 import {
   buildIngestFields, createMaskedVectorTask, extractIngestEdges, insertEntryRow,
   markEnrichmentPending, scheduleTagAnalysis, type IngestArgs, type IngestFields,
@@ -31,12 +32,15 @@ export async function handleIngest(
   dbAdapter?: DatabaseAdapter,
   embeddingAvailable?: boolean,
 ): Promise<string> {
-  const fields = buildIngestFields(a, scopeCtx);
-  if (!fields.content) return 'Error: content required';
+  const raw = buildIngestFields(a, scopeCtx);
+  if (!raw.content) return 'Error: content required';
+  // SA4E-463: mask secrets/PII + mark injection BEFORE the text is stored.
+  const protectedText = await protectIngestText(raw.content, raw.summary, raw.tags);
+  const fields: IngestFields = { ...raw, content: protectedText.content, summary: protectedText.summary, tags: protectedText.tags };
   // SA4E-445 v2.11: rule-card metadata validation (fail-open — warn, never block).
   const warning = validateRuleCard(fields.type, fields.tags);
   const id = await insertEntry(engine, dbAdapter, tagAnalyzer, fields, embeddingAvailable);
-  await afterInsert(engine, scopeCtx, a, fields, id);
+  await afterInsert(engine, scopeCtx, a, fields, id, protectedText.injectionPatterns.length);
   const failure = await applySupersession(engine, a, id);
   if (failure) return failure;
   return ingestResponse(fields, id, warning);
@@ -82,10 +86,10 @@ async function insertWithoutTasks(
 /** The post-insert steps: the audit, the graph node, the edges and the chunks. */
 async function afterInsert(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args,
-  fields: IngestFields, id: number,
+  fields: IngestFields, id: number, injectionCount: number,
 ): Promise<void> {
   const actor = resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId });
-  await auditIngest(engine, scopeCtx, actor, id, fields.scope);
+  await auditIngest(engine, scopeCtx, actor, id, fields.scope, injectionCount);
   await upsertGraphNode(id, fields.summary, fields.type, scopeCtx?.projectId ?? null);
   await extractIngestEdges(engine, id, fields.content, fields.source, fields.tags, fields.type, scopeCtx?.projectId ?? null);
   // SA4E-460 — an INLINE source has no verifiable provenance ⇒ the trust tier
@@ -96,6 +100,7 @@ async function afterInsert(
 /** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST operation. */
 async function auditIngest(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, actor: Actor, id: number, scope: KBScope,
+  injectionCount: number,
 ): Promise<void> {
   await writeGovernedAudit(engine.getAdapter(), {
     operation: 'INGEST',
@@ -104,6 +109,7 @@ async function auditIngest(
     entryId: id,
     actor,
     sessionId: engine.getSessionId(),
+    details: injectionCount > 0 ? { INJECTION_FLAGGED: true, INJECTION_PATTERNS: injectionCount } : undefined,
   });
 }
 

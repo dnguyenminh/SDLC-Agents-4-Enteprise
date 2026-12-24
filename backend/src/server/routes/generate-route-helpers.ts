@@ -11,6 +11,7 @@ import { verifyAccessJwt } from '../../admin/db/jwt.js';
 import { stripReservedKeys } from './tools-scope.js';
 import { GenerationError } from '../../modules/memory/generation/types.js';
 import type { RetrievedContextSegment } from '../../modules/memory/generation/types.js';
+import { QUERY_MAX_LENGTH } from '../../modules/memory/security/models/AntiHack.js';
 
 export type GenerateEnv = { Variables: { projectContext: any } };
 
@@ -28,7 +29,7 @@ const segmentSchema = z.object({
 
 /** §7.3 input validation — query 1..2000, options clamped, doc_id UUID. */
 export const generateRequestSchema = z.object({
-  query: z.string().min(1).max(2000),
+  query: z.string().min(1).max(QUERY_MAX_LENGTH),
   session_id: z.string().max(128).optional(),
   doc_id: z.string().uuid().optional(),
   context: z.array(segmentSchema).max(50).optional(),
@@ -89,6 +90,11 @@ export function requireProjectId(c: Context<GenerateEnv>): string {
 export async function parseGenerateBody(c: Context<GenerateEnv>): Promise<z.infer<typeof generateRequestSchema>> {
   const body = await c.req.json().catch(() => null);
   if (body && typeof body === 'object') stripReservedKeys(body as Record<string, unknown>);
+  // AC4.9: an oversize query is 413, distinct from a malformed one (400).
+  const rawQuery = (body as { query?: unknown } | null)?.query;
+  if (typeof rawQuery === 'string' && rawQuery.length > QUERY_MAX_LENGTH) {
+    throw new GenerationError('QUERY_TOO_LONG', `query is  chars, the maximum is `);
+  }
   const parsed = generateRequestSchema.safeParse(body);
   if (!parsed.success || !parsed.data.query.trim()) {
     throw new GenerationError('INVALID_QUERY', 'query is empty, over 2000 chars, or malformed');

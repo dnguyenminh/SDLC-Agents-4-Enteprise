@@ -18,6 +18,7 @@ import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audi
 import { isHybridSearchEnabled } from '../engine/hybrid/hybrid-config.js';
 import { HybridSearchService } from '../engine/hybrid/HybridSearchService.js';
 import { HybridSearchError, type HybridSearchResult } from '../engine/hybrid/types.js';
+import { checkSearchBudget, maskSearchResults, maskHybridResult } from './search-guard.js';
 import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
 
 type Args = Record<string, unknown>;
@@ -35,6 +36,9 @@ export async function handleSearch(engine: MemoryEngine, scopeCtx: ScopeContext 
   // structured refusal, never the ambiguous "No knowledge found" (a valid
   // zero-result inside the authenticated project keeps its own shape).
   if (!scopeCtx?.projectId) return formatProjectContextRequired();
+  // SA4E-463 AC4.9: query-length cap + per-actor rate limit, before any query runs.
+  const budgetError = checkSearchBudget(query, scopeCtx);
+  if (budgetError) return budgetError;
   const parsed = parseSearchFilters(a);
   if ('error' in parsed) return `Error: ${parsed.error}`;
   // SA4E-468: the fail-closed gate — the flag is rejected before any query.
@@ -47,7 +51,8 @@ export async function handleSearch(engine: MemoryEngine, scopeCtx: ScopeContext 
   const scopeNorm = resolveScope(parsed.scope);
   const narrowed = Boolean(parsed.type || parsed.filters.sourcePrefix || parsed.filters.tags || parsed.filters.module);
   const hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, parsed.filters, { includeWorkerFindings: parsed.includeWorkerFindings === true });
-  const results = applyScopeFilter(hits, scopeNorm).slice(0, a.limit as number ?? 10);
+  // SA4E-463 AC4.3: the returned context is masked (secrets/PII never leave raw).
+  const results = await maskSearchResults(applyScopeFilter(hits, scopeNorm).slice(0, a.limit as number ?? 10));
   await auditSearch(engine, scopeCtx, a, scopeNorm);
   for (const r of results) await engine.recordAccess(r.entry.id);
   // SA4E-461 FIX-461-03: thread the trusted projectId (gate at the top of this
@@ -93,7 +98,7 @@ async function runHybridSearch(
     });
     for (const r of result.results) await engine.recordAccess(r.entry.id);
     await auditSearch(engine, scopeCtx, a, scopeNorm);
-    return formatHybridOutput(result, a.query as string);
+    return formatHybridOutput(await maskHybridResult(result), a.query as string);
   } catch (err) {
     if (err instanceof HybridSearchError) {
       // B-22: the refusal event is audited (IC-52 pt 3) — attempt state only.

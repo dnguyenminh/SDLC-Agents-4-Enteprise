@@ -18,7 +18,8 @@ export type GenerationErrorCode =
   | 'GENERATION_TIMEOUT' | 'LLM_UNAVAILABLE'
   | 'NOT_ENOUGH_CONTEXT' | 'ALL_ROUNDS_FAILED' | 'TOKEN_BUDGET_EXCEEDED'
   | 'PROJECT_CONTEXT_REQUIRED' | 'ISOLATION_VIOLATION'
-  | 'RAG_GENERATION_FAILED' | 'GENERATION_DISABLED' | 'INVALID_QUERY';
+  | 'RAG_GENERATION_FAILED' | 'GENERATION_DISABLED' | 'INVALID_QUERY'
+  | 'QUERY_TOO_LONG' | 'RATE_LIMITED';
 
 /** HTTP status per error code (TDD §3.7 matrix + §6.4 refinement). */
 export const ERROR_HTTP_STATUS: Readonly<Record<GenerationErrorCode, number>> = {
@@ -32,6 +33,8 @@ export const ERROR_HTTP_STATUS: Readonly<Record<GenerationErrorCode, number>> = 
   RAG_GENERATION_FAILED: 500,
   GENERATION_DISABLED: 503,
   INVALID_QUERY: 400,
+  QUERY_TOO_LONG: 413,
+  RATE_LIMITED: 429,
 };
 
 /** Fail-LOUD generation error — carries the contract code (TDD §3.7). */
@@ -77,7 +80,7 @@ export interface Citation {
 }
 
 export interface RefusalDetail {
-  code: 'NOT_ENOUGH_CONTEXT' | 'ALL_ROUNDS_FAILED' | 'TOKEN_BUDGET_EXCEEDED';
+  code: 'NOT_ENOUGH_CONTEXT' | 'ALL_ROUNDS_FAILED' | 'TOKEN_BUDGET_EXCEEDED' | 'OUTPUT_BLOCKED';
   message: string;
   evaluatorScore: number;
   suggestion?: string;
