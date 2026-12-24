@@ -17,6 +17,10 @@ export interface LLMConfig {
 export interface LLMMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
+  /** SA4E-473: base64 images (no data: prefix) for a vision-capable model; text-only providers ignore them. */
+  images?: string[];
+  /** SA4E-473: media type of images (default image/png) — used by OpenAI-compatible providers. */
+  imageMediaType?: string;
 }
 
 export interface LLMResponse {

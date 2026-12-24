@@ -64,6 +64,20 @@ export const KB_RAG_KEYS: readonly KbRagSettingDef[] = [
   int('selfLearningCooldownDays', 'KB_SELF_LEARNING_COOLDOWN_DAYS', 30, 1, 365, 'SA4E-474: days a REJECTED promotion candidate is not re-proposed.'),
   int('selfLearningJunkQualityFloor', 'KB_SELF_LEARNING_JUNK_QUALITY_FLOOR', 20, 0, 100, 'SA4E-474: entries scored below this never enter the promotion queue.'),
   int('selfLearningMinSummaryChars', 'KB_SELF_LEARNING_MIN_SUMMARY_CHARS', 3, 1, 200, 'SA4E-474: entries with a shorter summary are junk and never enter the promotion queue.'),
+  int('multimodalMaxBytes', 'KB_MULTIMODAL_MAX_BYTES', 20000000, 1024, 200000000, 'SA4E-473: max size of a binary file accepted by mem_ingest_file (larger = rejected with a reason).'),
+  int('multimodalConvertTimeoutMs', 'KB_MULTIMODAL_CONVERT_TIMEOUT_MS', 30000, 1000, 300000, 'SA4E-473: deadline of one OCR/convert call (breach = explicit timeout, no entry).'),
+  int('multimodalOcrMinChars', 'KB_MULTIMODAL_OCR_MIN_CHARS', 20, 1, 10000, 'SA4E-473: OCR text shorter than this counts as empty and triggers the VLM fallback.'),
+  flag('multimodalVlmEnabled', 'KB_MULTIMODAL_VLM_ENABLED', true,
+    'SA4E-473: allow the VLM fallback (provider from the llm section) when OCR is empty. No provider = status OCR_VLM_NOT_CONFIGURED, nothing is invented.'),
+  flag('webIngestEnabled', 'KB_WEB_INGEST_ENABLED', false,
+    'SA4E-478: allow mem_ingest_url / POST /api/admin/kb/web-ingest (allowlisted domains only).'),
+  { key: 'webIngestAllowlist', envVar: 'KB_WEB_INGEST_ALLOWLIST', type: 'string', defaultValue: '',
+    requiresRestart: false, description: 'SA4E-478: comma-separated domains approved for web ingest (exact host or *.domain). Empty = every URL is rejected.' },
+  int('webIngestMaxBytes', 'KB_WEB_INGEST_MAX_BYTES', 2000000, 1024, 50000000, 'SA4E-478: max response size of one page (larger = explicit failure, nothing ingested).'),
+  int('webIngestTimeoutMs', 'KB_WEB_INGEST_TIMEOUT_MS', 10000, 500, 120000, 'SA4E-478: total deadline of one fetch attempt (timeout = explicit failure).'),
+  int('webIngestMaxRedirects', 'KB_WEB_INGEST_MAX_REDIRECTS', 3, 0, 10, 'SA4E-478: bounded redirect chain; every hop is re-validated (allowlist + SSRF).'),
+  int('webIngestRetries', 'KB_WEB_INGEST_RETRIES', 2, 0, 5, 'SA4E-478: retries with exponential backoff on network error / 5xx / 429.'),
+  int('webIngestMassInsertMax', 'KB_WEB_INGEST_MASS_INSERT_MAX', 20, 1, 10000, 'SA4E-478: max pages ingested from one host per 10 minutes before mass-insert detection blocks and audits.'),
 ];
 /** Settings schema (parsed output = effective values). */
 export const KbRagSettingsSchema = z.object(Object.fromEntries(

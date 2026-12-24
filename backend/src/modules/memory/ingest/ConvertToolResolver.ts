@@ -24,7 +24,8 @@ export class ConvertToolResolver {
     private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS,
   ) {}
 
-  async resolve(req: ConvertRequest): Promise<ConvertResult> {
+  /** @param timeoutMs - per-call override of the constructor timeout (SA4E-473 AC-G.6). */
+  async resolve(req: ConvertRequest, timeoutMs?: number): Promise<ConvertResult> {
     const query = buildQuery(req.ext, req.mime);
     let tools: ToolDescriptor[];
     try {
@@ -40,7 +41,7 @@ export class ConvertToolResolver {
 
     let raw: string;
     try {
-      raw = await withTimeout(this.gateway.executeDynamicTool(tool.name, args), this.timeoutMs);
+      raw = await withTimeout(this.gateway.executeDynamicTool(tool.name, args), timeoutMs ?? this.timeoutMs);
     } catch (err: any) {
       const reason: ConvertReason = err?.message === 'timeout' ? 'timeout' : 'convert-failed';
       return { ok: false, reason, detail: err?.message };
@@ -49,6 +50,15 @@ export class ConvertToolResolver {
     const markdown = extractMarkdown(raw);
     if (!markdown || markdown.trim().length === 0) { return { ok: false, reason: 'empty-result' }; }
     return { ok: true, markdown, toolName: tool.name };
+  }
+  /** SA4E-473: is a convert/OCR tool registered for this extension? (status row of the config screen) */
+  async hasTool(ext: string): Promise<boolean> {
+    try {
+      return (await this.gateway.findTools(buildQuery(ext), { threshold: 0.4, top_k: 5 })).length > 0;
+    } catch (err) {
+      console.debug('[ConvertToolResolver] hasTool probe failed — reported as no tool :', (err as Error).message);
+      return false;
+    }
   }
 }
 

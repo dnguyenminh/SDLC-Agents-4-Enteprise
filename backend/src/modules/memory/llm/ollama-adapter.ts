@@ -17,7 +17,7 @@ export class OllamaAdapter implements LLMAdapter {
       if (isQwen3 && m.role === 'system') {
         return { role: m.role, content: m.content + ' /no_think' };
       }
-      return { role: m.role, content: m.content };
+      return m.images?.length ? { role: m.role, content: m.content, images: m.images } : { role: m.role, content: m.content };
     });
     if (isQwen3 && !messages.some(m => m.role === 'system')) {
       processedMessages.unshift({ role: 'system', content: 'Be concise. /no_think' });

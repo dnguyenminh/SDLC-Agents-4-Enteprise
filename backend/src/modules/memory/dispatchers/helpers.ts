@@ -8,6 +8,8 @@ import { resolveWithinWorkspace } from '../../../shared/path-safety.js';
 import { symlinkEscape } from '../../../shared/real-path-containment.js';
 import { classifyFormat, normalizeExt } from '../ingest/FormatClassifier.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
+import { readMultimodal } from './ingest-multimodal.js';
+import type { Provenance } from '../ingest/multimodal/models/MultimodalTypes.js';
 
 export function tierForType(type: string): string {
   switch (type) {
@@ -50,10 +52,12 @@ export function resolvePath(fp: string, workspace: string): string | null {
 }
 
 export interface IngestFileResponse {
-  status: 'ingested' | 'unconvertible';
+  status: 'ingested' | 'unconvertible' | 'rejected';
   entries?: number;
   file?: string;
   reason?: string;
+  /** SA4E-473: machine-readable refusal code. */
+  code?: string;
   /** SA4E-460: 'degraded' when the entry was stored but its chunks were not (fail closed, never silent). */
   chunk_status?: 'degraded';
   chunk_error?: string;
@@ -63,7 +67,8 @@ export function unconvertibleMessage(filePath: string, reason: string): string {
   return JSON.stringify({ status: 'unconvertible', file: filePath, reason } satisfies IngestFileResponse);
 }
 
-export type ReadOutcome = { ok: true; text: string } | { ok: false; response: string };
+/** provenance is set for extracted (multimodal) content only. */
+export type ReadOutcome = { ok: true; text: string; provenance?: Provenance } | { ok: false; response: string };
 
 /** Resolve + read file content (markdown/text/base64/converter), or an early-return response. */
 export async function readFileContent(
@@ -71,17 +76,17 @@ export async function readFileContent(
 ): Promise<ReadOutcome> {
   const format = classifyFormat({ filePath });
   const providedContent = a.content as string | undefined;
-  const contentBase64 = a.content_base64 as string | undefined;
+  // SA4E-473: inline draw.io XML is DESCRIBED, never stored raw.
+  const contentBase64 = (a.content_base64 as string | undefined) ?? (format === 'diagram' && providedContent ? Buffer.from(providedContent).toString('base64') : undefined);
   if (format === 'markdown' || format === 'text') {
     const text = contentBase64 ? Buffer.from(contentBase64, 'base64').toString('utf-8') : providedContent;
     return text ? { ok: true, text } : readWorkspaceText(filePath, workspace);
   }
-  if (contentBase64 && contentBase64.trim().length > 0) {
-    return { ok: true, text: Buffer.from(contentBase64, 'base64').toString('utf-8') };
-  }
-  if (providedContent && providedContent.trim().length > 0) return { ok: true, text: providedContent };
-  return convertWithTool(filePath, workspace, resolver);
+  if (!contentBase64 && providedContent && providedContent.trim().length > 0) return { ok: true, text: providedContent };
+  const disk = resolvePath(filePath, workspace);
+  return readMultimodal({ filePath, ext: normalizeExt(filePath), diskPath: disk && fs.existsSync(disk) ? disk : undefined, contentBase64 }, resolver);
 }
+
 /** Markdown/text without inline content: read the workspace file. */
 async function readWorkspaceText(filePath: string, workspace: string): Promise<ReadOutcome> {
   const resolved = resolvePath(filePath, workspace);
@@ -91,16 +96,4 @@ async function readWorkspaceText(filePath: string, workspace: string): Promise<R
     return { ok: false, response: `Error: file not found — ${resolved ?? path.resolve(filePath)}` };
   }
   return { ok: true, text: await fs.promises.readFile(resolved, 'utf-8') };
-}
-/** Other formats without inline content: convert the workspace file with a registered tool. */
-async function convertWithTool(
-  filePath: string, workspace: string, resolver?: ConvertToolResolver,
-): Promise<ReadOutcome> {
-  const resolved = resolvePath(filePath, workspace);
-  if (resolved === null || !fs.existsSync(resolved) || !resolver) {
-    return { ok: false, response: unconvertibleMessage(filePath, 'no-tool') };
-  }
-  const res = await resolver.resolve({ filePath: resolved, ext: normalizeExt(filePath) });
-  if (!res.ok) return { ok: false, response: unconvertibleMessage(filePath, res.reason) };
-  return { ok: true, text: res.markdown };
 }

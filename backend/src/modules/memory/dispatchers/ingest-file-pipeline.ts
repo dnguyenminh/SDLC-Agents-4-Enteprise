@@ -14,12 +14,14 @@ import { tierForType, readFileContent, type IngestFileResponse } from './helpers
 import { PendingTaskRepository } from '../task-queue/PendingTaskRepository.js';
 import { TaskType } from '../task-queue/models.js';
 import { EpochService } from '../evolution/EpochService.js';
-import { loadFileMetadata } from '../../../engine/indexer/file-scanner.js';
 import { extractAndInsertIngestEdges } from '../engine/edge-on-ingest.js';
 import { upsertGraphNode, logger } from './crud-shared.js';
 import { deleteStaleIngestFileData } from './ingest-file-cleanup.js';
 import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audit.js';
-import { ingestProjectFileChunks, chunkDegradedMessage } from './chunk-ingest-wiring.js';
+import { ingestProjectFileChunks, chunkDegradedMessage, type ChunkTrust } from './chunk-ingest-wiring.js';
+import { buildStructuredMap, provenanceTags, toProvenanceRecord, type ProvenanceRecord } from './ingest-provenance.js';
+import type { GovernedIngestResult } from '../chunking/chunk-types.js';
+import type { GovernedAuditOperation } from '../security/GovernedAuditWriter.js';
 import { createMaskedVectorTask, markEnrichmentPending } from './ingest-entry-support.js';
 import { resolveIngestFilePath } from './ingest-file-path.js';
 import type { MultiWorktreePathResolver } from '../../../shared/multi-worktree-path-resolver.js';
@@ -34,8 +36,18 @@ export interface IngestFileOptions {
   pathResolver?: MultiWorktreePathResolver;
 }
 
+/** What is ingested: the text of one source (a file, an extracted binary or a fetched web page). */
+export interface IngestInput {
+  source: string;
+  text: string;
+  /** SA4E-473/478: the provenance of extracted/fetched text (stored in structured_map + tags). */
+  provenance?: ProvenanceRecord;
+  /** SA4E-478: an allowlisted web page (lowest trust tier, held in quarantine). */
+  web?: boolean;
+  auditOperation?: GovernedAuditOperation;
+}
 /** The record of the ingested file (the row + the derived values). */
-interface IngestFileRecord {
+export interface IngestFileRecord {
   id: number;
   cleanText: string;
   type: string;
@@ -57,10 +69,9 @@ export async function runIngestFile(
   if (path.error) return path.error;
   const content = await readFileContent(a, path.filePath, path.effectiveRoot, opts.resolver);
   if (!content.ok) return content.response;
-  await deleteStaleIngestFileData(engine, scopeCtx, path.filePath);
-  const record = await insertIngestFile(engine, scopeCtx, workspace, a, path.filePath, content.text);
-  await enrichIngestFile(engine, record, opts);
-  const chunkWarning = await finishIngestFile(engine, scopeCtx, a, path.filePath, record);
+  const provenance = content.provenance ? toProvenanceRecord(content.provenance) : undefined;
+  const done = await ingestResolvedContent(engine, scopeCtx, workspace, a, { source: path.filePath, text: content.text, provenance }, opts);
+  const chunkWarning = chunkDegradedMessage(done.chunks);
   const response: IngestFileResponse = { status: 'ingested', entries: 1, file: path.filePath };
   if (chunkWarning) {
     response.chunk_status = 'degraded';
@@ -69,36 +80,44 @@ export async function runIngestFile(
   return JSON.stringify(response);
 }
 
+/**
+ * The shared governed ingest of one resolved text (SA4E-460/473/478): stale cleanup, masking + injection
+ * scan, insert, enrichment, audit, chunks (trust tier + quarantine) and edges. No caller may bypass it.
+ */
+export async function ingestResolvedContent(
+  engine: MemoryEngine, scopeCtx: ScopeContext | undefined, workspace: string,
+  a: Args, input: IngestInput, opts: IngestFileOptions,
+): Promise<{ record: IngestFileRecord; chunks: GovernedIngestResult | null }> {
+  await deleteStaleIngestFileData(engine, scopeCtx, input.source);
+  const record = await insertIngestFile(engine, scopeCtx, workspace, a, input);
+  await enrichIngestFile(engine, record, opts);
+  const chunks = await finishIngestFile(engine, scopeCtx, a, input, record);
+  return { record, chunks };
+}
 /** Insert the entry of the file (the full document, the first heading as summary). */
 async function insertIngestFile(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, workspace: string,
-  a: Args, filePath: string, text: string,
+  a: Args, input: IngestInput,
 ): Promise<IngestFileRecord> {
-  const rawText = text.split('\x00').join('');
+  const filePath = input.source;
+  const rawText = input.text.split('\x00').join('');
   const type = (a.type as string) ?? 'CONTEXT';
   const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
   const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
-  const rawTags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
+  const callerTags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
+  const rawTags = [callerTags, ...provenanceTags(input.provenance)].filter(Boolean).join(',');
   // SA4E-463: mask secrets/PII + mark injection BEFORE the file text is stored.
   const guarded = await protectIngestText(rawText, '', rawTags);
   const cleanText = guarded.content;
   const tags = guarded.tags;
   const sections = cleanText.split(/^#{1,3}\s+/m).filter(s => s.trim());
   const summary = (sections[0] ?? cleanText).split('\n')[0]?.trim().slice(0, 120) || filePath;
-  const structuredMap = buildStructuredMap(workspace, filePath);
+  const structuredMap = buildStructuredMap(workspace, filePath, input.provenance);
   const id = await engine.insert({
     content: cleanText, summary, type, tier: tierForType(type), scope,
     user_id: userId, project_id: scopeCtx?.projectId ?? null, source: filePath, tags,
   });
   return { id, cleanText, type, scope, tags, summary, source: filePath, sectionCount: sections.length, structuredMap, injectionCount: guarded.injectionPatterns.length };
-}
-
-/** The structured map of the file (the git metadata, when it is known). */
-function buildStructuredMap(workspace: string, filePath: string): string | undefined {
-  const fileMeta = loadFileMetadata(workspace);
-  const meta = fileMeta[filePath.replace(/\\/g, '/')];
-  if (!meta) return undefined;
-  return JSON.stringify({ fileCreatedAt: meta.fileCreatedAt, fileAuthor: meta.fileAuthor, fileVersion: meta.fileVersion });
 }
 
 /** The enrichment of the inserted entry (the status, the map and the tasks). */
@@ -119,18 +138,26 @@ async function enrichIngestFile(
 /** The post-insert steps: the graph node, the edges, the audit and the chunks. */
 async function finishIngestFile(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args,
-  filePath: string, record: IngestFileRecord,
-): Promise<string | null> {
+  input: IngestInput, record: IngestFileRecord,
+): Promise<GovernedIngestResult | null> {
   await upsertGraphNode(record.id, record.summary, record.type, scopeCtx?.projectId ?? null);
-  await auditIngestFile(engine, scopeCtx, a, record.scope, record.injectionCount);
+  await auditIngestFile(engine, scopeCtx, a, record.scope, record.injectionCount, input.auditOperation);
   const chunks = await ingestProjectFileChunks(engine, scopeCtx, {
-    id: record.id, text: record.cleanText, sourceFilePath: filePath,
-    scope: record.scope, type: record.type, args: a,
+    id: record.id, text: record.cleanText, sourceFilePath: input.source,
+    scope: record.scope, type: record.type, args: a, trust: chunkTrustFor(input, record),
   });
   // SA4E-471: edges AFTER the chunks so every edge can carry the chunk ids (AC-E.6).
-  await extractFileIngestEdges(engine, record, filePath, scopeCtx?.projectId ?? null);
+  await extractFileIngestEdges(engine, record, input.source, scopeCtx?.projectId ?? null);
   if (record.sectionCount > 5) triggerBulkIngest(engine);
-  return chunkDegradedMessage(chunks);
+  return chunks;
+}
+/** SA4E-473/478: extracted/fetched text is untrusted — injection in it blocks the entry; a web page is tier web. */
+function chunkTrustFor(input: IngestInput, record: IngestFileRecord): ChunkTrust | undefined {
+  if (!input.provenance && !input.web) return undefined;
+  return {
+    sourceKind: input.web ? 'web' : 'project_file', webAllowlisted: input.web === true,
+    signals: record.injectionCount > 0 ? ['injection-flagged'] : undefined,
+  };
 }
 
 /** SA4E-250 — the edge extraction of the file (non-blocking). */
@@ -150,9 +177,10 @@ async function extractFileIngestEdges(
 /** B-22 (TDD §7.3): the actor-attributed audit row of the INGEST_FILE operation. */
 async function auditIngestFile(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, a: Args, scope: KBScope, injectionCount: number,
+  operation: GovernedAuditOperation = 'INGEST_FILE',
 ): Promise<void> {
   await writeGovernedAudit(engine.getAdapter(), {
-    operation: 'INGEST_FILE',
+    operation,
     projectId: scopeCtx?.projectId ?? 'legacy',
     scope,
     actor: resolveAuditActor({ args: a, sessionUserId: scopeCtx?.userId }),

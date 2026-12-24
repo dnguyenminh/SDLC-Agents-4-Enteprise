@@ -12,6 +12,14 @@ import type { GovernedIngestResult } from '../chunking/chunk-types.js';
 import { resolveAuditActor } from '../security/governed-audit.js';
 import { tierForType } from './helpers.js';
 
+/** The trust classification of a non-default source (extracted binary / allowlisted web page). */
+export interface ChunkTrust {
+  sourceKind: 'project_file' | 'web';
+  webAllowlisted?: boolean;
+  /** An ingress signal (e.g. prompt injection found in the extracted text) ⇒ the tier blocks the entry. */
+  signals?: readonly string[];
+}
+
 /** The context of the chunk ingest of one entry. */
 export interface ChunkIngestContext {
   id: number;
@@ -20,6 +28,8 @@ export interface ChunkIngestContext {
   scope: KBScope;
   type: string;
   args: Record<string, unknown>;
+  /** SA4E-473/478: how the source is classified (default: a project file inside the allowed root). */
+  trust?: ChunkTrust;
 }
 
 /** The INLINE ingest — no verifiable provenance ⇒ the trust tier holds the entry. */
@@ -40,7 +50,8 @@ export async function ingestProjectFileChunks(
 ): Promise<GovernedIngestResult | null> {
   return ingestChunksIfAvailable(engine.getAdapter(), {
     entryId: ctx.id, text: ctx.text, sourceFilePath: ctx.sourceFilePath,
-    sourceKind: 'project_file', insideAllowedRoot: true,
+    sourceKind: ctx.trust?.sourceKind ?? 'project_file', insideAllowedRoot: ctx.trust?.sourceKind === 'web' ? undefined : true,
+    signals: ctx.trust?.signals, webAllowlisted: ctx.trust?.webAllowlisted,
     projectId: scopeCtx?.projectId ?? 'legacy', scope: ctx.scope,
     type: ctx.type, tier: tierForType(ctx.type),
     actor: resolveAuditActor({ args: ctx.args, sessionUserId: scopeCtx?.userId }),

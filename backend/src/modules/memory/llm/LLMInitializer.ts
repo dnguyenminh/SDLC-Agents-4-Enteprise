@@ -94,6 +94,7 @@ function wireLlmServices(
 ): LLMService {
   const llmService = new LLMService(llmConfig);
   taskWorker?.setLlmService(llmService);
+  dispatcher.setLlmService(llmService);
   const tagAnalyzer = new TagAnalyzerService(llmService, logger);
   dispatcher.setTagAnalyzer(tagAnalyzer);
   taskWorker?.setTagAnalyzer(tagAnalyzer);

@@ -19,6 +19,8 @@ export interface GovernedChunkIngestInput {
   sourceKind: TrustSourceKind;
   insideAllowedRoot?: boolean;
   signals?: readonly string[];
+  /** SA4E-478: the web source passed the allowlist (the classifier then holds it as tier web). */
+  webAllowlisted?: boolean;
   projectId: string;
   scope: string;
   type: string;

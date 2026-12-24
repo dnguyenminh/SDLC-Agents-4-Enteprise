@@ -47,6 +47,19 @@ export interface KbRagSettings {
   selfLearningCooldownDays: number;
   selfLearningJunkQualityFloor: number;
   selfLearningMinSummaryChars: number;
+  /** SA4E-473 multimodal ingest. */
+  multimodalMaxBytes: number;
+  multimodalConvertTimeoutMs: number;
+  multimodalOcrMinChars: number;
+  multimodalVlmEnabled: boolean;
+  /** SA4E-478 web ingest. */
+  webIngestEnabled: boolean;
+  webIngestAllowlist: string;
+  webIngestMaxBytes: number;
+  webIngestTimeoutMs: number;
+  webIngestMaxRedirects: number;
+  webIngestRetries: number;
+  webIngestMassInsertMax: number;
 }
 /** Per-key resolution metadata shown by the admin screen. */
 export interface KbRagMetaEntry {

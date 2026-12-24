@@ -19,7 +19,7 @@ import type { Actor } from './ActorResolver.js';
 export type GovernedAuditOperation =
   | 'INGEST' | 'INGEST_FILE' | 'SEARCH' | 'CONTEXT_BUILD' | 'ANSWER' | 'CITATION'
   | 'QUARANTINE' | 'PROMOTE' | 'DISMISS' | 'BLOCK' | 'REINDEX'
-  | 'GRAPH_WRITE' | 'GRAPH_SCOPE_VIOLATION';
+  | 'GRAPH_WRITE' | 'GRAPH_SCOPE_VIOLATION' | 'INGEST_URL';
 
 export interface GovernedAuditEvent {
   operation: GovernedAuditOperation;
@@ -37,7 +37,7 @@ const CODE_PATTERN = /^[A-Z0-9_:. /-]{1,64}$/;
 
 /** The enum values of the governed pipeline (they are codes, not content). */
 const ENUM_VALUES = new Set([
-  'trusted', 'unverified', 'suspicious', 'none', 'quarantined', 'blocked',
+  'trusted', 'unverified', 'suspicious', 'web', 'none', 'quarantined', 'blocked',
   'promoted', 'dismissed',
 ]);
 

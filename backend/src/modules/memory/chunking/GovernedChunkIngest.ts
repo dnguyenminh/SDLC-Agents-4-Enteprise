@@ -15,7 +15,7 @@
 import pino from 'pino';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import { getGovernedMasker, type GovernedMasker } from '../security/GovernedMasker.js';
-import { TrustTierClassifier, type TrustDecision, type TrustTier } from '../security/TrustTierClassifier.js';
+import { TrustTierClassifier, persistedTrustTier, type TrustDecision, type TrustTier } from '../security/TrustTierClassifier.js';
 import { QuarantineService } from '../security/QuarantineService.js';
 import { GovernedAuditWriter } from '../security/GovernedAuditWriter.js';
 import { createAdapterSchemaReader } from '../migrations/chunk/ChunkSchemaReader.js';
@@ -68,6 +68,7 @@ export class GovernedChunkIngest {
       sourceKind: input.sourceKind,
       insideAllowedRoot: input.insideAllowedRoot,
       signals: input.signals,
+      webAllowlisted: input.webAllowlisted,
     });
     if (decision.action !== 'allow') return this.holdEntry(input, decision);
     const masked = await this.mask(input.text);
@@ -132,8 +133,8 @@ export class GovernedChunkIngest {
     await this.quarantine.hold({
       entryId: input.entryId, chunkId: null, projectId: input.projectId, scope: input.scope,
       state: blocked ? 'blocked' : 'quarantined',
-      reasonCode: blocked ? 'KB_TRUST_SUSPICIOUS' : 'KB_TRUST_UNVERIFIED',
-      reasonDetail: decision.reasons.join('; '), trustTier: decision.tier, actor: input.actor,
+      reasonCode: blocked ? 'KB_TRUST_SUSPICIOUS' : decision.tier === 'web' ? 'KB_TRUST_WEB' : 'KB_TRUST_UNVERIFIED',
+      reasonDetail: decision.reasons.join('; '), trustTier: persistedTrustTier(decision.tier), actor: input.actor,
     });
     return {
       entryId: input.entryId, chunksCreated: 0, vectorsWritten: 0,

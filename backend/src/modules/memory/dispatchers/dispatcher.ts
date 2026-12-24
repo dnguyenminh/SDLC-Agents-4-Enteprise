@@ -26,6 +26,10 @@ import { handleProcedure, handleSkillCapture, handleSkillExecute } from './proce
 import { handleLearn } from './learning.js';
 import { handleFindSkill } from './skills.js';
 import { handleGenerate } from './generate.js';
+import { handleIngestUrl } from './web-ingest.js';
+import { setMultimodalLlm, setMultimodalResolver } from '../ingest/multimodal/multimodal-runtime.js';
+import type { LLMService } from '../llm/LLMService.js';
+import type { WebFetcher } from '../ingest/web/WebFetcher.js';
 
 type Args = Record<string, unknown>;
 
@@ -41,6 +45,8 @@ export interface DispatchContext {
   convertResolver: ConvertToolResolver | undefined;
   dbAdapter: DatabaseAdapter | undefined;
   embeddingAvailable: boolean;
+  /** SA4E-478: fetcher of mem_ingest_url (default: production SSRF policy). */
+  webFetcher: WebFetcher | undefined;
   /** Dispatch another tool by name — allows handlers to call tools recursively. */
   dispatch?: (toolName: string, args: Args) => Promise<string | null>;
 }
@@ -73,6 +79,7 @@ const HANDLER_REGISTRY: Record<string, ToolHandlerFn> = {
   mem_search:               (ctx, a) => p(handleSearch(ctx.engine, ctx.scopeCtx, a)),
   mem_ingest:               (ctx, a) => p(handleIngest(ctx.engine, ctx.scopeCtx, ctx.tagAnalyzer, a, ctx.dbAdapter, ctx.embeddingAvailable)),
   mem_ingest_file:          (ctx, a) => p(handleIngestFile(ctx.engine, ctx.scopeCtx, ctx.workspace, a, ctx.convertResolver, ctx.dbAdapter, ctx.embeddingAvailable)),
+  mem_ingest_url:           (ctx, a) => p(handleIngestUrl(ctx, a)),
   mem_pin:                  (ctx, a) => p(handlePin(a, ctx.engine)),
   mem_map:                  (_ctx, a) => p(handleMap(a)),
   mem_crud:                 (ctx, a) => p(handleCrud(ctx.engine, ctx.scopeCtx, a)),
@@ -112,6 +119,7 @@ export class MemoryToolDispatcher {
   private convertResolver: ConvertToolResolver | undefined;
   private dbAdapter: DatabaseAdapter | undefined;
   private embeddingAvailable = false;
+  private webFetcher: WebFetcher | undefined;
 
   /**
    * @param workspace — SA4E-475: the KB FILE-ACCESS boundary root (the repo
@@ -127,9 +135,13 @@ export class MemoryToolDispatcher {
   setScopeContext(ctx: ScopeContext | undefined): void { this.scopeCtx = ctx; }
   setPromotionService(svc: ScopePromotionService): void { this.promotionService = svc; }
   setTagAnalyzer(svc: TagAnalyzerService): void { this.tagAnalyzer = svc; }
-  setConvertResolver(resolver: ConvertToolResolver): void { this.convertResolver = resolver; }
+  setConvertResolver(resolver: ConvertToolResolver): void { this.convertResolver = resolver; setMultimodalResolver(resolver); }
+  /** SA4E-473: the configured LLM provider becomes the VLM fallback of the multimodal ingest. */
+  setLlmService(llm: Pick<LLMService, 'complete'>): void { setMultimodalLlm(llm); }
   setClassifyService(svc: ClassifyService): void { this.classifyService = svc; }
   setDbAdapter(adapter: DatabaseAdapter): void { this.dbAdapter = adapter; }
+  /** SA4E-478: inject the web fetcher (tests use a local-server policy). */
+  setWebFetcher(fetcher: WebFetcher): void { this.webFetcher = fetcher; }
   setEmbeddingAvailable(available: boolean): void { this.embeddingAvailable = available; }
 
   /** Is the embedding backend available? (AC1.5 — independent of the LLM health) */
@@ -158,6 +170,7 @@ export class MemoryToolDispatcher {
       convertResolver: this.convertResolver,
       dbAdapter: this.dbAdapter,
       embeddingAvailable: this.embeddingAvailable,
+      webFetcher: this.webFetcher,
       dispatch: this.dispatch.bind(this),
     };
   }

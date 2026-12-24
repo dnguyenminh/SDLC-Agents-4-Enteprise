@@ -9,6 +9,7 @@ import { getKbRagResolution, loadKbRagFromDb, subscribeKbRagStore } from '../../
 import type { KbRagValue } from '../../../config/kb-rag/models/KbRagSetting.js';
 import { getDbAdapter } from '../../../admin/db/core.js';
 import { isRerankerModelPresent } from '../../../modules/memory/rerank/CrossEncoderScorer.js';
+import { getOcrProviderStatus } from '../../../modules/memory/ingest/multimodal/multimodal-runtime.js';
 import { bus, Events } from '../../../shared/EventBus.js';
 
 /** Load persisted kbRag values and subscribe to changes. Call after the admin DB is ready. */
@@ -34,6 +35,8 @@ export async function mergeKbRagStatus(base: Record<string, Record<string, any>>
   base.kbRagStatus = {
     rerankerModelPresent: isRerankerModelPresent(getKbRagResolution().values.rerankerModelId),
     docGraphEdgeCount: Number(row?.cnt ?? 0),
+    // SA4E-473: can OCR / VLM run now? (read-only; never faked)
+    ocrProviderStatus: (await getOcrProviderStatus()).state,
   };
 }
 /** Validation outcome for a PATCH on the kbRag section. */
