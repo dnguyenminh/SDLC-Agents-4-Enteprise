@@ -52,6 +52,8 @@ export interface KbRagSettings {
   multimodalConvertTimeoutMs: number;
   multimodalOcrMinChars: number;
   multimodalVlmEnabled: boolean;
+  /** SA4E-479 admin Migrations console: allow apply on the production database. */
+  allowUiProdMigrations: boolean;
   /** SA4E-478 web ingest. */
   webIngestEnabled: boolean;
   webIngestAllowlist: string;

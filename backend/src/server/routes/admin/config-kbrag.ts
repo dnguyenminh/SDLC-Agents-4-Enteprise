@@ -10,6 +10,7 @@ import type { KbRagValue } from '../../../config/kb-rag/models/KbRagSetting.js';
 import { getDbAdapter } from '../../../admin/db/core.js';
 import { isRerankerModelPresent } from '../../../modules/memory/rerank/CrossEncoderScorer.js';
 import { getOcrProviderStatus } from '../../../modules/memory/ingest/multimodal/multimodal-runtime.js';
+import type { AdminContext } from './context.js';
 import { bus, Events } from '../../../shared/EventBus.js';
 
 /** Load persisted kbRag values and subscribe to changes. Call after the admin DB is ready. */
@@ -56,6 +57,20 @@ export function checkKbRagPatch(key: string, value: unknown): KbRagPatchCheck {
     };
   }
   return { ok: true, value: parsed.value };
+}
+
+/** kbRag keys that need a stronger permission than CONFIG_EDIT (SA4E-479, TDD D9). */
+const PRIVILEGED_KEYS: Readonly<Record<string, string>> = { allowUiProdMigrations: 'RBAC_MANAGE' };
+
+/**
+ * Extra permission gate for privileged kbRag keys.
+ * @returns the 403 response when the user lacks the permission, else null
+ */
+export async function requireKbRagKeyPermission(c: any, ctx: AdminContext, userId: string, key: string): Promise<Response | null> {
+  const needed = PRIVILEGED_KEYS[key];
+  if (!needed) return null;
+  const res = await ctx.requirePermission(c, userId, needed);
+  return res instanceof Response ? res : null;
 }
 
 /** Reset all kbRag overrides: a '' history row clears each key (history stays auditable). */

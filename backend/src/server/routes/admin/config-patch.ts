@@ -6,7 +6,7 @@ import type { AdminContext } from './context.js';
 import { bus, Events } from '../../../shared/EventBus.js';
 import { authRuntimeOverrides } from '../../../config/EntraConfig.js';
 import { getEffectiveConfig } from './config-effective.js';
-import { checkKbRagPatch } from './config-kbrag.js';
+import { checkKbRagPatch, requireKbRagKeyPermission } from './config-kbrag.js';
 
 interface AuthedUser { userId: string; username: string }
 
@@ -18,6 +18,8 @@ export async function handleConfigPatch(c: Context, ctx: AdminContext, user: Aut
   const config = await getEffectiveConfig(ctx);
   if (!config[section]) return c.json({ error: `Section "${section}" not found` }, 404);
   if (!(key in config[section])) return c.json({ error: `Key "${key}" not found in section "${section}"` }, 404);
+  const denied = section === 'kbRag' ? await requireKbRagKeyPermission(c, ctx, user.userId, key) : null;
+  if (denied) return denied;
   const checked = validatePatchValue(section, key, value, c);
   if (checked instanceof Response) return checked;
   const storedValue = checked.value;

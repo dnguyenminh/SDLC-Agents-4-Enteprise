@@ -26,6 +26,7 @@
     "lint": "npx eslint src/ --ext .ts",
     "lint:fix": "eslint src/ --ext .ts --fix",
     "lint:lines": "bash ../scripts/check-line-count.sh",
+    "lint:fnlen": "node scripts/check-function-length.mjs",
     "pega:generate": "node scripts/pega-generate-parser.mjs",
     "db:backup": "node scripts/db/backup-postgres.mjs --target prod",
     "db:backup:test": "node scripts/db/backup-postgres.mjs --target test --if-running",

@@ -69,6 +69,8 @@ export const KB_RAG_KEYS: readonly KbRagSettingDef[] = [
   int('multimodalOcrMinChars', 'KB_MULTIMODAL_OCR_MIN_CHARS', 20, 1, 10000, 'SA4E-473: OCR text shorter than this counts as empty and triggers the VLM fallback.'),
   flag('multimodalVlmEnabled', 'KB_MULTIMODAL_VLM_ENABLED', true,
     'SA4E-473: allow the VLM fallback (provider from the llm section) when OCR is empty. No provider = status OCR_VLM_NOT_CONFIGURED, nothing is invented.'),
+  flag('allowUiProdMigrations', 'KB_ALLOW_UI_PROD_MIGRATIONS', false,
+    'SA4E-479: WARNING - allows the admin Migrations page to apply migrations on the PRODUCTION database (also needs a verified backup and the typed database name). Default OFF in production; dev/UAT behave as ON while this is not set explicitly. Changing it needs the RBAC_MANAGE permission.'),
   flag('webIngestEnabled', 'KB_WEB_INGEST_ENABLED', false,
     'SA4E-478: allow mem_ingest_url / POST /api/admin/kb/web-ingest (allowlisted domains only).'),
   { key: 'webIngestAllowlist', envVar: 'KB_WEB_INGEST_ALLOWLIST', type: 'string', defaultValue: '',

@@ -1,0 +1,75 @@
+/**
+ * SA4E-479 — zod schemas of the Migrations API (TDD 6.2). All `.strict()`, all top-level exports.
+ * Responses are validated before sending so a sanitiser bug cannot leak extra fields.
+ */
+import { z } from 'zod';
+import { MIGRATION_IDS } from './MigrationDescriptor.js';
+import { JOB_STATES } from './JobRecord.js';
+import { MIGRATION_STATUSES } from './MigrationStatus.js';
+
+const Sha256 = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const MigrationIdSchema = z.enum(MIGRATION_IDS);
+export const PlanRequestSchema = z.object({}).strict();
+export const VerifyRequestSchema = z.object({}).strict();
+
+export const ApplyRequestSchema = z.object({
+  planId: z.string().uuid(),
+  planHash: Sha256,
+  confirmDatabase: z.string().min(1).max(63).optional(),
+  backupId: z.string().uuid().optional(),
+}).strict();
+
+/** The client sends a file NAME inside the backup directory, never a path. */
+export const BackupRecordSchema = z.object({
+  fileName: z.string().min(1).max(200).regex(/^[A-Za-z0-9._-]+$/),
+  sha256: Sha256,
+  sizeBytes: z.number().int().positive(),
+  takenAt: z.string().datetime(),
+  note: z.string().max(200).optional(),
+}).strict();
+
+export const PlanResponseSchema = z.object({
+  planId: z.string().uuid(),
+  planHash: Sha256,
+  expiresAt: z.string().datetime(),
+  effects: z.array(z.string()),
+  sql: z.array(z.string()),
+  rowCounts: z.record(z.string(), z.number()),
+  warnings: z.array(z.string()),
+}).strict();
+
+export const JobResponseSchema = z.object({
+  id: z.string(),
+  migrationId: z.string(),
+  state: z.enum(JOB_STATES),
+  progress: z.object({ done: z.number().nullable(), total: z.number().nullable() }).strict(),
+  startedAt: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  logTail: z.array(z.string()),
+}).strict();
+
+const ListRowSchema = z.object({
+  id: MigrationIdSchema,
+  story: z.string(),
+  description: z.string(),
+  status: z.enum(MIGRATION_STATUSES),
+  appliedAt: z.string().nullable(),
+  prerequisites: z.array(MigrationIdSchema),
+  risk: z.string(),
+  engines: z.array(z.enum(['sqlite', 'postgresql'])),
+  rollback: z.boolean(),
+  actions: z.array(z.string()),
+}).strict();
+
+export const ListResponseSchema = z.object({
+  target: z.object({
+    database: z.string(),
+    engine: z.enum(['sqlite', 'postgresql']),
+    pgvector: z.string().nullable(),
+    isProduction: z.boolean(),
+  }).strict(),
+  setting: z.object({ allowUiProdMigrations: z.boolean() }).strict(),
+  migrations: z.array(ListRowSchema),
+  auditPending: z.boolean().optional(),
+}).strict();
