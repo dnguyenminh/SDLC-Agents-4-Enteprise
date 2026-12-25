@@ -18,10 +18,10 @@ describe('PromptBuilder citation contract (FSD §Prompt: "Cite sources using [en
   });
 
   // SA4E-470 real-LLM finding: without guidance the model rewrote Vietnamese into the same Vietnamese words (0/3).
-  it('the rewrite prompt asks for synonyms and English technical terms to bridge vocabulary gaps', () => {
+  it('the rewrite prompt asks for the document wording incl. English technical terms, kept short', () => {
     const prompt = buildQueryRewritePrompt('q', 'tệp');
-    expect(prompt).toMatch(/đồng nghĩa/);
     expect(prompt).toMatch(/tiếng Anh/);
+    expect(prompt).toMatch(/tối đa 8 từ khóa/);
   });
 
   it('a truncated oversized segment still shows its entry id', () => {

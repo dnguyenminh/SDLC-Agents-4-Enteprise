@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T01:33:26.594Z",
+  "generatedAt": "2026-12-25T02:03:21.853Z",
   "provider": "lmstudio",
   "reports": [
     {
@@ -25,7 +25,7 @@
             "response": {
               "status": "ingested",
               "entries": 1,
-              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-JHp4gc\\scan-sample.png"
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-xHHLT2\\scan-sample.png"
             },
             "providerStatus": {
               "state": "ready",
@@ -37,7 +37,7 @@
           "llmCalls": [
             {
               "model": "qwen-vl",
-              "latencyMs": 98396,
+              "latencyMs": 108324,
               "tokensUsed": 820,
               "prompt": [
                 {
@@ -55,7 +55,7 @@
               "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
             }
           ],
-          "totalMs": 98512
+          "totalMs": 108530
         },
         {
           "run": 2,
@@ -72,7 +72,7 @@
             "response": {
               "status": "ingested",
               "entries": 1,
-              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-mHlGvT\\scan-sample.png"
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-IgumLR\\scan-sample.png"
             },
             "providerStatus": {
               "state": "ready",
@@ -84,7 +84,7 @@
           "llmCalls": [
             {
               "model": "qwen-vl",
-              "latencyMs": 41633,
+              "latencyMs": 79600,
               "tokensUsed": 820,
               "prompt": [
                 {
@@ -102,7 +102,7 @@
               "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
             }
           ],
-          "totalMs": 41663
+          "totalMs": 79645
         },
         {
           "run": 3,
@@ -119,7 +119,7 @@
             "response": {
               "status": "ingested",
               "entries": 1,
-              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-YFGGCJ\\scan-sample.png"
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-CDGOfk\\scan-sample.png"
             },
             "providerStatus": {
               "state": "ready",
@@ -131,7 +131,7 @@
           "llmCalls": [
             {
               "model": "qwen-vl",
-              "latencyMs": 12784,
+              "latencyMs": 15467,
               "tokensUsed": 820,
               "prompt": [
                 {
@@ -149,7 +149,7 @@
               "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
             }
           ],
-          "totalMs": 12824
+          "totalMs": 15501
         }
       ]
     },
@@ -176,7 +176,7 @@
             "response": {
               "status": "ingested",
               "entries": 1,
-              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-s5pIhj\\scan-sample.pdf"
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-IoA1Ce\\scan-sample.pdf"
             },
             "providerStatus": {
               "state": "ready",
@@ -188,7 +188,7 @@
           "llmCalls": [
             {
               "model": "qwen-vl",
-              "latencyMs": 12683,
+              "latencyMs": 31732,
               "tokensUsed": 820,
               "prompt": [
                 {
@@ -206,7 +206,7 @@
               "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
             }
           ],
-          "totalMs": 12957
+          "totalMs": 32468
         },
         {
           "run": 2,
@@ -223,7 +223,7 @@
             "response": {
               "status": "ingested",
               "entries": 1,
-              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-iIDNNk\\scan-sample.pdf"
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-OPr9kf\\scan-sample.pdf"
             },
             "providerStatus": {
               "state": "ready",
@@ -235,7 +235,7 @@
           "llmCalls": [
             {
               "model": "qwen-vl",
-              "latencyMs": 11745,
+              "latencyMs": 19122,
               "tokensUsed": 820,
               "prompt": [
                 {
@@ -253,7 +253,7 @@
               "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
             }
           ],
-          "totalMs": 12028
+          "totalMs": 19493
         },
         {
           "run": 3,
@@ -270,7 +270,7 @@
             "response": {
               "status": "ingested",
               "entries": 1,
-              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-V5SRGD\\scan-sample.pdf"
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-WkR7HX\\scan-sample.pdf"
             },
             "providerStatus": {
               "state": "ready",
@@ -282,7 +282,7 @@
           "llmCalls": [
             {
               "model": "qwen-vl",
-              "latencyMs": 14982,
+              "latencyMs": 15479,
               "tokensUsed": 820,
               "prompt": [
                 {
@@ -300,7 +300,7 @@
               "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
             }
           ],
-          "totalMs": 15206
+          "totalMs": 15827
         }
       ]
     }

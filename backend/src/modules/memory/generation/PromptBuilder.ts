@@ -131,7 +131,8 @@ export function buildQueryRewritePrompt(query: string, missingInfo: string): str
   return [
     'Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).',
     // Real-LLM finding (SA4E-470): the KB mixes Vietnamese and English; add synonyms/English terms so keyword legs can match.
-    'Thêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.',
+    // The CRAG evaluator scores the rewrite's own word coverage: a long synonym list dilutes it, so keep it short.
+    'Dùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.',
     `Thiếu thông tin: ${missingInfo || 'không xác định'}.`,
     `Câu hỏi gốc: ${query}`,
   ].join('\n');
