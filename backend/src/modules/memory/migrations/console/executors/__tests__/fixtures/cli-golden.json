@@ -1,0 +1,687 @@
+{
+  "chunk no-mode": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-chunk] KB_CHUNK_MODE_CONFLICT: one mode is required: --plan, --apply or --verify"
+    ],
+    "stdoutText": [],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "chunk apply refused": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-chunk] KB_CHUNK_WRITE_NOT_ALLOWED: writes are not allowed: set KB_CHUNK_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "chunk apply prod target refused": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-chunk] KB_CHUNK_BACKUP_NOT_VERIFIED: the backup is not verified: set KB_CHUNK_BACKUP_VERIFIED=1 after a verified dump"
+    ],
+    "stdoutText": [],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "migrate-vectors mode conflict": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-vector] KB_VECTOR_WRITE_NOT_ALLOWED: writes are not allowed: set KB_VECTOR_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [
+      "argv: [\"--dry-run\", \"--apply\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: APPLY"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "migrate-vectors apply refused": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-vector] KB_VECTOR_WRITE_NOT_ALLOWED: writes are not allowed: set KB_VECTOR_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [
+      "argv: [\"--apply\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: APPLY"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "drain-vectors apply refused": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-vector] KB_VECTOR_WRITE_NOT_ALLOWED: writes are not allowed: set KB_VECTOR_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [
+      "argv: [\"--apply\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: APPLY"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "drain-vectors bad scope": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-vector] KB_VECTOR_DRAIN_SCOPE_INVALID: unknown KB_VECTOR_DRAIN_SCOPE 'bogus' — the scope must be one of all | stale"
+    ],
+    "stdoutText": [
+      "argv: [\"--dry-run\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "rollback-vectors apply refused": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-vector] KB_VECTOR_WRITE_NOT_ALLOWED: writes are not allowed: set KB_VECTOR_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [
+      "argv: [\"--apply\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: APPLY"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "drain-backlog apply refused": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-backlog] KB_BACKLOG_WRITE_NOT_ALLOWED: writes are not allowed: set KB_BACKLOG_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [
+      "argv: [\"--apply\"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=- KB_BACKLOG_ALLOW_WRITE=- KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=- KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=- KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=- · mode: APPLY"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "drain-backlog mode conflict": {
+    "exitCode": 2,
+    "stderr": [
+      "[kb-backlog] KB_BACKLOG_WRITE_NOT_ALLOWED: writes are not allowed: set KB_BACKLOG_ALLOW_WRITE=1"
+    ],
+    "stdoutText": [
+      "argv: [\"--dry-run\", \"--apply\"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=- KB_BACKLOG_ALLOW_WRITE=- KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=- KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=- KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=- · mode: APPLY"
+    ],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "backfill no-mode": {
+    "exitCode": 2,
+    "stderr": [
+      "{\"refused\":\"KB_DOCGRAPH_MODE_REQUIRED\",\"reason\":\"pass --plan or --apply\"}"
+    ],
+    "stdoutText": [],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "backfill apply refused": {
+    "exitCode": 2,
+    "stderr": [
+      "{\"refused\":\"KB_CHUNK_WRITE_NOT_ALLOWED\",\"reason\":\"writes are not allowed: set KB_CHUNK_ALLOW_WRITE=1\"}"
+    ],
+    "stdoutText": [],
+    "payloadShape": null,
+    "stable": {}
+  },
+  "chunk --plan": {
+    "exitCode": 0,
+    "stderr": [],
+    "stdoutText": [
+      "[kb-chunk] plan"
+    ],
+    "payloadShape": [
+      [
+        "mode",
+        "string"
+      ],
+      [
+        "target",
+        "string"
+      ],
+      [
+        "measured_database",
+        "string"
+      ],
+      [
+        "version",
+        "number"
+      ],
+      [
+        "name",
+        "string"
+      ],
+      [
+        "statement_count",
+        "number"
+      ],
+      [
+        "checksum",
+        "string"
+      ],
+      [
+        "boot_path_is_read_only",
+        "boolean"
+      ],
+      [
+        "boot_scan_files",
+        "number"
+      ],
+      [
+        "rollback_supported",
+        "boolean"
+      ],
+      [
+        "verdict",
+        "string"
+      ],
+      [
+        "reconciled",
+        "boolean"
+      ],
+      [
+        "version20",
+        "string"
+      ],
+      [
+        "ledgerVersion20",
+        "number"
+      ]
+    ],
+    "stable": {
+      "mode": "PLAN",
+      "target": "sa4e_db_uat",
+      "version": 10,
+      "name": "add_knowledge_chunk",
+      "statement_count": 24,
+      "checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26",
+      "rollback_supported": false
+    }
+  },
+  "chunk --verify": {
+    "exitCode": 0,
+    "stderr": [],
+    "stdoutText": [
+      "[kb-chunk] verify"
+    ],
+    "payloadShape": [
+      [
+        "mode",
+        "string"
+      ],
+      [
+        "target",
+        "string"
+      ],
+      [
+        "measured_database",
+        "string"
+      ],
+      [
+        "version",
+        "number"
+      ],
+      [
+        "name",
+        "string"
+      ],
+      [
+        "statement_count",
+        "number"
+      ],
+      [
+        "checksum",
+        "string"
+      ],
+      [
+        "boot_path_is_read_only",
+        "boolean"
+      ],
+      [
+        "boot_scan_files",
+        "number"
+      ],
+      [
+        "rollback_supported",
+        "boolean"
+      ],
+      [
+        "ledgerVersion",
+        "number"
+      ],
+      [
+        "liveVersion",
+        "number"
+      ],
+      [
+        "missingTables",
+        "array"
+      ],
+      [
+        "expectedChecksum",
+        "string"
+      ],
+      [
+        "ledgerChecksum",
+        "string"
+      ],
+      [
+        "version20",
+        "string"
+      ],
+      [
+        "ledgerVersion20",
+        "number"
+      ],
+      [
+        "verdict",
+        "string"
+      ],
+      [
+        "reconciled",
+        "boolean"
+      ],
+      [
+        "status",
+        "string"
+      ],
+      [
+        "httpStatus",
+        "number"
+      ],
+      [
+        "reasonCode",
+        "null"
+      ],
+      [
+        "reason",
+        "null"
+      ]
+    ],
+    "stable": {
+      "mode": "VERIFY",
+      "target": "sa4e_db_uat",
+      "version": 10,
+      "checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"
+    }
+  },
+  "migrate-vectors --dry-run": {
+    "exitCode": 0,
+    "stderr": [],
+    "stdoutText": [
+      "argv: [\"--dry-run\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN"
+    ],
+    "payloadShape": [
+      [
+        "mode",
+        "string"
+      ],
+      [
+        "scanned",
+        "number"
+      ],
+      [
+        "migrated",
+        "number"
+      ],
+      [
+        "skipped",
+        "number"
+      ],
+      [
+        "mismatch",
+        "number"
+      ],
+      [
+        "skippedByReason",
+        "object"
+      ],
+      [
+        "mismatchByReason",
+        "object"
+      ],
+      [
+        "byType",
+        "object"
+      ],
+      [
+        "checksumBefore",
+        "string"
+      ],
+      [
+        "checksumAfter",
+        "string"
+      ],
+      [
+        "durationMs",
+        "number"
+      ],
+      [
+        "measuredAt",
+        "string"
+      ],
+      [
+        "engine",
+        "object"
+      ]
+    ],
+    "stable": {
+      "mode": "dry-run"
+    }
+  },
+  "drain-vectors --dry-run": {
+    "exitCode": 0,
+    "stderr": [],
+    "stdoutText": [
+      "argv: [\"--dry-run\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN"
+    ],
+    "payloadShape": [
+      [
+        "mode",
+        "string"
+      ],
+      [
+        "scope",
+        "string"
+      ],
+      [
+        "limit",
+        "number"
+      ],
+      [
+        "declaredLimit",
+        "number"
+      ],
+      [
+        "limitDeclared",
+        "boolean"
+      ],
+      [
+        "candidates",
+        "object"
+      ],
+      [
+        "claimed",
+        "number"
+      ],
+      [
+        "completed",
+        "number"
+      ],
+      [
+        "failed",
+        "number"
+      ],
+      [
+        "deadLettered",
+        "number"
+      ],
+      [
+        "deadLetterPredicted",
+        "number"
+      ],
+      [
+        "deadLetterPredictedRows",
+        "array"
+      ],
+      [
+        "skipped",
+        "number"
+      ],
+      [
+        "budgetExhausted",
+        "boolean"
+      ],
+      [
+        "payloadStale",
+        "number"
+      ],
+      [
+        "payloadStaleRows",
+        "array"
+      ],
+      [
+        "errors",
+        "array"
+      ],
+      [
+        "backendKind",
+        "null"
+      ],
+      [
+        "model",
+        "string"
+      ],
+      [
+        "backoffOwner",
+        "string"
+      ],
+      [
+        "indexRebuildRequired",
+        "boolean"
+      ],
+      [
+        "indexRebuild",
+        "object"
+      ],
+      [
+        "warnings",
+        "array"
+      ],
+      [
+        "durationMs",
+        "number"
+      ],
+      [
+        "measuredAt",
+        "string"
+      ],
+      [
+        "engine",
+        "object"
+      ],
+      [
+        "staleCeiling",
+        "null"
+      ]
+    ],
+    "stable": {
+      "mode": "plan",
+      "scope": "all"
+    }
+  },
+  "drain-backlog --dry-run": {
+    "exitCode": 0,
+    "stderr": [],
+    "stdoutText": [
+      "argv: [\"--dry-run\"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=- KB_BACKLOG_ALLOW_WRITE=- KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=- KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=- KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=- · mode: PLAN"
+    ],
+    "payloadShape": [
+      [
+        "mode",
+        "string"
+      ],
+      [
+        "projectScope",
+        "string"
+      ],
+      [
+        "taskTypes",
+        "array"
+      ],
+      [
+        "passes",
+        "array"
+      ],
+      [
+        "requeued",
+        "number"
+      ],
+      [
+        "deadLettered",
+        "number"
+      ],
+      [
+        "skippedTerminal",
+        "number"
+      ],
+      [
+        "skippedContextOverflow",
+        "number"
+      ],
+      [
+        "skippedDuplicateLive",
+        "number"
+      ],
+      [
+        "skippedUnhashable",
+        "number"
+      ],
+      [
+        "failedByClass",
+        "object"
+      ],
+      [
+        "failedDeadLettered",
+        "number"
+      ],
+      [
+        "failedNonTerminal",
+        "number"
+      ],
+      [
+        "pendingByType",
+        "object"
+      ],
+      [
+        "backlogDeferred",
+        "number"
+      ],
+      [
+        "duplicateLiveTasks",
+        "number"
+      ],
+      [
+        "liveRowsWithoutHash",
+        "number"
+      ],
+      [
+        "measuredAt",
+        "string"
+      ],
+      [
+        "candidates",
+        "object"
+      ],
+      [
+        "allowContextOverflow",
+        "boolean"
+      ],
+      [
+        "contextOverflowPolicy",
+        "string"
+      ],
+      [
+        "concurrency",
+        "number"
+      ],
+      [
+        "engine",
+        "object"
+      ]
+    ],
+    "stable": {
+      "mode": "PLAN",
+      "taskTypes": [
+        "TAG_ENRICHMENT",
+        "CODE_ENRICHMENT"
+      ]
+    }
+  },
+  "rollback-vectors --dry-run": {
+    "exitCode": 0,
+    "stderr": [],
+    "stdoutText": [
+      "argv: [\"--dry-run\"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN"
+    ],
+    "payloadShape": [
+      [
+        "mode",
+        "string"
+      ],
+      [
+        "statements",
+        "array"
+      ],
+      [
+        "executed",
+        "array"
+      ],
+      [
+        "before",
+        "object"
+      ],
+      [
+        "after",
+        "null"
+      ],
+      [
+        "rowsBySourceBefore",
+        "object"
+      ],
+      [
+        "deletedBySource",
+        "object"
+      ],
+      [
+        "preservedLiveRows",
+        "number"
+      ],
+      [
+        "refusedBecauseLiveRows",
+        "boolean"
+      ],
+      [
+        "preserveLive",
+        "boolean"
+      ],
+      [
+        "ticketProvenanceSources",
+        "array"
+      ],
+      [
+        "durationMs",
+        "number"
+      ],
+      [
+        "measuredAt",
+        "string"
+      ],
+      [
+        "engine",
+        "object"
+      ]
+    ],
+    "stable": {
+      "mode": "plan",
+      "statements": [
+        "DELETE FROM knowledge_vectors WHERE provenance_source IN ('legacy_bytea_converted', 'legacy_bytea_hash_space', 'onnx_reembed', 'benchmark_seed')",
+        "DROP INDEX IF EXISTS idx_kv_embedding_hnsw",
+        "DROP INDEX IF EXISTS idx_kv_embedding_ivfflat",
+        "DROP INDEX IF EXISTS idx_kv_needs_reindex",
+        "DROP INDEX IF EXISTS idx_kv_model",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedding",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS content_hash",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS source",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS backend_kind",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS needs_reindex",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_source",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_confidence",
+        "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedded_at"
+      ],
+      "ticketProvenanceSources": [
+        "legacy_bytea_converted",
+        "legacy_bytea_hash_space",
+        "onnx_reembed",
+        "benchmark_seed"
+      ]
+    }
+  }
+}
