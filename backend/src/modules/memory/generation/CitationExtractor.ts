@@ -112,6 +112,8 @@ export class CitationExtractor {
       }
     }
     const indexed = valid.map((c, i) => ({ ...c, index: i + 1 }));
+    // A stripped marker leaves a gap before the punctuation it preceded ("seconds [1]." -> "seconds .").
+    if (invalid.length > 0) cleaned = cleaned.replace(/[ \t]+([.,;:!?])/g, '$1');
     return { valid: indexed, invalid, cleanedAnswer: cleaned, warnings };
   }
 

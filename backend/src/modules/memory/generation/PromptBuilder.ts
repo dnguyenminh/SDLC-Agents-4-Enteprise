@@ -130,6 +130,8 @@ export function buildSufficiencyMessages(
 export function buildQueryRewritePrompt(query: string, missingInfo: string): string {
   return [
     'Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).',
+    // Real-LLM finding (SA4E-470): the KB mixes Vietnamese and English; add synonyms/English terms so keyword legs can match.
+    'Thêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.',
     `Thiếu thông tin: ${missingInfo || 'không xác định'}.`,
     `Câu hỏi gốc: ${query}`,
   ].join('\n');

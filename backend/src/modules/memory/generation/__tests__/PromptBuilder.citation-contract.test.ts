@@ -3,7 +3,7 @@
  * model to cite with `[entry_id]` nor showed it the entry ids, so no real answer could carry a valid citation.
  */
 import { describe, it, expect } from 'vitest';
-import { buildGenerationMessages, buildSystemPrompt } from '../PromptBuilder.js';
+import { buildGenerationMessages, buildQueryRewritePrompt, buildSystemPrompt } from '../PromptBuilder.js';
 import { segment } from './gen-fixtures.js';
 
 describe('PromptBuilder citation contract (FSD §Prompt: "Cite sources using [entry_id]")', () => {
@@ -15,6 +15,13 @@ describe('PromptBuilder citation contract (FSD §Prompt: "Cite sources using [en
     const user = buildGenerationMessages('q', [segment(42), segment(77)], 2000)[1].content;
     expect(user).toContain('entry_id: 42');
     expect(user).toContain('entry_id: 77');
+  });
+
+  // SA4E-470 real-LLM finding: without guidance the model rewrote Vietnamese into the same Vietnamese words (0/3).
+  it('the rewrite prompt asks for synonyms and English technical terms to bridge vocabulary gaps', () => {
+    const prompt = buildQueryRewritePrompt('q', 'tệp');
+    expect(prompt).toMatch(/đồng nghĩa/);
+    expect(prompt).toMatch(/tiếng Anh/);
   });
 
   it('a truncated oversized segment still shows its entry id', () => {

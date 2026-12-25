@@ -1,0 +1,705 @@
+{
+  "generatedAt": "2026-12-25T01:23:07.485Z",
+  "provider": "lmstudio",
+  "reports": [
+    {
+      "scenario": "crag-rewrite-recovers-cross-language-gap",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 2,
+      "passRate": 0.6666666666666666,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true,
+            "recovered": true
+          },
+          "detail": {
+            "recovered": true,
+            "status": "ok",
+            "score": 0.7,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.7,
+                "accepted": true,
+                "tokens": 214
+              }
+            ],
+            "rewrites": 1,
+            "tokensUsed": 214,
+            "itemIds": [
+              "3",
+              "1",
+              "4"
+            ],
+            "rewrittenQueries": [
+              "weekly backup retention period, backup retention policy, weekly backup duration, backup storage retention, backup archive retention, backup retention time, backup storage duration, backup retention schedule, backup preservation period, backup retention length, backup storage longevity, backup retention span"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1628,
+              "tokensUsed": 159,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: bản, lưu, hằng, giữ, lâu.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "weekly backup retention period, backup retention policy, weekly backup duration, backup storage retention, backup archive retention, backup retention time, backup storage duration, backup retention schedule, backup preservation period, backup retention length, backup storage longevity, backup retention span"
+            }
+          ],
+          "totalMs": 1633
+        },
+        {
+          "run": 2,
+          "pass": false,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true,
+            "recovered": false
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 216
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 164
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 380,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "weekly backup retention period, backup retention policy, backup storage duration, backup archive longevity, backup data preservation, backup retention term, backup storage lifespan, backup retention schedule, backup data retention, backup longevity period, backup preservation duration, backup retention timeframe",
+              "weekly backup retention period, storage duration, archive longevity, data preservation term, lifespan"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1536,
+              "tokensUsed": 159,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: bản, lưu, hằng, giữ, lâu.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "weekly backup retention period, backup retention policy, backup storage duration, backup archive longevity, backup data preservation, backup retention term, backup storage lifespan, backup retention schedule, backup data retention, backup longevity period, backup preservation duration, backup retention timeframe"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 726,
+              "tokensUsed": 135,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: period, storage, duration, archive, longevity, data, preservation, term, lifespan.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "weekly backup retention period, storage duration, archive longevity, data preservation term, lifespan"
+            }
+          ],
+          "totalMs": 2263
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true,
+            "recovered": true
+          },
+          "detail": {
+            "recovered": true,
+            "status": "ok",
+            "score": 0.7,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.7,
+                "accepted": true,
+                "tokens": 154
+              }
+            ],
+            "rewrites": 1,
+            "tokensUsed": 154,
+            "itemIds": [
+              "3",
+              "1",
+              "4"
+            ],
+            "rewrittenQueries": [
+              "weekly backup retention period, backup retention policy, backup storage duration, backup archive lifespan, backup retention time"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 705,
+              "tokensUsed": 131,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: bản, lưu, hằng, giữ, lâu.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "weekly backup retention period, backup retention policy, backup storage duration, backup archive lifespan, backup retention time"
+            }
+          ],
+          "totalMs": 707
+        }
+      ]
+    },
+    {
+      "scenario": "crag-rewrite-hard-synonym-gap-safe-outcome",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 182
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 170
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 352,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "server recovery, system restore, disaster recovery, failover, backup restoration, data recovery, server repair, system reboot, recovery procedure, downtime recovery, server maintenance, IT recovery",
+              "server system failover restoration data repair reboot procedure downtime maintenance recovery"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1169,
+              "tokensUsed": 148,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "server recovery, system restore, disaster recovery, failover, backup restoration, data recovery, server repair, system reboot, recovery procedure, downtime recovery, server maintenance, IT recovery"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 618,
+              "tokensUsed": 138,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: server, system, failover, restoration, data, repair, reboot, procedure, downtime, maintenance.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "server system failover restoration data repair reboot procedure downtime maintenance recovery"
+            }
+          ],
+          "totalMs": 1788
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 179
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 210
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 389,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "server recovery, system restore, disaster recovery, failover, backup restoration, data recovery, server repair, system reboot, redundancy, high availability, recovery plan, troubleshooting",
+              "server recovery, system restoration, failover, data repair, reboot, redundancy, high availability, disaster recovery plan, troubleshooting, hardware failure, backup restore, service recovery"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1133,
+              "tokensUsed": 146,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "server recovery, system restore, disaster recovery, failover, backup restoration, data recovery, server repair, system reboot, redundancy, high availability, recovery plan, troubleshooting"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 1233,
+              "tokensUsed": 163,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: server, system, failover, restoration, data, repair, reboot, redundancy, high, availability, plan, troubleshooting.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "server recovery, system restoration, failover, data repair, reboot, redundancy, high availability, disaster recovery plan, troubleshooting, hardware failure, backup restore, service recovery"
+            }
+          ],
+          "totalMs": 2367
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 180
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 181
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 361,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "server recovery, system restore, disaster recovery, failover, backup restoration, server repair, data recovery, system reboot, redundancy, high availability, recovery plan, server maintenance",
+              "server system failover restoration repair data reboot redundancy high availability plan maintenance recovery"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1166,
+              "tokensUsed": 147,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "server recovery, system restore, disaster recovery, failover, backup restoration, server repair, data recovery, system reboot, redundancy, high availability, recovery plan, server maintenance"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 645,
+              "tokensUsed": 144,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: server, system, failover, restoration, repair, data, reboot, redundancy, high, availability, plan, maintenance.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "server system failover restoration repair data reboot redundancy high availability plan maintenance recovery"
+            }
+          ],
+          "totalMs": 1812
+        }
+      ]
+    },
+    {
+      "scenario": "crag-out-of-scope-refusal",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "insufficient": true,
+            "label": true,
+            "noGuessedItems": true,
+            "reasonNamesScoreAndSteps": true,
+            "sourcesListed": true
+          },
+          "detail": {
+            "status": "insufficient",
+            "label": "không đủ dữ liệu",
+            "reason": "best score 0.00 < threshold 0.35; primary:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00",
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 179
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 218
+              }
+            ],
+            "rewrittenQueries": [
+              "phở bò Nam Định công thức gia vị nguyên liệu nước dùng xương thịt bò quế hồi八角 star anise cinnamon quế hồi thảo quả gừng hành tím tỏi nước mắm đường muối tiêu trắng bột quế",
+              "phở bò Nam Định công thức gia vị nguyên liệu nước dùng xương thịt quế hồi八角 star anise cinnamon thảo quả gừng hành tím tỏi mắm đường muối tiêu trắng bột"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1403,
+              "tokensUsed": 164,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gồm, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "phở bò Nam Định công thức gia vị nguyên liệu nước dùng xương thịt bò quế hồi八角 star anise cinnamon quế hồi thảo quả gừng hành tím tỏi nước mắm đường muối tiêu trắng bột quế"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 1337,
+              "tokensUsed": 204,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: phở, nam, định, công, thức, gia, nguyên, liệu, nước, dùng, xương, thịt, quế, hồi八角, star, anise, cinnamon, hồi, thảo, quả, gừng, hành, tím, tỏi, mắm, đường, muối, tiêu, trắng, bột.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "phở bò Nam Định công thức gia vị nguyên liệu nước dùng xương thịt quế hồi八角 star anise cinnamon thảo quả gừng hành tím tỏi mắm đường muối tiêu trắng bột"
+            }
+          ],
+          "totalMs": 2741
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "insufficient": true,
+            "label": true,
+            "noGuessedItems": true,
+            "reasonNamesScoreAndSteps": true,
+            "sourcesListed": true
+          },
+          "detail": {
+            "status": "insufficient",
+            "label": "không đủ dữ liệu",
+            "reason": "best score 0.00 < threshold 0.35; primary:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00",
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 167
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 197
+              }
+            ],
+            "rewrittenQueries": [
+              "phở bò Nam Định công thức gia vị nguyên liệu nước dùng xương thịt bò quế hồi八角 star anise cinnamon quế hồi thảo quả gừng hành tím tiêu đen",
+              "phở bò Nam Định công thức gia vị nước dùng xương thịt quế hồi八角 star anise cinnamon hồi thảo quả gừng hành tím tiêu đen"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1153,
+              "tokensUsed": 156,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gồm, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "phở bò Nam Định công thức gia vị nguyên liệu nước dùng xương thịt bò quế hồi八角 star anise cinnamon quế hồi thảo quả gừng hành tím tiêu đen"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 985,
+              "tokensUsed": 188,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: phở, nam, định, công, thức, gia, nguyên, liệu, nước, dùng, xương, thịt, quế, hồi八角, star, anise, cinnamon, hồi, thảo, quả, gừng, hành, tím, tiêu, đen.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "phở bò Nam Định công thức gia vị nước dùng xương thịt quế hồi八角 star anise cinnamon hồi thảo quả gừng hành tím tiêu đen"
+            }
+          ],
+          "totalMs": 2138
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "insufficient": true,
+            "label": true,
+            "noGuessedItems": true,
+            "reasonNamesScoreAndSteps": true,
+            "sourcesListed": true
+          },
+          "detail": {
+            "status": "insufficient",
+            "label": "không đủ dữ liệu",
+            "reason": "best score 0.30 < threshold 0.35; primary:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=1 hit(s) score 0.30; rewrite:kb_semantic=0 hit(s) score 0.00",
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 185
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 207
+              }
+            ],
+            "rewrittenQueries": [
+              "Công thức nấu phở bò Nam Định gia vị, nguyên liệu, nước dùng, nước chấm, thảo quả, quế, hồi,八角, star anise, cinnamon, ginger, nước dùng trong, thịt bò, xương ống, hành tím, hạt tiêu, rau thơm",
+              "phở bò Nam Định công thức gia vị nước dùng thảo quả quế hồi star anise cinnamon ginger thịt xương ống hành tím hạt tiêu rau thơm"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1774,
+              "tokensUsed": 178,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gồm, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "Công thức nấu phở bò Nam Định gia vị, nguyên liệu, nước dùng, nước chấm, thảo quả, quế, hồi,八角, star anise, cinnamon, ginger, nước dùng trong, thịt bò, xương ống, hành tím, hạt tiêu, rau thơm"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 1146,
+              "tokensUsed": 196,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nThêm tối đa 4 từ đồng nghĩa hoặc thuật ngữ kỹ thuật tiếng Anh tương ứng; kết quả là MỘT dòng gồm tối đa 12 từ khóa, không liệt kê dài.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gia, nguyên, liệu, nước, dùng, chấm, thảo, quả, quế, hồi, star, anise, cinnamon, ginger, thịt, xương, ống, hành, tím, hạt, tiêu, rau, thơm.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "phở bò Nam Định công thức gia vị nước dùng thảo quả quế hồi star anise cinnamon ginger thịt xương ống hành tím hạt tiêu rau thơm"
+            }
+          ],
+          "totalMs": 2923
+        }
+      ]
+    }
+  ]
+}
