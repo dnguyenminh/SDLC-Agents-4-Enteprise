@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import pino from 'pino';
 import type { ConvertToolResolver, ConvertReason } from '../ConvertToolResolver.js';
 import type { VlmClient } from './vlm.js';
+import { MAX_VLM_PAGES, type PdfRasterizer } from '../PdfRasterizer.js';
 import type { ExtractionMethod, MultimodalLimits, MultimodalStatus } from './models/MultimodalTypes.js';
 
 const logger = pino({ name: 'ocr-vlm-extractor' });
@@ -22,7 +23,7 @@ export type ExtractOutcome =
 const OCR_EXTS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff']);
 
 export class OcrVlmExtractor {
-  constructor(private readonly resolver?: ConvertToolResolver, private readonly vlm?: VlmClient) {}
+  constructor(private readonly resolver?: ConvertToolResolver, private readonly vlm?: VlmClient, private readonly rasterizer?: PdfRasterizer) {}
 
   /** Extract the text of one binary file. */
   async extract(req: ExtractRequest, limits: MultimodalLimits): Promise<ExtractOutcome> {
@@ -48,18 +49,36 @@ export class OcrVlmExtractor {
 
   /** OCR gave nothing usable: VLM for images, an explicit status otherwise. */
   private async fallbackToVlm(req: ExtractRequest, limits: MultimodalLimits, ocrReason: ConvertReason): Promise<ExtractOutcome> {
+    if (req.ext === '.pdf' && this.rasterizer && limits.vlmEnabled && this.vlm) return this.describePdfPages(req, limits);
     const isImage = req.mediaType.startsWith('image/');
     if (!isImage || !limits.vlmEnabled || !this.vlm) return this.noProvider(ocrReason, isImage, limits.vlmEnabled);
-    const text = await this.describeSafely(req);
+    const text = await this.describeSafely(await fs.promises.readFile(req.filePath), req);
     if (text === null) return { ok: false, status: 'EXTRACTION_FAILED', reason: 'the VLM provider failed (see the server log); nothing was extracted' };
     if (text.length === 0) return { ok: false, status: 'EXTRACTION_EMPTY', reason: 'OCR was empty and the VLM found no content' };
     return { ok: true, text, method: 'vlm' };
   }
 
-  /** The VLM call; a provider failure is logged and reported (never swallowed, never turned into text). */
-  private async describeSafely(req: ExtractRequest): Promise<string | null> {
+  /** Scanned PDF, OCR empty: render the first pages and let the VLM read each one (FSD S3, BR-G3). */
+  private async describePdfPages(req: ExtractRequest, limits: MultimodalLimits): Promise<ExtractOutcome> {
+    let images: Buffer[];
     try {
-      return (await this.vlm!.describe(await fs.promises.readFile(req.filePath), req.mediaType)).trim();
+      images = await this.rasterizer!.rasterize(req.filePath, MAX_VLM_PAGES, limits.convertTimeoutMs);
+    } catch (err) {
+      logger.error({ err }, '[multimodal] PDF page rendering failed — the file is not ingested');
+      return { ok: false, status: 'EXTRACTION_FAILED', reason: 'the scanned PDF pages could not be rendered for the VLM (see the server log)' };
+    }
+    const texts: string[] = [];
+    for (const image of images) {
+      const text = await this.describeSafely(image, req, 'image/png');
+      if (text === null) return { ok: false, status: 'EXTRACTION_FAILED', reason: 'the VLM provider failed on a PDF page (see the server log); nothing was extracted' };
+      if (text) texts.push(text);
+    }
+    if (texts.length === 0) return { ok: false, status: 'EXTRACTION_EMPTY', reason: 'OCR was empty and the VLM found no content on the PDF pages' };
+    return { ok: true, text: texts.join('\n\n'), method: 'vlm' };
+  }  /** The VLM call; a provider failure is logged and reported (never swallowed, never turned into text). */
+  private async describeSafely(image: Buffer, req: ExtractRequest, mediaType = req.mediaType): Promise<string | null> {
+    try {
+      return (await this.vlm!.describe(image, mediaType)).trim();
     } catch (err) {
       logger.error({ err, ext: req.ext }, '[multimodal] VLM provider failed — the file is not ingested');
       return null;

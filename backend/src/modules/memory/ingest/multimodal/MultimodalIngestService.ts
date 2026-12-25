@@ -13,6 +13,7 @@ import { describeDrawio } from './DrawioDescriber.js';
 import { OcrVlmExtractor } from './OcrVlmExtractor.js';
 import type { ConvertToolResolver } from '../ConvertToolResolver.js';
 import type { VlmClient } from './vlm.js';
+import type { PdfRasterizer } from '../PdfRasterizer.js';
 import type { MultimodalLimits, MultimodalResult, MultimodalFailure } from './models/MultimodalTypes.js';
 
 /** One file to extract: on disk (`filePath`) and/or the bytes the caller sent (`bytes`). */
@@ -31,8 +32,8 @@ const fail = (status: MultimodalFailure['status'], reason: string): MultimodalFa
 export class MultimodalIngestService {
   private readonly extractor: OcrVlmExtractor;
 
-  constructor(resolver: ConvertToolResolver | undefined, vlm: VlmClient | undefined, private readonly limits: MultimodalLimits) {
-    this.extractor = new OcrVlmExtractor(resolver, vlm);
+  constructor(resolver: ConvertToolResolver | undefined, vlm: VlmClient | undefined, private readonly limits: MultimodalLimits, rasterizer?: PdfRasterizer) {
+    this.extractor = new OcrVlmExtractor(resolver, vlm, rasterizer);
   }
 
   /** Extract the text + provenance, or an explicit refusal. */

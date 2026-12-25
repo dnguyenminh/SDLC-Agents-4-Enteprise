@@ -3,6 +3,7 @@
  * (never bytes) with provenance, or an explicit refusal (0 entries). Called by `readFileContent`.
  */
 import { MultimodalIngestService } from '../ingest/multimodal/MultimodalIngestService.js';
+import { PdftoppmRasterizer } from '../ingest/PdfRasterizer.js';
 import { getVlmClient } from '../ingest/multimodal/multimodal-runtime.js';
 import { getKbRag } from '../../../config/kb-rag/kb-rag-store.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
@@ -22,7 +23,7 @@ export async function readMultimodal(src: MultimodalSource, resolver?: ConvertTo
   const svc = new MultimodalIngestService(resolver, getVlmClient(), {
     maxBytes: cfg.multimodalMaxBytes, convertTimeoutMs: cfg.multimodalConvertTimeoutMs,
     ocrMinChars: cfg.multimodalOcrMinChars, vlmEnabled: cfg.multimodalVlmEnabled,
-  });
+  }, new PdftoppmRasterizer()); // scanned PDF pages -> VLM when OCR is empty (FSD S3)
   const res = await svc.prepare({
     sourcePath: src.filePath, ext: src.ext, diskPath: src.diskPath,
     bytes: src.contentBase64 ? Buffer.from(src.contentBase64, 'base64') : undefined,
