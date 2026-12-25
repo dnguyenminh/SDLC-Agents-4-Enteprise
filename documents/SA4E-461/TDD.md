@@ -1642,7 +1642,7 @@ Metrics (FSD §8.3): isolation rate 100%, cross-project leak 0, auth coverage 10
 
 ## Addendum — SA4E-459 Wave A: config layer for the hybrid flag
 
-Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: ~~off~~ **ON since SA4E-461 (see Addendum 2026-12-25)** — decision record in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
 
 | Component | File |
 |---|---|
@@ -1669,3 +1669,72 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 |---|---|---|---|
 | 1 | Luồng cấu hình kbRag (màn hình → PATCH → history/audit → EventBus → store → tính năng) | [kbrag-config-flow.png](diagrams/kbrag-config-flow.png) | [kbrag-config-flow.drawio](diagrams/kbrag-config-flow.drawio) |
 
+## Addendum 2026-12-25 — Default ON for `kbRag.hybridSearchEnabled` (SA4E-461, commits dab57327, 63b4a3d0, 61e618ab)
+
+Scope: change the shipped default of the hybrid flag from OFF to ON, and make a database without the chunk store degrade instead of failing. Source of truth: `.agents/tasks/sa4e-461/gates.json`, [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), BRD/FSD v2.2 addenda. KB search (mem_search) was not reachable from this session; the design was derived from the commits and documents above.
+
+### A1. Gate decision
+Six of seven gates were PASS (SQLite+PG isolation, TwoProjectIsolation TC-01..06, held-entry exclusion, PG on isolated UAT schema, embed-failure degrade, wrong-model skip). The seventh, "legacy/fresh DB without chunk store, flag ON", was FAIL: `HybridSearchService.requireChunkSchema()` threw `HYBRID_CHUNK_SCHEMA_MISSING` and `mem_search` returned an error envelope. With default ON that would break `mem_search` on every DB that has not applied migrations 010/020. The fix below turns that gate into PASS; only then is the default flipped.
+
+### A2. Config layer change
+| Item | Change | File |
+|---|---|---|
+| `HYBRID_SEARCH_DEFAULT` | `false` → `true`. Single source of the default; the key table `KB_RAG_KEYS` reads it via `flag('hybridSearchEnabled', 'KB_HYBRID_SEARCH_ENABLED', HYBRID_SEARCH_DEFAULT, …)` | `config/kb-rag/kb-rag-schema.ts` |
+| Key description | Says "Default ON" and documents the lexical-only degrade. This text is what the admin screen displays | same |
+| `hybrid-config.ts` | **No code change.** `isHybridSearchEnabled()` returns `getKbRag().hybridSearchEnabled`, so it follows the new default. Only the header comment is relevant: precedence env > admin value > default | `modules/memory/engine/hybrid/hybrid-config.ts` |
+| Resolver, store, event | No change. Precedence env `KB_HYBRID_SEARCH_ENABLED` > admin value > default; env locks the key (PATCH ⇒ 409 `LOCKED_BY_ENV`); invalid env ignored with warning; hot reload via `Events.KB_RAG_CONFIG_CHANGED`, no restart | `config/kb-rag/kb-rag-resolver.ts`, `kb-rag-store.ts` |
+| `definitions/search.ts` + `mem-search-description.ts` | Tool description rewritten: legacy mode is "setting off"; default is hybrid; adds the degrade sentence. Description and code ship in the same commit (IC-49 / AC2.7); `ToolDescriptionSync.test.ts` guards the sync | `modules/memory/definitions/` |
+| Admin screen | **No UI code change.** `backend/src/viewer/admin/index.html` renders Configuration → kbRag generically from the effective-config endpoint (`config-effective.ts`), so the toggle shows ON with source `default`, and `POST /api/admin/config/kbRag/reset` returns to ON. Operator OFF procedure: toggle in the screen, or `PATCH /api/admin/config/kbRag/hybridSearchEnabled {"value":false}`, or env `KB_HYBRID_SEARCH_ENABLED=0` | `server/routes/admin/*` |
+| Persisted values | Rows already stored by an admin keep their stored value (an explicit OFF stays OFF). Only installs with no stored value change behaviour | `config_changes` |
+
+### A3. Legacy-DB degrade path
+![Legacy DB degrade](diagrams/hybrid-legacy-db-degrade.png)
+
+| Step | Component | Behaviour |
+|---|---|---|
+| 1 | `HybridSearchService.requireChunkSchema()` | Throws `HybridSearchError` code `HYBRID_CHUNK_SCHEMA_MISSING` when `knowledge_chunk` is absent (unchanged) |
+| 2 | `runHybridSearch` (`dispatchers/search-hybrid.ts`) and `runCorrectiveSearch` (`crag/crag-search.ts`) | `isChunkSchemaMissing(err)` ⇒ rethrow instead of returning the refusal envelope. Other `HybridSearchError` refusals keep their audited envelope |
+| 3 | `handleSearch` (`dispatchers/search.ts`) | Catches only that error. Calls `logChunkSchemaDegrade` (pino warn `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE`, with project_id) then `searchRouted(..., forceLegacy=true)`, which skips `routeFlaggedSearch` (so CRAG is also skipped) |
+| 4 | `withChunkSchemaWarning` (`engine/hybrid/chunk-schema-degrade.ts`) | Prefixes output with `WARNING [HYBRID_CHUNK_SCHEMA_MISSING] … npm run kb:chunk:migrate:apply, or turn kbRag.hybridSearchEnabled off.` |
+
+Design points:
+- The degrade lives in the dispatcher, not in the service, so `HybridSearchService` keeps one contract (refuse when the store is missing) and the legacy path stays untouched code.
+- Project and scope filters, `include_pending` opt-in and held-entry exclusion are applied by the legacy path as before; the degrade does not widen visibility.
+- Output type differs by path: degraded ⇒ legacy text with warning; hybrid ⇒ JSON envelope. Callers that parse JSON must tolerate the text form on legacy DBs (documented in UG/RLN).
+- No silent failure: each degrade logs at warn and warns the caller; no raw driver error reaches the caller. There is no try/catch inside a DB transaction in this path.
+- Files stay within the 200-line and 20-line limits; the new module is `chunk-schema-degrade.ts` (29 lines).
+
+### A4. Test changes per suite (nothing weakened)
+Helper `modules/memory/__tests__/hybrid-flag-pin.ts`: `pinHybridFlag(true|false|null)` via `setKbRagForTest`; `null` = shipped default. Suites that assert the legacy lexical contract pin OFF explicitly; each also gained a default-ON case.
+| Suite | Change | Justification |
+|---|---|---|
+| `config/kb-rag/__tests__/kb-rag-resolver.test.ts` | New test: `HYBRID_SEARCH_DEFAULT === true` and `resolveKbRag({}, {})` yields ON | Guards the flip with a literal, since other tests compare against the constant |
+| `ExplicitZeroResult.test.ts` | UT-EZR-01..04 pinned OFF. New UT-EZR-03d (default, legacy DB: zero-result text + warning) and UT-EZR-03e (default, hybrid DB: envelope, `results=[]`, `error=null`) | Zero-result shape differs by path; both are asserted |
+| `MemSearchScopeAndPending.it.test.ts` | Pending-block tests pinned OFF; new default-ON case: degrade keeps `include_pending` opt-in and warns | Hybrid-ready DBs ignore `include_pending` by design; legacy DBs must keep the block through the degrade |
+| `SA4E-331-CrossProjectIsolation.test.ts` | mem_search tests pinned OFF; new default-ON case: degrade is project-isolated both ways, with warning | Isolation must hold on the degraded path |
+| `IncludeWorkerFindings.it.test.ts` | E-6..E-9 / IM-3 pinned OFF (avoids a real embedder per call); new default-ON case: exclusion and session scoping hold on degraded path | Same assertions plus the default case |
+| `HybridSearchService.chunk-schema.test.ts` | "returns refusal envelope" replaced: `runHybridSearch` rethrows; default-ON `mem_search` degrades with warning; flag OFF has no warning | Contract changed from refusal to degrade |
+| `HybridDefaultGate*.test.ts`, `TwoProjectIsolation`, `admin.config-kbrag*.test.ts`, `ToolDescriptionSync.test.ts` | Unchanged; re-run | Evidence that the flip does not alter isolation, PG, route or description-sync behaviour |
+
+Verification (63b4a3d0): 23 suites / 172 tests, two consecutive green runs, SQLite and PG on `sa4e_db_uat` isolated schemas; `tsc --noEmit` clean. Logs in `testdata/vitest-run1/2.log`, flow in `diagrams/test-execution-flow-hybrid-default.png`.
+
+### A5. Performance considerations
+With default ON every `mem_search` call embeds the query, so the embedding service is on the hot path.
+| Concern | Measurement / design | Source |
+|---|---|---|
+| Query-embed latency, warm | Model `Xenova/paraphrase-multilingual-MiniLM-L12-v2`, dim 384, q8: p50 4.1–4.8 ms, p95 5.1–11.5 ms, max 7.1–18.9 ms (3 runs) | `testdata/perf-embed.log` |
+| ONNX cold load | 1.02–1.12 s once per process, on the first hybrid query after start. The first search after a restart pays this; later ones do not. Mitigation if required: warm the model at server start (not in scope, tracked as an option) | same |
+| Embed failure or missing/wrong-dimension model | Not a failure: degrades to lexical-only with `degraded=true` and warn `HYBRID_SEARCH_VECTOR_DEGRADE`; foreign-model vectors are skipped and counted | DegradeHandler, QueryEmbedGuard |
+| Legacy DB | No embed cost: `requireChunkSchema()` fails before embedding, then legacy FTS runs; extra cost is one failed schema check per call | A3 |
+| Reranker, CRAG | Remain default OFF (`rerankerEnabled` false, CRAG separate flag); flipping hybrid ON adds no cross-encoder load | `kb-rag-schema.ts` |
+| Tests | Suites on the legacy contract pin OFF so they do not load a real embedder per call | A4 |
+Budget: the warm embed (≤ 20 ms worst observed) is small against the retrieval legs; no new target is set beyond the existing hybrid NFRs.
+
+### A6. Rollback
+Operator: set the flag OFF in the admin screen (hot, no restart) or env `KB_HYBRID_SEARCH_ENABLED=0`. Code: revert `HYBRID_SEARCH_DEFAULT` to `false`; the degrade code is harmless when the flag is off.
+
+### Diagram Index (Addendum 2026-12-25)
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Hybrid default ON: legacy-DB degrade flow | [hybrid-legacy-db-degrade.png](diagrams/hybrid-legacy-db-degrade.png) | [hybrid-legacy-db-degrade.drawio](diagrams/hybrid-legacy-db-degrade.drawio) |
+| 2 | Test execution flow, hybrid default | [test-execution-flow-hybrid-default.png](diagrams/test-execution-flow-hybrid-default.png) | [test-execution-flow-hybrid-default.drawio](diagrams/test-execution-flow-hybrid-default.drawio) |

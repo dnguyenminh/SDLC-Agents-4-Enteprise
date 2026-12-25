@@ -1,0 +1,21 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="a" value="mem_search (handleSearch)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="160" height="50" as="geometry"/></mxCell>
+<mxCell id="b" value="searchRouted(forceLegacy=false): flag = getKbRag().hybridSearchEnabled (env > admin > default ON)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1"><mxGeometry x="260" y="30" width="220" height="70" as="geometry"/></mxCell>
+<mxCell id="c" value="runHybridSearch / runCorrectiveSearch: HybridSearchService.requireChunkSchema()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1"><mxGeometry x="540" y="30" width="220" height="70" as="geometry"/></mxCell>
+<mxCell id="d" value="OK: 3-leg RRF JSON envelope (degraded=true if vector/embed fails)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1"><mxGeometry x="840" y="40" width="220" height="60" as="geometry"/></mxCell>
+<mxCell id="e" value="HYBRID_CHUNK_SCHEMA_MISSING rethrown (isChunkSchemaMissing)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1"><mxGeometry x="540" y="160" width="220" height="60" as="geometry"/></mxCell>
+<mxCell id="f" value="handleSearch catch: logChunkSchemaDegrade (warn) + searchRouted(forceLegacy=true)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1"><mxGeometry x="260" y="160" width="220" height="70" as="geometry"/></mxCell>
+<mxCell id="g" value="Legacy lexical FTS + composite, output prefixed with WARNING [HYBRID_CHUNK_SCHEMA_MISSING]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1"><mxGeometry x="40" y="160" width="180" height="70" as="geometry"/></mxCell>
+<mxCell id="h" value="Flag OFF: legacy path directly, no warning" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1"><mxGeometry x="260" y="280" width="220" height="50" as="geometry"/></mxCell>
+<mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e2" value="ON" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="b" target="c"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e3" value="chunk store present" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="c" target="d"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e4" value="knowledge_chunk missing" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="c" target="e"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="e" target="f"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="f" target="g"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e7" value="OFF" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="1" source="b" target="h"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root>
+</mxGraphModel>
