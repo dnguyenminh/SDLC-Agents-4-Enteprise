@@ -41,9 +41,9 @@ Ví dụ thật (máy thử tách biệt, HEAD `dab57327`, chi tiết ở `docum
 | 4 | Gọi lại `mem_search` | Lần gọi tiếp theo tìm theo từ khóa, không cần khởi động lại |
 | 5 | Muốn bật lại: đánh dấu ô lần nữa | Thông báo `hybridSearchEnabled = true (applied, no restart)` |
 
-[SCREENSHOT REQUIRED: màn hình Configuration → kbRag cần đăng nhập admin; phiên chụp không có thông tin đăng nhập quản trị nên chưa chụp được từ bản build hiện tại. Các ảnh cũ trong `diagrams/` chụp khi cờ còn mặc định tắt nên không dùng ở đây. Đã báo SM.]
+![Configuration → kbRag: hybridSearchEnabled bật theo mặc định](diagrams/screenshot-config-kbrag-default-on.png)
 
-| Thành phần (mô tả bằng chữ) | Vị trí | Ý nghĩa |
+| Thành phần | Vị trí trên ảnh | Ý nghĩa |
 |---|---|---|
 | `hybridSearchEnabled` | Dòng đầu bảng kbRag | Cờ bật/tắt tìm kiếm hybrid |
 | Ô đánh dấu | Cột Value | Có dấu tích = bật, trống = tắt |

@@ -39,3 +39,20 @@ The 7 failures are timeouts (60 s) in `src/server/routes/__tests__/engine-routes
 | `npx tsc --noEmit` | 0 lỗi |
 | Verdict AC | 8 PASS, 1 PARTIAL (AC3.9 cần LLM thật) |
 
+
+## Addendum 2026-12-25 — bằng chứng LLM thật (LM Studio, commit `178efbd5`)
+
+Môi trường: LM Studio cục bộ (`lmstudio`, `qwen-text` / `qwen-vl`), cấu hình qua `LMSTUDIO_URL`; SQLite in-memory, không chạm `sa4e_db`. Mỗi kịch bản 3 lần, test gated đòi ≥ 2/3. Kiểm tra cuối: backend `tsc` 0 lỗi; vitest backend (152 file) 469 đạt, 0 lỗi, 2 skip với `LMSTUDIO_URL` đặt. Tóm tắt chung: `documents/SA4E-462/evidence/lmstudio-real-llm-summary.md`.
+
+| Kịch bản | Đạt |
+|---|---|
+| Trả lời có citation (EN) | 3/3 |
+| Tiếng Việt, citation gỡ an toàn khi diễn đạt lại | 3/3 |
+| Việt–Anh, citation gỡ an toàn | 2/3 (1 lần hết giờ 30 s) |
+| Thiếu context ⇒ Không đủ dữ liệu | 3/3 |
+| Vòng lặp đủ-context | 3/3 |
+| Tài liệu chèn lệnh (463 AC4.1) | 3/3 |
+| Output guard chặn lộ system prompt (463 AC4.2) | 3/3 |
+
+Lỗi đã sửa: prompt thiếu yêu cầu `[entry_id]` (0/3 ⇒ 3/3), guard lọt bản dịch system prompt, khoảng trắng sau khi gỡ marker. Verdict AC: 9/9 PASS (AC3.9 PASS ở mức service; HTTP `/api/v1/generate` với LLM thật chưa chạy).
+

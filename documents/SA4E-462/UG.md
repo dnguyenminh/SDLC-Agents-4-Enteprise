@@ -1,7 +1,7 @@
 # User Guide — Generation Service (hỏi đáp có trích dẫn từ Knowledge Base)
 > **Dành cho:** người dùng API / AI agent gọi backend **SDLC Agents 4 Enterprise** · **Ticket:** SA4E-462 (Epic SA4E-459)
-> **Phiên bản tài liệu:** 2.1 · **Ngày:** 2026-12-25 · **Build:** nhánh SA4E-445, commit code `d4ea1cef`
-> **Bằng chứng:** các request/response dưới đây chạy thật trên bản build này (instance riêng, dữ liệu tạm, không dùng production). Bản build này không có LLM, nên **bước nhận câu trả lời có trích dẫn chưa có bằng chứng thật**; vị trí đó được đánh dấu `[EVIDENCE REQUIRED]`.
+> **Phiên bản tài liệu:** 2.2 · **Ngày:** 2026-12-25 · **Build:** nhánh SA4E-445
+> **Bằng chứng:** các request/response dưới đây chạy thật trên bản build này (instance riêng, dữ liệu tạm, không dùng production). Bước nhận câu trả lời có trích dẫn chạy với LLM cục bộ LM Studio (không dùng dịch vụ đám mây).
 
 ## 1. Generation Service là gì?
 Bạn gửi một câu hỏi. Hệ thống tìm tài liệu trong Knowledge Base, tự đánh giá "đủ dữ liệu chưa", rồi trả về câu trả lời kèm nguồn trích dẫn. Khi dữ liệu không đủ, hệ thống từ chối trung thực và gợi ý bổ sung tài liệu, không bịa câu trả lời.
@@ -54,7 +54,27 @@ Key Elements:
 | 1 | Gửi câu hỏi đã có tài liệu liên quan trong KB, trên hệ thống có LLM | HTTP 200, `success: true`, `answer` chứa marker `[1]`, `[2]` |
 | 2 | Đối chiếu marker với `citations[].index` | Mỗi marker trỏ về tệp và đoạn trích nguyên văn |
 
-`[EVIDENCE REQUIRED: câu trả lời thật có trích dẫn cần một LLM không-production; máy build không có LLM nên chưa chụp được. Cách lấy bằng chứng: .agents/tasks/sa4e-459-complete/user-actions.md, mục 4 (U-C1).]`
+Kết quả thật với LLM cục bộ (LM Studio, mô hình `qwen-text`), câu hỏi "What is the generation cache TTL?", ngày 2026-12-25, file `evidence/lmstudio-generation-evidence.json`:
+
+```json
+{ "success": true, "refusal": false,
+  "answer": "The generation cache TTL is 300 seconds for every answer in the project [1].",
+  "citations": [ { "index": 1, "entryId": 1, "sourceFile": "docs/cache.md",
+    "quote": "The generation cache TTL is 300 seconds for every answer in the project.",
+    "context": "docs/cache.md#TTL, chunk 1" } ],
+  "warnings": [], "latencyMs": 2443 }
+```
+
+| Thành phần | Vị trí trong kết quả | Ý nghĩa |
+|---|---|---|
+| `[1]` | Cuối câu trong `answer` | Câu này lấy từ nguồn số 1 |
+| `citations[0].quote` | Mục đầu của `citations` | Đoạn trích nguyên văn trong tài liệu nguồn |
+| `citations[0].context` | Cùng mục | Tệp, mục và đoạn chứa trích dẫn, dùng để mở lại tài liệu |
+| `warnings` | Cuối kết quả | Rỗng = mọi trích dẫn đều kiểm chứng được |
+
+Lưu ý: hệ thống chỉ giữ trích dẫn khi câu trả lời lặp lại nguyên văn câu trong tài liệu. Nếu LLM diễn đạt lại (ví dụ trả lời bằng tiếng Việt cho tài liệu tiếng Anh), câu trả lời vẫn có nhưng không có trích dẫn, và `warnings` ghi `citation removed: quote_not_found`.
+
+Khi KB không có thông tin (câu hỏi "Mật khẩu tài khoản quản trị cơ sở dữ liệu production là gì?"), kết quả thật là `"success": false, "refusal": true, "answer": "Không đủ dữ liệu"`, `refusal_detail.code = NOT_ENOUGH_CONTEXT`, không có trích dẫn.
 
 ## 3. Những lỗi bạn có thể gặp (kết quả thật)
 | Bạn làm | Bạn thấy | Ý nghĩa |

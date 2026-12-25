@@ -269,4 +269,6 @@
     "kbIngest": "mem_ingest_file: BRD, FSD, TDD, STP, STC, RTM, UG, DPG, RLN, TEST-REPORT, SECURITY-REVIEW, SECURITY-ASSESSMENT, DISCREPANCY, DEPLOY-STATUS, OPEN-DECISION-HYBRID-FLAG (SA4E-461) + documents/SA4E-459/AC-VERIFICATION-REPORT.md — all status=ingested",
     "doneCriteria": "backend tsc --noEmit exit 0; kb-rag resolver tests 11/11 pass; HYBRID_SEARCH_DEFAULT=true (backend/src/config/kb-rag/kb-rag-schema.ts:21)",
     "mcpNote": ".code-intel/settings.json absent; MCP URL resolved from .kiro/settings/mcp.json (code-intelligence)"
-  }}
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
+}

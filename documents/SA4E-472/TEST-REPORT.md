@@ -11,3 +11,16 @@
 | `npx tsc --noEmit` | 0 lỗi |
 | Verdict AC | 7 PASS, 1 PARTIAL (F.8 LLM thật) |
 
+
+## Addendum 2026-12-25 — bằng chứng LLM thật (LM Studio, commit `178efbd5`)
+
+Môi trường: LM Studio cục bộ (`lmstudio`, `qwen-text` / `qwen-vl`), cấu hình qua `LMSTUDIO_URL`; SQLite in-memory, không chạm `sa4e_db`. Mỗi kịch bản 3 lần, test gated đòi ≥ 2/3. Kiểm tra cuối: backend `tsc` 0 lỗi; vitest backend (152 file) 469 đạt, 0 lỗi, 2 skip với `LMSTUDIO_URL` đặt. Tóm tắt chung: `documents/SA4E-462/evidence/lmstudio-real-llm-summary.md`.
+
+| Kịch bản | Đạt |
+|---|---|
+| Lời chào ⇒ bỏ qua tra cứu | 3/3 |
+| Câu hỏi KB ⇒ tra cứu | 3/3 |
+| Retry với LLM thật viết lại | 3/3 |
+
+Extension vitest `src/chat/engine` + `retrieval-gate.integration`: 124 đạt. Verdict AC: 8/8 PASS (F.8 có bằng chứng LLM thật). Ghi chú: production chưa truyền hàm viết lại cho gate.
+

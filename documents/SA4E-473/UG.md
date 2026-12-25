@@ -29,7 +29,7 @@ Kết quả ở bước 2 là lời gọi thật trên máy thử tách biệt (
 | 1 | Mở trang admin → **Configuration** → nút **kbRagStatus** | Bảng trạng thái chỉ đọc |
 | 2 | Đọc dòng `ocrProviderStatus` | `ready` = có công cụ OCR hoặc LLM đọc ảnh; `not_configured` = chưa có |
 
-![Bảng kbRagStatus](diagrams/screenshot-config-kbrag-status.png)
+![Bảng kbRagStatus khi đã cấu hình LLM đọc ảnh: ocrProviderStatus = ready](diagrams/screenshot-config-kbragstatus-ocr-ready.png)
 
 | Thành phần | Vị trí trên ảnh | Ý nghĩa |
 |---|---|---|
@@ -66,7 +66,7 @@ Kết quả ở bước 2 là lời gọi thật trên máy thử tách biệt (
 
 - **Nội dung bí mật trong file có bị lưu không?** Không. Khóa, mật khẩu, email được che trước khi lưu, như với mọi tài liệu khác.
 - **VLM có tự bịa nội dung ảnh không?** Khi VLM không trả gì, hệ thống từ chối (0 mục), không tạo nội dung giả.
-- **Bằng chứng với VLM thật?** Chưa có trên máy này (không có LLM không-production). OCR thật bằng `tesseract` đã chạy trong bộ test; VLM được kiểm bằng LLM giả.
+- **Bằng chứng với VLM thật?** Có (2026-12-25): LLM cục bộ LM Studio, mô hình `qwen-vl`. Một ảnh PNG và một PDF scan thật đều được đọc đúng "Invoice number 2026-0042 / Total amount 1500000 VND / Approved by Finance department" trong 3/3 lần, mục KB ghi cách rút là `vlm`. Với PDF scan, hệ thống đọc tối đa 3 trang đầu. Chi tiết: `evidence/lmstudio-vlm-evidence.json`.
 
 ## 7. Tài liệu liên quan
 

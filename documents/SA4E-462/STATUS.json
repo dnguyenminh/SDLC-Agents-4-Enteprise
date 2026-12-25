@@ -121,5 +121,6 @@
     "jiraAttachments": 19,
     "jiraTransition": "not performed (recommendation in user-actions.md)",
     "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
-  }
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
 }

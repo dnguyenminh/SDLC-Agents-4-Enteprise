@@ -316,3 +316,8 @@ In-suite end-to-end `mem_search` timing: first search per vitest worker 1.6-1.7 
 - Unrelated modified files (.pi/, .code-intel/, SA4E-190, etc.) were not touched or committed.
 
 Evidence: ![flow](diagrams/test-execution-flow-hybrid-default.png); testdata/vitest-run1.json, vitest-run2.json, vitest-run1.log, vitest-run2.log, perf-embed.log, tsc.log.
+
+## Addendum 2026-12-25 — bằng chứng LLM thật (LM Studio, commit `178efbd5`)
+
+Ảnh thật màn hình Configuration → kbRag (`hybridSearchEnabled` bật, `source: default`) chụp từ instance riêng: `diagrams/screenshot-config-kbrag-default-on.png`; UG §Bước 2 đã thay chỗ `[SCREENSHOT REQUIRED]`. Không đổi verdict AC.
+

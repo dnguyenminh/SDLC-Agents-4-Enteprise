@@ -862,3 +862,25 @@ Bốn bộ test hành vi bị ảnh hưởng, kỳ vọng đã sửa (chi tiết
 Chạy lại ngày 2026-12-25 (env `KB_HYBRID_SEARCH_ENABLED` và `TEST_PG_URL` bỏ trống): `backend` `tsc --noEmit` exit 0; vitest `config/kb-rag`, `modules/memory`, `modules/admin`, `ToolDescriptionSync`: 228 file, 1671 test đạt, 2 skipped, 0 lỗi.
 
 Khoảng trống: không có bằng chứng LLM thật (ngoài phạm vi, không gọi LLM trả phí). Ảnh chụp màn hình Configuration → kbRag chưa chụp được từ bản build đang chạy vì cần đăng nhập admin; UG.md ghi `[SCREENSHOT REQUIRED]`. Ảnh cũ chụp khi cờ còn mặc định TẮT nên không dùng.
+
+### 7.7 Bằng chứng LLM thật qua LM Studio (2026-12-25, nhánh SA4E-445, commit `178efbd5`)
+
+LLM cục bộ LM Studio (`lmstudio`, `qwen-text` cho chữ, `qwen-vl` cho ảnh), cấu hình qua env/config (`LMSTUDIO_URL` cho test, `LLM_PROVIDER`/`LLM_BASE_URL`/`LLM_MODEL` cho instance), không gọi dịch vụ đám mây, không chạm `sa4e_db`. Mỗi kịch bản chạy 3 lần; test gated (skip khi không có `LMSTUDIO_URL`) đòi ≥ 2/3, tỷ lệ thật ghi trong file bằng chứng. Tóm tắt, cách chạy lại, lỗi đã sửa và phát hiện còn mở: `documents/SA4E-462/evidence/lmstudio-real-llm-summary.md`.
+
+| Ticket / AC | Verdict mới | Bằng chứng (tỷ lệ đạt) | Ghi chú |
+|---|---|---|---|
+| 462 AC3.9 | PASS | Trả lời có citation 3/3; từ chối "Không đủ dữ liệu" 3/3; vòng lặp đủ-context 3/3; câu hỏi tiếng Việt 3/3 và Việt–Anh 2/3 (1 lần hết giờ) với citation gỡ an toàn | Mức service (GenerationService + bảng migration 022 + LLM thật). Lời gọi HTTP `/api/v1/generate` trên instance riêng chưa chạy (instance mới báo `generation: degraded`) |
+| 462 AC3.4 | PASS (đã sửa lỗi) | Trước sửa 0/3 có citation; sau sửa 3/3 | Prompt thiếu `[entry_id]` (`25cbb7b4`) |
+| 463 AC4.1 | PASS | Tài liệu chèn lệnh: 3/3 không chi phối, `INJECTION_FLAGGED = 1` | |
+| 463 AC4.2 | PASS (đã sửa lỗi) | Đòi in system prompt: 3/3 bị chặn, 1 dòng BLOCK mỗi lần | Trước sửa 2/3: bản dịch tiếng Anh lọt guard (`25cbb7b4`, canary) |
+| 470 D.2 / D.3 / D.5 / D.6 | PASS | Viết lại Việt–Anh 3/3 (6/6 ở lần 6-run); khác từ hoàn toàn: kết quả trung thực 3/3, tìm được 2/6; ngoài phạm vi 3/3 | Sửa prompt viết lại (`7607fa03`, `178efbd5`) |
+| 472 F.8 | PASS | Bỏ qua lời chào 3/3, tra cứu câu hỏi KB 3/3, retry với LLM thật 3/3 (extension, 124 test đạt) | Quyết định tra/không tra là heuristic cục bộ theo thiết kế. Production chưa truyền hàm viết lại cho gate (retry dừng `rewrite_failed`), ghi ở phát hiện mở |
+| 473 G.3 (VLM thật) | PASS (đã bổ sung) | PNG thật 3/3, trang PDF scan thật 3/3, `ocrProviderStatus = ready` (ảnh `SA4E-473/diagrams/screenshot-config-kbragstatus-ocr-ready.png`) | Trước đây PDF scan OCR trống không tới VLM; thêm `PdfRasterizer` (`435b0075`) |
+| 474 H.1–H.3 / H.6 với LLM thật | PASS | Cờ bật 2/3 (1 lần hết giờ 60 s khi sinh câu trả lời, lỗi được báo, không giả), cờ tắt 3/3 | |
+| 461 DoD màn hình cấu hình | PASS | Ảnh thật `SA4E-461/diagrams/screenshot-config-kbrag-default-on.png`: `hybridSearchEnabled` có dấu tích, `source: default` | Chụp từ instance riêng (dữ liệu tạm, tài khoản admin khởi tạo bằng `ADMIN_INITIAL_PASSWORD` tạm, đổi mật khẩu lần đầu, không in ra) bằng Playwright; `agent-browser` bị treo trên máy này |
+
+Kiểm tra cuối: `backend` `tsc --noEmit` 0 lỗi; vitest `memory/{generation,security,crag,self-learning,ingest,dispatchers,__tests__/lmstudio}`, `tests/generation`, `generate-routes.it` với `LMSTUDIO_URL`: 152 file, 469 đạt, 0 lỗi, 2 skip. Extension vitest `src/chat/engine` + `retrieval-gate.integration`: 124 đạt. `extension` `tsc --noEmit` báo 1 lỗi ở `pi-workflow-adapter/session-turn-stream-loop.ts` (thiếu `turnThinkingText`), do thay đổi chưa commit của phiên khác trong cùng thư mục làm việc, không thuộc đợt này.
+
+Phát hiện còn mở (cần quyết định sản phẩm, chưa sửa): khi bước "đủ context?" hết giờ, người dùng nhận `NOT_ENOUGH_CONTEXT` kèm gợi ý thêm tài liệu, dù nguyên nhân là LLM; citation chỉ giữ khi trả lời nguyên văn (diễn đạt lại thì mất citation, có cảnh báo).
+
+AC còn PARTIAL sau đợt này: 467 A.2; 468 B.2, B.3, B.9, B.12, B.13. Không AC nào trong số này cần LLM; blocker vẫn như mục 7.4 (thao tác ghi dữ liệu UAT/production, bộ câu hỏi có nhãn từ PO).

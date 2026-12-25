@@ -11,3 +11,15 @@
 | `npx tsc --noEmit` | 0 lỗi |
 | Verdict AC | 9/9 PASS |
 
+
+## Addendum 2026-12-25 — bằng chứng LLM thật (LM Studio, commit `178efbd5`)
+
+Môi trường: LM Studio cục bộ (`lmstudio`, `qwen-text` / `qwen-vl`), cấu hình qua `LMSTUDIO_URL`; SQLite in-memory, không chạm `sa4e_db`. Mỗi kịch bản 3 lần, test gated đòi ≥ 2/3. Kiểm tra cuối: backend `tsc` 0 lỗi; vitest backend (152 file) 469 đạt, 0 lỗi, 2 skip với `LMSTUDIO_URL` đặt. Tóm tắt chung: `documents/SA4E-462/evidence/lmstudio-real-llm-summary.md`.
+
+| Kịch bản | Đạt |
+|---|---|
+| Cờ bật, câu trả lời thật ⇒ citations ⇒ quality_scores ⇒ PENDING | 2/3 (1 lần hết giờ 60 s, lỗi được báo) |
+| Cờ tắt ⇒ không ghi | 3/3 |
+
+Verdict AC: 9/9 PASS.
+

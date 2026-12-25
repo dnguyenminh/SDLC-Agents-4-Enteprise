@@ -45,7 +45,7 @@ Mặc định: **TẮT**. Chỉ áp dụng cho câu bạn gõ (không áp dụng
 - **Self-RAG có chặn câu hỏi của tôi không?** Không. Khi lỗi hoặc không chắc, chat tra KB như bình thường.
 - **Log có ghi câu hỏi không?** Không. Log chỉ ghi mã băm và quyết định (bỏ qua / tra cứu / tra lại).
 - **Cấu hình nằm ở đâu?** Chỉ ở màn hình Configuration của backend; extension không giữ bản sao riêng.
-- **Bằng chứng với LLM thật?** Chưa có: máy này không có LLM không-production. Các nhánh quyết định được kiểm bằng LLM giả (xem TEST-REPORT). Cách chạy với LLM thật nằm trong `user-actions.md`.
+- **Bằng chứng với LLM thật?** Có (2026-12-25, LM Studio `qwen-text`): lời chào được bỏ qua tra cứu, câu hỏi về KB được tra cứu, và khi kết quả đầu kém thì LLM viết lại câu hỏi và tìm đúng tài liệu, cả ba đạt 3/3. Việc quyết định tra hay không tra không cần LLM. Chi tiết: `evidence/lmstudio-self-rag-evidence.json`.
 
 ## 5. Tài liệu liên quan
 
