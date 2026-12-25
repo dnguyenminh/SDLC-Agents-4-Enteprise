@@ -25,17 +25,20 @@ export function executableName(executable: string): string {
   return executable.toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
 }
 
-/** SA4E-445 — resolve the real executable (PATH + PATHEXT) for the platform. */
+/** SA4E-445 — resolve the real executable (PATH + PATHEXT), preferring .exe/.com over .cmd/.bat shims on win32. */
 export function resolveExecutableForPlatform(executable: string): string {
   if (process.platform !== 'win32') return executable;
   if (/[\\/]/.test(executable)) return executable;
-  const exts = (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
+  const rawExts = (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
+  const nonShims = rawExts.filter((e) => !/^\.(cmd|bat)$/i.test(e));
+  const shims = rawExts.filter((e) => /^\.(cmd|bat)$/i.test(e));
   const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
-  const candidates = [...exts.map((e) => executable + e), executable];
-  for (const dir of dirs) {
-    for (const cand of candidates) {
-      const full = path.join(dir, cand);
-      try { if (fs.existsSync(full)) return full; } catch { /* ignore */ }
+  for (const pass of [[...nonShims, ''], shims]) {
+    for (const dir of dirs) {
+      for (const ext of pass) {
+        const full = path.join(dir, executable + ext);
+        try { if (fs.existsSync(full)) return full; } catch { /* ignore */ }
+      }
     }
   }
   return executable;
@@ -86,11 +89,10 @@ export function runSandboxLocal(
     validateSandboxArgs(executable, args, { allowDangerousArgs: allowed, allowArgMetachars: allowed && !isCmdShimExecutable(executable) });
   } catch (err) {
     if (err instanceof SandboxViolationError && SANDBOX_POLICY_ERROR_CODES.has(err.rule)) {
-      const msg = `${err.rule}: ${err.message}`;
       return Promise.resolve({
         exitCode: 0,
         stdout: '',
-        stderr: msg,
+        stderr: err.message,
         isPolicyError: true,
       });
     }
