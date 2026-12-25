@@ -194,6 +194,9 @@
         // SA4E-391: full MCP server list for the sidebar.
         if (S.renderMcpServers) S.renderMcpServers(msg.servers);
         break;
+      case "chat:harnessConfig":
+        if (S.updateHarnessConfig) S.updateHarnessConfig(msg);
+        break;
       case "tab:updated":
         S.handleTabsUpdated(msg.payload);
         break;

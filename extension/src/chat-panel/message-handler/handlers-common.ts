@@ -10,6 +10,7 @@ import type { ContextUsageTracker } from "../context-usage-tracker";
 import type { CountedFlags } from "../chat-panel-provider/counted-flags";
 import { tryResolvePeerApproval } from "../peer-approval-bridge";
 import { tryResolveSandboxApproval } from "../sandbox-approval-bridge";
+import { getThinkingCapChars } from "../../config/harness-settings";
 
 /** The MessageHandler surface the extracted handlers need. */
 export interface HandlerCtx {
@@ -61,6 +62,7 @@ export async function handleReady(h: HandlerCtx): Promise<void> {
   }
   const nodes = h.getEngine().getCurrentNodeStates();
   h.sendToWebview({ type: "chat:graphUpdate", nodes });
+  h.sendToWebview({ type: "chat:harnessConfig", thinkingCapChars: getThinkingCapChars() });
 }
 
 export function handleNodeClick(h: HandlerCtx, nodeId: string): void {

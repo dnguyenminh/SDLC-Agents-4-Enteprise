@@ -2613,8 +2613,65 @@ body {
   transition: background 0.15s;
 }
 
-#oc-sb-context:hover {
+#oc-sb-context:hover,
+#oc-sb-harness:hover {
   background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+}
+
+#oc-sb-harness {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px;
+  margin: -4px;
+  transition: background 0.15s;
+}
+
+.oc-harness-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oc-harness-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #121212;
+  border: 1px solid #333333;
+  border-radius: 4px;
+  color: #ffffff;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  padding: 6px 10px;
+  outline: none;
+}
+
+.oc-harness-hint {
+  font-size: 11px;
+  color: #a1a1aa;
+  line-height: 1.4;
+}
+
+.oc-harness-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.oc-harness-btn {
+  border: 1px solid #3f3f46;
+  background: #27272a;
+  color: #f4f4f5;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.oc-harness-btn.primary {
+  background: var(--vscode-button-background, #2563eb);
+  border-color: transparent;
+  color: var(--vscode-button-foreground, #ffffff);
 }
 
 .oc-mcp-item {

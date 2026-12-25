@@ -8,6 +8,7 @@ import { handleNodeClick, handleSelectAgent, type HandlerCtx } from "./handlers-
 import { updatePeerTabModel } from "../../pi-workflow/peer/lifecycle";
 import { readProviderTurnConfig } from "../../pi-workflow/pi-provider-config-bridge";
 import { applyExplicitModelSwitch } from "../chat-panel-provider/model-switch";
+import { normalizeThinkingCapChars } from "../../config/harness-settings";
 
 /**
  * chat:setModel — engine model + (EXPLICIT picks only) the peer registry.
@@ -73,12 +74,23 @@ export async function handleSimpleCase(msg: ChatWebviewToExtMessage, h: HandlerC
     case "chat:openSettings":
       void vscode.commands.executeCommand("sdlcAgents.openSettings");
       return true;
+    case "chat:setThinkingCapChars":
+      await handleSetThinkingCapChars(msg.value, h);
+      return true;
     case "chat:setMode":
       applyAutopilotMode(h, msg.mode);
       return true;
     default:
       return handleCodeAgentCase(msg, h);
   }
+}
+
+/** Persist `sdlcAgents.harness.thinkingCapChars` (single source of truth) and echo back. */
+async function handleSetThinkingCapChars(raw: unknown, h: HandlerCtx): Promise<void> {
+  const value = normalizeThinkingCapChars(raw);
+  const cfg = vscode.workspace.getConfiguration("sdlcAgents");
+  await cfg.update("harness.thinkingCapChars", value, vscode.ConfigurationTarget.Global);
+  h.sendToWebview({ type: "chat:harnessConfig", thinkingCapChars: value });
 }
 
 /** Fix J: setCurrentMode + forward to the approval gate (auto-approve tools). */

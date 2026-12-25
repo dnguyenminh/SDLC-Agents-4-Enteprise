@@ -53,3 +53,24 @@ export function emptySkeletonPatch(workspaceRoot: string, e: FeedbackResultEvent
   const rel = String(e.input?.file_path ?? e.input?.path ?? '').trim();
   return { content: [{ type: 'text', text: emptySkeletonText(rel, lineCountOf(workspaceRoot, rel)) }] };
 }
+
+/**
+ * Append `[file totalLines: N]` to a non-empty `get_file_skeleton` result so
+ * the model does not need extra `read` calls just to learn the file length.
+ * Fail-open: returns undefined when the file is missing/unreadable or already annotated.
+ */
+export function skeletonTotalLinesPatch(workspaceRoot: string, e: FeedbackResultEvent): FeedbackResultPatch | undefined {
+  if (e.toolName !== 'get_file_skeleton' || e.isError) return undefined;
+  const text = eventText(e);
+  if (!text || EMPTY_SKELETON_RE.test(text) || /\[file totalLines:\s*\d+\]/.test(text)) return undefined;
+  const rel = String(e.input?.file_path ?? e.input?.path ?? '').trim();
+  if (!rel) return undefined;
+  const lines = lineCountOf(workspaceRoot, rel);
+  if (lines === undefined) return undefined;
+  return { content: [{ type: 'text', text: `${text}\n[file totalLines: ${lines}]` }] };
+}
+
+/** Single entry point for `get_file_skeleton` result patches (empty or totalLines). */
+export function skeletonResultPatch(workspaceRoot: string, e: FeedbackResultEvent): FeedbackResultPatch | undefined {
+  return emptySkeletonPatch(workspaceRoot, e) ?? skeletonTotalLinesPatch(workspaceRoot, e);
+}

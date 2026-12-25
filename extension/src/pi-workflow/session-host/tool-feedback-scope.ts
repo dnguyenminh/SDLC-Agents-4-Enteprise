@@ -107,6 +107,6 @@ export function listOutputCapPatch(e: FeedbackResultEvent, prior?: FeedbackResul
   return { content: [{ type: 'text', text: kept.join('\n') + note }] };
 }
 
-// SA4E-445: the empty-skeleton patch is re-exported here so the feedback
+// SA4E-445: the skeleton patches are re-exported here so the feedback
 // extension keeps ONE import of its result patches (200-line file gate).
-export { emptySkeletonPatch } from './empty-skeleton-patch.js';
+export { emptySkeletonPatch, skeletonResultPatch } from './empty-skeleton-patch.js';
