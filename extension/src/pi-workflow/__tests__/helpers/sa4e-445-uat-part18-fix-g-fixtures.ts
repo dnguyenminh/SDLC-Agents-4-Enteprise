@@ -50,7 +50,7 @@ export function turnCallbacks(input: StreamLoopTurnInput<{ text: string }>, sign
 
 /** A turn signal (the defaults of a normal turn). */
 export function signal(overrides: Partial<TurnSignal> = {}): TurnSignal {
-  return { loopKind: undefined, loopReason: undefined, capped: false, turnThinkingChars: 0, sawToken: false, live: true, ...overrides };
+  return { loopKind: undefined, loopReason: undefined, capped: false, turnThinkingChars: 0, turnThinkingText: '', sawToken: false, live: true, ...overrides };
 }
 
 /** The peer turn context of ONE worker turn (the small-tier 16K worker). */

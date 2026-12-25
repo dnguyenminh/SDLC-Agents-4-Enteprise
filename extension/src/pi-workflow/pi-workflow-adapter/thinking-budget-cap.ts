@@ -34,6 +34,14 @@ import {
   SMALL_TIER_MAX_THINKING_TOKENS,
   type ThinkingCapOptions,
 } from './thinking-budget-cap-window.js';
+import {
+  keyPointDigestLines,
+  offloadCappedThinkingToTempKb,
+  tempKbReferenceLine,
+  type ThinkingCapKbContext,
+} from './thinking-cap-temp-kb.js';
+
+export type { ThinkingCapKbContext };
 
 export { SMALL_TIER_MAX_THINKING_TOKENS, SMALL_TIER_MAX_THINKING_CHARS };
 export type { ThinkingCapOptions };
@@ -88,6 +96,7 @@ export function buildThinkingBudgetContinuationPrompt(
   originalTask?: string,
   ctx?: ThinkingContinuationCtx,
   nCtx?: number,
+  kbDigestLines?: readonly string[],
 ): string {
   const trimmed = (anchor || '').trim();
   const tier = thinkingTierLabel(nCtx);
@@ -100,6 +109,7 @@ export function buildThinkingBudgetContinuationPrompt(
     '"""',
     trimmed.length > 0 ? trimmed : '(reasoning truncated for budget)',
     '"""',
+    ...(kbDigestLines && kbDigestLines.length > 0 ? kbDigestLines : []),
     ...(ctx?.isCoordinator === true
       ? coordinatorLines(ctx)
       : ['STOP prolonged internal monologue immediately. Do NOT summarize or repeat the reasoning.',
@@ -124,11 +134,18 @@ export function emitThinkingBudgetNotice(
 function thinkingContinuation(
   monitors: { thinking: AssistantRepetitionMonitor }, streamHandler: StreamHandler,
   nodeId: string, turnStart: number, streamId: string, originalTask?: string, ctx?: ThinkingContinuationCtx,
-  nCtx?: number,
+  nCtx?: number, kb?: ThinkingCapKbContext,
 ): { promptText: string; nextStreamId: string } {
   emitThinkingBudgetNotice(streamHandler, nodeId, false, nCtx);
+  // SA4E-445: offload the FULL thinking to the Temp KB BEFORE the prompt cuts
+  // it — fail-open (no sessionId / store error ⇒ digest-only, legacy anchor).
+  const offload = offloadCappedThinkingToTempKb(kb ?? {});
+  const kbLines = [...keyPointDigestLines(offload.keyPoints), ...tempKbReferenceLine(offload.tkbId)];
   return {
-    promptText: buildThinkingBudgetContinuationPrompt(monitors.thinking.uniqueTail(500), originalTask, ctx, nCtx),
+    promptText: buildThinkingBudgetContinuationPrompt(
+      monitors.thinking.uniqueTail(500), originalTask, ctx, nCtx,
+      kbLines.length > 0 ? kbLines : undefined,
+    ),
     nextStreamId: crypto.randomUUID(),
   };
 }
@@ -144,10 +161,11 @@ export function handleLoopContinuation(
   originalTask?: string,
   ctx?: ThinkingContinuationCtx,
   nCtx?: number,
+  kb?: ThinkingCapKbContext,
 ): { promptText: string; nextStreamId: string } {
   streamHandler.emitComplete(nodeId, Date.now() - turnStart, streamId);
   if (loopReason === 'thinking_budget_exceeded') {
-    return thinkingContinuation(monitors, streamHandler, nodeId, turnStart, streamId, originalTask, ctx, nCtx);
+    return thinkingContinuation(monitors, streamHandler, nodeId, turnStart, streamId, originalTask, ctx, nCtx, kb);
   }
   emitLoopNotice(streamHandler, nodeId, loopKind, false);
   const anchor = (loopKind === 'thinking' ? monitors.thinking : monitors.answer).uniqueTail(500);

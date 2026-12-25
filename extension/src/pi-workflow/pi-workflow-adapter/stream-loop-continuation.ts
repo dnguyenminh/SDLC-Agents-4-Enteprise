@@ -11,12 +11,24 @@
  */
 import { tryAdvanceBatchOrSynthesis } from './batch-continuation-bridge.js';
 import { thinkingContinuationCtx } from './thinking-continuation-ctx.js';
-import { handleLoopContinuation, type ThinkingContinuationCtx } from './thinking-budget-cap.js';
+import { handleLoopContinuation, type ThinkingCapKbContext, type ThinkingContinuationCtx } from './thinking-budget-cap.js';
 import type { StreamLoopTurnInput } from './session-turn-types.js';
 import type { StreamLoopState, TurnGuard } from './stream-loop-turn-state.js';
 import { recordLast, withGuard } from './stream-loop-turn-state.js';
 import type { TurnMonitors, TurnSignal } from './stream-loop-turn-callbacks.js';
 import { shouldContinueLoop, MAX_COORDINATOR_THINKING_CAPS } from './stream-loop-should-continue.js';
+
+/** The Temp-KB offload context of the thinking-cap continuation (fail-open). */
+function thinkingCapKbContext<T extends { text?: string }>(
+  input: StreamLoopTurnInput<T>, state: StreamLoopState<T>, signal: TurnSignal,
+): ThinkingCapKbContext {
+  return {
+    sessionId: input.sessionId,
+    workspaceRoot: input.workspaceRoot,
+    turnIndex: state.batchIndex,
+    fullThinking: signal.turnThinkingText,
+  };
+}
 
 /** Re-export for other modules. */
 export { shouldContinueLoop, MAX_COORDINATOR_THINKING_CAPS };
@@ -67,6 +79,7 @@ function applyLoop<T extends { text?: string }>(
   const cont = handleLoopContinuation(
     signal.loopKind!, signal.loopReason, monitors, input.streamHandler,
     state.nodeId, state.turnStart, state.streamId, input.originalTask, ctx, input.nCtx,
+    thinkingCapKbContext(input, state, signal),
   );
   state.promptText = cont.promptText;
   state.continuationPrompts.push(state.promptText);

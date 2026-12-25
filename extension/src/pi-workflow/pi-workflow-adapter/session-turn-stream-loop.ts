@@ -58,7 +58,7 @@ interface CapLatch { abortOnCap: boolean }
 function newTurnSignal(cap?: CapLatch): TurnSignal {
   return {
     loopKind: undefined, loopReason: undefined, capped: false,
-    abortOnCap: cap?.abortOnCap, turnThinkingChars: 0, sawToken: false, live: true,
+    abortOnCap: cap?.abortOnCap, turnThinkingChars: 0, turnThinkingText: '', sawToken: false, live: true,
   };
 }
 
