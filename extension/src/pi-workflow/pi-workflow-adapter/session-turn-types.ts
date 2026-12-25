@@ -4,6 +4,7 @@
 import type { StreamHandler } from '../../mcp/stream-handler.js';
 import type { StreamLoopKind } from '../stream-loop-continuation.js';
 import type { ThinkingCapOptions } from './thinking-budget-cap.js';
+import type { CompactionLlm } from '../peer/worker-compaction-llm-types.js';
 
 export type LoopPromptTurnFn = (
   text: string,
@@ -33,6 +34,8 @@ export interface StreamLoopTurnInput<T> extends ThinkingCapOptions {
    * trip/compaction.
    */
   originalTask?: string;
+  /** Optional LLM for compacting full capped thinking before continuation (fail-open). */
+  compactionLlm?: CompactionLlm;
 }
 
 export type StreamLoopOutcome<T> =

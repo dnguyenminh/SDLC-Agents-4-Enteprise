@@ -72,6 +72,7 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     // SA4E-454: read user override of thinking ceiling once per turn.
     thinkingCapChars: harnessThinkingCapOverride(),
     originalTask: args.chatInput,
+    compactionLlm: ctx.llmProvider,
   };
 }
 
