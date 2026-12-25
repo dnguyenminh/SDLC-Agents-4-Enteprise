@@ -21,6 +21,7 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | DevOps Agent | Initiate release notes from TDD v2.1 (`c603aa4d`), BRD v2.0 (`d37a791b`), FSD v2.1 (`f3072bbd`), STP (`bad83c10`), SECURITY-ASSESSMENT v2.0. Wave 1 RLN (SA4E-460) used as format reference; scope re-derived from SA4E-461 sources only. |
+| 1.2 | 2026-12-25 | DevOps Agent | Addendum 2026-12-25: `kbRag.hybridSearchEnabled` ships default ON (`dab57327`); legacy-DB lexical degrade with explicit warning; rollout note (prerequisite migration 010+020, operator OFF via admin screen or env, env lock 409, verification, rollback). Supersedes the draft status above for this change |
 
 ---
 
@@ -164,3 +165,55 @@ Whichever option is chosen, the decision + date + actor are recorded in RUN-LOG 
 ---
 
 **End of Release Notes — SA4E-461 Wave 2 (`1.56.0`, draft).**
+
+---
+
+## Addendum 2026-12-25 — Hybrid search ON by default (RLN v1.2)
+
+Version **1.56.0** (no bump). Branch `SA4E-445`, commits `dab57327` (code), `63b4a3d0` (tests), `61e618ab`, `da6dda53`, `100f4972` (documents). Not merged, not deployed, not pushed. Deployment steps: DPG Addendum 2026-12-25 (R1–R6).
+
+### What's new
+
+- `mem_search` now uses hybrid retrieval (BM25 + vector + graph, RRF) by default. Setting: `kbRag.hybridSearchEnabled`, default **ON**.
+- On a database without the chunk store (migrations 010/020 not applied), `mem_search` no longer fails with `HYBRID_CHUNK_SCHEMA_MISSING`. It returns lexical-only results whose first line is:
+  `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]: hybrid search is enabled but the chunk store (migrations 010/020) is not installed; results below are lexical-only (BM25/FTS). Apply it with npm run kb:chunk:migrate:apply, or turn kbRag.hybridSearchEnabled off.`
+  Each occurrence is also logged at warn as `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE` with the project id.
+- The `mem_search` tool description now states that hybrid is the default and describes the degrade (kept in sync by `ToolDescriptionSync.test.ts`).
+
+### Behaviour changes for callers and operators
+
+| Change | Who is affected | What to do |
+|---|---|---|
+| Default output of `mem_search` is the hybrid JSON envelope (results with source labels, `degraded` flag) instead of lexical text | Callers that parse the text output | Accept both forms: envelope (hybrid) and text (flag OFF or legacy DB) |
+| `include_pending` is ignored on hybrid-ready DBs (by design); it still works on the legacy/degraded path | Callers relying on pending entries | Pin the flag OFF if you need that behaviour |
+| `POST /api/admin/config/kbRag/reset` now returns the flag to ON | Operators | Use the toggle or env `KB_HYBRID_SEARCH_ENABLED=0` to turn it off |
+| First search after a backend restart takes ~1 s longer (ONNX model load); warm query embedding adds p95 5–12 ms | All | None; a stored admin value is never changed by this release |
+| Installs with an admin-stored value keep that value | Operators who already set it | None |
+
+### Rollout note
+
+1. **Prerequisite:** backup `sa4e_db` (`npm run db:backup`) and install the chunk store, migrations **010 + 020**, in a maintenance window: `npm run kb:chunk:migrate:plan` → `:apply` → `:verify`. Without it, search still works but stays lexical-only with the warning above.
+2. **Turn hybrid off (operator):**
+   - Backend admin screen: `/admin` → Configuration → kbRag → untick `hybridSearchEnabled`. Applies immediately, no restart. API equivalent: `PATCH /api/admin/config/kbRag/hybridSearchEnabled` `{"value": false}`.
+   - Or env `KB_HYBRID_SEARCH_ENABLED=0` (or `false`), then restart. The env value wins and locks the row (`source: env`); any change from the screen or PATCH returns **409 `LOCKED_BY_ENV`** ("Unset KB_HYBRID_SEARCH_ENABLED to edit it here"). Invalid env values are ignored with a warning.
+3. **Verify:** `GET /api/admin/config` shows `kbRag.hybridSearchEnabled` and its `source`; `npm run kb:chunk:migrate:verify` = PASS; `GET /api/v1/kb/chunk/health` = 200; a `mem_search` returns the envelope with no `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]` line; logs show no `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE`.
+4. **Rollback:** turn the flag off (step 2), no data change. Code rollback: set `HYBRID_SEARCH_DEFAULT` back to `false` (or revert `dab57327`) and redeploy. Migrations 010/020 are forward-only and are not reverted.
+
+### Test evidence
+
+| Item | Result | Source |
+|---|---|---|
+| Type check | `tsc --noEmit` exit 0 | TEST-REPORT addendum |
+| Focused suites (SQLite + PG on isolated `sa4e_db_uat` schemas) | 23 suites / 172 tests, two consecutive green runs | `testdata/vitest-run1.log`, `testdata/vitest-run2.log` |
+| Wider regression (config/kb-rag, modules/memory, modules/admin, ToolDescriptionSync) | 228 files, 1671 passed, 2 skipped, 0 failed | `OPEN-DECISION-HYBRID-FLAG.md` |
+| Gates: two-project isolation, held-entry exclusion, PG parity, embed-failure degrade, wrong-model skip, legacy DB | PASS (legacy DB fixed from FAIL) | `.agents/tasks/sa4e-461/gates.json`, TDD Addendum 2026-12-25 |
+| Query-embed performance | warm p50 4.1–4.8 ms, p95 5.1–11.5 ms; cold load 1.02–1.12 s | `testdata/perf-embed.log` |
+
+Six legacy-contract suites now pin the flag OFF explicitly and each gained a default-ON case; no test was skipped or weakened (TDD Addendum A4).
+
+### Known issues and open items
+
+- UG v3.0 still lacks a screenshot of Configuration → kbRag with the new default (admin login needed).
+- Production steps P-1/P-2 (backup, migrations 010/020) are for the operator; the agent did not touch production `sa4e_db`.
+- UAT of this change has not run.
+- Reranker and CRAG stay default OFF; turning them on is a separate decision (user-actions §2).

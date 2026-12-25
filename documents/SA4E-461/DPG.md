@@ -27,6 +27,8 @@
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-19 | DevOps Agent | Initiate from TDD v2.1 (`c603aa4d`), BRD v2.0 (`d37a791b`), FSD v2.1 (`f3072bbd`), STP (`bad83c10`), SECURITY-ASSESSMENT v2.0 (C4–C8). Wave 1 DPG (SA4E-460) used as format reference; scope re-derived from SA4E-461 sources only. |
+| 1.1 | 2026-12-24 | DevOps Agent | SA4E-459 Wave A/D addenda: hybrid setting operated from Configuration → kbRag (default off at that time) |
+| 1.2 | 2026-12-25 | DevOps Agent | Addendum 2026-12-25: shipped default of `kbRag.hybridSearchEnabled` = ON (`dab57327`); legacy-DB lexical degrade; rollout note (migration 010+020 prerequisite, operator OFF, env lock 409, verification, rollback); new diagrams deployment-flow-hybrid-default + rollback-flow-hybrid-default |
 
 ---
 
@@ -636,20 +638,121 @@ SELECT version FROM kb_schema_ledger ORDER BY version;
 
 ## Addendum — SA4E-459 Wave A: operating the hybrid setting
 
-Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: ~~off~~ **ON since v1.2 (see Addendum 2026-12-25 below)** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
 
 | Step | Action |
 |---|---|
 | Turn on for one environment | Admin screen → Configuration → kbRag → tick hybridSearchEnabled (applies immediately), or set `KB_HYBRID_SEARCH_ENABLED=1` and restart (env locks the key) |
-| Roll back | Untick, or `POST /api/admin/config/kbRag/reset`, or `KB_HYBRID_SEARCH_ENABLED=0` |
+| Roll back | Untick, or `KB_HYBRID_SEARCH_ENABLED=0`. Since v1.2, `POST /api/admin/config/kbRag/reset` returns to the default (ON) and is no longer a way to turn it off |
 | Verify | `GET /api/admin/config` ⇒ `kbRag.hybridSearchEnabled` + `kbRagMeta.source`; Recent Changes lists the change |
 | Default of later Part B settings | off in the shipped default; opt in per environment |
 
 
 ## Addendum 2026-12-24 — triển khai (SA4E-459 Wave D, HEAD `d4ea1cef`)
-- Mặc định khi phát hành: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT. Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
+- Mặc định khi phát hành: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). ~~Mặc định TẮT~~ (đã đổi thành BẬT ở v1.2, xem Addendum 2026-12-25). Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
 - Lý do mặc định: hành vi truy xuất mới phải được bật có chủ đích (opt-in); mọi tính năng đã được test với cờ bật.
 - Việc production (người dùng thực hiện): Quyết định bật cờ trên production (mặc định tắt); production cần migration 010/020 trước khi bật.
 - Rollback: tắt cờ trong Configuration → kbRag (có hiệu lực ngay, không restart) hoặc bỏ biến môi trường rồi restart; dữ liệu không bị xóa.
 - Sanity sau triển khai: `GET /api/admin/config` có mục `kbRag` và `kbRagStatus`; `GET /api/v1/kb/chunk/health` = 200 trên DB đã có kho chunk.
 
+
+## Addendum 2026-12-25 — Rollout: hybrid search default ON (SA4E-461, DPG v1.2)
+
+Source: commits `dab57327` (code), `63b4a3d0` (tests), `61e618ab` / `da6dda53` / `100f4972` (BRD/FSD/TDD/UG), TDD Addendum 2026-12-25, `OPEN-DECISION-HYBRID-FLAG.md` (RESOLVED), `.agents/tasks/sa4e-459-complete/user-actions.md` (P-2). Package version stays **1.56.0**. This addendum supersedes the "default off" statements in the two addenda above.
+
+### R1. What changes at deploy
+
+| Item | Before (≤ `2af48357`) | After (`dab57327`) |
+|---|---|---|
+| `HYBRID_SEARCH_DEFAULT` (`backend/src/config/kb-rag/kb-rag-schema.ts`) | `false` | `true` |
+| `mem_search` with no stored value and no env | Lexical FTS (text) | Hybrid RRF BM25 + vector + graph (JSON envelope) |
+| `mem_search` on a DB without `knowledge_chunk` (migrations 010/020 missing), flag ON | Error envelope `HYBRID_CHUNK_SCHEMA_MISSING` | Lexical-only result, first line `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]: … npm run kb:chunk:migrate:apply, or turn kbRag.hybridSearchEnabled off.`, plus pino warn `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE` (with `project_id`) on every call |
+| Admin value already stored (explicit OFF or ON) | kept | kept: a stored value wins over the default |
+| `POST /api/admin/config/kbRag/reset` | returned to OFF | returns to **ON** (default) |
+| Per-search cost | none | one query embedding (warm p95 5–12 ms; ONNX cold load ~1.0–1.1 s on the first search after start; `testdata/perf-embed.log`) |
+| Reranker, CRAG, other kbRag flags | default OFF | unchanged (default OFF) |
+
+No new route, no new env variable, no new migration in this change. The admin UI renders the toggle from the effective-config endpoint, so it needs no UI deploy.
+
+![Deployment flow — hybrid default ON](diagrams/deployment-flow-hybrid-default.png)
+
+### R2. Prerequisites (production)
+
+| # | Prerequisite | Command / check | Blocks |
+|---|---|---|---|
+| PR-1 | Verified backup of `sa4e_db` and a restore test | `cd backend; npm run db:backup` (user-actions P-1) | PR-2 |
+| PR-2 | Chunk store installed: migrations **010 + 020**, in a maintenance window, guards per §4 (`KB_CHUNK_BACKUP_REF`, `KB_CHUNK_BACKUP_VERIFIED=1`, `KB_CHUNK_ALLOW_WRITE=1`, `KB_CHUNK_TARGET_DB`, `KB_CHUNK_APPLIED_BY`) | `npm run kb:chunk:migrate:plan` → `npm run kb:chunk:migrate:apply` → `npm run kb:chunk:migrate:verify` (exit 0, verdict PASS) (user-actions P-2) | Full hybrid behaviour |
+| PR-3 | Embedding model present (`Xenova/paraphrase-multilingual-MiniLM-L12-v2`, dim 384) | `GET /api/v1/kb/chunk/health` (authenticated) reports the model verdict; HTTP 200 | Vector leg (without it: `degraded: true`, `HYBRID_SEARCH_VECTOR_DEGRADE`) |
+| PR-4 | Operator decision: keep default ON, or pin OFF before deploy | Admin screen or env (R3) | — |
+| PR-5 | Callers that parse `mem_search` output | Must accept the JSON envelope (hybrid) and the text form (flag OFF or legacy DB) | — |
+
+⛔ The agent did not run any of PR-1/PR-2 on production `sa4e_db`. Tests for this change ran only on SQLite and on isolated schemas of `sa4e_db_uat` (dropped after each run).
+
+**If PR-2 is not done yet:** deploying is still safe. `mem_search` keeps working on the lexical path and every result carries the warning. To avoid the warning in that window, pin the flag OFF first (R3) and turn it on after PR-2.
+
+### R3. How an operator turns hybrid off
+
+Precedence: env `KB_HYBRID_SEARCH_ENABLED` > admin screen value > default (ON).
+
+| Method | Steps | Restart | Notes |
+|---|---|---|---|
+| A. Admin screen (preferred) | `/admin` → log in (permission `CONFIG_EDIT`) → **Configuration** → **kbRag** → untick `hybridSearchEnabled` | No (hot reload via `Events.KB_RAG_CONFIG_CHANGED`) | Message `✓ hybridSearchEnabled = false (applied, no restart)`; label becomes `source: admin`; change appears in Recent Changes |
+| B. Admin API | `PATCH /api/admin/config/kbRag/hybridSearchEnabled` body `{"value": false}` with an admin session | No | Same effect as A; audited in `GET /api/admin/config/history` |
+| C. Environment variable | Set `KB_HYBRID_SEARCH_ENABLED=0` (or `false`) in the backend environment, restart the backend | Yes | Wins over A/B. Accepted values `1/true/0/false`; any other value is ignored with a warning (then admin value / default applies) |
+
+**Env lock (409).** While `KB_HYBRID_SEARCH_ENABLED` is set, the row shows `source: env` and is locked. A PATCH (or a toggle in the screen) returns HTTP **409**:
+
+```json
+{ "error": "LOCKED_BY_ENV",
+  "details": "hybridSearchEnabled is set by environment variable KB_HYBRID_SEARCH_ENABLED",
+  "action": "Unset KB_HYBRID_SEARCH_ENABLED to edit it here" }
+```
+
+To manage the flag from the screen again: remove the variable, restart the backend, then use A. An invalid PATCH value returns 400. Do **not** use `POST /api/admin/config/kbRag/reset` to turn hybrid off: since v1.2 it returns to the default, which is ON.
+
+### R4. Verification after deploy
+
+All calls need an authenticated admin session (the endpoints return 401 without one).
+
+| # | Check | Expected |
+|---|---|---|
+| V-1 | `GET /health` | 200, `status: healthy`, module `memory: ready` |
+| V-2 | `GET /api/admin/config` | `kbRag.hybridSearchEnabled = true`, `kbRagMeta.hybridSearchEnabled.source = default` (or `admin`/`env` if pinned); after an OFF: `false` |
+| V-3 | `npm run kb:chunk:migrate:verify` (read-only) | exit 0, verdict PASS, reconciled |
+| V-4 | `GET /api/v1/kb/chunk/health` | 200 on a DB with the chunk store; 503 on drift |
+| V-5 | One `mem_search` from a session with a project | JSON envelope with `results`, source labels, `degraded: false`; no `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]` line |
+| V-6 | Backend logs, first hour | `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE` count = 0 (non-zero ⇒ PR-2 missing on this DB); `HYBRID_SEARCH_VECTOR_DEGRADE` count ≈ 0 (non-zero ⇒ embedding model problem) |
+| V-7 | Admin screen → Configuration → kbRag | Toggle ticked with `source: default`; untick + re-tick round-trip works without restart (Recent Changes shows both) |
+| V-8 | With env set: toggle in the screen | 409 `LOCKED_BY_ENV` (R3) |
+
+Pre-deploy evidence for this change (not production): backend `tsc --noEmit` exit 0; 23 suites / 172 tests, two consecutive green runs on SQLite and PG (`sa4e_db_uat` isolated schemas), logs `testdata/vitest-run1.log`, `testdata/vitest-run2.log`; wider run 228 files / 1671 passed / 2 skipped / 0 failed (`OPEN-DECISION-HYBRID-FLAG.md`). On the local backend used during this DPG write-up (port 48721), `GET /health` returned 200 `healthy` with `memory: ready`; the admin routes returned 401 without a session and were not probed further. A screenshot of Configuration → kbRag with the new default is still open in UG v3.0 (`[SCREENSHOT REQUIRED]`, admin credentials needed).
+
+### R5. Rollback
+
+![Rollback flow — hybrid default ON](diagrams/rollback-flow-hybrid-default.png)
+
+| Level | When | Action | Data impact |
+|---|---|---|---|
+| L1 — config | Hybrid results unwanted, latency, or errors | R3 method A or B (hot, no restart). If 409 `LOCKED_BY_ENV`: method C with `0` and restart | None. Only the search path changes |
+| L2 — code | The behaviour must be OFF for every install without a stored value | Revert `HYBRID_SEARCH_DEFAULT` to `false` in `kb-rag-schema.ts` (or `git revert dab57327`, which also restores the old refusal on legacy DBs), rebuild, redeploy | None. Degrade code is inert with the flag OFF |
+| L3 — migration | Not applicable | Migrations 010/020 are forward-only and are not rolled back for this change; with hybrid OFF the chunk tables are simply unused | — |
+
+Rollback is verified with R4 V-2 (`false`) and V-5 (text result, no envelope).
+
+### R6. Monitoring
+
+| Signal | Source | Action |
+|---|---|---|
+| `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE` (warn, `project_id`) | pino `hybrid-degrade` | Apply PR-2 on that DB, or turn the flag off |
+| `HYBRID_SEARCH_VECTOR_DEGRADE` (warn) | DegradeHandler | Check embedding model / dimension |
+| `QUERY_EMBED_GUARD_REJECT` | QueryEmbedGuard | Model mismatch between index and query |
+| `mem_search` latency | API / tool timings | Expect +~1 s only on the first search after a restart (ONNX cold load) |
+
+### Diagram Index (Addendum 2026-12-25)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Deployment flow — hybrid default ON | [deployment-flow-hybrid-default.png](diagrams/deployment-flow-hybrid-default.png) | [deployment-flow-hybrid-default.drawio](diagrams/deployment-flow-hybrid-default.drawio) |
+| 2 | Rollback flow — hybrid default ON | [rollback-flow-hybrid-default.png](diagrams/rollback-flow-hybrid-default.png) | [rollback-flow-hybrid-default.drawio](diagrams/rollback-flow-hybrid-default.drawio) |
+| 3 | Operator control of the flag (existing) | [hybrid-flag-operator-control.png](diagrams/hybrid-flag-operator-control.png) | [hybrid-flag-operator-control.drawio](diagrams/hybrid-flag-operator-control.drawio) |
+| 4 | Legacy-DB degrade (TDD) | [hybrid-legacy-db-degrade.png](diagrams/hybrid-legacy-db-degrade.png) | [hybrid-legacy-db-degrade.drawio](diagrams/hybrid-legacy-db-degrade.drawio) |
