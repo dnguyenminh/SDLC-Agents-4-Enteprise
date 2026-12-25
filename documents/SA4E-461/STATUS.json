@@ -193,8 +193,17 @@
     }
   },
   "devProgress": {
-    "status": "READY_FOR_DEPLOY",
-    "note": "Wave 2 DEV HOÀN TẤT + QA Round A PASS + QA Round B DEFERRED → không cần chạy lại. 3 Go-Live blockers: Blocker 1 ✅, Blocker 2 Option A ✅, Blocker 3 RESOLVED (product không dùng env vars). READY FOR DEPLOY PHASE."
+    "status": "DEPLOYED",
+    "note": "Wave 2 DEV HOÀN TẤT + QA Round A PASS + QA Round B DEFERRED → không cần chạy lại. 3 Go-Live blockers: Blocker 1 ✅, Blocker 2 Option A ✅, Blocker 3 RESOLVED (product không dùng env vars). DEPLOY EXECUTED 2026-12-22: image 1.56.0 built từ HEAD 9ddd1a29 (git archive, no contamination) + container sdlc-agent-4-enterprise redeployed healthy (port 48721, health 200, 98 tools, 10/10 modules ready) + migration 020 UAT verified (ledger v20, 16 rows stamped) + prod zero-write verified (kb_schema_ledger ABSENT). Rollback target: sa4e-backend:1.56.0 = sha256:943a5d807092 (tag local còn nguyên)."
+  },
+  "deploy2026_12_22": {
+    "imageBuild": "OK — ghcr.io/dnguyenminh/sdlc-agents-4-enterprise/backend:1.56.0, 5.42 GB, target production, base node:22.23.4-slim pinned, source = git archive HEAD (9ddd1a29)",
+    "ghcrPublish": "BLOCKED — token permission_denied (thiếu write:packages). Cần User docker login ghcr.io với PAT có write:packages rồi re-push. KHÔNG chặn runtime — image local đã deploy.",
+    "migration020Uat": "VERIFIED — kb_schema_ledger entry v20 (2026-12-20, dev-agent-lot2, backup sa4e_db_uat_2026-12-20-10-17-51.dump, checksum 91bfe75a...), knowledge_chunk_vector.project_id present, 16 rows",
+    "prodZeroWrite": "VERIFIED — sa4e_db: kb_schema_ledger ABSENT, knowledge_chunk_vector ABSENT, knowledge_vectors 0 rows; migration 020 chỉ chạy qua controlled CLI (không boot-path)",
+    "containers": "sdlc-agent-4-enterprise: Exited(0) 23h → Up healthy với image mới; cấu hình tái tạo giống hệt (port 48721, restart unless-stopped, 6 env, secret bind ro); sa4e-postgres không đụng (Up 9 days)",
+    "sanity": "PASS — health HTTP 200 {status:healthy, tools_loaded:98, modules 10/10 ready}, RestartCount=0, Migration 009 issue = 0, KbVector stats/health failed = 0; 3 ERROR lines pre-existing (indexer grammar + 2x spawn uvx ENOENT host-side)",
+    "smVerify": "PASS 2026-12-23 — SM độc lập: GET /health 200 + docker inspect Image=ghcr.io/...backend:1.56.0 Status=running Health=healthy"
   },
   "newVectors2026_12_20": {
     "desc": "SM phát hiện ĐỘC LẬP khi verify Lot 1 → Security v2.2 (d2843e3b) verify + severify: SEC-461-09 MAJOR≈7.8 (add_node cross-tenant WRITE + entry_id collision oracle nodes.ts:118-121); SEC-461-10 MINOR≈5.4 (add_edge no validation — raw INSERT index.ts:111-116, fabrication-within-victim-project); SEC-461-11 MINOR≈5.3 (community/pagerank/stats global reads — analytics.ts:9/129 SELECT không WHERE, SM verify TRUE; kb_graph_stats fold-in defs L118 SM verify có thật); SEC-461-12 MAJOR≈8.1 (admin family NO-GATE — reachability VERIFIED trên 3 call paths; SM verify CORE_TOOLS.ts KHÔNG có kb_graph_* nào = unlisted-nhưng-callable, comment CoreTools 'model can never call it' là aspirational sai với call path); SEC-461-13 MINOR≈4.8 (kb-api.ts:180-194 shallow stampScope — static-trace, cần runtime vector)",
@@ -237,5 +246,27 @@
     "✅ Wave 1 diagram system-context REDESIGN — DONE + User chấp nhận 'tạm ổn' (e3ee28d4, SHA A5792B59)",
     "⏳ Wave 1 DOCX export (re-export FSD DOCX đồng bộ diagram mới) + Jira close-out (SA4E-460/463 → Done) — còn lại, chờ User orient ngã rẽ 1",
     "⏳ Wave 2 DOCX export + Jira attachments — khi dossier đủ"
-  ]
-}
+  ],
+  "title": "KB Semantic Search: Hybrid Retrieval (BM25 + vector + graph via RRF) + Context Packaging + Tenant Isolation + Tool-Description Sync",
+  "phase": "7. Deployment (complete) — Part 5 close-out 2026-12-25: hybrid default ON documented, DOCX packaged, KB-ingested",
+  "status": "DONE_LOCAL — all phases complete; hybrid default ON (HYBRID_SEARCH_DEFAULT=true via config layer); Jira statuses intentionally NOT changed by this step; commit local only, not pushed",
+  "phases": {
+    "requirements": { "status": "done", "file": "BRD.md", "version": "2.2" },
+    "specification": { "status": "done", "file": "FSD.md", "version": "2.2" },
+    "design": { "status": "done", "file": "TDD.md", "version": "2.x + hybrid-default-on addendum" },
+    "security_design_review": { "status": "done", "file": "SECURITY-REVIEW.md" },
+    "test_planning": { "status": "done", "files": ["STP.md", "STC.md", "RTM.md"], "baReview": "approved" },
+    "implementation": { "status": "done", "taReview": "approved" },
+    "user_guide": { "status": "done", "file": "UG.md", "version": "3.0" },
+    "security_code_review": { "status": "done", "file": "SECURITY-ASSESSMENT.md" },
+    "testing": { "status": "done", "file": "TEST-REPORT.md", "note": "hybrid default ON verified: 2 green runs 172/172" },
+    "deployment": { "status": "done", "files": ["DPG.md", "RLN.md"], "versions": "v1.2 hybrid default ON rollout note", "note": "see deploy2026_12_22; ghcr publish still blocked (token lacks write:packages)" }
+  },
+  "part5Closeout2026_12_25": {
+    "updatedAt": "2026-12-25T07:55:00+07:00",
+    "docx": "documents/SA4E-461/{BRD,FSD,TDD,STP,STC,UG,DPG,RLN,TEST-REPORT}-v1-SA4E-461.docx generated via MCP embed_image + export_docx (DPG/RLN: blank line inserted after '---' rules in the -embedded.md intermediates because pandoc parsed them as YAML metadata; sources unchanged)",
+    "jiraAttach": "9 DOCX + 8 changed/new .drawio attached to SA4E-461 via jira_attach_file; 5 byte-identical .drawio already on the ticket were skipped; Jira transitions NOT executed",
+    "kbIngest": "mem_ingest_file: BRD, FSD, TDD, STP, STC, RTM, UG, DPG, RLN, TEST-REPORT, SECURITY-REVIEW, SECURITY-ASSESSMENT, DISCREPANCY, DEPLOY-STATUS, OPEN-DECISION-HYBRID-FLAG (SA4E-461) + documents/SA4E-459/AC-VERIFICATION-REPORT.md — all status=ingested",
+    "doneCriteria": "backend tsc --noEmit exit 0; kb-rag resolver tests 11/11 pass; HYBRID_SEARCH_DEFAULT=true (backend/src/config/kb-rag/kb-rag-schema.ts:21)",
+    "mcpNote": ".code-intel/settings.json absent; MCP URL resolved from .kiro/settings/mcp.json (code-intelligence)"
+  }}

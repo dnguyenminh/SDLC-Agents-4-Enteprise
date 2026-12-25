@@ -352,3 +352,20 @@
 - **Border case** (theo DPG §3.1): Nếu `CODE_INTEL_REQUIRE_AUTH` absent → Security accept risk → Deploy có thể tiếp theo ghi chú residual.
 - **Kết quả hiện tại (21/12/2026)**: User nói "không" → C8 posture **CHƯA THỰC HIỆN** trên prod host → Blocker 3 chờ verify.
 - **Status**: DEV Hoàn tất, QA Round A PASS, QA Round B 429 chặn, STATUS.json cần update — xem `STATUS_UPDATE_NOTE.md` cho decisions 3 bloker.
+
+## 2026-12-23 — SM: SA4E-461 DEPLOY SUCCESS → Done (L3 implementation session)
+
+- devops-agent deploy executed 2026-12-22T22:17~22:30Z:
+  - Image ghcr.io/...backend:1.56.0 built từ git archive HEAD (9ddd1a29) — 5.42GB, target production, NO contamination từ SA4E-462 code song song
+  - ghcr push BLOCKED (token permission_denied — cần PAT write:packages) — KHÔNG chặn runtime, cần User re-push
+  - Migration 020 UAT VERIFIED (ledger v20 + project_id + 16 rows) — không re-run
+  - Prod zero-write VERIFIED (kb_schema_ledger ABSENT + knowledge_chunk_vector ABSENT)
+  - Container sdlc-agent-4-enterprise redeployed healthy (port 48721, health 200, 98 tools, 10/10 modules ready); rollback target sa4e-backend:1.56.0 = sha256:943a5d807092
+- SM verify độc lập 2026-12-23: GET /health = 200 PASS + docker inspect Image/Status/Health PASS
+- Jira SA4E-461: comment deploy evidence + transition To Do → Done
+- STATUS.json: devProgress = DEPLOYED + deploy2026_12_22 section (full evidence)
+- KB ingest: id 660130 (LESSON_LEARNED — git archive pattern chống race-condition build)
+
+## 2026-12-25 - dev-agent: Part 5 close-out
+- 9 DOCX (v1) exported via MCP embed_image + export_docx; attached to Jira SA4E-461 with 8 new/changed .drawio; 16 docs ingested to KB (mem_ingest_file); backend tsc exit 0; HYBRID_SEARCH_DEFAULT=true. No Jira status change, no push.
+
