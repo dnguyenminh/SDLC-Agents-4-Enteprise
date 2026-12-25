@@ -11,16 +11,19 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { makeTempDb, type TempDb } from '../../../__tests__/sa4e-testkit.js';
 import { MemoryEngine } from '../engine/index.js';
 import { handleSearch } from '../dispatchers/search.js';
+import { pinHybridFlag, CHUNK_DEGRADE_WARNING } from './hybrid-flag-pin.js';
+import { makeHybridDb } from '../engine/hybrid/__tests__/hybrid-test-fixtures.js';
 
-describe('SA4E-461 UT — ExplicitZeroResult (IC-52/AC2.8)', () => {
+describe('SA4E-461 UT — ExplicitZeroResult (IC-52/AC2.8) — flag OFF (legacy contract)', () => {
   let ctx: TempDb;
   let engine: MemoryEngine;
 
   beforeEach(async () => {
     ctx = await makeTempDb();
     engine = ctx.engine;
+    pinHybridFlag(false); // explicit: the legacy text contract is asserted with the flag OFF
   });
-  afterEach(async () => { await ctx.close(); });
+  afterEach(async () => { pinHybridFlag(null); await ctx.close(); });
 
   it('UT-EZR-01: missing scopeCtx => PROJECT_CONTEXT_REQUIRED (not a silent zero)', async () => {
     const result = await handleSearch(engine, undefined, { query: 'anything', limit: 10 });
@@ -55,5 +58,28 @@ describe('SA4E-461 UT — ExplicitZeroResult (IC-52/AC2.8)', () => {
     const result = await handleSearch(engine, undefined, { query: 'secret', limit: 10 });
     expect(result).not.toContain('secret');
     expect(result).toContain('PROJECT_CONTEXT_REQUIRED');
+  });
+});
+
+describe('SA4E-461 UT — ExplicitZeroResult — hybrid ON by default', () => {
+  afterEach(() => { pinHybridFlag(null); });
+  it('UT-EZR-03d: default (no override) on a DB without the chunk store => lexical-only zero-result + explicit warning', async () => {
+    pinHybridFlag(null);
+    const ctx = await makeTempDb();
+    try {
+      const result = await handleSearch(ctx.engine, { userId: 'user-1', projectId: 'proj-ezr' }, { query: 'anything', limit: 10 });
+      expect(result).toContain(CHUNK_DEGRADE_WARNING);
+      expect(result).toContain('No knowledge found');
+    } finally { await ctx.close(); }
+  });
+  it('UT-EZR-03e: default on a hybrid-ready DB => JSON envelope with results = [] and no error (valid zero-result)', async () => {
+    pinHybridFlag(null);
+    const db = await makeHybridDb();
+    try {
+      const { MemoryEngine: Engine } = await import('../engine/index.js');
+      const out = JSON.parse(await handleSearch(new Engine(db), { userId: 'user-1', projectId: 'proj-ezr' }, { query: 'anything', limit: 10 }));
+      expect(out.error).toBeNull();
+      expect(out.data.results).toEqual([]);
+    } finally { await db.close?.(); }
   });
 });

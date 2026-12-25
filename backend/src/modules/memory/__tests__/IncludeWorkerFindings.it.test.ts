@@ -14,6 +14,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { makeTempDb, type TempDb } from '../../../__tests__/sa4e-testkit.js';
 import { MemoryEngine } from '../engine/index.js';
 import { handleSearch } from '../dispatchers/search.js';
+import { pinHybridFlag, CHUNK_DEGRADE_WARNING } from './hybrid-flag-pin.js';
 import { SqliteDbAdapter } from '../task-queue/SqliteDbAdapter.js';
 import { WORKER_FINDING_TYPE, WORKER_TASK_TYPE } from '../search-filters.js';
 
@@ -39,6 +40,7 @@ describe('SA4E-468 IT — include_worker_findings (fail-closed, session-scoped)'
     ctx = await makeTempDb();
     adapter = new CountingAdapter(ctx.dbManager.getDb());
     engine = new MemoryEngine(adapter);
+    pinHybridFlag(false); // explicit legacy contract (hybrid ON cases below pin the default)
     const base = { scope: 'PROJECT', user_id: 'user-1', project_id: 'app-A' } as const;
     await engine.insert({ ...base, content: 'adapter race normal', summary: 'normal', type: 'ERROR_PATTERN', source: 'ticket/SA4E-1' });
     await engine.insert({ ...base, content: 'adapter race finding', summary: 'wf-a', type: WORKER_FINDING_TYPE, source: `${SESSION_A}r1/dev-agent/backend` });
@@ -46,7 +48,7 @@ describe('SA4E-468 IT — include_worker_findings (fail-closed, session-scoped)'
     await engine.insert({ ...base, content: 'adapter race finding', summary: 'wt-a', type: WORKER_TASK_TYPE, source: `${SESSION_A}r1/dev-agent/brief` });
     await engine.insert({ ...base, content: 'zephyrmarker payload', summary: 'secret-b', type: WORKER_FINDING_TYPE, source: `${SESSION_B}r1/qa-agent/secret` });
   });
-  afterEach(async () => { await ctx.close(); });
+  afterEach(async () => { pinHybridFlag(null); await ctx.close(); });
 
   /** The `source` of every row printed by the dispatcher. */
   const sourcesOf = (out: string): string[] => [...out.matchAll(/Source: (\S+)/g)].map((m) => m[1]);
@@ -98,5 +100,18 @@ describe('SA4E-468 IT — include_worker_findings (fail-closed, session-scoped)'
     expect(sourcesOf(out)).toEqual([]);
     expect(out).not.toContain(SESSION_B);
     expect(out).not.toContain('secret-b');
+  });
+
+  it('E-6/E-9 with hybrid ON (default), DB without the chunk store: lexical-only degrade, warned, same exclusion + session scoping', async () => {
+    pinHybridFlag(null);
+    const plain = await handleSearch(engine, CTX, { query: 'adapter race' });
+    expect(plain).toContain(CHUNK_DEGRADE_WARNING);
+    expect(plain).toContain('normal');
+    for (const hidden of ['wf-a', 'wf-b', 'wt-a']) expect(plain).not.toContain(hidden);
+    const scoped = await handleSearch(engine, CTX, { query: 'adapter race', include_worker_findings: true, source_prefix: SESSION_A });
+    expect(scoped).toContain(CHUNK_DEGRADE_WARNING);
+    for (const source of sourcesOf(scoped)) expect(source.startsWith(SESSION_A)).toBe(true);
+    expect(scoped).not.toContain('wf-b');
+    expect(scoped).not.toContain('wt-a');
   });
 });

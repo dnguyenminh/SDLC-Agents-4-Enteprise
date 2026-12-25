@@ -10,6 +10,7 @@ import { resolveAuditActor, writeGovernedAudit } from '../security/governed-audi
 import { HybridSearchService } from '../engine/hybrid/HybridSearchService.js';
 import { createEntryVectorSearch } from '../engine/hybrid/entry-vector-search.js';
 import { HybridSearchError, type HybridSearchResult } from '../engine/hybrid/types.js';
+import { isChunkSchemaMissing } from '../engine/hybrid/chunk-schema-degrade.js';
 import { maskHybridResult } from './search-guard.js';
 import { EmbeddingService } from '../../../engine/parsers/embedding/EmbeddingService.js';
 type Args = Record<string, unknown>;
@@ -49,6 +50,8 @@ export async function runHybridSearch(
     await auditSearch(engine, scopeCtx, a, scopeNorm);
     return formatHybridOutput(await maskHybridResult(result), a.query as string);
   } catch (err) {
+    // Legacy DB without the chunk store: the caller degrades to lexical-only (search.ts / crag-search.ts).
+    if (isChunkSchemaMissing(err)) throw err;
     if (err instanceof HybridSearchError) {
       // B-22: the refusal event is audited (IC-52 pt 3) — attempt state only.
       await auditSearch(engine, scopeCtx, a, scopeNorm);

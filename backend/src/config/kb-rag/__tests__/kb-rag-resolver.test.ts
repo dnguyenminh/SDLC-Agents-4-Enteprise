@@ -5,6 +5,10 @@ import { HYBRID_SEARCH_DEFAULT, validateKbRagValue } from '../kb-rag-schema.js';
 import { applyKbRagChange, getKbRag, getKbRagResolution, setKbRagForTest } from '../kb-rag-store.js';
 
 describe('kb-rag resolver precedence', () => {
+  it('SA4E-461: the shipped default is literally ON', () => {
+    expect(HYBRID_SEARCH_DEFAULT).toBe(true);
+    expect(resolveKbRag({}, {}).values.hybridSearchEnabled).toBe(true);
+  });
   it('default when nothing is set', () => {
     const r = resolveKbRag({}, {});
     expect(r.values.hybridSearchEnabled).toBe(HYBRID_SEARCH_DEFAULT);

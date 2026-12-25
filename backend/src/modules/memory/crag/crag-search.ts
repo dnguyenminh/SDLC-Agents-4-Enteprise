@@ -8,6 +8,7 @@ import { getKbRag } from '../../../config/kb-rag/kb-rag-store.js';
 import type { MemoryEngine } from '../engine/core.js';
 import { isHybridSearchEnabled } from '../engine/hybrid/hybrid-config.js';
 import { HybridSearchError } from '../engine/hybrid/types.js';
+import { isChunkSchemaMissing } from '../engine/hybrid/chunk-schema-degrade.js';
 import type { ScopeContext, SearchResult } from '../models.js';
 import type { ParsedSearchFilters } from '../search-filters.js';
 import { auditSearch, buildHybridOptions, createHybridService } from '../dispatchers/search-hybrid.js';
@@ -55,6 +56,7 @@ export async function runCorrectiveSearch(engine: MemoryEngine, scopeCtx: ScopeC
     { threshold: k.cragThreshold, maxRounds: k.cragMaxRounds, tokenBudget: k.cragTokenBudget });
   let outcome;
   try { outcome = await service.run(query); } catch (err) {
+    if (isChunkSchemaMissing(err)) throw err; // handleSearch degrades to lexical-only + warning
     if (err instanceof HybridSearchError) return hybridRefusal(engine, scopeCtx, a, parsed, err);
     throw err;
   }

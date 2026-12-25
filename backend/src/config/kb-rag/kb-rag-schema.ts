@@ -17,8 +17,8 @@ export const KbBooleanSchema = z.union([z.boolean(), z.string()]).transform((v, 
   ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'must be true/false (or 1/0)' });
   return z.NEVER;
 });
-/** Shipped default of hybrid search. Decided by the A5 gate: kept OFF, see documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md. */
-export const HYBRID_SEARCH_DEFAULT = false;
+/** Shipped default of hybrid search. Decided by the A5 gate: ON (the gate is green; legacy DB degrades to lexical-only), see documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md. */
+export const HYBRID_SEARCH_DEFAULT = true;
 const flag = (key: string, envVar: string, defaultValue: boolean, description: string): KbRagSettingDef =>
   ({ key, envVar, type: 'boolean', defaultValue, requiresRestart: false, description });
 const int = (key: string, envVar: string, defaultValue: number, min: number, max: number, description: string): KbRagSettingDef =>
@@ -31,7 +31,7 @@ export const RERANKER_DEFAULT_MODEL = 'onnx-community/bge-reranker-v2-m3-ONNX';
 /** Definition table of the editable kbRag settings. */
 export const KB_RAG_KEYS: readonly KbRagSettingDef[] = [
   flag('hybridSearchEnabled', 'KB_HYBRID_SEARCH_ENABLED', HYBRID_SEARCH_DEFAULT,
-    'mem_search hybrid retrieval (BM25 + vector + graph fused by RRF). Off = legacy FTS + composite.'),
+    'mem_search hybrid retrieval (BM25 + vector + graph fused by RRF). Default ON. Off = legacy FTS + composite. On a DB without the chunk store (migrations 010/020) it degrades to lexical-only with a warning.'),
   flag('rerankerEnabled', 'KB_RERANKER_ENABLED', false,
     'SA4E-469: cross-encoder rerank of the RRF top-N (hybrid path only). Missing model = plain RRF + warning.'),
   { key: 'rerankerModelId', envVar: 'KB_RERANKER_MODEL', type: 'string', defaultValue: RERANKER_DEFAULT_MODEL,

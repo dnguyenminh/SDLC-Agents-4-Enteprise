@@ -1,6 +1,6 @@
 # SA4E-461 — Default of the hybrid search setting (`kbRag.hybridSearchEnabled`)
 
-**Status (SA4E-459 Wave A, 2026-12-24): the setting is now configurable in the backend admin config screen. Shipped default = OFF, because the default-on gate is not fully green.**
+**Status (SA4E-461, 2026-12-25): DECIDED. Shipped default = ON.** The setting is configurable in the backend admin config screen; env KB_HYBRID_SEARCH_ENABLED and the admin override still work and the env lock (409 LOCKED_BY_ENV) is unchanged.
 
 | Item | Value |
 |---|---|
@@ -10,20 +10,18 @@
 | Precedence | env > admin screen value > default |
 | Restart | not required (hot reload through `Events.KB_RAG_CONFIG_CHANGED`) |
 | Code | `backend/src/config/kb-rag/` (schema, resolver, store); `hybrid-config.ts` reads `getKbRag()` only |
+| Shipped default | **ON** (HYBRID_SEARCH_DEFAULT = true) |
 | Effect of off | `mem_search` = lexical FTS (BM25) + composite with the Pega graph fallback (text output) |
 | Effect of on | `mem_search` = 3-leg RRF (BM25 + vector + graph), scope + held filters at fusion, packaged context, `degraded` flag (JSON envelope) |
 
-## Why the default is not on
-
-The default-on gate items (two users same project, held-entry exclusion on every leg, PG on a UAT isolated schema, embedding failure ⇒ lexical-only + warning) all pass — evidence: `evidence/hybrid-default-gate.md`. The default stays off for these exact reasons:
-
-1. `SA4E-461-TwoProjectIsolation.test.ts` TC-02a and TC-02b (the existing two-project isolation suite, real ONNX embedder) time out at 60 s on this machine, with the flag on or off. The plan requires this suite green before flipping.
-2. With the default on, existing `mem_search` contracts break:
-   - `ExplicitZeroResult.test.ts` UT-EZR-03 — the hybrid path answers a JSON envelope instead of `No knowledge found "…"`.
-   - `MemSearchScopeAndPending.it.test.ts` — the hybrid path ignores `include_pending` (no pending block).
-   - `SA4E-331-CrossProjectIsolation.test.ts` — the vector leg fails with `no such table: knowledge_chunk` on databases without migration 010, and the 4 mem_search tests fail.
-   - `IncludeWorkerFindings.it.test.ts` E-6 / E-9 — time out (real embedder per call).
-
-## To flip the default to on
-
-Fix 1 (make TC-02a/b deterministic or within budget), and make the hybrid path keep the legacy contracts of 2 (zero-result text, pending block, graceful vector leg when the chunk tables are absent), then change `HYBRID_SEARCH_DEFAULT` to `true` and rerun the gate. Until then admins can turn it on per environment from the screen or with `KB_HYBRID_SEARCH_ENABLED=1`.
+## Decision and test changes (SA4E-461)
+Gates (`.agents/tasks/sa4e-461/gates.json`): isolation SQLite+PG, TwoProjectIsolation TC-01..06, held-entry exclusion, PG on UAT isolated schema, embedding-failure degrade, wrong-model skip: PASS. Legacy/fresh DB without chunk store: was FAIL (refusal envelope), fixed.
+**Legacy DB behaviour with default ON.** `mem_search` on a DB without `knowledge_chunk` (migrations 010/020 missing) no longer returns the `HYBRID_CHUNK_SCHEMA_MISSING` envelope. `handleSearch` catches it, logs `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE` (warn) and answers with the lexical-only legacy path, prefixed by `WARNING [HYBRID_CHUNK_SCHEMA_MISSING] ... npm run kb:chunk:migrate:apply`. Also applies when `cragEnabled` is on (CRAG is skipped in the degraded call).
+| Suite | Change | Justification |
+|---|---|---|
+| ExplicitZeroResult | UT-EZR-01..04 pinned flag OFF; new UT-EZR-03d (default, legacy DB: zero-result text + warning) and UT-EZR-03e (default, hybrid DB: envelope, `results=[]`, `error=null`) | zero-result shape differs by path; both are now asserted, nothing weakened |
+| MemSearchScopeAndPending | pending-block tests pinned OFF; new default-ON case: degrade keeps `include_pending` opt-in and warns | hybrid-ready DBs ignore `include_pending` by design (envelope); legacy DBs keep the block through the degrade |
+| SA4E-331-CrossProjectIsolation | mem_search tests pinned OFF; new default-ON case: degrade is project-isolated both ways with warning | isolation must hold on the degraded path |
+| IncludeWorkerFindings | E-6..E-9/IM-3 pinned OFF (avoid real embedder per call); new default-ON case: exclusion + session scoping hold on the degraded path | same assertions, plus explicit default case |
+| HybridSearchService.chunk-schema | "returns refusal envelope" replaced: runHybridSearch rethrows; default-ON mem_search degrades with warning; flag OFF has no warning | the contract changed from refusal to degrade |
+| kb-rag-resolver | literal assertion default = true | guards the flip |

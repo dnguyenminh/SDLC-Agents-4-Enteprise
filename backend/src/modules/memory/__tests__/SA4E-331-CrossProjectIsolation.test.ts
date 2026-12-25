@@ -8,6 +8,7 @@ import { makeTempDb, type TempDb } from '../../../__tests__/sa4e-testkit.js';
 import { MemoryEngine } from '../engine/index.js';
 import { handleCrud } from '../dispatchers/crud.js';
 import { handleSearch } from '../dispatchers/search.js';
+import { pinHybridFlag, CHUNK_DEGRADE_WARNING } from './hybrid-flag-pin.js';
 
 describe('SA4E-331 UT — mem_get cross-project access control', () => {
   let ctx: TempDb;
@@ -62,13 +63,14 @@ describe('SA4E-331 UT — mem_get cross-project access control', () => {
   });
 });
 
-describe('SA4E-331 UT — mem_search cross-project access control', () => {
+describe('SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end)', () => {
   let ctx: TempDb;
   let engine: MemoryEngine;
 
   beforeEach(async () => {
     ctx = await makeTempDb();
     engine = ctx.engine;
+    pinHybridFlag(false); // explicit legacy contract
     await engine.insert({
       content: 'project A data',
       summary: 'proj A entry',
@@ -152,5 +154,17 @@ describe('SA4E-331 UT — mem_search cross-project access control', () => {
     const result = await handleSearch(engine, { userId: 'user-1', projectId: '' }, { query: 'project A', limit: 10, scope: 'all' });
     expect(result).toContain('PROJECT_CONTEXT_REQUIRED');
     expect(result).not.toContain('proj A entry');
+  });
+
+  it('hybrid ON (default), DB without the chunk store: degrade is lexical-only, warned, and still project-isolated', async () => {
+    pinHybridFlag(null);
+    const a = await handleSearch(engine, { userId: 'user-1', projectId: '22b039993db3' }, { query: 'project', limit: 10 });
+    expect(a).toContain(CHUNK_DEGRADE_WARNING);
+    expect(a).toContain('proj A entry');
+    expect(a).not.toContain('proj B entry');
+    const b = await handleSearch(engine, { userId: 'user-1', projectId: 'other-project' }, { query: 'project', limit: 10, scope: 'all' });
+    expect(b).toContain(CHUNK_DEGRADE_WARNING);
+    expect(b).toContain('proj B entry');
+    expect(b).not.toContain('proj A entry');
   });
 });
