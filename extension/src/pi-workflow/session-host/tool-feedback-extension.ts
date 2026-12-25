@@ -15,6 +15,7 @@ import { codeSearchScopePatch, listOutputCapPatch, lsFullPathPatch, skeletonResu
 import { memSearchPatch } from './mem-search-offload.js';
 import { toolOutputCapPatch } from './tool-output-cap.js';
 import { ResultRepeatDedupe } from './result-repeat-dedupe.js';
+import { SandboxSyntaxGuard } from './sandbox-syntax-guard.js';
 import { ContextHeadroom, resultTokensOf } from './tool-feedback-headroom.js';
 import { stripBatchSuffix } from '../peer/delegation-scope-batch.js';
 import {
@@ -80,6 +81,7 @@ class ToolFeedback {
   private readonly headroom = new ContextHeadroom();
   /** Collapses byte-identical repeats of one tool's result within a turn. */
   private readonly repeats = new ResultRepeatDedupe();
+  private readonly syntaxGuard = new SandboxSyntaxGuard();
 
   constructor(opts: ToolFeedbackOptions) {
     this.enoent = new EnoentFeedback(opts.workspaceRoot);
@@ -99,6 +101,7 @@ class ToolFeedback {
     this.dedupe.reset();
     this.headroom.reset();
     this.repeats.reset();
+    this.syntaxGuard.reset();
   }
 
   onContext(messages: ReadonlyArray<unknown>): void {
@@ -141,11 +144,8 @@ class ToolFeedback {
       // default of the worker.
       if (e.toolName === 'grep' && !e.input.path && this.assignedScope) e.input.path = this.assignedScope;
     }
-    // SA4E-445 X6: OUT_OF_SCOPE has priority over the ENOENT guard.
     const oos = this.outOfScope(e);
     if (oos) return oos;
-    // SA4E-454 dot 8.6 Muc 4: inside the base dir, the `#files=` batch lock
-    // (the batch files + 2 dependencies; the 3rd distinct file is blocked).
     return this.batchGuard.onToolCall(e.toolName, e.input)
       ?? (ENOENT_GUARDED_TOOLS.has(e.toolName) ? this.enoent.guardRead(e) : undefined);
   }
@@ -170,7 +170,7 @@ class ToolFeedback {
       ...(this.safeThresholdTokens !== undefined ? { safeThresholdTokens: this.safeThresholdTokens } : {}),
     });
     // Backstop for EVERY tool: one result ≤ ~25% of the tier budget (333K-char sandbox_exec dumps).
-    patch = toolOutputCapPatch(e, this.repeats.handle(e, patch), this.safeThresholdTokens);
+    patch = toolOutputCapPatch(e, this.repeats.handle(e, this.syntaxGuard.handle(e, patch)), this.safeThresholdTokens);
     this.headroom.addAccepted(resultTokensOf(e, patch));
     return this.withCaseHint(e, patch);
   }

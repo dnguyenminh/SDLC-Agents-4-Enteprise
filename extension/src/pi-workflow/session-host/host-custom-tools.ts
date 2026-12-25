@@ -8,6 +8,7 @@ import type { SkeletonRuntime } from '../skeleton/skeleton-wiring.js';
 import { getAgentRuns } from '../peer/agent-runs.js';
 import { buildSubmitFindingTool } from '../peer/submit-finding-tool.js';
 import { buildSandboxExecTool, wrapWriteToolsWithStagedPatch } from './engine-safe-tools.js';
+import { createAuditLocTool } from './audit-loc-tool.js';
 import { wrapReportWriteGuard } from './report-write-guard.js';
 import { requestSandboxApproval } from './sandbox-approval-broker.js';
 import { isEnginePinActive } from './host-engine-pin.js';
@@ -42,6 +43,7 @@ function readTools(p: HostCustomToolsParams, engineActive: boolean): unknown[] {
     toSessionToolDefinition(createWorkspaceInfoTool(p.opts.workspaceRoot, engineActive ? undefined : p.skeletonRuntime.mapProvider)),
     ...readMethod,
     toSessionToolDefinition(createReadCodeBlockTool(p.opts.workspaceRoot, p.skeletonRuntime.locator)),
+    createAuditLocTool(p.opts.workspaceRoot),
   ];
 }
 

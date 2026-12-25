@@ -48,6 +48,7 @@ export const TOOL_ACCESS_REGISTRY: Readonly<Record<string, ToolAccess>> = Object
   get_module_context: 'read-only',
   get_repo_map: 'read-only',
   get_workspace_info: 'read-only',
+  audit_loc: 'read-only',
   get_symbols: 'read-only',
   search_symbols: 'read-only',
   // KB / memory readers
