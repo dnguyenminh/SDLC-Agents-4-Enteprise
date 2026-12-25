@@ -46,6 +46,20 @@ describe('client-sandbox-execution root-cause fixes', () => {
     expect(resolveExecutableForPlatform('onlycmd').toLowerCase()).toBe(cmdPath.toLowerCase());
   });
 
+  it('ignores directories matching the bare executable name on win32 PATH', () => {
+    if (process.platform !== 'win32') return;
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox-shim-'));
+    const dirWithFolder = path.join(tmpDir, 'emscripten');
+    const realDir = path.join(tmpDir, 'python311');
+    fs.mkdirSync(path.join(dirWithFolder, 'fakepy'), { recursive: true });
+    fs.mkdirSync(realDir);
+    const exePath = path.join(realDir, 'fakepy.exe');
+    fs.writeFileSync(exePath, '');
+    process.env.PATH = `${dirWithFolder}${path.delimiter}${realDir}`;
+    process.env.PATHEXT = '.COM;.EXE;.BAT;.CMD';
+    expect(resolveExecutableForPlatform('fakepy').toLowerCase()).toBe(exePath.toLowerCase());
+  });
+
   it('does not double the error-code prefix in stderr for SandboxViolationError', async () => {
     const res = await runSandboxLocal('python', ['-c', 'print(1)'], process.cwd(), 5000);
     expect(res.isPolicyError).toBe(true);

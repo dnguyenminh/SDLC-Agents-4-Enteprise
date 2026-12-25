@@ -33,11 +33,11 @@ export function resolveExecutableForPlatform(executable: string): string {
   const nonShims = rawExts.filter((e) => !/^\.(cmd|bat)$/i.test(e));
   const shims = rawExts.filter((e) => /^\.(cmd|bat)$/i.test(e));
   const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
-  for (const pass of [[...nonShims, ''], shims]) {
+  for (const pass of [nonShims, shims, ['']]) {
     for (const dir of dirs) {
       for (const ext of pass) {
         const full = path.join(dir, executable + ext);
-        try { if (fs.existsSync(full)) return full; } catch { /* ignore */ }
+        try { if (fs.statSync(full).isFile()) return full; } catch { /* ignore */ }
       }
     }
   }
