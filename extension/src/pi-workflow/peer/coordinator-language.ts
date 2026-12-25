@@ -60,7 +60,7 @@ export const REPORT_LANGUAGE_HEADER = '[REPORT LANGUAGE]';
 export function coordinatorLanguageLine(tabId: string | undefined): string | undefined {
   if (!isVietnameseCoordinator(tabId)) return undefined;
   return `${REPORT_LANGUAGE_HEADER} VIETNAMESE — the FINAL report MUST be written in VIETNAMESE `
-    + '(the ORIGINAL USER REQUEST is Vietnamese). Do NOT write the report in English.';
+    + '(the ORIGINAL USER REQUEST is Vietnamese). Do NOT write the report in English or any other language.';
 }
 
 /**

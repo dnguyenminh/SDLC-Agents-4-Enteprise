@@ -76,17 +76,18 @@ function thinkingWindowDescription(nCtx: number | undefined): string {
   return tier === 'unknown tier' ? 'tier unknown' : tier;
 }
 
-export function buildThinkingBudgetNoticeText(exhausted: boolean, nCtx?: number): string {
+export function buildThinkingBudgetNoticeText(exhausted: boolean, nCtx?: number, tkbId?: string): string {
   const tier = thinkingTierLabel(nCtx);
+  const saved = !exhausted && tkbId ? `saved to Temp KB: ${tkbId}, ` : '';
   if (tier === '16K tier') {
     return exhausted
       ? '_(⏹ Thinking token budget limit reached on small context (<= 16K); stopped here. Narrow the request and retry.)_'
-      : '_(↻ Thinking token budget reached for small context — transitioning directly to tool execution…)_';
+      : `_(↻ Thinking token budget reached for small context — ${saved}transitioning directly to tool execution…)_`;
   }
   const description = thinkingWindowDescription(nCtx);
   return exhausted
     ? `_(⏹ Thinking token budget limit reached on context window (${description}); stopped here. Narrow the request and retry.)_`
-    : `_(↻ Thinking token budget reached on context window (${description}) — transitioning directly to tool execution…)_`;
+    : `_(↻ Thinking token budget reached on context window (${description}) — ${saved}transitioning directly to tool execution…)_`;
 }
 
 /** SA4E-445 X8: the Coordinator's anti-fabrication lines live in `thinking-budget-coordinator.ts`. */
@@ -124,9 +125,10 @@ export function emitThinkingBudgetNotice(
   nodeId: string,
   exhausted: boolean,
   nCtx?: number,
+  tkbId?: string,
 ): void {
   const noticeStreamId = crypto.randomUUID() + '-thinking-budget-notice';
-  handler.emitToken(nodeId, buildThinkingBudgetNoticeText(exhausted, nCtx), noticeStreamId);
+  handler.emitToken(nodeId, buildThinkingBudgetNoticeText(exhausted, nCtx, tkbId), noticeStreamId);
   handler.emitComplete(nodeId, 0, noticeStreamId);
 }
 
@@ -136,10 +138,10 @@ function thinkingContinuation(
   nodeId: string, turnStart: number, streamId: string, originalTask?: string, ctx?: ThinkingContinuationCtx,
   nCtx?: number, kb?: ThinkingCapKbContext,
 ): { promptText: string; nextStreamId: string } {
-  emitThinkingBudgetNotice(streamHandler, nodeId, false, nCtx);
   // SA4E-445: offload the FULL thinking to the Temp KB BEFORE the prompt cuts
   // it — fail-open (no sessionId / store error ⇒ digest-only, legacy anchor).
   const offload = offloadCappedThinkingToTempKb(kb ?? {});
+  emitThinkingBudgetNotice(streamHandler, nodeId, false, nCtx, offload.tkbId);
   const kbLines = [...keyPointDigestLines(offload.keyPoints), ...tempKbReferenceLine(offload.tkbId)];
   return {
     promptText: buildThinkingBudgetContinuationPrompt(

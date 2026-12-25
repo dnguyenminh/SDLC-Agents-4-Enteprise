@@ -10,7 +10,7 @@ import { getSetting } from '../../config/settings-migration.js';
 import { DEFAULT_STREAM_LOOP_MAX_CONTINUES, normalizeStreamLoopMaxContinues } from '../stream-loop-continuation.js';
 import { harnessThinkingCapOverride } from './thinking-budget-cap-window.js';
 import { runStreamLoopTurn, type LoopPromptTurnFn } from './session-turn-stream-loop.js';
-import { noteCoordinatorLanguage } from '../peer/coordinator-language.js';
+import { coordinatorLanguageLine, noteCoordinatorLanguage } from '../peer/coordinator-language.js';
 import type { StreamLoopOutcome, StreamLoopTurnInput } from './session-turn-types.js';
 import { createCompactionEscalationHook } from '../peer/context-pressure-escalation.js';
 import { describeWorkspaceShape } from './adapter-workspace-shape.js';
@@ -31,7 +31,10 @@ export async function buildTurnPlan(ctx: SessionTurnCtx, args: SessionTurnArgs, 
   // SA4E-454 8.4.1 Mục 5: overflow retry preserves original summary.
   const autoDelegation = args.preservedAutoDelegation
     ?? await ctx.maybeAutoDelegate(tabId, args.chatInput, args.turnStreamId, args.abortSignal);
-  const effectivePrompt = autoDelegation ? `${args.chatInput}\n\n${autoDelegation}` : args.chatInput;
+  const langLine = !autoDelegation ? coordinatorLanguageLine(tabId) : undefined;
+  const effectivePrompt = autoDelegation
+    ? `${args.chatInput}\n\n${autoDelegation}`
+    : (langLine ? `${args.chatInput}\n\n${langLine}` : args.chatInput);
   return { effectivePrompt, maxContinues, autoDelegation };
 }
 
