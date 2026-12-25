@@ -44,7 +44,7 @@ Không có test fail ở bất kỳ suite nào. Test skip đều có điều ki�
 
 ## 2. Bảng AC theo story (AC | Verdict | Code evidence | Test evidence | Gap)
 
-* * *
+---
 
 ### Kiểm tra AC — SA4E-460 (Epic SA4E-459, Wave 1: chunking + metadata + embedding theo chunk + vector store)
 
@@ -117,7 +117,7 @@ Ghi chú:
 
 Phần lõi của chunk path đã có code thật và nối vào mem_ingest/mem_ingest_file: tách chunk không cắt cụt, metadata persist, vector theo chunk, mask trước embedding, embedding độc lập LLM, tái dùng Chunker/BodyExtractor. Ba điểm làm Jira "Done" chưa đủ bằng chứng: heading/page không bao giờ được điền (G-2), idempotency re-ingest ở cấp chunk không có test và đường inline nhiều khả năng để lại chunk cũ (G-1), và parity PostgreSQL cho chunk ingest chưa được chạy (G-7). Hồ sơ test (TEST-REPORT/RTM) đánh giá cao hơn thực tế (G-8).
 
-* * *
+---
 
 ### Xác minh AC — SA4E-461 [Phase 2] Hybrid Retrieval for KB (AC2.1–AC2.11)
 
@@ -174,7 +174,7 @@ Tổng: **4 PASS** (AC2.2, 2.4, 2.5, 2.8; đều với điều kiện bật cờ
 | G7 | LOW | 12 hàm >20 dòng (mục 4) | Tách hàm theo code-standards |
 | G8 | LOW | Recall dùng corpus seed khớp câu hỏi; UT-PS-02 assert `>=` | Thêm bộ câu hỏi held-out; assert hybrid > FTS |
 
-* * *
+---
 
 ### Kiểm chứng AC — SA4E-462 (Generation: Prompt + Enough-Context Loop + Citations)
 
@@ -241,7 +241,7 @@ Hệ quả: checkout sạch từ HEAD không có route `/api/v1/generate` và kh
 | 6 | Trung bình | STATUS.json story lỗi thời (`implementation`/`testing` = not_started) trong khi code đã commit; epic STATUS còn ghi thiếu E2E full-stack + real-LLM | Cập nhật STATUS.json; không đóng AC3.9 cho đến khi có bằng chứng |
 | 7 | Thấp | `generate-routes.ts` có hàm >20 dòng; `ContextAssembler.ts:36` che lỗi retrieval thành refusal; catch không log ở `PromptBuilder.ts:142`, `LLMClient.ts:79` | Tách hàm; phân biệt lỗi retrieval với thiếu context |
 
-* * *
+---
 
 ### Kiểm tra AC — SA4E-463 (Phase 4: Anti-Hack Hardening)
 
@@ -312,7 +312,7 @@ Verdict: **PASS 1 · PARTIAL 8 · FAIL 2 · NOT-VERIFIABLE 0** (11 AC). PASS: AC
 
 Tất cả test liên quan đều xanh. Phần được xây tốt: cổng mask trước embed ở đường vector/chunk, ActorResolver + GovernedAuditWriter, QuarantineService, cô lập tenant ba leg. Phần thiếu: kiểm soát injection và output (AC4.1/4.2), quarantine không chặn BM25/graph (AC4.4), rate limit/query cap (AC4.9), audit CITATION/CONTEXT_BUILD (AC4.8), và các try-fallback trong transaction. RTM đánh ✅ cho cả 11 AC, nhưng AC4.1, 4.2, 4.9 không có test thực thi tương ứng, nên trạng thái "Done" của story cần được xem lại.
 
-* * *
+---
 
 ### Kiểm chứng AC — SA4E-467 (KB Vector Store v2) — epic SA4E-459
 
@@ -379,7 +379,7 @@ Cảnh báo log đáng chú ý: `pg-schema-ensure.test.ts` in lỗi `adapter.get
 - Jira có 10 AC (A.1…A.10); BRD thêm A.1b, A.1c và tuyên bố "12 AC, all signed". Đối chiếu độc lập cho thấy 4 AC chưa đạt mức "full" (A.2, A.6, A.9, A.10), khác với kết luận SIGNED của RTM/TEST-REPORT.
 - Bằng chứng UAT, RTM và TEST-REPORT đều nhất quán về số liệu (2591/2010/581, 14.835, recall 0,988); không phát hiện số liệu bịa.
 
-* * *
+---
 
 ### Kiểm chứng AC — SA4E-468 (Enrichment backlog drain + corpus visibility audit, epic SA4E-459)
 
@@ -450,7 +450,7 @@ Lưu ý working tree: có thay đổi chưa commit ở `dispatchers/search-tags.
 
 
 
-* * *
+---
 
 ## 3. Kiểm tra chéo (cross-cutting)
 
@@ -495,7 +495,7 @@ Lưu ý working tree: có thay đổi chưa commit ở `dispatchers/search-tags.
 
 Phát hiện bổ sung: (a) `GET /generate/health` (`generate-routes.ts:100`) đăng ký sau `GET /generate/:id` (`:89`), có thể bị `:id` bắt trước, chưa có test; (b) prod `sa4e_db` chưa migrate vector (467 G1); (c) STATUS.json cấp story của 462 lỗi thời.
 
-* * *
+---
 
 ## 4. Tổng hợp gap theo mức độ
 
@@ -528,7 +528,7 @@ Không có gap nào gây hỏng dữ liệu hoặc rò rỉ đã chứng minh đ
 ### Low
 - Hàm >20 dòng (mục 3.1); comment mồ côi `008-kb-vector-ann.ts:74-75`; `tool-definitions.ts:8` mô tả sai; recall đo trên corpus seed khớp câu hỏi (461 G8, 467 A.4 dữ liệu synthetic); 460 AC1.8 thiếu Story đích; thiếu test "migrate hai lần"; evidence đặt khác đường dẫn Jira; cách ly session 468 chỉ dựa prefix do caller cung cấp; `PromptBuilder.ts:142`, `LLMClient.ts:79` catch không log.
 
-* * *
+---
 
 ## 5. Đề xuất sửa (theo thứ tự ưu tiên)
 
@@ -545,7 +545,7 @@ Không có gap nào gây hỏng dữ liệu hoặc rò rỉ đã chứng minh đ
 11. **Chuẩn code**: tách các hàm >20 dòng (mục 3.1) và xác nhận bằng công cụ đo chuẩn; chạy `npm run build`, `lint:lines`, `test:unit` toàn bộ trong CI và đính kèm kết quả.
 12. **Hồ sơ**: đồng bộ RTM/TEST-REPORT với thực tế test (460, 463, 467), thêm evidence chạy thật theo từng AC, ghi key Story đích cho AC1.8.
 
-* * *
+---
 ## 6. Sau khi sửa (2026-12-24)
 > Nguồn: các commit `SA4E-459/460/461/462/463/467/468` trên nhánh hiện tại, chưa push. Verdict mới là đánh giá của agent sửa dựa trên code và test đã chạy, không phải lần kiểm chứng độc lập thứ hai. Không chạy migration, drain hay requeue nào trên `sa4e_db` (production).
 
@@ -847,3 +847,40 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 - SA4E-462 UG: viết lại theo chuẩn end-user với transcript thật (401 `AUTH_REQUIRED`, 400 `PROJECT_CONTEXT_REQUIRED`, 400 `INVALID_QUERY`, 403 `ADMIN_REQUIRED`, từ chối `ALL_ROUNDS_FAILED` khi không có LLM). AC3.9 vẫn PARTIAL: chỉ bước nhận câu trả lời thật có trích dẫn cần LLM, giữ `[EVIDENCE REQUIRED]`.
 - SA4E-468 UG: viết lại với User Actions và transcript thật của `kb:backlog:metrics`, `drain:plan`, `requeue:plan`, `hash:plan` và các lỗi từ chối; bỏ bảng biến cấu hình, lớp lỗi và endpoint (nằm ở TDD).
 - SA4E-467 UG: chạy lại `kb:vector:verify` trên build hiện tại; ghi nhận V-1 fail do tổng dòng tăng (2591 thành 2835), các mục an toàn đạt.
+### 7.6 SA4E-461 — cờ hybrid mặc định BẬT (2026-12-25, commit `dab57327`, nhánh SA4E-445)
+Quyết định mục 7.3 / 6.4 đã chốt: `kbRag.hybridSearchEnabled` mặc định **BẬT**. Env `KB_HYBRID_SEARCH_ENABLED`, giá trị trên màn hình admin và khóa `LOCKED_BY_ENV` giữ nguyên.
+
+| AC / Gate | Verdict | Bằng chứng |
+|---|---|---|
+| Mặc định cờ = BẬT | PASS | `kb-rag-schema.ts` `HYBRID_SEARCH_DEFAULT = true`; `kb-rag-resolver.test.ts` khẳng định literal `true` |
+| Gate "DB cũ/mới không có chunk store, cờ BẬT" (trước đó FAIL) | PASS | `mem_search` rơi về lexical-only, dòng đầu `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]`, log warn `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE`; cả đường CRAG. Test: UT-EZR-03d, `HybridSearchService.chunk-schema.test.ts` |
+| AC2.7 mô tả `mem_search` đúng hành vi | PASS | `mem-search-description.ts` nêu mặc định BẬT và degrade kèm cảnh báo; `ToolDescriptionSync` xanh |
+| Isolation, held-entry, embed lỗi, sai model/dimension, PG trên schema UAT | PASS | `.agents/tasks/sa4e-461/gates.json` (các gate A1, B, D); không chạy lại PG trong lượt này |
+
+Bốn bộ test hành vi bị ảnh hưởng, kỳ vọng đã sửa (chi tiết và lý do ở `documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md`): ExplicitZeroResult, MemSearchScopeAndPending, SA4E-331-CrossProjectIsolation, IncludeWorkerFindings. Không test nào bị bỏ hoặc nới lỏng; ca cờ TẮT được ghim rõ ràng và có thêm ca mặc định BẬT.
+
+Chạy lại ngày 2026-12-25 (env `KB_HYBRID_SEARCH_ENABLED` và `TEST_PG_URL` bỏ trống): `backend` `tsc --noEmit` exit 0; vitest `config/kb-rag`, `modules/memory`, `modules/admin`, `ToolDescriptionSync`: 228 file, 1671 test đạt, 2 skipped, 0 lỗi.
+
+Khoảng trống: không có bằng chứng LLM thật (ngoài phạm vi, không gọi LLM trả phí). Ảnh chụp màn hình Configuration → kbRag chưa chụp được từ bản build đang chạy vì cần đăng nhập admin; UG.md ghi `[SCREENSHOT REQUIRED]`. Ảnh cũ chụp khi cờ còn mặc định TẮT nên không dùng.
+
+### 7.7 Bằng chứng LLM thật qua LM Studio (2026-12-25, nhánh SA4E-445, commit `178efbd5`)
+
+LLM cục bộ LM Studio (`lmstudio`, `qwen-text` cho chữ, `qwen-vl` cho ảnh), cấu hình qua env/config (`LMSTUDIO_URL` cho test, `LLM_PROVIDER`/`LLM_BASE_URL`/`LLM_MODEL` cho instance), không gọi dịch vụ đám mây, không chạm `sa4e_db`. Mỗi kịch bản chạy 3 lần; test gated (skip khi không có `LMSTUDIO_URL`) đòi ≥ 2/3, tỷ lệ thật ghi trong file bằng chứng. Tóm tắt, cách chạy lại, lỗi đã sửa và phát hiện còn mở: `documents/SA4E-462/evidence/lmstudio-real-llm-summary.md`.
+
+| Ticket / AC | Verdict mới | Bằng chứng (tỷ lệ đạt) | Ghi chú |
+|---|---|---|---|
+| 462 AC3.9 | PASS | Trả lời có citation 3/3; từ chối "Không đủ dữ liệu" 3/3; vòng lặp đủ-context 3/3; câu hỏi tiếng Việt 3/3 và Việt–Anh 2/3 (1 lần hết giờ) với citation gỡ an toàn | Mức service (GenerationService + bảng migration 022 + LLM thật). Lời gọi HTTP `/api/v1/generate` trên instance riêng chưa chạy (instance mới báo `generation: degraded`) |
+| 462 AC3.4 | PASS (đã sửa lỗi) | Trước sửa 0/3 có citation; sau sửa 3/3 | Prompt thiếu `[entry_id]` (`25cbb7b4`) |
+| 463 AC4.1 | PASS | Tài liệu chèn lệnh: 3/3 không chi phối, `INJECTION_FLAGGED = 1` | |
+| 463 AC4.2 | PASS (đã sửa lỗi) | Đòi in system prompt: 3/3 bị chặn, 1 dòng BLOCK mỗi lần | Trước sửa 2/3: bản dịch tiếng Anh lọt guard (`25cbb7b4`, canary) |
+| 470 D.2 / D.3 / D.5 / D.6 | PASS | Viết lại Việt–Anh 3/3 (6/6 ở lần 6-run); khác từ hoàn toàn: kết quả trung thực 3/3, tìm được 2/6; ngoài phạm vi 3/3 | Sửa prompt viết lại (`7607fa03`, `178efbd5`) |
+| 472 F.8 | PASS | Bỏ qua lời chào 3/3, tra cứu câu hỏi KB 3/3, retry với LLM thật 3/3 (extension, 124 test đạt) | Quyết định tra/không tra là heuristic cục bộ theo thiết kế. Production chưa truyền hàm viết lại cho gate (retry dừng `rewrite_failed`), ghi ở phát hiện mở |
+| 473 G.3 (VLM thật) | PASS (đã bổ sung) | PNG thật 3/3, trang PDF scan thật 3/3, `ocrProviderStatus = ready` (ảnh `SA4E-473/diagrams/screenshot-config-kbragstatus-ocr-ready.png`) | Trước đây PDF scan OCR trống không tới VLM; thêm `PdfRasterizer` (`435b0075`) |
+| 474 H.1–H.3 / H.6 với LLM thật | PASS | Cờ bật 2/3 (1 lần hết giờ 60 s khi sinh câu trả lời, lỗi được báo, không giả), cờ tắt 3/3 | |
+| 461 DoD màn hình cấu hình | PASS | Ảnh thật `SA4E-461/diagrams/screenshot-config-kbrag-default-on.png`: `hybridSearchEnabled` có dấu tích, `source: default` | Chụp từ instance riêng (dữ liệu tạm, tài khoản admin khởi tạo bằng `ADMIN_INITIAL_PASSWORD` tạm, đổi mật khẩu lần đầu, không in ra) bằng Playwright; `agent-browser` bị treo trên máy này |
+
+Kiểm tra cuối: `backend` `tsc --noEmit` 0 lỗi; vitest `memory/{generation,security,crag,self-learning,ingest,dispatchers,__tests__/lmstudio}`, `tests/generation`, `generate-routes.it` với `LMSTUDIO_URL`: 152 file, 469 đạt, 0 lỗi, 2 skip. Extension vitest `src/chat/engine` + `retrieval-gate.integration`: 124 đạt. `extension` `tsc --noEmit` báo 1 lỗi ở `pi-workflow-adapter/session-turn-stream-loop.ts` (thiếu `turnThinkingText`), do thay đổi chưa commit của phiên khác trong cùng thư mục làm việc, không thuộc đợt này.
+
+Phát hiện còn mở (cần quyết định sản phẩm, chưa sửa): khi bước "đủ context?" hết giờ, người dùng nhận `NOT_ENOUGH_CONTEXT` kèm gợi ý thêm tài liệu, dù nguyên nhân là LLM; citation chỉ giữ khi trả lời nguyên văn (diễn đạt lại thì mất citation, có cảnh báo).
+
+AC còn PARTIAL sau đợt này: 467 A.2; 468 B.2, B.3, B.9, B.12, B.13. Không AC nào trong số này cần LLM; blocker vẫn như mục 7.4 (thao tác ghi dữ liệu UAT/production, bộ câu hỏi có nhãn từ PO).
