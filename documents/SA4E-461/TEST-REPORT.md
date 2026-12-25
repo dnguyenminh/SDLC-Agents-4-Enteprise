@@ -280,3 +280,39 @@ Tất cả evidence tại `documents/SA4E-461/evidence/` (commit `a4b91b25` — 
 | `npx tsc --noEmit` | 0 lỗi |
 | Verdict AC | 11/11 PASS + DoD màn hình PASS |
 
+
+---
+
+## Addendum SA4E-461-R3 — Test run, hybrid default ON (2026-12-25, HEAD `dab57327`, branch SA4E-445)
+
+**Verdict: PASS (both runs green).**
+
+| Step | Command | Result |
+|---|---|---|
+| Type-check | `cd backend; npx tsc --noEmit -p .` | exit 0, no errors (8 s) |
+| Run 1 | `cd backend; ../documents/SA4E-461/testdata/run-suites.ps1 -Run run1   # run2 identical (suite list: testdata/suites.txt)` | 23 files passed, **172/172 tests passed**, 0 failed, 0 skipped; vitest duration 6.23 s |
+| Run 2 | same | 23 files passed, **172/172 tests passed**, 0 failed, 0 skipped; vitest duration 6.36 s |
+
+PG legs executed (not skipped): HybridDefaultGate.pg 4/4, BR16 stamp 2/2, GovernedChunkIngest idempotent 1/1, multimodal-web.parity 2/2, self-learning.parity 2/2, TwoProjectIsolation 8/8 (includes PG TC-04/05/06). `TEST_PG_URL` targeted only `sa4e_db_uat`; production `sa4e_db` was not connected for tests.
+
+Per-file counts (identical in both runs): kb-rag-resolver 11; ExplicitZeroResult 6; IncludeWorkerFindings it 6 / unit 12; MemSearchScopeAndPending 11; SA4E-331-CrossProjectIsolation 12; TwoProjectIsolation 8; admin.config-kbrag 8, -b1 16, -b2 12, -b3 23, -search 2; DegradeHandler 6; HybridDefaultGate 5, .pg 4; HybridSearch.fixes461 4; chunk-schema 4; HybridSearchService 8; QueryEmbedGuard 7; BR16 2; GovernedChunkIngest 1; multimodal-web.parity 2; self-learning.parity 2.
+
+### Performance sanity (hybrid default ON, local ONNX, no cloud LLM)
+| Metric | Run a | Run b | Run c |
+|---|---|---|---|
+| Backend / model / dim | onnx / paraphrase-multilingual-MiniLM-L12-v2 / 384 | same | same |
+| Cold first query embed (model load) | 1124 ms | 1064 ms | 1024 ms |
+| Warm query embed p50 | 4.8 ms | 4.1 ms | 4.2 ms |
+| Warm query embed p95 | 11.5 ms | 5.1 ms | 6.4 ms |
+| Warm max (40 queries) | 18.1 ms | 18.9 ms | 7.1 ms |
+
+In-suite end-to-end `mem_search` timing: first search per vitest worker 1.6-1.7 s (TC-02a 1702 ms, UT-EZR-03e 1639 ms; this includes the ONNX cold load); later searches in the same worker 16 ms (TC-02b earlier gate). Under vitest parallelism (23 files, multiple workers each loading ONNX) the whole set took 6.2-6.4 s, 7 s wall; no timeouts.
+
+### Flakiness and observations
+- No flaky test: run 1 and run 2 identical, no retries.
+- Expected warn logs only (HYBRID_SEARCH_VECTOR_DEGRADE, "VectorLeg called without projectId - refusing (fail-closed)", `decay_config` missing table in a test DB); not failures.
+- Cold ONNX load (~1 s) is paid once per process on the first hybrid `mem_search`; a server should warm up at start-up if first-query latency matters.
+- `sa4e_db_uat` holds 12 leftover test schemas (11 `sa4e_459_gate_*`, 1 `sa4e_pg_rt_*`) from earlier runs or aborted teardowns. They were not created or dropped by this step and were left in place. Recommend cleanup by the owner.
+- Unrelated modified files (.pi/, .code-intel/, SA4E-190, etc.) were not touched or committed.
+
+Evidence: ![flow](diagrams/test-execution-flow-hybrid-default.png); testdata/vitest-run1.json, vitest-run2.json, vitest-run1.log, vitest-run2.log, perf-embed.log, tsc.log.

@@ -532,3 +532,15 @@ Levels: UT (resolver/store), IT-API (admin routes on real SQLite admin DB), IT (
 - Lần chạy cuối (2026-12-24 23:27, HEAD `d4ea1cef`): 23 file, 118 test đạt, 0 lỗi, 0 skip.
 - Bộ test chính: server/routes/__tests__/admin.config-kbrag.test.ts; admin.config-kbrag-search.test.ts; config/kb-rag/__tests__/kb-rag-resolver.test.ts; kb-rag-store.test.ts; engine/hybrid/__tests__/* (HybridDefaultGate, HybridDefaultGate.pg, HybridSearchService.chunk-schema, RecallParaphraseVi, QueryEmbedGuard, RrfFusion, ContextPackager, DegradeHandler); __tests__/SA4E-461-TwoProjectIsolation.test.ts (TC-01..06); orchestration ToolDescriptionSync.test.ts.
 
+
+---
+
+## Addendum SA4E-461-R3 — Verification of the hybrid default ON (2026-12-25, HEAD `dab57327`, branch SA4E-445)
+
+**Scope.** Re-verify that `kbRag.hybridSearchEnabled` = ON by default does not break search, isolation, degrade paths or the admin/env configuration.
+**Entry criteria.** `tsc --noEmit` clean; production DB untouched; no cloud/paid LLM (embedding = local ONNX `Xenova/paraphrase-multilingual-MiniLM-L12-v2`).
+**Exit criteria.** Two consecutive full runs of the set below, both 0 failed / 0 skipped; perf sanity noted.
+**Environment.** `TEST_PG_URL` is built at run time by `testdata/run-suites.ps1` from the local credential store but forced to database `sa4e_db_uat` (the script throws otherwise). PG suites use isolated schemas `sa4e_459_gate_<uuid>` / `sa4e_pg_rt_<uuid>`.
+**Suite set (23 files).** See `testdata/suites.txt`. Groups: G1 four behaviour suites (ExplicitZeroResult, MemSearchScopeAndPending, SA4E-331-CrossProjectIsolation, IncludeWorkerFindings it+unit); G2 config (kb-rag-resolver, admin.config-kbrag, -b1, -b2, -b3, -search: admin override, env lock 409); G3 TwoProjectIsolation TC-01..06; G4 HybridDefaultGate (held exclusion, degrade) + .pg; G5 HybridSearchService, chunk-schema (legacy-DB degrade), QueryEmbedGuard, DegradeHandler, HybridSearch.fixes461 (wrong model/dimension); G6 PG parity (BR16 write-path stamp, GovernedChunkIngest idempotent, multimodal-web.parity, self-learning.parity).
+**Risks.** ONNX cold load per vitest worker; leftover PG schemas on failed teardown.
+**Flow.** ![test execution flow](diagrams/test-execution-flow-hybrid-default.png) Source: [drawio](diagrams/test-execution-flow-hybrid-default.drawio)

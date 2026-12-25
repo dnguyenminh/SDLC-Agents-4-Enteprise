@@ -2442,3 +2442,23 @@ RTM đầy đủ (AC → BRD section → FSD ICT → TDD design section → TC I
 | `__tests__/SA4E-461-TwoProjectIsolation.test.ts (TC-01..06)` | UT/IT | Passed |
 | `orchestration ToolDescriptionSync.test.ts` | UT/IT | Passed |
 
+
+---
+
+## Addendum SA4E-461-R3 — Execution cases for the default-ON verification (2026-12-25)
+
+| ID | Level | Case | Command / evidence | Expected |
+|---|---|---|---|---|
+| STC-R3-01 | Build | Backend type-check | `cd backend; npx tsc --noEmit -p .` (testdata/tsc.log) | exit 0 |
+| STC-R3-02 | UT/IT | Four behaviour suites (UT-EZR-01..04, 03d, 03e; pending block; cross-project; worker findings) | G1 in suites.txt | all pass, degrade warning present |
+| STC-R3-03 | UT | Resolver default true, env > admin > default, admin PATCH/history/reset, env lock 409 LOCKED_BY_ENV | G2 | all pass |
+| STC-R3-04 | IT | TwoProjectIsolation TC-01..06 (TC-04/05/06 on PG) | G3 | pass; TC-02 within timeout |
+| STC-R3-05 | IT | Held-entry exclusion on all legs (GATE-B1/B2, PG-B1) | G4 | held rows never returned |
+| STC-R3-06 | IT | Embedding failure degrades to lexical, `degraded=true` (GATE-D1, PG-D1, DegradeHandler) | G4/G5 | pass, warn HYBRID_SEARCH_VECTOR_DEGRADE |
+| STC-R3-07 | UT | Wrong model / dimension skipped (QueryEmbedGuard, fixes461) | G5 | pass |
+| STC-R3-08 | IT | Legacy DB without `knowledge_chunk`: default-ON mem_search degrades with warning (chunk-schema, UT-EZR-03d) | G5/G1 | lexical result + warning, no error envelope |
+| STC-R3-09 | PG | Parity suites on `sa4e_db_uat` isolated schemas | G6, G4 .pg | pass, 0 skipped, schemas dropped |
+| STC-R3-10 | Run | Second consecutive full run | same command | same counts, 0 failed |
+| STC-R3-11 | Perf | Query embed latency, ONNX cold/warm | `npx tsx testdata/perf-embed.mts` x3 | warm p95 well under 50 ms; cold ~1 s |
+
+Test data: `testdata/suites.txt`, `run-suites.ps1`, `perf-embed.mts`, `vitest-run1.json`, `vitest-run2.json`, `perf-embed.log`, `tsc.log`.
