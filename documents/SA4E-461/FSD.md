@@ -1615,7 +1615,7 @@ Deviations and clarifications introduced by this FSD relative to **BRD v2.0** (`
 
 ## Addendum — SA4E-459 Wave A: kbRag configuration section
 
-Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: ~~off~~ **superseded by SA4E-461 default-ON addendum below (default is now ON)** — decision record [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
 
 | API | Behaviour |
 |---|---|
@@ -1625,7 +1625,7 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 
 
 ## Addendum 2026-12-24 — hành vi chức năng as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
-- Cấu hình người dùng thấy: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT. Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
+- Cấu hình người dùng thấy: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT (đã được thay thế: từ SA4E-461 mặc định là BẬT — xem addendum cuối tài liệu). Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
 - Màn hình: trang admin backend → Configuration → nút **kbRag** / **kbRagStatus** (chỉ với các ticket có khóa kbRag).
 - Hướng dẫn người dùng (ảnh thật từ bản build): `UG.md`.
 
@@ -1635,3 +1635,91 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 
 ![screenshot-config-kbrag-status.png](diagrams/screenshot-config-kbrag-status.png)
 
+
+## Addendum 2026-12-25 — FSD v2.2: hybrid search default ON and legacy-DB degrade (SA4E-461)
+> Supersedes "default off" in the Wave A and 2026-12-24 addenda above. Requirements: BR-W2-D1..D6 in BRD v2.2 addendum.
+
+### F1. Setting resolution (FR-D1)
+| Item | Specification |
+|---|---|
+| Key | `kbRag.hybridSearchEnabled`, env `KB_HYBRID_SEARCH_ENABLED` |
+| Shipped default | `HYBRID_SEARCH_DEFAULT = true` (`backend/src/config/kb-rag/kb-rag-schema.ts`) |
+| Precedence | env > admin value > default |
+| Env values | `1/true/0/false`. An invalid value is ignored with a warning. |
+| Restart | Not required for admin changes (hot reload via `Events.KB_RAG_CONFIG_CHANGED`). An env change needs a process restart. |
+| Reader | `hybrid-config.ts` `isHybridSearchEnabled()` reads `getKbRag()` only. |
+| `GET /api/admin/config` | `kbRagMeta.hybridSearchEnabled` = `{source: env/admin/default, locked, requiresRestart=false, envVar, defaultValue=true}` |
+| Screen description | "Default ON. Off = legacy FTS + composite. On a DB without the chunk store (migrations 010/020) it degrades to lexical-only with a warning." |
+
+### F2. Admin override and env lock (FR-D2, unchanged)
+| Call | Result |
+|---|---|
+| `PATCH /api/admin/config/kbRag/hybridSearchEnabled {value:true/false}` | 200, history and audit row, hot reload |
+| Same, with env set | **409 `LOCKED_BY_ENV`** (unchanged) |
+| Invalid value / unknown key | 400 / 404 (unchanged) |
+| No auth / no CONFIG_EDIT / read-only role | 401 / 403 (unchanged) |
+| `POST /api/admin/config/kbRag/reset` | Admin rows cleared, value returns to the default (now ON) |
+
+### F3. `mem_search` routing (FR-D3)
+Entry point `handleSearch` (`dispatchers/search.ts`) calls `searchRouted(..., forceLegacy=false)`.
+
+| Step | Condition | Behaviour |
+|---|---|---|
+| 1 | Project context missing | `PROJECT_CONTEXT_REQUIRED` (unchanged) |
+| 2 | Flag OFF (and CRAG off) | Legacy lexical FTS (BM25) + composite + Pega graph fallback. Text output. No warning. |
+| 3 | Flag ON, chunk store installed | Hybrid 3-leg RRF, scope and held filters at fusion, packaged JSON envelope. |
+| 4 | Step 3, embedding or vector leg fails | `degraded=true`, lexical-only, warn log `HYBRID_SEARCH_VECTOR_DEGRADE` (unchanged). |
+| 5 | Flag ON, chunk store missing | `HybridSearchService.requireChunkSchema()` throws `HybridSearchError HYBRID_CHUNK_SCHEMA_MISSING`. `runHybridSearch` and `crag-search` rethrow it. `handleSearch` catches it and runs `searchRouted(..., forceLegacy=true)`. |
+
+### F4. Legacy or fresh DB degrade (FR-D4)
+| Item | Specification |
+|---|---|
+| Trigger | Flag ON (default or set) and `knowledge_chunk` not installed (migrations 010/020 missing) |
+| Result | Lexical-only legacy path, with project isolation, held-entry exclusion and the `include_pending` opt-in unchanged |
+| Warning prefix | `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]: hybrid search is enabled but the chunk store (migrations 010/020) is not installed; results below are lexical-only (BM25/FTS). Apply it with `npm run kb:chunk:migrate:apply`, or turn kbRag.hybridSearchEnabled off.` |
+| Log | warn, `operation=HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE`, `reason=HYBRID_CHUNK_SCHEMA_MISSING`, `project_id`, every occurrence |
+| CRAG on | CRAG is skipped in the degraded call. |
+| Flag OFF | No warning (the legacy path is the chosen mode). |
+| Forbidden | Raw driver error, the old refusal envelope, silent lexical results without warning |
+| Code | `engine/hybrid/chunk-schema-degrade.ts` (`isChunkSchemaMissing`, `logChunkSchemaDegrade`, `withChunkSchemaWarning`) |
+
+![Default-ON search flow](diagrams/hybrid-default-on-search-flow.png)
+
+### F5. Zero-result shapes (FR-D5)
+| Mode | Zero result output |
+|---|---|
+| Legacy (flag OFF) | Text "No knowledge found" |
+| Degraded (flag ON, legacy DB) | Warning prefix, then the text zero-result |
+| Hybrid DB (flag ON) | JSON envelope with `results=[]`, `error=null` |
+
+### F6. Operator procedure to turn the flag off (FR-D6)
+| Step | Admin screen | Environment |
+|---|---|---|
+| 1 | Open backend admin → Configuration → kbRag | Set `KB_HYBRID_SEARCH_ENABLED=0` in the backend environment |
+| 2 | Switch `hybridSearchEnabled` off | Restart the backend |
+| 3 | Check Recent Changes row (old, new, user, time) | Check the row shows "set by env … (locked)" |
+| Result | Legacy lexical path on the next call | Same, and the screen toggle is disabled (409 on PATCH) |
+| Undo | Switch on, or Reset kbRag | Unset the variable and restart |
+
+![Operator control](diagrams/hybrid-flag-operator-control.png)
+
+### F7. Test impact and traceability
+| Req | Test evidence |
+|---|---|
+| FR-D1 | `kb-rag-resolver` literal default `true`; admin.config-kbrag suites |
+| FR-D2 | admin.config-kbrag* (409 `LOCKED_BY_ENV` unchanged) |
+| FR-D3, FR-D5 | ExplicitZeroResult UT-EZR-01..04 (pinned OFF), UT-EZR-03d, UT-EZR-03e |
+| FR-D4 | `HybridSearchService.chunk-schema`; MemSearchScopeAndPending, SA4E-331-CrossProjectIsolation and IncludeWorkerFindings default-ON cases |
+| Gates | gates.json: isolation SQLite+PG, TwoProjectIsolation, held-entry, PG UAT, embedding degrade, wrong-model skip |
+| Run results | Commit dab57327: backend `tsc --noEmit` clean, 1733 tests, 0 failed, 2 pending. Commit 63b4a3d0: two green runs, 172/172, performance sanity. |
+
+Flag-OFF cases stay explicit in the four suites; nothing was skipped or weakened.
+
+### F8. Diagram index
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Default-ON search flow | [hybrid-default-on-search-flow.png](diagrams/hybrid-default-on-search-flow.png) | [hybrid-default-on-search-flow.drawio](diagrams/hybrid-default-on-search-flow.drawio) |
+| 2 | Operator control and precedence | [hybrid-flag-operator-control.png](diagrams/hybrid-flag-operator-control.png) | [hybrid-flag-operator-control.drawio](diagrams/hybrid-flag-operator-control.drawio) |
+
+Out of scope: real-LLM evidence, Jira status changes, reranker and CRAG defaults, production migration.
+Revision: FSD v2.2, 2026-12-25, BA Agent.

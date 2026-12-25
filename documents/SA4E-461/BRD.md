@@ -688,7 +688,7 @@ Wave 2 sẵn sàng sign-off khi:
 
 ## Addendum — SA4E-459 Wave A: hybrid search setting
 
-Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: **off** — reason in [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
+Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration → kbRag). Precedence env `KB_HYBRID_SEARCH_ENABLED` (1/true/0/false, locks the key) > admin value > default. Restart: not required. Shipped default: ~~off~~ **superseded by SA4E-461 default-ON addendum below (default is now ON)** — decision record [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md), gate evidence in [evidence/hybrid-default-gate.md](evidence/hybrid-default-gate.md).
 
 | ID | Requirement | Acceptance |
 |---|---|---|
@@ -699,8 +699,68 @@ Setting `kbRag.hybridSearchEnabled` (backend admin config screen, Configuration 
 
 ## Addendum 2026-12-24 — trạng thái as-built (SA4E-459 Wave D, HEAD `d4ea1cef`)
 - Verdict AC: **11/11 PASS + DoD màn hình PASS** (chi tiết: `documents/SA4E-459/AC-VERIFICATION-REPORT.md` §7.4).
-- Cấu hình: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT. Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
+- Cấu hình: kbRag.hybridSearchEnabled (env KB_HYBRID_SEARCH_ENABLED = 1/true/0/false). Mặc định TẮT (đã được thay thế: từ SA4E-461 mặc định là BẬT — xem addendum cuối tài liệu). Đổi trong Configuration → kbRag, không restart, env thắng và khóa dòng (409 LOCKED_BY_ENV).
 - Thay đổi: Wave A: cờ trên màn hình cấu hình (e0508ce6). Wave D: HYBRID_CHUNK_SCHEMA_MISSING khi DB chưa có kho chunk (2af48357); TC-04..06 chạy trên PG schema tách biệt (d4ea1cef).
 - Việc production (không tự thực hiện): Quyết định bật cờ trên production (mặc định tắt); production cần migration 010/020 trước khi bật.
 - Chuyển trạng thái Jira: không thực hiện trong đợt này; đề xuất ở `.agents/tasks/sa4e-459-complete/user-actions.md`.
 
+
+## Addendum 2026-12-25 — BRD v2.2: hybrid search default ON (SA4E-461)
+> Supersedes the "default off" statements in the SA4E-459 Wave A addendum and the 2026-12-24 as-built addendum above. Decision record: [OPEN-DECISION-HYBRID-FLAG.md](OPEN-DECISION-HYBRID-FLAG.md). Gate record: `.agents/tasks/sa4e-461/gates.json`. Real-LLM evidence is out of scope of this addendum.
+
+### 1. Business decision and rationale
+The setting `kbRag.hybridSearchEnabled` now ships **ON**. The user approved the flip on condition that the isolation, PostgreSQL and degrade gates were green.
+
+| Gate (from gates.json) | Result | Why it matters to the business |
+|---|---|---|
+| Two users, same project isolation (SQLite + PG) | PASS | Search must not leak entries between users or projects |
+| TwoProjectIsolation TC-01..TC-06 | PASS | Tenant isolation holds on all three legs |
+| Held-entry exclusion on all legs | PASS | Quarantined entries never reach a caller |
+| PG on the isolated UAT schema | PASS | Evidence did not touch production data |
+| Embedding failure degrades to lexical-only | PASS | A failing embedder does not break search |
+| Wrong-model / wrong-dimension vectors skipped | PASS | No wrong-model similarity scores |
+| Legacy/fresh DB without chunk store, flag ON | FAIL, then fixed | Was a refusal envelope; now lexical-only with warning (BR-W2-D2) |
+
+Benefit: users get semantic (BM25 + vector + graph) results without an administrator having to discover and enable the flag. Risk: databases that have not applied the chunk-store migrations. That risk is removed by BR-W2-D2 (degrade, never fail).
+
+### 2. Business requirements
+| ID | Requirement | Acceptance |
+|---|---|---|
+| BR-W2-D1 | With no override, `mem_search` uses hybrid retrieval (default ON). | Fresh install: Configuration → kbRag shows the toggle ON with source "default". `kb-rag-resolver` test asserts the default is `true`. |
+| BR-W2-D2 | On a legacy or fresh DB without the chunk store (migrations 010/020), `mem_search` still answers. It returns lexical-only results with an explicit warning, and never a raw driver error or a silent result. | Output starts with `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]` and names `npm run kb:chunk:migrate:apply` and the option to turn the setting off. A warn log `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE` is written on every occurrence. |
+| BR-W2-D3 | Project isolation, held-entry exclusion and `include_pending` opt-in stay enforced on the degraded path. | Tests in SA4E-331-CrossProjectIsolation, MemSearchScopeAndPending and IncludeWorkerFindings (default-ON cases). |
+| BR-W2-D4 | Environment variable `KB_HYBRID_SEARCH_ENABLED` and the admin override keep working. Precedence is env > admin value > default. The env lock is unchanged: PATCH returns 409 `LOCKED_BY_ENV`. | Existing admin.config-kbrag tests unchanged and green. |
+| BR-W2-D5 | An operator can turn hybrid search off from the admin screen or by environment, without code change. Off restores the legacy lexical path. | See section 4. |
+| BR-W2-D6 | No test is skipped or weakened by the flip. Suites that depended on the legacy path pin the flag OFF explicitly, and each gains a default-ON case. | See section 3. |
+
+### 3. Changed behaviour of the four mem_search suites
+| Suite | Change | Reason |
+|---|---|---|
+| ExplicitZeroResult | UT-EZR-01..04 pinned OFF. New UT-EZR-03d (default, legacy DB: zero-result text plus warning) and UT-EZR-03e (default, hybrid DB: envelope with `results=[]`, `error=null`). | The zero-result shape differs per path. Both are now asserted. |
+| MemSearchScopeAndPending | Pending-block tests pinned OFF. New default-ON case: degrade keeps the `include_pending` opt-in and warns. | Hybrid-ready DBs ignore `include_pending` by design. Legacy DBs keep the block. |
+| SA4E-331-CrossProjectIsolation | mem_search tests pinned OFF. New default-ON case: degrade is project-isolated both ways, with warning. | Isolation must hold on the degraded path. |
+| IncludeWorkerFindings | E-6..E-9 and IM-3 pinned OFF to avoid a real embedder per call. New default-ON case: exclusion and session scoping hold on the degraded path. | Same assertions plus an explicit default case. |
+
+Related contract change: `HybridSearchService.chunk-schema` test no longer expects a refusal envelope. `runHybridSearch` rethrows and `handleSearch` degrades. `kb-rag-resolver` asserts the literal default `true`.
+
+### 4. How an operator turns hybrid search off
+| Method | Steps | Effect |
+|---|---|---|
+| Admin screen | Backend admin → Configuration → kbRag → switch `hybridSearchEnabled` off. | Next `mem_search` uses the legacy path. No restart. Change is in Recent Changes with old value, new value, user and time. |
+| Environment | Set `KB_HYBRID_SEARCH_ENABLED=0` (or `false`) and restart the backend. | Env wins, the screen row is locked, PATCH returns 409 `LOCKED_BY_ENV`. |
+| Back to default | Reset kbRag in the admin screen, and unset the env variable. | Default ON applies again. |
+
+An operator who sees the legacy-DB warning has two choices: apply the migrations (`npm run kb:chunk:migrate:apply`) or turn the setting off.
+
+### 5. Out of scope
+Real-LLM evidence; changing Jira statuses; reranker (SA4E-469) and CRAG defaults (both stay OFF); production migration execution.
+
+![Default-ON search flow](diagrams/hybrid-default-on-search-flow.png)
+![Operator control](diagrams/hybrid-flag-operator-control.png)
+
+| # | Diagram | Image | Source (editable) |
+|---|---|---|---|
+| 1 | Default-ON search flow | [hybrid-default-on-search-flow.png](diagrams/hybrid-default-on-search-flow.png) | [hybrid-default-on-search-flow.drawio](diagrams/hybrid-default-on-search-flow.drawio) |
+| 2 | Operator control and precedence | [hybrid-flag-operator-control.png](diagrams/hybrid-flag-operator-control.png) | [hybrid-flag-operator-control.drawio](diagrams/hybrid-flag-operator-control.drawio) |
+
+Revision: BRD v2.2, 2026-12-25, BA Agent. Source facts: commits dab57327 and 63b4a3d0 on branch SA4E-445. KB search was unavailable in this session (MCP settings file absent), so SA4E-459 context was read from `documents/SA4E-459` and `documents/SA4E-461` files.
