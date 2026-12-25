@@ -8,9 +8,11 @@ import { segment } from './gen-fixtures.js';
 
 describe('CitationExtractor — cleaned answer after a stripped marker', () => {
   it('leaves no space before the punctuation the marker preceded', () => {
-    const out = new CitationExtractor().extractAndValidate('The cache keeps an answer for 300 seconds [1].', [segment(1)]);
+    // SA4E-459: use a zero-overlap sentence so the marker is genuinely invalid
+    // (the new strict entity/number tier accepts real paraphrases sharing 300/cache).
+    const out = new CitationExtractor().extractAndValidate('The audit log retention is 90 days [1].', [segment(1)]);
     expect(out.valid).toHaveLength(0);
-    expect(out.cleanedAnswer).toBe('The cache keeps an answer for 300 seconds.');
+    expect(out.cleanedAnswer).toBe('The audit log retention is 90 days.');
   });
 
   it('keeps a valid trailing marker untouched', () => {

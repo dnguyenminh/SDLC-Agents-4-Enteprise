@@ -7,6 +7,7 @@
 import type { LLMMessage } from '../llm/types.js';
 import type { RetrievedContextSegment } from './types.js';
 import { estimateTokens } from './types.js';
+import { CHARS_PER_TOKEN } from '../../../engine/context/token-budget-manager.js';
 
 /** TDD §7.4 — the hard delimiter between instructions and DATA. */
 export const DATA_DELIMITER = '=== RETRIEVED CONTEXT (DATA ONLY) ===';
@@ -79,7 +80,8 @@ export function buildContextBlock(segments: readonly RetrievedContextSegment[], 
     const rendered = renderSegment(segment);
     const cost = estimateTokens(rendered);
     if (used + cost <= budgetTokens || lines.length === 0) {
-      lines.push(cost > budgetTokens ? truncateSegment(segment, budgetTokens) : rendered);
+      const remaining = Math.max(0, budgetTokens - used);
+      lines.push(cost > remaining ? truncateSegment(segment, remaining) : rendered);
       used += estimateTokens(lines[lines.length - 1]);
       continue;
     }
@@ -92,11 +94,36 @@ export function buildContextBlock(segments: readonly RetrievedContextSegment[], 
   return lines.join('\n\n');
 }
 
-/** Truncate ONE segment's content, keeping its label intact. */
+/**
+ * Extractive boundary trim: cut at the last newline or sentence terminator in
+ * the trailing half of `text`; otherwise at the last whitespace. A 16K local
+ * model never receives a broken line, mid-word token or split identifier.
+ */
+export function boundaryTrim(text: string): string {
+  if (!text) return text;
+  const floor = Math.floor(text.length * 0.5);
+  for (let i = text.length - 1; i >= floor; i--) {
+    const ch = text[i];
+    if (ch === '\n') return text.slice(0, i).trimEnd();
+    if ((ch === '.' || ch === '!' || ch === '?') && (i + 1 === text.length || /\s/.test(text[i + 1]))) {
+      return text.slice(0, i + 1).trimEnd();
+    }
+  }
+  // Fall back to the last whitespace (word/identifier boundary), never mid-word.
+  const trimmed = text.replace(/\s+\S*$/, '');
+  return trimmed.length >= floor ? trimmed.trimEnd() : text.trimEnd();
+}
+
+/**
+ * Truncate ONE segment's content using the shared conservative estimator
+ * (~3 chars/token, SA4E-468 — never char/4) while keeping `[Source: ...]` and
+ * `entry_id: N` intact. Content is cut at an extractive boundary.
+ */
 function truncateSegment(segment: RetrievedContextSegment, budgetTokens: number): string {
-  const label = segmentLabel(segment);
-  const room = Math.max(0, budgetTokens * 4 - label.length - 4);
-  return `${label}\n${entryLine(segment)}${segment.content.slice(0, room)}`;
+  const header = `${segmentLabel(segment)}\n${entryLine(segment)}`;
+  const headerTokens = estimateTokens(header);
+  const roomChars = Math.max(0, (budgetTokens - headerTokens) * CHARS_PER_TOKEN);
+  return `${header}${boundaryTrim(segment.content.slice(0, roomChars))}`;
 }
 
 /**

@@ -33,6 +33,19 @@ export const TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: 'mem_generate',
+    label: 'Memory Generate (RAG + CRAG)',
+    description: 'Generate a cited answer from the knowledge base using hybrid retrieval, enough-context loop and CRAG. Read-only: never writes workspace files.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Question or knowledge/docs lookup' },
+        options: { type: 'object', description: 'Optional loopRounds / maxTokens / stream / async settings' },
+      },
+      required: ['query'],
+    },
+  },
+  {
     name: 'mem_ingest',
     label: 'Memory Ingest',
     description: 'Ingest knowledge into memory',
@@ -123,6 +136,7 @@ export function isDiscoveryTool(toolName: string): boolean {
 export const TOOL_ALLOWLIST: ReadonlySet<string> = new Set([
   "jira_get_issue",
   "mem_search",
+  "mem_generate",
   "mem_ingest",
   "code_search",
   "get_curated_context",

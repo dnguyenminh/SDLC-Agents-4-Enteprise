@@ -1,10 +1,7 @@
 /**
  * Generation module shared types — SA4E-462 (TDD §3.2, §3.7, §5.1, §6.1, §7.1).
- *
- * The generation boundary consumes Wave 2 `ContextSegment`s (TDD §6.1): every
- * segment carries `source {source_file, page_or_heading, chunk_id, entry_id}`.
- * The query is DATA in the prompt (TDD §7.3); the projectId comes ONLY from
- * the authenticated context — never from a request body.
+ * Consumes Wave 2 `ContextSegment`s with `source {source_file, page_or_heading,
+ * chunk_id, entry_id}`; projectId comes ONLY from authenticated context.
  */
 import type { ContextSegment } from '../engine/hybrid/types.js';
 import { TokenBudgetManager } from '../../../engine/context/token-budget-manager.js';
@@ -78,6 +75,8 @@ export interface Citation {
   quote: string;
   /** `file#page/heading, chunk N` — verify against the corpus (TC-406). */
   context: string;
+  /** SA4E-459: verbatim (primary) or strict entity/number overlap (cross-language). */
+  matchType?: 'verbatim' | 'entity_overlap';
 }
 
 export interface RefusalDetail {

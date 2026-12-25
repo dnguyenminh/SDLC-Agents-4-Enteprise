@@ -51,8 +51,9 @@ export const TOOL_ACCESS_REGISTRY: Readonly<Record<string, ToolAccess>> = Object
   audit_loc: 'read-only',
   get_symbols: 'read-only',
   search_symbols: 'read-only',
-  // KB / memory readers
+  // KB / memory readers (mem_generate = backend generation/CRAG read-only path)
   mem_search: 'read-only',
+  mem_generate: 'read-only',
   kb_search: 'read-only',
   worker_findings_recall: 'read-only',
   context_recall: 'read-only',

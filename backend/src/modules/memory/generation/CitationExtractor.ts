@@ -10,6 +10,7 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { RetrievedContextSegment, Citation, InvalidCitation } from './types.js';
 import { hasTrustedLabel } from './PromptBuilder.js';
+import { entityOverlapEvidence } from './citation-evidence.js';
 import { maskForEmbedding } from '../security/GovernedMasker.js';
 
 export interface CitationValidation {
@@ -79,8 +80,32 @@ function validateMarker(
       index: 0, entryId, chunkId: segment.source?.chunk_id ?? null,
       sourceFile: segment.source?.source_file ?? null,
       page: parsePage(segment.source?.page_or_heading),
-      quote, context: citationContext(segment),
+      quote, context: citationContext(segment), matchType: 'verbatim',
     },
+  };
+}
+
+/**
+ * Secondary tier (SA4E-459): when verbatim validation fails on a paraphrase or
+ * cross-language answer, accept ONLY if the cited entry_id is in the retrieved
+ * context with a trusted label AND the answer sentence shares strict verifiable
+ * tokens/numbers with that segment. The quote stored is a VERBATIM sentence
+ * from the segment, so downstream audits still carry grounded evidence.
+ */
+function entityOverlapFallback(
+  marker: string, entryId: number, quote: string,
+  segments: readonly RetrievedContextSegment[],
+): Citation | undefined {
+  const segment = segments.find((s) => s.source?.entry_id === entryId);
+  if (!segment || !hasTrustedLabel(segment)) return undefined;
+  const evidence = entityOverlapEvidence(quote, segment.content);
+  if (!evidence) return undefined;
+  return {
+    index: 0, entryId, chunkId: segment.source?.chunk_id ?? null,
+    sourceFile: segment.source?.source_file ?? null,
+    page: parsePage(segment.source?.page_or_heading),
+    quote: evidence.evidenceQuote, context: citationContext(segment),
+    matchType: 'entity_overlap',
   };
 }
 
@@ -104,7 +129,13 @@ export class CitationExtractor {
     for (const match of [...answer.matchAll(MARKER_RE)]) {
       const quote = quoteAround(answer, match.index ?? 0);
       const result = validateMarker(match[1], segments, quote);
-      if (result.citation) valid.push(result.citation);
+      // Secondary tier ONLY after verbatim fails with an in-context entry_id.
+      const fallback = result.citation ? undefined
+        : /^\d+$/.test(match[1]) && result.invalid?.reason === 'quote_not_found'
+          ? entityOverlapFallback(match[1], Number(match[1]), quote, segments)
+          : undefined;
+      const citation = result.citation ?? fallback;
+      if (citation) valid.push(citation);
       else {
         invalid.push(result.invalid!);
         warnings.push(`citation removed: ${result.invalid!.reason}`);
