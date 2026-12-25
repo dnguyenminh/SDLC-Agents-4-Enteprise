@@ -847,3 +847,18 @@ Verdict: PASS = code + test đạt; PARTIAL (giải thích) = phần còn lại 
 - SA4E-462 UG: viết lại theo chuẩn end-user với transcript thật (401 `AUTH_REQUIRED`, 400 `PROJECT_CONTEXT_REQUIRED`, 400 `INVALID_QUERY`, 403 `ADMIN_REQUIRED`, từ chối `ALL_ROUNDS_FAILED` khi không có LLM). AC3.9 vẫn PARTIAL: chỉ bước nhận câu trả lời thật có trích dẫn cần LLM, giữ `[EVIDENCE REQUIRED]`.
 - SA4E-468 UG: viết lại với User Actions và transcript thật của `kb:backlog:metrics`, `drain:plan`, `requeue:plan`, `hash:plan` và các lỗi từ chối; bỏ bảng biến cấu hình, lớp lỗi và endpoint (nằm ở TDD).
 - SA4E-467 UG: chạy lại `kb:vector:verify` trên build hiện tại; ghi nhận V-1 fail do tổng dòng tăng (2591 thành 2835), các mục an toàn đạt.
+### 7.6 SA4E-461 — cờ hybrid mặc định BẬT (2026-12-25, commit `dab57327`, nhánh SA4E-445)
+Quyết định mục 7.3 / 6.4 đã chốt: `kbRag.hybridSearchEnabled` mặc định **BẬT**. Env `KB_HYBRID_SEARCH_ENABLED`, giá trị trên màn hình admin và khóa `LOCKED_BY_ENV` giữ nguyên.
+
+| AC / Gate | Verdict | Bằng chứng |
+|---|---|---|
+| Mặc định cờ = BẬT | PASS | `kb-rag-schema.ts` `HYBRID_SEARCH_DEFAULT = true`; `kb-rag-resolver.test.ts` khẳng định literal `true` |
+| Gate "DB cũ/mới không có chunk store, cờ BẬT" (trước đó FAIL) | PASS | `mem_search` rơi về lexical-only, dòng đầu `WARNING [HYBRID_CHUNK_SCHEMA_MISSING]`, log warn `HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE`; cả đường CRAG. Test: UT-EZR-03d, `HybridSearchService.chunk-schema.test.ts` |
+| AC2.7 mô tả `mem_search` đúng hành vi | PASS | `mem-search-description.ts` nêu mặc định BẬT và degrade kèm cảnh báo; `ToolDescriptionSync` xanh |
+| Isolation, held-entry, embed lỗi, sai model/dimension, PG trên schema UAT | PASS | `.agents/tasks/sa4e-461/gates.json` (các gate A1, B, D); không chạy lại PG trong lượt này |
+
+Bốn bộ test hành vi bị ảnh hưởng, kỳ vọng đã sửa (chi tiết và lý do ở `documents/SA4E-461/OPEN-DECISION-HYBRID-FLAG.md`): ExplicitZeroResult, MemSearchScopeAndPending, SA4E-331-CrossProjectIsolation, IncludeWorkerFindings. Không test nào bị bỏ hoặc nới lỏng; ca cờ TẮT được ghim rõ ràng và có thêm ca mặc định BẬT.
+
+Chạy lại ngày 2026-12-25 (env `KB_HYBRID_SEARCH_ENABLED` và `TEST_PG_URL` bỏ trống): `backend` `tsc --noEmit` exit 0; vitest `config/kb-rag`, `modules/memory`, `modules/admin`, `ToolDescriptionSync`: 228 file, 1671 test đạt, 2 skipped, 0 lỗi.
+
+Khoảng trống: không có bằng chứng LLM thật (ngoài phạm vi, không gọi LLM trả phí). Ảnh chụp màn hình Configuration → kbRag chưa chụp được từ bản build đang chạy vì cần đăng nhập admin; UG.md ghi `[SCREENSHOT REQUIRED]`. Ảnh cũ chụp khi cờ còn mặc định TẮT nên không dùng.

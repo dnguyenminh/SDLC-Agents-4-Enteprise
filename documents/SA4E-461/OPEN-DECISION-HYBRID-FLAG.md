@@ -1,6 +1,6 @@
 # SA4E-461 — Default of the hybrid search setting (`kbRag.hybridSearchEnabled`)
 
-**Status (SA4E-461, 2026-12-25): DECIDED. Shipped default = ON.** The setting is configurable in the backend admin config screen; env KB_HYBRID_SEARCH_ENABLED and the admin override still work and the env lock (409 LOCKED_BY_ENV) is unchanged.
+**Status (SA4E-461, 2026-12-25): RESOLVED. Shipped default = ON (commit `dab57327`).** The setting is configurable in the backend admin config screen; env KB_HYBRID_SEARCH_ENABLED and the admin override still work and the env lock (409 LOCKED_BY_ENV) is unchanged.
 
 | Item | Value |
 |---|---|
@@ -25,3 +25,7 @@ Gates (`.agents/tasks/sa4e-461/gates.json`): isolation SQLite+PG, TwoProjectIsol
 | IncludeWorkerFindings | E-6..E-9/IM-3 pinned OFF (avoid real embedder per call); new default-ON case: exclusion + session scoping hold on the degraded path | same assertions, plus explicit default case |
 | HybridSearchService.chunk-schema | "returns refusal envelope" replaced: runHybridSearch rethrows; default-ON mem_search degrades with warning; flag OFF has no warning | the contract changed from refusal to degrade |
 | kb-rag-resolver | literal assertion default = true | guards the flip |
+
+## Resolution record
+RESOLVED 2026-12-25. Verification: backend `tsc --noEmit` exit 0; vitest config/kb-rag, modules/memory, modules/admin, ToolDescriptionSync = 228 files, 1671 passed, 2 skipped, 0 failed. Updated expectations and reasons are in the table above. No test was skipped or weakened; flag-OFF cases remain explicit. UG: documents/SA4E-461/UG.md v3.0. AC report: documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.6.
+
