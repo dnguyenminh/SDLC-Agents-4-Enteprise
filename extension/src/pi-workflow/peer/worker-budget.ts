@@ -6,6 +6,9 @@
  * worker had no ceiling, so it kept exploring. These constants are the only
  * place the ceiling is tuned (C-4).
  */
+import {
+  CONTEXT_TIER_16K, CONTEXT_TIER_32K, CONTEXT_TIER_64K, withinWindowTier,
+} from '../session-host/window-scaling-policy.js';
 
 /** Max files one worker may inspect before it must report. */
 export const WORKER_FILE_BUDGET = 25;
@@ -70,7 +73,7 @@ export const WORKER_MAX_RECALL_CALLS = 12;
 /** SA4E-445 X5: a small-tier (16K) worker can only hold ~10 files before eviction. */
 export const SMALL_TIER_WORKER_FILE_BUDGET = 10;
 /** The context window at/below which the small-tier file budget applies. */
-export const SMALL_TIER_NCTX = 16384;
+export const SMALL_TIER_NCTX = CONTEXT_TIER_16K;
 
 /**
  * SA4E-445 FIX — the measured cost of ONE file read in tokens.
@@ -87,9 +90,9 @@ export const CONTEXT_SHARE = 0.5;
 /** The usable-token ceiling of one nCtx tier (mirrors the host's own tiers). */
 export function usableTokensForTier(nCtx?: number): number {
   if (typeof nCtx !== 'number' || nCtx <= 0) return 8750;
-  if (nCtx <= 16384) return 8750;
-  if (nCtx <= 32768) return 16000;
-  if (nCtx <= 65536) return 28000;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_16K)) return 8750;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_32K)) return 16000;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_64K)) return 28000;
   return 60000;
 }
 

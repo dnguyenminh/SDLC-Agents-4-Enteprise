@@ -12,6 +12,7 @@ import type { SessionHost, SessionHostOptions } from '../session-host/types.js';
 import { providerRequiresApiKey, buildCredentialResolver, readProviderTurnConfig } from '../pi-provider-config-bridge.js';
 import { peerApprovalGateOrUndefined } from '../peer/runtime.js';
 import { getAgentPersonaDigestSync } from '../peer/agent-persona-digest.js';
+import { CONTEXT_TIER_128K } from '../session-host/window-scaling-policy.js';
 import type { SessionTurnCtx } from './adapter-session-turn-types.js';
 
 /** The provider configuration of ONE turn (shared config read + credentials). */
@@ -59,7 +60,7 @@ function contextUsageSink(ctx: SessionTurnCtx, tabId: string): (usedTokens: numb
     const detected = typeof ctx.getDetectedContextWindow === 'function' ? ctx.getDetectedContextWindow() : undefined;
     const max = typeof maxTokens === 'number' && maxTokens > 0
       ? maxTokens
-      : (typeof detected === 'number' && detected > 0 ? detected : 128000);
+      : (typeof detected === 'number' && detected > 0 ? detected : CONTEXT_TIER_128K);
     const pct = max > 0 ? Math.min(100, Math.round((usedTokens / max) * 100)) : 0;
     const threshold = pct >= 95 ? 'full' : pct >= 80 ? 'critical' : pct >= 60 ? 'warning' : 'safe';
     ctx.onEvent({

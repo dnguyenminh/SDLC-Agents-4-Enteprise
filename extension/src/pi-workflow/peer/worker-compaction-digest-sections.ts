@@ -22,6 +22,7 @@
  */
 import { compactionSectionSkeleton } from '../../shared/compaction-sections.js';
 import { SUMMARY_CONTEXT_HEADER, SUMMARY_DECISIONS_HEADER } from './models/compaction-summary.js';
+import { CONTEXT_TIER_16K, withinWindowTier } from '../session-host/window-scaling-policy.js';
 
 /** The rule of the DECISIONS section (the grounded citations only). */
 const DECISIONS_RULE = '- one conclusion per line: what the agent decided, found or concluded (cite file:line when the reasoning names one; ONLY include file:line that exists in the verified reads list, or lines starting with "DECISION:"; ALL OTHER hypotheses go to "Open questions — NOT verified")';
@@ -106,7 +107,7 @@ function outputLines(nCtx?: number): string[] {
   // worker filed a 0.8K digest). Only a KNOWN small window (≤16384, the leaf
   // budget) keeps the terse cap.
   // SA4E-445 fix #8: now 10 sections including Role Boundaries.
-  const { depthRule, sectionRules } = knownBigRules(nCtx === undefined || nCtx > 16384);
+  const { depthRule, sectionRules } = knownBigRules(!withinWindowTier(nCtx, CONTEXT_TIER_16K));
   return [
     'Reply with EXACTLY these 10 sections and nothing else:',
     ...compactionSectionSkeleton(),

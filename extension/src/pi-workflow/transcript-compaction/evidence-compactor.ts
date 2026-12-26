@@ -10,6 +10,7 @@ import {
   toEvictionItem, toolNameOf, type EvidenceCompactorOptions, type EvidenceCompactionResult,
 } from './evidence-compactor-model.js';
 import { toolsWithCategory } from '../session-host/tool-capability-registry.js';
+import { CONTEXT_TIER_16K, withinWindowTier } from '../session-host/window-scaling-policy.js';
 
 export type { EvidenceCompactorOptions, EvidenceCompactionResult } from './evidence-compactor-model.js';
 const IN_USE_TOOL_NAMES = toolsWithCategory('evidenceInUse');
@@ -109,7 +110,7 @@ function fitToHistoryBudget(
  * an undefined / NaN / non-finite nCtx counts as the SMALL tier (≤16384).
  */
 function tierThresholds(nCtx: number | undefined): { threshold: number; target: number } {
-  const small = typeof nCtx !== 'number' || !Number.isFinite(nCtx) || nCtx <= 16384;
+  const small = !withinWindowTier(nCtx, CONTEXT_TIER_16K);
   // ≤16384: 75%→70% (legacy small tier); >16384: 80%→50% recovery.
   return small ? { threshold: 0.75, target: 0.7 } : { threshold: 0.8, target: 0.5 };
 }

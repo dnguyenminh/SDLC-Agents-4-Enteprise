@@ -20,6 +20,7 @@
  */
 import { usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { isHeadroomStop } from './worker-work-loop-policy.js';
+import { CONTEXT_TIER_16K, exceedsWindowTier } from '../session-host/window-scaling-policy.js';
 import type { WorkerLoopState, WorkerTurnResult } from './worker-work-loop-types.js';
 
 /** The canonical reason of a context-brake trip. */
@@ -72,7 +73,8 @@ export function isCompactionTripFor(
   const stop = turn?.stopReason;
   if (stop !== 'aborted' && stop !== 'length') return false;
   if (!(thinking ?? '').trim().length) return false;
-  if (ctx?.nCtx && ctx.nCtx > 16384 && ctx.usedTokens !== undefined) {
+  if (ctx && typeof ctx.nCtx === 'number'
+    && exceedsWindowTier(ctx.nCtx, CONTEXT_TIER_16K) && ctx.usedTokens !== undefined) {
     if (ctx.usedTokens < Math.floor(usableFromNCtx(ctx.nCtx) * 0.80)) return false;
   }
   return true;

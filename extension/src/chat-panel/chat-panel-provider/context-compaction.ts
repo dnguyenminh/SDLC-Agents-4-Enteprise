@@ -10,6 +10,7 @@ import { CompactableSession, SessionMonitor, SessionCompactor, normalizeUsageToF
 import { ContextUsagePayload } from "../context-usage-tracker";
 import type { ContextUsageDeps } from "./context-usage";
 import { resolveMaxTokensFromEngine, sendContextUpdateMessage } from "./context-usage";
+import { CONTEXT_TIER_16K } from "../../pi-workflow/session-host/window-scaling-policy.js";
 
 /**
  * SA4E-182: Update context token usage after each LLM turn completes.
@@ -129,7 +130,7 @@ async function compactIfThreshold(deps: ContextUsageDeps, tabId: string, message
   // Guard for small-context models: avoid aggressive compaction loops
   // For windows < 16k, raise threshold to 0.97 and require at least 6 messages
   const maxTokens = payload.maxTokens || 0;
-  const isSmallContext = maxTokens > 0 && maxTokens < 16384;
+  const isSmallContext = maxTokens > 0 && maxTokens < CONTEXT_TIER_16K;
   const messageThreshold = isSmallContext ? 6 : 2;
   const compactThreshold = isSmallContext ? 0.97 : COMPACT_USAGE_THRESHOLD; // avoid thrashing
 

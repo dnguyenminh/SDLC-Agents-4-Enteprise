@@ -9,6 +9,7 @@ import { extractToolResultText } from '../pi-event-mapper.js';
 import { logger } from '../../logger.js';
 import { getOrCreateEvidenceStore } from './session-evidence-store.js';
 import { captureDigestEvidence, type ToolDigestSnapshot } from './turn-tool-digest.js';
+import { CONTEXT_TIER_16K, CONTEXT_TIER_32K, CONTEXT_TIER_64K, withinWindowTier } from './window-scaling-policy.js';
 import type { TurnTripReason } from '../turn-trip.js';
 
 /** The hard cap of tool calls in one turn (the guard's default when no budget hint is given). */
@@ -72,9 +73,9 @@ function clampToolBudget(raw: number): number {
 
 /** The usable-token ceiling of one nCtx tier (the tiers the budgets are calibrated for). */
 function tierTokenCeiling(nCtx: number): number {
-  if (nCtx <= 16384) return 8750;
-  if (nCtx <= 32768) return 16000;
-  if (nCtx <= 65536) return 28000;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_16K)) return 8750;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_32K)) return 16000;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_64K)) return 28000;
   return 60000;
 }
 
@@ -123,9 +124,9 @@ export function extractUsableTokens(
     return usableTokensOf(budget as ContextBudget);
   }
   if (typeof budget.nCtx === 'number') {
-    if (budget.nCtx <= 16384) return 8750;
-    if (budget.nCtx <= 32768) return 16000;
-    if (budget.nCtx <= 65536) return 28000;
+    if (withinWindowTier(budget.nCtx, CONTEXT_TIER_16K)) return 8750;
+    if (withinWindowTier(budget.nCtx, CONTEXT_TIER_32K)) return 16000;
+    if (withinWindowTier(budget.nCtx, CONTEXT_TIER_64K)) return 28000;
     return 60000;
   }
   return DEFAULT_USABLE_TOKENS;

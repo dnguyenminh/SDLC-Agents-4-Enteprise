@@ -9,6 +9,7 @@ import { ChatExtToWebviewMessage } from "../message-protocol";
 import { ContextUsageTracker, ContextUsagePayload } from "../context-usage-tracker";
 import type { SessionCompactor } from "../../pi-agent/session-compactor";
 import type { CountedFlags } from "./counted-flags";
+import { CONTEXT_TIER_16K, CONTEXT_TIER_32K, withinWindowTier } from "../../pi-workflow/session-host/window-scaling-policy.js";
 
 /** Collaborators the context-usage helpers need from ChatPanelProvider. */
 export interface ContextUsageDeps {
@@ -66,8 +67,8 @@ export function sendContextUpdateMessage(
 }
 
 export function getTier(maxTokens: number): "small" | "medium" | "large" {
-  if (maxTokens <= 16384) return "small";
-  if (maxTokens <= 32768) return "medium";
+  if (withinWindowTier(maxTokens, CONTEXT_TIER_16K)) return "small";
+  if (withinWindowTier(maxTokens, CONTEXT_TIER_32K)) return "medium";
   return "large";
 }
 

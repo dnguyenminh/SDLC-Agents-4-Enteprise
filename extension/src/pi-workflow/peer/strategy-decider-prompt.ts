@@ -15,6 +15,7 @@ import { ROLE_SCOPE_MATCHING_RULE } from './strategy-decider-constants.js';
 import type { RoutingLesson } from './routing-kb-recall.js';
 import type { AgentCatalogEntry } from './agent-catalog.js';
 import { formatAgentCatalog } from './agent-catalog.js';
+import { CONTEXT_TIER_16K } from '../session-host/window-scaling-policy.js';
 
 /**
  * Strip a leading <context>…</context> block from the task — the
@@ -91,7 +92,7 @@ function buildUserPrompt(
   providerType?: string,
   routingLessons: RoutingLesson[] = [],
 ): string {
-  const effectiveNctx: number = (nCtx ?? 0) > 0 ? (nCtx as number) : 16384;
+  const effectiveNctx: number = (nCtx ?? 0) > 0 ? (nCtx as number) : CONTEXT_TIER_16K;
   const userQuestion = stripContextWrapper(task);
   const taskSection = `User message: ${userQuestion}\n\n`;
   const shapeSection = `Workspace shape (top-level code roots):\n${workspaceShape}\n\n`;

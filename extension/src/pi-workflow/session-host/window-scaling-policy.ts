@@ -39,12 +39,37 @@ export type WindowTierLabel =
   | '128K+ tier'
   | 'unknown tier';
 
-/** The inclusive UPPER bound of the 16K tier. */
-const TIER_16K = 16384;
+/**
+ * SA4E-445 Wave 2 — the CANONICAL context-window tier bounds (single source of
+ * truth). Every scattered `16384 / 32768 / 65536 / 128000` comparison routes
+ * through these constants and the predicates below — never raw literals.
+ */
+export const CONTEXT_TIER_16K = 16384;
+export const CONTEXT_TIER_32K = 32768;
+export const CONTEXT_TIER_64K = 65536;
+export const CONTEXT_TIER_128K = 128000;
+
+/** One of the canonical tier bounds. */
+export type ContextTierBound =
+  | typeof CONTEXT_TIER_16K | typeof CONTEXT_TIER_32K
+  | typeof CONTEXT_TIER_64K | typeof CONTEXT_TIER_128K;
+
+/** True when a usable window is ≤ `bound` (undefined/NaN ⇒ false, like `nCtx <= bound`). */
+export function withinWindowTier(nCtx: number | undefined, bound: ContextTierBound): boolean {
+  return typeof nCtx === 'number' && Number.isFinite(nCtx) && nCtx <= bound;
+}
+
+/** True when a usable window is > `bound` (undefined/NaN ⇒ false, like `nCtx > bound`). */
+export function exceedsWindowTier(nCtx: number | undefined, bound: ContextTierBound): boolean {
+  return typeof nCtx === 'number' && Number.isFinite(nCtx) && nCtx > bound;
+}
+
+/** The inclusive UPPER bound of the 16K tier (legacy local aliases). */
+const TIER_16K = CONTEXT_TIER_16K;
 /** The inclusive UPPER bound of the 32K tier. */
-const TIER_32K = 32768;
+const TIER_32K = CONTEXT_TIER_32K;
 /** The inclusive UPPER bound of the 64K tier. */
-const TIER_64K = 65536;
+const TIER_64K = CONTEXT_TIER_64K;
 
 /** The chat-eviction cap of the 16K tier (the old WORKER_16K_CHAT_BUDGET_CAP). */
 const CHAT_CAP_16K = 8500;

@@ -8,6 +8,7 @@
  */
 import { isIntentOnly } from './worker-intent-filter.js';
 import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
+import { CONTEXT_TIER_16K, withinWindowTier } from '../session-host/window-scaling-policy.js';
 
 /**
  * SA4E-454 dot 8.5 Muc 3 — the CONTINUE prompts of the two HIGH-window
@@ -36,7 +37,7 @@ export function compactResumeEligible(
   state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext, host?: { compact?: unknown },
 ): boolean {
   const nCtx = sessionCtx?.nCtx;
-  if (typeof nCtx !== 'number' || nCtx <= 16384) return false;
+  if (typeof nCtx !== 'number' || !withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
   if (!host || typeof host.compact !== 'function') return false;
   if ((state.compactionCycles ?? 0) >= MAX_COMPACTION_CYCLES) return false;
   if (!isHeadroomStop(state.result)) return false;
@@ -53,7 +54,7 @@ export function canContinueAfterThinkingCap(
   state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
 ): boolean {
   const nCtx = sessionCtx?.nCtx;
-  if (typeof nCtx !== 'number' || nCtx <= 16384) return false;
+  if (typeof nCtx !== 'number' || !withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
   if ((state.thinkingCapContinues ?? 0) >= 1) return false;
   if (state.result.stopReason !== 'aborted') return false;
   const used = state.result.usedTokens ?? state.usedTokens;

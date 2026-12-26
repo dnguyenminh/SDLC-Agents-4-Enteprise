@@ -10,6 +10,7 @@ import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import type { PeerBus } from '../peer/bus.js';
 import { createPeerApprovalExtension } from '../peer/approval.js';
 import { ensurePeerRuntimeForTab, getPeerTabManager, initPeerRuntime } from '../peer/runtime.js';
+import { CONTEXT_TIER_128K } from './window-scaling-policy.js';
 import { getSessionHostGatewayContext, setSessionHostGatewayContext } from '../peer/session-gateway.js';
 import { capabilitiesForModel, mergeCapabilities } from '../peer/model-capabilities.js';
 import { buildPeerTools, type PeerToolDefinition } from '../peer/tools.js';
@@ -121,7 +122,7 @@ function liveContextSink(bus: PeerBus): PeerProviderContext['onContextUsage'] {
     const count = Math.max(0, Math.floor(usedTokens));
     if (count <= 0 || !tabId) return;
     try {
-      bus.emit('peer:context', { tabId, tokenCount: count, maxTokens: maxTokens && maxTokens > 0 ? maxTokens : 128000 });
+      bus.emit('peer:context', { tabId, tokenCount: count, maxTokens: maxTokens && maxTokens > 0 ? maxTokens : CONTEXT_TIER_128K });
     } catch { /* the gauge must never break the turn */ }
   };
 }

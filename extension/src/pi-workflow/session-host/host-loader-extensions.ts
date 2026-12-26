@@ -10,6 +10,7 @@ import { deepCompactionExtension } from './deep-compaction-extension.js';
 import { createCostLedgerExtension } from '../economizer/cost-ledger-extension.js';
 import { createLoopJudgeExtension } from '../economizer/loop-judge-extension.js';
 import { createManualExtension } from '../economizer/manual-extension.js';
+import { CONTEXT_TIER_16K, withinWindowTier } from './window-scaling-policy.js';
 import { createToolEvidenceExtension } from '../economizer/tool-evidence-extension.js';
 import { createJudgeRunner, safeJudgeRunner } from '../economizer/judge-runner.js';
 import { createToolLockExtension } from './session-tool-lock.js';
@@ -79,7 +80,7 @@ function lockGateExtensions(p: HostResourceLoaderParams): unknown[] {
 
 /** The DEEP compaction factory (dot 8.5 Muc 2) — every window ABOVE the 16K tier. */
 function deepCompactionFactories(p: HostResourceLoaderParams, preamble?: string): unknown[] {
-  if (p.budget.nCtx <= 16384) return [];
+  if (withinWindowTier(p.budget.nCtx, CONTEXT_TIER_16K)) return [];
   return [deepCompactionExtension({
     nCtx: p.budget.nCtx, llm: p.deepCompactionLlm as never,
     estimatedStaticTokens: estimatedStaticTokensOf(p, preamble),
