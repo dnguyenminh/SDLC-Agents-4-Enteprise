@@ -151,6 +151,7 @@
         await load();
       } else setError(res);
     });
+    const onComputeHash = (fileName) => api('/migrations/backup/hash', POST({ fileName }));
     const onRecordBackup = (form) => run(async () => {
       const res = await api('/migrations/backup/record', POST(form));
       setRecording(false);
@@ -173,7 +174,7 @@
       plan && planRow && h(D.PlanPanel, { plan, migration: planRow, onApply: () => setConfirming(planRow), onClose: () => { setPlan(null); setPlanFor(null); } }),
       verifyResult && h(VerifyBox, { result: verifyResult, onClose: () => setVerifyResult(null) }),
       confirming && data && plan && h(D.ConfirmDialog, { migration: confirming, target: data.target, plan, backup: data.backup, busy, onConfirm: onConfirmApply, onCancel: () => setConfirming(null) }),
-      recording && h(D.BackupDialog, { backup: data && data.backup, busy, onSubmit: onRecordBackup, onClose: () => setRecording(false) }));
+      recording && h(D.BackupDialog, { backup: data && data.backup, busy, onSubmit: onRecordBackup, onComputeHash, onClose: () => setRecording(false) }));
   }
 
   window.MigrationsPage = MigrationsPage;

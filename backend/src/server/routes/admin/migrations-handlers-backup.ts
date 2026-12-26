@@ -164,6 +164,14 @@ function dumpConnection(): DumpConnection {
   return { host: p.host, port: p.port, user: p.user, password: p.password, database: p.database };
 }
 
+/** `POST /backup/hash` — compute streaming SHA-256 for an existing file in the backup directory. */
+export async function hashBackupFileRoute(c: any, svc: MigrationConsoleServices): Promise<Response> {
+  const body = (await jsonBodyOrThrow(c)) as { fileName?: unknown };
+  const fileName = typeof body?.fileName === 'string' ? body.fileName.trim() : '';
+  if (!fileName) throw new ConsoleError('VALIDATION_FAILED', 'fileName is required');
+  return jsonResponse(await svc.backups.hashFile(fileName));
+}
+
 /** `POST /backup/record` — verify the operator file (traversal-safe) and record it (422 on diff). */
 export async function recordBackupRoute(
   c: any, svc: MigrationConsoleServices, user: ConsoleUser,

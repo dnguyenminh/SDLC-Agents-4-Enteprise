@@ -10,6 +10,7 @@ import { ConsoleError } from '../models/ConsoleError.js';
 import type { BackupRecord } from '../models/BackupRecord.js';
 import type { TargetInfo } from '../models/MigrationStatus.js';
 import { DEFAULT_KEEP, DUMP_RE, pruneBackups } from './backup-archive.mjs';
+import { resolveBackupFile, sha256File } from './backup-file.js';
 import type { BackupCapability, BackupCapabilityResult } from './BackupCapability.js';
 import { verifyBackupFile, type BackupClaim } from './BackupRecorder.js';
 import type { BackupRepository } from './BackupRepository.js';
@@ -64,6 +65,14 @@ export class BackupService {
   /** Can the server trigger a dump? */
   capability(serverVersion: string | null): Promise<BackupCapabilityResult> {
     return this.deps.capability.probe(serverVersion);
+  }
+
+  /** Compute streaming SHA-256 + metadata for a file inside the backup dir (traversal-safe). */
+  async hashFile(fileName: string): Promise<{ fileName: string; sha256: string; sizeBytes: number; takenAt: string }> {
+    const file = resolveBackupFile(this.deps.dir, fileName);
+    const st = fs.statSync(file);
+    const sha256 = await sha256File(file);
+    return { fileName, sha256, sizeBytes: st.size, takenAt: st.mtime.toISOString() };
   }
 
   /** Trigger a dump and record it (`triggered`). @throws ConsoleError TRIGGER_UNAVAILABLE */

@@ -113,18 +113,38 @@
         !isActive && onClose && h('button', { className: 'btn btn-outline btn-sm', onClick: onClose }, 'Close')));
   }
 
-  function BackupDialog({ backup, busy, onSubmit, onClose }) {
+  function BackupDialog({ backup, busy, onSubmit, onComputeHash, onClose }) {
     const files = (backup && Array.isArray(backup.availableFiles)) ? backup.availableFiles : [];
     const [form, setForm] = useState({ fileName: '', sha256: '', sizeBytes: '', takenAt: '', note: '' });
+    const [hashing, setHashing] = useState(false);
+    const [hashErr, setHashErr] = useState('');
     const set = (k) => (e) => setForm(Object.assign({}, form, { [k]: e.target.value }));
+    const toLocalDt = (iso) => {
+      const d = new Date(iso);
+      const pad = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    };
     const pickFile = (e) => {
       const name = e.target.value;
+      setHashErr('');
       const found = files.find((f) => f.fileName === name);
       if (!found) { setForm(Object.assign({}, form, { fileName: name })); return; }
-      const d = new Date(found.modifiedAt);
-      const pad = (n) => String(n).padStart(2, '0');
-      const localDt = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-      setForm(Object.assign({}, form, { fileName: found.fileName, sizeBytes: String(found.sizeBytes), takenAt: localDt }));
+      setForm(Object.assign({}, form, { fileName: found.fileName, sizeBytes: String(found.sizeBytes), takenAt: toLocalDt(found.modifiedAt), sha256: '' }));
+    };
+    const computeHash = async () => {
+      if (!onComputeHash || !form.fileName) return;
+      setHashing(true);
+      setHashErr('');
+      try {
+        const res = await onComputeHash(form.fileName);
+        if (res && !res.__error && res.sha256) {
+          setForm(Object.assign({}, form, { sha256: res.sha256, sizeBytes: String(res.sizeBytes || form.sizeBytes), takenAt: res.takenAt ? toLocalDt(res.takenAt) : form.takenAt }));
+        } else {
+          setHashErr((res && res.message) || 'Could not compute SHA-256');
+        }
+      } finally {
+        setHashing(false);
+      }
     };
     const submit = () => onSubmit({
       fileName: form.fileName, sha256: form.sha256, sizeBytes: Number(form.sizeBytes),
@@ -146,11 +166,17 @@
               h('option', { value: '' }, '— Choose a file —'),
               files.map((f) => h('option', { key: f.fileName, value: f.fileName }, f.fileName + ' (' + (f.sizeBytes / (1024 * 1024)).toFixed(1) + ' MB)')))),
           field('fileName', 'File name (inside the backup directory)'),
-          field('sha256', 'SHA-256 (hex)'), field('sizeBytes', 'Size (bytes)', 'number'), field('takenAt', 'Taken at', 'datetime-local'),
+          h('div', { className: 'form-field full' },
+            h('label', null, 'SHA-256 (hex)'),
+            h('div', { style: { display: 'flex', gap: 8 } },
+              h('input', { className: 'input', style: { flex: 1 }, type: 'text', value: form.sha256, onChange: set('sha256') }),
+              h('button', { className: 'btn btn-outline btn-sm', type: 'button', disabled: !form.fileName || hashing || busy, onClick: computeHash }, hashing ? 'Computing…' : 'Compute SHA-256')),
+            hashErr && h('div', { style: { fontSize: 11, color: '#dc2626', marginTop: 4 } }, hashErr)),
+          field('sizeBytes', 'Size (bytes)', 'number'), field('takenAt', 'Taken at', 'datetime-local'),
           field('note', 'Note (optional)')),
         h('div', { className: 'modal-footer' },
           h('button', { className: 'btn btn-outline', onClick: onClose }, 'Cancel'),
-          h('button', { className: 'btn btn-primary', disabled: busy, onClick: submit }, busy ? 'Recording…' : 'Record backup'))));
+          h('button', { className: 'btn btn-primary', disabled: busy || hashing, onClick: submit }, busy ? 'Recording…' : 'Record backup'))));
   }
 
   window.MigrationsDialogs = { StatusBadge, ErrorBox, PlanPanel, ConfirmDialog, JobPanel, BackupDialog };
