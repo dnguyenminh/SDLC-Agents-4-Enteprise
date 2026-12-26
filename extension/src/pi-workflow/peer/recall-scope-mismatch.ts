@@ -7,10 +7,11 @@
  * fetch, and returns a clear SCOPE MISMATCH message instead of the content.
  */
 import type { WorkerFindingIndexEntry } from '../session-host/worker-findings-types.js';
+import { AGENT_ROLE_NAMES } from './agent-role-names.js';
 
 /** Known scopes and roles for mismatch detection. */
 const KNOWN_SCOPES = ['backend/src', 'extension/src', 'e2e/src'] as const;
-const KNOWN_ROLES = ['security-agent', 'dev-agent', 'qa-agent', 'sa-agent', 'ta-agent', 'ba-agent', 'devops-agent', 'ui-agent'] as const;
+const KNOWN_ROLES: readonly string[] = AGENT_ROLE_NAMES;
 
 /** The label of one entry (identical to the recall entry's `label`). */
 function labelOf(e: WorkerFindingIndexEntry): string {
