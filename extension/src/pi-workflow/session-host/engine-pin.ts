@@ -9,6 +9,7 @@ import {
   type EngineSessionClientConfig,
   type EngineSessionPin,
 } from '../../pi-agent/engine-session-client.js';
+import { localBaseUrlOf } from '../../config/harness-constants.js';
 
 /** Build an EngineSessionClientConfig from explicit config or local server port. */
 export function buildEngineSessionConfig(
@@ -30,7 +31,7 @@ export function buildEngineSessionConfig(
   const port = serverManager?.port;
   if (typeof port === 'number' && Number.isInteger(port) && port > 0) {
     return {
-      baseUrl: `http://127.0.0.1:${port}`,
+      baseUrl: localBaseUrlOf(port),
       ...(getAuthToken ? { getAuthToken } : {}),
       ...(getProjectId ? { getProjectId } : {}),
     };

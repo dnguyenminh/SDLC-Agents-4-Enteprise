@@ -30,8 +30,9 @@ import {
   tempKbReferenceLine,
 } from './thinking-cap-temp-kb.js';
 import type { StreamLoopKind } from '../stream-loop-continuation.js';
+import { HARNESS_TIMEOUTS_MS } from '../../config/harness-constants.js';
 
-export const THINKING_CAP_COMPACT_TIMEOUT_MS = 15_000;
+export const THINKING_CAP_COMPACT_TIMEOUT_MS = HARNESS_TIMEOUTS_MS.thinkingCapCompact;
 export const THINKING_CAP_COMPACT_MAX_OUTPUT_TOKENS = 500;
 export const THINKING_CAP_COMPACT_MAX_INPUT_CHARS = 24_000;
 export const THINKING_CAP_COMPACT_MAX_RATIO = 0.75;
