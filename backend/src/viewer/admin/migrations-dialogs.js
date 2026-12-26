@@ -95,7 +95,7 @@
     const barColor = job.state === 'failed' ? '#dc2626' : (job.state === 'succeeded' ? '#16a34a' : '#2563eb');
     const logs = Array.isArray(job.logTail) ? job.logTail : (job.logTail ? String(job.logTail).split('\n').filter(Boolean) : []);
     const lastStep = logs.length > 0 ? logs[logs.length - 1] : (isActive ? 'Waiting for first step…' : 'Finished');
-    const progressText = total ? (done + ' / ' + total + ' (' + pct + '%)') : (isActive ? (job.state === 'queued' ? 'Queued…' : 'Running…') : meta.label);
+    const progressText = total ? (total === 100 ? (pct + '%') : (done + ' / ' + total + ' (' + pct + '%)')) : (isActive ? (job.state === 'queued' ? 'Queued…' : 'Running…') : meta.label);
     return h('div', { className: 'card', style: { borderLeft: '4px solid ' + barColor } },
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 } },
         h('h3', { style: { margin: 0 } }, 'Job ' + String(job.id || '').slice(0, 8) + ' — ' + (job.migrationId || job.kind || 'job'), ' ',

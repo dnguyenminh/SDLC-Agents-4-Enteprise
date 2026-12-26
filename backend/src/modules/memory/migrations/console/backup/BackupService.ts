@@ -10,7 +10,7 @@ import type { TargetInfo } from '../models/MigrationStatus.js';
 import type { BackupCapability, BackupCapabilityResult } from './BackupCapability.js';
 import { verifyBackupFile, type BackupClaim } from './BackupRecorder.js';
 import type { BackupRepository } from './BackupRepository.js';
-import { triggerBackup, type DumpConnection, type DumpRunner } from './BackupTrigger.js';
+import { triggerBackup, type DumpConnection, type DumpProgressHandler, type DumpRunner } from './BackupTrigger.js';
 
 /** Validity of a backup for an apply (TDD 4 check 11). */
 export const BACKUP_VALIDITY_MS = 24 * 60 * 60 * 1000;
@@ -35,10 +35,16 @@ export class BackupService {
   }
 
   /** Trigger a dump and record it (`triggered`). @throws ConsoleError TRIGGER_UNAVAILABLE */
-  async trigger(userId: string, target: TargetInfo, conn: DumpConnection, serverVersion: string): Promise<BackupRecord> {
+  async trigger(
+    userId: string,
+    target: TargetInfo,
+    conn: DumpConnection,
+    serverVersion: string,
+    onProgress?: DumpProgressHandler,
+  ): Promise<BackupRecord> {
     const cap = await this.capability(serverVersion);
     if (!cap.canTrigger) throw new ConsoleError('TRIGGER_UNAVAILABLE', cap.reason ?? 'pg_dump is not usable');
-    const made = await triggerBackup(conn, this.deps.dir, this.deps.runDump);
+    const made = await triggerBackup(conn, this.deps.dir, this.deps.runDump, process.env, onProgress);
     return this.save({ ...made, databaseName: target.database, recordedBy: userId, mode: 'triggered' });
   }
 

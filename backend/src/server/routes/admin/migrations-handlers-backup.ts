@@ -37,6 +37,14 @@ export async function backupSummary(
   return { canTrigger: cap.canTrigger, reason: cap.reason, latest: records[0] ?? null };
 }
 
+/** Format byte counts for human-readable job logs. */
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
 /** `SELECT version()` of the target (null on SQLite or when unreadable — the probe fails closed). */
 async function pgServerVersion(db: DatabaseAdapter): Promise<string | null> {
   try {
@@ -44,6 +52,19 @@ async function pgServerVersion(db: DatabaseAdapter): Promise<string | null> {
     return row?.v ?? null;
   } catch {
     return null;
+  }
+}
+
+/** Best-effort table count and database size used to estimate live `pg_dump` progress. */
+async function pgDumpStats(db: DatabaseAdapter): Promise<{ tables: number; sizeBytes: number }> {
+  try {
+    const t = await db.getAsync<{ c: number | string }>(
+      "SELECT count(*)::int AS c FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
+    );
+    const s = await db.getAsync<{ b: number | string }>('SELECT pg_database_size(current_database())::bigint AS b');
+    return { tables: Number(t?.c ?? 0), sizeBytes: Number(s?.b ?? 0) };
+  } catch {
+    return { tables: 0, sizeBytes: 0 };
   }
 }
 
@@ -70,19 +91,60 @@ export async function triggerBackupRoute(
     actor,
     open: (signal) => svc.openContext(target, {}, signal),
     runBackup: async (sink) => {
+      const startedAt = Date.now();
       sink.log(`Step 1/3: Probing PostgreSQL server version for ${target.database}…`);
-      sink.progress(0, 3);
+      sink.progress(0, 100);
       const serverVersion = await pgServerVersion(svc.db) ?? '';
-      sink.log(`Step 2/3: Running pg_dump -Fc for ${target.database}…`);
-      sink.progress(1, 3);
-      const rec = await svc.backups.trigger(user.userId, target, dumpConnection(), serverVersion);
-      sink.log(`Step 3/3: Recording backup ${rec.fileName} (${rec.backupId}) & audit entry…`);
-      sink.progress(2, 3);
+      const stats = await pgDumpStats(svc.db);
+      const shortVer = serverVersion ? serverVersion.split(',')[0].trim() : 'unknown version';
+      sink.log(`Step 1/3 done: ${shortVer}${stats.tables ? ` · ${stats.tables} tables` : ''}${stats.sizeBytes ? ` · ~${formatBytes(stats.sizeBytes)}` : ''}`);
+      sink.log(`Step 2/3: Running pg_dump -Fc -v for ${target.database}…`);
+      sink.progress(5, 100);
+
+      let tablesDone = 0;
+      let currentTable = '';
+      let writtenBytes = 0;
+      let lastPct = 5;
+      const computePct = (): number => {
+        if (stats.tables > 0 && tablesDone > 0) return Math.min(90, 5 + Math.round((Math.min(tablesDone, stats.tables) / stats.tables) * 85));
+        if (stats.sizeBytes > 0 && writtenBytes > 0) return Math.min(90, 5 + Math.round(Math.min(0.95, writtenBytes / stats.sizeBytes) * 85));
+        return lastPct;
+      };
+      const emitStatus = (label: string) => {
+        const pct = Math.max(lastPct, computePct());
+        lastPct = pct;
+        const elapsed = Math.round((Date.now() - startedAt) / 1000);
+        const parts = [label];
+        if (stats.tables > 0 && tablesDone > 0) parts.push(`${tablesDone}/${stats.tables} tables`);
+        if (writtenBytes > 0) parts.push(`${formatBytes(writtenBytes)} written`);
+        parts.push(`${elapsed}s`);
+        sink.log(`Step 2/3: ${parts.join(' · ')}`);
+        sink.progress(pct, 100);
+      };
+
+      const rec = await svc.backups.trigger(user.userId, target, dumpConnection(), serverVersion, (ev) => {
+        if (ev.type === 'line') {
+          const m = ev.line.match(/dumping contents of table "([^"]+)"/i);
+          if (m) {
+            tablesDone += 1;
+            currentTable = m[1];
+            emitStatus(`dumping ${currentTable}`);
+          } else if (/^pg_dump:\s+(reading|saving|creating)/i.test(ev.line)) {
+            emitStatus(ev.line.replace(/^pg_dump:\s*/i, ''));
+          }
+        } else if (ev.type === 'bytes' && ev.bytes !== writtenBytes) {
+          writtenBytes = ev.bytes;
+          emitStatus(currentTable ? `dumping ${currentTable}` : 'writing archive');
+        }
+      });
+
+      sink.log(`Step 3/3: Recording backup ${rec.fileName} (${formatBytes(rec.sizeBytes)}) & audit entry…`);
+      sink.progress(92, 100);
       await svc.audit.record(actor, 'BACKUP_TRIGGER', {
         migrationId: 'backup', jobId, backupId: rec.backupId, impersonating: user.impersonating,
       });
-      sink.log(`Done: ${rec.fileName}`);
-      sink.progress(3, 3);
+      sink.log(`Done: ${rec.fileName} (${formatBytes(rec.sizeBytes)}, sha256 ${rec.sha256.slice(0, 12)}…)`);
+      sink.progress(100, 100);
       return { changes: 1, cancelled: false, report: { backupId: rec.backupId, fileName: rec.fileName, sha256: rec.sha256 } };
     },
   });
