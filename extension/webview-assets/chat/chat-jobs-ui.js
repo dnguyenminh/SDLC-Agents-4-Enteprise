@@ -30,6 +30,20 @@
     return Math.min(100, Math.round((j.cursor / j.total) * 100));
   }
 
+  function displayStatus(j) {
+    if (j.status === "completed" && j.failed > 0) {
+      return j.succeeded === 0 ? "failed" : "completed with errors";
+    }
+    return j.status;
+  }
+
+  function renderErrorGroups(j) {
+    var groups = Array.isArray(j.errorGroups) ? j.errorGroups : [];
+    if (!groups.length) return "";
+    return '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;">' +
+      groups.map(function (g) { return '<div><strong>' + g.count + '\u00d7</strong> ' + esc(g.reason) + '</div>'; }).join("") + '</div>';
+  }
+
   function summaryText() {
     if (!jobs.length) return "Idle";
     var running = jobs.filter(function (j) { return j.status === "running" || j.status === "queued"; });
@@ -37,7 +51,7 @@
     var paused = jobs.filter(function (j) { return j.status === "paused"; });
     if (paused.length) return paused.length + " paused \u00b7 " + pctOf(paused[0]) + "%";
     var latest = jobs[0];
-    return latest.status + " \u00b7 " + latest.cursor + "/" + latest.total;
+    return displayStatus(latest) + " \u00b7 " + latest.cursor + "/" + latest.total;
   }
 
   function renderSidebarRow() {
@@ -63,20 +77,20 @@
       actions += '<button type="button" class="oc-harness-btn primary" data-job-action="resume" data-job-id="' + esc(j.id) + '">Resume</button>';
     }
     var recent = Array.isArray(j.recentErrors) ? j.recentErrors : [];
-    var errHtml = "";
+    var errHtml = renderErrorGroups(j);
     if (recent.length) {
-      errHtml = '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;max-height:110px;overflow:auto;">' +
+      errHtml += '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;max-height:110px;overflow:auto;">' +
         recent.map(function (e) {
           return '<div>' + (e.label ? '<strong>' + esc(e.label) + '</strong>: ' : '') + esc(e.reason) + '</div>';
         }).join("") + '</div>';
-    } else if (j.lastError) {
+    } else if (!errHtml && j.lastError) {
       errHtml = '<div class="oc-harness-hint" style="color:#f87171;">' +
         (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong>: ' : 'Last error: ') + esc(j.lastError) + '</div>';
     }
     return '<div class="oc-harness-field" style="padding:8px 0;border-bottom:1px solid var(--vscode-panel-border,rgba(128,128,128,0.25));">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
       '<strong>' + esc(j.kind) + '</strong>' +
-      '<span class="oc-ctx-label">' + esc(j.status) + ' \u00b7 ' + pct + '%</span>' +
+      '<span class="oc-ctx-label">' + esc(displayStatus(j)) + ' \u00b7 ' + pct + '%</span>' +
       '</div>' +
       '<div class="oc-harness-hint">' + esc(j.id) + '</div>' +
       '<div style="height:6px;background:rgba(128,128,128,0.25);border-radius:3px;overflow:hidden;margin:6px 0;">' +
@@ -148,7 +162,8 @@
     var pct = pctOf(j);
     var isActive = j.status === "running" || j.status === "queued";
     var isPaused = j.status === "paused";
-    var barColor = j.status === "failed" ? "#ef4444" : (j.status === "completed" ? (j.failed > 0 ? "#f59e0b" : "#22c55e") : "var(--vscode-progressBar-background,#2563eb)");
+    var barColor = (j.status === "failed" || (j.status === "completed" && j.failed > 0 && j.succeeded === 0)) ? "#ef4444" : (j.status === "completed" ? (j.failed > 0 ? "#f59e0b" : "#22c55e") : "var(--vscode-progressBar-background,#2563eb)");
+    var statusLabel = displayStatus(j);
     var btns = "";
     if (isActive) {
       btns = '<button type="button" class="oc-harness-btn" data-job-action="pause" data-job-id="' + esc(j.id) + '">Pause</button>' +
@@ -162,14 +177,15 @@
     banner.style.display = "block";
     banner.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-      '<span><strong>' + esc(j.kind) + '</strong> \u00b7 ' + esc(j.status) + ' \u00b7 ' + j.cursor + '/' + j.total + ' (' + pct + '%)</span>' +
+      '<span><strong>' + esc(j.kind) + '</strong> \u00b7 ' + esc(statusLabel) + ' \u00b7 ' + j.cursor + '/' + j.total + ' (' + pct + '%)</span>' +
       '<span style="display:flex;gap:6px;align-items:center;">' + btns + '</span>' +
       '</div>' +
       '<div style="height:5px;background:rgba(128,128,128,0.25);border-radius:3px;overflow:hidden;margin:6px 0 4px;">' +
       '<div style="width:' + pct + '%;height:100%;background:' + barColor + ';transition:width 0.25s ease;"></div>' +
       '</div>' +
       '<div class="oc-harness-hint">' + esc(j.id) + ' \u2014 ok: ' + j.succeeded + ', skip: ' + j.skipped + ', fail: ' + j.failed +
-      (j.lastError ? ' \u00b7 Failed: ' + (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong> \u2014 ' : '') + esc(j.lastError) : '') + '</div>';
+      (j.lastError && !(Array.isArray(j.errorGroups) && j.errorGroups.length) ? ' \u00b7 Failed: ' + (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong> \u2014 ' : '') + esc(j.lastError) : '') + '</div>' +
+      renderErrorGroups(j);
     bindActionButtons(banner);
   }
 
