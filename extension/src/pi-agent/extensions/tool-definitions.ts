@@ -48,7 +48,10 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: 'mem_ingest',
     label: 'Memory Ingest',
-    description: 'Ingest knowledge into memory',
+    description:
+      'Ingest a SHORT inline note or lesson learned into memory (passes content through context). ' +
+      'Do NOT use for workspace files or folders — for one file use execute_dynamic_tool(toolName: "mem_ingest_file", arguments: { file_path, type }) (zero-context); ' +
+      'for an entire folder (e.g. "documents/") use kb_batch_index(action: "start", dir: "documents").',
     parameters: {
       type: 'object',
       properties: { content: { type: 'string' }, type: { type: 'string' }, tags: { type: 'string' } },
