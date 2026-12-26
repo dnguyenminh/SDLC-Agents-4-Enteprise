@@ -3,14 +3,24 @@
  * verification used at apply time (TDD 4, 8): record for this database, under 24 h old, and the
  * file checksum re-verified (a file replaced after recording is refused).
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ConsoleError } from '../models/ConsoleError.js';
 import type { BackupRecord } from '../models/BackupRecord.js';
 import type { TargetInfo } from '../models/MigrationStatus.js';
+import { DEFAULT_KEEP, DUMP_RE, pruneBackups } from './backup-archive.mjs';
 import type { BackupCapability, BackupCapabilityResult } from './BackupCapability.js';
 import { verifyBackupFile, type BackupClaim } from './BackupRecorder.js';
 import type { BackupRepository } from './BackupRepository.js';
 import { triggerBackup, type DumpConnection, type DumpProgressHandler, type DumpRunner } from './BackupTrigger.js';
+
+/** Metadata for a file already sitting in the server backup directory. */
+export interface BackupFileInfo {
+  readonly fileName: string;
+  readonly sizeBytes: number;
+  readonly modifiedAt: string;
+}
 
 /** Validity of a backup for an apply (TDD 4 check 11). */
 export const BACKUP_VALIDITY_MS = 24 * 60 * 60 * 1000;
@@ -29,6 +39,28 @@ export interface BackupServiceDeps {
 export class BackupService {
   constructor(private readonly deps: BackupServiceDeps) {}
 
+  /** Absolute backup directory configured on this server. */
+  get dir(): string {
+    return this.deps.dir;
+  }
+
+  /** Lists existing archive files in the server backup directory (newest first). */
+  listFiles(limit = 20): BackupFileInfo[] {
+    try {
+      return fs.readdirSync(this.deps.dir)
+        .filter((f) => /\.(dump|db|sqlite)$/i.test(f))
+        .map((fileName) => {
+          const st = fs.statSync(path.join(this.deps.dir, fileName));
+          return { fileName, sizeBytes: st.size, modifiedAt: st.mtime.toISOString(), m: st.mtimeMs };
+        })
+        .sort((a, b) => b.m - a.m)
+        .slice(0, limit)
+        .map(({ fileName, sizeBytes, modifiedAt }) => ({ fileName, sizeBytes, modifiedAt }));
+    } catch {
+      return [];
+    }
+  }
+
   /** Can the server trigger a dump? */
   capability(serverVersion: string | null): Promise<BackupCapabilityResult> {
     return this.deps.capability.probe(serverVersion);
@@ -45,7 +77,10 @@ export class BackupService {
     const cap = await this.capability(serverVersion);
     if (!cap.canTrigger) throw new ConsoleError('TRIGGER_UNAVAILABLE', cap.reason ?? 'pg_dump is not usable');
     const made = await triggerBackup(conn, this.deps.dir, this.deps.runDump, process.env, onProgress);
-    return this.save({ ...made, databaseName: target.database, recordedBy: userId, mode: 'triggered' });
+    const saved = await this.save({ ...made, databaseName: target.database, recordedBy: userId, mode: 'triggered' });
+    // SA4E-459: automatic backup retention — keep only the newest DEFAULT_KEEP dumps.
+    try { pruneBackups(this.deps.dir, DUMP_RE, DEFAULT_KEEP); } catch { /* best effort */ }
+    return saved;
   }
 
   /** Verify and record an operator-made backup (`recorded`). @throws ConsoleError CHECKSUM_MISMATCH | VALIDATION_FAILED */

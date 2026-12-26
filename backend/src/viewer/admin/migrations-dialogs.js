@@ -113,9 +113,19 @@
         !isActive && onClose && h('button', { className: 'btn btn-outline btn-sm', onClick: onClose }, 'Close')));
   }
 
-  function BackupDialog({ busy, onSubmit, onClose }) {
+  function BackupDialog({ backup, busy, onSubmit, onClose }) {
+    const files = (backup && Array.isArray(backup.availableFiles)) ? backup.availableFiles : [];
     const [form, setForm] = useState({ fileName: '', sha256: '', sizeBytes: '', takenAt: '', note: '' });
     const set = (k) => (e) => setForm(Object.assign({}, form, { [k]: e.target.value }));
+    const pickFile = (e) => {
+      const name = e.target.value;
+      const found = files.find((f) => f.fileName === name);
+      if (!found) { setForm(Object.assign({}, form, { fileName: name })); return; }
+      const d = new Date(found.modifiedAt);
+      const pad = (n) => String(n).padStart(2, '0');
+      const localDt = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      setForm(Object.assign({}, form, { fileName: found.fileName, sizeBytes: String(found.sizeBytes), takenAt: localDt }));
+    };
     const submit = () => onSubmit({
       fileName: form.fileName, sha256: form.sha256, sizeBytes: Number(form.sizeBytes),
       takenAt: form.takenAt ? new Date(form.takenAt).toISOString() : '', note: form.note || undefined,
@@ -129,6 +139,12 @@
           h('button', { className: 'modal-close', onClick: onClose }, '✕')),
         h('div', { className: 'modal-body' },
           h('p', { style: MUTED }, 'The file must exist in the server backup directory; the server re-computes SHA-256 and refuses on any mismatch. A recorded backup is not a restore proof.'),
+          backup && backup.backupDir && h('p', { style: MUTED }, 'Backup folder: ', h('code', null, backup.backupDir)),
+          files.length > 0 && h('div', { className: 'form-field full' },
+            h('label', null, 'Select existing file in backup folder'),
+            h('select', { className: 'input', value: form.fileName, onChange: pickFile },
+              h('option', { value: '' }, '— Choose a file —'),
+              files.map((f) => h('option', { key: f.fileName, value: f.fileName }, f.fileName + ' (' + (f.sizeBytes / (1024 * 1024)).toFixed(1) + ' MB)')))),
           field('fileName', 'File name (inside the backup directory)'),
           field('sha256', 'SHA-256 (hex)'), field('sizeBytes', 'Size (bytes)', 'number'), field('takenAt', 'Taken at', 'datetime-local'),
           field('note', 'Note (optional)')),

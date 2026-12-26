@@ -24,18 +24,41 @@
         ' · UI prod migrations: ', setting.allowUiProdMigrations ? 'allowed' : 'blocked'));
   }
 
+  function fmtBytes(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '—';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  }
+
   function BackupPanel({ backup, busy, onTrigger, onRecord }) {
     if (!backup) return null;
+    const history = Array.isArray(backup.history) && backup.history.length > 0 ? backup.history : (backup.latest ? [backup.latest] : []);
     return h('div', { className: 'card' },
       h('h3', null, 'Backup'),
       h('div', { style: MUTED },
-        backup.canTrigger ? 'pg_dump is usable — the server can create backups.' : 'Automatic backup unavailable: ' + (backup.reason || 'unknown reason'),
+        h('div', null, backup.canTrigger ? 'pg_dump is usable — the server can create backups.' : 'Automatic backup unavailable: ' + (backup.reason || 'unknown reason')),
+        backup.backupDir && h('div', { style: { marginTop: 2 } }, 'Folder: ', h('code', null, backup.backupDir)),
         backup.latest
-          ? h('div', null, 'Latest: ', backup.latest.fileName, ' (', backup.latest.mode, ', ', new Date(backup.latest.takenAt).toLocaleString(), ')')
-          : h('div', null, 'No backup recorded for this database.')),
+          ? h('div', { style: { marginTop: 2 } },
+            'Latest: ', h('strong', null, backup.latest.fileName),
+            ' · ', fmtBytes(backup.latest.sizeBytes),
+            ' · ', backup.latest.mode,
+            ' · ', new Date(backup.latest.takenAt).toLocaleString(),
+            backup.latest.sha256 ? ' · sha256 ' + backup.latest.sha256.slice(0, 12) + '…' : '')
+          : h('div', { style: { marginTop: 2 } }, 'No backup recorded for this database.')),
       h('div', { style: { display: 'flex', gap: 8, marginTop: 8 } },
         h('button', { className: 'btn btn-sm btn-primary', disabled: !backup.canTrigger || busy, onClick: onTrigger }, 'Create backup'),
-        h('button', { className: 'btn btn-sm btn-outline', disabled: busy, onClick: onRecord }, 'Record backup')));
+        h('button', { className: 'btn btn-sm btn-outline', disabled: busy, onClick: onRecord }, 'Record backup')),
+      history.length > 0 && h('table', { style: { marginTop: 10, fontSize: 12 } },
+        h('thead', null, h('tr', null, ['File', 'Size', 'Mode', 'Taken at', 'SHA-256'].map((t) => h('th', { key: t }, t)))),
+        h('tbody', null, history.map((r) => h('tr', { key: r.backupId },
+          h('td', null, h('code', null, r.fileName)),
+          h('td', null, fmtBytes(r.sizeBytes)),
+          h('td', null, r.mode),
+          h('td', null, new Date(r.takenAt).toLocaleString()),
+          h('td', null, h('code', null, (r.sha256 || '').slice(0, 12) + '…')))))));
   }
 
   function MigrationTable({ rows, planFor, onPlan, onApply, onVerify }) {
@@ -150,7 +173,7 @@
       plan && planRow && h(D.PlanPanel, { plan, migration: planRow, onApply: () => setConfirming(planRow), onClose: () => { setPlan(null); setPlanFor(null); } }),
       verifyResult && h(VerifyBox, { result: verifyResult, onClose: () => setVerifyResult(null) }),
       confirming && data && plan && h(D.ConfirmDialog, { migration: confirming, target: data.target, plan, backup: data.backup, busy, onConfirm: onConfirmApply, onCancel: () => setConfirming(null) }),
-      recording && h(D.BackupDialog, { busy, onSubmit: onRecordBackup, onClose: () => setRecording(false) }));
+      recording && h(D.BackupDialog, { backup: data && data.backup, busy, onSubmit: onRecordBackup, onClose: () => setRecording(false) }));
   }
 
   window.MigrationsPage = MigrationsPage;

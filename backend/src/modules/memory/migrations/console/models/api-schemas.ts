@@ -103,10 +103,19 @@ export const BackupRecordViewSchema = z.object({
  * SA4E-479 FEAT-003 (additive): backup capability + newest record — the `backup` field of the
  * list response (FSD section 6) and the whole `GET /backup` response (TDD 6.3).
  */
+export const BackupFileInfoSchema = z.object({
+  fileName: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  modifiedAt: z.string(),
+}).strict();
+
 export const BackupSummarySchema = z.object({
   canTrigger: z.boolean(),
   reason: z.string().nullable(),
   latest: BackupRecordViewSchema.nullable(),
+  backupDir: z.string().optional(),
+  history: z.array(BackupRecordViewSchema).optional(),
+  availableFiles: z.array(BackupFileInfoSchema).optional(),
 }).strict();
 
 export const ListResponseSchema = z.object({

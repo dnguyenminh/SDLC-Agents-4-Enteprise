@@ -33,8 +33,15 @@ export async function backupSummary(
 ): Promise<Record<string, unknown>> {
   const serverVersion = target.engine === 'postgresql' ? await pgServerVersion(svc.db) : null;
   const cap = await svc.backups.capability(serverVersion);
-  const records = await svc.backupRepo.listFor(target.database, 1);
-  return { canTrigger: cap.canTrigger, reason: cap.reason, latest: records[0] ?? null };
+  const records = await svc.backupRepo.listFor(target.database, 10);
+  return {
+    canTrigger: cap.canTrigger,
+    reason: cap.reason,
+    latest: records[0] ?? null,
+    backupDir: svc.backups.dir,
+    history: records,
+    availableFiles: svc.backups.listFiles(20),
+  };
 }
 
 /** Format byte counts for human-readable job logs. */
