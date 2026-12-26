@@ -147,7 +147,12 @@ export class McpBridge {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const data = (await response.json()) as {
+      const raw = await response.text();
+      const ct = response.headers.get("content-type") ?? "";
+      const jsonText = ct.includes("text/event-stream") || raw.trimStart().startsWith("event:")
+        ? (raw.split(/\r?\n/).find((l) => l.startsWith("data:"))?.slice(5).trim() ?? raw)
+        : raw;
+      const data = JSON.parse(jsonText) as {
         result?: { tools?: McpToolDefinition[] };
         error?: { code: number; message: string };
       };
