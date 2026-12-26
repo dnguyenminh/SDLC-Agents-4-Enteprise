@@ -65,17 +65,26 @@ export async function handleReady(h: HandlerCtx): Promise<void> {
   h.sendToWebview({ type: "chat:graphUpdate", nodes });
   h.sendToWebview({ type: "chat:harnessConfig", thinkingCapChars: getThinkingCapChars() });
   if (h.workspaceRoot) {
+    const key = normalizeRootKey(h.workspaceRoot);
+    latestSenders.set(key, h.sendToWebview);
     void listDurableJobs(h.workspaceRoot).then((jobs) => h.sendToWebview({ type: "chat:jobsState", jobs }));
-    if (!subscribedWorkspaces.has(h.workspaceRoot)) {
-      subscribedWorkspaces.add(h.workspaceRoot);
+    if (!jobsSubscribed) {
+      jobsSubscribed = true;
       onDurableJobsChanged((root, jobs) => {
-        if (root === h.workspaceRoot) h.sendToWebview({ type: "chat:jobsState", jobs });
+        const sender = latestSenders.get(normalizeRootKey(root));
+        if (sender) sender({ type: "chat:jobsState", jobs });
       });
     }
   }
 }
 
-const subscribedWorkspaces = new Set<string>();
+let jobsSubscribed = false;
+const latestSenders = new Map<string, HandlerCtx["sendToWebview"]>();
+
+function normalizeRootKey(p: string): string {
+  const norm = p.replace(/\\/g, "/").replace(/\/+$/, "");
+  return process.platform === "win32" ? norm.toLowerCase() : norm;
+}
 
 export function handleNodeClick(h: HandlerCtx, nodeId: string): void {
   const nodes = h.getEngine().getCurrentNodeStates();
