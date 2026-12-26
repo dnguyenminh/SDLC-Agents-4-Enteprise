@@ -46,6 +46,8 @@ export const WORKSPACE_DIRS = Object.freeze({
   pi: '.pi',
   sessions: '.pi/sessions',
   cache: '.pi/cache',
+  /** SA4E-445: durable background job records (`<jobId>.json`, atomic writes). */
+  jobs: '.pi/jobs',
 });
 
 /** Join a workspace root with canonical workspace sub-paths (OS separator safe). */
