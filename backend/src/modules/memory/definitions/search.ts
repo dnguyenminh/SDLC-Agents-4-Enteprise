@@ -41,7 +41,7 @@ export const TIER1_TOOLS = [
   },
   {
     name: 'mem_ingest',
-    description: 'Store a knowledge entry into local workspace memory (decision, error pattern, lesson learned, etc).',
+    description: 'Store a SHORT inline knowledge entry into local workspace memory (decision, error pattern, lesson learned). For workspace files or documents, use mem_ingest_file (zero-context) instead of passing full file text through content.',
     inputSchema: {
       type: 'object',
       properties: {
