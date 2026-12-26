@@ -43,7 +43,8 @@ export function previewArgs(args: readonly string[]): string {
  */
 export function sandboxApprovalDetail(info: DangerousArgInfo): SandboxApprovalDetail {
   return {
-    title: `Agent wants to run code blocked by ${info.rule} (${info.detail})`,
+    // SA4E-445: tool approvals carry their own title (the sandbox default stays).
+    title: info.title ?? `Agent wants to run code blocked by ${info.rule} (${info.detail})`,
     executable: info.executable,
     cwd: info.cwd,
     args: previewArgs(info.args),

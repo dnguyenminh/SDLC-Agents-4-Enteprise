@@ -32,7 +32,8 @@ export function wireSandboxApprovalBridge(sendToWebview: SendToWebview): void {
     sendToWebview({
       type: "chat:toolApprovalPending",
       toolId: req.toolId,
-      toolName: "sandbox_exec",
+      // SA4E-445: tool approvals carry the concrete tool name; sandbox keeps sandbox_exec.
+      toolName: req.displayToolName ?? "sandbox_exec",
       ...(req.tabId ? { originTabId: req.tabId } : {}),
       detail: sandboxApprovalDetail(req.info),
     } as ChatExtToWebviewMessage);

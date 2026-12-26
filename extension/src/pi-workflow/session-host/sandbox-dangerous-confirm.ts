@@ -27,6 +27,8 @@ export interface DangerousArgInfo {
   rule: string;
   detail: string;
   cwd: string;
+  /** SA4E-445: optional card title override (tool approvals). */
+  title?: string;
 }
 
 /** The refusal after the user denied the rule in this session (Contract B: what/why/next). */

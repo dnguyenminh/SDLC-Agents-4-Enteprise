@@ -7,6 +7,7 @@
 import type { AgentTool } from '@earendil-works/pi-agent-core';
 import { McpBridge } from '../../mcp/mcp-bridge';
 import { buildMcpBridgeAgentTools, buildMcpBridgeAgentToolsLive } from '../../pi-agent/extensions/mcp-bridge-extension';
+import { createBridgeToolApprovalHook } from './bridge-tool-approval.js';
 import { debugLog } from '../../debug-logger';
 import { getPiExtensionAgentTools } from '../pi-extension-runtime.js';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
@@ -45,7 +46,12 @@ export async function resolveBridgeTools(
   }
   const bridge = opts.mcpBridge;
   // SA4E-445: contextLength lets read_code_block scale its window to the model.
-  const bridgeOpts = { allowDynamicChaining: true, getEnginePin, contextLength };
+  // SA4E-445: mutating / non-allowlisted chained targets ask the user in chat
+  // (the in-chat Allow/Deny card); fail-closed when no chat panel is listening.
+  const bridgeOpts = {
+    allowDynamicChaining: true, getEnginePin, contextLength,
+    approvalHook: createBridgeToolApprovalHook({ tabId: opts.tabId, workspaceRoot: opts.workspaceRoot }),
+  };
   let tools = await buildMcpBridgeAgentToolsLive(bridge, bridgeOpts);
   for (let attempt = 0; attempt < 3 && tools.length === 0 && bridge.isAvailable(); attempt++) {
     await new Promise((r) => setTimeout(r, 400));

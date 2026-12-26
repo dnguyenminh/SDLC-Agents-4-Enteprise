@@ -9,6 +9,7 @@ import { hintLocalEndpointError, providerRequiresApiKey, buildCredentialResolver
 import { getPiExtensionAgentTools } from '../pi-extension-runtime.js';
 // SA4E-364: bridge tools join the legacy tool pool (merge skip-if-exists — BR-06).
 import { buildMcpBridgeAgentTools } from '../../pi-agent/extensions/mcp-bridge-extension';
+import { createBridgeToolApprovalHook } from '../session-host/bridge-tool-approval.js';
 import type { McpBridge } from '../../mcp/mcp-bridge';
 import type { StreamHandler } from '../../mcp/stream-handler';
 import { debugLog } from '../../debug-logger';
@@ -91,7 +92,11 @@ export async function assembleLegacyToolPool(
   // SA4E-408: dynamic-chaining opt-in ON for the SDLC chat agent — without it the
   // discovery pair (find_tools + execute_dynamic_tool) is skipped / denied, so the
   // chat LLM could not read Jira (or call MCP tools) after an auto-compaction turn.
-  const bridgeTools = buildMcpBridgeAgentTools(mcpBridge, { allowDynamicChaining: true });
+  // SA4E-445: mutating / non-allowlisted chained targets ask the user in chat.
+  const bridgeTools = buildMcpBridgeAgentTools(mcpBridge, {
+    allowDynamicChaining: true,
+    approvalHook: createBridgeToolApprovalHook({ workspaceRoot }),
+  });
   for (const t of bridgeTools) {
     const name = (t as { name?: unknown }).name;
     if (typeof name !== 'string' || !name) continue;

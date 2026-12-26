@@ -24,6 +24,8 @@ export interface SandboxApprovalRequest {
   /** The allowance key (`executable + flag`, e.g. "node -e"). */
   key: string;
   info: DangerousArgInfo;
+  /** SA4E-445: the card's tool label (sandbox requests keep "sandbox_exec"). */
+  displayToolName?: string;
 }
 
 type PendingListener = (req: SandboxApprovalRequest) => void;
@@ -49,14 +51,19 @@ export function onSandboxApprovalPending(listener: PendingListener): () => void 
  * @param key the allowance key (`executable + flag`)
  * @param tabId the tab that runs the turn
  * @param signal the turn abort signal (an abort resolves "deny")
+ * @param displayToolName SA4E-445: the card's tool label (tool approvals)
  */
 export async function requestSandboxApproval(
   info: DangerousArgInfo, key: string, tabId?: string, signal?: AbortSignal,
+  displayToolName?: string,
 ): Promise<SandboxApprovalScope> {
   const persisted = store?.allowedScope(key);
   if (persisted) return persisted;
   if (listeners.size === 0 || signal?.aborted) return 'deny';
-  const scope = await waitForAnswer({ toolId: `sandbox-${randomUUID()}`, tabId, key, info }, signal);
+  const scope = await waitForAnswer(
+    { toolId: `sandbox-${randomUUID()}`, tabId, key, info, ...(displayToolName ? { displayToolName } : {}) },
+    signal,
+  );
   if (scope === 'workspace' || scope === 'global') await rememberSafely(key, scope);
   return scope;
 }

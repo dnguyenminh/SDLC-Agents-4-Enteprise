@@ -81,23 +81,26 @@ describe('MCP-bridge handler denials (SA4E-367 EC / SA4E-445 Contract B)', () =>
     }
     expect(mockBridge.callTool).not.toHaveBeenCalled();
     expect(audit.mock.calls.every((c) => c[0].decision === 'denied')).toBe(true);
-    // Control: an allowlisted chained target still passes through.
-    const allowed = await handler('id-ec9-ok', { tool_name: 'mem_ingest', arguments: { content: 'x' } });
-    expect(mockBridge.callTool).toHaveBeenCalledWith(
-      'execute_dynamic_tool', { tool_name: 'mem_ingest', arguments: { content: 'x' } },
-    );
-    expect(allowed.details?.success).toBe(true);
+    // SA4E-445: an allowlisted MUTATING target (mem_ingest) also fails closed
+    // without an approval hook — the approval denial is the accurate message
+    // (the target IS allowlisted; consent could not be granted).
+    const mutating = await handler('id-ec9-ok', { tool_name: 'mem_ingest', arguments: { content: 'x' } });
+    expect((mutating as { isError?: boolean }).isError).toBe(true);
+    expect(mutating.details).toMatchObject({ error: 'approval_denied', toolName: 'mem_ingest' });
+    expect(mockBridge.callTool).not.toHaveBeenCalled();
   });
 
-  it('opted-in execute_dynamic_tool keeps approval=true (denied hook blocks, audited)', async () => {
+  it('opted-in execute_dynamic_tool routes the MUTATING target through the hook (denial blocks, audited)', async () => {
     const audit = vi.fn();
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge, {
       allowDynamicChaining: true, approvalHook: async () => false, auditLog: audit,
     }));
     const dyn = tools.find((t) => t.name === 'execute_dynamic_tool')!;
-    const result = await dyn.execute('id-a1', { tool_name: 'code_search', arguments: { query: 'x' } });
+    // SA4E-445: read-only targets (code_search) no longer prompt — the hook
+    // sees the CONCRETE mutating target, so the denial names it (not the wrapper).
+    const result = await dyn.execute('id-a1', { tool_name: 'mem_ingest', arguments: { content: 'x' } });
     // SA4E-445 Contract B: was a SILENT denial — now 3-part message + TOP-LEVEL isError.
-    expect(result.content[0].text).toContain("Tool call denied by approval: 'execute_dynamic_tool'");
+    expect(result.content[0].text).toContain("Tool call denied by approval: 'mem_ingest'");
     expect(result.content[0].text).toContain('Next:');
     expect((result as { isError?: boolean }).isError).toBe(true);
     expect(result.details?.error).toBe('approval_denied');
