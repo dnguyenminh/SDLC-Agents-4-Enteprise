@@ -1,10 +1,4 @@
-/**
- * The file-ingest pipeline of SA4E-460 — the steps of `handleIngestFile`.
- *
- * The dispatcher (`crud-ingest-file.ts`) only wires the call; every step
- * lives in a small helper so the handler stays inside the function-size gate
- * (≤ 20 logical SLOC per function).
- */
+/** The file-ingest pipeline of SA4E-460 — the steps of `handleIngestFile`. */
 import type { MemoryEngine } from '../engine/core.js';
 import type { KBScope, ScopeContext } from '../models.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
@@ -26,6 +20,8 @@ import { createMaskedVectorTask, markEnrichmentPending } from './ingest-entry-su
 import { resolveIngestFilePath } from './ingest-file-path.js';
 import { isIngestFileUnchanged } from './ingest-file-unchanged.js';
 import type { MultiWorktreePathResolver } from '../../../shared/multi-worktree-path-resolver.js';
+import { normalizeRefName } from '../../../shared/git-ref-normalizer.js';
+import { isDirectSharedScope, REF_ERROR_CODES, resolveIngestScope } from '../refs/ref-models.js';
 
 type Args = Record<string, unknown>;
 
@@ -66,6 +62,7 @@ export async function runIngestFile(
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, workspace: string,
   a: Args, opts: IngestFileOptions,
 ): Promise<string> {
+  if (isDirectSharedScope(a.scope)) return `Error: ${REF_ERROR_CODES.DIRECT_SHARED_FORBIDDEN}: Direct SHARED ingest is forbidden`;
   const path = resolveIngestFilePath(a, workspace, opts.pathResolver);
   if (path.error) return path.error;
   const content = await readFileContent(a, path.filePath, path.effectiveRoot, opts.resolver);
@@ -103,7 +100,8 @@ async function insertIngestFile(
   const filePath = input.source;
   const rawText = input.text.split('\x00').join('');
   const type = (a.type as string) ?? 'CONTEXT';
-  const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
+  const refName = normalizeRefName((a.ref_name as string | undefined) ?? scopeCtx?.refName ?? null);
+  const scope = resolveIngestScope(a.scope, refName);
   const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
   const callerTags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
   const rawTags = [callerTags, ...provenanceTags(input.provenance)].filter(Boolean).join(',');
@@ -116,7 +114,7 @@ async function insertIngestFile(
   const structuredMap = buildStructuredMap(workspace, filePath, input.provenance);
   const id = await engine.insert({
     content: cleanText, summary, type, tier: tierForType(type), scope,
-    user_id: userId, project_id: scopeCtx?.projectId ?? null, source: filePath, tags,
+    user_id: userId, project_id: scopeCtx?.projectId ?? null, ref_name: refName, source: filePath, tags,
   });
   return { id, cleanText, type, scope, tags, summary, source: filePath, sectionCount: sections.length, structuredMap, injectionCount: guarded.injectionPatterns.length };
 }
@@ -167,8 +165,7 @@ async function extractFileIngestEdges(
 ): Promise<void> {
   try {
     await extractAndInsertIngestEdges(engine.getAdapter(), {
-      entryId: record.id, content: record.cleanText, source: filePath,
-      tags: record.tags, type: record.type, projectId,
+      entryId: record.id, content: record.cleanText, source: filePath, tags: record.tags, type: record.type, projectId,
     });
   } catch (err) {
     logger.error({ err }, '[edge-on-ingest] Edge extraction failed for file ingest (ingest kept; run kb:docgraph:backfill to repair)');
@@ -192,7 +189,7 @@ async function auditIngestFile(
 
 /** The bulk-ingest epoch of a large file (fire and forget). */
 function triggerBulkIngest(engine: MemoryEngine): void {
-  const epochSvc = new EpochService(engine.getAdapter(), logger);
   const epochId = `epoch-ingest-${Date.now()}`;
-  epochSvc.trigger('BULK_INGEST', epochId).catch((err) => logger.warn({ err, epochId }, '[ingest-file] BULK_INGEST epoch trigger failed'));
+  new EpochService(engine.getAdapter(), logger).trigger('BULK_INGEST', epochId)
+    .catch((err) => logger.warn({ err, epochId }, '[ingest-file] BULK_INGEST epoch trigger failed'));
 }

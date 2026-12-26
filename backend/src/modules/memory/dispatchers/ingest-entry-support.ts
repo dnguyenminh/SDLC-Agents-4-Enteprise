@@ -17,6 +17,8 @@ import { logger } from './crud-shared.js';
 import { tierForType, inferOwner } from './helpers.js';
 import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 import { KB_CHUNK_MAX_CHARS } from '../chunking/KbChunkingService.js';
+import { normalizeRefName } from '../../../shared/git-ref-normalizer.js';
+import { isDirectSharedScope, REF_ERROR_CODES, resolveIngestScope } from '../refs/ref-models.js';
 
 /** The raw arguments of a `mem_ingest` call. */
 export type IngestArgs = Record<string, unknown>;
@@ -24,10 +26,12 @@ export type IngestArgs = Record<string, unknown>;
 /** The fields of one KB entry insert. */
 export interface IngestFields {
   content: string; summary: string; type: string; scope: KBScope;
-  userId: string | null; projectId: string | null; source: string | undefined; tags: string; agentName: string | undefined;
+  userId: string | null; projectId: string | null; refName: string | null;
+  source: string | undefined; tags: string; agentName: string | undefined;
+  error?: string;
 }
 
-/** Build the insert fields of the entry (the null bytes are stripped). */
+/** Build the insert fields of the entry (null bytes stripped, SHARED rejected, ref_name normalized). */
 export function buildIngestFields(a: IngestArgs, scopeCtx: ScopeContext | undefined): IngestFields {
   const content = ((a.content as string) ?? '').split('\x00').join('');
   const type = (a.type as string) ?? 'CONTEXT';
@@ -35,9 +39,18 @@ export function buildIngestFields(a: IngestArgs, scopeCtx: ScopeContext | undefi
   const tags = Array.isArray(a.tags) ? (a.tags as string[]).join(',') : ((a.tags as string) ?? '');
   const summary = (a.summary as string) ?? (a.title as string) ?? content.slice(0, 120);
   const agentName = a.agent_name as string | undefined;
-  const scope = ((a.scope as string) ?? 'PROJECT').toUpperCase() as KBScope;
+  if (isDirectSharedScope(a.scope)) {
+    return { content, summary, type, scope: 'WORKSPACE', userId: null, projectId: null, refName: null, source, tags, agentName, error: `${REF_ERROR_CODES.DIRECT_SHARED_FORBIDDEN}: Direct SHARED ingest is forbidden` };
+  }
+  let refName: string | null = null;
+  try {
+    refName = normalizeRefName((a.ref_name as string | undefined) ?? scopeCtx?.refName ?? null);
+  } catch (err) {
+    return { content, summary, type, scope: 'WORKSPACE', userId: null, projectId: null, refName: null, source, tags, agentName, error: err instanceof Error ? err.message : String(err) };
+  }
+  const scope = resolveIngestScope(a.scope, refName);
   const userId = (a.user_id as string) ?? scopeCtx?.userId ?? null;
-  return { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, source, tags, agentName };
+  return { content, summary, type, scope, userId, projectId: scopeCtx?.projectId ?? null, refName, source, tags, agentName };
 }
 
 /** Insert the entry row (the owner is inferred from the source). */
@@ -45,7 +58,7 @@ export async function insertEntryRow(engine: MemoryEngine, f: IngestFields): Pro
   return engine.insert({
     content: f.content, summary: f.summary, type: f.type,
     tier: tierForType(f.type), scope: f.scope, user_id: f.userId,
-    project_id: f.projectId, source: f.source, tags: f.tags, agent_name: f.agentName,
+    project_id: f.projectId, ref_name: f.refName, source: f.source, tags: f.tags, agent_name: f.agentName,
     owner: inferOwner(f.source),
   });
 }

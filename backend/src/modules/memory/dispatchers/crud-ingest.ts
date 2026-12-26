@@ -33,6 +33,7 @@ export async function handleIngest(
   embeddingAvailable?: boolean,
 ): Promise<string> {
   const raw = buildIngestFields(a, scopeCtx);
+  if (raw.error) return `Error: ${raw.error}`;
   if (!raw.content) return 'Error: content required';
   // SA4E-463: mask secrets/PII + mark injection BEFORE the text is stored.
   const protectedText = await protectIngestText(raw.content, raw.summary, raw.tags);

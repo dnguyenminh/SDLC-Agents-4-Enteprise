@@ -7,6 +7,7 @@ import * as fs from "fs";
 import { HttpClient, ToolResult } from "./HttpClient";
 import { checkSymlinkGuard } from "../backend-local-tools";
 import { resolveWorkspacePath, sanitizeLogText } from "../services/PathResolver";
+import { injectRefIfSupported, resolveActiveRef } from "./git-ref-resolver";
 
 export interface ToolDefinition {
   name: string;
@@ -67,7 +68,12 @@ export class ToolProxy {
       }
     }
 
-    return this.httpClient.callTool(name, newArgs);
+    const finalArgs = await injectRefIfSupported(
+      name,
+      newArgs,
+      () => resolveActiveRef(resolveWorkspacePath(".").rootPath)
+    );
+    return this.httpClient.callTool(name, finalArgs);
   }
 
   getAvailableTools(): ToolDefinition[] { return [...this.toolRegistry.values()]; }

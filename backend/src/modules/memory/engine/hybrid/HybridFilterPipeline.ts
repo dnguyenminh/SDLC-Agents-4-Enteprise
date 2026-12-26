@@ -57,6 +57,7 @@ export class HybridFilterPipeline {
       if (filters?.sourcePrefix !== undefined && !startsWith(entry.source, filters.sourcePrefix)) return false;
       if (filters?.tags?.length && !hasAllTags(entry, filters.tags)) return false;
       if (filters?.module !== undefined && !hasModuleTag(entry, filters.module)) return false;
+      if (!matchesRefFilter(entry, filters)) return false;
       return true;
     });
     // page/heading filter on the CHUNK metadata — an entry qualifies when at
@@ -115,6 +116,14 @@ function matchesType(entry: KnowledgeEntry, type: string): boolean {
 function matchesScope(entry: KnowledgeEntry, scope: string): boolean {
   if (scope === 'ALL') return true;
   return (entry.scope ?? 'USER').toUpperCase() === scope;
+}
+
+/** SA4E-481 (SEC-05): defense-in-depth ref_name match against the resolved entry. */
+function matchesRefFilter(entry: KnowledgeEntry, filters: SearchFilters | undefined): boolean {
+  const ref = (entry as KnowledgeEntry & { ref_name?: string | null }).ref_name ?? null;
+  if (filters?.refNameNullOnly) return ref === null;
+  if (filters?.refName) return ref === filters.refName;
+  return true;
 }
 
 /** Null-safe prefix check. */

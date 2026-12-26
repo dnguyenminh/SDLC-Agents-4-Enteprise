@@ -77,7 +77,14 @@ export class HybridSearchService {
     }
     await this.requireChunkSchema();
     const embedding = await this.embedQuery(query, scopeCtx);
-    return this.searchWithAntiStarvation(options, embedding);
+    const pass1 = await this.searchWithAntiStarvation(options, embedding);
+    // SA4E-481 (SEC-05): Pass 2 explicit NULL fallback when active ref yields 0 hits.
+    if (pass1.results.length > 0 || !options.filters?.refName || options.filters.refNameNullOnly) {
+      return pass1;
+    }
+    const fallbackOpts = { ...options, filters: { ...options.filters, refName: null, refNameNullOnly: true } };
+    const pass2 = await this.searchWithAntiStarvation(fallbackOpts, embedding);
+    return pass2.results.length > 0 ? { ...pass2, refFallbackUsed: true } : pass1;
   }
 
   /**
@@ -107,7 +114,7 @@ export class HybridSearchService {
     let n = this.stages.window(hasFilters ? Math.min(limit * HYBRID_OVERFETCH, HYBRID_MAX_CANDIDATES) : limit);
     for (;;) {
       const resolved = await this.runLegs(options, embedding, n);
-      const { ranked } = await this.stages.fuse(resolved.legs, options.scopeCtx);
+      const { ranked } = await this.stages.fuse(resolved.legs, options.scopeCtx, options.filters);
       const filtered = hasFilters ? await this.filterPipeline.apply(ranked, filterParams) : ranked;
       const exhausted = resolved.legs.every((leg) => leg.rankedEntryIds.length < n);
       if (!hasFilters || filtered.length >= limit || exhausted || n >= HYBRID_MAX_CANDIDATES) {
@@ -140,7 +147,7 @@ export class HybridSearchService {
     const { query, scopeCtx } = options;
     const vector = 'failure' in embedding
       ? Promise.reject(embedding.failure)
-      : this.vectorLeg.search(embedding.vector, scopeCtx.projectId!, n);
+      : this.vectorLeg.search(embedding.vector, scopeCtx.projectId!, n, options.filters);
     const settled = await Promise.allSettled<LegResult>([
       vector,
       this.bm25Leg.search(query, scopeCtx, {

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS knowledge_entries (
   project_id TEXT DEFAULT NULL,
   source TEXT,
   source_ref TEXT,
+  ref_name TEXT,
   tags TEXT NOT NULL DEFAULT '',
   confidence REAL NOT NULL DEFAULT 1.0,
   access_count INTEGER NOT NULL DEFAULT 0,
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS knowledge_entries (
   structured_map TEXT NOT NULL DEFAULT '{}',
   quality_score INTEGER DEFAULT NULL,
   archived INTEGER NOT NULL DEFAULT 0,
+  archived_at TEXT DEFAULT NULL,
   agent_name TEXT DEFAULT NULL,
   owner TEXT DEFAULT NULL
 );

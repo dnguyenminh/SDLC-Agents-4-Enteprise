@@ -1,0 +1,17 @@
+test_case_id,input_ref,origin_url,project_id,display_name,expected_normalized,expected_sentinel,expected_error_code,expected_http_code,description
+PBT-01,refs/heads/SA4E-445,,,SA4E-445,false,,200,Idempotency & case preservation for refs/heads/ branch
+UT-01,refs/heads/feature/MyBranch,,,feature/MyBranch,false,,200,Strips refs/heads/ while preserving mixed case
+UT-01,refs/tags/v1.0,,,refs/tags/v1.0,false,,200,Preserves refs/tags/ prefix verbatim
+UT-01,SA4E-445,,,SA4E-445,false,,200,Already normalized short ref — no double strip
+PBT-02,feat bad,,, ,false,KB_INVALID_REF_NAME,400,Whitespace inside ref_name rejected
+UT-02,"",,, ,false,KB_INVALID_REF_NAME,400,Empty ref_name rejected
+UT-02,"feat/../main",,, ,false,KB_INVALID_REF_NAME,400,Path traversal sequence .. rejected
+UT-02,ref-256-chars-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,,, ,false,KB_INVALID_REF_NAME,400,256-char ref exceeds 255-char max
+UT-02,ref-255-chars-exact,,,valid-255,false,,200,Exact 255-char boundary accepted
+UT-03,detached,,,detached,true,,422,Sentinel ref detached is non-promotable
+UT-03,refs/heads/workspace,,,workspace,true,,422,Normalized sentinel ref workspace is non-promotable
+PBT-03,,git@github.com:Org/Repo.git,sa4e,core,url:<sha256>,false,,200,SSH remote URL normalized to canonical sha256 repo_key
+UT-04,,https://GITHUB.COM/Org/Repo/,sa4e,core,url:<sha256>,false,,200,HTTPS uppercase URL produces identical repo_key to SSH
+UT-04,,,sa4e,core,local:<sha256(sa4e:core)>,false,,200,No remote URL falls back to project-scoped local hash
+E2E-API-03,refs/heads/SA4E-445,,,SA4E-445,false,,200,HTTP finalize normalizes refs/heads/SA4E-445 to SA4E-445
+E2E-API-03,bad ref name,,, ,false,KB_INVALID_REF_NAME,400,HTTP finalize rejects invalid ref_name with 400

@@ -1,0 +1,55 @@
+{
+  "ticket": "SA4E-481",
+  "epic": "SA4E-459",
+  "summary": "Isolate Code & Document RAG indexing by git branch / worktree (ref_name)",
+  "mode": "L3-unattended",
+  "currentPhase": "done",
+  "branch": "SA4E-445",
+  "branchDecision": "Continue on SA4E-445 per parent directive — all SA4E-481 work (incl. commit 33c37690) already lives on this branch; creating a separate SA4E-481 branch would conflict. Recorded in RUN-LOG entry #5.",
+  "jiraStatus": "In Review",
+  "jiraWorkflow": "SA4E simplified: To Do -> In Progress (ID 21) -> In Review (ID 31) -> Done (ID 41). No Docs Review/QA Test/UAT statuses.",
+  "phases": {
+    "requirements": { "status": "done", "file": "BRD.md", "version": 1, "agent": "ba-agent", "completedAt": "2026-12-27T00:48:00+07:00", "notes": "11 stories, 2 draw.io diagrams + PNGs, 0 Mermaid, re-ingested in KB." },
+    "specification": { "status": "done", "file": "FSD.md", "version": 1.1, "agents": ["ba-agent", "ta-agent"], "completedAt": "2026-12-27T03:17:00+07:00", "notes": "11 UCs, 16 BRs, 4 draw.io diagrams + PNGs, TA enriched API contracts/pseudocode/alignment matrix/OI-01..07, KB ingested." },
+    "ui_design": { "status": "done", "file": "UI-SPEC.md", "agent": "ui-agent", "completedAt": "2026-12-27T03:20:00+07:00", "baReview": "APPROVED", "notes": "Admin Portal at backend/src/viewer/admin/ (React.createElement). Wireframe ui-promote-clean.drawio/.png (703KB), KB ingested, BA mockup review APPROVED." },
+    "design": { "status": "done", "file": "TDD.md", "version": 1, "agent": "sa-agent", "completedAt": "2026-12-27T03:22:00+07:00", "discrepancies": { "critical": 0, "high": 0, "low": 2 }, "notes": "41KB, 0 Mermaid, ADR-01..07 resolved, 3 draw.io diagrams + PNGs, KB ingested." },
+    "security_review_design": { "status": "done", "file": "SECURITY-REVIEW.md", "agent": "security-agent", "completedAt": "2026-12-27T03:24:00+07:00", "verdict": "Approved with Conditions", "findings": { "critical": 0, "high": 3, "medium": 7, "low": 1 }, "devConditions": ["SEC-01", "SEC-04", "SEC-11"] },
+    "test_planning": { "status": "done", "files": ["STP.md", "STC.md"], "agent": "qa-agent", "completedAt": "2026-12-27T03:28:00+07:00", "review": "Approved", "testCases": 68, "automatedPct": 91.2, "rtmCoverage": "100%", "csvFiles": 8 },
+    "cicd": { "status": "skipped", "notes": "Existing repo CI/CD pipeline reused; no new infra needed for SA4E-481." },
+    "implementation": { "status": "done", "agent": "dev-agent", "completedAt": "2026-12-27T03:41:00+07:00", "notes": "Phase 5a (31 backend files <=200 LOC), Phase 5b (7 ext/admin files <=190 LOC, design_gate_run run_1798317473320_2ir1gw6o score 0.5 legacy index.html justified under SA4E-438, A3 fixed), Phase 5c (4 test files 22/22 pass + idempotency replay bug fix), Phase 5.7+ surgical fix (NEW-01/02/03/06 fixed)." },
+    "user_guide": { "status": "done", "file": "UG.md", "agent": "dev-agent", "completedAt": "2026-12-27T04:26:00+07:00", "notes": "End-user standard (no TDD/API/SQL). 4 real screenshots from live ephemeral build in diagrams/ui-ug-*.png (52–72KB), visually verified." },
+    "security_code_review": { "status": "done", "file": "SECURITY-ASSESSMENT.md", "agent": "security-agent", "completedAt": "2026-12-27T03:52:00+07:00", "verdict": "Approved", "notes": "3/3 original High (SEC-01/04/11) CLOSED; NEW-01 (High), NEW-02/03 (Medium), NEW-06 (Low), and SEC-05 (Medium hybrid/crag ref_name isolation) ALL FIXED & re-tested (68/68 backend + 11/11 ext PASS)." },
+    "testing": { "status": "done", "file": "TEST-REPORT-SA4E-481.md", "agent": "qa-agent", "completedAt": "2026-12-27T04:23:00+07:00", "verdict": "PASS (automated + E2E)", "testsPassed": "84/84", "e2eUi": "10/10 PASS (Playwright)", "e2eApiLive": "6/6 PASS (TCP HTTP)", "filesLocCheck": "100% <= 200 LOC" },
+    "code_review": { "status": "done", "notes": "Covered via Phase 5.7 security code review + Phase 6 QA code/LOC/constraint audit." },
+    "pentest": { "status": "skipped", "notes": "Covered via live HTTP E2E-API security assertions (401/403/409/422/SEC-01/04/05/11/NEW-01..06) and Phase 6.7 deploy review." },
+    "uat": { "status": "done", "gate": "HUMAN — user confirmed UAT pass", "completedAt": "2026-12-27T04:24:00+07:00" },
+    "security_deploy_review": { "status": "done", "file": "SECURITY-DEPLOY-REVIEW.md", "agent": "security-agent", "completedAt": "2026-12-27T04:25:00+07:00", "verdict": "GO with Conditions", "conditions": ["npm run db:backup", "KB_ALLOW_CLIENT_GIT_PROMOTION=false", "RBAC least-privilege review", "REVOKE UPDATE/DELETE/TRUNCATE on kb_ref_finalize_audit"] },
+    "deployment": { "status": "done", "files": ["DPG.md", "RLN.md"], "agent": "devops-agent", "completedAt": "2026-12-27T04:28:00+07:00", "notes": "DPG.md (20KB) + RLN.md (13.7KB) + deployment-flow/rollback-flow draw.io/.png (424KB/421KB) visually verified. No bump/merge/tag/push (extension version 1.56.0)." }
+  },
+  "inherited": {
+    "uncommittedDDL": [
+      "backend/src/modules/memory/schema/tables.ts — ref_name TEXT added to knowledge_entries (SQLite DDL)",
+      "backend/src/modules/memory/schema/indexes.ts — idx_ke_project_ref ON knowledge_entries(project_id, ref_name)",
+      "backend/src/modules/memory/migrations/010-add-knowledge-chunk-ddl.ts — ref_name TEXT added to knowledge_chunk (PG CREATE TABLE)"
+    ],
+    "commits": [
+      "33c37690 fix(SA4E-481): support WORKSPACE scope transitions in promoteEntry/demoteEntry"
+    ],
+    "stillMissing": [
+      "SQLite knowledge_chunk DDL + index for ref_name",
+      "PG knowledge_entries ref_name via pg-schema-ensure / schema-registry",
+      "Idempotent boot ensure (ALTER/CREATE IF NOT EXISTS) for pre-existing DBs, PG + SQLite",
+      "Ingest threading of ref_name (mem_ingest, mem_ingest_file, kb_batch_index)",
+      "NULL-safe upsert on (project_id, ref_name, source)",
+      "Retrieval ref_name preference + explicit NULL fallback (mem_search, mem_generate, hybrid legs)",
+      "Canonical repository_id dedupe by (project_id, repo_key)",
+      "runSnapshotRetention() wiring post-index",
+      "POST /api/kb/refs/finalize + triggers + authz + confirm UX",
+      "Tests (isolation, replace-not-duplicate, canonical repo id, retention safety)"
+    ],
+    "parallelRiskAssessment": "2026-12-27T00:27+07:00 — no active code writer in this workspace. Node processes at 00:16 = backend dev server (npm run dev -> tsx watch src/index.ts, PIDs 41044/49100/24644) + stitch-mcp/notebooklm proxies (unrelated). search.ts stat-dirty but content identical to HEAD. Safe to proceed; inherited DDL must be preserved, not reverted."
+  },
+  "kbState": "mem_search returned 0 for SA4E-481 context (2026-12-27T00:31+07). Note: HYBRID_CHUNK_SCHEMA_MISSING warning — chunk store migrations 010/020 not installed on local memory DB.",
+  "lastCommentProcessed": "2026-12-26T23:41:53+07:00",
+  "lastUpdated": "2026-12-27T00:32:00+07:00"
+}

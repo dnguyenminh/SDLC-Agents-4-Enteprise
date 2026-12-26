@@ -59,6 +59,10 @@ export interface SearchFilters {
    * applies (the behaviour is bit-for-bit unchanged).
    */
   includeWorkerFindings?: boolean;
+  /** SA4E-481: match entries for this normalized git branch/worktree ref name. */
+  refName?: string | null;
+  /** SA4E-481: Pass 2 fallback — match only entries with `ref_name IS NULL`. */
+  refNameNullOnly?: boolean;
 }
 
 /** mem_search / mem_list filter args as received over MCP. */
@@ -78,6 +82,8 @@ export const SearchFilterArgsSchema = z.object({
    * A non-boolean value is rejected by this schema (TDD §13.3).
    */
   include_worker_findings: z.boolean().optional(),
+  /** SA4E-481: optional git branch/worktree ref name filter. */
+  ref_name: z.string().trim().min(1).optional(),
 });
 
 /** Parsed filter args: explicit type (if any) + scope + extra narrowing. */
@@ -92,6 +98,10 @@ export interface ParsedSearchFilters {
    * builder has a single source of truth.
    */
   includeWorkerFindings?: boolean;
+  /** SA4E-481: match entries for this normalized git branch/worktree ref name. */
+  refName?: string | null;
+  /** SA4E-481: Pass 2 fallback — match only entries with `ref_name IS NULL`. */
+  refNameNullOnly?: boolean;
 }
 
 /**
@@ -151,15 +161,17 @@ export function parseSearchFilters(args: Record<string, unknown>): ParsedSearchF
   const parsed = SearchFilterArgsSchema.safeParse({
     type: args.type, source_prefix: args.source_prefix, tags: args.tags, module: args.module, scope: args.scope,
     include_worker_findings: args.include_worker_findings,
+    ref_name: args.ref_name,
   });
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return { error: `Invalid ${issue?.path.join('.') || 'filter'}: ${issue?.message ?? 'bad value'}` };
   }
-  const { type, source_prefix, tags, module, scope, include_worker_findings } = parsed.data;
+  const { type, source_prefix, tags, module, scope, include_worker_findings, ref_name } = parsed.data;
   const filters = {
     sourcePrefix: source_prefix, tags: toTagList(tags), module: module ? normalizeModulePath(module) : undefined,
     includeWorkerFindings: include_worker_findings,
+    refName: ref_name ?? null,
   };
   return { type, scope: normalizeScopeArg(scope), filters, includeWorkerFindings: include_worker_findings };
 }

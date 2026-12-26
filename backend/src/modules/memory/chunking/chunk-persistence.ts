@@ -10,7 +10,7 @@ import type { ChunkDraft, ChunkQuarantineState } from './ChunkMetadata.js';
 
 /** The columns of one chunk row — `ingested_at` is the clock of the database. */
 const CHUNK_COLUMNS = `entry_id, source_file_path, page, heading_path, chunk_index, token_count,
-  content_hash, type, tier, scope, project_id, actor, actor_source, trust_tier,
+  content_hash, type, tier, scope, project_id, ref_name, actor, actor_source, trust_tier,
   quarantine_state, masked, body`;
 
 /**
@@ -43,7 +43,7 @@ async function insertChunkRow(
 ): Promise<number> {
   const isPg = db.getEngine() === 'postgresql';
   const sql = `INSERT INTO knowledge_chunk (${CHUNK_COLUMNS})
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${isPg ? 'TRUE' : '1'}, ?)`;
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${isPg ? 'TRUE' : '1'}, ?)`;
   const params = buildChunkParams(draft, entryId, state);
   if (isPg) {
     const row = await db.getAsync<{ id: number }>(`${sql} RETURNING id`, params);
@@ -61,7 +61,7 @@ function buildChunkParams(
   return [
     entryId, metadata.sourceFilePath, metadata.page, metadata.headingPath,
     metadata.chunkIndex, metadata.tokenCount, metadata.contentHash, metadata.type,
-    metadata.tier, metadata.scope, metadata.projectId, metadata.actor.actor,
+    metadata.tier, metadata.scope, metadata.projectId, metadata.refName ?? null, metadata.actor.actor,
     metadata.actor.actorSource, metadata.trustTier, state, draft.body,
   ];
 }

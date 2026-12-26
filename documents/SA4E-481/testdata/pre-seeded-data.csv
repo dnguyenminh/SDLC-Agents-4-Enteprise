@@ -1,0 +1,11 @@
+id,project_id,user_id,owner,role,permissions,ref_name,scope,source,archived,description
+user-owner,sa4e,user-owner,user-owner,DEVELOPER,,SA4E-445,WORKSPACE,docs/sa4e-445-spec.md,0,Branch owner for SA4E-445 — actor for owner finalize tests
+user-other,sa4e,user-other,user-other,DEVELOPER,,,,docs/other.md,0,Non-owner developer — expected 403 on SA4E-445 finalize
+user-admin,sa4e,user-admin,user-admin,ADMIN,KB_MANAGE|RBAC_MANAGE,,,,0,Admin with full permissions — can finalize any/orphaned branch
+ci-token,sa4e,ci:github-actions,ci:github-actions,SERVICE,KB_MANAGE,,,,0,CI service token principal for triggerSource=ci
+note-null-a,sa4e,user-owner,user-owner,DEVELOPER,,,USER,personal/note-a.md,0,Personal note (ref_name IS NULL) — must never be touched by finalize or cleanup
+note-null-b,sa4e,user-other,user-other,DEVELOPER,,,USER,personal/note-b.md,0,Other user private note (ref_name IS NULL) — must not leak to user-owner
+legacy-proj,sa4e,user-admin,user-admin,ADMIN,,,PROJECT,docs/shared-arch.md,0,Pre-SA4E-481 legacy PROJECT entry (ref_name IS NULL) — valid fallback target
+orphaned-ws,sa4e,deleted-user,deleted-user,DEVELOPER,,feature/orphaned,WORKSPACE,docs/orphan.md,0,Orphaned branch entry — only Admin can finalize
+snap-active-1,sa4e,system,system,SYSTEM,,SA4E-445,READY,repo-canonical-1,0,Active snapshot referenced by repository_ref_index_state — protected by retention
+snap-obsolete-1,sa4e,system,system,SYSTEM,,feature/old-1,READY,repo-canonical-1,0,Unreferenced obsolete READY snapshot — eligible for retention pruning

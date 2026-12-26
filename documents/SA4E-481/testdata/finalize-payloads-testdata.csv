@@ -1,0 +1,20 @@
+test_case_id,endpoint,project_id,ref_name,merged_into,dry_run,override,idempotency_key,trigger_source,evidence_merge_check,expected_http_code,expected_error_code,expected_verification_source,description
+PBT-07,/api/kb/refs/finalize,sa4e,feature/pbt,main,false,false,,extension,ancestor,200,,client-git,2nd finalize call returns 0/0/0 and identical DB hash
+PBT-08,/api/kb/refs/finalize,sa4e,feature/pbt,main,false,false,,reconcile,ancestor,200,,client-git,Personal notes ref_name IS NULL remain untouched
+UT-10,verifyMerge,sa4e,SA4E-445,main,true,false,,ci,,200,,git-remote,Tier 1 git-remote returns merged + sha + mergedAt + prUrl
+UT-11,verifyMerge,sa4e,SA4E-445,main,true,false,,extension,ancestor,200,,client-git,Tier 1 timeout (>5s) falls through to Tier 2 client-git
+UT-12,verifyMerge,sa4e,SA4E-445,main,true,false,,extension,not-ancestor,200,,manual-override,Tier 2 not-ancestor treated as unverified
+IT-14,/api/kb/refs/finalize,sa4e,SA4E-445,main,false,false,,extension,ancestor,200,,client-git,Promote 2 WORKSPACE->PROJECT supersede 1 archive 1 spare NULL
+IT-15,/api/kb/refs/finalize,sa4e,SA4E-445,main,true,false,,admin-ui,ancestor,200,,client-git,Dry-run returns X/Y/Z/N with auditId=null and zero writes
+IT-16,/api/kb/refs/finalize,sa4e,SA4E-445,main,false,false,idem-001,ci,ancestor,200,,client-git,First call executes; replay returns idempotentReplay=true
+IT-16,/api/kb/refs/finalize,sa4e,SA4E-499,main,false,false,idem-001,ci,ancestor,409,KB_IDEMPOTENCY_KEY_CONFLICT,,Reused Idempotency-Key with different payload returns 409
+IT-18,/api/kb/refs/finalize,unknown-proj,SA4E-445,main,false,false,,api,ancestor,404,KB_PROJECT_NOT_FOUND,,Unknown projectId returns 404
+IT-18,/api/kb/refs/finalize,sa4e,SA4E-unverified,main,false,false,,admin-ui,,409,KB_MERGE_NOT_VERIFIED,,Unverified merge without override=true returns 409
+IT-18,/api/kb/refs/finalize,sa4e,main,main,false,false,,api,,422,KB_INVALID_FINALIZE_TARGET,,refName === mergedInto rejected with 422
+IT-19,/api/kb/refs/finalize,sa4e,SA4E-override,main,false,true,,admin-ui,,200,,manual-override,Audit row persists override=true and all counts (append-only)
+IT-20,/api/kb/refs/reconcile,sa4e,[],main,false,false,,reconcile,,422,KB_RECONCILE_EMPTY_REFS,,Empty activeRefs[] rejected with 422 guard
+IT-20,/api/kb/refs/reconcile,sa4e,60-stale-refs,main,false,false,,reconcile,,200,,,Batch capped at 50 refs (truncated=true remainingCount=10)
+E2E-API-05,/api/kb/refs/finalize,sa4e,SA4E-445,main,false,true,,extension,ancestor,200,,client-git,HTTP Tier-2 client-git and Tier-3 manual-override verification
+E2E-API-06,/api/kb/refs/finalize,sa4e,SA4E-445,main,false,false,idem-e2e-1,extension,ancestor,409,KB_IDEMPOTENCY_KEY_CONFLICT,,HTTP Idempotency-Key replay 200 and mismatch 409
+E2E-API-07,/api/kb/refs/reconcile,sa4e,[],main,false,false,,reconcile,,422,KB_RECONCILE_EMPTY_REFS,,HTTP reconcile 422 empty guard and 50-ref batch cap
+E2E-API-08,/api/kb/refs/finalize,sa4e,SA4E-445,main,false,false,,ci|extension|reconcile|admin-ui,ancestor,200,,client-git,All 4 trigger sources persist trigger_source in audit

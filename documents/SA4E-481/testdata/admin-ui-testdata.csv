@@ -1,0 +1,14 @@
+test_case_id,screen_element,tier,checkbox_checked,typed_ref_input,expected_confirm_enabled,expected_badge,expected_result,description
+E2E-UI-01,AR-01..AR-06,all,,,,Pending/Tier badge,Renders active refs excluding ref_name IS NULL,Active Refs tab loads table columns accurately
+E2E-UI-02,AR-05/CD-06,all,,,,,Exact safety text visible,"Personal notes (ref_name IS NULL) are never touched."
+E2E-UI-03,AR-03/AR-04/AR-09,all,,,,,Filtered rows or empty state,Filter input + Include archived toggle + empty state
+E2E-UI-04,CD-01/CD-02,git-remote,false,,false,✔ git-remote · Verified,KPI tiles X/Y/Z/N shown,Auto dryRun=true executes on dialog open
+E2E-UI-05,CD-03/CD-07/CD-10,git-remote,true,,true,✔ git-remote · Verified,Blue btn-primary enabled,Tier 1 hides warning & ref input; checkbox unlocks Confirm
+E2E-UI-06,CD-03/CD-05/CD-07,client-git,true,,true,◐ client-git · Client Evidence,checkedBy shown in evidence box,Tier 2 yellow badge + checkbox unlocks Confirm
+E2E-UI-07,CD-04/CD-08/CD-10,manual-override,true,"SA4E-445 ",false,⚠ manual-override · Unverified,Red btn-danger stays disabled,Trailing space rejected (no trim)
+E2E-UI-07,CD-04/CD-08/CD-10,manual-override,true,sa4e-445,false,⚠ manual-override · Unverified,Red btn-danger stays disabled,Wrong case rejected (case-sensitive)
+E2E-UI-07,CD-04/CD-08/CD-10,manual-override,true,SA4E-445,true,⚠ manual-override · Unverified,Red btn-danger enabled,Exact match + checkbox unlocks override Confirm
+E2E-UI-09,DIALOG_SUCCESS,git-remote,true,,true,✔ git-remote · Verified,Shows auditId + counts + retention status,Confirm sends Idempotency-Key and refreshes table
+E2E-UI-10,CD-09,manual-override,true,SA4E-445,false,,No write; state reset,Cancel or Escape closes modal with zero mutations
+SIT-01,All screens,all,,,,,WCAG AA ≥ 4.5:1 + responsive,Visual check at 1280x800 / 1024x768 / 390x844
+SIT-02,PromoteCleanDialog,all,,,,,Focus trapped & restored,Keyboard Tab/Shift+Tab/Escape + role=alert check

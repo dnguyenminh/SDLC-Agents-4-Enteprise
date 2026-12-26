@@ -13,6 +13,7 @@ import type { DatabaseAdapter } from '../adapters/DatabaseAdapter.js';
 import { ensureModulesSchema } from './pg-modules-schema.js';
 import { ensureKbVectorSchema } from './kb-vector-schema-ensure.js';
 import { ensurePgIndexTables, safeExec } from './pg-index-tables.js';
+import { ensureRefIsolationSchema } from '../../modules/memory/refs/ref-isolation-schema-ensure.js';
 import pino from 'pino';
 
 const logger = pino({ name: 'pg-schema-ensure' });
@@ -36,6 +37,8 @@ export async function ensurePostgresIndexSchema(adapter: DatabaseAdapter): Promi
     // index. The version gate inside the migration aborts (loudly, zero
     // writes) when pgvector is missing or too old.
     await ensureKbVectorSchema(adapter, logger);
+    // 12. SA4E-481: ref_name, archived_at, COALESCE unique index, repo_key, audit table.
+    await ensureRefIsolationSchema(adapter);
 
     logger.info('[pg-schema-ensure] Index schema verified/fixed');
   } catch (err) {

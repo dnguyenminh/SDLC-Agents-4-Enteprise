@@ -39,6 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_search_log_created ON search_log(created_at);
 -- Indexes for project isolation
 CREATE INDEX IF NOT EXISTS idx_ke_project_id ON knowledge_entries(project_id);
 CREATE INDEX IF NOT EXISTS idx_ke_scope_project ON knowledge_entries(scope, project_id);
+-- SA4E-481: git-branch/worktree isolation — retrieval prefers (project_id, ref_name) then falls back to ref_name IS NULL.
+CREATE INDEX IF NOT EXISTS idx_ke_project_ref ON knowledge_entries(project_id, ref_name);
 `;
 
 export function migrateProjectId(db: { exec: (sql: string) => void }): void {

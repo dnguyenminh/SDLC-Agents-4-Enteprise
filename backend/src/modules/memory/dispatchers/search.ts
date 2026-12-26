@@ -20,6 +20,7 @@ import { checkSearchBudget, maskSearchResults } from './search-guard.js';
 import { getKbRag } from '../../../config/kb-rag/kb-rag-store.js';
 import { runCorrectiveSearch } from '../crag/crag-search.js';
 import { isChunkSchemaMissing, logChunkSchemaDegrade, withChunkSchemaWarning } from '../engine/hybrid/chunk-schema-degrade.js';
+import { normalizeRefName } from '../../../shared/git-ref-normalizer.js';
 
 type Args = Record<string, unknown>;
 
@@ -41,6 +42,13 @@ function validateSearchRequest(scopeCtx: ScopeContext | undefined, a: Args): Sea
   // SA4E-468: the fail-closed gate — the flag is rejected before any query.
   const wf = validateWorkerFindingsRequest(parsed.includeWorkerFindings, parsed.filters.sourcePrefix);
   if (!wf.ok) return { refusal: `Error: ${wf.error}` };
+  // SA4E-481: normalize optional ref_name (preserves exact case, strips refs/heads/).
+  try {
+    const rawRef = parsed.filters.refName ?? scopeCtx.refName ?? null;
+    parsed.filters.refName = normalizeRefName(rawRef);
+  } catch (err) {
+    return { refusal: `Error: ${err instanceof Error ? err.message : String(err)}` };
+  }
   return { parsed };
 }
 /** Flag-gated paths: corrective retrieval (SA4E-470), then hybrid (SA4E-461). null = legacy path. */
@@ -68,7 +76,15 @@ async function searchRouted(engine: MemoryEngine, scopeCtx: ScopeContext | undef
   if (routed !== null) return routed;
   const scopeNorm = resolveScope(parsed.scope);
   const narrowed = Boolean(parsed.type || parsed.filters.sourcePrefix || parsed.filters.tags || parsed.filters.module);
-  const hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, parsed.filters, { includeWorkerFindings: parsed.includeWorkerFindings === true });
+  const activeRef = parsed.filters.refName ?? null;
+  let hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, parsed.filters, { includeWorkerFindings: parsed.includeWorkerFindings === true });
+  let refFallbackUsed = false;
+  // SA4E-481 (SEC-05): Pass 2 explicit NULL fallback when active ref yields 0 hits (preserves user_id isolation).
+  if (hits.length === 0 && activeRef) {
+    const fallbackFilters = { ...parsed.filters, refName: null, refNameNullOnly: true };
+    hits = await engine.search(query, scopeFetchLimit(a.limit as number ?? 10, scopeNorm), a.tier as string, parsed.type, scopeCtx, fallbackFilters, { includeWorkerFindings: parsed.includeWorkerFindings === true });
+    refFallbackUsed = hits.length > 0;
+  }
   // SA4E-463 AC4.3: the returned context is masked (secrets/PII never leave raw).
   const results = await maskSearchResults(applyScopeFilter(hits, scopeNorm).slice(0, a.limit as number ?? 10));
   await auditSearch(engine, scopeCtx!, a, scopeNorm);
@@ -76,16 +92,18 @@ async function searchRouted(engine: MemoryEngine, scopeCtx: ScopeContext | undef
   // SA4E-461 FIX-461-03: thread the trusted projectId (gate at the top of this
   // function guarantees it is present) into the graph fallback — SEC-461-03.
   if (results.length === 0 && !narrowed && isPegaQuery(query)) return handleGraphFallback(query, a.limit as number ?? 10, projectId);
-  return buildOutput(results, Boolean(a.detail), engine, scopeCtx, a.include_pending === true, query);
+  return buildOutput(results, Boolean(a.detail), engine, scopeCtx, a.include_pending === true, query, refFallbackUsed);
 }
 
 async function buildOutput(
   results: SearchResult[], detail: boolean,
   engine: MemoryEngine, scopeCtx: ScopeContext | undefined, includePending: boolean, query: string,
+  refFallbackUsed = false,
 ): Promise<string> {
   const blocks: string[] = [];
   if (results.length === 0) blocks.push(`No knowledge found for "${query}"`);
   else {
+    if (refFallbackUsed) blocks.push('[refFallbackUsed: true — showing shared/legacy ref_name IS NULL entries]');
     blocks.push(formatResults(results, detail));
     if (includePending) blocks.push(formatPendingBlock(await queryPendingEntries(engine, scopeCtx)));
   }

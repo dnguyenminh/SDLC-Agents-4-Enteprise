@@ -1,0 +1,155 @@
+<mxGraphModel dx="1620" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1620" pageHeight="980" background="#FFFFFF" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="SA4E-481 — Component Diagram: Module Layout (&lt;=200 lines/file)" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;" vertex="1" parent="1">
+      <mxGeometry x="20" y="16" width="1100" height="36" as="geometry" />
+    </mxCell>
+
+    <!-- Package: shared -->
+    <mxCell id="pkg-shared" value="backend/src/shared/" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontColor=#4C1D95;" vertex="1" parent="1">
+      <mxGeometry x="20" y="75" width="320" height="155" as="geometry" />
+    </mxCell>
+    <mxCell id="m-norm" value="&lt;b&gt;git-ref-normalizer.ts&lt;/b&gt; [NEW]&lt;br/&gt;normalizeRefName(), isSentinelRef()&lt;br/&gt;validateRefName() (~90 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="125" width="280" height="80" as="geometry" />
+    </mxCell>
+
+    <!-- Package: extension -->
+    <mxCell id="pkg-ext" value="extension/src/proxy/ (v1.56.0)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#1E3A8A;" vertex="1" parent="1">
+      <mxGeometry x="20" y="280" width="320" height="250" as="geometry" />
+    </mxCell>
+    <mxCell id="m-proxy" value="&lt;b&gt;ToolProxy.ts&lt;/b&gt; [MOD]&lt;br/&gt;Injects optional ref_name on&lt;br/&gt;ingest/search/generate (~110 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="335" width="280" height="75" as="geometry" />
+    </mxCell>
+    <mxCell id="m-extref" value="&lt;b&gt;git-ref-resolver.ts&lt;/b&gt; [NEW]&lt;br/&gt;git symbolic-ref HEAD (2s timeout)&lt;br/&gt;Tier-2 merge-base helper (~100 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="435" width="280" height="75" as="geometry" />
+    </mxCell>
+
+    <!-- Package: routes -->
+    <mxCell id="pkg-routes" value="backend/src/server/routes/" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#ECFEFF;strokeColor=#0891B2;fontColor=#164E63;" vertex="1" parent="1">
+      <mxGeometry x="400" y="75" width="720" height="155" as="geometry" />
+    </mxCell>
+    <mxCell id="m-routes" value="&lt;b&gt;kb-refs-routes.ts&lt;/b&gt; [NEW]&lt;br/&gt;POST /api/kb/refs/finalize&lt;br/&gt;GET /api/kb/refs/active&lt;br/&gt;POST /api/kb/refs/reconcile (~160 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0891B2;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="430" y="115" width="340" height="95" as="geometry" />
+    </mxCell>
+
+    <!-- Package: refs service -->
+    <mxCell id="pkg-refs" value="backend/src/modules/memory/refs/ [NEW]" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#F0FDFA;strokeColor=#0D9488;fontColor=#134E4A;" vertex="1" parent="1">
+      <mxGeometry x="400" y="280" width="720" height="400" as="geometry" />
+    </mxCell>
+    <mxCell id="m-fin" value="&lt;b&gt;ref-finalize-service.ts&lt;/b&gt;&lt;br/&gt;Orchestrates single idempotent&lt;br/&gt;finalize + dryRun (~180 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="330" width="210" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-rec" value="&lt;b&gt;ref-reconcile-service.ts&lt;/b&gt;&lt;br/&gt;Empty guard 422 + cap 50&lt;br/&gt;Delegates to finalize (~140 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="330" width="210" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-clean" value="&lt;b&gt;ref-grace-cleanup.ts&lt;/b&gt;&lt;br/&gt;Hard-delete archived &amp;gt; 7d&lt;br/&gt;Skips ref_name IS NULL (~110 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="900" y="330" width="200" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-fin-repo" value="&lt;b&gt;ref-finalize-repo.ts&lt;/b&gt;&lt;br/&gt;SQL: plan / supersede / promote /&lt;br/&gt;archive / audit insert (~170 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="485" width="210" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-authz" value="&lt;b&gt;ref-authz-guard.ts&lt;/b&gt;&lt;br/&gt;Owner vs KB_MANAGE / RBAC&lt;br/&gt;CI service token (~110 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="660" y="485" width="210" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-verify" value="&lt;b&gt;ref-merge-verifier.ts&lt;/b&gt;&lt;br/&gt;Tier 1 Git Remote (5s)&lt;br/&gt;Tier 2 client-git / Tier 3 (~150 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="900" y="485" width="200" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-types" value="&lt;b&gt;ref-models.ts&lt;/b&gt; — Shared DTOs, FinalizeRequest, FinalizeResult, MergeVerificationResult, ErrorCodes (~95 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CCFBF1;strokeColor=#0D9488;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="615" width="680" height="42" as="geometry" />
+    </mxCell>
+
+    <!-- Package: memory core -->
+    <mxCell id="pkg-mem" value="backend/src/modules/memory/ (Modified Existing)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#F0FDF4;strokeColor=#16A34A;fontColor=#14532D;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="75" width="410" height="605" as="geometry" />
+    </mxCell>
+    <mxCell id="m-crud" value="&lt;b&gt;engine/crud.ts&lt;/b&gt; [MOD]&lt;br/&gt;NULL-safe upsert (P, R, S) + ref_name" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1205" y="130" width="360" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="m-chunk" value="&lt;b&gt;chunking/chunk-persistence.ts&lt;/b&gt; [MOD]&lt;br/&gt;Add ref_name to CHUNK_COLUMNS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1205" y="225" width="360" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="m-disp" value="&lt;b&gt;dispatchers/search.ts &amp;amp; definitions/search.ts&lt;/b&gt; [MOD]&lt;br/&gt;ref_name pass-through, WORKSPACE scope, deny SHARED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1205" y="320" width="360" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="m-ddl" value="&lt;b&gt;schema/tables.ts, indexes.ts, 010-...ddl.ts&lt;/b&gt; [MOD]&lt;br/&gt;Preserve inherited + archived_at + SQLite ref_name + idx_kc_project_ref" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1205" y="415" width="360" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="m-ensure" value="&lt;b&gt;ref-isolation-schema-ensure.ts&lt;/b&gt; [NEW]&lt;br/&gt;Boot-time idempotent PG + SQLite ensure (~150 LOC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1205" y="520" width="360" height="70" as="geometry" />
+    </mxCell>
+
+    <!-- Package: engine pipeline -->
+    <mxCell id="pkg-eng" value="backend/src/engine/" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fillColor=#F8FAFC;strokeColor=#475569;fontColor=#1E293B;" vertex="1" parent="1">
+      <mxGeometry x="20" y="750" width="1570" height="170" as="geometry" />
+    </mxCell>
+    <mxCell id="m-gitrev" value="&lt;b&gt;pipeline/snapshot-git-revision.ts&lt;/b&gt; [MOD]&lt;br/&gt;repo_key derivation + dedupe upsertRepository()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0369A1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="45" y="805" width="420" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-bridge" value="&lt;b&gt;pipeline/snapshot-index-bridge.ts&lt;/b&gt; [MOD]&lt;br/&gt;Wire best-effort runSnapshotRetention(db) after publish" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0369A1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="520" y="805" width="450" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="m-ret" value="&lt;b&gt;db/snapshot-retention.ts&lt;/b&gt; [READ-ONLY]&lt;br/&gt;commit 8ddf70d2 — DO NOT MODIFY&lt;br/&gt;Called by bridge &amp;amp; ref-finalize-service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;fontSize=11;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="1040" y="805" width="525" height="85" as="geometry" />
+    </mxCell>
+
+    <!-- Key Dependencies (zero overlaps, routed strictly in gutters) -->
+    <mxCell id="ce1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563EB;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="m-proxy" target="m-extref">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ce2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0891B2;strokeWidth=1.5;endArrow=block;exitX=0.28;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="m-routes" target="m-fin">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ce3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0D9488;strokeWidth=1.5;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="m-fin" target="m-fin-repo">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ce4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=1.5;endArrow=block;exitX=0.65;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="m-fin" target="m-authz">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="556.5" y="452" />
+          <mxPoint x="765" y="452" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="ce5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#CA8A04;strokeWidth=1.5;endArrow=block;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="m-fin" target="m-verify">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="588" y="434" />
+          <mxPoint x="1000" y="434" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="ce6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0D9488;strokeWidth=1.5;endArrow=block;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="m-rec" target="m-fin">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ce7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7C3AED;strokeWidth=1.5;endArrow=block;dashed=1;exitX=0;exitY=0.35;entryX=1;entryY=0.5;" edge="1" parent="1" source="m-fin" target="m-norm">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="370" y="360" />
+          <mxPoint x="370" y="165" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="ce8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0369A1;strokeWidth=1.5;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="m-bridge" target="m-ret">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ce9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;dashed=1;exitX=0;exitY=0.75;entryX=0.5;entryY=0;" edge="1" parent="1" source="m-fin" target="m-ret">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="370" y="394" />
+          <mxPoint x="370" y="715" />
+          <mxPoint x="1302.5" y="715" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

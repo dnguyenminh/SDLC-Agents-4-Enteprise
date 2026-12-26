@@ -102,6 +102,7 @@ function formatHybridOutput(result: HybridSearchResult, query: string): string {
       leg_errors: result.leg_errors,
       packaged: result.packaged,
       total_candidates: result.total_candidates,
+      ...(result.refFallbackUsed ? { ref_fallback_used: true } : {}),
       ...(result.rerank ? { rerank: result.rerank } : {}),
     },
     error: null,

@@ -23,6 +23,7 @@ import { createSsoDynamicRoutes } from './routes/auth/sso-dynamic.js';
 import { createSsoProviderRoutes } from './routes/auth/sso-provider.js';
 import { createKbApiRoutes, createToolsApiRoutes } from './routes/kb-api.js';
 import { createKbVectorRoutes } from './routes/kb-vector-routes.js';
+import { createKbRefsRoutes } from './routes/kb-refs-routes.js';
 import { createGenerationRoutes } from './routes/generate-routes.js';
 import { createKbChunkRoutes } from '../modules/memory/server/routes/kb-chunk-routes.js';
 import { createKbQuarantineRoutes } from '../modules/memory/server/routes/kb-quarantine-routes.js';
@@ -61,6 +62,8 @@ export function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRoute
 function mountKbStoreRoutes(app: Hono, options: HttpServerOptions): void {
   // SA4E-467: the operational endpoints of the KB vector store v2 (pgvector/HNSW).
   app.route('/api/v1', createKbVectorRoutes(getDbAdapter(), options.logger));
+  // SA4E-481: branch/worktree ref isolation finalize, active, reconcile API.
+  app.route('/api/kb/refs', createKbRefsRoutes({ db: getDbAdapter(), logger: options.logger }));
   // SA4E-460 (H6): the chunk-store, the quarantine and the audit surfaces.
   // They expose NO vector read path — the counters never score a vector.
   app.route('/api/v1', createKbChunkRoutes(getDbAdapter(), options.logger));

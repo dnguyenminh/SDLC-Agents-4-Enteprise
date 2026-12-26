@@ -10,7 +10,7 @@ import { canonicalJson } from '../util/canonicalJson.js';
 /** Audit action names (FSD UC-09). */
 export const MIGRATION_ACTIONS = [
   'MIGRATION_PLAN', 'MIGRATION_APPLY_START', 'MIGRATION_APPLY_RESULT', 'MIGRATION_APPLY_REFUSED',
-  'MIGRATION_ROLLBACK', 'MIGRATION_VERIFY', 'BACKUP_RECORD', 'BACKUP_TRIGGER', 'JOB_CANCEL',
+  'MIGRATION_ROLLBACK', 'MIGRATION_VERIFY', 'BACKUP_RECORD', 'BACKUP_TRIGGER', 'BACKUP_DELETE', 'JOB_CANCEL',
 ] as const;
 export type MigrationAction = (typeof MIGRATION_ACTIONS)[number];
 

@@ -1,0 +1,112 @@
+<mxGraphModel dx="1580" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1580" pageHeight="880" background="#FFFFFF" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="SA4E-481 — Class &amp; Interface Diagram (Core Types, Services &amp; Repository Contracts)" style="text;html=1;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#0F172A;" vertex="1" parent="1">
+      <mxGeometry x="60" y="20" width="1200" height="36" as="geometry" />
+    </mxCell>
+
+    <!-- Row 1: Core Services & Interface -->
+    <mxCell id="cl-fin" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;RefFinalizeService&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;- db: DatabaseAdapter&lt;br/&gt;- authz: RefAuthzGuard&lt;br/&gt;- verifier: MergeVerificationService&lt;br/&gt;- repo: RefFinalizeRepository&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ finalize(req, actor): FinalizeResult&lt;br/&gt;+ listActive(projectId, opts): ActiveRef[]&lt;br/&gt;- runRetentionBestEffort(projectId, ref)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#CCFBF1;strokeColor=#0D9488;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="90" width="320" height="190" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-authz" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;RefAuthzGuard&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;- db: DatabaseAdapter&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ assertAuthorized(projectId, ref, actor)&lt;br/&gt;+ isAdmin(actor): boolean&lt;br/&gt;+ isBranchOwner(projectId, ref, actor)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#FEE2E2;strokeColor=#DC2626;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="450" y="90" width="300" height="150" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-verify" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;MergeVerificationService&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;- remoteTimeoutMs: number = 5000&lt;br/&gt;- remoteClient?: GitRemoteClient&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ verify(req, actorId): MergeVerificationResult&lt;br/&gt;- tryTier1Remote(req): RemoteResult | null&lt;br/&gt;- evalTier2Client(evidence, actorId)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#FEF9C3;strokeColor=#CA8A04;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="820" y="90" width="330" height="160" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-remote" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;i&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;GitRemoteClient&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ checkMerged(projectId, ref, target):&lt;br/&gt;  Promise&amp;lt;RemoteMergeStatus | null&amp;gt;&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#FFFBEB;strokeColor=#D97706;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1220" y="90" width="310" height="120" as="geometry" />
+    </mxCell>
+
+    <!-- Row 2: Repository & Supporting Services -->
+    <mxCell id="cl-repo" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;RefFinalizeRepository&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;- db: DatabaseAdapter&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ computePlan(projectId, ref): FinalizePlan&lt;br/&gt;+ supersedeProjectRows(projectId, sources)&lt;br/&gt;+ promoteWorkspaceRows(ids): number&lt;br/&gt;+ archiveRemaining(projectId, ref): number&lt;br/&gt;+ insertAudit(row): Promise&amp;lt;number&amp;gt;&lt;br/&gt;+ findByIdempotencyKey(key, hash)&lt;br/&gt;+ detachRefIndexPointer(projectId, ref)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#E0F2FE;strokeColor=#0369A1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="360" width="340" height="200" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-rec" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;RefReconcileService&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;- finalizeSvc: RefFinalizeService&lt;br/&gt;- maxBatch: number = 50&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ reconcile(req, actor): ReconcileResult&lt;br/&gt;- guardEmptyActiveRefs(req, actor)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#E0E7FF;strokeColor=#4F46E5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="450" y="360" width="300" height="145" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-clean" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;RefGraceCleanupService&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;- db: DatabaseAdapter&lt;br/&gt;- gracePeriodDays: number = 7&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ purgeExpiredArchived(projectId?): number&lt;br/&gt;  (WHERE ref_name IS NOT NULL)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#F1F5F9;strokeColor=#475569;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="820" y="360" width="330" height="145" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-crud" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;b&gt;MemoryEngineCrud&lt;/b&gt; [MOD]&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;# adapter: DatabaseAdapter&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ insert(entry: KnowledgeEntryInput): number&lt;br/&gt;  (NULL-safe upsert on project_id, ref_name, source)&lt;br/&gt;+ replaceChunksTx(entryId, drafts, refName)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#DCFCE7;strokeColor=#16A34A;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1220" y="360" width="310" height="150" as="geometry" />
+    </mxCell>
+
+    <!-- Row 3: DTOs & Utility Modules -->
+    <mxCell id="cl-req" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;i&gt;&amp;lt;&amp;lt;dto&amp;gt;&amp;gt;&lt;/i&gt; &lt;b&gt;FinalizeRequest&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ projectId: string&lt;br/&gt;+ refName: string&lt;br/&gt;+ mergedInto: string&lt;br/&gt;+ commitSha?: string&lt;br/&gt;+ dryRun?: boolean&lt;br/&gt;+ override?: boolean&lt;br/&gt;+ triggerSource?: TriggerSource&lt;br/&gt;+ evidence?: ClientGitEvidence&lt;br/&gt;+ idempotencyKey?: string&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#F8FAFC;strokeColor=#64748B;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="620" width="300" height="205" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-res" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;i&gt;&amp;lt;&amp;lt;dto&amp;gt;&amp;gt;&lt;/i&gt; &lt;b&gt;FinalizeResult&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ dryRun: boolean&lt;br/&gt;+ idempotentReplay: boolean&lt;br/&gt;+ mergeStatus: 'merged' | 'unverified'&lt;br/&gt;+ verificationSource: VerificationSource&lt;br/&gt;+ override: boolean&lt;br/&gt;+ promoteCount: number&lt;br/&gt;+ supersedeCount: number&lt;br/&gt;+ archiveCount: number&lt;br/&gt;+ auditId: number | null&lt;br/&gt;+ snapshotRetention: RetentionStatus | null&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#F8FAFC;strokeColor=#64748B;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="620" width="340" height="205" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-norm" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;i&gt;&amp;lt;&amp;lt;module&amp;gt;&amp;gt;&lt;/i&gt; &lt;b&gt;git-ref-normalizer.ts&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ normalizeRefName(raw): string | null&lt;br/&gt;+ validateRefName(raw): ValidationResult&lt;br/&gt;+ isSentinelRef(ref): boolean&lt;br/&gt;+ computeRepoKey(projectId, name, url?)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#EDE9FE;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="820" y="620" width="330" height="145" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cl-ext" value="&lt;p style=&quot;margin:0;padding:4px;text-align:center;&quot;&gt;&lt;i&gt;&amp;lt;&amp;lt;module&amp;gt;&amp;gt;&lt;/i&gt; &lt;b&gt;git-ref-resolver.ts (Extension)&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;&lt;p style=&quot;margin:0;padding:4px;&quot;&gt;+ resolveActiveRef(cwd): string | undefined&lt;br/&gt;+ checkAncestorEvidence(ref, base, cwd)&lt;br/&gt;+ injectRefIfSupported(toolName, args)&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;html=1;rounded=0;fillColor=#DBEAFE;strokeColor=#2563EB;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1220" y="620" width="310" height="145" as="geometry" />
+    </mxCell>
+
+    <!-- Relationships (routed strictly in empty gutters — zero overlaps with boxes/text) -->
+    <mxCell id="r1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=diamondThin;endFill=1;strokeColor=#0D9488;strokeWidth=1.5;exitX=1;exitY=0.39;entryX=0;entryY=0.49;" edge="1" parent="1" source="cl-fin" target="cl-authz">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=diamondThin;endFill=1;strokeColor=#0D9488;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.47;entryY=0;" edge="1" parent="1" source="cl-fin" target="cl-repo">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;strokeColor=#4F46E5;strokeWidth=1.5;exitX=0.15;exitY=0;entryX=0.84;entryY=1;" edge="1" parent="1" source="cl-rec" target="cl-fin">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="495" y="325" />
+          <mxPoint x="329" y="325" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="r4" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;strokeColor=#D97706;strokeWidth=1.5;dashed=1;exitX=1;exitY=0.375;entryX=0;entryY=0.5;" edge="1" parent="1" source="cl-verify" target="cl-remote">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;strokeColor=#CA8A04;strokeWidth=1.5;exitX=1;exitY=0.92;entryX=0.5;entryY=1;" edge="1" parent="1" source="cl-fin" target="cl-verify">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="405" y="265" />
+          <mxPoint x="405" y="295" />
+          <mxPoint x="985" y="295" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="r6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;strokeColor=#64748B;strokeWidth=1.5;dashed=1;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cl-fin" target="cl-req">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="24" y="185" />
+          <mxPoint x="24" y="722.5" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="r7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;strokeColor=#64748B;strokeWidth=1.5;dashed=1;exitX=1;exitY=0.92;entryX=0.5;entryY=0;" edge="1" parent="1" source="cl-fin" target="cl-res">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="785" y="265" />
+          <mxPoint x="785" y="590" />
+          <mxPoint x="590" y="590" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

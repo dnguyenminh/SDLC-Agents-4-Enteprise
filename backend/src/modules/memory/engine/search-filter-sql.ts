@@ -124,6 +124,24 @@ function excludedTypes(includeWorker: boolean): readonly string[] {
 }
 
 /**
+ * SA4E-481 (SEC-05): ref_name isolation clause shared by legacy, hybrid
+ * fusion, and the vector leg (Pass 1 active ref, Pass 2 explicit NULL fallback).
+ */
+export function buildRefFilterSql(
+  filters: Pick<SearchFilters, 'refName' | 'refNameNullOnly'> | undefined,
+  alias?: string,
+): FilterSql {
+  const out: FilterSql = { clauses: [], params: [] };
+  if (filters?.refNameNullOnly) {
+    out.clauses.push(`${col(alias, 'ref_name')} IS NULL`);
+  } else if (filters?.refName) {
+    out.clauses.push(`${col(alias, 'ref_name')} = ?`);
+    out.params.push(filters.refName);
+  }
+  return out;
+}
+
+/**
  * Build filter clauses for knowledge_entries.
  * When no explicit type is requested, session-scoped types (WORKER_FINDING)
  * are excluded so they never add noise to normal searches.
@@ -157,5 +175,8 @@ export function buildFilterSql(
   }
   for (const tag of filters?.tags ?? []) tagClause(col(alias, 'tags'), tag, out);
   if (filters?.module) moduleClause(col(alias, 'tags'), filters.module, out);
+  const ref = buildRefFilterSql(filters, alias);
+  out.clauses.push(...ref.clauses);
+  out.params.push(...ref.params);
   return out;
 }

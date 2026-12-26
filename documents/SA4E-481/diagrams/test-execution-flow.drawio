@@ -1,0 +1,105 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <!-- Title -->
+    <mxCell id="title" value="&lt;b&gt;SA4E-481 — 6-Level Test Execution Pipeline &amp; Defect Feedback Loop&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="40" y="16" width="1120" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="sub" value="Entry Gate: Phase 5 Build Green  →  PBT → UT → IT → E2E-API → E2E-UI → SIT  →  Exit Gate: 0 Critical/Major Defects + design_gate_run PASS" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#475569;" vertex="1" parent="1">
+      <mxGeometry x="40" y="46" width="1120" height="22" as="geometry"/>
+    </mxCell>
+
+    <!-- Main Pipeline Container -->
+    <mxCell id="lane_auto" value="&lt;b&gt;AUTOMATED GATES (62 / 68 — 91.2%)&lt;/b&gt;" style="swimlane;html=1;startSize=28;fillColor=#f0fdf4;strokeColor=#86efac;fontColor=#166534;fontSize=11;rounded=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="88" width="900" height="220" as="geometry"/>
+    </mxCell>
+
+    <!-- Stage 1: PBT -->
+    <mxCell id="s1" value="&lt;b&gt;1. PBT&lt;/b&gt;&lt;br/&gt;8 Cases (Auto)&lt;br/&gt;&lt;hr/&gt;fast-check + vitest&lt;br/&gt;Invariants: ref norm,&lt;br/&gt;repoKey, isolation,&lt;br/&gt;upsert, finalize,&lt;br/&gt;NULL invariance" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=10;verticalAlign=middle;" vertex="1" parent="lane_auto">
+      <mxGeometry x="20" y="46" width="150" height="148" as="geometry"/>
+    </mxCell>
+
+    <!-- Stage 2: UT -->
+    <mxCell id="s2" value="&lt;b&gt;2. UT&lt;/b&gt;&lt;br/&gt;16 Cases (Auto)&lt;br/&gt;&lt;hr/&gt;vitest + boundary&lt;br/&gt;Normalizer, authz,&lt;br/&gt;3-tier verifier,&lt;br/&gt;ToolProxy, v1.56.0,&lt;br/&gt;retention read-only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=10;verticalAlign=middle;" vertex="1" parent="lane_auto">
+      <mxGeometry x="198" y="46" width="150" height="148" as="geometry"/>
+    </mxCell>
+
+    <!-- Stage 3: IT -->
+    <mxCell id="s3" value="&lt;b&gt;3. IT&lt;/b&gt;&lt;br/&gt;20 Cases (Auto)&lt;br/&gt;&lt;hr/&gt;makeTempDb() SQLite&lt;br/&gt;v6-snapshot-fixture&lt;br/&gt;Hono app.request()&lt;br/&gt;PG SQL contract,&lt;br/&gt;/reconcile 422 &amp; 50" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=10;verticalAlign=middle;" vertex="1" parent="lane_auto">
+      <mxGeometry x="376" y="46" width="154" height="148" as="geometry"/>
+    </mxCell>
+
+    <!-- Stage 4: E2E-API -->
+    <mxCell id="s4" value="&lt;b&gt;4. E2E-API&lt;/b&gt;&lt;br/&gt;8 Cases (Auto)&lt;br/&gt;&lt;hr/&gt;vitest + fetch&lt;br/&gt;Full lifecycle HTTP,&lt;br/&gt;AuthN/AuthZ 401/403,&lt;br/&gt;Idempotency 409,&lt;br/&gt;4 trigger sources" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=10;verticalAlign=middle;" vertex="1" parent="lane_auto">
+      <mxGeometry x="558" y="46" width="150" height="148" as="geometry"/>
+    </mxCell>
+
+    <!-- Stage 5: E2E-UI -->
+    <mxCell id="s5" value="&lt;b&gt;5. E2E-UI&lt;/b&gt;&lt;br/&gt;10 Cases (Auto)&lt;br/&gt;&lt;hr/&gt;Playwright Chromium&lt;br/&gt;Active Refs tab,&lt;br/&gt;Confirm Dialog,&lt;br/&gt;3-tier badges,&lt;br/&gt;override exact match" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;fontColor=#581c87;fontSize=10;verticalAlign=middle;" vertex="1" parent="lane_auto">
+      <mxGeometry x="736" y="46" width="144" height="148" as="geometry"/>
+    </mxCell>
+
+    <!-- Manual SIT Swimlane -->
+    <mxCell id="lane_sit" value="&lt;b&gt;MANUAL SIT (6 / 68 — 8.8%)&lt;/b&gt;" style="swimlane;html=1;startSize=28;fillColor=#fffbeb;strokeColor=#fcd34d;fontColor=#92400e;fontSize=11;rounded=1;" vertex="1" parent="1">
+      <mxGeometry x="968" y="88" width="192" height="220" as="geometry"/>
+    </mxCell>
+    <mxCell id="s6" value="&lt;b&gt;6. SIT&lt;/b&gt;&lt;br/&gt;6 Cases (Manual)&lt;br/&gt;&lt;hr/&gt;WCAG AA &amp; responsive&lt;br/&gt;Focus trap / a11y&lt;br/&gt;PG sa4e_db_test&lt;br/&gt;Live retention cascade&lt;br/&gt;VS Code 2 worktrees&lt;br/&gt;CI token smoke test" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=10;verticalAlign=middle;" vertex="1" parent="lane_sit">
+      <mxGeometry x="18" y="46" width="156" height="148" as="geometry"/>
+    </mxCell>
+
+    <!-- Feedback Loop & Exit Gate -->
+    <mxCell id="fix_box" value="&lt;b&gt;Defect Feedback Loop (On Any FAIL)&lt;/b&gt;&lt;br/&gt;Log Defect (Critical/Major/Minor) → Return to DEV for Root-Cause Fix → Re-run Failed Level + Impacted Regression" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontColor=#991b1b;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="120" y="362" width="760" height="54" as="geometry"/>
+    </mxCell>
+    <mxCell id="exit_gate" value="&lt;b&gt;Phase 6 Exit Gate&lt;/b&gt;&lt;br/&gt;68/68 Executed • 0 Critical/Major&lt;br/&gt;TEST-REPORT.docx + Evidence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#166534;strokeColor=#14532d;fontColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="968" y="362" width="192" height="54" as="geometry"/>
+    </mxCell>
+
+    <!-- Safety Guardrail Bar -->
+    <mxCell id="guard" value="&lt;b&gt;Safety Constraints:&lt;/b&gt;  No destructive ops on production DB &lt;code&gt;sa4e_db&lt;/code&gt;   |   &lt;code&gt;snapshot-retention.ts&lt;/code&gt; READ-ONLY (commit &lt;code&gt;8ddf70d2&lt;/code&gt;)   |   &lt;code&gt;extension/package.json&lt;/code&gt; === &lt;code&gt;&quot;1.56.0&quot;&lt;/code&gt;   |   &lt;code&gt;design_gate_run&lt;/code&gt; PASS on Admin UI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#1e293b;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="442" width="1120" height="36" as="geometry"/>
+    </mxCell>
+
+    <!-- Forward Edges (EXPANDED FORM — NEVER SELF-CLOSING) -->
+    <mxCell id="e1" edge="1" parent="lane_auto" source="s1" target="s2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;endArrow=block;endFill=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" edge="1" parent="lane_auto" source="s2" target="s3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" edge="1" parent="lane_auto" source="s3" target="s4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" edge="1" parent="lane_auto" source="s4" target="s5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9333ea;strokeWidth=2;endArrow=block;endFill=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" edge="1" parent="1" source="s5" target="s6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;strokeWidth=2;endArrow=block;endFill=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" edge="1" parent="1" source="s6" target="exit_gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#166534;strokeWidth=2;endArrow=block;endFill=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <!-- Feedback Edges (EXPANDED FORM — straight vertical / orthogonal, zero crossings) -->
+    <mxCell id="ef1" value="FAIL" edge="1" parent="1" source="s3" target="fix_box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#dc2626;fontSize=9;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.491;entryY=0;entryDx=0;entryDy=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="ef2" value="FAIL" edge="1" parent="1" source="s5" target="fix_box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#dc2626;fontSize=9;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.958;entryY=0;entryDx=0;entryDy=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="ef3" value="FAIL" edge="1" parent="1" source="s6" target="fix_box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#dc2626;fontSize=9;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1009" y="334"/>
+          <mxPoint x="920" y="334"/>
+          <mxPoint x="920" y="389"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ef4" value="Retest" edge="1" parent="1" source="fix_box" target="s1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#dc2626;fontSize=9;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;exitX=0.02;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

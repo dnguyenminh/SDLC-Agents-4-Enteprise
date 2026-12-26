@@ -32,7 +32,7 @@ export const CHUNK_MIGRATION_NAME = 'add_knowledge_chunk';
 
 export const POSTGRES_CHUNK_SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS knowledge_chunk (
-    id SERIAL PRIMARY KEY, entry_id INTEGER NOT NULL, source_file_path TEXT NOT NULL, page INTEGER, heading_path TEXT NOT NULL DEFAULT '', chunk_index INTEGER NOT NULL, token_count INTEGER NOT NULL, content_hash TEXT NOT NULL, ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), type TEXT NOT NULL, tier TEXT NOT NULL, scope TEXT NOT NULL, project_id TEXT NOT NULL, actor TEXT NOT NULL, actor_source TEXT NOT NULL, trust_tier TEXT NOT NULL, quarantine_state TEXT NOT NULL DEFAULT 'none', masked BOOLEAN NOT NULL DEFAULT TRUE, body TEXT NOT NULL,
+    id SERIAL PRIMARY KEY, entry_id INTEGER NOT NULL, source_file_path TEXT NOT NULL, page INTEGER, heading_path TEXT NOT NULL DEFAULT '', chunk_index INTEGER NOT NULL, token_count INTEGER NOT NULL, content_hash TEXT NOT NULL, ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), type TEXT NOT NULL, tier TEXT NOT NULL, scope TEXT NOT NULL, project_id TEXT NOT NULL, ref_name TEXT, actor TEXT NOT NULL, actor_source TEXT NOT NULL, trust_tier TEXT NOT NULL, quarantine_state TEXT NOT NULL DEFAULT 'none', masked BOOLEAN NOT NULL DEFAULT TRUE, body TEXT NOT NULL,
     CONSTRAINT fk_knowledge_chunk_entry FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE, CONSTRAINT uq_knowledge_chunk_entry_index UNIQUE (entry_id, chunk_index), CONSTRAINT ck_knowledge_chunk_index CHECK (chunk_index >= 0), CONSTRAINT ck_knowledge_chunk_tokens CHECK (token_count > 0 AND token_count <= 512), CONSTRAINT ck_knowledge_chunk_hash CHECK (char_length(content_hash) = 64),
     CONSTRAINT ck_knowledge_chunk_scope CHECK (scope IN ('USER', 'WORKSPACE', 'PROJECT', 'SHARED')), CONSTRAINT ck_knowledge_chunk_actor_source CHECK (actor_source IN ('explicit', 'session', 'sentinel')), CONSTRAINT ck_knowledge_chunk_trust CHECK (trust_tier IN ('trusted', 'unverified', 'suspicious')), CONSTRAINT ck_knowledge_chunk_quarantine CHECK (quarantine_state IN ('none', 'quarantined', 'blocked')), CONSTRAINT ck_knowledge_chunk_masked CHECK (masked)
   )`,
@@ -49,6 +49,7 @@ export const POSTGRES_CHUNK_SCHEMA_STATEMENTS: readonly string[] = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_kc_entry_chunk ON knowledge_chunk(entry_id, chunk_index)',
   'CREATE INDEX IF NOT EXISTS idx_kc_project_state ON knowledge_chunk(project_id, quarantine_state)',
+  'CREATE INDEX IF NOT EXISTS idx_kc_project_ref ON knowledge_chunk(project_id, ref_name)',
   'CREATE INDEX IF NOT EXISTS idx_kc_trust ON knowledge_chunk(trust_tier)',
   'CREATE INDEX IF NOT EXISTS idx_kcv_model ON knowledge_chunk_vector(model)',
   'CREATE INDEX IF NOT EXISTS idx_kcv_needs_reindex ON knowledge_chunk_vector(needs_reindex) WHERE needs_reindex',
@@ -62,7 +63,7 @@ export const POSTGRES_CHUNK_SCHEMA_STATEMENTS: readonly string[] = [
 
 export const SQLITE_CHUNK_SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS knowledge_chunk (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER NOT NULL, source_file_path TEXT NOT NULL, page INTEGER, heading_path TEXT NOT NULL DEFAULT '', chunk_index INTEGER NOT NULL, token_count INTEGER NOT NULL, content_hash TEXT NOT NULL, ingested_at TEXT NOT NULL DEFAULT (datetime('now')), type TEXT NOT NULL, tier TEXT NOT NULL, scope TEXT NOT NULL, project_id TEXT NOT NULL, actor TEXT NOT NULL, actor_source TEXT NOT NULL, trust_tier TEXT NOT NULL, quarantine_state TEXT NOT NULL DEFAULT 'none', masked INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL,
+    id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER NOT NULL, source_file_path TEXT NOT NULL, page INTEGER, heading_path TEXT NOT NULL DEFAULT '', chunk_index INTEGER NOT NULL, token_count INTEGER NOT NULL, content_hash TEXT NOT NULL, ingested_at TEXT NOT NULL DEFAULT (datetime('now')), type TEXT NOT NULL, tier TEXT NOT NULL, scope TEXT NOT NULL, project_id TEXT NOT NULL, ref_name TEXT, actor TEXT NOT NULL, actor_source TEXT NOT NULL, trust_tier TEXT NOT NULL, quarantine_state TEXT NOT NULL DEFAULT 'none', masked INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL,
     FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE, UNIQUE(entry_id, chunk_index), CHECK (chunk_index >= 0), CHECK (token_count > 0 AND token_count <= 512), CHECK (length(content_hash) = 64), CHECK (scope IN ('USER', 'WORKSPACE', 'PROJECT', 'SHARED')), CHECK (actor_source IN ('explicit', 'session', 'sentinel')), CHECK (trust_tier IN ('trusted', 'unverified', 'suspicious')), CHECK (quarantine_state IN ('none', 'quarantined', 'blocked')), CHECK (masked = 1)
   )`,
   `CREATE TABLE IF NOT EXISTS knowledge_chunk_vector (
@@ -78,6 +79,7 @@ export const SQLITE_CHUNK_SCHEMA_STATEMENTS: readonly string[] = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_kc_entry_chunk ON knowledge_chunk(entry_id, chunk_index)',
   'CREATE INDEX IF NOT EXISTS idx_kc_project_state ON knowledge_chunk(project_id, quarantine_state)',
+  'CREATE INDEX IF NOT EXISTS idx_kc_project_ref ON knowledge_chunk(project_id, ref_name)',
   'CREATE INDEX IF NOT EXISTS idx_kcv_model ON knowledge_chunk_vector(model)',
   'CREATE INDEX IF NOT EXISTS idx_kcv_needs_reindex ON knowledge_chunk_vector(needs_reindex) WHERE needs_reindex = 1',
   'CREATE INDEX IF NOT EXISTS idx_kq_project_state ON knowledge_quarantine(project_id, state)',

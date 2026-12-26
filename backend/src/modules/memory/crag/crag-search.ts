@@ -26,12 +26,18 @@ export const toItem = (r: SearchResult): CragItem => ({
   id: String(r.entry.id), entryId: r.entry.id, type: r.entry.type, summary: r.entry.summary ?? '',
   content: r.entry.content ?? '', source: r.entry.source ?? '', score: r.score, origin: 'kb_semantic',
 });
-/** KB retrieval through the legacy engine search (masked, scope-filtered). */
+/** KB retrieval through the legacy engine search (masked, scope-filtered, ref-isolated with NULL fallback). */
 async function legacyRetrieve(engine: MemoryEngine, scopeCtx: ScopeContext, a: Args, parsed: ParsedSearchFilters, query: string): Promise<CragItem[]> {
   const scope = resolveScope(parsed.scope);
   const limit = (a.limit as number) ?? 10;
-  const hits = await engine.search(query, scopeFetchLimit(limit, scope), a.tier as string, parsed.type, scopeCtx, parsed.filters,
-    { includeWorkerFindings: parsed.includeWorkerFindings === true });
+  const fetchLimit = scopeFetchLimit(limit, scope);
+  const opts = { includeWorkerFindings: parsed.includeWorkerFindings === true };
+  let hits = await engine.search(query, fetchLimit, a.tier as string, parsed.type, scopeCtx, parsed.filters, opts);
+  // SA4E-481 (SEC-05): Pass 2 explicit NULL fallback when active ref yields 0 hits (preserves user_id isolation).
+  if (hits.length === 0 && parsed.filters.refName && !parsed.filters.refNameNullOnly) {
+    const fallbackFilters = { ...parsed.filters, refName: null, refNameNullOnly: true };
+    hits = await engine.search(query, fetchLimit, a.tier as string, parsed.type, scopeCtx, fallbackFilters, opts);
+  }
   return (await maskSearchResults(applyScopeFilter(hits, scope).slice(0, limit))).map(toItem);
 }
 /** KB retrieval through the hybrid service (masked). A HybridSearchError propagates so the caller surfaces its code. */

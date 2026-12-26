@@ -16,6 +16,7 @@ import {
   migrateAddMcpToolsServerColumn,
 } from './migration-ensures.js';
 import { ensureRelationshipKindConstraint } from './ensure-relationship-kind.js';
+import { ensureRefIsolationSchema } from '../../modules/memory/refs/ref-isolation-schema-ensure.js';
 
 const logger = pino({ name: 'migrations' });
 
@@ -46,6 +47,9 @@ async function applySchemaEnsures(db: DatabaseAdapter): Promise<void> {
   // the server boot path) — a DB built through runMigrations (DatabaseManager,
   // integration tests) otherwise has no index_file_status table.
   await ensureSa4e449Schema(db);
+
+  // SA4E-481: git-branch/worktree ref_name, archived_at, repo_key, audit table.
+  await ensureRefIsolationSchema(db);
 }
 
 /** Index-level ensures re-applied on every run (before the early return). */

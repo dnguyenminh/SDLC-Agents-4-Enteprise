@@ -101,6 +101,9 @@ export interface HybridResult {
   readonly rerankScore?: number;
 }
 
+/** SA4E-481 (SEC-05): optional branch ref isolation filter passed to legs & fusion. */
+export type RefFilter = Pick<SearchFilters, 'refName' | 'refNameNullOnly'>;
+
 /** The hybrid search outcome (FSD §6.3 Output). */
 export interface HybridSearchResult {
   readonly results: readonly HybridResult[];
@@ -114,6 +117,8 @@ export interface HybridSearchResult {
   readonly total_candidates: number;
   /** SA4E-469: rerank outcome (absent when the reranker flag is off). */
   readonly rerank?: { readonly applied: boolean; readonly reason?: string; readonly cacheHit: boolean; readonly elapsedMs: number };
+  /** SA4E-481 (SEC-05): true when Pass 2 explicit `ref_name IS NULL` fallback returned hits. */
+  readonly refFallbackUsed?: boolean;
 }
 
 /** The fail-closed refusal of the hybrid search — carries a contract code. */

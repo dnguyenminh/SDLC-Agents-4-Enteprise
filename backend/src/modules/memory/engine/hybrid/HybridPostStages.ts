@@ -11,7 +11,7 @@ import { expandDocGraph } from '../../doc-graph/MultiHopExpander.js';
 import { isRerankerEnabled, rerankHybridResults, rerankWindow } from '../../rerank/hybrid-rerank.js';
 import type { ScopeContext } from '../../models.js';
 import type { RrfFusionStage } from './RrfFusionStage.js';
-import type { HybridResult, HybridSearchResult, LegResult } from './types.js';
+import type { HybridResult, HybridSearchResult, LegResult, RefFilter } from './types.js';
 /** How many top fused hits seed the doc-graph walk. */
 const SEED_COUNT = 5;
 /** Replace the graph leg ids by (graph leg ids + neighbour ids), keeping the leg order. */
@@ -28,13 +28,13 @@ export class HybridPostStages {
     return isRerankerEnabled() ? Math.max(n, rerankWindow()) : n;
   }
   /** Fuse the legs; with the doc-graph flag on, expand the top hits and fuse again. */
-  async fuse(legs: readonly LegResult[], scopeCtx: ScopeContext): Promise<{ ranked: HybridResult[] }> {
-    const first = await this.fusion.fuse(legs, scopeCtx);
+  async fuse(legs: readonly LegResult[], scopeCtx: ScopeContext, refFilter?: RefFilter): Promise<{ ranked: HybridResult[] }> {
+    const first = await this.fusion.fuse(legs, scopeCtx, refFilter);
     if (!getKbRag().docGraphEnabled) return first;
     const seeds = first.ranked.slice(0, SEED_COUNT).map((r) => r.entry.id);
     const expanded = await expandDocGraph(this.db, seeds, scopeCtx.projectId!);
     if (expanded.neighbors.length === 0) return first;
-    return this.fusion.fuse(withNeighbors(legs, expanded.neighbors.map((n) => n.entryId)), scopeCtx);
+    return this.fusion.fuse(withNeighbors(legs, expanded.neighbors.map((n) => n.entryId)), scopeCtx, refFilter);
   }
   /** Rerank the (already scope-filtered) results when the flag is on. */
   async rerank(query: string, results: HybridResult[]): Promise<{ results: HybridResult[]; rerank?: HybridSearchResult['rerank'] }> {

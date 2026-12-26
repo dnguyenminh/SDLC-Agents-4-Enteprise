@@ -1,0 +1,165 @@
+<mxGraphModel dx="1200" dy="840" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="820" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-481: Sequence — Finalize on Merge (Authz, 3-Tier Verify, Dry-Run, Confirm &amp; Audit)" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="840" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="p1" value="Trigger /&#10;Operator" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="50" width="120" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p2" value="Confirm Dialog&#10;(Admin UI)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="230" y="50" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p3" value="Finalize Service&#10;/api/kb/refs/finalize" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="440" y="50" width="150" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p4" value="Git Remote /&#10;Client Evidence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="670" y="50" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p5" value="DB &amp; Audit&#10;Store" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="870" y="50" width="120" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p6" value="runSnapshot&#10;Retention()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="1050" y="50" width="130" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="l1" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="100" y="90" as="sourcePoint"/>
+        <mxPoint x="100" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l2" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="295" y="90" as="sourcePoint"/>
+        <mxPoint x="295" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l3" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="90" as="sourcePoint"/>
+        <mxPoint x="515" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l4" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="735" y="90" as="sourcePoint"/>
+        <mxPoint x="735" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l5" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="930" y="90" as="sourcePoint"/>
+        <mxPoint x="930" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l6" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1115" y="90" as="sourcePoint"/>
+        <mxPoint x="1115" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m1" value="1. Click Promote &amp; Clean (or Trigger a/b/c)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="100" y="130" as="sourcePoint"/>
+        <mxPoint x="295" y="130" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m2" value="2. Auto-call POST finalize { dryRun: true }" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="295" y="170" as="sourcePoint"/>
+        <mxPoint x="515" y="170" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="note-auth" value="Authz check: branch owner&#10;OR KB_MANAGE/RBAC_MANAGE&#10;else HTTP 403 (no writes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=8;" vertex="1" parent="1">
+      <mxGeometry x="435" y="185" width="160" height="45" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m3" value="3. 3-tier merge check (Tier 1 -&gt; Tier 2 -&gt; Tier 3)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="255" as="sourcePoint"/>
+        <mxPoint x="735" y="255" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m4" value="4. { merged, verificationSource, mergeCommitSha }" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="735" y="295" as="sourcePoint"/>
+        <mxPoint x="515" y="295" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m5" value="5. Preview counts (SELECT only, ZERO writes)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="335" as="sourcePoint"/>
+        <mxPoint x="930" y="335" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m6" value="6. Preview { X promote, Y supersede, Z archive, badge }" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="380" as="sourcePoint"/>
+        <mxPoint x="295" y="380" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="note-dlg" value="Check checkbox;&#10;if Unverified: type exact ref_name" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=8;" vertex="1" parent="1">
+      <mxGeometry x="210" y="395" width="170" height="35" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m7" value="7. User confirms (+override:true if Unverified)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="100" y="455" as="sourcePoint"/>
+        <mxPoint x="295" y="455" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m8" value="8. POST finalize { dryRun: false, override? }" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="295" y="495" as="sourcePoint"/>
+        <mxPoint x="515" y="495" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m9" value="9. TX: promote WORKSPACE-&gt;PROJECT, supersede prior" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="540" as="sourcePoint"/>
+        <mxPoint x="930" y="540" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m10" value="10. TX: archive leftover WORKSPACE (never ref_name IS NULL)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="585" as="sourcePoint"/>
+        <mxPoint x="930" y="585" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m11" value="11. TX: write immutable kb_ref_finalize_audit record" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="630" as="sourcePoint"/>
+        <mxPoint x="930" y="630" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m12" value="12. Queue obsolete snapshots (best-effort)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="675" as="sourcePoint"/>
+        <mxPoint x="1115" y="675" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m13" value="13. 200 OK { auditId, promoted, superseded, archived }" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="515" y="725" as="sourcePoint"/>
+        <mxPoint x="100" y="725" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

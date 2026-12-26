@@ -19,8 +19,9 @@ import type { DatabaseAdapter } from '../../../../../database/adapters/DatabaseA
 import { cosineSimilarity } from '../../../../../engine/retrieval/retrieval-types.js';
 import { DEFAULT_ACTIVE_MODEL } from '../../../vector/provenance.js';
 import { EMBEDDING_DIMENSIONS } from '../../../vector/bytea-to-vector.js';
-import type { LegResult } from '../types.js';
+import type { LegResult, RefFilter } from '../types.js';
 import type { EntryVectorSeam } from '../entry-vector-search.js';
+import { buildRefFilterSql } from '../../search-filter-sql.js';
 import {
   EXPECTED_VECTOR_BYTES, hasExpectedSize, queryToBuffer, toVectorBuffer,
 } from './vector-decode.js';
@@ -51,13 +52,15 @@ export class VectorLeg {
    * @param limit overfetch size (the service multiplies by OVERFETCH).
    * @returns the leg result — ranked ENTRY ids (fusion key), similarities and the best chunk per entry.
    */
-  async search(queryVector: readonly number[], projectId: string, limit: number): Promise<LegResult> {
+  async search(
+    queryVector: readonly number[], projectId: string, limit: number, refFilter?: RefFilter,
+  ): Promise<LegResult> {
     if (!projectId) {
       // Fail-closed (IsolationLayer pattern): no project => no vectors.
       logger.warn('VectorLeg called without projectId — refusing (fail-closed)');
       return { leg: 'vector', rankedEntryIds: [] };
     }
-    const rows = await this.loadProjectRows(projectId);
+    const rows = await this.loadProjectRows(projectId, refFilter);
     const skippedVectors = await this.countForeignSpaceVectors(projectId);
     const chunkHits = this.scoreRows(rows, queryToBuffer(queryVector), projectId);
     const best = this.bestPerEntry([...chunkHits, ...await this.entryLevelHits(queryVector, projectId, limit)]);
@@ -69,17 +72,21 @@ export class VectorLeg {
     };
   }
 
-  /** The project's current-model chunk vectors (reindex-pending and foreign-space rows excluded). */
-  private loadProjectRows(projectId: string): Promise<ChunkVectorRow[]> {
+  /** The project's current-model chunk vectors (reindex-pending, foreign-space, and other-branch rows excluded). */
+  private loadProjectRows(projectId: string, refFilter?: RefFilter): Promise<ChunkVectorRow[]> {
+    const refSql = buildRefFilterSql(refFilter, 'ke');
+    const hasRef = refSql.clauses.length > 0;
+    const join = hasRef ? ' JOIN knowledge_entries ke ON ke.id = kc.entry_id' : '';
+    const extra = hasRef ? ` AND ${refSql.clauses.join(' AND ')}` : '';
     return this.db.allAsync<ChunkVectorRow>(
       `SELECT kcv.chunk_id, kc.entry_id, kcv.embedding
          FROM knowledge_chunk_vector kcv
-         JOIN knowledge_chunk kc ON kc.id = kcv.chunk_id
+         JOIN knowledge_chunk kc ON kc.id = kcv.chunk_id${join}
         WHERE kcv.project_id = ?
           AND NOT kcv.needs_reindex
           AND kcv.dimensions = ?
-          AND kcv.model = ?`,
-      [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL],
+          AND kcv.model = ?${extra}`,
+      [projectId, EMBEDDING_DIMENSIONS, DEFAULT_ACTIVE_MODEL, ...refSql.params],
     );
   }
 

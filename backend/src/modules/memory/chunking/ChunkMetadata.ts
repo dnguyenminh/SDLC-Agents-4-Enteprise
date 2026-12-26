@@ -27,6 +27,8 @@ export interface ChunkMetadata {
   tier: string;
   scope: string;
   projectId: string;
+  /** SA4E-481: optional normalized git branch/worktree ref name. */
+  refName?: string | null;
   actor: Actor;
   trustTier: TrustTier;
   quarantineState: ChunkQuarantineState;

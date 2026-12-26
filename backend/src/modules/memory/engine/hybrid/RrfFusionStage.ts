@@ -29,9 +29,10 @@ import {
 import type { KnowledgeEntry, ScopeContext } from '../../models.js';
 import { buildReadFilter, validateReadAccess } from '../../IsolationLayer.js';
 import { notHeldClause } from '../quarantine-hold-sql.js';
+import { buildRefFilterSql } from '../search-filter-sql.js';
 import { CompositeScorer } from '../../evolution/CompositeScorer.js';
 import type { CompositeScoreOptions } from '../../evolution/models.js';
-import { toLegScope, type HybridResult, type LegResult } from './types.js';
+import { toLegScope, type HybridResult, type LegResult, type RefFilter } from './types.js';
 
 const logger = pino({ name: 'hybrid-fusion' });
 
@@ -59,14 +60,14 @@ export class RrfFusionStage {
    *   filter pipeline; the anti-starvation loop lives in the service).
    */
   async fuse(
-    legs: readonly LegResult[], scopeCtx: ScopeContext,
+    legs: readonly LegResult[], scopeCtx: ScopeContext, refFilter?: RefFilter,
   ): Promise<{ ranked: HybridResult[] }> {
     const fused = new Map<string, HybridHit>();
     for (const leg of legs) {
       fuseRankedList(fused, fusionSource(leg.leg), leg.rankedEntryIds.map(String));
     }
     const ordered = sortFused(fused);
-    const entries = await this.resolveEntries(ordered.map((hit) => Number(hit.chunkId)), scopeCtx);
+    const entries = await this.resolveEntries(ordered.map((hit) => Number(hit.chunkId)), scopeCtx, refFilter);
     const legRanks = buildLegRankIndex(legs);
     await this.primeScorer([...entries.keys()]);
     return { ranked: this.applyComposite(ordered, entries, legRanks, buildBestChunkIndex(legs)) };
@@ -86,20 +87,22 @@ export class RrfFusionStage {
 
   /** Resolve the fused ids to in-scope, searchable knowledge_entries rows. */
   private async resolveEntries(
-    ids: readonly number[], scopeCtx: ScopeContext,
+    ids: readonly number[], scopeCtx: ScopeContext, refFilter?: RefFilter,
   ): Promise<Map<number, KnowledgeEntry>> {
     const resolved = new Map<number, KnowledgeEntry>();
     const live = ids.filter((id) => Number.isInteger(id) && id > 0);
     if (live.length === 0) return resolved;
     const legScope = toLegScope(scopeCtx);
     const scope = buildReadFilter({ ...legScope, createdAt: '' });
+    const refSql = buildRefFilterSql(refFilter, 'knowledge_entries');
+    const refClause = refSql.clauses.length > 0 ? ` AND ${refSql.clauses.join(' AND ')}` : '';
     const held = await notHeldClause(this.db, 'knowledge_entries.id');
     const rows = await this.db.allAsync<KnowledgeEntry>(
       `SELECT * FROM knowledge_entries
         WHERE id IN (${live.map(() => '?').join(',')}) AND archived = 0
           AND ${this.dialect.expiryCheck('expires_at')}
-          AND ${scope.clause} AND ${held}`,
-      [...live, ...scope.params],
+          AND ${scope.clause} AND ${held}${refClause}`,
+      [...live, ...scope.params, ...refSql.params],
     );
     for (const row of rows) {
       if (validateReadAccess({ ...legScope, createdAt: '' }, row)) resolved.set(row.id, row);

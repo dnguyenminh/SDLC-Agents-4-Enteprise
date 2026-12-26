@@ -1,0 +1,17 @@
+test_case_id,project_id,ref_name,source_path,requested_scope,approved,expected_scope,expected_ref_stored,expected_row_count,expected_http_code,expected_error_code,description
+PBT-04,sa4e,feature/gen-1,docs/pbt.md,,false,WORKSPACE,feature/gen-1,1,200,,Random non-default ref defaults to WORKSPACE never SHARED
+PBT-05,sa4e,feature/A,docs/reingest.md,WORKSPACE,false,WORKSPACE,feature/A,1,200,,N re-ingests of same tuple keep row count at 1
+UT-05,sa4e,SA4E-445,docs/spec.md,,false,WORKSPACE,SA4E-445,1,200,,Feature branch defaults to WORKSPACE scope
+UT-05,sa4e,main,docs/release.md,,false,PROJECT,main,1,200,,Configured default branch lands in PROJECT scope
+UT-05,sa4e,release/1.x,docs/rel.md,,false,PROJECT,release/1.x,1,200,,Custom KB_DEFAULT_BRANCHES lands in PROJECT scope
+UT-05,sa4e,SA4E-445,docs/approved.md,,true,PROJECT,SA4E-445,1,200,,Approved/gate-passed artifact lands in PROJECT scope
+UT-06,sa4e,SA4E-445,docs/shared.md,SHARED,false,,,0,400,KB_DIRECT_SHARED_INGEST_FORBIDDEN,Direct SHARED ingest blocked on feature branch
+UT-06,sa4e,main,docs/shared.md,SHARED,false,,,0,400,KB_DIRECT_SHARED_INGEST_FORBIDDEN,Direct SHARED ingest blocked on main branch too
+UT-07,sa4e,SA4E-445,personal/scratch.md,USER,false,USER,NULL,1,200,,Explicit USER scope stores ref_name=NULL to protect note
+UT-08,sa4e,SA4E-445,docs/chunks.md,WORKSPACE,false,WORKSPACE,SA4E-445,1,200,,CHUNK_COLUMNS and buildChunkParams include ref_name
+IT-02,sa4e,NULL,docs/pg-contract.md,PROJECT,false,PROJECT,NULL,1,200,,PG SQL uses COALESCE unique index and IS NOT DISTINCT FROM
+IT-03,sa4e,SA4E-445,docs/spec.md,WORKSPACE,false,WORKSPACE,SA4E-445,1,200,,SQLite ingest persists ref_name on entries and chunks
+IT-04,sa4e,feature/A,docs/a.md,WORKSPACE,false,WORKSPACE,feature/A,1,200,,Re-ingest v2 replaces v1 (0 orphan chunks); feature/B stays separate
+IT-05,sa4e,NULL,docs/shared.md,PROJECT,false,PROJECT,NULL,1,200,,NULL ref_name upserts in place with SQLite IS operator
+IT-05,NULL,NULL,docs/legacy.md,USER,false,USER,NULL,1,200,,Both project_id=NULL and ref_name=NULL upsert cleanly
+IT-06,sa4e,SA4E-445,docs/atomic.md,WORKSPACE,false,WORKSPACE,SA4E-445,1,500,,Chunk failure mid-replace rolls back entry and preserves v1 chunks
