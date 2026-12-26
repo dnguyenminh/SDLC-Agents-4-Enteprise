@@ -20,3 +20,11 @@ export async function ensureConsoleSchema(db: DatabaseAdapter): Promise<void> {
   await db.execAsync(JOBS_DDL);
   await db.execAsync(BACKUPS_DDL);
 }
+
+/**
+ * The two console tables as idempotent DDL, consumed by the opt-in boot
+ * auto-migrate hook (SA4E-479 `AUTO_MIGRATE_DDL`). Same statements as above.
+ */
+export function consoleIdempotentDdl(): readonly string[] {
+  return [JOBS_DDL, BACKUPS_DDL];
+}

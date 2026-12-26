@@ -12,6 +12,7 @@ import { ModuleRegistry } from './modules/ModuleRegistry.js';
 import { ModuleFactory } from './modules/ModuleFactory.js';
 import { initAdapters } from './admin/db/core.js';
 import { recoverMigrationJobs } from './bootstrap/migration-job-recovery.js';
+import { autoMigrateDdlAtBoot } from './bootstrap/auto-migrate-ddl.js';
 import { initKbRagConfig } from './server/routes/admin/config-kbrag.js';
 import { ensureSa4e215Tables } from './database/schema-registry/ensure-sa4e-215.js';
 import { ensureSa4e237Tables } from './database/schema-registry/ensure-sa4e-237.js';
@@ -74,6 +75,10 @@ async function main() {
 
   // --- SA4E-479: migration jobs left running/queued by a dead process -> interrupted (+ audit) ---
   await recoverMigrationJobs(logger);
+
+  // --- SA4E-479: opt-in DDL-only boot auto-migrate (AUTO_MIGRATE_DDL, default OFF) ---
+  // Idempotent CREATE TABLE/INDEX IF NOT EXISTS only — never backfill, never re-embed.
+  await autoMigrateDdlAtBoot(logger);
 
   // --- SA4E-459: load persisted kbRag settings (hybrid flag) from the admin DB ---
   await initKbRagConfig();
