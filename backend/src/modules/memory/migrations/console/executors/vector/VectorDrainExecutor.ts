@@ -25,9 +25,14 @@ export class VectorDrainExecutor implements MigrationExecutor {
     const { conn, engine } = await vectorPreflight(ctx, false);
     const report = await runVectorDrain(conn, { apply: false, engine, options: resolveDrainOptions(ctx.env, process.cwd()) });
     const changes = Math.min(Number(report.limit), Number(report.skipped));
+    const totalPending = Number(report.candidates?.all ?? changes);
+    const warnings = [...(report.warnings ?? [])];
+    if (totalPending > changes && changes > 0) {
+      warnings.push(`Bounded batch: this run processes up to ${changes} of ${totalPending} pending vector task(s) (${totalPending - changes} will remain for the next run).`);
+    }
     return buildEffects({
-      statements: changes > 0 ? [`EMBED up to ${changes} VECTOR_EMBEDDING task(s) (scope ${report.scope})`, 'REINDEX idx_kv_embedding_hnsw; ANALYZE knowledge_vectors'] : [],
-      changes, report, warnings: report.warnings ?? [],
+      statements: changes > 0 ? [`EMBED up to ${changes} of ${totalPending} pending VECTOR_EMBEDDING task(s) (scope ${report.scope})`, 'REINDEX idx_kv_embedding_hnsw; ANALYZE knowledge_vectors'] : [],
+      changes, report, warnings,
     });
   }
 
@@ -39,7 +44,13 @@ export class VectorDrainExecutor implements MigrationExecutor {
       apply: true, engine, options, logger: sinkLogger(sink), signal: ctx.signal,
       onBatch: (claimed, limit) => sink.progress(claimed, limit),
     }));
-    return { changes: Number(report.completed) + Number(report.deadLettered), cancelled: ctx.signal.aborted, report };
+    const done = Number(report.completed) + Number(report.deadLettered);
+    const after = await drainState(ctx);
+    const left = after.candidates.all;
+    sink.log(left === 0
+      ? `Done: ${done} task(s) processed · 0 pending remaining (status is now Applied).`
+      : `Batch finished: ${done} task(s) processed · ${left} pending vector task(s) remaining — run Plan → Apply again to continue draining.`);
+    return { changes: done, cancelled: ctx.signal.aborted, report };
   }
 
   /** Verify: nothing left to drain in the default scope. */
