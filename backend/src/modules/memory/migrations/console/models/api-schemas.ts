@@ -49,6 +49,27 @@ export const JobResponseSchema = z.object({
   logTail: z.array(z.string()),
 }).strict();
 
+/** Wire mirror of `models/ChunkSchemaStatus.ts` (Delta 1). */
+export const SchemaStatusSchema = z.object({
+  hybridChunkSchemaMissing: z.boolean(),
+  missing: z.array(z.string()),
+  ledgerVersions: z.array(z.number().int()),
+  consoleTables: z.object({
+    migration_jobs: z.boolean(),
+    migration_backups: z.boolean(),
+  }).strict(),
+  generationTables: z.object({
+    generation_citations: z.boolean(),
+    generation_jobs: z.boolean(),
+  }).strict(),
+}).strict();
+
+/** The active/recent job partitions (Delta 2), reusing JobResponseSchema. */
+export const JobsStatusSchema = z.object({
+  active: z.array(JobResponseSchema),
+  recent: z.array(JobResponseSchema),
+}).strict();
+
 const ListRowSchema = z.object({
   id: MigrationIdSchema,
   story: z.string(),
@@ -62,6 +83,32 @@ const ListRowSchema = z.object({
   actions: z.array(z.string()),
 }).strict();
 
+/**
+ * SA4E-479 FEAT-003 (additive): one backup record as the console shows it (response side — the
+ * request schema `BackupRecordSchema` carries only the client-supplied fields).
+ */
+export const BackupRecordViewSchema = z.object({
+  backupId: z.string(),
+  databaseName: z.string(),
+  fileName: z.string(),
+  sha256: Sha256,
+  sizeBytes: z.number().int().positive(),
+  takenAt: z.string().datetime(),
+  recordedBy: z.string(),
+  mode: z.enum(['triggered', 'recorded']),
+  note: z.string().optional(),
+}).strict();
+
+/**
+ * SA4E-479 FEAT-003 (additive): backup capability + newest record — the `backup` field of the
+ * list response (FSD section 6) and the whole `GET /backup` response (TDD 6.3).
+ */
+export const BackupSummarySchema = z.object({
+  canTrigger: z.boolean(),
+  reason: z.string().nullable(),
+  latest: BackupRecordViewSchema.nullable(),
+}).strict();
+
 export const ListResponseSchema = z.object({
   target: z.object({
     database: z.string(),
@@ -72,4 +119,11 @@ export const ListResponseSchema = z.object({
   setting: z.object({ allowUiProdMigrations: z.boolean() }).strict(),
   migrations: z.array(ListRowSchema),
   auditPending: z.boolean().optional(),
+  /** Optional read-only extras (SA4E-479 Delta 1 + 2). */
+  schema: SchemaStatusSchema.optional(),
+  jobs: JobsStatusSchema.optional(),
+  /** SA4E-479 FEAT-003 (additive): backup panel data (FSD section 6 `backup:{...}`). */
+  backup: BackupSummarySchema.optional(),
+  /** SA4E-479 FEAT-003 (additive): the in-flight job, so a page reload resumes progress (TDD 10). */
+  activeJob: JobResponseSchema.nullable().optional(),
 }).strict();
