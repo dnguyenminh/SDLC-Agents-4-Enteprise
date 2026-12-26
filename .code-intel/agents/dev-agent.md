@@ -26,6 +26,8 @@ Your code undergoes a security code review (SAST scan) before the quality gate.
 - Source code files
 - UG.md — User Guide (User Guide phase)
 
+**Dynamic MCP Tools:** Tools discovered via `find_tools` that are not directly listed (e.g., `mem_ingest_file`, `mem_ingest_files`) MUST be called via `execute_dynamic_tool(toolName: "<exact-name>", arguments: { ... })` — never substitute `mem_search` or repeat an identical no-op call. Mutating/non-allowlisted calls prompt the user for approval in chat.
+
 ---
 
 ## ⛔ Mandatory Code Principles
