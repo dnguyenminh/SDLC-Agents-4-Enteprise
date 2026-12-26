@@ -23,15 +23,16 @@ export class MemoryEngineScopeTools extends MemoryEngineSessionsAudit {
     if (!entry) return false;
 
     const validTransitions: Record<string, KBScope[]> = {
+      WORKSPACE: ['PROJECT'],
       USER: ['PROJECT'],
       PROJECT: ['SHARED'],
       SHARED: [],
     };
 
-    const currentScope = (entry.scope ?? 'USER') as KBScope;
+    const currentScope = (entry.scope ?? 'WORKSPACE') as KBScope;
     if (!validTransitions[currentScope]?.includes(targetScope)) return false;
 
-    if (currentScope === 'USER' && targetScope === 'PROJECT' && projectId) {
+    if ((currentScope === 'WORKSPACE' || currentScope === 'USER') && targetScope === 'PROJECT' && projectId) {
       await this.adapter.runAsync(
         `UPDATE knowledge_entries SET scope = ?, project_id = ?, updated_at = ${this.dialect.now()} WHERE id = ?`,
         [targetScope, projectId, entryId],
@@ -58,11 +59,12 @@ export class MemoryEngineScopeTools extends MemoryEngineSessionsAudit {
 
     const validTransitions: Record<string, KBScope[]> = {
       SHARED: ['PROJECT'],
-      PROJECT: ['USER'],
+      PROJECT: ['WORKSPACE', 'USER'],
+      WORKSPACE: [],
       USER: [],
     };
 
-    const currentScope = (entry.scope ?? 'USER') as KBScope;
+    const currentScope = (entry.scope ?? 'WORKSPACE') as KBScope;
     if (!validTransitions[currentScope]?.includes(targetScope)) return false;
 
     await this.adapter.runAsync(
