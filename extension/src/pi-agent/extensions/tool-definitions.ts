@@ -106,6 +106,8 @@ export const TOOLS: ToolDefinition[] = [
 ];
 
 export const MAX_STRING_PARAM_LENGTH = 4000;
+/** Base64 file payload cap (~15 MB raw file) so backend RAG chunking receives full documents. */
+export const MAX_BASE64_PARAM_LENGTH = 20 * 1024 * 1024;
 
 /** Validate tool parameters against schema (hardened per SEC-324-03). */
 export function validateParams(schema: any, params: Record<string, unknown>): { valid: boolean; error?: string } {
@@ -117,8 +119,9 @@ export function validateParams(schema: any, params: Record<string, unknown>): { 
       if (!(field in params)) return { valid: false, error: `Missing required field: ${field}` };
     }
     for (const [key, value] of Object.entries(params)) {
-      if (typeof value === "string" && value.length > MAX_STRING_PARAM_LENGTH) {
-        return { valid: false, error: `Field '${key}' exceeds ${MAX_STRING_PARAM_LENGTH} chars` };
+      const cap = key === "content_base64" ? MAX_BASE64_PARAM_LENGTH : MAX_STRING_PARAM_LENGTH;
+      if (typeof value === "string" && value.length > cap) {
+        return { valid: false, error: `Field '${key}' exceeds ${cap} chars` };
       }
     }
     return { valid: true };
