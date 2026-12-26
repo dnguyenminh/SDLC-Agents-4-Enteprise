@@ -1,0 +1,9 @@
+{"type":"readonly-gate","toolName":"peer_send","input":{},"meta":{"expect":"allow","source":"session 01a2aea7: a read-only coordinator must KEEP every peer_* coordination tool"}}
+{"type":"readonly-gate","toolName":"peer_wait","input":{},"meta":{"expect":"allow"}}
+{"type":"readonly-gate","toolName":"peer_status","input":{},"meta":{"expect":"allow"}}
+{"type":"readonly-gate","toolName":"peer_list","input":{},"meta":{"expect":"allow"}}
+{"type":"readonly-gate","toolName":"peer_cancel","input":{},"meta":{"expect":"allow"}}
+{"type":"readonly-gate","toolName":"write","input":{"path":"x.ts","content":"y"},"meta":{"expect":"block","source":"mutating tools stay blocked on read-only turns"}}
+{"type":"readonly-gate","toolName":"bash","input":{"command":"ls"},"meta":{"expect":"block"}}
+{"type":"readonly-gate","toolName":"mem_ingest","input":{"content":"x"},"meta":{"expect":"block","source":"known-mutating KB write"}}
+{"type":"readonly-gate","toolName":"future_undeclared_tool","input":{},"meta":{"expect":"block","source":"fail-closed: an undeclared tool is blocked"}}
