@@ -6,6 +6,7 @@
   "use strict";
   var S = window.ChatState = window.ChatState || {};
   var jobs = [];
+  var dismissedIds = {};
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -78,17 +79,80 @@
     return jobs.map(buildJobCard).join("");
   }
 
-  function bindPopupButtons() {
-    var content = document.getElementById("oc-popup-content");
-    if (!content) return;
-    var btns = content.querySelectorAll("[data-job-action]");
+  function ensureBanner() {
+    var existing = document.getElementById("oc-jobs-banner");
+    if (existing) return existing;
+    var main = document.getElementById("chat-main");
+    if (!main) return null;
+    var banner = document.createElement("div");
+    banner.id = "oc-jobs-banner";
+    banner.style.cssText = "display:none;padding:8px 12px;margin:0 12px 6px;border-radius:6px;border:1px solid var(--vscode-panel-border,rgba(128,128,128,0.3));background:var(--vscode-editorWidget-background,rgba(30,41,59,0.9));font-size:12px;";
+    var anchor = document.getElementById("context-notice") || document.getElementById("chat-input-area");
+    if (anchor && anchor.parentNode === main) main.insertBefore(banner, anchor);
+    else main.appendChild(banner);
+    return banner;
+  }
+
+  function bindActionButtons(container) {
+    if (!container) return;
+    var btns = container.querySelectorAll("[data-job-action]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function () {
         var action = this.getAttribute("data-job-action");
         var jobId = this.getAttribute("data-job-id");
+        if (action === "dismiss" && jobId) {
+          dismissedIds[jobId] = true;
+          renderBanner();
+          return;
+        }
         if (action && jobId) sendAction(action, jobId);
       });
     }
+  }
+
+  function renderBanner() {
+    var banner = ensureBanner();
+    if (!banner) return;
+    var visible = jobs.filter(function (j) {
+      var isActive = j.status === "running" || j.status === "queued" || j.status === "paused";
+      return isActive || !dismissedIds[j.id];
+    });
+    if (!visible.length) {
+      banner.style.display = "none";
+      banner.innerHTML = "";
+      return;
+    }
+    var j = visible[0];
+    var pct = pctOf(j);
+    var isActive = j.status === "running" || j.status === "queued";
+    var isPaused = j.status === "paused";
+    var barColor = j.status === "failed" ? "#ef4444" : (j.status === "completed" ? "#22c55e" : "var(--vscode-progressBar-background,#2563eb)");
+    var btns = "";
+    if (isActive) {
+      btns = '<button type="button" class="oc-harness-btn" data-job-action="pause" data-job-id="' + esc(j.id) + '">Pause</button>' +
+        '<button type="button" class="oc-harness-btn" data-job-action="cancel" data-job-id="' + esc(j.id) + '">Cancel</button>';
+    } else if (isPaused && j.cursor < j.total) {
+      btns = '<button type="button" class="oc-harness-btn primary" data-job-action="resume" data-job-id="' + esc(j.id) + '">Resume</button>' +
+        '<button type="button" class="oc-harness-btn" data-job-action="cancel" data-job-id="' + esc(j.id) + '">Cancel</button>';
+    } else {
+      btns = '<button type="button" class="oc-harness-btn" data-job-action="dismiss" data-job-id="' + esc(j.id) + '" title="Dismiss">\u00d7</button>';
+    }
+    banner.style.display = "block";
+    banner.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+      '<span><strong>' + esc(j.kind) + '</strong> \u00b7 ' + esc(j.status) + ' \u00b7 ' + j.cursor + '/' + j.total + ' (' + pct + '%)</span>' +
+      '<span style="display:flex;gap:6px;align-items:center;">' + btns + '</span>' +
+      '</div>' +
+      '<div style="height:5px;background:rgba(128,128,128,0.25);border-radius:3px;overflow:hidden;margin:6px 0 4px;">' +
+      '<div style="width:' + pct + '%;height:100%;background:' + barColor + ';transition:width 0.25s ease;"></div>' +
+      '</div>' +
+      '<div class="oc-harness-hint">' + esc(j.id) + ' \u2014 ok: ' + j.succeeded + ', skip: ' + j.skipped + ', fail: ' + j.failed +
+      (j.lastError ? ' \u00b7 Error: ' + esc(j.lastError) : '') + '</div>';
+    bindActionButtons(banner);
+  }
+
+  function bindPopupButtons() {
+    bindActionButtons(document.getElementById("oc-popup-content"));
   }
 
   function requestRefresh() {
@@ -107,6 +171,7 @@
   S.updateJobsState = function (nextJobs) {
     jobs = Array.isArray(nextJobs) ? nextJobs : [];
     renderSidebarRow();
+    renderBanner();
     var popup = document.getElementById("oc-sidebar-popup");
     var title = document.getElementById("oc-popup-title");
     if (popup && !popup.classList.contains("hidden") && title && title.textContent === "Background Jobs") {
