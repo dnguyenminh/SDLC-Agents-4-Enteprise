@@ -17,7 +17,7 @@
  * Discovery stays open: find_tools lists ANY live tool; the approval card —
  * not a handwritten allowlist — is the gate for mutating targets.
  */
-import { TOOL_ALLOWLIST } from './tool-definitions';
+import { isDiscoveryTool, TOOL_ALLOWLIST } from './tool-definitions';
 import { isReadOnlyTool } from '../../pi-workflow/session-host/tool-capability-registry.js';
 import { requiresApproval } from '../../chat/engine/ToolApprovalClassifier';
 
@@ -44,11 +44,11 @@ export function extractInnerTarget(params: Record<string, unknown>): unknown {
   return (params.toolName as string | undefined) || (params.tool_name as string | undefined);
 }
 
-/** True when the inner target is missing / not a concrete bare name. */
+/** True when the inner target is missing, malformed, or a discovery meta-tool. */
 export function isMalformedToolTarget(inner: unknown): boolean {
   if (typeof inner !== 'string') return true;
   const name = inner.trim();
-  return name.length === 0 || !BARE_NAME.test(name) || name.includes('__');
+  return name.length === 0 || !BARE_NAME.test(name) || name.includes('__') || isDiscoveryTool(name);
 }
 
 /** The bridge-side approval policy of ONE tool name (classifier + KB writes). */
