@@ -7,30 +7,25 @@
 import { debugError } from '../../debug-logger.js';
 import { DurableJobRunner } from './durable-job-runner.js';
 import { DurableJobStore } from './durable-job-store.js';
-import type {
-  DurableJobHandler,
-  DurableJobRecord,
-  DurableJobStartRequest,
-  DurableJobStatus,
-} from './models/durable-job.js';
+import type { DurableJobHandler, DurableJobRecord, DurableJobStartRequest, DurableJobStatus } from './models/durable-job.js';
 
 export interface DurableJobErrorItem { label: string; reason: string; }
+export interface DurableJobErrorGroup { reason: string; count: number; }
 /** Compact UI/tool summary of a durable job (omits full payload list). */
 export interface DurableJobSummary {
   id: string; kind: string; status: DurableJobStatus;
   total: number; cursor: number; succeeded: number; skipped: number; failed: number;
-  errorCount: number; lastError?: string; lastErrorItem?: string; recentErrors?: DurableJobErrorItem[];
+  errorCount: number; lastError?: string; lastErrorItem?: string;
+  recentErrors?: DurableJobErrorItem[]; errorGroups?: DurableJobErrorGroup[];
   createdAt: string; updatedAt: string;
 }
 
 export type DurableJobHandlerFactory<T = unknown> = (workspaceRoot: string) => DurableJobHandler<T>;
 type JobsListener = (workspaceRoot: string, jobs: DurableJobSummary[]) => void;
 
-interface WorkspaceRuntime {
-  store: DurableJobStore;
-  runner: DurableJobRunner;
-}
+const DEFAULT_MAX_CONSECUTIVE_FAILURES = 5;
 
+interface WorkspaceRuntime { store: DurableJobStore; runner: DurableJobRunner; }
 const runtimes = new Map<string, WorkspaceRuntime>();
 const handlerFactories = new Map<string, DurableJobHandlerFactory<any>>();
 const listeners = new Set<JobsListener>();
@@ -39,11 +34,16 @@ function getRuntime(workspaceRoot: string): WorkspaceRuntime {
   let rt = runtimes.get(workspaceRoot);
   if (!rt) {
     const store = new DurableJobStore(workspaceRoot);
-    const runner = new DurableJobRunner(store);
-    rt = { store, runner };
+    rt = { store, runner: new DurableJobRunner(store, { maxConsecutiveFailures: DEFAULT_MAX_CONSECUTIVE_FAILURES }) };
     runtimes.set(workspaceRoot, rt);
   }
   return rt;
+}
+
+function groupErrors(errors: DurableJobRecord<unknown>['errors']): DurableJobErrorGroup[] {
+  const counts = new Map<string, number>();
+  for (const e of errors) counts.set(e.reason, (counts.get(e.reason) ?? 0) + 1);
+  return [...counts.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count).slice(0, 5);
 }
 
 function errorItemLabel(item: unknown): string {
@@ -60,6 +60,7 @@ function errorItemLabel(item: unknown): string {
 export function summarizeDurableJob(r: DurableJobRecord<unknown>): DurableJobSummary {
   const lastErr = r.errors.length > 0 ? r.errors[r.errors.length - 1] : undefined;
   const recentErrors = r.errors.slice(-10).reverse().map((e) => ({ label: errorItemLabel(e.item), reason: e.reason }));
+  const errorGroups = groupErrors(r.errors);
   const lastLabel = lastErr ? errorItemLabel(lastErr.item) : '';
   return {
     id: r.id, kind: r.kind, status: r.status, total: r.total, cursor: r.cursor,
@@ -67,6 +68,7 @@ export function summarizeDurableJob(r: DurableJobRecord<unknown>): DurableJobSum
     ...(lastErr ? { lastError: lastErr.reason } : {}),
     ...(lastLabel ? { lastErrorItem: lastLabel } : {}),
     ...(recentErrors.length ? { recentErrors } : {}),
+    ...(errorGroups.length ? { errorGroups } : {}),
     createdAt: r.createdAt, updatedAt: r.updatedAt,
   };
 }
@@ -141,10 +143,15 @@ export function pauseDurableJob(workspaceRoot: string, jobId: string): void {
   void emitJobs(workspaceRoot);
 }
 
-/** Cooperatively cancels a running job at the next item boundary. */
+/** Cancels a running job cooperatively, or marks a paused/orphaned persisted job cancelled. */
 export function cancelDurableJob(workspaceRoot: string, jobId: string): void {
-  getRuntime(workspaceRoot).runner.cancel(jobId);
-  void emitJobs(workspaceRoot);
+  const rt = getRuntime(workspaceRoot);
+  if (rt.runner.isRunning(jobId)) { rt.runner.cancel(jobId); void emitJobs(workspaceRoot); return; }
+  void rt.store.get<unknown>(jobId).then(async (rec) => {
+    if (!rec || rec.status === 'completed' || rec.status === 'cancelled') return;
+    rec.status = 'cancelled'; rec.updatedAt = new Date().toISOString();
+    await rt.store.save(rec); await emitJobs(workspaceRoot);
+  }).catch((err) => debugError(`[durable-job-registry] cancel '${jobId}' failed`, err as Error));
 }
 
 /** Resumes a paused/failed/interrupted job strictly at `job.cursor` in the background. */
