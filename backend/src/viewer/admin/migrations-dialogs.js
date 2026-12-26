@@ -63,8 +63,8 @@
   }
 
   function ConfirmDialog({ migration, target, plan, backup, busy, onConfirm, onCancel }) {
-    const [typed, setTyped] = useState('');
-    const matched = typed === target.database;
+    const [selected, setSelected] = useState('');
+    const matched = selected === target.database;
     const latest = backup ? backup.latest : null;
     return h('div', { className: 'modal-overlay' },
       h('div', { className: 'modal-content' },
@@ -78,11 +78,13 @@
             latest ? 'Backup: ' + latest.fileName + ' (' + latest.mode + ', ' + new Date(latest.takenAt).toLocaleString() + ')'
               : 'Backup: none recorded — a production apply will be refused (412 BACKUP_REQUIRED)'),
           h('p', { style: MUTED }, plan.effects.length + ' change(s) planned · hash ' + plan.planHash.slice(0, 12) + '…'),
-          h('label', { style: { fontSize: 12 } }, 'Type the database name to confirm:'),
-          h('input', { className: 'input', value: typed, placeholder: target.database, onChange: (e) => setTyped(e.target.value) })),
+          h('label', { style: { fontSize: 12 } }, 'Select the database name to confirm:'),
+          h('select', { className: 'input', value: selected, onChange: (e) => setSelected(e.target.value) },
+            h('option', { value: '' }, '— Select database —'),
+            h('option', { value: target.database }, target.database + ' (' + target.engine + ')'))),
         h('div', { className: 'modal-footer' },
           h('button', { className: 'btn btn-outline', onClick: onCancel }, 'Cancel'),
-          h('button', { className: 'btn btn-danger', disabled: !matched || busy, title: matched ? '' : 'Type the database name to enable', onClick: () => onConfirm(typed) },
+          h('button', { className: 'btn btn-danger', disabled: !matched || busy, title: matched ? '' : 'Select the database name to enable', onClick: () => onConfirm(selected) },
             busy ? 'Applying…' : 'Confirm apply'))));
   }
 
