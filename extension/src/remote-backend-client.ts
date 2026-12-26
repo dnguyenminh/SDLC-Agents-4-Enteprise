@@ -21,9 +21,10 @@ import { registerDevtoolsTools } from "./mcp/devtools-bridge";
 import { registerIdeControlTools } from "./mcp/ide-control-tools";
 import { registerDesignGateLocalTools } from "./tools/design-gate/design-gate-tool";
 import { getSetting } from "./config/settings-migration";
+import { HARNESS_TIMEOUTS_MS } from "./config/harness-constants.js";
 
 /** Health check timeout in milliseconds */
-const HEALTH_TIMEOUT_MS = 5000;
+const HEALTH_TIMEOUT_MS = HARNESS_TIMEOUTS_MS.healthCheck;
 
 /**
  * Extract port number from a URL string.
@@ -175,7 +176,7 @@ export class RemoteBackendClient implements vscode.Disposable {
     try {
       const json = await httpGetJson<{ tools?: any[] }>(
         `${this.backendUrl}/api/tools`,
-        { headers: this.buildAuthHeaders(), timeoutMs: 5000 }
+        { headers: this.buildAuthHeaders(), timeoutMs: HARNESS_TIMEOUTS_MS.healthCheck }
       );
       const tools = json.tools || [];
       const existing = new Set(tools.map((t: any) => t.name));
@@ -193,7 +194,7 @@ export class RemoteBackendClient implements vscode.Disposable {
     const json = await httpPostJson<any>(
       `${this.backendUrl}/api/tools/execute`,
       { tool_name: name, arguments: args },
-      { headers: this.buildAuthHeaders(), timeoutMs: 30000 }
+      { headers: this.buildAuthHeaders(), timeoutMs: HARNESS_TIMEOUTS_MS.llmLong }
     );
     if (json.error) {
       throw new Error(json.error.message || JSON.stringify(json.error));

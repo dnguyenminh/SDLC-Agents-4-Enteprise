@@ -8,6 +8,7 @@ import * as path from "path";
 import { httpPostJson } from "./utils/http-client-utils";
 import { getEffectiveScope } from "./utils/scope-detector";
 import { getBackendUrl, DEFAULT_BACKEND_URL } from "./config/backend-url";
+import { HARNESS_TIMEOUTS_MS } from "./config/harness-constants.js";
 import { getProjectId } from "./extension";
 import { UNIFIED_EXTENSIONS } from "./services/unified-extensions";
 
@@ -73,7 +74,7 @@ export async function ingestDocumentsViaHttp(
         tool_name: "mem_ingest_file",
         arguments: { file_path: d.path, type: d.type, format: "markdown", scope: getEffectiveScope(), ...(fileContent ? { content: fileContent } : {}) },
       };
-      const success = await httpPostJson<unknown>(url, payload, { headers: authHeaders, timeoutMs: 30000 })
+      const success = await httpPostJson<unknown>(url, payload, { headers: authHeaders, timeoutMs: HARNESS_TIMEOUTS_MS.conversion })
         .then(() => true)
         .catch(() => false);
       if (success) ingested++; else errors++;
