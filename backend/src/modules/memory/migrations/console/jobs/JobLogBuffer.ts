@@ -32,6 +32,11 @@ export class JobLogBuffer {
     }
   }
 
+  /** True when there are unflushed lines waiting in memory. */
+  get hasPending(): boolean {
+    return this.pending > 0;
+  }
+
   /** True when the buffer should be written to the job row. */
   shouldFlush(): boolean {
     if (!this.flushedOnce && this.pending > 0) return true;

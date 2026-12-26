@@ -79,7 +79,7 @@ export class JobRunner {
         .catch((e) => logger.error({ err: e, jobId }, 'job row update failed'));
     };
     return {
-      progress: (done, total) => enqueue({ progressDone: done, progressTotal: total }),
+      progress: (done, total) => enqueue({ progressDone: done, progressTotal: total, ...(log.hasPending ? { logTail: log.takeTail() } : {}) }),
       log: (line) => { log.append(line); if (log.shouldFlush()) enqueue({ logTail: log.takeTail() }); },
     };
   }

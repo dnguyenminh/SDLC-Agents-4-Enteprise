@@ -70,19 +70,19 @@ export async function triggerBackupRoute(
     actor,
     open: (signal) => svc.openContext(target, {}, signal),
     runBackup: async (sink) => {
-      sink.progress(0, 3);
       sink.log(`Step 1/3: Probing PostgreSQL server version for ${target.database}…`);
+      sink.progress(0, 3);
       const serverVersion = await pgServerVersion(svc.db) ?? '';
-      sink.progress(1, 3);
       sink.log(`Step 2/3: Running pg_dump -Fc for ${target.database}…`);
+      sink.progress(1, 3);
       const rec = await svc.backups.trigger(user.userId, target, dumpConnection(), serverVersion);
-      sink.progress(2, 3);
       sink.log(`Step 3/3: Recording backup ${rec.fileName} (${rec.backupId}) & audit entry…`);
+      sink.progress(2, 3);
       await svc.audit.record(actor, 'BACKUP_TRIGGER', {
         migrationId: 'backup', jobId, backupId: rec.backupId, impersonating: user.impersonating,
       });
-      sink.progress(3, 3);
       sink.log(`Done: ${rec.fileName}`);
+      sink.progress(3, 3);
       return { changes: 1, cancelled: false, report: { backupId: rec.backupId, fileName: rec.fileName, sha256: rec.sha256 } };
     },
   });
