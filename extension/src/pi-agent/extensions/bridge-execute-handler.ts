@@ -11,10 +11,12 @@
 import { McpBridge } from "../../mcp/mcp-bridge";
 import {
   DYNAMIC_TOOL_NAME,
+  FIND_TOOL_NAME,
   isCoreEngineTool,
   isDiscoveryTool,
   validateParams,
 } from './tool-definitions';
+import { getLocalDiscoverableTool, mergeLocalToolsIntoFindResult } from './local-discovery-tools';
 import {
   approvalDenied,
   bridgeErrorResult,
@@ -170,7 +172,19 @@ export function createExecuteHandler(
     audit({ toolName, argKeys: Object.keys(effectiveParams), decision });
 
     try {
-      const result = await bridge.callTool(toolName, effectiveParams);
+      if (toolName === DYNAMIC_TOOL_NAME) {
+        const local = getLocalDiscoverableTool(String(extractInnerTarget(effectiveParams) ?? ''));
+        if (local) {
+          const innerArgs = (effectiveParams.arguments && typeof effectiveParams.arguments === 'object' && !Array.isArray(effectiveParams.arguments))
+            ? effectiveParams.arguments as Record<string, unknown>
+            : {};
+          return await local.execute(id, innerArgs) as { content: { type: 'text'; text: string }[]; details: Record<string, unknown> };
+        }
+      }
+      const raw = await bridge.callTool(toolName, effectiveParams);
+      const result = toolName === FIND_TOOL_NAME
+        ? mergeLocalToolsIntoFindResult(String(effectiveParams.query ?? ''), raw)
+        : raw;
       const text = typeof result === 'string' ? result : JSON.stringify(result);
       return {
         content: [{ type: 'text' as const, text }],

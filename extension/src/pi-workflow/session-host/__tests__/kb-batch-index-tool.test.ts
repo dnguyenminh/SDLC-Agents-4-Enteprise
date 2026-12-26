@@ -16,6 +16,12 @@ import {
 } from '../../jobs/durable-job-registry.js';
 import { createKbBatchIndexTool, KB_BATCH_INDEX_TOOL_NAME } from '../kb-batch-index-tool.js';
 import { isAllowedInReadOnlyMode } from '../tool-capability-registry.js';
+import {
+  getLocalDiscoverableTool,
+  mergeLocalToolsIntoFindResult,
+  searchLocalDiscoverableTools,
+} from '../../../pi-agent/extensions/local-discovery-tools.js';
+import { HOST_OWNED_WORKER_TOOLS } from '../create-host-assembly.js';
 
 describe('kb_batch_index & durable-job wiring', () => {
   let root: string;
@@ -87,8 +93,13 @@ describe('kb_batch_index & durable-job wiring', () => {
     expect(seen).toEqual(['a.md', 'b.md', 'c.txt']);
   });
 
-  it('exposes kb_batch_index tool status action cleanly', async () => {
+  it('exposes kb_batch_index tool status action cleanly and registers it for find_tools', async () => {
     const tool = createKbBatchIndexTool(root, async () => 'succeeded');
+    expect(HOST_OWNED_WORKER_TOOLS).toContain(KB_BATCH_INDEX_TOOL_NAME);
+    expect(getLocalDiscoverableTool(KB_BATCH_INDEX_TOOL_NAME)).toBeDefined();
+    expect(searchLocalDiscoverableTools('batch index documents').map((t) => t.name)).toContain(KB_BATCH_INDEX_TOOL_NAME);
+    const merged = mergeLocalToolsIntoFindResult('index documents', { tools: [{ name: 'mem_search' }] }) as { tools: Array<{ name: string }> };
+    expect(merged.tools.map((t) => t.name)).toEqual([KB_BATCH_INDEX_TOOL_NAME, 'mem_search']);
     const res = await tool.execute('call-1', { action: 'status' }, undefined as any, undefined as any, undefined as any);
     const parsed = JSON.parse((res.content[0] as { text: string }).text);
     expect(parsed).toEqual({ ok: true, jobs: [] });

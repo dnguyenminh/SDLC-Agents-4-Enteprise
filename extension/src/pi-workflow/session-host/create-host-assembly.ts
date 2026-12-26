@@ -67,7 +67,7 @@ export function buildAllowlist(
  *   dead outside the leaf set) and the synthesis lock kept an EMPTY schema
  *   set — the exact cause of the raw `<tool_call>` XML (DD3).
  */
-export const HOST_OWNED_WORKER_TOOLS: readonly string[] = ['submit_finding'];
+export const HOST_OWNED_WORKER_TOOLS: readonly string[] = ['submit_finding', 'kb_batch_index', 'audit_loc'];
 
 /**
  * The allowlist + the mounted host-owned tools (the custom tools are enabled).

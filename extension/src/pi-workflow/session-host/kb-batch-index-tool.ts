@@ -16,6 +16,7 @@ import {
   summarizeDurableJob,
   getDurableJob,
 } from '../jobs/durable-job-registry.js';
+import { registerLocalDiscoverableTool } from '../../pi-agent/extensions/local-discovery-tools.js';
 import {
   collectKbDocItems,
   createKbDocIndexHandler,
@@ -80,7 +81,7 @@ export function createKbBatchIndexTool(
 ): ToolDefinition<typeof kbBatchIndexSchema, unknown> {
   // Register handler so the Chat Panel Resume button works for this workspace.
   registerDurableJobHandler(KB_DOC_INDEX_JOB_KIND, (root) => createKbDocIndexHandler(root, ingestFile));
-  return {
+  const tool: ToolDefinition<typeof kbBatchIndexSchema, unknown> = {
     name: KB_BATCH_INDEX_TOOL_NAME,
     label: 'KB Batch Index',
     description:
@@ -133,4 +134,11 @@ export function createKbBatchIndexTool(
       }
     },
   };
+  registerLocalDiscoverableTool({
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.parameters as unknown as Record<string, unknown>,
+    execute: (id, params) => tool.execute(id, params as any, undefined as any, undefined as any, undefined as any),
+  });
+  return tool;
 }
