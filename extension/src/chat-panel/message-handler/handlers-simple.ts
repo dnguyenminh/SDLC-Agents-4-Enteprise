@@ -9,6 +9,12 @@ import { updatePeerTabModel } from "../../pi-workflow/peer/lifecycle";
 import { readProviderTurnConfig } from "../../pi-workflow/pi-provider-config-bridge";
 import { applyExplicitModelSwitch } from "../chat-panel-provider/model-switch";
 import { normalizeThinkingCapChars } from "../../config/harness-settings";
+import {
+  cancelDurableJob,
+  listDurableJobs,
+  pauseDurableJob,
+  resumeDurableJobBackground,
+} from "../../pi-workflow/jobs/durable-job-registry";
 
 /**
  * chat:setModel — engine model + (EXPLICIT picks only) the peer registry.
@@ -77,6 +83,9 @@ export async function handleSimpleCase(msg: ChatWebviewToExtMessage, h: HandlerC
     case "chat:setThinkingCapChars":
       await handleSetThinkingCapChars(msg.value, h);
       return true;
+    case "chat:jobAction":
+      await handleJobAction(msg.action, msg.jobId, h);
+      return true;
     case "chat:setMode":
       applyAutopilotMode(h, msg.mode);
       return true;
@@ -91,6 +100,20 @@ async function handleSetThinkingCapChars(raw: unknown, h: HandlerCtx): Promise<v
   const cfg = vscode.workspace.getConfiguration("sdlcAgents");
   await cfg.update("harness.thinkingCapChars", value, vscode.ConfigurationTarget.Global);
   h.sendToWebview({ type: "chat:harnessConfig", thinkingCapChars: value });
+}
+
+/** Drive pause / resume / cancel on a durable background job and push updated state. */
+async function handleJobAction(action: "pause" | "resume" | "cancel", jobId: string, h: HandlerCtx): Promise<void> {
+  if (!h.workspaceRoot || !jobId) return;
+  try {
+    if (action === "pause") pauseDurableJob(h.workspaceRoot, jobId);
+    else if (action === "cancel") cancelDurableJob(h.workspaceRoot, jobId);
+    else await resumeDurableJobBackground(h.workspaceRoot, jobId);
+  } catch (err) {
+    h.sendToWebview({ type: "chat:error", code: "JOB_ACTION_FAILED", message: err instanceof Error ? err.message : String(err), retryable: false });
+  }
+  const jobs = await listDurableJobs(h.workspaceRoot);
+  h.sendToWebview({ type: "chat:jobsState", jobs });
 }
 
 /** Fix J: setCurrentMode + forward to the approval gate (auto-approve tools). */

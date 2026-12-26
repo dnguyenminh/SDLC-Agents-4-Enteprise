@@ -46,7 +46,7 @@ export class ChatHtmlBuilder {
     // machinery (chat-cycle/chat-thinking/chat-trace/chat-toolcall/chat-toolupdate/chat-tools).
     "chat-render.js", "chat-render-tool.js", "chat-stream.js",
     "chat-peer-ui.js", "chat-peer-activity.js", "chat-chips.js", "chat-pipeline.js", "chat-codeactions.js", "chat-tabsync.js",
-    "chat-sidebar.js", "chat-harness-config.js",
+    "chat-sidebar.js", "chat-harness-config.js", "chat-jobs-ui.js",
     "chat-jump-pill.js", "chat-steering.js", "chat-slash.js", "chat-slash-ui.js",
     // SA4E-445: the "clear all chat history" handler (drops the webview's own
     // copy of the transcript) — loads before chat-init.js so the initial
@@ -157,6 +157,7 @@ export class ChatHtmlBuilder {
         <div id="oc-mcp-list"><div class="oc-sb-row">—</div></div>
       </div>
       <div class="oc-sb-section" id="oc-sb-harness" title="Configure thinking token cap"><div class="oc-sb-head">Harness</div><div class="oc-sb-row" id="oc-harness-cap-val">Cap: Auto</div></div>
+      <div class="oc-sb-section" id="oc-sb-jobs" title="View or Pause/Resume durable background jobs"><div class="oc-sb-head">Jobs</div><div class="oc-sb-row" id="oc-jobs-val">Idle</div></div>
     </div>`;
   }
 

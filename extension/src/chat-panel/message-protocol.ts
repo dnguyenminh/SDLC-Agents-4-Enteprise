@@ -87,6 +87,7 @@ export type ChatWebviewToExtMessage =
   /** SA4E-454 dot 8.3: the picker's "Connect Integration" (Ctrl+A) opens the Settings panel. */
   | { type: "chat:openSettings" }
   | { type: "chat:setThinkingCapChars"; value: number }
+  | { type: "chat:jobAction"; action: "pause" | "resume" | "cancel"; jobId: string }
   | { type: "chat:setMode"; mode: AutopilotMode }
   | { type: "chat:applyCode"; code: string; filePath?: string }
   | { type: "chat:insertCode"; code: string }
@@ -174,5 +175,6 @@ export type ChatExtToWebviewMessage =
   | { type: "serverStatus"; status: "connected" | "disconnected" | "failed" }
   | { type: "chat:mcpServers"; servers: Array<{ name: string; status: string }> }
   | { type: "chat:harnessConfig"; thinkingCapChars: number }
+  | { type: "chat:jobsState"; jobs: Array<{ id: string; kind: string; status: string; total: number; cursor: number; succeeded: number; skipped: number; failed: number; errorCount: number; lastError?: string; createdAt: string; updatedAt: string }> }
   | { type: "chat:engineEvent"; id: number; event: string; data: unknown; runId?: string; originTabId?: string }
   | { type: "chat:engineResync"; runId?: string; summary: Record<string, unknown>; state?: Record<string, unknown>; originTabId?: string };

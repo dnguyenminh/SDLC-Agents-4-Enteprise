@@ -1,0 +1,96 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {
+  collectKbDocItems,
+  createKbDocIndexHandler,
+  KB_DOC_INDEX_JOB_KIND,
+} from '../../jobs/kb-doc-index-job.js';
+import {
+  listDurableJobs,
+  pauseDurableJob,
+  resetDurableJobRegistryForTests,
+  resumeDurableJobBackground,
+  startDurableJobBackground,
+} from '../../jobs/durable-job-registry.js';
+import { createKbBatchIndexTool, KB_BATCH_INDEX_TOOL_NAME } from '../kb-batch-index-tool.js';
+import { isAllowedInReadOnlyMode } from '../tool-capability-registry.js';
+
+describe('kb_batch_index & durable-job wiring', () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e-kbbatch-'));
+    fs.mkdirSync(path.join(root, 'documents', 'T-1'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'documents', 'T-1', 'a.md'), '# A');
+    fs.writeFileSync(path.join(root, 'documents', 'T-1', 'b.md'), '# B');
+    fs.writeFileSync(path.join(root, 'documents', 'T-1', 'c.txt'), 'C');
+    fs.writeFileSync(path.join(root, 'documents', 'T-1', 'ignore.bin'), 'bin');
+  });
+
+  afterEach(() => {
+    resetDurableJobRegistryForTests();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('collects only allowed doc extensions inside workspaceRoot', () => {
+    const items = collectKbDocItems(root, 'documents', 'REQUIREMENT');
+    expect(items.map((i) => i.relPath)).toEqual([
+      'documents/T-1/a.md',
+      'documents/T-1/b.md',
+      'documents/T-1/c.txt',
+    ]);
+    expect(() => collectKbDocItems(root, '../outside')).toThrow(/escapes workspace root/i);
+  });
+
+  it('kb_batch_index is fail-closed (not allowed in read-only mode)', () => {
+    expect(isAllowedInReadOnlyMode(KB_BATCH_INDEX_TOOL_NAME)).toBe(false);
+  });
+
+  it('starts, pauses mid-batch, and resumes strictly at cursor without re-indexing finished items', async () => {
+    const seen: string[] = [];
+    let shouldPause = true;
+    const jobId = 'kb-test-1';
+
+    const handler = createKbDocIndexHandler(root, async (absPath) => {
+      const name = path.basename(absPath);
+      seen.push(name);
+      if (shouldPause && name === 'a.md') {
+        pauseDurableJob(root, jobId);
+      }
+      return 'succeeded';
+    });
+
+    const waitForStatus = async (want: string) => {
+      for (let i = 0; i < 60; i++) {
+        const cur = await listDurableJobs(root);
+        if (cur[0]?.status === want) return cur;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return listDurableJobs(root);
+    };
+
+    const items = collectKbDocItems(root, 'documents', 'REQUIREMENT');
+    await startDurableJobBackground(root, { id: jobId, kind: KB_DOC_INDEX_JOB_KIND, items }, handler);
+    let jobs = await waitForStatus('paused');
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].status).toBe('paused');
+    expect(jobs[0].cursor).toBe(1);
+    expect(seen).toEqual(['a.md']);
+
+    shouldPause = false;
+    await resumeDurableJobBackground(root, jobId, handler);
+    jobs = await waitForStatus('completed');
+    expect(jobs[0].status).toBe('completed');
+    expect(jobs[0].cursor).toBe(3);
+    expect(seen).toEqual(['a.md', 'b.md', 'c.txt']);
+  });
+
+  it('exposes kb_batch_index tool status action cleanly', async () => {
+    const tool = createKbBatchIndexTool(root, async () => 'succeeded');
+    const res = await tool.execute('call-1', { action: 'status' }, undefined as any, undefined as any, undefined as any);
+    const parsed = JSON.parse((res.content[0] as { text: string }).text);
+    expect(parsed).toEqual({ ok: true, jobs: [] });
+  });
+});

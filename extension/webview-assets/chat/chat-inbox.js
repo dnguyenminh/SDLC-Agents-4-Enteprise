@@ -197,6 +197,9 @@
       case "chat:harnessConfig":
         if (S.updateHarnessConfig) S.updateHarnessConfig(msg);
         break;
+      case "chat:jobsState":
+        if (S.updateJobsState) S.updateJobsState(msg.jobs);
+        break;
       case "tab:updated":
         S.handleTabsUpdated(msg.payload);
         break;

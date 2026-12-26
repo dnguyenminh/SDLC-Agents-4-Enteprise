@@ -94,7 +94,7 @@ export const KNOWN_MUTATING_TOOLS: ReadonlySet<string> = new Set([
   'export_docx', // writes the .docx artifact
   'bash', 'powershell', // arbitrary shell — can mutate anything
   'jira_create_issue', 'jira_update_issue', 'jira_add_comment',
-  'mem_ingest', 'mem_ingest_file', 'kb_ingest',
+  'mem_ingest', 'mem_ingest_file', 'kb_ingest', 'kb_batch_index',
 ]);
 
 /**

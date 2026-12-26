@@ -11,6 +11,7 @@ import type { CountedFlags } from "../chat-panel-provider/counted-flags";
 import { tryResolvePeerApproval } from "../peer-approval-bridge";
 import { tryResolveSandboxApproval } from "../sandbox-approval-bridge";
 import { getThinkingCapChars } from "../../config/harness-settings";
+import { listDurableJobs, onDurableJobsChanged } from "../../pi-workflow/jobs/durable-job-registry";
 
 /** The MessageHandler surface the extracted handlers need. */
 export interface HandlerCtx {
@@ -63,7 +64,18 @@ export async function handleReady(h: HandlerCtx): Promise<void> {
   const nodes = h.getEngine().getCurrentNodeStates();
   h.sendToWebview({ type: "chat:graphUpdate", nodes });
   h.sendToWebview({ type: "chat:harnessConfig", thinkingCapChars: getThinkingCapChars() });
+  if (h.workspaceRoot) {
+    void listDurableJobs(h.workspaceRoot).then((jobs) => h.sendToWebview({ type: "chat:jobsState", jobs }));
+    if (!subscribedWorkspaces.has(h.workspaceRoot)) {
+      subscribedWorkspaces.add(h.workspaceRoot);
+      onDurableJobsChanged((root, jobs) => {
+        if (root === h.workspaceRoot) h.sendToWebview({ type: "chat:jobsState", jobs });
+      });
+    }
+  }
 }
+
+const subscribedWorkspaces = new Set<string>();
 
 export function handleNodeClick(h: HandlerCtx, nodeId: string): void {
   const nodes = h.getEngine().getCurrentNodeStates();

@@ -9,6 +9,7 @@ import { getAgentRuns } from '../peer/agent-runs.js';
 import { buildSubmitFindingTool } from '../peer/submit-finding-tool.js';
 import { buildSandboxExecTool, wrapWriteToolsWithStagedPatch } from './engine-safe-tools.js';
 import { createAuditLocTool } from './audit-loc-tool.js';
+import { createKbBatchIndexTool, resolveKbDocIngestFn } from './kb-batch-index-tool.js';
 import { wrapReportWriteGuard } from './report-write-guard.js';
 import { requestSandboxApproval } from './sandbox-approval-broker.js';
 import { isEnginePinActive } from './host-engine-pin.js';
@@ -66,6 +67,7 @@ function mutationTools(piCoding: PiCoding, p: HostCustomToolsParams): unknown[] 
       ...options, deniedRules: new Set<string>(), allowedKeys: new Set<string>(),
       confirmDangerousArg: (info, signal) => requestSandboxApproval(info, info.detail, p.opts.tabId, signal),
     }),
+    createKbBatchIndexTool(p.opts.workspaceRoot, resolveKbDocIngestFn(p.bridgeTools)),
   ];
 }
 

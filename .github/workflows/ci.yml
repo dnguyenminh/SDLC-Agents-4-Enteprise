@@ -70,6 +70,12 @@ jobs:
       - run: npm run compile --workspace=extension
         working-directory: .
 
+      - run: npm run test:replay --workspace=extension
+        working-directory: .
+
+      - run: npm run test:boundaries --workspace=extension
+        working-directory: .
+
       - run: npm run test --workspace=extension
         working-directory: .
 

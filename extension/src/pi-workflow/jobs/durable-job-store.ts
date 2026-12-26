@@ -7,6 +7,7 @@
  * never leave a half-written record. Errors are never swallowed: a corrupt
  * file, a failed write, or a duplicate id all throw.
  */
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { WORKSPACE_DIRS, workspacePath } from '../../config/harness-constants.js';
@@ -85,13 +86,25 @@ export class DurableJobStore {
     }
   }
 
-  /** Atomic write: temp file in the SAME directory + rename (crash-safe). */
+  /** Atomic write: temp file in the SAME directory + rename (crash-safe, Windows EPERM/EBUSY retry). */
   private async writeAtomic(file: string, data: string): Promise<void> {
     await fs.mkdir(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+    const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
     try {
       await fs.writeFile(tmp, data, 'utf-8');
-      await fs.rename(tmp, file);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await fs.rename(tmp, file);
+          return;
+        } catch (err) {
+          const code = (err as NodeJS.ErrnoException).code;
+          if (attempt < 4 && (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES')) {
+            await new Promise((r) => setTimeout(r, 10 * (attempt + 1)));
+            continue;
+          }
+          throw err;
+        }
+      }
     } catch (err) {
       // Best-effort temp cleanup — a cleanup failure must NEVER mask the real error.
       await fs.unlink(tmp).catch(() => undefined);
