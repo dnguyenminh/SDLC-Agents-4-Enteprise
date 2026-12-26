@@ -71,6 +71,20 @@ function extractToolFailure(res: unknown): string | null {
   return null;
 }
 
+/** True when the backend reported `{ status: 'skipped' }` (unchanged content hash). */
+function isSkippedResult(res: unknown): boolean {
+  if (!res || typeof res !== 'object') return false;
+  const text = ((res as { content?: Array<{ text?: string }> }).content ?? []).map((c) => c.text ?? '').join(' ').trim();
+  if (!text.startsWith('{')) return false;
+  try {
+    const p = JSON.parse(text) as { status?: string; content?: Array<{ text?: string }> };
+    if (p.status === 'skipped') return true;
+    const inner = Array.isArray(p.content) ? p.content.map((c) => c?.text ?? '').join(' ').trim() : '';
+    if (inner.startsWith('{')) return (JSON.parse(inner) as { status?: string }).status === 'skipped';
+  } catch { /* ignore */ }
+  return false;
+}
+
 /** Reads the local file so the server never needs a per-project allowlist entry. */
 function buildIngestPayload(absPath: string, docType: string): Record<string, unknown> {
   const payload: Record<string, unknown> = { file_path: absPath, type: docType };
@@ -93,7 +107,7 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
       const res = await direct.execute(`kb-batch-${Date.now()}`, args, signal);
       const err = extractToolFailure(res);
       if (err) throw new Error(err);
-      return 'succeeded';
+      return isSkippedResult(res) ? 'skipped' : 'succeeded';
     }
     if (dynamic) {
       const res = await dynamic.execute(
@@ -103,7 +117,7 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
       );
       const err = extractToolFailure(res);
       if (err) throw new Error(err);
-      return 'succeeded';
+      return isSkippedResult(res) ? 'skipped' : 'succeeded';
     }
     throw new Error('mem_ingest_file tool is not connected — connect the code-intel MCP server first');
   };

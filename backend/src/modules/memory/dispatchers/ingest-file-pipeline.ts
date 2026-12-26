@@ -24,6 +24,7 @@ import type { GovernedIngestResult } from '../chunking/chunk-types.js';
 import type { GovernedAuditOperation } from '../security/GovernedAuditWriter.js';
 import { createMaskedVectorTask, markEnrichmentPending } from './ingest-entry-support.js';
 import { resolveIngestFilePath } from './ingest-file-path.js';
+import { isIngestFileUnchanged } from './ingest-file-unchanged.js';
 import type { MultiWorktreePathResolver } from '../../../shared/multi-worktree-path-resolver.js';
 
 type Args = Record<string, unknown>;
@@ -69,14 +70,14 @@ export async function runIngestFile(
   if (path.error) return path.error;
   const content = await readFileContent(a, path.filePath, path.effectiveRoot, opts.resolver);
   if (!content.ok) return content.response;
+  if (a.force !== true && await isIngestFileUnchanged(engine, scopeCtx, path.filePath, content.text)) {
+    return JSON.stringify({ status: 'skipped', entries: 0, file: path.filePath, reason: 'unchanged' } satisfies IngestFileResponse);
+  }
   const provenance = content.provenance ? toProvenanceRecord(content.provenance) : undefined;
   const done = await ingestResolvedContent(engine, scopeCtx, workspace, a, { source: path.filePath, text: content.text, provenance }, opts);
   const chunkWarning = chunkDegradedMessage(done.chunks);
   const response: IngestFileResponse = { status: 'ingested', entries: 1, file: path.filePath };
-  if (chunkWarning) {
-    response.chunk_status = 'degraded';
-    response.chunk_error = chunkWarning;
-  }
+  if (chunkWarning) { response.chunk_status = 'degraded'; response.chunk_error = chunkWarning; }
   return JSON.stringify(response);
 }
 

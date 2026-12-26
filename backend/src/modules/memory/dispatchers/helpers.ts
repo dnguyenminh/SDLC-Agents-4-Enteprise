@@ -52,7 +52,7 @@ export function resolvePath(fp: string, workspace: string): string | null {
 }
 
 export interface IngestFileResponse {
-  status: 'ingested' | 'unconvertible' | 'rejected';
+  status: 'ingested' | 'skipped' | 'unconvertible' | 'rejected';
   entries?: number;
   file?: string;
   reason?: string;
