@@ -15,6 +15,7 @@ export const FLUSH_INTERVAL_MS = 1000;
 export class JobLogBuffer {
   private readonly lines: string[] = [];
   private pending = 0;
+  private flushedOnce = false;
   private lastFlush: number;
 
   /** @param now clock, injectable for tests */
@@ -33,12 +34,14 @@ export class JobLogBuffer {
 
   /** True when the buffer should be written to the job row. */
   shouldFlush(): boolean {
+    if (!this.flushedOnce && this.pending > 0) return true;
     return this.pending >= FLUSH_LINES || (this.pending > 0 && this.now() - this.lastFlush >= FLUSH_INTERVAL_MS);
   }
 
   /** The tail to persist; marks the buffer flushed. */
   takeTail(): string {
     this.pending = 0;
+    this.flushedOnce = true;
     this.lastFlush = this.now();
     return this.lines.join('\n');
   }
