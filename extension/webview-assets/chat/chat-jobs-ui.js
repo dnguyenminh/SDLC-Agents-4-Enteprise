@@ -5,8 +5,17 @@
 (function () {
   "use strict";
   var S = window.ChatState = window.ChatState || {};
+  var DISMISS_KEY = "oc_dismissed_jobs_v1";
   var jobs = [];
-  var dismissedIds = {};
+  var dismissedIds = loadDismissed();
+
+  function loadDismissed() {
+    try { return JSON.parse(localStorage.getItem(DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+
+  function saveDismissed() {
+    try { localStorage.setItem(DISMISS_KEY, JSON.stringify(dismissedIds)); } catch (e) { /* ignore */ }
+  }
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -102,6 +111,7 @@
         var jobId = this.getAttribute("data-job-id");
         if (action === "dismiss" && jobId) {
           dismissedIds[jobId] = true;
+          saveDismissed();
           renderBanner();
           return;
         }
@@ -167,6 +177,17 @@
     S.openSidebarPopup("Background Jobs", buildPopupHtml(), "jobs");
     bindPopupButtons();
   }
+
+  S.dismissFinishedJobs = function () {
+    for (var i = 0; i < jobs.length; i++) {
+      var j = jobs[i];
+      if (j.status !== "running" && j.status !== "queued" && j.status !== "paused") {
+        dismissedIds[j.id] = true;
+      }
+    }
+    saveDismissed();
+    renderBanner();
+  };
 
   S.updateJobsState = function (nextJobs) {
     jobs = Array.isArray(nextJobs) ? nextJobs : [];
