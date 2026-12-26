@@ -31,7 +31,6 @@ function parseEnvColumn(value: unknown): Record<string, string> {
 export function rowToServer(r: Record<string, unknown>) {
   return {
     serverId: r.server_id,
-    projectId: r.project_id,
     name: r.name,
     transportType: r.transport_type,
     // NEW-09: the URL userinfo password and the credential-bearing args are

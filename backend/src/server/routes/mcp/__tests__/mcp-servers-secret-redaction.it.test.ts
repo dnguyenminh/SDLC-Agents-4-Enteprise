@@ -64,7 +64,7 @@ describe('SA4E-445 NEW-09: /api/sa4e-215/mcp/servers masks every credential carr
   beforeEach(async () => {
     app = new Hono();
     app.route('/api/sa4e-215', createSa4e215Route());
-    await getDbAdapter().runAsync('DELETE FROM mcp_servers WHERE project_id = ?', [PROJECT]);
+    await getDbAdapter().runAsync('DELETE FROM mcp_servers WHERE name IN (?, ?)', [STDIO_NAME, URL_NAME]);
     stdioId = await createServer(STDIO_NAME, {
       transportType: 'stdio', command: 'npx',
       args: ['-y', 'server-filesystem', `--api-key=${ARG_SECRET}`],

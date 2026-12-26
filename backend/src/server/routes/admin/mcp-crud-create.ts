@@ -13,12 +13,10 @@ import {
   getClientManager,
   mcpConfigViolationAsync,
   requireMcpManage,
-  resolveProjectId,
 } from './mcp-crud-shared.js';
 
 /** The POST body fields used to create an MCP server row. */
 interface CreateAdminServerInput {
-  projectId: string;
   name: any;
   transportType: any;
   url?: any;
@@ -48,7 +46,6 @@ async function rejectDuplicateServer(
   c: any,
   adapter: DatabaseAdapter,
   name: any,
-  _projectId: string,
 ): Promise<Response | null> {
   const existing = await adapter.getAsync<any>('SELECT server_id FROM mcp_servers WHERE name = ?', [name]);
   if (existing) return c.json({ error: `Server "${name}" already exists` }, 409);
@@ -58,7 +55,7 @@ async function rejectDuplicateServer(
 /** Column values for the INSERT (null for absent optional fields). */
 function serverInsertParams(input: CreateAdminServerInput, serverId: string, now: string): unknown[] {
   return [
-    serverId, input.projectId, input.name, input.transportType, input.url || null, input.command || null,
+    serverId, input.name, input.transportType, input.url || null, input.command || null,
     input.args ? JSON.stringify(input.args) : null,
     input.env ? JSON.stringify(input.env) : null,
     input.disabled ? 1 : 0,
@@ -76,19 +73,19 @@ async function insertAdminMcpServer(
   now: string,
 ): Promise<void> {
   await adapter.runAsync(
-    `INSERT INTO mcp_servers (server_id, project_id, name, transport_type, url, command, args, env, disabled, auto_approve, tools, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO mcp_servers (server_id, name, transport_type, url, command, args, env, disabled, auto_approve, tools, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     serverInsertParams(input, serverId, now),
   );
 }
 
 /** Real-time connect after create; returns the resulting status and tool count. */
 async function tryConnectAfterCreate(
-  ctx: AdminContext, clientManager: any, name: any, projectId: string,
+  ctx: AdminContext, clientManager: any, name: any,
 ): Promise<{ status: string; toolCount: number }> {
   let status = 'disconnected';
   let toolCount = 0;
   try {
-    const cfg = await McpServerConfigRepository.getServerByName(name, projectId);
+    const cfg = await McpServerConfigRepository.getServerByName(name);
     if (cfg) {
       await clientManager.connectServer(cfg.name, cfg);
       status = 'connected';
@@ -106,12 +103,11 @@ async function tryConnectAfterCreate(
 async function connectAfterCreate(
   ctx: AdminContext,
   name: any,
-  projectId: string,
   disabled: any,
 ): Promise<{ status: string; toolCount: number }> {
   const clientManager = getClientManager(ctx);
   if (clientManager && !disabled) {
-    return tryConnectAfterCreate(ctx, clientManager, name, projectId);
+    return tryConnectAfterCreate(ctx, clientManager, name);
   }
   return { status: disabled ? 'stopped' : 'disconnected', toolCount: 0 };
 }
@@ -128,7 +124,7 @@ async function persistCreatedServer(
   await insertAdminMcpServer(adapter, input, serverId, now);
   addMcpLog(ctx, input.name, 'INFO', `Server added by ${user.username}`);
   await recordAudit(user.userId, user.username, 'ADD_SERVER', 'mcp', input.name);
-  return connectAfterCreate(ctx, input.name, input.projectId, input.disabled);
+  return connectAfterCreate(ctx, input.name, input.disabled);
 }
 
 /** POST /api/admin/mcp/servers — create an MCP server config. */
@@ -143,10 +139,9 @@ export async function handleCreateMcpServer(ctx: AdminContext, c: any): Promise<
   const rejected = await rejectInvalidCreate(c, body);
   if (rejected) return rejected;
   const adapter = getDbAdapter();
-  const projectId = await resolveProjectId(adapter);
-  const duplicate = await rejectDuplicateServer(c, adapter, name, projectId);
+  const duplicate = await rejectDuplicateServer(c, adapter, name);
   if (duplicate) return duplicate;
-  const input = { projectId, name, transportType: type || 'stdio', url, command, args, env, disabled, autoApprove, tools };
+  const input = { name, transportType: type || 'stdio', url, command, args, env, disabled, autoApprove, tools };
   const { status, toolCount } = await persistCreatedServer(ctx, adapter, input, gate.user);
   return c.json({ success: true, name, status, tools: toolCount }, 201);
 }

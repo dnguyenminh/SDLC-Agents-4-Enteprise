@@ -19,18 +19,14 @@ import { getDbAdapter } from '../../../admin/admin-db.js';
 import { requireMcpPermission } from './mcp-servers-auth.js';
 import { rowToServer } from './mcp-servers-row.js';
 import { rejectDisallowedServer } from './mcp-server-scope.js';
-import { projectScopeClause, resolveScopedProjectId } from './mcp-project-scope.js';
 
 const logger = pino({ name: 'sa4e-215-mcp-servers' });
 
-/** Load the target row, confined to the declared project scope. */
-async function loadScopedServer(
-  id: string,
-  scope: { clause: string; params: unknown[] },
-): Promise<Record<string, unknown> | null> {
+/** Load the target global MCP server row. */
+async function loadGlobalServer(id: string): Promise<Record<string, unknown> | null> {
   const adapter = getDbAdapter();
   const row = await adapter.getAsync<Record<string, unknown>>(
-    `SELECT * FROM mcp_servers WHERE server_id = ?${scope.clause}`, [id, ...scope.params],
+    'SELECT * FROM mcp_servers WHERE server_id = ?', [id],
   );
   return row ?? null;
 }
@@ -41,12 +37,9 @@ export async function getServerHandler(c: Context): Promise<Response> {
   if (gate instanceof Response) return gate;
   try {
     const id = c.req.param('id') as string;
-    // NEW-02(b): the scope is checked BEFORE the lookup so an out-of-scope id
-    // never discloses whether the server exists.
     const denial = rejectDisallowedServer(c, gate.roleData, id);
     if (denial) return denial;
-    const scope = projectScopeClause(await resolveScopedProjectId(c, getDbAdapter()));
-    const r = await loadScopedServer(id, scope);
+    const r = await loadGlobalServer(id);
     if (!r) {
       return c.json({ success: false, error: { code: 'ERR_006', message: 'MCP server not found' } }, 404);
     }

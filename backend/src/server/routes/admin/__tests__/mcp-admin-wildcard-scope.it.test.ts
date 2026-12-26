@@ -95,14 +95,12 @@ describe('SA4E-445 NEW-13: the admin MCP routes honour the allowedServers wildca
     app.route('/', createAdminRoute(silentLogger(), registry));
 
     const now = new Date().toISOString();
-    await getDbAdapter().runAsync(
-      'DELETE FROM mcp_servers WHERE project_id = ? AND name = ?', [PROJECT, SERVER_NAME],
-    );
+    await getDbAdapter().runAsync('DELETE FROM mcp_servers WHERE name = ?', [SERVER_NAME]);
     await getDbAdapter().runAsync(
       `INSERT INTO mcp_servers
-         (server_id, project_id, name, transport_type, command, args, env, disabled, created_at, updated_at)
-       VALUES (?, ?, ?, 'stdio', 'npx', '["-y","server-filesystem"]', '{}', 0, ?, ?)`,
-      [`new13-srv-${UNIQUE}`, PROJECT, SERVER_NAME, now, now],
+         (server_id, name, transport_type, command, args, env, disabled, created_at, updated_at)
+       VALUES (?, ?, 'stdio', 'npx', '["-y","server-filesystem"]', '{}', 0, ?, ?)`,
+      [`new13-srv-${UNIQUE}`, SERVER_NAME, now, now],
     );
   });
 

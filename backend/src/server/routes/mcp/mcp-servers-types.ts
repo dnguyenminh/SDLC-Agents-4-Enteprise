@@ -7,7 +7,7 @@ export type Sa4eUser = { userId: string; username: string };
 
 /** The POST body fields used to create an MCP server row. */
 export interface CreateServerInput {
-  projectId: any;
+  projectId?: any;
   name: any;
   transportType: any;
   url?: any;

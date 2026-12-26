@@ -26,9 +26,9 @@ function readCreateInput(body: any): CreateServerInput {
 
 /** Reject a payload with missing required fields or an invalid config (SA4E-445 RES-02). */
 async function rejectInvalidCreate(c: Context, input: CreateServerInput): Promise<Response | null> {
-  if (!input.projectId || !input.name || !input.transportType) {
+  if (!input.name || !input.transportType) {
     return c.json(
-      { success: false, error: { code: 'ERR_001', message: 'projectId, name and transportType are required' } },
+      { success: false, error: { code: 'ERR_001', message: 'name and transportType are required' } },
       400,
     );
   }
@@ -38,23 +38,17 @@ async function rejectInvalidCreate(c: Context, input: CreateServerInput): Promis
   return configViolationResponseAsync(c, { url: input.url, command: input.command, args: input.args, env: input.env });
 }
 
-/** Reject an unknown project or a server name that already exists in the project. */
+/** Reject a server name that already exists (MCP servers are global). */
 async function checkCreatePreconditions(
   c: Context,
   adapter: DatabaseAdapter,
   input: CreateServerInput,
 ): Promise<Response | null> {
-  const project = await adapter.getAsync<{ project_id: string }>(
-    'SELECT project_id FROM project_registry WHERE project_id = ?', [input.projectId],
-  );
-  if (!project) {
-    return c.json({ success: false, error: { code: 'ERR_006', message: 'Unknown project_id' } }, 400);
-  }
   const existing = await adapter.getAsync<{ server_id: string }>(
-    'SELECT server_id FROM mcp_servers WHERE name = ? AND project_id = ?', [input.name, input.projectId],
+    'SELECT server_id FROM mcp_servers WHERE name = ?', [input.name],
   );
   if (existing) {
-    return c.json({ success: false, error: { code: 'ERR_001', message: 'Server name already exists for this project' } }, 400);
+    return c.json({ success: false, error: { code: 'ERR_001', message: 'Server name already exists' } }, 400);
   }
   return null;
 }
@@ -63,7 +57,6 @@ async function checkCreatePreconditions(
 function serverInsertParams(input: CreateServerInput, serverId: string, now: string): unknown[] {
   return [
     serverId,
-    input.projectId,
     input.name,
     input.transportType,
     input.url || null,
@@ -84,8 +77,8 @@ async function insertServerRow(adapter: DatabaseAdapter, input: CreateServerInpu
   const now = new Date().toISOString();
   await adapter.runAsync(
     `INSERT INTO mcp_servers
-      (server_id, project_id, name, transport_type, url, command, args, env, disabled, auto_approve, tools, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (server_id, name, transport_type, url, command, args, env, disabled, auto_approve, tools, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     serverInsertParams(input, serverId, now),
   );
   return serverId;
@@ -99,7 +92,7 @@ async function auditServerCreate(auth: Sa4eUser, serverId: string, input: Create
     'MCP_SERVER_CREATE',
     'mcp_server',
     serverId,
-    JSON.stringify({ projectId: input.projectId, name: input.name, transportType: input.transportType }),
+    JSON.stringify({ name: input.name, transportType: input.transportType }),
   );
 }
 

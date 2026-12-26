@@ -23,7 +23,6 @@ import { configViolationResponseAsync, mergeServerConfig } from './mcp-servers-c
 import { requireMcpPermission } from './mcp-servers-auth.js';
 import { rowToServer } from './mcp-servers-row.js';
 import { rejectDisallowedServer } from './mcp-server-scope.js';
-import { projectScopeClause, resolveScopedProjectId } from './mcp-project-scope.js';
 import type { Sa4eUser } from './mcp-servers-types.js';
 
 const logger = pino({ name: 'sa4e-215-mcp-servers' });
@@ -51,16 +50,13 @@ async function loadUpdateTarget(
   adapter: DatabaseAdapter,
   id: string | undefined,
   body: any,
-  scope: { clause: string; params: unknown[] },
 ): Promise<{ existing: Record<string, unknown> } | Response> {
   const existing = await adapter.getAsync<Record<string, unknown>>(
-    `SELECT * FROM mcp_servers WHERE server_id = ?${scope.clause}`, [id, ...scope.params],
+    'SELECT * FROM mcp_servers WHERE server_id = ?', [id],
   );
   if (!existing) {
     return c.json({ success: false, error: { code: 'ERR_006', message: 'MCP server not found' } }, 404);
   }
-  // SA4E-445 RES-02: validate the MERGED config (current row + patch) before
-  // the UPDATE so a patch cannot smuggle a non-allowlisted command.
   const violation = await configViolationResponseAsync(c, mergeServerConfig(body, existing));
   if (violation) return violation;
   return { existing };
@@ -73,13 +69,12 @@ async function writeServerUpdate(
   params: unknown[],
   id: string | undefined,
   auth: Sa4eUser,
-  scope: { clause: string; params: unknown[] },
 ): Promise<void> {
   fields.push('updated_at = ?');
   params.push(new Date().toISOString());
-  params.push(id, ...scope.params);
+  params.push(id);
   await adapter.runAsync(
-    `UPDATE mcp_servers SET ${fields.join(', ')} WHERE server_id = ?${scope.clause}`, params,
+    `UPDATE mcp_servers SET ${fields.join(', ')} WHERE server_id = ?`, params,
   );
   await recordAudit(auth.userId, auth.username, 'MCP_SERVER_UPDATE', 'mcp_server', id);
 }
@@ -90,13 +85,12 @@ export async function updateServerHandler(c: Context, auth: Sa4eUser): Promise<R
     const id = c.req.param('id');
     const body = await c.req.json();
     const adapter = getDbAdapter();
-    const scope = projectScopeClause(await resolveScopedProjectId(c, adapter));
-    const target = await loadUpdateTarget(c, adapter, id, body, scope);
+    const target = await loadUpdateTarget(c, adapter, id, body);
     if (target instanceof Response) return target;
     const { fields, params } = buildServerUpdateFields(body);
-    await writeServerUpdate(adapter, fields, params, id, auth, scope);
+    await writeServerUpdate(adapter, fields, params, id, auth);
     const r = await adapter.getAsync<Record<string, unknown>>(
-      `SELECT * FROM mcp_servers WHERE server_id = ?${scope.clause}`, [id, ...scope.params],
+      'SELECT * FROM mcp_servers WHERE server_id = ?', [id],
     );
     return c.json({ success: true, data: rowToServer(r!) });
   } catch (err: any) {

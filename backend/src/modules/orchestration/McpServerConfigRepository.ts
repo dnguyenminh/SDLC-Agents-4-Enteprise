@@ -9,12 +9,10 @@ import type { ServerConfig } from './McpConfigService.js';
 export interface ServerConfigWithName extends ServerConfig {
   name: string;
   serverId?: string;
-  projectId?: string;
 }
 
 interface DbRow {
   server_id: string;
-  project_id: string;
   name: string;
   transport_type: string;
   url?: string | null;
@@ -63,7 +61,6 @@ export class McpServerConfigRepository {
     return {
       name: row.name,
       serverId: row.server_id,
-      projectId: row.project_id,
       type: transport,
       transportType: transport,
       url: row.url || undefined,
@@ -75,20 +72,14 @@ export class McpServerConfigRepository {
     };
   }
 
-  static async listEnabledServers(projectId?: string): Promise<ServerConfigWithName[]> {
+  static async listEnabledServers(): Promise<ServerConfigWithName[]> {
     try {
       const adapter = getDbAdapter();
       if (!adapter.isConnected?.()) {
         console.warn('[McpServerConfigRepository] DB not connected');
         return [];
       }
-      let sql = 'SELECT * FROM mcp_servers WHERE disabled = 0';
-      const params: unknown[] = [];
-      if (projectId) {
-        sql += ' AND project_id = ?';
-        params.push(projectId);
-      }
-      const rows = await adapter.allAsync<DbRow>(sql, params);
+      const rows = await adapter.allAsync<DbRow>('SELECT * FROM mcp_servers WHERE disabled = 0', []);
       return rows.map(r => this.mapRow(r));
     } catch (err) {
       console.warn('[McpServerConfigRepository] Failed to load enabled servers', err);
@@ -96,17 +87,11 @@ export class McpServerConfigRepository {
     }
   }
 
-  static async getServerByName(name: string, projectId?: string): Promise<ServerConfigWithName | null> {
+  static async getServerByName(name: string): Promise<ServerConfigWithName | null> {
     try {
       const adapter = getDbAdapter();
       if (!adapter.isConnected?.()) return null;
-      let sql = 'SELECT * FROM mcp_servers WHERE name = ?';
-      const params: unknown[] = [name];
-      if (projectId) {
-        sql += ' AND project_id = ?';
-        params.push(projectId);
-      }
-      const row = await adapter.getAsync<DbRow>(sql, params);
+      const row = await adapter.getAsync<DbRow>('SELECT * FROM mcp_servers WHERE name = ?', [name]);
       if (!row) return null;
       return this.mapRow(row);
     } catch (err) {
