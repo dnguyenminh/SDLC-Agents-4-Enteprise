@@ -462,7 +462,7 @@ export class AdapterCore {
     if (isActive) this.store.setActiveTabPipelineStatus('CANCELLED');
     if (target) {
       void this.engineLifecycle.finishTabRun(target, 'CANCELLED', 'cancelled by user');
-      void import('../session-host/registry.js').then(m => m.abortSessionHost(this.workspaceRoot, target)).catch(() => {});
+      void import('../session-host/registry.js').then(m => m.abortSessionHost(this.workspaceRoot, target)).catch((e) => { console.debug(`[adapter-core] abortSessionHost failed (non-fatal): ${e}`); });
     }
     // Release the single-flight turn chain even when the host abort cannot
     // settle a stuck prompt (dead endpoint). runTurn races runTurnOnce against

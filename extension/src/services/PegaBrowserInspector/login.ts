@@ -74,7 +74,8 @@ export class PegaLoginFlow {
         .find((el) => el.textContent?.trim() === "DEV STUDIO" || el.textContent?.trim() === "Dev Studio");
       if (devOption) (devOption as HTMLElement).click();
     });
-    await page.waitForNavigation({ waitUntil: "networkidle2", timeout: 20_000 }).catch(() => {});
+    // networkidle2 is best-effort — SPA may not reach it; timeout is acceptable.
+    await page.waitForNavigation({ waitUntil: "networkidle2", timeout: 20_000 }).catch((e) => { console.debug(`[PegaLogin] waitForNavigation networkidle2 failed (non-fatal): ${e}`); });
   }
 
   private async fillLoginForm(): Promise<boolean> {

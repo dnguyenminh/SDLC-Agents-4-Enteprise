@@ -75,7 +75,7 @@ function armCancelRace(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
   });
   // Swallow the cancel rejection AFTER the race so the chain never prints an
   // unhandled rejection; the chat:workingStatus(false) is emitted below.
-  cancelled.catch(() => {});
+  cancelled.catch((e) => { console.debug(`[turn-runner] cancelled race settled (expected on cancel): ${e}`); });
   return cancelled;
 }
 
@@ -124,6 +124,8 @@ export async function runTurn(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void>
   clearTurnAutoDelegated(args.originTabId);
   if (ctx.turnInFlight) emitQueuedNotice(ctx, args.originTabId);
   const prev = ctx.turnInFlight ?? Promise.resolve();
+  // `.catch(() => {})` here is intentional: a failed prior turn must not block
+  // the next one from starting — the failure was already reported to the user.
   const exec = prev.catch(() => {}).then(() => startTurnExecution(ctx, args));
   // BUGFIX: the `.finally` must compare against the SAME promise we store in
   // turnInFlight — capture the composed promise in `tracked` and self-compare.

@@ -33,7 +33,7 @@ async function prepareTurn(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: st
 /** Report the timeout (the turn is claimed — the legacy path is NOT used). */
 async function handleTurnTimeout(ctx: SessionTurnCtx, args: SessionTurnArgs, state: TurnState, tabId: string, turnStart: number, interruptedStreamId: string): Promise<boolean> {
   await ctx.engineLifecycle?.endTurn(state.engineStep, 'FAILED', 'PI_SESSION_TIMEOUT');
-  void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch(() => {});
+  void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch((e) => { console.debug(`[turn-stream] abortSessionHost failed (non-fatal): ${e}`); });
   ctx.streamHandler.emitComplete('pi', Date.now() - turnStart, interruptedStreamId);
   ctx.onEvent({
     type: 'chat:error',
@@ -105,7 +105,7 @@ export async function runSessionTurn(ctx: SessionTurnCtx, args: SessionTurnArgs)
         const result = await llmProvider.chat([{ role: 'user', content: prompt }], { disableThinking: true });
         return result;
       } : undefined;
-      void ensureAgentPersonaDigest(args.role, ctx.workspaceRoot, providerFn).catch(() => {});
+      void ensureAgentPersonaDigest(args.role, ctx.workspaceRoot, providerFn).catch((e) => { console.debug(`[turn-stream] ensureAgentPersonaDigest failed (non-fatal): ${e}`); });
     }
 
     if (isTurnAborted(args)) return await settleCancelledTurn(ctx, args, state, 'host creation');

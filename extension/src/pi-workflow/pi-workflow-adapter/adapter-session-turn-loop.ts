@@ -69,7 +69,7 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     maxContinues: plan.maxContinues,
     timeoutMs: args.timeoutMs,
     onToolEvent: (e) => ctx.postToolLiveEvent(e as ToolLiveEvent),
-    abortActiveSession: () => { void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch(() => {}); },
+    abortActiveSession: () => { void import('../session-host/registry.js').then(m => m.abortSessionHost(ctx.workspaceRoot, tabId)).catch((e) => { console.debug(`[turn-loop] abortSessionHost failed (non-fatal): ${e}`); }); },
     sessionId: tabId,
     workspaceRoot: ctx.workspaceRoot,
     nCtx,

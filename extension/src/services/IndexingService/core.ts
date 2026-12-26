@@ -37,7 +37,7 @@ export class IndexingService extends IndexingServiceDelegates {
         // SA4E-101: Start polling backend TaskWorker progress for LLM analysis status bar
         this.pollTaskWorkerProgress();
         // Force immediate enrichment status poll to update KB status bar
-        import("../../extension").then(ext => ext.getEnrichmentService()?.pollNow()).catch(() => {});
+        import("../../extension").then(ext => ext.getEnrichmentService()?.pollNow()).catch((e) => { console.debug(`[IndexingService] enrichment pollNow failed (non-fatal): ${e}`); });
         } finally {
             this.isProcessing = false;
         }

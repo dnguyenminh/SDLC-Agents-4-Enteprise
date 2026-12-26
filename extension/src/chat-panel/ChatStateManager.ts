@@ -176,7 +176,7 @@ export class ChatStateManager implements vscode.Disposable {
   private resumeSavedEngineRun(activeTab: any, activeTabId: string): void {
     const savedRunId = activeTab?.engineRunId ?? activeTab?.runId;
     if (typeof savedRunId === "string" && savedRunId.trim()) {
-      void this.getEngine().resumeEngineRunForThread(activeTabId, savedRunId).catch(() => {});
+      void this.getEngine().resumeEngineRunForThread(activeTabId, savedRunId).catch((e) => { console.debug(`[ChatStateManager] resumeEngineRunForThread failed (non-fatal): ${e}`); });
     }
   }
 
