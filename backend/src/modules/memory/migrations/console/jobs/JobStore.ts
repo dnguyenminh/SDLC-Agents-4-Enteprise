@@ -14,6 +14,12 @@ const COLUMNS: Record<keyof JobPatch, string> = {
   errorCode: 'error_code', startedAt: 'started_at', endedAt: 'ended_at',
 };
 
+/** Order columns accepted by `listBy` (whitelist — no injection surface). */
+const LIST_ORDER_COLUMNS = { started_at: 'started_at', ended_at: 'ended_at' } as const;
+
+/** Order column accepted by the read-only listing. */
+export type JobListOrder = keyof typeof LIST_ORDER_COLUMNS;
+
 /** Row -> record. */
 function toRecord(r: Record<string, any>): JobRecord {
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -64,5 +70,21 @@ export class JobStore {
     const row = await this.db.getAsync<Record<string, any>>(
       'SELECT * FROM migration_jobs WHERE migration_id = ? ORDER BY started_at DESC LIMIT 1', [migrationId]);
     return row ? toRecord(row) : null;
+  }
+
+  /**
+   * Read-only listing: jobs in the given states, newest first by the order
+   * column, optional cap (Admin console list — SA4E-479 Delta 2). The write
+   * contract (insert/update) is unchanged.
+   */
+  async listBy(states: readonly JobState[], order: JobListOrder, limit?: number): Promise<JobRecord[]> {
+    if (states.length === 0) return [];
+    const marks = states.map(() => '?').join(', ');
+    const cap = limit === undefined ? '' : ' LIMIT ?';
+    const params = limit === undefined ? [...states] : [...states, limit];
+    const rows = await this.db.allAsync<Record<string, any>>(
+      `SELECT * FROM migration_jobs WHERE state IN (${marks}) ORDER BY ${LIST_ORDER_COLUMNS[order]} DESC${cap}`,
+      params);
+    return rows.map(toRecord);
   }
 }
