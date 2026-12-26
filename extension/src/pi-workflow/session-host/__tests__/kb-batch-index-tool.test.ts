@@ -14,7 +14,7 @@ import {
   resumeDurableJobBackground,
   startDurableJobBackground,
 } from '../../jobs/durable-job-registry.js';
-import { createKbBatchIndexTool, KB_BATCH_INDEX_TOOL_NAME } from '../kb-batch-index-tool.js';
+import { createKbBatchIndexTool, KB_BATCH_INDEX_TOOL_NAME, resolveKbDocIngestFn } from '../kb-batch-index-tool.js';
 import { isAllowedInReadOnlyMode } from '../tool-capability-registry.js';
 import {
   getLocalDiscoverableTool,
@@ -105,5 +105,34 @@ describe('kb_batch_index & durable-job wiring', () => {
     const res = await tool.execute('call-1', { action: 'status' }, undefined as any, undefined as any, undefined as any);
     const parsed = JSON.parse((res.content[0] as { text: string }).text);
     expect(parsed).toEqual({ ok: true, jobs: [] });
+  });
+
+  it('sends content_base64 and rejects wrapped MCP envelope soft-errors', async () => {
+    const fileA = path.join(root, 'documents', 'T-1', 'a.md');
+    let capturedArgs: Record<string, unknown> | undefined;
+    const ingestOk = resolveKbDocIngestFn([{
+      name: 'mem_ingest_file',
+      execute: async (_id: string, args: Record<string, unknown>) => {
+        capturedArgs = args;
+        return { content: [{ type: 'text', text: JSON.stringify({ status: 'ingested', entries: 1 }) }], details: { success: true } };
+      },
+    } as any]);
+    await expect(ingestOk(fileA, 'REQUIREMENT', new AbortController().signal)).resolves.toBe('succeeded');
+    expect(Buffer.from(String(capturedArgs?.content_base64 ?? ''), 'base64').toString('utf-8')).toBe('# A');
+
+    const ingestFail = resolveKbDocIngestFn([{
+      name: 'execute_dynamic_tool',
+      execute: async () => ({
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            content: [{ type: 'text', text: 'Error: PATH_REJECTED_OUTSIDE_ALLOWLIST: outside workspace' }],
+            isError: false,
+          }),
+        }],
+        details: { success: true },
+      }),
+    } as any]);
+    await expect(ingestFail(fileA, 'REQUIREMENT', new AbortController().signal)).rejects.toThrow(/PATH_REJECTED_OUTSIDE_ALLOWLIST/);
   });
 });

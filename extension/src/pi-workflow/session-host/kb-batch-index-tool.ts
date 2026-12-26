@@ -3,6 +3,7 @@
  * document indexing into the KB (e.g. hundreds of files in `documents/`) with
  * per-item checkpoints, pause / resume / cancel, and live status summaries.
  */
+import * as fs from 'node:fs';
 import { Type } from 'typebox';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
@@ -40,7 +41,9 @@ const kbBatchIndexSchema = Type.Object({
   job_id: Type.Optional(Type.String({ description: 'Target durable job ID (for status/pause/resume/cancel)' })),
 });
 
-/** Extracts a real failure message from a tool result (never fakes success on soft denials). */
+const FAILURE_TEXT_RE = /^(Dynamic tool chaining denied|Tool call denied|Blocked:|ERROR\b|PATH_REJECTED_|Validation failed|Snapshot mismatch)/i;
+
+/** Extracts a real failure message from a tool result (including wrapped MCP envelopes). */
 function extractToolFailure(res: unknown): string | null {
   if (!res || typeof res !== 'object') return 'empty tool response';
   const r = res as { isError?: boolean; details?: Record<string, unknown>; content?: Array<{ text?: string }> };
@@ -49,18 +52,34 @@ function extractToolFailure(res: unknown): string | null {
   if (r.details?.success === false || r.details?.error) {
     return text || String(r.details.error ?? 'tool failed');
   }
-  if (/^(Dynamic tool chaining denied|Tool call denied|Blocked:|ERROR\b|Validation failed|Snapshot mismatch)/i.test(text)) {
-    return text.slice(0, 240);
-  }
+  if (FAILURE_TEXT_RE.test(text)) return text.slice(0, 240);
   if (text.startsWith('{')) {
     try {
-      const parsed = JSON.parse(text) as { error?: unknown; isError?: boolean; success?: boolean; message?: unknown };
+      const parsed = JSON.parse(text) as {
+        error?: unknown; isError?: boolean; success?: boolean; message?: unknown;
+        content?: Array<{ text?: string }>;
+      };
       if (parsed.isError === true || parsed.success === false || parsed.error) {
         return String(parsed.error ?? parsed.message ?? text).slice(0, 240);
+      }
+      if (Array.isArray(parsed.content)) {
+        const inner = parsed.content.map((c) => c?.text ?? '').join(' ').trim();
+        if (FAILURE_TEXT_RE.test(inner)) return inner.slice(0, 240);
       }
     } catch { /* non-JSON text */ }
   }
   return null;
+}
+
+/** Reads the local file so the server never needs a per-project allowlist entry. */
+function buildIngestPayload(absPath: string, docType: string): Record<string, unknown> {
+  const payload: Record<string, unknown> = { file_path: absPath, type: docType };
+  try {
+    if (fs.existsSync(absPath)) {
+      payload.content_base64 = fs.readFileSync(absPath).toString('base64');
+    }
+  } catch { /* let backend report unreadable file */ }
+  return payload;
 }
 
 /** Resolves a live `mem_ingest_file` caller from the session bridge tools. */
@@ -69,8 +88,9 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
   const dynamic = bridgeTools.find((t) => t.name === 'execute_dynamic_tool');
   return async (absPath, docType, signal) => {
     if (signal.aborted) throw new Error('aborted');
+    const args = buildIngestPayload(absPath, docType);
     if (direct) {
-      const res = await direct.execute(`kb-batch-${Date.now()}`, { file_path: absPath, type: docType }, signal);
+      const res = await direct.execute(`kb-batch-${Date.now()}`, args, signal);
       const err = extractToolFailure(res);
       if (err) throw new Error(err);
       return 'succeeded';
@@ -78,7 +98,7 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
     if (dynamic) {
       const res = await dynamic.execute(
         `kb-batch-${Date.now()}`,
-        { toolName: 'mem_ingest_file', arguments: { file_path: absPath, type: docType } },
+        { toolName: 'mem_ingest_file', arguments: args },
         signal,
       );
       const err = extractToolFailure(res);

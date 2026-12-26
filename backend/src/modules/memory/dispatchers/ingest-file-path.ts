@@ -23,10 +23,22 @@ export interface ResolvedFilePath {
   error?: string;
 }
 
+/** True when the caller already supplied file content — server never reads disk. */
+export function hasInlineIngestContent(a: Args): boolean {
+  const hasText = typeof a.content === 'string' && a.content.trim().length > 0;
+  const hasB64 = typeof a.content_base64 === 'string' && a.content_base64.trim().length > 0;
+  return hasText || hasB64;
+}
+
 /** Resolve + gate the path of the ingested file. */
 export function resolveIngestFilePath(a: Args, workspace: string, pathResolver?: MultiWorktreePathResolver): ResolvedFilePath {
   const filePath = a.file_path as string;
-  if (!filePath) return { filePath: '', effectiveRoot: workspace, error: 'Error: file_path required' };
+  if (!filePath || typeof filePath !== 'string') return { filePath: '', effectiveRoot: workspace, error: 'Error: file_path required' };
+  // Client already read the file and sent inline content — no server disk read, so do NOT gate on server allowlist.
+  if (hasInlineIngestContent(a)) {
+    if (filePath.includes('\0')) return { filePath: '', effectiveRoot: workspace, error: 'Error: invalid file_path (NUL byte)' };
+    return { filePath: filePath.trim(), effectiveRoot: workspace };
+  }
   if (hasBaseDirArg(a)) return resolveBaseDirPath(a, filePath, workspace, pathResolver);
   return resolveLegacyFilePath(filePath, workspace, pathResolver);
 }
