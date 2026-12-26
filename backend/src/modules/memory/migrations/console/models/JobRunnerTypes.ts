@@ -3,7 +3,7 @@
  * the context opener (dedicated connection + synthetic env) after the guard chain passed.
  */
 import type { AuditActor } from '../audit/MigrationAudit.js';
-import type { ExecContext, MigrationExecutor } from './ExecutorContract.js';
+import type { ApplyResult, ExecContext, JobSink, MigrationExecutor } from './ExecutorContract.js';
 import type { JobKind } from './JobRecord.js';
 import type { MigrationDescriptor } from './MigrationDescriptor.js';
 
@@ -16,12 +16,19 @@ export interface OpenedContext {
 /** Opens the job's dedicated context for a cancel signal. */
 export type ContextOpener = (signal: AbortSignal) => Promise<OpenedContext>;
 
+/** Minimal descriptor identity required by JobRunner (supports `backup` jobs). */
+export interface JobDescriptorRef {
+  readonly id: MigrationDescriptor['id'] | 'backup';
+  readonly cancellable: boolean;
+}
+
 /** Everything one start needs. */
 export interface JobStartRequest {
   readonly jobId: string;
-  readonly descriptor: MigrationDescriptor;
-  readonly kind: Exclude<JobKind, 'backup'>;
-  readonly executor: MigrationExecutor;
+  readonly descriptor: MigrationDescriptor | JobDescriptorRef;
+  readonly kind: JobKind;
+  readonly executor?: MigrationExecutor;
+  readonly runBackup?: (sink: JobSink, signal: AbortSignal) => Promise<ApplyResult>;
   readonly planHash: string | null;
   readonly backupId: string | null;
   readonly actor: AuditActor;

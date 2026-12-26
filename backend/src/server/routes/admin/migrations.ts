@@ -12,10 +12,12 @@ import { mutationGuard, requireConsoleAdmin } from './migrations-auth.js';
 import { getBackupResponse, recordBackupRoute, triggerBackupRoute } from './migrations-handlers-backup.js';
 import { applyMigration } from './migrations-handlers-apply.js';
 import { cancelJob, getJobResponse, jobEvents } from './migrations-handlers-jobs.js';
+import { verifyAuditChain } from '../../../modules/memory/migrations/console/audit/verifyAuditChain.js';
+import { adminAuditSink } from '../../../modules/memory/migrations/console/audit/adminAuditSink.js';
 import { listResponse } from './migrations-handlers-list.js';
 import { planMigration, verifyMigration } from './migrations-handlers-plan.js';
 import { MigrationRateLimiter } from './migrations-rate-limit.js';
-import { toErrorResponse } from './migrations-errors.js';
+import { jsonResponse, toErrorResponse } from './migrations-errors.js';
 import { createMigrationServices, type MigrationConsoleServices } from './migrations-services.js';
 
 /** A route body: the authenticated user plus the Hono context. */
@@ -54,11 +56,15 @@ function routeGuard(ctx: AdminContext, limiter: MigrationRateLimiter | null) {
   };
 }
 
-/** The four read routes (any admin may read job status — TDD 5). */
+/** The read routes (any admin may read job status & verify the audit chain). */
 function registerReadRoutes(app: Hono, ctx: AdminContext, svc: MigrationConsoleServices): void {
   const read = routeGuard(ctx, null);
   app.get('/api/admin/migrations', read(async () => listResponse(svc)));
   app.get('/api/admin/migrations/backup', read(async () => getBackupResponse(svc)));
+  app.get('/api/admin/migrations/audit/verify', read(async () => {
+    const rows = adminAuditSink.listEntries ? await adminAuditSink.listEntries() : [];
+    return jsonResponse(verifyAuditChain(rows));
+  }));
   app.get('/api/admin/migrations/jobs/:jobId', read(async (c) => getJobResponse(c, svc)));
   app.get('/api/admin/migrations/jobs/:jobId/events', read(async (c) => jobEvents(c, svc)));
 }

@@ -32,6 +32,7 @@ export interface AuditActor { readonly userId: string; readonly username: string
 export interface AuditSink {
   write(actor: AuditActor, action: string, resourceId: string, changes: string): Promise<void>;
   lastEntryHash(): Promise<string>;
+  listEntries?(): Promise<Array<{ action?: string; changes: string }>>;
 }
 
 /** Compute the chain hash of one entry. */

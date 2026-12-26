@@ -18,4 +18,9 @@ export const adminAuditSink: AuditSink = {
     const parsed = JSON.parse(row.changes) as { entryHash?: string };
     return parsed.entryHash ?? GENESIS;
   },
+  async listEntries(): Promise<Array<{ action?: string; changes: string }>> {
+    return getDbAdapter().allAsync<{ action: string; changes: string }>(
+      `SELECT action, changes FROM audit_log WHERE resource = 'migration' AND changes <> ''
+       ORDER BY timestamp ASC`);
+  },
 };

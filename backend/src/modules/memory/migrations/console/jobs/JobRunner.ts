@@ -92,7 +92,7 @@ export class JobRunner {
     let errorCode: string | null = null;
     try {
       await this.store.update(req.jobId, { state: 'running' });
-      const result = await this.execute(req, opened, this.sink(req.jobId, log, writes));
+      const result = await this.execute(req, opened, this.sink(req.jobId, log, writes), signal);
       state = result.cancelled || signal.aborted ? 'cancelled' : 'succeeded';
       log.append(`result: ${state}, ${result.changes} change(s)`);
     } catch (err) {
@@ -105,8 +105,13 @@ export class JobRunner {
     }
   }
 
-  /** Dispatch to apply or rollback. */
-  private execute(req: JobStartRequest, opened: OpenedContext, sink: JobSink): Promise<ApplyResult> {
+  /** Dispatch to apply, rollback, or backup. */
+  private execute(req: JobStartRequest, opened: OpenedContext, sink: JobSink, signal: AbortSignal): Promise<ApplyResult> {
+    if (req.kind === 'backup') {
+      if (!req.runBackup) throw new ConsoleError('INTERNAL', 'backup job runner not configured');
+      return req.runBackup(sink, signal);
+    }
+    if (!req.executor) throw new ConsoleError('INTERNAL', `${req.descriptor.id} executor not configured`);
     if (req.kind === 'apply') return req.executor.apply(opened.ctx, sink);
     if (!req.executor.rollbackApply) throw new ConsoleError('ROLLBACK_NOT_SUPPORTED', `${req.descriptor.id} has no rollback`);
     return req.executor.rollbackApply(opened.ctx, sink);

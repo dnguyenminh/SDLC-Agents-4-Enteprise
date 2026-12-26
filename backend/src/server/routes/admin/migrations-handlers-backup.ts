@@ -48,8 +48,8 @@ async function pgServerVersion(db: DatabaseAdapter): Promise<string | null> {
 }
 
 /**
- * `POST /backup/trigger` — PostgreSQL only; runs under the shared job lock so it excludes
- * migration jobs (BR-05). Returns the recorded backup (fileName, never a directory path).
+ * `POST /backup/trigger` — PostgreSQL only; offloaded asynchronously to JobRunner (`kind: 'backup'`)
+ * under the shared job lock so long dumps never hit HTTP/proxy timeouts (BR-05).
  */
 export async function triggerBackupRoute(
   c: any, svc: MigrationConsoleServices, user: ConsoleUser,
@@ -59,33 +59,34 @@ export async function triggerBackupRoute(
   if (target.engine !== 'postgresql') {
     throw new ConsoleError('TRIGGER_UNAVAILABLE', 'automatic backup is PostgreSQL-only: copy the SQLite file into the backup directory and record it');
   }
-  const record = await triggerUnderLock(svc, target, user);
-  return jsonResponse({ backupId: record.backupId, fileName: record.fileName, sha256: record.sha256, takenAt: record.takenAt });
+  const jobId = `backup-${randomUUID()}`;
+  const actor = auditActorOf(user);
+  await svc.runner.start({
+    jobId,
+    descriptor: { id: 'backup', cancellable: false },
+    kind: 'backup',
+    planHash: null,
+    backupId: null,
+    actor,
+    open: (signal) => svc.openContext(target, {}, signal),
+    runBackup: async (sink) => {
+      sink.log(`starting pg_dump for ${target.database}`);
+      const serverVersion = await pgServerVersion(svc.db) ?? '';
+      const rec = await svc.backups.trigger(user.userId, target, dumpConnection(), serverVersion);
+      sink.log(`backup recorded: ${rec.fileName} (${rec.backupId})`);
+      await svc.audit.record(actor, 'BACKUP_TRIGGER', {
+        migrationId: 'backup', jobId, backupId: rec.backupId, impersonating: user.impersonating,
+      });
+      return { changes: 1, cancelled: false, report: { backupId: rec.backupId, fileName: rec.fileName, sha256: rec.sha256 } };
+    },
+  });
+  return jsonResponse({ jobId, status: 'queued' }, 202);
 }
 
 /** The fixed pg_dump connection parameters of the server's own database (never client input). */
 function dumpConnection(): DumpConnection {
   const p = postgresParams();
   return { host: p.host, port: p.port, user: p.user, password: p.password, database: p.database };
-}
-
-/** Acquire the job lock, run the dump + record, audit, release (lock freed on every path). */
-async function triggerUnderLock(
-  svc: MigrationConsoleServices, target: TargetInfo, user: ConsoleUser,
-): Promise<{ backupId: string; fileName: string; sha256: string; takenAt: string }> {
-  const jobId = `backup-${randomUUID()}`;
-  const opened = await svc.openContext(target, {}, new AbortController().signal);
-  const handle = await svc.lock.acquire(jobId, opened.ctx.connection);
-  try {
-    const rec = await svc.backups.trigger(user.userId, target, dumpConnection(), await pgServerVersion(svc.db) ?? '');
-    await svc.audit.record(auditActorOf(user), 'BACKUP_TRIGGER', {
-      migrationId: 'backup', jobId, backupId: rec.backupId, impersonating: user.impersonating,
-    });
-    return { backupId: rec.backupId, fileName: rec.fileName, sha256: rec.sha256, takenAt: rec.takenAt };
-  } finally {
-    await handle.release();
-    await opened.close();
-  }
 }
 
 /** `POST /backup/record` — verify the operator file (traversal-safe) and record it (422 on diff). */
