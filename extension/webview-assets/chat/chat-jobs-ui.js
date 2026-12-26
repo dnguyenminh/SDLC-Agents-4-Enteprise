@@ -91,8 +91,15 @@
     }
   }
 
+  function requestRefresh() {
+    if (S.vscode && S.vscode.postMessage) {
+      S.vscode.postMessage({ type: "chat:jobsRefresh" });
+    }
+  }
+
   function openJobsPopup() {
     if (!S.openSidebarPopup) return;
+    requestRefresh();
     S.openSidebarPopup("Background Jobs", buildPopupHtml(), "jobs");
     bindPopupButtons();
   }
@@ -115,6 +122,7 @@
     var row = document.getElementById("oc-sb-jobs");
     if (row) row.addEventListener("click", openJobsPopup);
     renderSidebarRow();
+    requestRefresh();
   }
 
   init();

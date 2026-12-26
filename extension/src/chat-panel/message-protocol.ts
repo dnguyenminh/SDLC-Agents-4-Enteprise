@@ -87,6 +87,7 @@ export type ChatWebviewToExtMessage =
   /** SA4E-454 dot 8.3: the picker's "Connect Integration" (Ctrl+A) opens the Settings panel. */
   | { type: "chat:openSettings" }
   | { type: "chat:setThinkingCapChars"; value: number }
+  | { type: "chat:jobsRefresh" }
   | { type: "chat:jobAction"; action: "pause" | "resume" | "cancel"; jobId: string }
   | { type: "chat:setMode"; mode: AutopilotMode }
   | { type: "chat:applyCode"; code: string; filePath?: string }

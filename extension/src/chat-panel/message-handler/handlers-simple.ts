@@ -12,6 +12,7 @@ import { normalizeThinkingCapChars } from "../../config/harness-settings";
 import {
   cancelDurableJob,
   listDurableJobs,
+  onDurableJobsChanged,
   pauseDurableJob,
   resumeDurableJobBackground,
 } from "../../pi-workflow/jobs/durable-job-registry";
@@ -83,6 +84,9 @@ export async function handleSimpleCase(msg: ChatWebviewToExtMessage, h: HandlerC
     case "chat:setThinkingCapChars":
       await handleSetThinkingCapChars(msg.value, h);
       return true;
+    case "chat:jobsRefresh":
+      await handleJobsRefresh(h);
+      return true;
     case "chat:jobAction":
       await handleJobAction(msg.action, msg.jobId, h);
       return true;
@@ -100,6 +104,28 @@ async function handleSetThinkingCapChars(raw: unknown, h: HandlerCtx): Promise<v
   const cfg = vscode.workspace.getConfiguration("sdlcAgents");
   await cfg.update("harness.thinkingCapChars", value, vscode.ConfigurationTarget.Global);
   h.sendToWebview({ type: "chat:harnessConfig", thinkingCapChars: value });
+}
+
+let jobsLiveSubscribed = false;
+const liveJobSenders = new Map<string, HandlerCtx["sendToWebview"]>();
+
+function normRoot(p: string): string {
+  const n = p.replace(/\\/g, "/").replace(/\/+$/, "");
+  return process.platform === "win32" ? n.toLowerCase() : n;
+}
+
+async function handleJobsRefresh(h: HandlerCtx): Promise<void> {
+  if (!h.workspaceRoot) return;
+  liveJobSenders.set(normRoot(h.workspaceRoot), h.sendToWebview);
+  if (!jobsLiveSubscribed) {
+    jobsLiveSubscribed = true;
+    onDurableJobsChanged((root, jobs) => {
+      const send = liveJobSenders.get(normRoot(root));
+      if (send) send({ type: "chat:jobsState", jobs });
+    });
+  }
+  const jobs = await listDurableJobs(h.workspaceRoot);
+  h.sendToWebview({ type: "chat:jobsState", jobs });
 }
 
 /** Drive pause / resume / cancel on a durable background job and push updated state. */
