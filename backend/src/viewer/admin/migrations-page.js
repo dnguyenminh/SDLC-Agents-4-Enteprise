@@ -94,9 +94,9 @@
         const j = await api('/migrations/jobs/' + job.id);
         if (j && !j.__error) {
           setJob(j);
-          if (TERMINAL.includes(j.state)) { setJob(null); load(); }
+          if (TERMINAL.includes(j.state)) load();
         }
-      }, 2000);
+      }, 1500);
       return () => clearInterval(t);
     }, [job, load]);
 
@@ -114,11 +114,19 @@
       const latest = data && data.backup ? data.backup.latest : null;
       const res = await api(base + '/apply', POST({ planId: plan.planId, planHash: plan.planHash, confirmDatabase: typed, ...(latest ? { backupId: latest.backupId } : {}) }));
       setConfirming(null);
-      if (res && !res.__error) await load(); else setError(res);
+      if (res && !res.__error) {
+        if (res.jobId) setJob({ id: res.jobId, migrationId: planFor.id, kind: planFor.kind, state: 'queued', progress: null, logTail: ['Job queued…'] });
+        setError(null);
+        await load();
+      } else setError(res);
     });
     const onTriggerBackup = () => run(async () => {
       const res = await api('/migrations/backup/trigger', POST({}));
-      if (res && !res.__error) { setError(null); await load(); } else setError(res);
+      if (res && !res.__error) {
+        if (res.jobId) setJob({ id: res.jobId, migrationId: 'backup', kind: 'backup', state: 'queued', progress: null, logTail: ['Backup job queued…'] });
+        setError(null);
+        await load();
+      } else setError(res);
     });
     const onRecordBackup = (form) => run(async () => {
       const res = await api('/migrations/backup/record', POST(form));
@@ -137,8 +145,8 @@
       h(D.ErrorBox, { error }),
       data && h(TargetBanner, { target: data.target, setting: data.setting }),
       data && h(BackupPanel, { backup: data.backup, busy, onTrigger: onTriggerBackup, onRecord: () => setRecording(true) }),
+      job && h(D.JobPanel, { job, onCancel: onCancelJob, onClose: () => setJob(null) }),
       h(MigrationTable, { rows, planFor: planFor && planFor.id, onPlan, onApply: (m) => setConfirming(m), onVerify }),
-      job && h(D.JobPanel, { job, onCancel: onCancelJob }),
       plan && planRow && h(D.PlanPanel, { plan, migration: planRow, onApply: () => setConfirming(planRow), onClose: () => { setPlan(null); setPlanFor(null); } }),
       verifyResult && h(VerifyBox, { result: verifyResult, onClose: () => setVerifyResult(null) }),
       confirming && data && plan && h(D.ConfirmDialog, { migration: confirming, target: data.target, plan, backup: data.backup, busy, onConfirm: onConfirmApply, onCancel: () => setConfirming(null) }),

@@ -86,15 +86,31 @@
             busy ? 'Applying…' : 'Confirm apply'))));
   }
 
-  function JobPanel({ job, onCancel }) {
+  function JobPanel({ job, onCancel, onClose }) {
     const meta = JOB_META[job.state] || { cls: 'badge-blue', label: job.state };
-    const total = job.progress && job.progress.total;
-    const pct = total ? Math.round(100 * (job.progress.done || 0) / total) : null;
-    return h('div', { className: 'card' },
-      h('h3', null, 'Job ' + job.id.slice(0, 8) + ' — ' + job.migrationId, ' ', h('span', { className: 'badge ' + meta.cls }, meta.label)),
-      pct !== null && h('div', { className: 'score-bar', style: { margin: '8px 0' } }, h('div', { className: 'score-fill', style: { width: pct + '%' } })),
-      h('pre', { style: PRE }, (job.logTail || []).join('\n') || '(no log yet)'),
-      ['queued', 'running'].includes(job.state) && h('button', { className: 'btn btn-outline btn-sm', onClick: onCancel }, 'Request cancel'));
+    const isActive = ['queued', 'running'].includes(job.state);
+    const done = job.progress && typeof job.progress.done === 'number' ? job.progress.done : 0;
+    const total = job.progress && typeof job.progress.total === 'number' && job.progress.total > 0 ? job.progress.total : null;
+    const pct = total ? Math.min(100, Math.round(100 * done / total)) : (job.state === 'succeeded' ? 100 : (isActive ? 35 : 100));
+    const barColor = job.state === 'failed' ? '#dc2626' : (job.state === 'succeeded' ? '#16a34a' : '#2563eb');
+    const logs = Array.isArray(job.logTail) ? job.logTail : (job.logTail ? String(job.logTail).split('\n').filter(Boolean) : []);
+    const lastStep = logs.length > 0 ? logs[logs.length - 1] : (isActive ? 'Waiting for first step…' : 'Finished');
+    const progressText = total ? (done + ' / ' + total + ' (' + pct + '%)') : (isActive ? (job.state === 'queued' ? 'Queued…' : 'Running…') : meta.label);
+    return h('div', { className: 'card', style: { borderLeft: '4px solid ' + barColor } },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 } },
+        h('h3', { style: { margin: 0 } }, 'Job ' + String(job.id || '').slice(0, 8) + ' — ' + (job.migrationId || job.kind || 'job'), ' ',
+          h('span', { className: 'badge ' + meta.cls }, meta.label)),
+        h('span', { style: MUTED }, progressText)),
+      h('div', { style: { height: 8, background: '#e2e8f0', borderRadius: 4, overflow: 'hidden', margin: '10px 0 6px' } },
+        h('div', { style: { width: pct + '%', height: '100%', background: barColor, transition: 'width 0.3s ease', opacity: isActive && !total ? 0.75 : 1 } })),
+      h('div', { style: { fontSize: 12, color: job.state === 'failed' ? '#b91c1c' : '#334155', marginBottom: 8 } },
+        h('strong', null, 'Step: '), lastStep),
+      job.errorCode && h('div', { className: 'modal-error', role: 'alert', style: { marginBottom: 8 } },
+        h('strong', null, 'Error: '), job.errorCode),
+      h('pre', { style: PRE }, logs.join('\n') || '(no log yet)'),
+      h('div', { style: { display: 'flex', gap: 8, marginTop: 8 } },
+        isActive && h('button', { className: 'btn btn-outline btn-sm', onClick: onCancel }, 'Request cancel'),
+        !isActive && onClose && h('button', { className: 'btn btn-outline btn-sm', onClick: onClose }, 'Close')));
   }
 
   function BackupDialog({ busy, onSubmit, onClose }) {
