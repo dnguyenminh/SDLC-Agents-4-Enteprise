@@ -106,18 +106,20 @@ describe('SA4E-454 dot 8.4.1 — overflow retry preserves [AUTO-DELEGATION] + re
     });
   });
 
-  it('the retried turn keeps the summary in the prompt and re-locks setCoordinatorGate(true)', async () => {
+  it('an explicit overflow retry keeps the summary in the prompt and re-locks setCoordinatorGate(true)', async () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const { retryHost } = makeHosts();
-    mocks.maybeAutoDelegate.mockResolvedValue(AUTO_SUMMARY);
+    mocks.maybeAutoDelegate.mockResolvedValue(AUTO_SUMMARY); // must NOT be called
 
     const adapter = makeAdapter();
+    adapter.contextProbeState = { probeDone: true, detectedWindow: 17664 }; // the retry host is selected by nCtxDetected
     const handled = await (adapter as unknown as { trySessionTurn: (...a: unknown[]) => Promise<boolean> })
-      .trySessionTurn(...turnArgs());
+      .trySessionTurn(...turnArgs(), true, { autoDelegation: AUTO_SUMMARY });
 
     expect(handled).toBe(true);
-    // maybeAutoDelegate ran EXACTLY ONCE (the retry REUSED the summary).
-    expect(mocks.maybeAutoDelegate).toHaveBeenCalledTimes(1);
+    // SA4E-445: NO pre-turn auto-delegation hijacking — the retry REUSED the
+    // explicitly preserved summary without re-running the decider.
+    expect(mocks.maybeAutoDelegate).toHaveBeenCalledTimes(0);
     // the retry host received the FULL effective prompt (original + summary).
     expect(retryHost.promptTurn).toHaveBeenCalledTimes(1);
     const retryPrompt = String(retryHost.promptTurn.mock.calls[0][0]);

@@ -57,12 +57,14 @@ export const TOOL_ACCESS_REGISTRY: Readonly<Record<string, ToolAccess>> = Object
   kb_search: 'read-only',
   worker_findings_recall: 'read-only',
   context_recall: 'read-only',
-  // peer coordination (status/wait/list/cancel never touch files)
+  // peer coordination (status/wait/list/cancel/send never write workspace
+  // files — peer_send sends a coordination message to another agent tab)
   peer_list: 'read-only',
   peer_agents: 'read-only',
   peer_status: 'read-only',
   peer_wait: 'read-only',
   peer_cancel: 'read-only',
+  peer_send: 'read-only',
   // discovery pair (find_tools lists; execute_dynamic_tool is gated separately
   // by allowlist + read-only subclass checks in bridge-execute-handler)
   find_tools: 'read-only',

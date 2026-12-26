@@ -134,4 +134,15 @@ describe('Contract A — the mandated tool classes (SA4E-445 task list)', () => 
     expect(isWellFormedDenial(out?.reason)).toBe(true);
     expect(out?.reason).toContain(NEXT_STEP_MARKER);
   });
+
+  // SA4E-445 (live session 01a2aea7): peer_send sends a coordination message
+  // to another agent tab — it NEVER writes a workspace file directly.
+  it('peer_send AND every peer coordination tool are declared read-only', () => {
+    for (const tool of ['peer_list', 'peer_agents', 'peer_status', 'peer_wait', 'peer_cancel', 'peer_send']) {
+      expect(TOOL_ACCESS_REGISTRY[tool], tool).toBe('read-only');
+      expect(isReadOnlyTool(tool), tool).toBe(true);
+      expect(readOnlyGateVerdict(tool), tool).toBeUndefined();
+      expect(filterToolsForAccessMode([tool], 'read-only')).toEqual([tool]);
+    }
+  });
 });

@@ -23,14 +23,18 @@ function resolveMaxContinues(): number {
   );
 }
 
-/** Build the prompt plan (auto-delegation summary + the loop budget). */
+/** Build the prompt plan (the LLM's own brief + the loop budget). */
 export async function buildTurnPlan(ctx: SessionTurnCtx, args: SessionTurnArgs, tabId: string): Promise<TurnPlan> {
-  // SA4E-445 Vòng 2.5: record user request language before any delegation.
+  // SA4E-445 Vòng 2.5: record user request language before the LLM runs.
   noteCoordinatorLanguage(tabId, args.chatInput);
   const maxContinues = resolveMaxContinues();
-  // SA4E-454 8.4.1 Mục 5: overflow retry preserves original summary.
-  const autoDelegation = args.preservedAutoDelegation
-    ?? await ctx.maybeAutoDelegate(tabId, args.chatInput, args.turnStreamId, args.abortSignal);
+  // SA4E-445 (live session 01a2aea7): the LLM Coordinator ALWAYS owns the
+  // workflow decision — NO pre-turn auto-delegation hijacking. The only summary
+  // honoured is one EXPLICITLY preserved by an overflow retry (8.4.1 Mục 5).
+  // Otherwise the raw chatInput (+ the Vietnamese report-language line) goes
+  // straight to the Coordinator LLM, which decides whether to work directly or
+  // call peer_spawn_parallel / peer_send with its own real brief.
+  const autoDelegation = args.preservedAutoDelegation;
   const langLine = !autoDelegation ? coordinatorLanguageLine(tabId) : undefined;
   const effectivePrompt = autoDelegation
     ? `${args.chatInput}\n\n${autoDelegation}`

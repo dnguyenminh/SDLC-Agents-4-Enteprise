@@ -33,7 +33,7 @@ vi.mock('../session-turn-stream-loop.js', async (importOriginal) => {
 });
 import { runSessionTurn } from '../adapter-session-turn-stream.js';
 
-/** A minimal SessionTurnCtx; `onDecide` runs inside maybeAutoDelegate. */
+/** A minimal SessionTurnCtx; `onDecide` runs inside the early window probe. */
 function makeCtx(onDecide: () => void) {
   return {
     workspaceRoot: '/ws', mcpBridge: {} as never,
@@ -42,8 +42,8 @@ function makeCtx(onDecide: () => void) {
     store: { getHistory: () => [], setHistory: vi.fn(), save: vi.fn() },
     contextProbeState: { probeDone: true, detectedWindow: 32768 },
     onEvent: vi.fn(), getDetectedContextWindow: () => 32768,
-    detectContextWindowEarly: vi.fn(async () => undefined),
-    maybeAutoDelegate: vi.fn(async () => { onDecide(); return undefined; }),
+    detectContextWindowEarly: vi.fn(async () => onDecide()),
+    maybeAutoDelegate: vi.fn(async () => undefined),
     postToolLiveEvent: vi.fn(), retryTurn: vi.fn(async () => true),
   } as never;
 }

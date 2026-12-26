@@ -14,9 +14,35 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { formatDenial } from './denial-message.js';
 
+/**
+ * SA4E-445 (live session 01a2aea7) — canonicalize a path for scope comparison.
+ *
+ * Windows is case-insensitive on disk, yet the scope string can come from a
+ * worker brief (`documents//codebase-review/`) while real paths use a different
+ * case (`documents/CODEBASE-REVIEW`). Collapse duplicate separators and compare
+ * lowercased normalized paths on win32 so the SAME directory is never rejected
+ * as OUT_OF_SCOPE — while POSIX keeps its case sensitivity.
+ */
+function canonicalScopePath(p: string): string {
+  const normalized = path.normalize(p.replace(/[\\/]+/g, path.sep));
+  // path.normalize KEEPS a trailing separator; strip it so the prefix check
+  // matches the scope dir itself (e.g. "documents//foo/" vs "documents/foo").
+  const trimmed = normalized.length > 1 && normalized.endsWith(path.sep)
+    ? normalized.slice(0, -1) : normalized;
+  return process.platform === 'win32' ? trimmed.toLowerCase() : trimmed;
+}
+
+/** Collapse duplicate separators for display text (no path semantics change). */
+function cleanDisplayPath(p: string): string {
+  return p.replace(/[\\/]+/g, '/').replace(/\/+$/, '');
+}
+
 /** True when `target` is the scope dir or a descendant of it. */
 export function withinScope(scopeDir: string, target: string): boolean {
-  return target === scopeDir || target.startsWith(scopeDir + path.sep);
+  const scope = canonicalScopePath(scopeDir);
+  const tgt = canonicalScopePath(target);
+  const prefix = scope.endsWith(path.sep) ? scope : scope + path.sep;
+  return tgt === scope || tgt.startsWith(prefix);
 }
 
 /**
@@ -53,7 +79,8 @@ export function resolveBareScopePath(
 
 /** True when `target` is exactly the single parent directory of the scope. */
 export function isScopeParent(scopeDir: string, target: string): boolean {
-  return target === path.dirname(scopeDir);
+  const scope = canonicalScopePath(scopeDir);
+  return canonicalScopePath(target) === canonicalScopePath(path.dirname(scope));
 }
 
 /**
@@ -62,12 +89,14 @@ export function isScopeParent(scopeDir: string, target: string): boolean {
  * SA4E-445 Contract B: 3-part denial (what / why / next). The load-bearing
  * tokens stay: the `OUT_OF_SCOPE` rule id (the failure classifier + tests
  * scan for it), the scope with its trailing slash, the raw target, and the
- * `ONLY` boundary.
+ * `ONLY` boundary. Duplicate slashes are collapsed in the displayed paths.
  */
 export function outOfScopeReason(assignedScope: string, raw: string): string {
+  const scope = cleanDisplayPath(assignedScope);
+  const target = cleanDisplayPath(raw);
   return formatDenial({
-    what: `OUT_OF_SCOPE: "${raw}" is outside your scope`,
-    why: `your assigned scope is "${assignedScope}/" — reading outside it burns context on files you must not cite`,
-    nextStep: `inspect files inside "${assignedScope}/" ONLY.`,
+    what: `OUT_OF_SCOPE: "${target}" is outside your scope`,
+    why: `your assigned scope is "${scope}/" — reading outside it burns context on files you must not cite`,
+    nextStep: `inspect files inside "${scope}/" ONLY.`,
   });
 }
