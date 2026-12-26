@@ -62,7 +62,7 @@
         h('button', { className: 'btn btn-outline btn-sm', onClick: onClose }, 'Close')));
   }
 
-  function ConfirmDialog({ migration, target, plan, backup, busy, onConfirm, onCancel }) {
+  function ConfirmDialog({ migration, target, plan, backup, busy, error, onConfirm, onCancel }) {
     const [selected, setSelected] = useState('');
     const matched = selected === target.database;
     const latest = backup ? backup.latest : null;
@@ -72,6 +72,7 @@
           h('h3', null, 'Apply ' + migration.id),
           h('button', { className: 'modal-close', onClick: onCancel }, '✕')),
         h('div', { className: 'modal-body' },
+          error && h(ErrorBox, { error }),
           h('p', { style: { fontSize: 13 } }, 'Target: ', h('strong', null, target.database), ' (', target.engine, ')'),
           h('p', { style: { fontSize: 12, color: '#92400e' } }, migration.risk),
           h('p', { style: MUTED },

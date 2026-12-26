@@ -133,15 +133,23 @@
       if (res && !res.__error) { setVerifyResult({ migration: m, ok: res.ok, status: res.status, checks: res.checks }); load(); } else setError(res);
     });
     const onConfirmApply = (typed) => run(async () => {
+      if (!plan || !planFor) {
+        setError({ error: 'PLAN_MISSING', message: 'No active plan found. Click Plan first, then Apply.' });
+        setConfirming(null);
+        return;
+      }
       const base = '/migrations/' + planFor.id + (planFor.kind === 'rollback' ? '/rollback' : '');
       const latest = data && data.backup ? data.backup.latest : null;
       const res = await api(base + '/apply', POST({ planId: plan.planId, planHash: plan.planHash, confirmDatabase: typed, ...(latest ? { backupId: latest.backupId } : {}) }));
-      setConfirming(null);
       if (res && !res.__error) {
+        setConfirming(null);
         if (res.jobId) setJob({ id: res.jobId, migrationId: planFor.id, kind: planFor.kind, state: 'queued', progress: null, logTail: ['Job queued…'] });
         setError(null);
         await load();
-      } else setError(res);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setError(res || { error: 'REQUEST_FAILED', message: 'Server did not respond to apply request.' });
+      }
     });
     const onTriggerBackup = () => run(async () => {
       const res = await api('/migrations/backup/trigger', POST({}));
@@ -173,7 +181,7 @@
       h(MigrationTable, { rows, planFor: planFor && planFor.id, onPlan, onApply: (m) => setConfirming(m), onVerify }),
       plan && planRow && h(D.PlanPanel, { plan, migration: planRow, onApply: () => setConfirming(planRow), onClose: () => { setPlan(null); setPlanFor(null); } }),
       verifyResult && h(VerifyBox, { result: verifyResult, onClose: () => setVerifyResult(null) }),
-      confirming && data && plan && h(D.ConfirmDialog, { migration: confirming, target: data.target, plan, backup: data.backup, busy, onConfirm: onConfirmApply, onCancel: () => setConfirming(null) }),
+      confirming && data && plan && h(D.ConfirmDialog, { migration: confirming, target: data.target, plan, backup: data.backup, busy, error, onConfirm: onConfirmApply, onCancel: () => setConfirming(null) }),
       recording && h(D.BackupDialog, { backup: data && data.backup, busy, onSubmit: onRecordBackup, onComputeHash, onClose: () => setRecording(false) }));
   }
 
