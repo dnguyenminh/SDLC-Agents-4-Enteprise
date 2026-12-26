@@ -54,10 +54,10 @@ async function loadUpdateTarget(
   c: any,
   adapter: DatabaseAdapter,
   serverId: string,
-  projectId: string,
+  _projectId: string,
   body: any,
 ): Promise<{ existing: any } | Response> {
-  const existing = await adapter.getAsync<any>('SELECT * FROM mcp_servers WHERE (name = ? OR server_id = ?) AND project_id = ?', [serverId, serverId, projectId]);
+  const existing = await adapter.getAsync<any>('SELECT * FROM mcp_servers WHERE name = ? OR server_id = ?', [serverId, serverId]);
   if (!existing) return c.json({ error: `Server "${serverId}" not found` }, 404);
   // SA4E-445 RES-02: validate the MERGED config (current row + patch) BEFORE
   // the UPDATE and before the immediate reconnect. NEW-08: the ASYNC layer
@@ -129,7 +129,7 @@ async function applyLiveServerUpdate(
 ): Promise<void> {
   const clientManager = getClientManager(ctx);
   if (!clientManager) return;
-  const cfg = await McpServerConfigRepository.getServerByName(serverName, projectId);
+  const cfg = await McpServerConfigRepository.getServerByName(serverName);
   if (configChanged) {
     await reconnectAfterConfigChange(ctx, clientManager, serverName, cfg);
   } else if (disabled !== undefined) {

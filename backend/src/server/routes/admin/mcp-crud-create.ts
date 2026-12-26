@@ -43,14 +43,14 @@ async function rejectInvalidCreate(c: any, body: any): Promise<Response | null> 
   return null;
 }
 
-/** Reject a server name that already exists in the project (409). */
+/** Reject a server name that already exists (409). */
 async function rejectDuplicateServer(
   c: any,
   adapter: DatabaseAdapter,
   name: any,
-  projectId: string,
+  _projectId: string,
 ): Promise<Response | null> {
-  const existing = await adapter.getAsync<any>('SELECT server_id FROM mcp_servers WHERE name = ? AND project_id = ?', [name, projectId]);
+  const existing = await adapter.getAsync<any>('SELECT server_id FROM mcp_servers WHERE name = ?', [name]);
   if (existing) return c.json({ error: `Server "${name}" already exists` }, 409);
   return null;
 }

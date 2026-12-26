@@ -60,8 +60,10 @@ export function getClientManager(ctx: AdminContext): any {
   return orchestration?.getClientManager?.();
 }
 
-/** The default project id used by the admin CRUD routes. */
-export async function resolveProjectId(adapter: DatabaseAdapter): Promise<string> {
-  const projectRow = await adapter.getAsync<any>('SELECT project_id FROM project_registry LIMIT 1');
-  return projectRow?.project_id || 'default';
+/** Canonical owner id for global, project-independent MCP servers. */
+export const GLOBAL_MCP_PROJECT_ID = 'global';
+
+/** MCP servers are global (never owned by a random row from `project_registry`). */
+export async function resolveProjectId(_adapter: DatabaseAdapter): Promise<string> {
+  return GLOBAL_MCP_PROJECT_ID;
 }
