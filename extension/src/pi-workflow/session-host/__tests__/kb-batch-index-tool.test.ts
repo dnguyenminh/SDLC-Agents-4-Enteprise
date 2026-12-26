@@ -100,6 +100,8 @@ describe('kb_batch_index & durable-job wiring', () => {
     expect(searchLocalDiscoverableTools('batch index documents').map((t) => t.name)).toContain(KB_BATCH_INDEX_TOOL_NAME);
     const merged = mergeLocalToolsIntoFindResult('index documents', { tools: [{ name: 'mem_search' }] }) as { tools: Array<{ name: string }> };
     expect(merged.tools.map((t) => t.name)).toEqual([KB_BATCH_INDEX_TOOL_NAME, 'mem_search']);
+    const mergedStr = mergeLocalToolsIntoFindResult('index documents', JSON.stringify({ tools: [{ name: 'mem_search' }] })) as string;
+    expect(JSON.parse(mergedStr).tools.map((t: { name: string }) => t.name)).toEqual([KB_BATCH_INDEX_TOOL_NAME, 'mem_search']);
     const res = await tool.execute('call-1', { action: 'status' }, undefined as any, undefined as any, undefined as any);
     const parsed = JSON.parse((res.content[0] as { text: string }).text);
     expect(parsed).toEqual({ ok: true, jobs: [] });

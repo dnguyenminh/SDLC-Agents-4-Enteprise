@@ -41,15 +41,21 @@ export function searchLocalDiscoverableTools(query: string): Array<{
   return out;
 }
 
-/** Merges matching local tool entries into a `find_tools` JSON payload without duplicates. */
+/** Merges matching local tool entries into a `find_tools` result (object or JSON string). */
 export function mergeLocalToolsIntoFindResult(query: string, rawResult: unknown): unknown {
   const locals = searchLocalDiscoverableTools(query);
   if (locals.length === 0) return rawResult;
-  if (rawResult && typeof rawResult === 'object' && !Array.isArray(rawResult)) {
-    const obj = rawResult as Record<string, unknown>;
+  const wasString = typeof rawResult === 'string';
+  let parsed: unknown = rawResult;
+  if (wasString) {
+    try { parsed = JSON.parse(rawResult as string); } catch { return rawResult; }
+  }
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const obj = parsed as Record<string, unknown>;
     if (Array.isArray(obj.tools)) {
       const seen = new Set(obj.tools.map((t) => String((t as { name?: unknown })?.name ?? '')));
-      return { ...obj, tools: [...locals.filter((l) => !seen.has(l.name)), ...obj.tools] };
+      const merged = { ...obj, tools: [...locals.filter((l) => !seen.has(l.name)), ...obj.tools] };
+      return wasString ? JSON.stringify(merged) : merged;
     }
   }
   return rawResult;
