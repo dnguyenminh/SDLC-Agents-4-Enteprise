@@ -40,6 +40,29 @@ const kbBatchIndexSchema = Type.Object({
   job_id: Type.Optional(Type.String({ description: 'Target durable job ID (for status/pause/resume/cancel)' })),
 });
 
+/** Extracts a real failure message from a tool result (never fakes success on soft denials). */
+function extractToolFailure(res: unknown): string | null {
+  if (!res || typeof res !== 'object') return 'empty tool response';
+  const r = res as { isError?: boolean; details?: Record<string, unknown>; content?: Array<{ text?: string }> };
+  const text = (r.content ?? []).map((c) => c.text ?? '').join(' ').trim();
+  if (r.isError) return text || 'tool returned isError';
+  if (r.details?.success === false || r.details?.error) {
+    return text || String(r.details.error ?? 'tool failed');
+  }
+  if (/^(Dynamic tool chaining denied|Tool call denied|Blocked:|ERROR\b|Validation failed|Snapshot mismatch)/i.test(text)) {
+    return text.slice(0, 240);
+  }
+  if (text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text) as { error?: unknown; isError?: boolean; success?: boolean; message?: unknown };
+      if (parsed.isError === true || parsed.success === false || parsed.error) {
+        return String(parsed.error ?? parsed.message ?? text).slice(0, 240);
+      }
+    } catch { /* non-JSON text */ }
+  }
+  return null;
+}
+
 /** Resolves a live `mem_ingest_file` caller from the session bridge tools. */
 export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIngestFn {
   const direct = bridgeTools.find((t) => t.name === 'mem_ingest_file');
@@ -48,10 +71,8 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
     if (signal.aborted) throw new Error('aborted');
     if (direct) {
       const res = await direct.execute(`kb-batch-${Date.now()}`, { file_path: absPath, type: docType }, signal);
-      if ((res as { isError?: boolean })?.isError) {
-        const msg = res.content?.map((c) => ('text' in c ? c.text : '')).join(' ').trim();
-        throw new Error(msg || 'mem_ingest_file failed');
-      }
+      const err = extractToolFailure(res);
+      if (err) throw new Error(err);
       return 'succeeded';
     }
     if (dynamic) {
@@ -60,10 +81,8 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
         { toolName: 'mem_ingest_file', arguments: { file_path: absPath, type: docType } },
         signal,
       );
-      if ((res as { isError?: boolean })?.isError) {
-        const msg = res.content?.map((c) => ('text' in c ? c.text : '')).join(' ').trim();
-        throw new Error(msg || 'execute_dynamic_tool(mem_ingest_file) failed');
-      }
+      const err = extractToolFailure(res);
+      if (err) throw new Error(err);
       return 'succeeded';
     }
     throw new Error('mem_ingest_file tool is not connected — connect the code-intel MCP server first');
