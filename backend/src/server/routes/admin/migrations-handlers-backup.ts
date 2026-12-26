@@ -1,10 +1,6 @@
 /**
- * SA4E-479 FEAT-003 — backup routes (FSD UC-06, TDD 8). Capability probe + newest record on
- * `GET /backup`; `POST /backup/trigger` runs `pg_dump -Fc` under the SAME job lock as migrations
- * (the committed JobRunner excludes the `backup` kind, so the trigger runs inside the request and
- * holds the lock for its duration — a migration apply while it runs gets JOB_RUNNING);
- * `POST /backup/record` verifies an operator-made file (regex + realpath confinement + size +
- * PGDMP magic + SHA-256) before recording it. Backup files are never served over HTTP.
+ * SA4E-479 FEAT-003 — backup routes (FSD UC-06, TDD 8): capability probe, async `pg_dump -Fc`
+ * trigger under the shared job lock, record verification, hash helper, and stale-record delete.
  */
 import { randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
@@ -186,4 +182,16 @@ export async function recordBackupRoute(
     migrationId: 'backup', backupId: rec.backupId, impersonating: user.impersonating,
   });
   return jsonResponse({ backupId: rec.backupId });
+}
+
+/** `DELETE /backup/:backupId` — remove a stale backup record from `migration_backups`. */
+export async function deleteBackupRoute(c: any, svc: MigrationConsoleServices, user: ConsoleUser): Promise<Response> {
+  const backupId = String(c.req.param('backupId') ?? '').trim();
+  if (!backupId) throw new ConsoleError('VALIDATION_FAILED', 'backupId is required');
+  const removed = await svc.backupRepo.delete(backupId);
+  if (!removed) throw new ConsoleError('NOT_FOUND', `backup record ${backupId} not found`);
+  await svc.audit.record(auditActorOf(user), 'BACKUP_DELETE', {
+    migrationId: 'backup', backupId, impersonating: user.impersonating,
+  });
+  return jsonResponse({ deleted: true, backupId });
 }

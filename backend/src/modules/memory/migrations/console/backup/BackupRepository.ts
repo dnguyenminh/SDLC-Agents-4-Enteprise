@@ -38,4 +38,12 @@ export class BackupRepository {
       'SELECT * FROM migration_backups WHERE database_name = ? ORDER BY taken_at DESC LIMIT ?', [database, limit]);
     return rows.map(toRecord);
   }
+
+  /** Remove one stale backup record (does not fail if the dump file is already deleted on disk). */
+  async delete(backupId: string): Promise<boolean> {
+    const existing = await this.get(backupId);
+    if (!existing) return false;
+    await this.db.runAsync('DELETE FROM migration_backups WHERE backup_id = ?', [backupId]);
+    return true;
+  }
 }

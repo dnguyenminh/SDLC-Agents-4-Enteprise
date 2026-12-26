@@ -32,9 +32,10 @@
     return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
   }
 
-  function BackupPanel({ backup, busy, onTrigger, onRecord }) {
+  function BackupPanel({ backup, busy, onTrigger, onRecord, onDelete }) {
     if (!backup) return null;
     const history = Array.isArray(backup.history) && backup.history.length > 0 ? backup.history : (backup.latest ? [backup.latest] : []);
+    const diskNames = new Set((Array.isArray(backup.availableFiles) ? backup.availableFiles : []).map((f) => f.fileName));
     return h('div', { className: 'card' },
       h('h3', null, 'Backup'),
       h('div', { style: MUTED },
@@ -52,13 +53,14 @@
         h('button', { className: 'btn btn-sm btn-primary', disabled: !backup.canTrigger || busy, onClick: onTrigger }, 'Create backup'),
         h('button', { className: 'btn btn-sm btn-outline', disabled: busy, onClick: onRecord }, 'Record backup')),
       history.length > 0 && h('table', { style: { marginTop: 10, fontSize: 12 } },
-        h('thead', null, h('tr', null, ['File', 'Size', 'Mode', 'Taken at', 'SHA-256'].map((t) => h('th', { key: t }, t)))),
+        h('thead', null, h('tr', null, ['File', 'Size', 'Mode', 'Taken at', 'SHA-256', ''].map((t, i) => h('th', { key: i }, t)))),
         h('tbody', null, history.map((r) => h('tr', { key: r.backupId },
-          h('td', null, h('code', null, r.fileName)),
+          h('td', null, h('code', null, r.fileName), !diskNames.has(r.fileName) && h('span', { className: 'badge badge-yellow', style: { marginLeft: 6 } }, 'missing')),
           h('td', null, fmtBytes(r.sizeBytes)),
           h('td', null, r.mode),
           h('td', null, new Date(r.takenAt).toLocaleString()),
-          h('td', null, h('code', null, (r.sha256 || '').slice(0, 12) + '…')))))));
+          h('td', null, h('code', null, (r.sha256 || '').slice(0, 12) + '…')),
+          h('td', null, h('button', { className: 'btn btn-sm btn-outline', disabled: busy, onClick: () => onDelete(r) }, 'Remove')))))));
   }
 
   function MigrationTable({ rows, planFor, onPlan, onApply, onVerify }) {
@@ -165,6 +167,13 @@
       setRecording(false);
       if (res && !res.__error) { setError(null); await load(); } else setError(res);
     });
+    const onDeleteBackup = (r) => {
+      if (!window.confirm('Remove backup record "' + r.fileName + '" from history?')) return;
+      run(async () => {
+        const res = await api('/migrations/backup/' + encodeURIComponent(r.backupId), { method: 'DELETE', headers: { 'X-SA4E-Admin-Action': 'migrations' } });
+        if (res && !res.__error) { setError(null); await load(); } else setError(res || { error: 'DELETE_FAILED', message: 'Failed to remove backup record.' });
+      });
+    };
     const onCancelJob = () => run(async () => {
       const res = await api('/migrations/jobs/' + job.id + '/cancel', POST({}));
       if (res && res.__error) setError(res);
@@ -176,7 +185,7 @@
       h('div', { className: 'header' }, h('h2', null, 'Migrations'), busy && h('span', { style: MUTED }, 'Working…')),
       h(D.ErrorBox, { error }),
       data && h(TargetBanner, { target: data.target, setting: data.setting }),
-      data && h(BackupPanel, { backup: data.backup, busy, onTrigger: onTriggerBackup, onRecord: () => setRecording(true) }),
+      data && h(BackupPanel, { backup: data.backup, busy, onTrigger: onTriggerBackup, onRecord: () => setRecording(true), onDelete: onDeleteBackup }),
       job && h(D.JobPanel, { job, onCancel: onCancelJob, onClose: () => setJob(null) }),
       h(MigrationTable, { rows, planFor: planFor && planFor.id, onPlan, onApply: (m) => setConfirming(m), onVerify }),
       plan && planRow && h(D.PlanPanel, { plan, migration: planRow, onApply: () => setConfirming(planRow), onClose: () => { setPlan(null); setPlanFor(null); } }),

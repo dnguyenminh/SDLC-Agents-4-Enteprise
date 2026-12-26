@@ -9,7 +9,7 @@ import { Hono } from 'hono';
 import type { AdminContext } from './context.js';
 import type { ConsoleUser } from './migrations-auth.js';
 import { mutationGuard, requireConsoleAdmin } from './migrations-auth.js';
-import { getBackupResponse, hashBackupFileRoute, recordBackupRoute, triggerBackupRoute } from './migrations-handlers-backup.js';
+import { deleteBackupRoute, getBackupResponse, hashBackupFileRoute, recordBackupRoute, triggerBackupRoute } from './migrations-handlers-backup.js';
 import { applyMigration } from './migrations-handlers-apply.js';
 import { cancelJob, getJobResponse, jobEvents } from './migrations-handlers-jobs.js';
 import { verifyAuditChain } from '../../../modules/memory/migrations/console/audit/verifyAuditChain.js';
@@ -76,6 +76,7 @@ function registerWriteRoutes(app: Hono, ctx: AdminContext, svc: MigrationConsole
   app.post('/api/admin/migrations/backup/trigger', write(async (c, u) => triggerBackupRoute(c, svc, u)));
   app.post('/api/admin/migrations/backup/hash', write(async (c) => hashBackupFileRoute(c, svc)));
   app.post('/api/admin/migrations/backup/record', write(async (c, u) => recordBackupRoute(c, svc, u)));
+  app.delete('/api/admin/migrations/backup/:backupId', write(async (c, u) => deleteBackupRoute(c, svc, u)));
   app.post('/api/admin/migrations/jobs/:jobId/cancel', write(async (c, u) => cancelJob(c, svc, u)));
   app.post('/api/admin/migrations/:id/plan', write(async (c, u) => planMigration(c, svc, u, 'apply', pid(c))));
   app.post('/api/admin/migrations/:id/verify', write(async (c, u) => verifyMigration(c, svc, u, pid(c))));
