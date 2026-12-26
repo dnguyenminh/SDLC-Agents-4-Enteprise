@@ -14,11 +14,13 @@ import type {
   DurableJobStatus,
 } from './models/durable-job.js';
 
+export interface DurableJobErrorItem { label: string; reason: string; }
 /** Compact UI/tool summary of a durable job (omits full payload list). */
 export interface DurableJobSummary {
   id: string; kind: string; status: DurableJobStatus;
   total: number; cursor: number; succeeded: number; skipped: number; failed: number;
-  errorCount: number; lastError?: string; createdAt: string; updatedAt: string;
+  errorCount: number; lastError?: string; lastErrorItem?: string; recentErrors?: DurableJobErrorItem[];
+  createdAt: string; updatedAt: string;
 }
 
 export type DurableJobHandlerFactory<T = unknown> = (workspaceRoot: string) => DurableJobHandler<T>;
@@ -44,22 +46,28 @@ function getRuntime(workspaceRoot: string): WorkspaceRuntime {
   return rt;
 }
 
+function errorItemLabel(item: unknown): string {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object') {
+    const o = item as Record<string, unknown>;
+    const v = o.relPath ?? o.path ?? o.file ?? o.filePath ?? o.name;
+    if (typeof v === 'string' && v.trim()) return v;
+  }
+  return '';
+}
+
 /** Projects a full record into a compact summary for UI / tool responses. */
 export function summarizeDurableJob(r: DurableJobRecord<unknown>): DurableJobSummary {
   const lastErr = r.errors.length > 0 ? r.errors[r.errors.length - 1] : undefined;
+  const recentErrors = r.errors.slice(-10).reverse().map((e) => ({ label: errorItemLabel(e.item), reason: e.reason }));
+  const lastLabel = lastErr ? errorItemLabel(lastErr.item) : '';
   return {
-    id: r.id,
-    kind: r.kind,
-    status: r.status,
-    total: r.total,
-    cursor: r.cursor,
-    succeeded: r.succeeded,
-    skipped: r.skipped,
-    failed: r.failed,
-    errorCount: r.errors.length,
+    id: r.id, kind: r.kind, status: r.status, total: r.total, cursor: r.cursor,
+    succeeded: r.succeeded, skipped: r.skipped, failed: r.failed, errorCount: r.errors.length,
     ...(lastErr ? { lastError: lastErr.reason } : {}),
-    createdAt: r.createdAt,
-    updatedAt: r.updatedAt,
+    ...(lastLabel ? { lastErrorItem: lastLabel } : {}),
+    ...(recentErrors.length ? { recentErrors } : {}),
+    createdAt: r.createdAt, updatedAt: r.updatedAt,
   };
 }
 
@@ -123,19 +131,8 @@ export async function startDurableJobBackground<T>(
   const created = req.id ? await rt.store.get<T>(req.id) : (await rt.store.list<T>())[0];
   void emitJobs(workspaceRoot);
   if (created) return summarizeDurableJob(created);
-  return {
-    id: req.id ?? 'pending',
-    kind: req.kind,
-    status: 'queued',
-    total: req.items.length,
-    cursor: 0,
-    succeeded: 0,
-    skipped: 0,
-    failed: 0,
-    errorCount: 0,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  const now = new Date().toISOString();
+  return { id: req.id ?? 'pending', kind: req.kind, status: 'queued', total: req.items.length, cursor: 0, succeeded: 0, skipped: 0, failed: 0, errorCount: 0, createdAt: now, updatedAt: now };
 }
 
 /** Cooperatively pauses a running job at the next item boundary. */

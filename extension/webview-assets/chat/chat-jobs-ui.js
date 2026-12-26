@@ -62,9 +62,17 @@
     } else if (canResume && j.cursor < j.total) {
       actions += '<button type="button" class="oc-harness-btn primary" data-job-action="resume" data-job-id="' + esc(j.id) + '">Resume</button>';
     }
-    var errHtml = j.lastError
-      ? '<div class="oc-harness-hint" style="color:#f87171;">Last error: ' + esc(j.lastError) + '</div>'
-      : "";
+    var recent = Array.isArray(j.recentErrors) ? j.recentErrors : [];
+    var errHtml = "";
+    if (recent.length) {
+      errHtml = '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;max-height:110px;overflow:auto;">' +
+        recent.map(function (e) {
+          return '<div>' + (e.label ? '<strong>' + esc(e.label) + '</strong>: ' : '') + esc(e.reason) + '</div>';
+        }).join("") + '</div>';
+    } else if (j.lastError) {
+      errHtml = '<div class="oc-harness-hint" style="color:#f87171;">' +
+        (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong>: ' : 'Last error: ') + esc(j.lastError) + '</div>';
+    }
     return '<div class="oc-harness-field" style="padding:8px 0;border-bottom:1px solid var(--vscode-panel-border,rgba(128,128,128,0.25));">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
       '<strong>' + esc(j.kind) + '</strong>' +
@@ -140,7 +148,7 @@
     var pct = pctOf(j);
     var isActive = j.status === "running" || j.status === "queued";
     var isPaused = j.status === "paused";
-    var barColor = j.status === "failed" ? "#ef4444" : (j.status === "completed" ? "#22c55e" : "var(--vscode-progressBar-background,#2563eb)");
+    var barColor = j.status === "failed" ? "#ef4444" : (j.status === "completed" ? (j.failed > 0 ? "#f59e0b" : "#22c55e") : "var(--vscode-progressBar-background,#2563eb)");
     var btns = "";
     if (isActive) {
       btns = '<button type="button" class="oc-harness-btn" data-job-action="pause" data-job-id="' + esc(j.id) + '">Pause</button>' +
@@ -161,7 +169,7 @@
       '<div style="width:' + pct + '%;height:100%;background:' + barColor + ';transition:width 0.25s ease;"></div>' +
       '</div>' +
       '<div class="oc-harness-hint">' + esc(j.id) + ' \u2014 ok: ' + j.succeeded + ', skip: ' + j.skipped + ', fail: ' + j.failed +
-      (j.lastError ? ' \u00b7 Error: ' + esc(j.lastError) : '') + '</div>';
+      (j.lastError ? ' \u00b7 Failed: ' + (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong> \u2014 ' : '') + esc(j.lastError) : '') + '</div>';
     bindActionButtons(banner);
   }
 
