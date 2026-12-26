@@ -16,18 +16,9 @@ import type {
 
 /** Compact UI/tool summary of a durable job (omits full payload list). */
 export interface DurableJobSummary {
-  id: string;
-  kind: string;
-  status: DurableJobStatus;
-  total: number;
-  cursor: number;
-  succeeded: number;
-  skipped: number;
-  failed: number;
-  errorCount: number;
-  lastError?: string;
-  createdAt: string;
-  updatedAt: string;
+  id: string; kind: string; status: DurableJobStatus;
+  total: number; cursor: number; succeeded: number; skipped: number; failed: number;
+  errorCount: number; lastError?: string; createdAt: string; updatedAt: string;
 }
 
 export type DurableJobHandlerFactory<T = unknown> = (workspaceRoot: string) => DurableJobHandler<T>;
@@ -181,6 +172,20 @@ export async function resumeDurableJobBackground(
     });
   void emitJobs(workspaceRoot);
   return summarizeDurableJob(existing);
+}
+
+/** Removes all finished (completed/failed/cancelled) job records from disk. */
+export async function clearFinishedDurableJobs(workspaceRoot: string): Promise<number> {
+  const rt = getRuntime(workspaceRoot);
+  const records = await rt.store.list<unknown>();
+  let removed = 0;
+  for (const r of records) {
+    if (r.status === 'completed' || r.status === 'failed' || r.status === 'cancelled') {
+      if (await rt.store.remove(r.id)) removed += 1;
+    }
+  }
+  await emitJobs(workspaceRoot);
+  return removed;
 }
 
 /** Test-only helper to reset singleton maps. */

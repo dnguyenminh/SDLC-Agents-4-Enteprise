@@ -11,6 +11,7 @@ import { applyExplicitModelSwitch } from "../chat-panel-provider/model-switch";
 import { normalizeThinkingCapChars } from "../../config/harness-settings";
 import {
   cancelDurableJob,
+  clearFinishedDurableJobs,
   listDurableJobs,
   onDurableJobsChanged,
   pauseDurableJob,
@@ -129,10 +130,12 @@ async function handleJobsRefresh(h: HandlerCtx): Promise<void> {
 }
 
 /** Drive pause / resume / cancel on a durable background job and push updated state. */
-async function handleJobAction(action: "pause" | "resume" | "cancel", jobId: string, h: HandlerCtx): Promise<void> {
-  if (!h.workspaceRoot || !jobId) return;
+async function handleJobAction(action: "pause" | "resume" | "cancel" | "clearFinished", jobId: string | undefined, h: HandlerCtx): Promise<void> {
+  if (!h.workspaceRoot) return;
   try {
-    if (action === "pause") pauseDurableJob(h.workspaceRoot, jobId);
+    if (action === "clearFinished") await clearFinishedDurableJobs(h.workspaceRoot);
+    else if (!jobId) return;
+    else if (action === "pause") pauseDurableJob(h.workspaceRoot, jobId);
     else if (action === "cancel") cancelDurableJob(h.workspaceRoot, jobId);
     else await resumeDurableJobBackground(h.workspaceRoot, jobId);
   } catch (err) {

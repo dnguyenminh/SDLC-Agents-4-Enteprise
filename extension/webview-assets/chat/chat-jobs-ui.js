@@ -85,7 +85,11 @@
     if (!jobs.length) {
       return '<div class="oc-harness-hint">No durable background jobs yet.</div>';
     }
-    return jobs.map(buildJobCard).join("");
+    var hasFinished = jobs.some(function (j) { return j.status === "completed" || j.status === "failed" || j.status === "cancelled"; });
+    var header = hasFinished
+      ? '<div class="oc-harness-actions" style="margin-bottom:8px;justify-content:flex-end;"><button type="button" class="oc-harness-btn" data-job-action="clearFinished" data-job-id="__all__">Clear finished</button></div>'
+      : "";
+    return header + jobs.map(buildJobCard).join("");
   }
 
   function ensureBanner() {
@@ -186,6 +190,7 @@
       }
     }
     saveDismissed();
+    sendAction("clearFinished", "");
     renderBanner();
   };
 

@@ -88,7 +88,7 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:openSettings" }
   | { type: "chat:setThinkingCapChars"; value: number }
   | { type: "chat:jobsRefresh" }
-  | { type: "chat:jobAction"; action: "pause" | "resume" | "cancel"; jobId: string }
+  | { type: "chat:jobAction"; action: "pause" | "resume" | "cancel" | "clearFinished"; jobId?: string }
   | { type: "chat:setMode"; mode: AutopilotMode }
   | { type: "chat:applyCode"; code: string; filePath?: string }
   | { type: "chat:insertCode"; code: string }
