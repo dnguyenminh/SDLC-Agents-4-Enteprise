@@ -6,6 +6,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+// Explicit import: this file is linted under `src/` (eslint no-undef) AND run by plain
+// `node` via `npm run db:backup` — importing keeps both paths working without globals.
+import { Buffer } from 'node:buffer';
 
 /** Magic bytes of a pg_dump custom-format (-Fc) archive. */
 export const PGDMP_MAGIC = 'PGDMP';
