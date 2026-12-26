@@ -244,8 +244,10 @@ ENV TRANSFORMERS_CACHE=/app/models-cache
 # child servers). In-container `mcp_servers` DB rows can use bare commands:
 #   { "command": "markitdown-mcp", "args": [] }
 #   { "command": "markdown-exporter-mcp-local", "args": [] }
+# SA4E-479: install postgresql-client so the Admin Migrations Console `Create backup`
+# button can invoke `pg_dump -Fc` inside the production container.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 \
+ && apt-get install -y --no-install-recommends python3 postgresql-client \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=mcp-python /opt/markitdown-venv /opt/markitdown-venv
