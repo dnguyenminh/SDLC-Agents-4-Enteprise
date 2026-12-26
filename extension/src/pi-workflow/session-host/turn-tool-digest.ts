@@ -1,13 +1,4 @@
-/**
- * SA4E-445 (S1-F3) — bounded per-turn tool-activity digest for batch checkpoints.
- *
- * The checkpoint used to persist a stub ("toolCalls=N, usedTokens=N"), so the
- * Final Synthesis prompt received ZERO real findings even when the turn had
- * read compiler errors or test failures. This digest records — with hard caps —
- * what the guard already observes: per-tool call/error counts, files touched,
- * and short snippets of failing results. It is the minimum evidence needed for
- * the synthesis prompt / markdown fallback to be useful.
- */
+/** SA4E-445 (S1-F3) — bounded per-turn tool-activity digest (call/error counts, paths, failure snippets). */
 import { extractToolResultText } from '../pi-event-mapper.js';
 import { getOrCreateEvidenceStore, type SessionEvidenceStore } from './session-evidence-store.js';
 import { isToolFailureResult } from './repetitive-tool-call-detector.js';
@@ -42,12 +33,7 @@ const MAX_SNIPPET = 200;
 const PATH_TOOLS = toolsWithCategory('scopePath');
 const PATH_KEYS = ['path', 'file_path', 'filePath', 'pattern', 'query'] as const;
 
-/**
- * SA4E-445 item 5 — tools whose SUCCESSFUL output carries reusable findings.
- * Their raw result may be thousands of lines and later be replaced by an
- * `[evicted tool result]` tombstone during 16K compaction; harvesting a short
- * summary here keeps the finding alive in the evidence store.
- */
+/** SA4E-445 item 5 — successful output carrying reusable findings (survives 16K eviction). */
 const HARVEST_TOOLS = toolsWithCategory('harvest');
 /** Hard cap on the harvested snippet (chars) and on records per turn. */
 const MAX_HARVEST_SNIPPET = 250;

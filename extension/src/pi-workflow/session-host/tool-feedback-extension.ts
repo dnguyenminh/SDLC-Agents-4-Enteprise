@@ -26,13 +26,7 @@ import {
 
 export const TOOL_FEEDBACK_EXTENSION_NAME = 'sa4e-tool-feedback';
 
-/**
- * SA4E-445 A5 — the tools whose ENOENT is guarded.
- *
- * `read` is the SDK file reader, `read_code_block` the code-intel reader the
- * workers use. Both report a missing file; only the second one reported it
- * WITHOUT the `isError` flag.
- */
+/** SA4E-445 A5 — ENOENT-guarded readers (`read`, `read_code_block`; both can omit isError). */
 const ENOENT_GUARDED_TOOLS = toolsWithCategory('pathArgReader');
 
 /**
