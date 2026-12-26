@@ -97,6 +97,73 @@ export const KNOWN_MUTATING_TOOLS: ReadonlySet<string> = new Set([
   'mem_ingest', 'mem_ingest_file', 'kb_ingest',
 ]);
 
+/**
+ * SA4E-445 Wave 2 — category metadata ON THE REGISTRY, one source of truth for
+ * the 10+ handwritten tool `Set`s that drifted across session-host, economizer,
+ * transcript-compaction, peer and turn-budget. Every consumer derives its Set
+ * via {@link toolsWithCategory} instead of maintaining its own literal list.
+ */
+export type ToolCategory =
+  | 'pathArgReader' // args carry a file path (+ optional line range)
+  | 'fileIdentity' // args identify ONE concrete file/dir (not a sweep)
+  | 'scopePath' // args identify a file/scope worth remembering
+  | 'dedupeExempt' // own dedupe (read ledger) or polling repeats are meaningful
+  | 'harvest' // successful output carries reusable findings after compaction
+  | 'evidenceInUse' // protected from evidence-compactor eviction while active
+  | 'repeatHardStopExempt' // polling tools that never trip the hard stop
+  | 'search' // sweep/search tools with path args
+  | 'progressSearchOrRead' // success proves forward progress (empty-search guard)
+  | 'failureLoopExempt'; // read-only inspection that must not trip failure loop
+
+/** The ONLY declaration of every tool-category Set (all names verified below). */
+export const TOOL_CATEGORY_METADATA: Readonly<Record<ToolCategory, readonly string[]>> = Object.freeze({
+  pathArgReader: ['read', 'read_code_block'],
+  fileIdentity: ['read', 'ls'],
+  scopePath: ['read', 'read_code_block', 'grep', 'find', 'ls', 'code_search', 'edit', 'write'],
+  dedupeExempt: ['read', 'read_code_block', 'peer_wait', 'peer_status'],
+  harvest: [
+    'code_search', 'search_symbols', 'get_curated_context', 'get_file_skeleton',
+    'read_code_block', 'get_repo_map', 'powershell', 'bash', 'sandbox_exec',
+    'get_module_context', 'read', 'grep', 'ls',
+  ],
+  evidenceInUse: ['read_code_block', 'read', 'worker_findings_recall'],
+  repeatHardStopExempt: ['peer_wait', 'peer_status', 'peer_list', 'peer_agents'],
+  search: ['find', 'grep', 'ls'],
+  progressSearchOrRead: [
+    'find', 'grep', 'ls', 'read', 'read_code_block', 'read_method',
+    'code_search', 'get_curated_context', 'mem_search',
+  ],
+  failureLoopExempt: ['read', 'read_method', 'ls', 'find', 'grep', 'peer_list', 'peer_status', 'submit_finding'],
+});
+
+const categoryCache = new Map<ToolCategory, ReadonlySet<string>>();
+
+/** The derived Set of ONE tool category (the single source of truth). */
+export function toolsWithCategory(cat: ToolCategory): ReadonlySet<string> {
+  let cached = categoryCache.get(cat);
+  if (!cached) {
+    cached = new Set(TOOL_CATEGORY_METADATA[cat]);
+    categoryCache.set(cat, cached);
+  }
+  return cached;
+}
+
+/** True when `toolName` belongs to `cat`. */
+export function hasToolCategory(cat: ToolCategory, toolName: string): boolean {
+  return toolsWithCategory(cat).has(toolName);
+}
+
+/** True when every categorized tool is declared in the access registry (invariant). */
+export function categorizedToolsAreDeclared(): string[] {
+  const undeclared: string[] = [];
+  for (const tools of Object.values(TOOL_CATEGORY_METADATA)) {
+    for (const name of tools) {
+      if (TOOL_ACCESS_REGISTRY[name] === undefined && !KNOWN_MUTATING_TOOLS.has(name)) undeclared.push(name);
+    }
+  }
+  return undeclared;
+}
+
 /** True when the tool is PROVEN read-only (declared). Absent ⇒ false (fail-closed). */
 export function isReadOnlyTool(toolName: string): boolean {
   return TOOL_ACCESS_REGISTRY[toolName] === 'read-only';

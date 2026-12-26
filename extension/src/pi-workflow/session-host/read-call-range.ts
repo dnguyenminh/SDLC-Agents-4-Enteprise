@@ -7,9 +7,10 @@
  * both copies defaulted it to 0 ⇒ `end < start` ⇒ the call was ignored, so 11
  * identical whole-file reads ran before any breaker reacted.
  */
+import { toolsWithCategory } from './tool-capability-registry.js';
 
 /** The tools whose args carry a file path (+ an optional line range). */
-export const READ_TOOLS: ReadonlySet<string> = new Set(['read', 'read_code_block']);
+export const READ_TOOLS: ReadonlySet<string> = toolsWithCategory('pathArgReader');
 
 /** The raw path + inclusive line range of one read call. */
 export interface ReadCallRange {

@@ -18,6 +18,7 @@ import { ResultRepeatDedupe } from './result-repeat-dedupe.js';
 import { SandboxSyntaxGuard } from './sandbox-syntax-guard.js';
 import { ContextHeadroom, resultTokensOf } from './tool-feedback-headroom.js';
 import { stripBatchSuffix } from '../peer/delegation-scope-batch.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 import {
   sanitizeToolPath,
   type FeedbackBlock, type FeedbackCallEvent, type FeedbackResultEvent, type FeedbackResultPatch, type ToolFeedbackOptions,
@@ -32,7 +33,7 @@ export const TOOL_FEEDBACK_EXTENSION_NAME = 'sa4e-tool-feedback';
  * workers use. Both report a missing file; only the second one reported it
  * WITHOUT the `isError` flag.
  */
-const ENOENT_GUARDED_TOOLS = new Set(['read', 'read_code_block']);
+const ENOENT_GUARDED_TOOLS = toolsWithCategory('pathArgReader');
 
 /**
  * SA4E-445 Y1 — normalize a worker scope label to a REAL directory. A worker

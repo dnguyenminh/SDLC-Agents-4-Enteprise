@@ -9,6 +9,7 @@ import { markCompactedReads } from './evicted-reads-tracker.js';
 import { serializeArgs } from './repetitive-tool-call-detector.js';
 import { resultToText } from './failure-class-tracker.js';
 import { REPETITIVE_TOOL_LOOP_MESSAGE } from './repetitive-guard-doom.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 import type { GuardContext } from './repetitive-guard-context.js';
 import type { GuardState } from './repetitive-guard-state.js';
 
@@ -69,7 +70,7 @@ function buildRepeatSignature(toolName: string, args: unknown, result: unknown):
 /** An identical (tool,args) call repeated this many times in ONE turn stops the loop (hard stop). */
 export const REPEAT_HARD_STOP = 5;
 /** Polling tools: the same call is legitimate (wait / status / list), never hard-stopped. */
-const REPEAT_HARD_STOP_EXEMPT: ReadonlySet<string> = new Set(['peer_wait', 'peer_status', 'peer_list', 'peer_agents']);
+const REPEAT_HARD_STOP_EXEMPT: ReadonlySet<string> = toolsWithCategory('repeatHardStopExempt');
 /** Emit an advisory note into the transcript (never breaks the guard). */
 function emitRepeatNote(ctx: GuardContext, id: string, result: string): void {
   try {

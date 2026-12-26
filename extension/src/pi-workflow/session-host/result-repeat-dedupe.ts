@@ -11,12 +11,13 @@
  */
 import { createHash } from 'node:crypto';
 import { eventText } from './tool-feedback-enoent.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 import type { FeedbackResultEvent, FeedbackResultPatch } from './models/tool-feedback.js';
 
 /** Results shorter than this are cheap; collapsing them would only hide data. */
 const MIN_DEDUPE_CHARS = 500;
 /** Tools with their own dedupe (read ledger) or whose repeats are meaningful (polling). */
-const EXEMPT_TOOLS: ReadonlySet<string> = new Set(['read', 'read_code_block', 'peer_wait', 'peer_status']);
+const EXEMPT_TOOLS: ReadonlySet<string> = toolsWithCategory('dedupeExempt');
 
 /** Per-turn memory of the result hashes seen per tool. */
 export class ResultRepeatDedupe {

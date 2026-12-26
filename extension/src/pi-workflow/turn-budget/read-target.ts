@@ -2,6 +2,7 @@
  * Read-target extraction for the loop guard (SA4E-368).
  * Extracted verbatim from turn-budget-guard.ts (BR-18 file-size split).
  */
+import { toolsWithCategory } from '../session-host/tool-capability-registry.js';
 
 /**
  * File-identity tools whose arguments identify ONE concrete target (a file
@@ -13,7 +14,7 @@
  * over DIFFERENT paths is legitimate repo-wide exploration, not a loop —
  * those stay on the identical-args ladder.
  */
-export const READ_TARGET_TOOLS = new Set(['read', 'ls']);
+export const READ_TARGET_TOOLS = toolsWithCategory('fileIdentity');
 
 /** Stable exploration target of a read-class tool call (object args). */
 export function readTargetOfArgs(args: unknown): string {

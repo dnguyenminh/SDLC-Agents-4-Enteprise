@@ -9,9 +9,10 @@ import {
   buildToolNameMap, computeTurnIndices, extractResultEvidenceIds, findLatestScratchpadContext,
   toEvictionItem, toolNameOf, type EvidenceCompactorOptions, type EvidenceCompactionResult,
 } from './evidence-compactor-model.js';
+import { toolsWithCategory } from '../session-host/tool-capability-registry.js';
 
 export type { EvidenceCompactorOptions, EvidenceCompactionResult } from './evidence-compactor-model.js';
-const IN_USE_TOOL_NAMES = new Set(['read_code_block', 'read', 'worker_findings_recall']);
+const IN_USE_TOOL_NAMES = toolsWithCategory('evidenceInUse');
 const SCRATCHPAD_BLOCK_RE = /<scratchpad>[\s\S]*?<\/scratchpad>/i;
 const RECENT_READ_BUDGET_SHARE = 0.55;
 

@@ -16,12 +16,13 @@
 import * as path from 'node:path';
 import { parseBatchScope, type BatchScope } from '../peer/delegation-scope-batch.js';
 import { formatDenial } from './denial-message.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 
 /** How many DISTINCT files outside the batch the worker may still read. */
 export const MAX_BATCH_EXTERNAL_DEPS = 2;
 
 /** The read tools the lock applies to (grep/find/ls keep the scope-dir rule). */
-const LOCKED_READ_TOOLS = new Set(['read', 'read_code_block']);
+const LOCKED_READ_TOOLS = toolsWithCategory('pathArgReader');
 
 /** The workspace-relative POSIX key of a target path (case-insensitive). */
 function relKeyOf(workspaceRoot: string, raw: string): string {
