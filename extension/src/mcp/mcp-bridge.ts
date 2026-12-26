@@ -128,7 +128,10 @@ export class McpBridge {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json, text/event-stream",
+        },
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: Date.now(),
