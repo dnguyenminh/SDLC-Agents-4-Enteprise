@@ -44,6 +44,15 @@
       groups.map(function (g) { return '<div><strong>' + g.count + '\u00d7</strong> ' + esc(g.reason) + '</div>'; }).join("") + '</div>';
   }
 
+  function renderRecentErrors(j) {
+    var recent = Array.isArray(j.recentErrors) ? j.recentErrors : [];
+    if (!recent.length) return "";
+    return '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;max-height:110px;overflow:auto;">' +
+      recent.map(function (e) {
+        return '<div>' + (e.label ? '<strong>' + esc(e.label) + '</strong>: ' : '') + esc(e.reason) + '</div>';
+      }).join("") + '</div>';
+  }
+
   function summaryText() {
     if (!jobs.length) return "Idle";
     var running = jobs.filter(function (j) { return j.status === "running" || j.status === "queued"; });
@@ -76,14 +85,8 @@
     } else if (canResume && j.cursor < j.total) {
       actions += '<button type="button" class="oc-harness-btn primary" data-job-action="resume" data-job-id="' + esc(j.id) + '">Resume</button>';
     }
-    var recent = Array.isArray(j.recentErrors) ? j.recentErrors : [];
-    var errHtml = renderErrorGroups(j);
-    if (recent.length) {
-      errHtml += '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;max-height:110px;overflow:auto;">' +
-        recent.map(function (e) {
-          return '<div>' + (e.label ? '<strong>' + esc(e.label) + '</strong>: ' : '') + esc(e.reason) + '</div>';
-        }).join("") + '</div>';
-    } else if (!errHtml && j.lastError) {
+    var errHtml = renderErrorGroups(j) + renderRecentErrors(j);
+    if (!errHtml && j.lastError) {
       errHtml = '<div class="oc-harness-hint" style="color:#f87171;">' +
         (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong>: ' : 'Last error: ') + esc(j.lastError) + '</div>';
     }
@@ -185,8 +188,8 @@
       '<div style="width:' + pct + '%;height:100%;background:' + barColor + ';transition:width 0.25s ease;"></div>' +
       '</div>' +
       '<div class="oc-harness-hint">' + esc(j.id) + ' \u2014 ok: ' + j.succeeded + ', skip: ' + j.skipped + ', fail: ' + j.failed +
-      (j.lastError && !(Array.isArray(j.errorGroups) && j.errorGroups.length) ? ' \u00b7 Failed: ' + (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong> \u2014 ' : '') + esc(j.lastError) : '') + '</div>' +
-      renderErrorGroups(j);
+      (j.lastError && !(Array.isArray(j.errorGroups) && j.errorGroups.length) && !(Array.isArray(j.recentErrors) && j.recentErrors.length) ? ' \u00b7 Failed: ' + (j.lastErrorItem ? '<strong>' + esc(j.lastErrorItem) + '</strong> \u2014 ' : '') + esc(j.lastError) : '') + '</div>' +
+      renderErrorGroups(j) + renderRecentErrors(j);
     bindActionButtons(banner);
   }
 
