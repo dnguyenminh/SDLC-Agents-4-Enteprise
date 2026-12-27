@@ -47,7 +47,7 @@ All elements are rendered by `extension/webview-assets/chat/chat-jobs-ui.js` (in
 | **CJ-02** | Main Chat Jobs Banner | `#oc-jobs-banner` (inside `#chat-main`, anchored before `#context-notice` or `#chat-input-area`) | Displays the first visible job (`running`, `queued`, `paused`, or non-dismissed finished job) with progress bar, counts, actions, and error summary. |
 | **CJ-03** | Background Jobs Popup | `#oc-sidebar-popup` (`#oc-popup-title` = `"Background Jobs"`, `#oc-popup-content`) | Lists all durable jobs as individual cards with `Clear finished` header button when any finished job exists. Re-renders live while open. |
 | **CJ-04** | Clear All History Hook | `S.clearAllHistory()` (`chat-history-clear.js`) | Resets tabs/history/runtime maps and invokes `S.dismissFinishedJobs()` to dismiss & clear finished jobs. |
-| **CJ-05** | Clear Saved Tool Approvals | Sidebar `Quick Actions → Clear Saved Tool Approvals` (`sdlcAgents.clearToolApprovals`, icon `shield`) | Clears `sdlcAgents.sandbox.allowedDangerousArgs` from both `workspaceState` and `globalState` and displays an info toast with the removed counts. |
+| **CJ-05** | Manage Saved Tool Approvals | Sidebar `Quick Actions → Manage Saved Tool Approvals` (`sdlcAgents.clearToolApprovals`, icon `shield`) | Opens Webview table (`tool-approvals-panel.ts`) listing every saved key (`MCP Tool` / `Sandbox`) and scope (`workspace` / `global`) with filter, per-row `Remove`, and modal-confirmed `Clear All`. |
 
 ### 2.2 Status Display & Color Rules (`commit b7e0dffd`)
 

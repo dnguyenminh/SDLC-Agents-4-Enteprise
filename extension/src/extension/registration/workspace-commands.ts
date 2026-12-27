@@ -13,7 +13,7 @@ import * as vscode from "vscode";
 import { registerCommands } from "../../commands/CommandRegistrar";
 import { registerLlmCommands } from "../../commands/LlmCommands";
 import { registerChatHistoryCommand } from "./chat-history-command";
-import { SANDBOX_ALLOWED_KEYS } from "../../chat-panel/sandbox-approval-store";
+import { openToolApprovalsPanel } from "../../sidebar/tool-approvals-panel";
 import { registerBackendUrlWatcher } from "./backend-url";
 import { KnowledgeClient } from "../../knowledge-client";
 import { SessionManager } from "../../chat";
@@ -46,19 +46,11 @@ export function registerChatPanelCommands(
   registerDiffTracking(context, chatPanelProvider);
 }
 
-/** Clear saved workspace/global in-chat tool approval grants so approval cards appear again. */
+/** Open the Saved Tool Approvals management table (selective remove or clear all). */
 function registerClearToolApprovalsCommand(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand("sdlcAgents.clearToolApprovals", async () => {
-      const ws = context.workspaceState.get<unknown[]>(SANDBOX_ALLOWED_KEYS);
-      const gl = context.globalState.get<unknown[]>(SANDBOX_ALLOWED_KEYS);
-      const wsCount = Array.isArray(ws) ? ws.length : 0;
-      const glCount = Array.isArray(gl) ? gl.length : 0;
-      await context.workspaceState.update(SANDBOX_ALLOWED_KEYS, undefined);
-      await context.globalState.update(SANDBOX_ALLOWED_KEYS, undefined);
-      vscode.window.showInformationMessage(
-        `Cleared saved tool approvals (workspace: ${wsCount}, global: ${glCount}).`,
-      );
+    vscode.commands.registerCommand("sdlcAgents.clearToolApprovals", () => {
+      openToolApprovalsPanel(context);
     }),
   );
 }

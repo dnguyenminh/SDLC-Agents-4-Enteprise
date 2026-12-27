@@ -161,7 +161,7 @@
       },
       {
         "command": "sdlcAgents.clearToolApprovals",
-        "title": "SDLC Agents: Clear Saved Tool Approvals"
+        "title": "SDLC Agents: Manage Saved Tool Approvals"
       },
       {
         "command": "sdlcAgents.openPegaIngester",
