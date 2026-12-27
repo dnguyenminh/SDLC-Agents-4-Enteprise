@@ -11,107 +11,32 @@
  * SAFE BY DEFAULT: the `:plan` alias never writes. The `:apply` alias needs
  * the THREE simultaneous conditions of §8.3 (`KB_BACKLOG_ALLOW_WRITE=1` +
  * `KB_BACKLOG_BACKUP_VERIFIED=1` + `KB_BACKLOG_ALLOW_PROD=1` for prod).
+ *
+ * SA4E-479: thin wrapper — the bodies live in src/.../console/executors/backlog.
  */
+import { CONTEXT_OVERFLOW_ENABLED_WARNING } from '../../src/modules/memory/task-queue/backlog-cli-contract.ts';
 import {
-  BACKLOG_ERROR_CODES,
-  CONTEXT_OVERFLOW_ENABLED_WARNING,
-  CONTEXT_OVERFLOW_SKIPPED_REASON,
-  REQUIRED_TOKEN_ESTIMATOR_VERSION,
-  backlogAllowContextOverflow,
-  backlogEnvInt,
-  backlogProject,
-  backlogTaskTypes,
-  resolveBacklogMode,
-} from '../../src/modules/memory/task-queue/backlog-cli-contract.ts';
-import {
-  BACKLOG_TASK_TYPES,
-  planBacklogDrain,
-  runBacklogDrain,
-} from '../../src/modules/memory/task-queue/backlog-drain.ts';
-import {
-  TOKEN_ESTIMATOR_VERSION,
-  isOverflowFixDeployed,
-} from '../../src/engine/enrichment/token-estimator.ts';
-import {
-  assertTargetBeforeWrite,
-  connect,
-  preflight,
-} from './lib/kb-backlog-db.mjs';
-import {
-  printHeader,
-  refuse,
-  refuseFixNotDeployed,
-  RefusalError,
-} from './lib/kb-backlog-errors.mjs';
+  assertOverflowFixDeployed, assertProjectScope, backlogDrainReport, resolveBacklogOptions,
+} from '../../src/modules/memory/migrations/console/executors/backlog/backlog-run.ts';
+import { drainOutput } from '../../src/modules/memory/migrations/console/executors/backlog/backlog-output.ts';
+import { assertTargetBeforeWrite } from './lib/kb-backlog-db.mjs';
+import { runBacklogCli } from './lib/kb-backlog-cli.mjs';
 
-const argv = process.argv.slice(2);
-const env = process.env;
+const options = resolveBacklogOptions(process.env);
 
-let mode = 'PLAN';
-let refusal = null;
-try {
-  const resolution = resolveBacklogMode(argv, env);
-  // A mode conflict is REFUSED (exit 2, ZERO writes) — never silently resolved.
-  if (resolution.conflict) {
-    throw new RefusalError(BACKLOG_ERROR_CODES.MODE_CONFLICT, resolution.reason ?? 'mode conflict');
-  }
-  mode = resolution.mode;
-} catch (err) {
-  refusal = err;
-}
-printHeader(argv, env, mode);
-if (refusal) refuse(refusal);
-
-const LIMIT = backlogEnvInt(env, 'KB_BACKLOG_LIMIT', 500);
-const BATCH_SIZE = backlogEnvInt(env, 'KB_BACKLOG_BATCH_SIZE', 500);
-const CONCURRENCY = backlogEnvInt(env, 'KB_BACKLOG_CONCURRENCY', 2);
-const PROJECT = backlogProject(env);
-const TASK_TYPES = backlogTaskTypes(env).length > 0 ? backlogTaskTypes(env) : [...BACKLOG_TASK_TYPES];
-// R1 — the knob is OFF by default; only '1' opens the context_overflow gate.
-const ALLOW_CONTEXT_OVERFLOW = backlogAllowContextOverflow(env);
-
-let conn = null;
-try {
-  // 1) The overflow fix MUST be deployed — re-queueing the context_overflow
-  //    rows with the old estimator would reproduce the very same failures.
-  if (!isOverflowFixDeployed(TOKEN_ESTIMATOR_VERSION)
-    || TOKEN_ESTIMATOR_VERSION !== REQUIRED_TOKEN_ESTIMATOR_VERSION) {
-    refuseFixNotDeployed('the conservative token estimator (3.0 chars/token) is not deployed in this build');
-  }
-  if (ALLOW_CONTEXT_OVERFLOW) {
-    console.error(`[kb-backlog] WARNING: ${CONTEXT_OVERFLOW_ENABLED_WARNING}`);
-  }
-  conn = await connect(env);
-  const engine = await preflight(conn, env, { requireWrite: mode === 'APPLY' });
-  if (mode === 'APPLY' && !PROJECT) {
-    throw new RefusalError(BACKLOG_ERROR_CODES.MISSING_PROJECT,
-      'the project scope is required for every mutation: set KB_BACKLOG_PROJECT');
-  }
-  const options = {
-    projectScope: PROJECT,
-    limit: LIMIT,
-    batchSize: BATCH_SIZE,
-    taskTypes: TASK_TYPES,
-    allowContextOverflow: ALLOW_CONTEXT_OVERFLOW,
-  };
-  let report;
-  if (mode === 'APPLY') {
-    // The target guard is re-read RIGHT BEFORE the write.
-    await assertTargetBeforeWrite(conn.adapter, env);
-    report = await runBacklogDrain(conn.adapter, options);
-  } else {
-    report = await planBacklogDrain(conn.adapter, options);
-  }
-  console.log(JSON.stringify({
-    ...report,
-    contextOverflowPolicy: ALLOW_CONTEXT_OVERFLOW
-      ? 'the context_overflow rows are INCLUDED (the operator acknowledged the knob)'
-      : CONTEXT_OVERFLOW_SKIPPED_REASON,
-    concurrency: CONCURRENCY,
-    engine,
-  }, null, 2));
-} catch (err) {
-  refuse(err);
-} finally {
-  if (conn?.adapter) await conn.adapter.disconnect().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
-}
+await runBacklogCli({
+  argv: process.argv.slice(2),
+  env: process.env,
+  preConnect: () => {
+    assertOverflowFixDeployed();
+    if (options.allowContextOverflow) console.error(`[kb-backlog] WARNING: ${CONTEXT_OVERFLOW_ENABLED_WARNING}`);
+  },
+  body: async (conn, engine, mode) => {
+    if (mode === 'APPLY') {
+      assertProjectScope(options);
+      await assertTargetBeforeWrite(conn.adapter, process.env); // re-read RIGHT BEFORE the write
+    }
+    const report = await backlogDrainReport(conn.adapter, options, mode === 'APPLY');
+    return drainOutput(report, options, engine);
+  },
+});

@@ -14,97 +14,36 @@
  *   - the APPLY needs the THREE simultaneous conditions of §8.3
  *     (`KB_BACKLOG_ALLOW_WRITE=1` + `KB_BACKLOG_BACKUP_VERIFIED=1` + the
  *     target allow-list) AND the project scope.
+ *
+ * SA4E-479: thin wrapper — the bodies live in src/.../console/executors/backlog.
  */
+import { checkBacklogWriteGuards } from '../../src/modules/memory/task-queue/backlog-cli-contract.ts';
 import {
-  BACKLOG_ERROR_CODES,
-  backlogEnvInt,
-  backlogProject,
-  backlogTaskTypes,
-  checkBacklogWriteGuards,
-  resolveBacklogMode,
-} from '../../src/modules/memory/task-queue/backlog-cli-contract.ts';
-import {
-  BACKLOG_TASK_TYPES,
-} from '../../src/modules/memory/task-queue/backlog-drain.ts';
-import {
-  planBacklogHash,
-  runBacklogHash,
-} from '../../src/modules/memory/task-queue/backlog-hash-runner.ts';
-import {
-  assertTargetBeforeWrite,
-  connect,
-  preflight,
-} from './lib/kb-backlog-db.mjs';
-import {
-  printHeader,
-  refuse,
-  RefusalError,
-} from './lib/kb-backlog-errors.mjs';
-
-const argv = process.argv.slice(2);
-const env = process.env;
-
-let mode = 'PLAN';
-let refusal = null;
-try {
-  const resolution = resolveBacklogMode(argv, env);
-  // A mode conflict is REFUSED (exit 2, ZERO writes) — never silently resolved.
-  if (resolution.conflict) {
-    throw new RefusalError(BACKLOG_ERROR_CODES.MODE_CONFLICT, resolution.reason ?? 'mode conflict');
-  }
-  mode = resolution.mode;
-} catch (err) {
-  refusal = err;
-}
-printHeader(argv, env, mode);
-if (refusal) refuse(refusal);
+  assertProjectScope, backlogHashReport, resolveBacklogOptions,
+} from '../../src/modules/memory/migrations/console/executors/backlog/backlog-run.ts';
+import { hashOutput } from '../../src/modules/memory/migrations/console/executors/backlog/backlog-output.ts';
+import { assertTargetBeforeWrite } from './lib/kb-backlog-db.mjs';
+import { runBacklogCli } from './lib/kb-backlog-cli.mjs';
+import { RefusalError } from './lib/kb-backlog-errors.mjs';
 
 // The bound of ONE pass — the number of duplicate GROUPS resolved (default 10).
-const LIMIT = backlogEnvInt(env, 'KB_BACKLOG_LIMIT', 10);
-const PROJECT = backlogProject(env);
-const TASK_TYPES = backlogTaskTypes(env).length > 0 ? backlogTaskTypes(env) : [...BACKLOG_TASK_TYPES];
-// The probe is OPT-IN: it writes inside a transaction and ALWAYS rolls back.
-const PROBE = (env.KB_BACKLOG_HASH_PROBE ?? '').trim() === '1';
+const options = resolveBacklogOptions(process.env, 10);
+const PROBE = (process.env.KB_BACKLOG_HASH_PROBE ?? '').trim() === '1';
 
-let conn = null;
-try {
-  // The project scope is REQUIRED for the PLAN as well: the mutation is
-  // project-scoped (D-SEC-02) and a plan without a scope cannot answer
-  // "how many groups will be resolved in the scope".
-  if (!PROJECT) {
-    throw new RefusalError(BACKLOG_ERROR_CODES.MISSING_PROJECT,
-      'the project scope is required: the R7 batch is project-scoped (D-SEC-02) — set KB_BACKLOG_PROJECT');
-  }
-  // The write guard + the backup guard are checked BEFORE the connection:
-  // an APPLY that misses a guard must NOT even reach the database (TDD §8.3).
-  if (mode === 'APPLY') {
-    const guard = checkBacklogWriteGuards(env);
+await runBacklogCli({
+  argv: process.argv.slice(2),
+  env: process.env,
+  preConnect: (mode) => {
+    // The project scope is REQUIRED for the PLAN as well (D-SEC-02).
+    assertProjectScope(options, 'the project scope is required: the R7 batch is project-scoped (D-SEC-02) — set KB_BACKLOG_PROJECT');
+    // An APPLY that misses a guard must NOT even reach the database (TDD §8.3).
+    if (mode !== 'APPLY') return;
+    const guard = checkBacklogWriteGuards(process.env);
     if (!guard.ok) throw new RefusalError(guard.code, guard.reason);
-  }
-  conn = await connect(env);
-  const engine = await preflight(conn, env, { requireWrite: mode === 'APPLY' });
-  const options = {
-    projectScope: PROJECT,
-    limit: LIMIT,
-    taskTypes: TASK_TYPES,
-  };
-  let report;
-  if (mode === 'APPLY') {
-    // The target guard is re-read RIGHT BEFORE the write.
-    await assertTargetBeforeWrite(conn.adapter, env);
-    report = await runBacklogHash(conn.adapter, options, PROBE);
-  } else {
-    report = await planBacklogHash(conn.adapter, options, PROBE);
-  }
-  console.log(JSON.stringify({
-    ...report,
-    limit: LIMIT,
-    limitUnit: 'duplicate groups resolved per pass',
-    probeEnabled: PROBE,
-    engine,
-  }, null, 2));
-} catch (err) {
-  refuse(err);
-} finally {
-  if (conn?.adapter) await conn.adapter.disconnect().catch((e) => console.error('[cleanup] ' + (e?.message ?? e)));
-}
+  },
+  body: async (conn, engine, mode) => {
+    if (mode === 'APPLY') await assertTargetBeforeWrite(conn.adapter, process.env);
+    const report = await backlogHashReport(conn.adapter, options, mode === 'APPLY', PROBE);
+    return hashOutput(report, options, PROBE, engine);
+  },
+});

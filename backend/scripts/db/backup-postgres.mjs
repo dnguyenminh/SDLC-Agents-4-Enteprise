@@ -14,11 +14,14 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// SA4E-479: archive validation, naming and retention are shared with the admin Migrations console.
+import {
+  assertPgDumpArchive, backupTimestamp, DEFAULT_KEEP, defaultBackupDir, DUMP_RE, dumpFileName, pruneBackups, SQLITE_RE,
+} from '../../src/modules/memory/migrations/console/backup/backup-archive.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_ROOT = path.resolve(HERE, '..', '..');
-const DEFAULT_OUT = path.join(BACKEND_ROOT, 'backups');
-const DEFAULT_KEEP = 7;
+const DEFAULT_OUT = defaultBackupDir(BACKEND_ROOT);
 
 /** Backup targets — container must match the compose stack that owns it. */
 export const TARGETS = {
@@ -35,9 +38,6 @@ export const TARGETS = {
     sqlite: null,
   },
 };
-
-const DUMP_RE = /^sa4e_db_[\d-]+/;
-const SQLITE_RE = /^index\.db_[\d-]+/;
 
 /** Run a process and return its spawnSync result (buffers, no throw). */
 function run(cmd, args, opts = {}) {
@@ -62,13 +62,6 @@ function parseArgs(argv) {
 function isContainerRunning(container) {
   const r = run('docker', ['inspect', '-f', '{{.State.Running}}', container]);
   return r.status === 0 && String(r.stdout ?? '').trim() === 'true';
-}
-
-/** Local-time stamp (YYYY-MM-DD-HH-mm-ss) so dump names match the operator's clock. */
-function timestamp() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
 }
 
 /**
@@ -101,19 +94,7 @@ function dumpPostgres(target, outFile) {
   if (rm.status !== 0) {
     console.warn(`[backup] WARNING — could not remove ${tmpInContainer} in ${target.container}`);
   }
-  const size = fs.statSync(outFile).size;
-  if (size === 0) throw new Error('pg_dump produced an empty archive');
-  const fd = fs.openSync(outFile, 'r');
-  try {
-    const magic = Buffer.alloc(5);
-    fs.readSync(fd, magic, 0, 5, 0);
-    if (magic.toString('latin1') !== 'PGDMP') {
-      throw new Error('pg_dump output is not a valid custom-format archive (missing PGDMP magic)');
-    }
-  } finally {
-    fs.closeSync(fd);
-  }
-  return size;
+  return assertPgDumpArchive(outFile);
 }
 
 /** Copy the SQLite db + its -wal/-shm sidecars so a restore is crash-consistent. */
@@ -125,17 +106,6 @@ function copySqlite(target, outFile) {
     if (fs.existsSync(src)) fs.copyFileSync(src, `${outFile}${side}`);
   }
   return fs.statSync(outFile).size;
-}
-
-/** Delete all but the newest `keep` matches of `re` inside `dir`. */
-function prune(dir, re, keep) {
-  const victims = fs.readdirSync(dir)
-    .filter((f) => re.test(f))
-    .map((f) => ({ f, m: fs.statSync(path.join(dir, f)).mtimeMs }))
-    .sort((a, b) => b.m - a.m)
-    .slice(keep);
-  for (const { f } of victims) fs.rmSync(path.join(dir, f), { force: true });
-  return victims.length;
 }
 
 /**
@@ -161,11 +131,11 @@ export function backup(opts = {}) {
   }
 
   fs.mkdirSync(o.out, { recursive: true });
-  const stamp = timestamp();
+  const stamp = backupTimestamp();
 
   let bytes = 0;
   if (!pgSkipped) {
-    const dumpFile = path.join(o.out, `${target.db}_${stamp}.dump`);
+    const dumpFile = path.join(o.out, dumpFileName(target.db, stamp));
     bytes = dumpPostgres(target, dumpFile);
     console.log(`[backup] pg_dump -> ${dumpFile} (${bytes} bytes)`);
   }
@@ -180,8 +150,8 @@ export function backup(opts = {}) {
       console.log(`[backup] sqlite  -> index.db_${stamp} (${size} bytes)`);
     }
   }
-  const removedDumps = prune(o.out, DUMP_RE, o.keep);
-  const removedSqlite = target.sqlite ? prune(o.out, SQLITE_RE, o.keep) : 0;
+  const removedDumps = pruneBackups(o.out, DUMP_RE, o.keep);
+  const removedSqlite = target.sqlite ? pruneBackups(o.out, SQLITE_RE, o.keep) : 0;
   if (removedDumps || removedSqlite) {
     console.log(`[backup] pruned ${removedDumps + removedSqlite} old file(s), keeping ${o.keep} batch(es)`);
   }

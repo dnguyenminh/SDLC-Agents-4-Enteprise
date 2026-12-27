@@ -6,7 +6,6 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -39,9 +38,5 @@ export function writeEvidence(filename, content) {
   return target;
 }
 
-/** A checksum over the given rows (the idempotency guard, TDD §4.8.2). */
-export function checksumOf(rows) {
-  const hash = createHash('sha256');
-  for (const row of rows) hash.update(String(row));
-  return `sha256:${hash.digest('hex')}`;
-}
+/** A checksum over the given rows (SA4E-479: shared implementation in src). */
+export { checksumOf } from '../../../src/modules/memory/migrations/console/executors/vector/vector-errors.ts';

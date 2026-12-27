@@ -6,21 +6,17 @@
  * KB_DOCGRAPH_SCHEMA sets the search_path (UAT isolated schema). Guards: target database must equal
  * KB_CHUNK_TARGET_DB (default UAT); prod (sa4e_db) needs KB_CHUNK_ALLOW_PROD=1; apply also needs
  * KB_CHUNK_ALLOW_WRITE=1 and KB_CHUNK_BACKUP_VERIFIED=1. Report: --out <file> (JSON), else stdout.
+ * SA4E-479: thin wrapper — the body is `runDocGraphCommand` in src/.../console/executors/docgraph.
  */
 import { writeFileSync } from 'node:fs';
 import { PostgresAdapter } from '../../src/database/adapters/PostgresAdapter.ts';
-import { checkTargetDatabase, checkWriteGuards } from '../../src/modules/memory/migrations/chunk/cli-contract.ts';
-import { applyKbGraphMigration011 } from '../../src/modules/memory/migrations/011-kb-graph-unique-index.ts';
-import { runDocGraphBackfill } from '../../src/modules/memory/doc-graph/DocGraphBackfill.ts';
+import { checkTargetDatabase } from '../../src/modules/memory/migrations/chunk/cli-contract.ts';
+import { getGateFamily } from '../../src/modules/memory/migrations/console/guards/GateFamily.ts';
+import {
+  parseDocGraphArgs, runDocGraphCommand,
+} from '../../src/modules/memory/migrations/console/executors/docgraph/docgraph-run.ts';
 import { resolveSeedConnection } from '../kb-chunk-store/lib/kb-chunk-seed-guards.mjs';
 
-/** Parse the CLI flags. */
-function parseArgs(argv) {
-  const mode = argv.includes('--apply') ? 'apply' : argv.includes('--plan') ? 'plan' : null;
-  const outIdx = argv.indexOf('--out');
-  const project = argv.indexOf('--project');
-  return { mode, out: outIdx >= 0 ? argv[outIdx + 1] : null, projectId: project >= 0 ? argv[project + 1] : undefined };
-}
 /** Refuse with a machine-readable code and exit 2 (zero writes). */
 function refuse(code, reason) {
   console.error(JSON.stringify({ refused: code, reason }));
@@ -41,18 +37,16 @@ async function connect(env) {
   }
   return { adapter, measured, schema: schema || 'public' };
 }
-const args = parseArgs(process.argv.slice(2));
+const args = parseDocGraphArgs(process.argv.slice(2));
 if (!args.mode) refuse('KB_DOCGRAPH_MODE_REQUIRED', 'pass --plan or --apply');
 if (args.mode === 'apply') {
-  const g = checkWriteGuards(process.env);
+  // TDD D1: the same chunk-family write gate the admin console's check 13 runs.
+  const g = getGateFamily('chunk').checkWrite(process.env);
   if (!g.ok) refuse(g.code, g.reason);
 }
 const { adapter, measured, schema } = await connect(process.env);
 try {
-  const migration = args.mode === 'apply' ? await applyKbGraphMigration011(adapter) : null;
-  const report = await runDocGraphBackfill(adapter, { mode: args.mode, projectId: args.projectId });
-  const edges = Number((await adapter.getAsync('SELECT COUNT(*) AS cnt FROM knowledge_graph_edges'))?.cnt ?? 0);
-  const out = { database: measured, schema, migration011: migration, ...report, edgesInTable: edges, at: new Date().toISOString() };
+  const out = await runDocGraphCommand(adapter, { mode: args.mode, projectId: args.projectId }, { database: measured, schema });
   if (args.out) writeFileSync(args.out, JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));
 } finally {

@@ -11,8 +11,9 @@
  */
 import { readUatConnection } from '../../db/uat-db-lib.mjs';
 import { PostgresAdapter } from '../../../src/database/adapters/PostgresAdapter.ts';
+// SA4E-479: the schema pre-flight is shared with the admin console.
+import { assertBacklogColumns } from '../../../src/modules/memory/migrations/console/executors/backlog/backlog-preflight.ts';
 import {
-  BACKLOG_ERROR_CODES,
   backlogTargetDatabase,
   checkBacklogTargetDatabase,
   checkBacklogWriteGuards,
@@ -113,12 +114,7 @@ export async function preflight(conn, env, { requireWrite }) {
   if (requireWrite) {
     const writeGuard = checkBacklogWriteGuards(env);
     if (!writeGuard.ok) throw new RefusalError(writeGuard.code, writeGuard.reason, { target });
-    const missing = await missingBacklogColumns(conn.adapter);
-    if (missing.length > 0) {
-      throw new RefusalError(BACKLOG_ERROR_CODES.MIGRATION_MISSING,
-        `pending_tasks is missing the backlog columns (${missing.join(', ')}) — apply the 009-pending-task-backlog migration first`,
-        { missing });
-    }
+    await assertBacklogColumns(conn.adapter);
   }
   return {
     database: conn.measuredDatabase,
@@ -126,19 +122,6 @@ export async function preflight(conn, env, { requireWrite }) {
     endpoint: `${conn.source}:${conn.measuredDatabase}`,
     target: conn.measuredDatabase === 'sa4e_db' ? 'prod' : 'uat',
   };
-}
-
-/** The backlog columns the mutation paths need (migration 009 + the marker). */
-const REQUIRED_BACKLOG_COLUMNS = ['content_hash', 'next_attempt_at', 'error_class', 'dead_lettered_at'];
-
-/** The backlog columns that are missing from the live schema. */
-async function missingBacklogColumns(adapter) {
-  const res = await adapter.allAsync(
-    `SELECT column_name AS name FROM information_schema.columns
-      WHERE table_schema = current_schema() AND table_name = 'pending_tasks'`,
-  );
-  const present = new Set(res.map((row) => row.name));
-  return REQUIRED_BACKLOG_COLUMNS.filter((column) => !present.has(column));
 }
 
 /**
