@@ -160,6 +160,10 @@
         "title": "SDLC Agents: Clear All Chat History"
       },
       {
+        "command": "sdlcAgents.clearToolApprovals",
+        "title": "SDLC Agents: Clear Saved Tool Approvals"
+      },
+      {
         "command": "sdlcAgents.openPegaIngester",
         "title": "SDLC Agents: Open Pega Ingester"
       },
