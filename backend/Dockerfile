@@ -202,14 +202,14 @@ WORKDIR /app
 ARG NPM_VERSION=11.21.0
 RUN npm install -g npm@${NPM_VERSION} --no-audit --no-fund --loglevel=error \
   && NM=/usr/local/lib/node_modules/npm/node_modules \
-  && for entry in "brace-expansion 5.0.12" "undici 6.29.1"; do \
+  && for entry in "brace-expansion 5.0.12" "undici 6.29.1" "cross-spawn 7.1.1" "http-cache-semantics 4.3.0"; do \
        name=$(echo "$entry" | cut -d ' ' -f1); ver=$(echo "$entry" | cut -d ' ' -f2); \
        tgz=$(npm pack "${name}@${ver}" --pack-destination /tmp --silent); \
        rm -rf "${NM}/${name}"; mkdir -p "${NM}/${name}"; \
        tar -xzf "/tmp/${tgz}" -C "${NM}/${name}" --strip-components=1; \
      done \
   && rm -rf /tmp/*.tgz \
-  && node -e "require('${NM}/brace-expansion'); require('${NM}/undici')" \
+  && node -e "require('${NM}/brace-expansion'); require('${NM}/undici'); require('${NM}/cross-spawn'); require('${NM}/http-cache-semantics')" \
   && npm --version \
   # SEC-04: upgrade Debian packages to fix CVE-2026-103111 (libpcre2-8-0 HIGH)
   # and the perl CVE set found by Trivy on 2026-10-10 (CVE-2026-13221 CRITICAL,
